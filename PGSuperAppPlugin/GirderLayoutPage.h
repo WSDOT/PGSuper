@@ -76,6 +76,7 @@ public:
 	// ClassWizard generate virtual function overrides
 	//{{AFX_VIRTUAL(CSpanGirderLayoutPage)
 	virtual BOOL OnSetActive();
+	virtual void OnCancel() override;
    afx_msg void OnHelp();
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX);    // DDX/DDV support

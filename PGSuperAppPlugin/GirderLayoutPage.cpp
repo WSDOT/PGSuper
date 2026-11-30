@@ -1012,6 +1012,18 @@ void CSpanGirderLayoutPage::UpdateGirderTopWidthState()
    
 }
 
+void CSpanGirderLayoutPage::OnCancel()
+{
+   // The dialog can be canceled without the Cancel button getting the focus (e.g. the X button).
+   // Discard the edits so the grids don't validate them when the dialog closes.
+   for ( auto& grid : m_SpacingGrid )
+   {
+      grid.DiscardEdit();
+   }
+
+   CPropertyPage::OnCancel();
+}
+
 void CSpanGirderLayoutPage::OnHelp() 
 {
    EAFHelp( EAFGetDocument()->GetDocumentationSetName(), IDH_SPANDETAILS_GIRDERSPACING );

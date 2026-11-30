@@ -1037,6 +1037,18 @@ void CPierGirderSpacingPage::UpdateGirderSpacingText()
    GetDlgItem(IDC_NEXT_REF_GIRDER_OFFSET_TYPE)->EnableWindow(   bEnable );
 }
 
+void CPierGirderSpacingPage::OnCancel()
+{
+   // The dialog can be canceled without the Cancel button getting the focus (e.g. the X button).
+   // Discard the edits so the grids don't validate them when the dialog closes.
+   for ( auto& grid : m_GirderSpacingGrid )
+   {
+      grid.DiscardEdit();
+   }
+
+   CPropertyPage::OnCancel();
+}
+
 void CPierGirderSpacingPage::OnHelp() 
 {
    EAFHelp( EAFGetDocument()->GetDocumentationSetName(), IDH_PIERDETAILS_GIRDERSPACING );
