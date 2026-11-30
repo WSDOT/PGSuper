@@ -755,12 +755,22 @@ void pgsConnectionGeometryStatusCallback::Execute(std::shared_ptr<WBFL::EAF::Sta
    auto pItem = std::dynamic_pointer_cast<pgsConnectionGeometryStatusItem>(pStatusItem);
    ATLASSERT(pItem != nullptr);
 
+   auto broker = EAFGetBroker();
+   GET_IFACE2(broker,IEditByUI, pEdit);
+
+   if (m_Severity == WBFL::EAF::StatusSeverityType::Error)
+   {
+      // Go directly to the pier connection input.
+      // Don't remove the status item here. EditPierDescription returns true even if the user cancels the edit and
+      // removing an error that isn't resolved allows analysis to proceed with invalid input. The agent
+      // that posted the error removes it, and checks the input again, when the bridge changes.
+      pEdit->EditPierDescription(pItem->m_PierIdx, PIERDLG_PAGE_CONNECTIONS);
+      return;
+   }
+
    CString str;
    str.Format(_T("%s"),pItem->GetDescription());
    AfxMessageBox(str, MB_ICONEXCLAMATION);
-
-   auto broker = EAFGetBroker();
-   GET_IFACE2(broker,IEditByUI, pEdit);
 
    if (pEdit->EditPierDescription(pItem->m_PierIdx,PIERDLG_PAGE_CONNECTIONS))
    {

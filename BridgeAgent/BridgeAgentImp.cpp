@@ -6813,6 +6813,7 @@ bool CBridgeAgentImp::Init()
    m_scidMomentLoadWarning        = pStatusCenter->RegisterCallback(std::make_shared<pgsMomentLoadStatusCallback>(WBFL::EAF::StatusSeverityType::Information));
    m_scidZeroOverlayWarning       = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Information));
    m_scidConnectionGeometryWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsConnectionGeometryStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
+   m_scidConnectionGeometryError   = pStatusCenter->RegisterCallback(std::make_shared<pgsConnectionGeometryStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
 
    m_IntervalManager.Init(m_StatusGroupID);
 
@@ -35220,6 +35221,43 @@ void CBridgeAgentImp::CheckBridge()
          } // next segment
       } // next girder
    } // next group
+
+   // Make sure girders don't extend past the pier line at piers between girder groups, otherwise the girder ends overlap.
+   // This can happen at skewed piers when the bearing offset and end distance are measured differently (along the girder
+   // and normal to the pier). Check each side of the pier individually because the structural analysis model has a member
+   // between the pier line and the end of the girder on each side of the pier. The length of these members can't be negative.
+   auto extends_past_pier = [this, pBridgeDesc](GroupIndexType grpIdx, pgsTypes::MemberEndType endType)
+   {
+      const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
+      GirderIndexType nGirders = pGroup->GetGirderCount();
+      for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
+      {
+         SegmentIndexType segIdx = (endType == pgsTypes::metStart ? 0 : pGroup->GetGirder(gdrIdx)->GetSegmentCount() - 1);
+         if (::IsLT(GetCLPierToSegmentEndDistance(CSegmentKey(grpIdx, gdrIdx, segIdx), endType, pgsTypes::AlongItem), 0.0))
+         {
+            return true;
+         }
+      }
+      return false;
+   };
+
+   for (GroupIndexType grpIdx = 1; grpIdx < nGroups; grpIdx++)
+   {
+      bool bBack = extends_past_pier(grpIdx - 1, pgsTypes::metEnd);
+      bool bAhead = extends_past_pier(grpIdx, pgsTypes::metStart);
+      if (bBack || bAhead)
+      {
+         // post one status item per pier, instead of one for every girder
+         PierIndexType pierIdx = pBridgeDesc->GetGirderGroup(grpIdx)->GetPierIndex(pgsTypes::metStart);
+
+         std::_tostringstream os;
+         os << _T("Girder ends overlap at ") << LABEL_PIER_EX(false, pierIdx) << _T(". Girders on the ")
+            << (bBack && bAhead ? _T("back and ahead sides") : (bBack ? _T("back side") : _T("ahead side")))
+            << _T(" extend past the pier line. Revise the girder end distance or bearing offset, or how they are measured, in the connection details for this pier.") << std::endl;
+
+         pStatusCenter->Add(std::make_shared<pgsConnectionGeometryStatusItem>(m_StatusGroupID, m_scidConnectionGeometryError, pierIdx, os.str().c_str()));
+      }
+   }
 
    // Make sure support lines don't intersect
    // this can happen with really short, wide bridges with high skew angles

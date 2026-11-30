@@ -121,6 +121,7 @@ public:
    StatusCallbackIDType m_scidMomentLoadWarning;
    StatusCallbackIDType m_scidZeroOverlayWarning;
    StatusCallbackIDType m_scidConnectionGeometryWarning;
+   StatusCallbackIDType m_scidConnectionGeometryError;
 
 // IAgent
 public:
