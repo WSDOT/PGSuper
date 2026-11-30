@@ -126,10 +126,13 @@ void CGirderTopWidthGrid::CustomInit(CGirderGroupData *pGirderGroup)
 	EnableIntelliMouse();
 
    EnableGridToolTips();
+
+   // Don't use SetAutoSize(TRUE). When the text being typed wraps, Objective Grid resizes and
+   // redraws the row during the edit control's EN_CHANGE notification. This can destroy and
+   // recreate the edit control while Windows is still using it, which causes a crash.
    SetStyleRange(CGXRange(0,0,GetRowCount(),GetColCount()),
       CGXStyle()
       .SetWrapText(TRUE)
-      .SetAutoSize(TRUE)
       .SetUserAttribute(GX_IDS_UA_TOOLTIPTEXT,_T("To regroup top widths, select column headings, right click over the grid, and select Expand or Join from the menu"))
       );
 	
