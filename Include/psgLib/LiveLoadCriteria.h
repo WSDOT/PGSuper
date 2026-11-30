@@ -32,7 +32,7 @@ namespace PGS {namespace Library{class DifferenceItem;};};
 
 struct PSGLIBCLASS LiveLoadCriteria
 {
-   bool bIncludeDualTandem = true; // if true, the dual tandem loading from LRFD C3.6.1.3.1 is included in the HL93 model
+   bool bIncludeDualTandem = false; // if true, the dual tandem loading from LRFD C3.6.1.3.1 is included in the HL93 model
    Float64 MinSidewalkWidth = WBFL::Units::ConvertToSysUnits(2.0, WBFL::Units::Measure::Feet); // sidewalk must be greater that this width for ped load to apply
    Float64 PedestrianLoad = WBFL::Units::ConvertToSysUnits(0.075, WBFL::Units::Measure::KSF); // magnitude of pedestrian load (F/L^2)
 

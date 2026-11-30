@@ -58,8 +58,8 @@ struct PSGLIBCLASS WSDOTHaulingCriteria
    std::array<Float64, 3> ModulusOfRuptureCoefficient // pgsTypes::ConcreteType is the array index, pgsTypes::PCI_UHPC and pgsTypes::UHPC are not valid
    {
       WBFL::Units::ConvertToSysUnits(0.24,WBFL::Units::Measure::SqrtKSI), // Normal
-      WBFL::Units::ConvertToSysUnits(0.18,WBFL::Units::Measure::SqrtKSI), // AllLightweight
-      WBFL::Units::ConvertToSysUnits(0.21,WBFL::Units::Measure::SqrtKSI)  // SandLightweight
+      WBFL::Units::ConvertToSysUnits(0.24,WBFL::Units::Measure::SqrtKSI), // AllLightweight
+      WBFL::Units::ConvertToSysUnits(0.24,WBFL::Units::Measure::SqrtKSI)  // SandLightweight
    };
 
    WBFL::Stability::HaulingImpact ImpactUsage = WBFL::Stability::HaulingImpact::NormalCrown;
@@ -102,8 +102,8 @@ struct PSGLIBCLASS WSDOTHaulingCriteria
 
 struct PSGLIBCLASS HaulingCriteria
 {
-   bool    bCheck = true;
-   bool    bDesign = true;
+   bool    bCheck = false;
+   bool    bDesign = false;
    pgsTypes::HaulingAnalysisMethod AnalysisMethod = pgsTypes::HaulingAnalysisMethod::WSDOT;
 
    Float64 MinBunkPoint = -1; // -1 = H from end of girder

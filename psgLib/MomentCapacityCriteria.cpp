@@ -28,16 +28,16 @@
 MomentCapacityCriteria::MomentCapacityCriteria()
 {
    bIncludeStrandForNegMoment = false;
-   bConsiderReinforcementStrainLimit = false;
+   bConsiderReinforcementStrainLimit = true;
    nMomentCapacitySlices = 10;
    bIncludeRebar = false;
    bIncludeNoncompositeMomentsForNegMomentDesign = true;
 
    OverReinforcedMomentCapacity = 0;
 
-   ModulusOfRuptureCoefficient[pgsTypes::Normal] = WBFL::Units::ConvertToSysUnits(0.37, WBFL::Units::Measure::SqrtKSI);
-   ModulusOfRuptureCoefficient[pgsTypes::SandLightweight] = WBFL::Units::ConvertToSysUnits(0.20, WBFL::Units::Measure::SqrtKSI);
-   ModulusOfRuptureCoefficient[pgsTypes::AllLightweight] = WBFL::Units::ConvertToSysUnits(0.17, WBFL::Units::Measure::SqrtKSI);
+   ModulusOfRuptureCoefficient[pgsTypes::Normal] = WBFL::Units::ConvertToSysUnits(0.24, WBFL::Units::Measure::SqrtKSI);
+   ModulusOfRuptureCoefficient[pgsTypes::SandLightweight] = WBFL::Units::ConvertToSysUnits(0.24, WBFL::Units::Measure::SqrtKSI);
+   ModulusOfRuptureCoefficient[pgsTypes::AllLightweight] = WBFL::Units::ConvertToSysUnits(0.24, WBFL::Units::Measure::SqrtKSI);
 
    PhiTensionPS[pgsTypes::Normal] = 1.00;
    PhiTensionRC[pgsTypes::Normal] = 0.90;

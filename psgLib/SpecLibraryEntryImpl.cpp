@@ -786,6 +786,38 @@ bool SpecLibraryEntryImpl::LegacyLoadMe(WBFL::Library::LibraryEntry* pParent, WB
    auto version = pLoad->GetVersion();
    PRECONDITION(version < 83);
 
+   // The default criteria for new entries was changed to match the AASHTO LRFD. The parameters below are
+   // not in all versions of the legacy data block. When a parameter isn't in the file, the original
+   // default value must be used so the criteria in older files and libraries doesn't change. When a
+   // parameter is in the file, the value assigned here is replaced with the value from the file.
+   // Do not update these values if the defaults for new entries change again.
+   m_GirderInclinationCriteria.bCheck = true; // added in version 57
+   m_PrestressedElementCriteria.MaxCoverToUseHigherTensionStressLimit = 0.0; // never in the legacy data block
+   m_PrestressedElementCriteria.bCheckTemporaryStresses = true; // added in version 47
+   m_LiveLoadCriteria.bIncludeDualTandem = true; // added in version 61
+   m_MomentCapacityCriteria.bConsiderReinforcementStrainLimit = false; // added in version 5 of the MomentCapacity data block
+   m_InterfaceShearCriteria.ShearFlowMethod = pgsTypes::sfmClassical; // added in version 18
+   m_InterfaceShearCriteria.bUseDeckWeightForPc = true; // added in version 3 of the Shear data block
+   m_PrestressLossCriteria.RelaxationLossMethod = WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Refined; // added in version 40
+   m_PrestressLossCriteria.LiveLoadElasticGain = 0.0; // added in version 42
+
+   // Normal weight modulus of rupture coefficients were added at various versions, lightweight was added in version 37
+   m_LiftingCriteria.ModulusOfRuptureCoefficient[pgsTypes::Normal] = WBFL::Units::ConvertToSysUnits(0.24, WBFL::Units::Measure::SqrtKSI);
+   m_LiftingCriteria.ModulusOfRuptureCoefficient[pgsTypes::SandLightweight] = WBFL::Units::ConvertToSysUnits(0.21, WBFL::Units::Measure::SqrtKSI);
+   m_LiftingCriteria.ModulusOfRuptureCoefficient[pgsTypes::AllLightweight] = WBFL::Units::ConvertToSysUnits(0.18, WBFL::Units::Measure::SqrtKSI);
+
+   m_HaulingCriteria.WSDOT.ModulusOfRuptureCoefficient[pgsTypes::Normal] = WBFL::Units::ConvertToSysUnits(0.24, WBFL::Units::Measure::SqrtKSI);
+   m_HaulingCriteria.WSDOT.ModulusOfRuptureCoefficient[pgsTypes::SandLightweight] = WBFL::Units::ConvertToSysUnits(0.21, WBFL::Units::Measure::SqrtKSI);
+   m_HaulingCriteria.WSDOT.ModulusOfRuptureCoefficient[pgsTypes::AllLightweight] = WBFL::Units::ConvertToSysUnits(0.18, WBFL::Units::Measure::SqrtKSI);
+
+   m_MomentCapacityCriteria.ModulusOfRuptureCoefficient[pgsTypes::Normal] = WBFL::Units::ConvertToSysUnits(0.37, WBFL::Units::Measure::SqrtKSI);
+   m_MomentCapacityCriteria.ModulusOfRuptureCoefficient[pgsTypes::SandLightweight] = WBFL::Units::ConvertToSysUnits(0.20, WBFL::Units::Measure::SqrtKSI);
+   m_MomentCapacityCriteria.ModulusOfRuptureCoefficient[pgsTypes::AllLightweight] = WBFL::Units::ConvertToSysUnits(0.17, WBFL::Units::Measure::SqrtKSI);
+
+   m_ShearCapacityCriteria.ModulusOfRuptureCoefficient[pgsTypes::Normal] = WBFL::Units::ConvertToSysUnits(0.20, WBFL::Units::Measure::SqrtKSI);
+   m_ShearCapacityCriteria.ModulusOfRuptureCoefficient[pgsTypes::SandLightweight] = WBFL::Units::ConvertToSysUnits(0.20, WBFL::Units::Measure::SqrtKSI);
+   m_ShearCapacityCriteria.ModulusOfRuptureCoefficient[pgsTypes::AllLightweight] = WBFL::Units::ConvertToSysUnits(0.17, WBFL::Units::Measure::SqrtKSI);
+
    Int16 temp;
    pgsTypes::ShearCapacityMethod shear_capacity_method = m_ShearCapacityCriteria.CapacityMethod; // used as a temporary storage for shear capacity method before file version 18
 

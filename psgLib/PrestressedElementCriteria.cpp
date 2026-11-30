@@ -246,6 +246,12 @@ void PrestressedElementCriteria::Load(WBFL::System::IStructuredLoad* pLoad)
    {
       if (!pLoad->Property(_T("MaxCoverToUseHigherTensionStressLimit"), &MaxCoverToUseHigherTensionStressLimit)) THROW_LOAD(InvalidFileFormat, pLoad);
    }
+   else
+   {
+      // Added in version 2. The default for new entries is 1 inch, but older entries were always
+      // evaluated with zero cover. Use zero so the criteria in older files doesn't change.
+      MaxCoverToUseHigherTensionStressLimit = 0.0;
+   }
 
    if(!pLoad->EndUnit()) THROW_LOAD(InvalidFileFormat, pLoad); // Before losses
 

@@ -35,8 +35,8 @@ namespace PGS {namespace Library{class DifferenceItem;};};
 
 struct PSGLIBCLASS LiftingCriteria
 {
-   bool    bCheck = true;
-   bool    bDesign = true;
+   bool    bCheck = false;
+   bool    bDesign = false;
    Float64 PickPointHeight = 0.0;
    Float64 LiftingLoopTolerance = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Inch);
    Float64 MinCableInclination = WBFL::Units::ConvertToSysUnits(90., WBFL::Units::Measure::Degree);

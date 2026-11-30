@@ -32,7 +32,7 @@ namespace PGS {namespace Library{class DifferenceItem;};};
 
 struct PSGLIBCLASS GirderInclinationCriteria
 {
-   bool bCheck = true;
+   bool bCheck = false;
    Float64 FS = 1.2;
 
    bool operator==(const GirderInclinationCriteria& other) const;
