@@ -622,7 +622,18 @@ void CStrandGrid::OnModifyCell(ROWCOL nRow,ROWCOL nCol)
 {
    if (nCol != GetLeftDebondLengthCol() && nCol != GetRightDebondLengthCol())
    {
-      UpdateExtendedStrandProperties(nRow);
+      // For text cells, this method is called from the edit control's EN_CHANGE notification.
+      // Restyling the cell being edited redraws it immediately, and Objective Grid can destroy
+      // and recreate the edit control if its alignment changes (CGXEditControl::UpdateEditStyle).
+      // Windows is still using the control at that point, so it crashes when EN_CHANGE returns.
+      // Cell styles only depend on the strand type and the check boxes, so only update them
+      // when one of those changes.
+      if (nCol == GetStrandTypeCol() ||
+         nCol == GetLeftExtendCheckCol() || nCol == GetRightExtendCheckCol() ||
+         nCol == GetLeftDebondCheckCol() || nCol == GetRightDebondCheckCol())
+      {
+         UpdateExtendedStrandProperties(nRow);
+      }
 
       CGirderSegmentStrandsPage* pParent = (CGirderSegmentStrandsPage*)GetParent();
       ASSERT(pParent);
