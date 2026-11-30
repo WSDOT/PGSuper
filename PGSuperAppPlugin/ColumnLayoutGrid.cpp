@@ -503,9 +503,10 @@ void CColumnLayoutGrid::OnClickedButtonRowCol(ROWCOL nRow,ROWCOL nCol)
 
 void CColumnLayoutGrid::OnModifyCell(ROWCOL nRow,ROWCOL nCol)
 {
-   if (NotifyDuringCellEdit() && GetParent())
-		GetParent()->SendMessage(WM_COLUMN_GRID_CELL_CHANGED, (WPARAM)nRow, (LPARAM)nCol);
-
+   // Don't notify the parent here. This method can be called from the edit control's EN_CHANGE
+   // notification, and the parent validates the layout and can display a message box. When focus
+   // returns, Objective Grid can destroy and recreate the edit control while Windows is still
+   // using it. The parent is notified in OnEndEditing instead.
    if ( nCol == 3 )
    {
       GetParam()->EnableUndo(FALSE);
@@ -540,6 +541,20 @@ void CColumnLayoutGrid::OnModifyCell(ROWCOL nRow,ROWCOL nCol)
    {
       __super::OnModifyCell(nRow, nCol);
    }
+}
+
+BOOL CColumnLayoutGrid::OnEndEditing(ROWCOL nRow,ROWCOL nCol)
+{
+   CGXControl* pControl = GetControl(nRow,nCol);
+   const BOOL bModified = pControl && pControl->GetModify();
+   const BOOL bAccepted = CGXGridWnd::OnEndEditing(nRow,nCol);
+   if ( bAccepted && bModified && GetParent() )
+   {
+      // The grid has not finished storing/resetting the edit control yet.
+      // Defer validation and preview updates until this callback unwinds.
+      GetParent()->PostMessage(WM_COLUMN_GRID_CELL_CHANGED, (WPARAM)nRow, (LPARAM)nCol);
+   }
+   return bAccepted;
 }
 
 void CColumnLayoutGrid::UpdateLastRowStyles()
