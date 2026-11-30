@@ -117,6 +117,9 @@ private:
    bool m_bDisplayingWarning = false; // true while a warning message is displayed
 
    BOOL OnEndEditing(ROWCOL nRow,ROWCOL nCol);
+
+   // Saves the edit in progress. Returns false if the value isn't valid.
+   bool CommitEdit();
 };
 
 /////////////////////////////////////////////////////////////////////////////

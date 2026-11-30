@@ -226,6 +226,14 @@ void CGirderSpacingGrid::UpdateGrid()
    const ROWCOL num_rows = 2;
    const ROWCOL num_cols = ROWCOL(nSpacingGroups);
 
+   // Objective Grid saves the edit in progress when columns are added or removed. The groups have
+   // already changed so it would be saved in the wrong group and call this method recursively.
+   // Callers should save the edit before changing the groups. If there is still an edit, discard it.
+   if ( GetColCount() != num_cols && IsCurrentCell() && IsActiveCurrentCell() )
+   {
+      TransferCurrentCell(FALSE);
+   }
+
    SetRowCount(num_rows);
 	SetColCount(num_cols);
 
@@ -392,6 +400,12 @@ BOOL CGirderSpacingGrid::OnRButtonHitRowCol(ROWCOL nHitRow,ROWCOL nHitCol,ROWCOL
    return FALSE;
 }
 
+bool CGirderSpacingGrid::CommitEdit()
+{
+   // Keep the selected columns selected
+   return TransferCurrentCell(TRUE,GX_UPDATENOW | GX_NOSELECTRANGE) ? true : false;
+}
+
 void CGirderSpacingGrid::OnExpand()
 {
    CRowColArray selCols;
@@ -399,6 +413,11 @@ void CGirderSpacingGrid::OnExpand()
 
    if ( nSelCols == 0 )
       return;
+
+   // Save the edit in progress before the groups change. Otherwise, it is saved when UpdateGrid changes
+   // the number of columns. That would save it in the wrong group and call UpdateGrid recursively.
+   if ( !CommitEdit() )
+      return; // the value isn't valid
 
    if ( nSelCols == GetColCount() )
    {
@@ -425,6 +444,11 @@ void CGirderSpacingGrid::OnJoin()
    ROWCOL nSelRanges = (ROWCOL)selLeftCols.GetSize();
    if ( nSelRanges == 0 )
       return;
+
+   // Save the edit in progress before the groups change. Otherwise, it is saved when UpdateGrid changes
+   // the number of columns. That would save it in the wrong group and call UpdateGrid recursively.
+   if ( !CommitEdit() )
+      return; // the value isn't valid
 
    for (ROWCOL i = 0; i < nSelRanges; i++ )
    {

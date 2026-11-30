@@ -95,6 +95,9 @@ private:
    virtual BOOL OnRButtonHitRowCol(ROWCOL nHitRow,ROWCOL nHitCol,ROWCOL nDragRow,ROWCOL nDragCol,CPoint point,UINT nFlags,WORD nHitState) override;
    BOOL OnValidateCell(ROWCOL nRow, ROWCOL nCol);
    BOOL OnEndEditing(ROWCOL nRow,ROWCOL nCol);
+
+   // Saves the edit in progress. Returns false if the value isn't valid.
+   bool CommitEdit();
 };
 
 /////////////////////////////////////////////////////////////////////////////
