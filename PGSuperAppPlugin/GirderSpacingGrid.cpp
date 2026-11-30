@@ -40,6 +40,10 @@
 
 GRID_IMPLEMENT_REGISTER(CGirderSpacingGrid, CS_DBLCLKS, 0, 0, 0);
 
+// These messages are posted so they are processed after the focus is finished changing
+#define WM_SHOW_INVALID_SPACING   (WM_APP + 1) // display the message for an invalid value
+#define WM_SELECT_INVALID_SPACING (WM_APP + 2) // return to the invalid value and select it
+
 void DDV_SpacingGrid(CDataExchange* pDX,int nIDC,CGirderSpacingGrid* pGrid)
 {
    if (!pDX->m_bSaveAndValidate )
@@ -91,6 +95,9 @@ BEGIN_MESSAGE_MAP(CGirderSpacingGrid, CGXGridWnd)
 	ON_COMMAND(IDC_EXPAND, OnExpand)
 	ON_COMMAND(IDC_JOIN, OnJoin)
 	//}}AFX_MSG_MAP
+   ON_WM_KILLFOCUS()
+   ON_MESSAGE(WM_SHOW_INVALID_SPACING, OnShowInvalidSpacing)
+   ON_MESSAGE(WM_SELECT_INVALID_SPACING, OnSelectInvalidSpacing)
 END_MESSAGE_MAP()
 
 void CGirderSpacingGrid::SetPierSkewAngle(Float64 skewAngle)
@@ -177,6 +184,14 @@ void CGirderSpacingGrid::UpdateGrid()
 
    if ( m_pGirderGroup == nullptr )
       return; // not associated with a group
+
+   // Objective Grid can't add or remove columns while a cell has an invalid value. If the number of
+   // columns doesn't match the spacing groups, the rest of this method won't work correctly.
+   CString strInvalidMsg;
+   if ( HasInvalidEdit(strInvalidMsg) )
+   {
+      TransferCurrentCell(FALSE); // reverts to the current value
+   }
 
 	GetParam()->EnableUndo(FALSE);
    GetParam()->SetLockReadOnly(FALSE);
@@ -507,8 +522,22 @@ BOOL CGirderSpacingGrid::ValidateGirderSpacing()
    ROWCOL nCols = GetColCount();
    for ( ROWCOL col = 1; col <= nCols; col++ )
    {
-      if ( !OnValidateCell(1,col) )
+      // if the cell is being edited, its new value hasn't been stored in the grid yet
+      CString strText;
+      if ( IsCurrentCell(1,col) && IsActiveCurrentCell() )
       {
+         GetControl(1,col)->GetCurrentText(strText);
+      }
+      else
+      {
+         strText = GetValueRowCol(1,col);
+      }
+
+      CString strMsg;
+      if ( !IsValidSpacing(col,strText,strMsg) )
+      {
+         m_strInvalidMsg.Empty(); // don't display the message again if it is waiting to be displayed
+         SetWarningText(strMsg);
          DisplayWarningText();
          return FALSE;
       }
@@ -517,10 +546,145 @@ BOOL CGirderSpacingGrid::ValidateGirderSpacing()
    return TRUE;
 }
 
+void CGirderSpacingGrid::DiscardEdit()
+{
+   m_strInvalidMsg.Empty();
+
+   if ( GetSafeHwnd() && GetParam() ) // GetParam() is nullptr if the grid hasn't been initialized
+   {
+      TransferCurrentCell(FALSE); // reverts to the current value
+   }
+}
+
+void CGirderSpacingGrid::OnKillFocus(CWnd* pNewWnd)
+{
+   // When the Cancel button is clicked, the grid loses focus and validates the current cell
+   // before the page's OnCancel is called. Cancel discards all changes, including invalid
+   // input, so discard the edit first so there isn't anything to validate.
+   // This grid is on a property page. The Cancel button is on the property sheet.
+   CWnd* pPage = GetParent();
+   CWnd* pSheet = (pPage ? pPage->GetParent() : nullptr);
+   CWnd* pCancel = (pSheet ? pSheet->GetDlgItem(IDCANCEL) : nullptr);
+   if ( pNewWnd && pCancel && pNewWnd->GetSafeHwnd() == pCancel->GetSafeHwnd() )
+   {
+      DiscardEdit();
+   }
+
+   CGXGridWnd::OnKillFocus(pNewWnd);
+
+   // Objective Grid doesn't display the warning text when the grid loses focus. Don't display a message
+   // or change the focus while the focus is changing. Post a message to do it later.
+   // Ignore the focus change caused by displaying a warning.
+   CString strMsg;
+   if ( !m_bDisplayingWarning && pNewWnd && pNewWnd != this && !IsChild(pNewWnd) && HasInvalidEdit(strMsg) )
+   {
+      SetWarningText(nullptr);
+      m_strInvalidMsg = strMsg;
+      PostMessage(WM_SHOW_INVALID_SPACING);
+   }
+}
+
+LRESULT CGirderSpacingGrid::OnShowInvalidSpacing(WPARAM wParam,LPARAM lParam)
+{
+   if ( !m_strInvalidMsg.IsEmpty() )
+   {
+      // Display the message even if the grid was updated and the invalid value is gone,
+      // otherwise the value changes without the user knowing why.
+      CString strMsg(m_strInvalidMsg);
+      m_strInvalidMsg.Empty();
+      SetWarningText(strMsg);
+      DisplayWarningText();
+   }
+
+   return 0;
+}
+
+void CGirderSpacingGrid::DisplayWarningText()
+{
+   m_bDisplayingWarning = true;
+   CGXGridWnd::DisplayWarningText();
+   m_bDisplayingWarning = false;
+
+   // Like DDV, return to the invalid value and select it so it is ready to be edited.
+   // Objective Grid or the dialog can change the focus after this method returns so do this later.
+   CString strMsg;
+   if ( HasInvalidEdit(strMsg) )
+   {
+      PostMessage(WM_SELECT_INVALID_SPACING);
+   }
+}
+
+LRESULT CGirderSpacingGrid::OnSelectInvalidSpacing(WPARAM wParam,LPARAM lParam)
+{
+   CString strMsg;
+   if ( IsWindowVisible() && HasInvalidEdit(strMsg) )
+   {
+      ROWCOL nRow, nCol;
+      GetCurrentCell(nRow,nCol);
+      ScrollCellInView(nRow,nCol);
+
+      // make sure the cell is drawn because that is when Objective Grid shows its edit control
+      CGXControl* pControl = GetControl(nRow,nCol);
+      SetFocus();
+      pControl->Refresh();
+      UpdateWindow();
+
+      CWnd* pEdit = pControl->GetWndPtr();
+      if ( pEdit && pEdit->GetSafeHwnd() )
+      {
+         pEdit->SetFocus();
+         pEdit->SendMessage(EM_SETSEL,0,-1); // select all
+      }
+   }
+
+   return 0;
+}
+
+bool CGirderSpacingGrid::HasInvalidEdit(CString& strMsg)
+{
+   ROWCOL nRow, nCol;
+   if ( GetSafeHwnd() == nullptr || GetParam() == nullptr || !GetCurrentCell(nRow,nCol) || !IsActiveCurrentCell() )
+   {
+      return false;
+   }
+
+   if ( nRow != 1 || nCol < 1 || m_MinGirderSpacing.size() < nCol )
+   {
+      return false; // not a spacing value
+   }
+
+   CGXControl* pControl = GetControl(nRow,nCol);
+   if ( !pControl->GetModify() )
+   {
+      return false;
+   }
+
+   CString strText;
+   pControl->GetCurrentText(strText);
+   return !IsValidSpacing(nCol,strText,strMsg);
+}
+
 BOOL CGirderSpacingGrid::OnValidateCell(ROWCOL nRow, ROWCOL nCol)
 {
-   CString strText = GetValueRowCol(nRow, nCol);
+   // Validate the text in the edit control. The grid's value isn't updated until after the cell is
+   // validated so GetValueRowCol returns the old value.
+   CString strText;
+   GetControl(nRow,nCol)->GetCurrentText(strText);
 
+   CString strMsg;
+   if ( !IsValidSpacing(nCol,strText,strMsg) )
+   {
+      // Leave the invalid value in the cell so it can be corrected. Objective Grid displays this message
+      // when moving to another cell. See OnKillFocus for when the grid loses focus.
+      SetWarningText(strMsg);
+      return FALSE;
+   }
+
+	return CGXGridWnd::OnValidateCell(nRow, nCol);
+}
+
+bool CGirderSpacingGrid::IsValidSpacing(ROWCOL nCol,const CString& strText,CString& strMsg) const
+{
    pgsTypes::SupportedBeamSpacing spacingType = m_pGirderGroup->GetBridgeDescription()->GetGirderSpacingType();
 
    Float64 spacing = _tstof(strText); // returns zero if error
@@ -528,16 +692,16 @@ BOOL CGirderSpacingGrid::OnValidateCell(ROWCOL nRow, ROWCOL nCol)
    {
       if ( IsGirderSpacing(spacingType) )
       {
-  	      SetWarningText (_T("Invalid girder spacing value"));
-         return FALSE;
+         strMsg = _T("Invalid girder spacing value");
+         return false;
       }
       else
       {
          // zero is a valid joint spacing so let it go... if text string is not a number, it will be treated as zero for joints
          if ( !IsZero(spacing) )
          {
-  	         SetWarningText (_T("Invalid joint spacing value"));
-            return FALSE;
+            strMsg = _T("Invalid joint spacing value");
+            return false;
          }
       }
    }
@@ -560,16 +724,16 @@ BOOL CGirderSpacingGrid::OnValidateCell(ROWCOL nRow, ROWCOL nCol)
    {
       if (IsGirderSpacing(spacingType))
       {
-         SetWarningText(_T("Girder spacing is out of range"));
+         strMsg = _T("Girder spacing is out of range");
       }
       else
       {
-         SetWarningText(_T("Joint spacing is out of range"));
+         strMsg = _T("Joint spacing is out of range");
       }
-      return FALSE;
+      return false;
    }
 
-	return CGXGridWnd::OnValidateCell(nRow, nCol);
+   return true;
 }
 
 BOOL CGirderSpacingGrid::OnEndEditing(ROWCOL nRow,ROWCOL nCol)

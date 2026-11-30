@@ -74,6 +74,9 @@ protected:
    afx_msg void OnExpand();
    afx_msg void OnJoin();
 	//}}AFX_MSG
+   afx_msg void OnKillFocus(CWnd* pNewWnd);
+   afx_msg LRESULT OnShowInvalidSpacing(WPARAM wParam,LPARAM lParam);
+   afx_msg LRESULT OnSelectInvalidSpacing(WPARAM wParam,LPARAM lParam);
 	DECLARE_MESSAGE_MAP()
 
 public:
@@ -83,6 +86,8 @@ public:
    void UpdateGrid();
 
    BOOL ValidateGirderSpacing();
+
+   void DiscardEdit(); // discards the edit in progress, without validating it
 
 private:
    BOOL m_bEnabled;
@@ -100,6 +105,17 @@ private:
 
    virtual BOOL OnRButtonHitRowCol(ROWCOL nHitRow,ROWCOL nHitCol,ROWCOL nDragRow,ROWCOL nDragCol,CPoint point,UINT nFlags,WORD nHitState);
    BOOL OnValidateCell(ROWCOL nRow, ROWCOL nCol);
+   virtual void DisplayWarningText() override;
+
+   // Returns true if strText is a valid spacing for column nCol. Otherwise, returns false and strMsg has the reason.
+   bool IsValidSpacing(ROWCOL nCol,const CString& strText,CString& strMsg) const;
+
+   // Returns true if the cell being edited has an invalid value. strMsg has the reason.
+   bool HasInvalidEdit(CString& strMsg);
+
+   CString m_strInvalidMsg; // message to display after the grid loses focus with an invalid value
+   bool m_bDisplayingWarning = false; // true while a warning message is displayed
+
    BOOL OnEndEditing(ROWCOL nRow,ROWCOL nCol);
 };
 

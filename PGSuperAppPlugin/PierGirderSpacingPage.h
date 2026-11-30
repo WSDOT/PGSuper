@@ -82,6 +82,7 @@ public:
 	//{{AFX_VIRTUAL(CPierGirderSpacingPage)
 	public:
 	virtual BOOL OnSetActive() override;
+	virtual void OnCancel() override;
 	protected:
 	virtual void DoDataExchange(CDataExchange* pDX) override;    // DDX/DDV support
 	//}}AFX_VIRTUAL
