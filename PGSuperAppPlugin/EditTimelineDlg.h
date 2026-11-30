@@ -41,6 +41,7 @@ public:
 
 public:
    virtual BOOL OnInitDialog();
+   virtual void OnCancel() override;
    afx_msg void OnAddEvent();
    afx_msg void OnRemoveEvent();
    afx_msg void OnHelp();

@@ -52,6 +52,7 @@ BEGIN_MESSAGE_MAP(CTimelineGrid, CGXGridWnd)
 	//{{AFX_MSG_MAP(CTimelineGrid)
 		// NOTE - the ClassWizard will add and remove mapping macros here.
 	//}}AFX_MSG_MAP
+   ON_WM_KILLFOCUS()
 END_MESSAGE_MAP()
 
 
@@ -291,6 +292,25 @@ void CTimelineGrid::RemoveEvents()
    GetParam()->EnableUndo(TRUE);
 }
 
+void CTimelineGrid::DiscardEdit()
+{
+   TransferCurrentCell(FALSE); // reverts to the current value
+}
+
+void CTimelineGrid::OnKillFocus(CWnd* pNewWnd)
+{
+   // When the Cancel button is clicked, the grid loses focus and validates the current cell
+   // before the dialog's OnCancel is called. Cancel discards all changes, including invalid
+   // input, so discard the edit first so there isn't anything to validate.
+   CWnd* pCancel = GetParent()->GetDlgItem(IDCANCEL);
+   if ( pNewWnd && pCancel && pNewWnd->GetSafeHwnd() == pCancel->GetSafeHwnd() )
+   {
+      DiscardEdit();
+   }
+
+   CGXGridWnd::OnKillFocus(pNewWnd);
+}
+
 BOOL CTimelineGrid::OnValidateCell(ROWCOL nRow,ROWCOL nCol)
 {
    if ( nCol == 1 )
@@ -305,9 +325,7 @@ BOOL CTimelineGrid::OnValidateCell(ROWCOL nRow,ROWCOL nCol)
       CString strDay;
       pControl->GetCurrentText(strDay);
       Float64 day;
-      VERIFY(WBFL::System::Tokenizer::ParseDouble(strDay,&day));
-
-      if ( day < 0 )
+      if ( !WBFL::System::Tokenizer::ParseDouble(strDay,&day) || day < 0 )
       {
          AfxMessageBox(_T("The day this event occurs must be zero or more"),MB_OK);
          TransferCurrentCell(FALSE); // reverts to the current value
@@ -343,6 +361,22 @@ BOOL CTimelineGrid::OnValidateCell(ROWCOL nRow,ROWCOL nCol)
          }
       }
    }
+   else if ( nCol == 2 )
+   {
+      // The elapsed time changed...
+      // Reject bad values here, before the grid stores them. If they are rejected in OnEndEditing
+      // the bad value has already been stored in the cell and canceling the edit won't remove it.
+      CGXControl* pControl = GetControl(nRow,nCol);
+      CString strElapsedTime;
+      pControl->GetCurrentText(strElapsedTime);
+      Float64 elapsed_time;
+      if ( !WBFL::System::Tokenizer::ParseDouble(strElapsedTime,&elapsed_time) || elapsed_time < 0 )
+      {
+         AfxMessageBox(_T("Elapsed time must be zero or more"),MB_OK);
+         TransferCurrentCell(FALSE); // reverts to the current value
+         return FALSE; // don't change the cell
+      }
+   }
 
    return CGXGridWnd::OnValidateCell(nRow,nCol);
 }
@@ -350,13 +384,19 @@ BOOL CTimelineGrid::OnValidateCell(ROWCOL nRow,ROWCOL nCol)
 BOOL CTimelineGrid::OnEndEditing(ROWCOL nRow,ROWCOL nCol)
 {
    // The function Refresh(), called below, causes recursion into
-   // this function. To avoid that problem, we'll keep a static
-   // variable to keep track if this function has already been entered
-   static bool bHasThisMethodBeenCalled = false;
-   if ( bHasThisMethodBeenCalled )
+   // this function. To avoid that problem, we'll keep track if this
+   // function has already been entered. The guard clears the flag
+   // every time this function exits, including the early returns.
+   if ( m_bIsEndingEdit )
       return TRUE;
 
-   bHasThisMethodBeenCalled = true;
+   struct EndEditGuard
+   {
+      EndEditGuard(bool& bFlag) : m_bFlag(bFlag) { m_bFlag = true; }
+      ~EndEditGuard() { m_bFlag = false; }
+      bool& m_bFlag;
+   } guard(m_bIsEndingEdit);
+
    if ( nCol == 1 )
    {
       // the event Occurrence day changed
@@ -398,6 +438,5 @@ BOOL CTimelineGrid::OnEndEditing(ROWCOL nRow,ROWCOL nCol)
       pParent->m_TimelineManager.GetEventByIndex(eventIdx)->SetDescription(description);
    }
 
-   bHasThisMethodBeenCalled = false;
    return CGXGridWnd::OnEndEditing(nRow,nCol);
 }

@@ -108,6 +108,15 @@ BOOL CEditTimelineDlg::OnInitDialog()
    // EXCEPTION: OCX Property Pages should return FALSE
 }
 
+void CEditTimelineDlg::OnCancel()
+{
+   // The dialog can be canceled without the Cancel button getting the focus (e.g. the X button).
+   // The grid loses focus when the dialog closes. Discard the edit so the grid doesn't validate it.
+   m_Grid.DiscardEdit();
+
+   CDialog::OnCancel();
+}
+
 void CEditTimelineDlg::OnAddEvent()
 {
    CTimelineEventDlg dlg(m_TimelineManager,INVALID_INDEX/*new event*/,TRUE/*want to edit the details*/);
