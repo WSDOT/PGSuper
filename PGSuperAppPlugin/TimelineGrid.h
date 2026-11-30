@@ -57,6 +57,7 @@ public:
    void CustomInit(BOOL bReadOnly);
    void Refresh();
    void RemoveEvents();
+   void DiscardEdit(); // discards the edit in progress, without validating it
 
 	// Generated message map functions
 protected:
@@ -64,12 +65,15 @@ protected:
 		// NOTE - the ClassWizard will add and remove member functions here.
 	//}}AFX_MSG
    BOOL m_bReadOnly;
+   bool m_bIsEndingEdit = false; // true while OnEndEditing is running, prevents recursion
 
    void AddEvent(const CTimelineEvent* pTimelineEvent,const CTimelineEvent* pNextTimelineEvent);
    
    virtual void OnClickedButtonRowCol(ROWCOL nRow,ROWCOL nCol) override;
    virtual BOOL OnValidateCell(ROWCOL nRow,ROWCOL nCol) override;
    virtual BOOL OnEndEditing(ROWCOL nRow,ROWCOL nCol) override;
+
+   afx_msg void OnKillFocus(CWnd* pNewWnd);
 
    DECLARE_MESSAGE_MAP()
 };
