@@ -4581,7 +4581,7 @@ void CBridgeAgentImp::UpdatePrestressing(GroupIndexType groupIdx,GirderIndexType
             CComQIPtr<IStrandGridModel> strandGridModel(strandModel);
 
             strandModel->put_StraightStrandProfileType(FollowGirder); // straight strands always follow the bottom of the girder
-            ATLASSERT(IsZero(pSegment->Precamber) ? true : pSegment->Strands.GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned); // UI forces TTS to be post-tensioned if there is precamber
+            ATLASSERT(IsZero(pSegment->Precamber) || pSegment->Strands.GetStrandCount(pgsTypes::Temporary) == 0 ? true : pSegment->Strands.GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned); // UI forces TTS to be post-tensioned if there is precamber (doesn't force if Nt = 0)
             strandModel->put_TemporaryStrandProfileType(pSegment->Strands.GetTemporaryStrandUsage() == pgsTypes::ttsPretensioned ? Linear : FollowGirder); // PT TTS follow girder (shielding can be curved)
 
             // Inititalize a strand filler for each girder
