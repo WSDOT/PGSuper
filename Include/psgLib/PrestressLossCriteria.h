@@ -69,7 +69,7 @@ struct PSGLIBCLASS PrestressLossCriteria
    };
 
    LossMethodType LossMethod = LossMethodType::AASHTO_REFINED;
-   WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod RelaxationLossMethod = WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Refined;  // method for computing relaxation losses for LRFD 2005 and later, refined method
+   WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod RelaxationLossMethod = WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Simplified;  // method for computing relaxation losses for LRFD 2005 and later, refined method
    TimeDependentConcreteModelType TimeDependentConcreteModel = TimeDependentConcreteModelType::AASHTO;
    FcgpMethodType FcgpComputationMethod = FcgpMethodType::Assume07fpu; // method for computing fcgp for losses. only used for txdot 2013
 
@@ -87,7 +87,7 @@ struct PSGLIBCLASS PrestressLossCriteria
    Float64 RailingSystemElasticGain = 1.0;
    Float64 OverlayElasticGain = 1.0;
    Float64 SlabShrinkageElasticGain = 1.0;
-   Float64 LiveLoadElasticGain = 0.0;
+   Float64 LiveLoadElasticGain = 1.0;
 
 
    bool Compare(const PrestressLossCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences,bool bReturnOnFirstDifference) const;

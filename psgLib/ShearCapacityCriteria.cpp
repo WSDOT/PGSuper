@@ -31,9 +31,9 @@ ShearCapacityCriteria::ShearCapacityCriteria()
    bLimitNetTensionStrainToPositiveValues = false;
    bIncludeRebar = false;
 
-   ModulusOfRuptureCoefficient[pgsTypes::Normal] = WBFL::Units::ConvertToSysUnits(0.20, WBFL::Units::Measure::SqrtKSI);
-   ModulusOfRuptureCoefficient[pgsTypes::SandLightweight] = WBFL::Units::ConvertToSysUnits(0.20, WBFL::Units::Measure::SqrtKSI);
-   ModulusOfRuptureCoefficient[pgsTypes::AllLightweight] = WBFL::Units::ConvertToSysUnits(0.17, WBFL::Units::Measure::SqrtKSI);
+   ModulusOfRuptureCoefficient[pgsTypes::Normal] = WBFL::Units::ConvertToSysUnits(0.24, WBFL::Units::Measure::SqrtKSI);
+   ModulusOfRuptureCoefficient[pgsTypes::SandLightweight] = WBFL::Units::ConvertToSysUnits(0.24, WBFL::Units::Measure::SqrtKSI);
+   ModulusOfRuptureCoefficient[pgsTypes::AllLightweight] = WBFL::Units::ConvertToSysUnits(0.24, WBFL::Units::Measure::SqrtKSI);
 
    StirrupSpacingCoefficient[0] = 0.8;
    StirrupSpacingCoefficient[1] = 0.4;

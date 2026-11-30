@@ -33,7 +33,7 @@ namespace PGS {namespace Library{class DifferenceItem;};};
 struct PSGLIBCLASS DeadLoadDistributionCriteria
 {
    pgsTypes::TrafficBarrierDistribution TrafficBarrierDistribution = pgsTypes::tbdGirder;
-   GirderIndexType  MaxGirdersTrafficBarrier = 4;
+   GirderIndexType  MaxGirdersTrafficBarrier = 100; // large value so the load is distributed to all girders
    pgsTypes::OverlayLoadDistributionType OverlayDistribution = pgsTypes::olDistributeEvenly;
 
    bool Compare(const DeadLoadDistributionCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences,bool bReturnOnFirstDifference) const;

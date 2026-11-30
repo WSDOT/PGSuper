@@ -34,27 +34,27 @@ namespace PGS {namespace Library{class DifferenceItem;};};
 
 struct PSGLIBCLASS PrestressedElementCriteria
 {
-   Float64 CompressionStressCoefficient_BeforeLosses = 0.45;
+   Float64 CompressionStressCoefficient_BeforeLosses = 0.65;
    //TensionStressLimit TensionStressLimit_InPTZ_WithoutReinforcement_BeforeLosses; // this case is explicitly defined as N/A in Table 5.9.2.3.1b-1
    TensionStressLimit TensionStressLimit_WithReinforcement_BeforeLosses{ WBFL::Units::ConvertToSysUnits(0.24,WBFL::Units::Measure::SqrtKSI),false,0.0 }; // Table 5.9.2.3.1b-1 does not consider PTZ for this requirement
    TensionStressLimit TensionStressLimit_OtherAreas_WithoutReinforcement_BeforeLosses{ WBFL::Units::ConvertToSysUnits(0.0948,WBFL::Units::Measure::SqrtKSI),true,WBFL::Units::ConvertToSysUnits(0.200,WBFL::Units::Measure::KSI)};
    //TensionStressLimit TensionStressLimit_OtherAreas_WithReinforcement_BeforeLosses; // this case is not defined in Table 5.9.2.3.1b-1
-   Float64 MaxCoverToUseHigherTensionStressLimit = 0.0; // assume zero cover unless spec or input overrides
+   Float64 MaxCoverToUseHigherTensionStressLimit = WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Inch); // LRFD 5.9.2.3.1b
 
-   Float64 CompressionStressCoefficient_PermanentLoadsOnly_AfterLosses = 0.60;
+   Float64 CompressionStressCoefficient_PermanentLoadsOnly_AfterLosses = 0.45;
    Float64 CompressionStressCoefficient_AllLoads_AfterLosses = 0.60;
 
    // This is an optional tension check, not in the LRFD, but used by TxDOT and CalTrans (zero tension under dead load only)
    bool bCheckFinalServiceITension = false; // false is consistent with the original features of the program (this feature didn't originally exists, so defaulting to false makes old files unchanged)
    TensionStressLimit TensionStressLimit_ServiceI_PermanentLoadsOnly_AfterLosses{ 0.0,false,0.0 };
 
-   TensionStressLimit TensionStressLimit_ServiceIII_InPTZ_ModerateCorrosionConditions_AfterLosses{ 0.0,false,WBFL::Units::ConvertToSysUnits(0.200,WBFL::Units::Measure::KSI) };
-   TensionStressLimit TensionStressLimit_ServiceIII_InPTZ_SevereCorrosionConditions_AfterLosses{ 0.0,false,WBFL::Units::ConvertToSysUnits(02300,WBFL::Units::Measure::KSI) };
+   TensionStressLimit TensionStressLimit_ServiceIII_InPTZ_ModerateCorrosionConditions_AfterLosses{ WBFL::Units::ConvertToSysUnits(0.19,WBFL::Units::Measure::SqrtKSI),true,WBFL::Units::ConvertToSysUnits(0.600,WBFL::Units::Measure::KSI) };
+   TensionStressLimit TensionStressLimit_ServiceIII_InPTZ_SevereCorrosionConditions_AfterLosses{ WBFL::Units::ConvertToSysUnits(0.0948,WBFL::Units::Measure::SqrtKSI),true,WBFL::Units::ConvertToSysUnits(0.300,WBFL::Units::Measure::KSI) };
 
    Float64 CompressionStressCoefficient_Fatigue = 0.40;
 
    // PGSuper-only stress limits for temporary loading conditions
-   bool bCheckTemporaryStresses = true; // true is consistent with the original default value
+   bool bCheckTemporaryStresses = false; // optional check, not in the LRFD
    Float64 CompressionStressCoefficient_TemporaryStrandRemoval = 0.45;
    TensionStressLimit TensionStressLimit_WithoutReinforcement_TemporaryStrandRemoval{ WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.2, WBFL::Units::Measure::KSI) };
    TensionStressLimit TensionStressLimit_WithReinforcement_TemporaryStrandRemoval{ WBFL::Units::ConvertToSysUnits(0.24, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.2, WBFL::Units::Measure::KSI) };
