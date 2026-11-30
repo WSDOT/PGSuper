@@ -235,12 +235,7 @@ void CPierConnectionsPage::DoDataExchange(CDataExchange* pDX)
       if ( m_pPier->GetPrevSpan() && m_pPier->GetNextSpan() )
       {
          // this is an intermediate pier
-         if ( m_BearingOffset[pgsTypes::Back]+m_BearingOffset[pgsTypes::Ahead] < m_EndDistance[pgsTypes::Back]+m_EndDistance[pgsTypes::Ahead] )
-         {
-            pDX->PrepareEditCtrl(IDC_RIGHT_END_DISTANCE);
-            AfxMessageBox(_T("Error: Girder ends overlap"),MB_OK | MB_ICONINFORMATION);
-            pDX->Fail();
-         }
+         ValidateGirderEnds(pDX);
       }
    }
 
@@ -284,6 +279,60 @@ void CPierConnectionsPage::DoDataExchange(CDataExchange* pDX)
    }
 }
 
+void CPierConnectionsPage::ValidateGirderEnds(CDataExchange* pDX)
+{
+   // The bearing offset and end distance can be measured differently (along the girder or normal to the pier).
+   // Convert them to a common basis, along the girder, before comparing them.
+   //
+   // The girder directions aren't known while the bridge is being edited, so assume the girders are parallel to
+   // the alignment at the pier. This assumption only matters when the dimensions are measured differently, otherwise
+   // both are adjusted by the same amount. CBridgeAgentImp::CheckBridge checks the actual girder geometry.
+   auto pBroker = EAFGetBroker();
+   GET_IFACE2(pBroker, IBridge, pBridge);
+   Float64 skew = 0.0;
+   if (!pBridge->GetSkewAngle(m_pPier->GetStation(), m_pPier->GetOrientation(), &skew))
+   {
+      skew = 0.0; // invalid orientation... this is validated on the pier location page
+   }
+   Float64 cos_skew = cos(skew);
+
+   bool bBrgOffsetNormal = (m_BearingOffsetMeasurementType == ConnectionLibraryEntry::BearingOffsetMeasurementType::NormalToPier);
+   bool bEndDistNormal = (m_EndDistanceMeasurementType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromBearingNormalToPier ||
+                          m_EndDistanceMeasurementType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier);
+   bool bEndDistFromPier = (m_EndDistanceMeasurementType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierAlongGirder ||
+                            m_EndDistanceMeasurementType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier);
+
+   for (int i = 0; i < 2; i++)
+   {
+      Float64 brgOffset = (bBrgOffsetNormal ? m_BearingOffset[i] / cos_skew : m_BearingOffset[i]);
+      Float64 endDist = (bEndDistNormal ? m_EndDistance[i] / cos_skew : m_EndDistance[i]);
+
+      // Distance from the pier line to the end of the girder. A negative value means the girder extends past the pier line.
+      // Check each side of the pier individually because the structural analysis model has a member between
+      // the pier line and the end of the girder on each side of the pier.
+      Float64 endOffset = (bEndDistFromPier ? endDist : brgOffset - endDist);
+
+      CString strMsg;
+      if (::IsLT(endOffset, 0.0))
+      {
+         strMsg.Format(_T("Error: Girder ends overlap. Girders on the %s side extend past the pier line.\r\n\r\n")
+                       _T("Revise the End Distance or Bearing Offset. Account for the pier skew if one is measured along the girder and the other is measured normal to the pier."),
+                       i == pgsTypes::Back ? _T("back") : _T("ahead"));
+      }
+      else if (bEndDistFromPier && ::IsLT(brgOffset, endDist))
+      {
+         // the end of the girder is beyond the CL Bearing, towards the span
+         strMsg = _T("End Distance must be less than or equal to the Bearing Offset");
+      }
+
+      if (!strMsg.IsEmpty())
+      {
+         pDX->PrepareEditCtrl(i == pgsTypes::Back ? IDC_LEFT_END_DISTANCE : IDC_RIGHT_END_DISTANCE);
+         AfxMessageBox(strMsg, MB_OK | MB_ICONINFORMATION);
+         pDX->Fail();
+      }
+   }
+}
 
 BEGIN_MESSAGE_MAP(CPierConnectionsPage, CPropertyPage)
 	//{{AFX_MSG_MAP(CPierConnectionsPage)

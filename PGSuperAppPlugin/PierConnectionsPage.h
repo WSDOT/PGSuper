@@ -89,6 +89,8 @@ protected:
    CPierEndDistanceMeasureComboBox m_cbEndDistanceMeasure;
    friend CPierEndDistanceMeasureComboBox;
 
+   void ValidateGirderEnds(CDataExchange* pDX); // validates the location of the girder ends at an intermediate pier
+
    BOOL CanMeasureBearingOffsetAlongGirder(); // returns true of bearing offset can be measured along centerline girder
 
    void OnEndDistanceMeasureChanged();
