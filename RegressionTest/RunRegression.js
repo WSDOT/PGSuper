@@ -75,7 +75,7 @@ var StartFolderSpec = new String( projectDir + "\\PGSuper\\RegressionTest" );
 var CurrFolderSpec  = new String( projectDir + "\\PGSuper\\RegressionTest\\Current" );
 var DatumFolderSpec = new String( projectDir + "\\PGSuper\\RegressionTest\\Datum" );
 
-var ErrorsExist = "FALSE";
+var ErrorsExist = false;
 
 var concurrencyCount = 1; // keeps track of number of concurrent processes
 var maxConcurrencyCount = 4; // maximum number of concurrent processes
@@ -133,10 +133,14 @@ if(ExecuteCommands)
 CleanUpTest();
 
 var st = 0;
-if (!ErrorsExist)
+if (ErrorsExist)
 {
-   DisplayMessage("Test Successful - no errors");
    st = 1;
+}
+else if (ExecuteCommands)
+{
+   // only report success if the tests were actually run... /N output is captured to create bat files
+   DisplayMessage("Test Successful - no errors");
 }
 
 var endDate = new Date();
@@ -431,7 +435,7 @@ function CheckResults(currFolder)
            }
            else
            {
-               ErrorsExist="TRUE";
+               ErrorsExist = true;
                DisplayMessage("Test Failed - .err files exist in: "+subFolder);
                continue;
            }
