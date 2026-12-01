@@ -45,6 +45,7 @@
 #include <IFace\RatingSpecification.h>
 #include <EAF\EAFUIIntegration.h>
 #include <IFace\Intervals.h>
+#include <IFace\Limits.h>
 #include <IFace\TestFileExport.h>
 #include <IFace\GirderHandling.h>
 #include <IFace\DocumentType.h>

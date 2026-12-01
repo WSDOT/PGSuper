@@ -35,6 +35,7 @@
 #include <IFace\MomentCapacity.h>
 #include <IFace\ShearCapacity.h>
 #include <IFace\Artifact.h>
+#include <IFace\Limits.h>
 #include <IFace\Constructability.h>
 #include <IFace\PointOfInterest.h>
 #include <IFace\GirderHandlingSpecCriteria.h>
@@ -2181,9 +2182,8 @@ bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std
       if (pAHsrtifact)
          resultsFile<<bridgeId<<", "<<pid<<", 100204, "<<loc<<", "<<(int)(pAHsrtifact->Passed()?1:0)<<", 15, "<<SEGMENT(segmentKey)<<std::endl;
 
-#pragma Reminder("Update reg tests to use actual tasks done, rather than a guess at the tasks")
-      // MUST DO THIS AFTER ALL OTHER CHANGES ARE DONE AND THE REG TESTS ARE CLEAN. CAN'T CHANGE REG TEST OUTPUT FORMAT
-      // UNLESS TEST RESULTS ARE CLEAN FIRST, OTHERWISE YOU'LL NEVER KNOW IF CHANGES ARE BUGS OR A RESULT OF THE FORMAT CHANGE
+      // These results use a guess at the stress check tasks. They are retained so they can be compared with previous results.
+      // RunFlexuralStressTest reports the results for the actual stress check tasks.
       StressCheckTask task;
       task.intervalIdx = noncompositeIntervalIdx;
       task.limitState = pgsTypes::ServiceI;
@@ -2251,6 +2251,12 @@ bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std
          resultsFile << bridgeId << _T(", ") << pid << _T(", 122027, ") << loc << _T(", ") << (int)(pStressArtifact->BeamPassed() ? 1 : 0) << _T(", 15, ") << SEGMENT(segmentKey) << std::endl;
       }
    } // next POI
+
+   // flexural stress checks, for the actual stress check tasks
+   if (!RunFlexuralStressTest(resultsFile, segmentKey))
+   {
+      return false;
+   }
 
    // confinement
    const pgsConfinementCheckArtifact& rconf = pstirrup_artifact->GetConfinementArtifact();
@@ -2334,6 +2340,91 @@ bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std
        resultsFile << bridgeId << _T(", ") << pid << _T(", 100401, ") << -1 << _T(", ") << pDebondArtifact->GetNumDebondSections() << _T(", 15, ") << SEGMENT(segmentKey) << std::endl;
        resultsFile << bridgeId << _T(", ") << pid << _T(", 100402, ") << -1 << _T(", ") << (int)(pDebondArtifact->Passed() ? 1 : 0) << _T(", 15, ") << SEGMENT(segmentKey) << std::endl;
    }
+
+   return true;
+}
+
+bool CTestAgentImp::RunFlexuralStressTest(std::_tofstream& resultsFile, const CSegmentKey& segmentKey)
+{
+   // Reports every flexural stress check performed by the spec check, using the same task list as the spec check.
+   //
+   // The results come directly from the artifacts, not from a list of POIs. The POIs that are checked depend on the
+   // interval (release, storage, erected, span) and aren't the same POIs used for the other regression test results.
+   //
+   // The standard columns are followed by the parameters that identify the stress check:
+   // interval, limit state, stress type, include live load, stress location
+   //
+   // 122050 = stress demand (MPa)
+   // 122051 = stress limit, without rebar for tension (MPa)
+   // 122052 = is in precompressed tensile zone (tension only)
+   // 122053 = is the "with rebar" stress limit applicable (tension only)
+   // 122054 = was the "with rebar" stress limit used (*)
+   // 122055 = "with rebar" stress limit (MPa) (*)
+   // 122056 = As required (mm^2), -1 if the entire section is in compression (*)
+   // 122057 = As provided (mm^2) (*)
+   // 122058 = location of neutral axis, Yna (mm) (*)
+   // 122059 = passed
+   //
+   // (*) only reported when 122053 is 1
+   GET_IFACE(IArtifact, pIArtifact);
+   GET_IFACE(IStressCheck, pStressCheck);
+
+   std::_tstring pid      = GetProcessID();
+   std::_tstring bridgeId = GetBridgeID();
+
+   const pgsSegmentArtifact* pSegmentArtifact = pIArtifact->GetSegmentArtifact(segmentKey);
+
+   std::vector<StressCheckTask> vTasks = pStressCheck->GetStressCheckTasks(segmentKey);
+   for (const auto& task : vTasks)
+   {
+      IndexType nArtifacts = pSegmentArtifact->GetFlexuralStressArtifactCount(task);
+      for (IndexType idx = 0; idx < nArtifacts; idx++)
+      {
+         const pgsFlexuralStressArtifact* pArtifact = pSegmentArtifact->GetFlexuralStressArtifact(task, idx);
+         Float64 loc = WBFL::Units::ConvertFromSysUnits(pArtifact->GetPointOfInterest().GetDistFromStart(), WBFL::Units::Measure::Millimeter);
+
+         for (auto stressLocation : { pgsTypes::TopDeck, pgsTypes::BottomDeck, pgsTypes::TopGirder, pgsTypes::BottomGirder })
+         {
+            if (!pArtifact->IsApplicable(stressLocation))
+            {
+               continue;
+            }
+
+            auto write = [&](LPCTSTR code, auto value)
+            {
+               resultsFile << bridgeId << _T(", ") << pid << _T(", ") << code << _T(", ") << loc << _T(", ") << value << _T(", 15, ") << SEGMENT(segmentKey)
+                  << _T(", ") << LABEL_INTERVAL(task.intervalIdx) << _T(", ") << (int)task.limitState << _T(", ") << (int)task.stressType
+                  << _T(", ") << (task.bIncludeLiveLoad ? 1 : 0) << _T(", ") << (int)stressLocation << std::endl;
+            };
+
+            write(_T("122050"), QUIET(WBFL::Units::ConvertFromSysUnits(pArtifact->GetDemand(stressLocation), WBFL::Units::Measure::MPa)));
+            write(_T("122051"), QUIET(WBFL::Units::ConvertFromSysUnits(pArtifact->GetCapacity(stressLocation), WBFL::Units::Measure::MPa)));
+
+            if (task.stressType == pgsTypes::Tension)
+            {
+               bool bWithRebar = pArtifact->IsWithRebarAllowableStressApplicable(stressLocation);
+               write(_T("122052"), pArtifact->IsInPrecompressedTensileZone(stressLocation) ? 1 : 0);
+               write(_T("122053"), bWithRebar ? 1 : 0);
+
+               if (bWithRebar)
+               {
+                  const gbtAlternativeTensileStressRequirements& requirements = pArtifact->GetAlternativeTensileStressRequirements(stressLocation);
+
+                  // AsRequired is -1 (not an area) when the entire section is in compression. Don't convert units.
+                  Float64 AsRequired = requirements.AsRequired < 0 ? -1.0 : WBFL::Units::ConvertFromSysUnits(requirements.AsRequired, WBFL::Units::Measure::Millimeter2);
+
+                  write(_T("122054"), pArtifact->WasWithRebarAllowableStressUsed(stressLocation) ? 1 : 0);
+                  write(_T("122055"), QUIET(WBFL::Units::ConvertFromSysUnits(pArtifact->GetAlternativeAllowableTensileStress(stressLocation), WBFL::Units::Measure::MPa)));
+                  write(_T("122056"), QUIET(AsRequired));
+                  write(_T("122057"), QUIET(WBFL::Units::ConvertFromSysUnits(requirements.AsProvided, WBFL::Units::Measure::Millimeter2)));
+                  write(_T("122058"), QUIET(WBFL::Units::ConvertFromSysUnits(requirements.Yna, WBFL::Units::Measure::Millimeter)));
+               }
+            }
+
+            write(_T("122059"), pArtifact->Passed(stressLocation) ? 1 : 0);
+         } // next stress location
+      } // next artifact
+   } // next task
 
    return true;
 }
