@@ -13965,6 +13965,8 @@ Float64 CBridgeAgentImp::ConvertCurbLineToCrossBeamCoordinate(const CPierData2& 
 
     Float64 delta = GetDelta(pierData);
     Float64 Xxb = Xcl - delta;
+
+	return Xxb; 
 }
 
 Float64 CBridgeAgentImp::ConvertPierToCrossBeamCoordinate(const CPierData2& pierData, Float64 Xpier) const
@@ -13974,6 +13976,8 @@ Float64 CBridgeAgentImp::ConvertPierToCrossBeamCoordinate(const CPierData2& pier
     Float64 Xcl = ConvertPierToCurbLineCoordinate(pierData, Xpier);
 
     Float64 Xxb = ConvertCurbLineToCrossBeamCoordinate(pierData, Xcl);
+
+    return Xxb;
 }
 
 Float64 CBridgeAgentImp::ConvertCurbLineToPierCoordinate(const CPierData2& pierData, Float64 Xcl) const
@@ -14277,28 +14281,23 @@ Float64 CBridgeAgentImp::GetPierDepth(PierIndexType pierIdx, pgsTypes::Stage sta
             Float64 H = columnData.GetColumnHeight();
             return H;
         }
-        else
-        {
-            GET_IFACE(IBridgeDescription, pIBridgeDesc);
-            const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
-            const CPierData2* pPier = pBridgeDesc->GetPier(pierIdx);
-
-            CComPtr<IBridgePier> pier;
-            PierIndexType pierID = pPier->GetID();
-            GetGenericBridgePier(pierID, &pier);
-
-            CComPtr<ICrossBeam> xbeam;
-            pier->get_CrossBeam(&xbeam);
-
-            StageIndexType stageIdx = GetStageIndex(stage);
-
-            Float64 H;
-            xbeam->get_Depth(stageIdx, xLoc, &H);
-            return H;
-        }
-
     }
+
+    // xLoc is not within any column, use the cross beam depth
+    CComPtr<IBridgePier> pier;
+    PierIndexType pierID = pPier->GetID();
+    GetGenericBridgePier(pierID, &pier);
+
+    CComPtr<ICrossBeam> xbeam;
+    pier->get_CrossBeam(&xbeam);
+
+    StageIndexType stageIdx = GetStageIndex(stage);
+
+    Float64 H;
+    xbeam->get_Depth(stageIdx, xLoc, &H);
+    return H;
 }
+
 
 Float64 CBridgeAgentImp::GetPierDepth(const CPierData2& pierData, pgsTypes::Stage stage, Float64 xLoc) const
 {
