@@ -479,11 +479,17 @@ int CDeckEdgeBuilder::EndLinearTransition(IPath* pPath,IPoint2d* pPoint,IPoint2d
    CHECK(pPath);
    CHECK(pPoint);
    CHECK(pBeginPoint);
-   CComPtr<IPathSegment> segment;
-   segment.CoCreateInstance(CLSID_PathSegment);
-   segment->ThroughPoints(pBeginPoint, pPoint);
-   CComQIPtr<IPathElement> pe(segment);
-   pPath->Add(pe);
+   // A width step can repeat a point on one edge while moving the other edge.
+   Float64 length;
+   pBeginPoint->DistanceEx(pPoint, &length);
+   if ( 0.0 < length )
+   {
+      CComPtr<IPathSegment> segment;
+      segment.CoCreateInstance(CLSID_PathSegment);
+      segment->ThroughPoints(pBeginPoint, pPoint);
+      CComQIPtr<IPathElement> pe(segment);
+      pPath->Add(pe);
+   }
    return (m_DeckPointIdx == m_nDeckPoints-1 ? -1 : transition);
 }
 
