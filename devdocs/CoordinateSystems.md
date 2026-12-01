@@ -2,7 +2,7 @@ Coordinate Systems {#coordinate_systems}
 ============================================
 
 # Introduction
-This document describes the various coordinate systems used by the PGSuper/PGSplice software.
+This document describes the various coordinate systems used by the PGSuper/PGSplice software. The sign conventions for loads, analysis results, and stresses are described in @ref sign_conventions.
 
 # General Directions
 PGSuper™ uses two "general directions"; Left/Right and Start/End.
@@ -76,10 +76,198 @@ Girder Section Coordinates are a planar coordinate system that lays in the same 
 
 ![](CoordSys_GirderSectionCoordinates.png)
 
+X = 0 at the center of the bounding box. Positive values are to the right, looking ahead on station
+
+Y = 0 at the top of the bounding box. Positive values are up, so points in the girder have negative Y values
+
+The origin is at the center of the bounding box. This isn't always the centerline of the web. When the left and right overhangs of the top flange aren't equal and the top flange is the widest part of the girder, the X coordinate of the centerline of the web is
+
+X<sub>web</sub> = (W<sub>left</sub> - W<sub>right</sub>)/2
+
+W<sub>left</sub> and W<sub>right</sub> are measured from the centerline of the web to the left and right edges of the top flange. When the left side is wider, the web is to the right of the origin. Strand grids are defined relative to the centerline of the web. For sections that support asymmetry (`IAsymmetricSection`), `CStrandGridModel::OnInitialize` shifts the strand grids by this amount so the strand positions are in Girder Section coordinates. If the bottom flange is wider than the top flange, it uses the left and right widths of the bottom flange instead. `GetStrandCG` returns the CG of the strands in these coordinates.
+
 # Centroidal/Stress Point Coordinate System
 Centroidal coordinates (also known as stress point coordinates) are a planar coordinate system that lays in plane of the girder cross section. The origin of the coordinate system is the centroid of the girder cross section. Each girder has its own Centroidal coordinates.
 
 ![](CoordSys_CentroidalCoordinates.png)
+
+X = 0 at the centroid. Positive values are to the right, looking ahead on station
+
+Y = 0 at the centroid. Positive values are up
+
+Section stress points (`ISectionProperties::GetStressPoints`) are in Centroidal coordinates.
+
+## Distances to the Edges of the Section
+X<sub>left</sub> and X<sub>right</sub> (`GetXleft`, `GetXright`) are distances, not coordinates. For a section with its centroid at x<sub>cg</sub>, and left and right edges at x<sub>min</sub> and x<sub>max</sub>
+
+X<sub>left</sub> = x<sub>cg</sub> - x<sub>min</sub>
+
+X<sub>right</sub> = x<sub>max</sub> - x<sub>cg</sub>
+
+Both are positive when the centroid is between the edges. In Centroidal coordinates, the left edge is at X = -X<sub>left</sub> and the right edge is at X = +X<sub>right</sub>. The width of the section is X<sub>left</sub> + X<sub>right</sub>.
+
+## Converting from Girder Section Coordinates
+The origin of Girder Section coordinates is at the center of the bounding box. This is (X<sub>left</sub> + X<sub>right</sub>)/2 from the left edge, and the centroid is X<sub>left</sub> from the left edge. For a point at X<sub>gs</sub> in Girder Section coordinates, the Centroidal coordinate is
+
+X = (X<sub>left</sub> + X<sub>right</sub>)/2 - X<sub>left</sub> + X<sub>gs</sub> = (X<sub>right</sub> - X<sub>left</sub>)/2 + X<sub>gs</sub>
+
+The two X coordinates are the same only when X<sub>left</sub> = X<sub>right</sub>. This conversion uses the bounding box of the girder. X<sub>left</sub>, X<sub>right</sub>, and X<sub>gs</sub> must be for the same section.
+
+## Eccentricity
+Eccentricity is **not** a Centroidal coordinate. The vertical eccentricity has the opposite sign of Y. The sign of the lateral eccentricity isn't the same for strands and tendons.
+
+| Value | Source | Positive values mean | Relationship to Centroidal coordinates |
+|---|---|---|---|
+| Strand `ecc.Y()` | `GetEccentricity` | strands are below the centroid | `ecc.Y() = -Y` |
+| Strand `ecc.X()` | `GetEccentricity` | strands are to the **left** of the centroid | `ecc.X() = -X` |
+| Tendon `ecc.Y()` | `GetGirderTendonEccentricity`, `GetSegmentTendonEccentricity` | tendon is below the centroid | `ecc.Y() = -Y` |
+| Tendon `ecc.X()` | `GetGirderTendonEccentricity`, `GetSegmentTendonEccentricity` | tendon is to the **right** | `ecc.X() = Xgs` (see below) |
+
+Strand `ecc.X()` is computed only when `HasAsymmetricGirders()` is true. Otherwise it is 0. From the conversion above
+
+`ecc.X() = -((Xleft + Xright)/2 - Xleft + cg.X())`
+
+`cg.X()` is the strand CG from `GetStrandCG`, in Girder Section coordinates.
+
+Tendon `ecc.X()` is the X coordinate of the duct in Girder Section coordinates. It isn't adjusted for the location of the centroid, so it is the lateral distance from the centroid only when X<sub>left</sub> = X<sub>right</sub>.
+
+## Biaxial Stress
+Biaxial stresses are computed in Centroidal coordinates. Tension is positive.
+
+D = I<sub>xx</sub>I<sub>yy</sub> - I<sub>xy</sub><sup>2</sup>
+
+f(X,Y) = (M<sub>y</sub>I<sub>xx</sub> + M<sub>x</sub>I<sub>xy</sub>)X/D - (M<sub>x</sub>I<sub>yy</sub> + M<sub>y</sub>I<sub>xy</sub>)Y/D + N/A
+
+N = axial force, positive in tension
+
+M<sub>x</sub> = moment about the X axis. When I<sub>xy</sub> = 0, positive values cause tension at the bottom (-Y)
+
+M<sub>y</sub> = moment about the Y axis. When I<sub>xy</sub> = 0, positive values cause tension on the right (+X)
+
+This is the equation in "Biaxial Stresses" in the PGSuper Technical Guide, with the axial force called N instead of P because P is the prestress force below.
+
+`GetStressCoefficients` provides the coefficients for this equation at the controlling stress point. Before modular ratio adjustments for deck stresses, they are
+
+`Ca = 1/A`
+
+`Cbx = (Ixy*X - Iyy*Y)/D` (stress due to a unit M<sub>x</sub>)
+
+`Cby = (Ixx*X - Ixy*Y)/D` (stress due to a unit M<sub>y</sub>)
+
+f = N(Ca) + M<sub>x</sub>(Cbx) + M<sub>y</sub>(Cby)
+
+After the segment is erected, bending is uniaxial. I<sub>xy</sub> is taken as 0 and Cby = 0.
+
+### Stress due to Prestressing
+A prestress force P (positive value) located at (X<sub>p</sub>, Y<sub>p</sub>) in Centroidal coordinates causes
+
+N = -P
+
+M<sub>x</sub> = P(Y<sub>p</sub>)
+
+M<sub>y</sub> = -P(X<sub>p</sub>)
+
+A force to the left of the centroid has a negative X<sub>p</sub>, so M<sub>y</sub> is positive. When I<sub>xy</sub> = 0, this increases compression on the left side of the section and reduces it on the right side. Substituting the strand eccentricities, X<sub>p</sub> = -`ecc.X()` and Y<sub>p</sub> = -`ecc.Y()`, gives
+
+M<sub>x</sub> = -P(`ecc.Y()`)
+
+M<sub>y</sub> = **+**P(`ecc.X()`)
+
+The signs are different because positive `ecc.Y()` is in the -Y direction and positive `ecc.X()` is in the -X direction, but positive M<sub>x</sub> causes tension at -Y and positive M<sub>y</sub> causes tension at +X. The stress due to strands is
+
+`f = -P*(Ca + ecc.Y()*Cbx - ecc.X()*Cby)`
+
+If the lateral eccentricity is positive to the right (e<sub>x</sub> = X<sub>p</sub>), then M<sub>y</sub> = -P(e<sub>x</sub>) and the stress is
+
+`f = -P*(Ca + ecc.Y()*Cbx + ex*Cby)`
+
+## Girder Orientation
+Girder orientation (`IGirder::GetOrientation`) is the slope of the girder cross section. It is 0 when the girder is plumb. `CBridgeGeometryModelBuilder::ComputeGirderOrientation` computes it from elevations at the left and right sides of the girder
+
+orientation = (right elevation - left elevation)/(distance between left and right)
+
+Positive values mean the right side is higher than the left side, looking ahead on station. This is a counterclockwise rotation.
+
+When the orientation is positive, the component of gravity along the X axis of the girder is to the left (-X).
+
+## Lateral Deflection
+Lateral deflections (`GetXDeflection` and the `Dx` values from `ICamber`) use the directions of the Centroidal X and Y axes.
+
+dx = lateral deflection. Positive values are to the right (+X)
+
+dy = vertical deflection. Positive values are up (+Y)
+
+Strain due to bending is -X(dx'') - Y(dy''), where '' is the second derivative along the length of the girder. Using this with the biaxial stress equation gives
+
+dx'' = -(M<sub>y</sub>I<sub>xx</sub> + M<sub>x</sub>I<sub>xy</sub>)/(E D)
+
+dy'' = (M<sub>x</sub>I<sub>yy</sub> + M<sub>y</sub>I<sub>xy</sub>)/(E D)
+
+When the section properties are constant along the girder, and the deflections are measured from the same supports, the direct and indirect deflections are related as follows
+
+| Moment | Direct deflection | Indirect deflection |
+|---|---|---|
+| M<sub>x</sub> only | dy | dx = -(I<sub>xy</sub>/I<sub>yy</sub>)dy |
+| M<sub>y</sub> only | dx | dy = -(I<sub>xy</sub>/I<sub>xx</sub>)dx |
+
+See "Lateral Deflections" in the PGSuper Technical Guide for more information.
+
+### Lateral Deflection due to Strands
+Strands to the left of the centroid shorten the left side of the girder. With the girder supported at its ends, the direct deflection at mid-span is to the right (+X).
+
+Deflections are computed with a plane frame model. The equivalent M<sub>y</sub> loads are applied to the model in the same way as the M<sub>x</sub> loads. For strands, the loads are
+
+| Load | Start of strand force | End of strand force |
+|---|---|---|
+| `EquivPretensionLoad::Mx` | `P*ecc.Y()` | `-P*ecc.Y()` |
+| `EquivPretensionLoad::My` | `P*ecc.X()` | `-P*ecc.X()` |
+
+A positive `ecc.Y()` (strands below the centroid) causes upward deflection (+Y). In the same way, a positive `ecc.X()` (strands to the **left** of the centroid) causes deflection to the right (+X). The signs of these loads are correct for strand eccentricity that is positive to the left. The M<sub>x</sub> values in the table don't include the other equivalent loads for harped strands and precamber.
+
+`EquivPretensionLoad::Mx` and `EquivPretensionLoad::My` are moments applied to the plane frame model. Their signs aren't the signs of M<sub>x</sub> and M<sub>y</sub> in the biaxial stress equation.
+
+The model uses the vertical bending stiffness, E D/I<sub>yy</sub>. The lateral bending stiffness is E D/I<sub>xx</sub>, so the deflection from the M<sub>y</sub> loads is multiplied by I<sub>xx</sub>/I<sub>yy</sub> to get the direct lateral deflection.
+
+### Lateral Deflection due to Girder Orientation
+Lateral deflection due to girder orientation occurs at erection. The lateral component of the girder self-weight is in the -X direction when the orientation is positive, so the lateral deflection is to the left (-X). For small angles, using the downward (negative) deflection dy due to girder self-weight
+
+dx = (orientation)(I<sub>xx</sub>/I<sub>yy</sub>)dy
+
+This equation is for I<sub>xy</sub> = 0, with dy based on the same modulus of elasticity and supports as dx. If dy is based on a different modulus, it must be adjusted.
+
+### Changing Support Locations
+When the support locations change, lateral deflections are adjusted so they are zero at the new supports. For supports at X<sub>1</sub> and X<sub>2</sub> in Segment Coordinates, with deflections D<sub>1</sub> and D<sub>2</sub>, the amount to subtract at X<sub>s</sub> is
+
+D<sub>1</sub> + (D<sub>2</sub> - D<sub>1</sub>)(X<sub>s</sub> - X<sub>1</sub>)/(X<sub>2</sub> - X<sub>1</sub>)
+
+X<sub>s</sub> is measured from the start of the segment, so X<sub>1</sub> must be subtracted from it.
+
+## Known Issues
+The code or its comments don't agree with the information above, or are incomplete, in the places listed below. **Remove each item from this list when it is fixed.**
+
+### Eccentricity and Stress
+
+- `CGirderModelManager::GetStress` computes `f = -P*(Ca + ecc.Y()*Cbx + ecc.X()*Cby)` for both strands and tendons. This is correct when the lateral eccentricity is positive to the right (tendons), but the sign of the lateral term is wrong when it is positive to the left (strands).
+- `pgsStrandDesignTool::DebondLevel::ComputeReliefStress` has the same error for strands. It uses `My = -P*eccX`, where `eccX` is positive to the left.
+- `WBFL::Stability::StabilityEngineer` computes `exps = Xleft - Xps`, which is positive to the left, and then uses `Myps = -Fpe*exps`. This should be `Myps = Fpe*exps`.
+- When tendons are added to lifting and hauling stability problems, `Xps = Xleft - ecc.X()` is used. This is correct for strands. Tendon `ecc.X()` is positive to the right, so it puts tendons on the wrong side of the centroid.
+- Tendon `ecc.X()` is described in the code as being relative to the centroid, but it isn't adjusted from Girder Section coordinates to Centroidal coordinates.
+
+### Orientation and Lateral Deflection
+- The comments for `IGirder::GetOrientation` (`IFace/Bridge.h`) and `m_Orientation` (`Segment.h` in WBFL GenericBridge) say that positive orientation is clockwise. It is counterclockwise. Notes in the bearing design details and bearing design parameters reports (`BearingDesignDetailsChapterBuilder.cpp` and `BearingDesignParametersChapterBuilder.cpp`) have the same error.
+- Two of the `CAnalysisAgentImp::GetXDeflection` methods, for product forces and for load combinations, have the wrong sign for the lateral deflection due to girder orientation. They multiply the vertical deflection by a factor based on `-girder_orientation`, so a girder with positive orientation deflects to the right instead of the left. The minus sign should be removed. The method for limit states uses these results.
+- Those two methods also have different factors. The one for product forces includes `Eci/Ec` and the one for load combinations doesn't. It hasn't been determined if this is an error, because they don't get the vertical deflection in the same way.
+- `CSegmentModelManager::GetPretensionXDeflection` doesn't subtract the location of the first support when it adjusts for new support locations. It uses `LinInterp(poi.GetDistFromStart(), Y1, Y2, X2 - X1)`, but the first parameter should be `poi.GetDistFromStart() - X1`. All of the adjusted deflections are off by `-X1*(Y2 - Y1)/(X2 - X1)`. There isn't an error when the deflections at the supports are equal.
+- The equivalent loads for segment tendons don't include `My`, so the direct lateral deflection due to tendons that are laterally eccentric isn't computed. It hasn't been determined if this is intentional.
+- The Test Agent doesn't report lateral deflections, so the regression tests can't directly detect errors in them.
+
+### Before Changing a Sign
+Strand stresses and strand deflections don't agree with each other. The equivalent loads used for deflections have the correct sign for strand `ecc.X()`, but the stress calculation doesn't.
+
+- Don't change the sign in `CGirderModelManager::GetStress` without also changing the tendon eccentricity. Both strands and tendons use this function, so changing only the stress equation corrects strands and breaks tendons.
+- If strand `ecc.X()` is changed to be positive to the right, change the equivalent `My` loads from `P*ecc.X()` to `-P*ecc.X()` at the start of the strand force, and from `-P*ecc.X()` to `P*ecc.X()` at the end. This applies to straight, harped, temporary, and debonded strands. `GetEquivPretensionLoads` computes the eccentricity of debonded strands separately, so change that calculation too. If only the sign convention changes, the strand deflections must not change.
+- Stability analysis of lifting uses the absolute value of the total lateral camber. The sign of the total doesn't matter, but the strand and girder self-weight deflections are added first, so the sign of each one does.
+- Before changing the sign of an eccentricity, check everything that uses it, including stability analysis, equivalent prestress loads, lateral deflections, and reports. The loading details report shows the equation for the equivalent `My` load.
 
 # Girder Path Coordinate System
 The Girder Path Coordinate system is a one-dimensional piecewise linear coordinate system that follows the centerline of a girder. The origin of the coordinate system is at the intersection of the centerline of pier where the girder begins and the projected centerline of the girder.

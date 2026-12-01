@@ -11,6 +11,8 @@ PGSuper/PGSplice Developer Documentation
 
 @subpage coordinate_systems
 
+@subpage sign_conventions
+
 @subpage girder_spacing_lldf
 
 @subpage effective_flange_width
