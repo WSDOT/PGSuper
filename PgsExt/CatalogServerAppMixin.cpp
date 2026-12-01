@@ -379,7 +379,7 @@ void CCatalogServerAppMixin::UpdateCache()
             // this is not the first time, it is time to check for updates,
             // and sure enough there are updates pending.... do the update
             CString strMsg;
-            strMsg.Format(_T("There are updates pending updates to your %s configuration.\n\nWould you like to update now?"),GetAppName());
+            strMsg.Format(_T("There are updates pending to your %s configuration.\n\nWould you like to update now?"),GetAppName());
             int result = ::MessageBox(EAFGetMainFrame()->GetSafeHwnd(),strMsg,_T("Pending Updates"),MB_YESNO | MB_ICONINFORMATION);
 
             if ( result == IDYES )
