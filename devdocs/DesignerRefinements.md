@@ -6,22 +6,21 @@ Working notes for the designer refinement effort, started September 2026 on bran
 Done:
 * Restructured designer log (see @ref designer_log): iteration prefix, timed and indented scopes, tagged events, per-POI tables, design summary with restart history, concrete strength controller state when a strength change is refused, and detection of a refinement loop that is not making progress.
 * Designer log can be enabled in Release builds and its file name and location controlled with environment variables (`PGS_DESIGN_LOG`, `PGS_DESIGN_LOG_FILE`, `PGS_DESIGN_LOG_DETAIL`). Off by default in Release.
-* Infinite-loop bug in `RefineDesignForUltimateMoment` marked in the source with `#pragma Reminder` (see below). **Not fixed.**
+* Fixed the endless loop in `RefineDesignForUltimateMoment` (see below). The design now ends with the outcome `UltimateMomentCapacity` instead of hanging.
 
 The logging changes do not change design results. Designer code paths are unchanged except for logging, and code that only exists for logging is skipped when the log is disabled. This was confirmed with the regression tests on 2026-12-02. A Release build matched the datum with the log disabled (Design, WSDOT, KDOT, Shear, BulbTee, Precamber, TempStrands, PGSplice, and part of TxDOT), and `Design.bat` matched it again with `PGS_DESIGN_LOG=1`.
 
 To do:
-* Fix the infinite-loop bug.
 * Fix `fc_reqd_bot` in `pgsDesigner2::CheckSegmentStresses`. It calls `ComputeRequiredConcreteStrength` for `pgsTypes::BottomGirder` with `fTop` instead of `fBot` (a copy/paste error from 2023). It doesn't change results today, because the only caller uses only `DidSegmentFlexuralStressesPass`, which doesn't use the required strength. No regression test can detect it.
 * Collect designer logs from many projects and quantify where design time goes and why the outer loop restarts (see [Plan](#plan)).
 * Decide on efficiency changes based on that data (see [Efficiency ideas](#efficiency_ideas)).
 * Condense the logging done by `pgsDesigner2::Check()` ("Final Check for Interval ..."). It writes several lines per POI, has no pass/fail, and uses the old format. It runs after a design and was about 25% of the WF66G log.
 * Consider whether `PGS_DESIGN_LOG_DETAIL` should instead follow `WBFL::System::Logger::Verbosity()` so there is one verbosity control in the application. `WBFL::System::Logger` was considered as the basis for the designer log and not used. It is a single, static, application-wide log (the EAF log). The design tools and handling checkers already share a `LogContext&`, and the designer log needs scopes and per-iteration prefixes.
 
-# Known bug: endless loop in ultimate moment refinement {#designer_infinite_loop}
-Location: `pgsDesigner2::RefineDesignForUltimateMoment`, marked with `#pragma Reminder("BUG - infinite loop ...")`.
+# Fixed: endless loop in ultimate moment refinement {#designer_infinite_loop}
+Location: `pgsDesigner2::RefineDesignForUltimateMoment`. Fixed in December 2026.
 
-When phiMn < Mu at a POI, the designer adds strands. If the capacity with the added strands is *less* than before, it restores the original number of strands and tries to increase f'c by 500 psi (`Bump500`). If that also fails, it sets the outcome to `UltimateMomentCapacity` and calls `AbortDesign()`, but does not return. Execution falls through to `poiIter = vPoi.begin(); continue;` and rescans the POIs with the design unchanged. The same POI fails the same way, forever. The outer design loop never regains control, so the outer iteration limit does not stop it.
+When phiMn < Mu at a POI, the designer adds strands. If the capacity with the added strands is *less* than before, it restores the original number of strands and tries to increase f'c by 500 psi (`Bump500`). If that also fails, it sets the outcome to `UltimateMomentCapacity` and calls `AbortDesign()`, but it didn't return. Execution fell through to `poiIter = vPoi.begin(); continue;` and rescanned the POIs with the design unchanged. The same POI failed the same way, forever. The outer design loop never regained control, so the outer iteration limit didn't stop it. Only cancelling the design stopped it.
 
 Observed in a Designer_x64.log from 2026-09-24 as more than 100 identical cycles of:
 
@@ -38,7 +37,9 @@ Attempt to bump concrete strength failed - we're probably toast at this point, b
 
 The log ended in the middle of a cycle. In the new log format this shows up as `[WARN] POI nnn failed before with the identical design state ... may loop indefinitely`.
 
-Likely fix: `return` after `AbortDesign()` (the outcome and abort flag are already set). Also check:
+Fix: return after `AbortDesign()`, like the other places in this function that abort. The outcome and abort flag were already set, and the caller checks `WasDesignAborted()` and ends the design. A design that reached this point never finished before, so the fix can't change the results of a design that did finish.
+
+Still open:
 * `poiIter = vPoi.begin(); continue;` skips `vPoi[0]` on every rescan because the loop increment runs after `continue`. `RefineDesignForUltimateMoment` rescans in two places, and both do this. Fixing it could change design results, so fix it separately from the endless loop.
 * Why the capacity went *down* when strands were added (the added strands are presumably higher in the section). Adding strands in a different order, or trying the next strand increment, might be a better response than giving up.
 * The f'c bump was refused by the concrete strength controller. The new log reports the controller state when that happens.
@@ -102,7 +103,7 @@ These are candidates only. They change design behavior, and none of them are imp
 * **Skip the confirmation iteration** when the only change in the last iteration was an f'c increase for a stress check that has since passed. Needs care; the final full-POI check and the spec check are safety nets.
 
 # Plan {#plan}
-1. Fix the infinite-loop bug so batch runs can't hang.
+1. ~~Fix the infinite-loop bug so batch runs can't hang.~~ Done.
 2. Collect designer logs from many projects in Release builds:
    * Set `PGS_DESIGN_LOG=1` and `PGS_DESIGN_LOG_FILE=<folder>\` so each project gets `{project}_Designer.log` (see @ref designer_log for the Command Prompt and PowerShell syntax). The regression batch files start many processes in parallel, which is why the file name should include `{project}` (or `{pid}`).
    * `RegressionTest\Design.bat` runs `/TxDT` (design) on every project in `RegressionTest\Current\Designer-TxDT`. `/TestR` runs the full regression suite, which also designs PGSuper girders. These give a command-line path for batch designs today.
