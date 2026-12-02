@@ -10675,9 +10675,11 @@ void pgsDesigner2::RefineDesignForUltimateMoment(IntervalIndexType intervalIdx,p
    // One row per POI. D/C = Mu/phiMn, c/de = reinforcement ratio (limit in parentheses)
    DLOG(_T("        x (ft)    POI |  phiMn (kip-ft)  Mu (kip-ft)    D/C  phiMn,min (kip-ft) |  c/de (limit)  | result"));
 
+   // The iterator is incremented at the end of the loop body, not in the for statement, so that
+   // "poiIter = vPoi.begin(); continue;" rescans from the first POI
    auto poiIter(vPoi.begin());
    auto poiIterEnd(vPoi.end());
-   for ( ; poiIter != poiIterEnd; poiIter++ )
+   for ( ; poiIter != poiIterEnd; )
    {
       CHECK_PROGRESS;
 
@@ -10849,8 +10851,6 @@ void pgsDesigner2::RefineDesignForUltimateMoment(IntervalIndexType intervalIdx,p
 
                DESIGN_LOG_ONLY(nRestarts++);
                DLOG(_T("Rescanning POIs with the new design state (rescan ") << nRestarts << _T(")"));
-               // NOTE: the loop increment runs after continue, so this rescan (and the one below) skips vPoi[0].
-               // Fixing it could change design results. See devdocs/DesignerRefinements.md.
                poiIter = vPoi.begin();
                continue;
             }
@@ -10905,6 +10905,8 @@ void pgsDesigner2::RefineDesignForUltimateMoment(IntervalIndexType intervalIdx,p
            }
          }
       }
+
+      poiIter++;
    }
 
    if (m_DesignerOutcome.GetOutcome(pgsDesignCodes::ChangedForUltimate) )
