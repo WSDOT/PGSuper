@@ -12112,7 +12112,7 @@ void CProjectAgentImp::UpdateJackingForce()
    {
       CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(grpIdx);
       GirderIndexType nGirders = pGroup->GetGirderCount();
-      for ( GirderIndexType gdrIdx = 0; gdrIdx = nGirders; gdrIdx++ )
+      for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
       {
          CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
          SegmentIndexType nSegments = pGirder->GetSegmentCount();
