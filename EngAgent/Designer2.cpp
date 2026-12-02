@@ -10713,7 +10713,7 @@ void pgsDesigner2::RefineDesignForUltimateMoment(IntervalIndexType intervalIdx,p
       {
 #if defined ENABLE_DESIGN_LOGGING
          // If this POI already failed with exactly the same design state, the refinement is not making progress.
-         // This is how an endless loop shows up in the log.
+         // This is how an endless loop would show up in the log.
          if (pgsDesignLog::IsEnabled())
          {
             std::_tostringstream osState;
@@ -10837,25 +10837,20 @@ void pgsDesigner2::RefineDesignForUltimateMoment(IntervalIndexType intervalIdx,p
                   }
                   else
                   {
-                     LOG_ABORT(_T("Could not increase concrete strength either - outcome set to UltimateMomentCapacity and design flagged as aborted, but the POI scan continues"));
+                     // Adding strands doesn't help and f'c can't be increased, so give up. Return now: the strands were
+                     // just restored, so the design state is unchanged and rescanning the POIs would fail the same way forever.
+                     LOG_ABORT(_T("Adding strands did not increase phiMn and concrete strength cannot be increased to satisfy ultimate moment"));
+                     DESIGN_LOG_SCOPE_RESULT(_T("-> ABORT: UltimateMomentCapacity"));
                      m_StrandDesignTool->SetOutcome(pgsSegmentDesignArtifact::UltimateMomentCapacity);
                      m_DesignerOutcome.AbortDesign();
-#pragma Reminder("BUG - infinite loop: design is aborted here but there is no return, so the POI scan restarts with the same strands and fails again forever")
-                     // KNOWN BUG (infinite loop): AbortDesign() is called but execution falls through to the
-                     // POI rescan below. Strands were just restored to curr_strands and f'c could not be raised,
-                     // so the design state is unchanged - the same POI fails again, the same strands are added,
-                     // capacity again does not increase, and this repeats forever. The DoDesign loop never regains
-                     // control, so nIterMax does not stop it. Seen in Designer_x64.log (2026-09-24) as 101+ identical
-                     // "Ultimate Flexural Capacity Artifact failed" cycles. The new log reports it as
-                     // "[WARN] POI nnn failed before with the identical design state".
-                     // Likely fix: return here (the outcome and abort flag are already set). See devdocs/DesignerRefinements.md.
-                     // Also note: "poiIter = vPoi.begin(); continue;" below skips vPoi[0] on every rescan
-                     // because the for-loop increment runs after continue.
+                     return;
                   }
                }
 
                DESIGN_LOG_ONLY(nRestarts++);
                DLOG(_T("Rescanning POIs with the new design state (rescan ") << nRestarts << _T(")"));
+               // NOTE: the loop increment runs after continue, so this rescan (and the one below) skips vPoi[0].
+               // Fixing it could change design results. See devdocs/DesignerRefinements.md.
                poiIter = vPoi.begin();
                continue;
             }
