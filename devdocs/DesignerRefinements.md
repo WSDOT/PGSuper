@@ -7,6 +7,7 @@ Done:
 * Restructured designer log (see @ref designer_log): iteration prefix, timed and indented scopes, tagged events, per-POI tables, design summary with restart history, concrete strength controller state when a strength change is refused, and detection of a refinement loop that is not making progress.
 * Designer log can be enabled in Release builds and its file name and location controlled with environment variables (`PGS_DESIGN_LOG`, `PGS_DESIGN_LOG_FILE`, `PGS_DESIGN_LOG_DETAIL`). Off by default in Release.
 * Fixed the endless loop in `RefineDesignForUltimateMoment` (see below). The design now ends with the outcome `UltimateMomentCapacity` instead of hanging.
+* Fixed the POI rescans in `RefineDesignForUltimateMoment`, which skipped the first POI (see below).
 
 The logging changes do not change design results. Designer code paths are unchanged except for logging, and code that only exists for logging is skipped when the log is disabled. This was confirmed with the regression tests on 2026-12-02. A Release build matched the datum with the log disabled (Design, WSDOT, KDOT, Shear, BulbTee, Precamber, TempStrands, PGSplice, and part of TxDOT), and `Design.bat` matched it again with `PGS_DESIGN_LOG=1`.
 
@@ -39,8 +40,9 @@ The log ended in the middle of a cycle. In the new log format this shows up as `
 
 Fix: return after `AbortDesign()`, like the other places in this function that abort. The outcome and abort flag were already set, and the caller checks `WasDesignAborted()` and ends the design. A design that reached this point never finished before, so the fix can't change the results of a design that did finish.
 
+A related bug in the same loop was fixed in a separate commit: `poiIter = vPoi.begin(); continue;` skipped `vPoi[0]` on every rescan, because the loop increment ran after `continue`. Both rescans did this. The iterator is now incremented at the end of the loop body, so a rescan starts at the first POI. The first POI is normally at the left support, where the positive moment demand is about zero, so this isn't expected to change design results.
+
 Still open:
-* `poiIter = vPoi.begin(); continue;` skips `vPoi[0]` on every rescan because the loop increment runs after `continue`. `RefineDesignForUltimateMoment` rescans in two places, and both do this. Fixing it could change design results, so fix it separately from the endless loop.
 * Why the capacity went *down* when strands were added (the added strands are presumably higher in the section). Adding strands in a different order, or trying the next strand increment, might be a better response than giving up.
 * The f'c bump was refused by the concrete strength controller. The new log reports the controller state when that happens.
 
