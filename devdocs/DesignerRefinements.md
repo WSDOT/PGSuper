@@ -8,11 +8,11 @@ Done:
 * Designer log can be enabled in Release builds and its file name and location controlled with environment variables (`PGS_DESIGN_LOG`, `PGS_DESIGN_LOG_FILE`, `PGS_DESIGN_LOG_DETAIL`). Off by default in Release.
 * Fixed the endless loop in `RefineDesignForUltimateMoment` (see below). The design now ends with the outcome `UltimateMomentCapacity` instead of hanging.
 * Fixed the POI rescans in `RefineDesignForUltimateMoment`, which skipped the first POI (see below).
+* Fixed the required concrete strength for the bottom of the girder in `pgsDesigner2::CheckSegmentStressesAtRelease`. It was computed from the top stress (`fTop` instead of `fBot`, a copy/paste error from 2023). This doesn't change design results, because the only caller uses only `DidSegmentFlexuralStressesPass`, which doesn't use the required strength.
 
 The logging changes do not change design results. Designer code paths are unchanged except for logging, and code that only exists for logging is skipped when the log is disabled. This was confirmed with the regression tests on 2026-12-02. A Release build matched the datum with the log disabled (Design, WSDOT, KDOT, Shear, BulbTee, Precamber, TempStrands, PGSplice, and part of TxDOT), and `Design.bat` matched it again with `PGS_DESIGN_LOG=1`.
 
 To do:
-* Fix `fc_reqd_bot` in `pgsDesigner2::CheckSegmentStresses`. It calls `ComputeRequiredConcreteStrength` for `pgsTypes::BottomGirder` with `fTop` instead of `fBot` (a copy/paste error from 2023). It doesn't change results today, because the only caller uses only `DidSegmentFlexuralStressesPass`, which doesn't use the required strength. No regression test can detect it.
 * Collect designer logs from many projects and quantify where design time goes and why the outer loop restarts (see [Plan](#plan)).
 * Decide on efficiency changes based on that data (see [Efficiency ideas](#efficiency_ideas)).
 * Condense the logging done by `pgsDesigner2::Check()` ("Final Check for Interval ..."). It writes several lines per POI, has no pass/fail, and uses the old format. It runs after a design and was about 25% of the WF66G log.

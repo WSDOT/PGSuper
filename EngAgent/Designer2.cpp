@@ -3354,7 +3354,7 @@ void pgsDesigner2::CheckSegmentStressesAtRelease(const CSegmentKey& segmentKey, 
          // Compute required concrete strength
          // 
          Float64 fc_reqd_top = pLimits->ComputeRequiredConcreteStrength(poi,pgsTypes::TopGirder,fTop,task,altTensionRequirements.bIsAdequateRebar,bIsInPTZ[pgsTypes::TopGirder]);
-         Float64 fc_reqd_bot = pLimits->ComputeRequiredConcreteStrength(poi, pgsTypes::BottomGirder, fTop, task, altTensionRequirements.bIsAdequateRebar, bIsInPTZ[pgsTypes::BottomGirder]);
+         Float64 fc_reqd_bot = pLimits->ComputeRequiredConcreteStrength(poi, pgsTypes::BottomGirder, fBot, task, altTensionRequirements.bIsAdequateRebar, bIsInPTZ[pgsTypes::BottomGirder]);
 
          if (fc_reqd_top > fc_reqd_bot)
          {
