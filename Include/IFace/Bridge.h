@@ -1903,7 +1903,7 @@ public:
 
    // Returns the orientation of the girder, as a slope
    // An orientation of 0 means the girder is plumb
-   // Positive values means the Y axis of the girder is rotated CW
+   // Positive values means the Y axis of the girder is rotated CCW (the right side is higher, looking ahead on station)
    virtual Float64 GetOrientation(const CSegmentKey& segmentKey) const = 0;
 
    // Internally, the girder line work point is always located at top CL girder. However, the UI allows other locations

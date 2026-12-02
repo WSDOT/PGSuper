@@ -389,7 +389,7 @@ rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<con
     }
 
     *p << pTable << rptNewLine;
-    *p << _T("* Orientation of the girder cross section with respect to vertical, zero indicates plumb and positive values indicate girder is rotated clockwise") << rptNewLine;
+    *p << _T("* Orientation of the girder cross section with respect to vertical, zero indicates plumb and positive values indicate girder is rotated counterclockwise (right side higher, looking ahead on station)") << rptNewLine;
     *p << _T("** L is maximum of input bearing length and recess length") << rptNewLine;
 
     if (bCheckTaperedSolePlate && (bNeedTaperedSolePlateLongitudinal || bNeedTaperedSolePlateTransverse))
