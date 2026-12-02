@@ -2676,6 +2676,64 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	               thisSegmentKey = closureKey;
 	            }
 	
+               // These parameters don't depend on the stress location. Set them here so they apply to both
+               // the top and bottom face checks below (previously only set in the top face block)
+               altTensionRequirements.MaxCoverToUseHigherTensionStressLimit = pLimits->GetMaxCoverToUseHigherTensionStressLimit();
+               altTensionRequirements.bAdjustForDevelopmentLength = true;
+               if (pRebarGeom->IsAnchored(poi))
+               {
+                  IntervalIndexType anchoringIntervalIdx = INVALID_INDEX;
+                  if (bIsInClosure)
+                  {
+                     // poi is in a closure joint.... it can only anchor when it is composite
+                     anchoringIntervalIdx = pIntervals->GetCompositeClosureJointInterval(closureKey);
+                  }
+                  else
+                  {
+                     if (poi <= midsegment_poi)
+                     {
+                        // poi is closer to the left end of the segment than the right end
+                        if (segmentKey.segmentIndex == 0 || nSegments == 1)
+                        {
+                           // this is the first segment (or the only segment) so bars can only anchor into
+                           // diaphragms. get the interval when the diaphragm has enough strength to anchor
+                           anchoringIntervalIdx = pIntervals->GetCompositeIntermediateDiaphragmsInterval();
+                        }
+                        else
+                        {
+                           // the closure joint at the left end of the segment anchors the bars
+                           CClosureKey prevClosureKey(segmentKey.groupIndex, segmentKey.girderIndex, segmentKey.segmentIndex - 1);
+                           anchoringIntervalIdx = pIntervals->GetCompositeClosureJointInterval(prevClosureKey);
+                        }
+                     }
+                     else
+                     {
+                        // poi is closer to the right end of the segment than the left end
+                        if (segmentKey.segmentIndex == nSegments - 1 || nSegments == 1)
+                        {
+                           // this is the last segment (or the only segment) so bars can only anchor into
+                           // diaphragms. get the interval when the diaphragm has enough strength to anchor
+                           anchoringIntervalIdx = pIntervals->GetCompositeIntermediateDiaphragmsInterval();
+                        }
+                        else
+                        {
+                           // the closure joint at the right end of the segment anchors the bars
+                           CClosureKey nextClosureKey(segmentKey);
+                           anchoringIntervalIdx = pIntervals->GetCompositeClosureJointInterval(nextClosureKey);
+                        }
+                     }
+                  }
+
+                  if (anchoringIntervalIdx <= task.intervalIdx)
+                  {
+                     // the bars are anchored so they can be considered developed at all locations
+                     altTensionRequirements.bAdjustForDevelopmentLength = false;
+                  }
+               }
+
+               Float64 Ytg = pSectProps->GetY(task.intervalIdx, poi, pgsTypes::TopGirder);
+               altTensionRequirements.Ytg = Ytg;
+
                if (pLimits->HasConcreteTensionStressLimitWithRebarOption(task.intervalIdx, bIsInPTZ[TOP], !bIsInClosure, thisSegmentKey))
 	            {
 	               if (i == 0 /*girder stresses*/ && bIsInClosure && bIsInPTZ[TOP])
@@ -2685,7 +2743,6 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	                  altTensionRequirements.bLimitBarStress = false;
 	               }
 
-                  altTensionRequirements.MaxCoverToUseHigherTensionStressLimit = pLimits->GetMaxCoverToUseHigherTensionStressLimit();
 	
                   CComPtr<IShape> shape;
                   pShapes->GetSegmentShape(task.intervalIdx, poi, false, pgsTypes::scCentroid, &shape);
@@ -2694,60 +2751,6 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
                   CComPtr<IRebarSection> rebarSection;
 	               pRebarGeom->GetRebars(poi, &rebarSection);
 	               altTensionRequirements.rebarSection = rebarSection;
-                  altTensionRequirements.bAdjustForDevelopmentLength = true;
-                  if (pRebarGeom->IsAnchored(poi))
-                  {
-                     IntervalIndexType anchoringIntervalIdx = INVALID_INDEX;
-                     if (bIsInClosure)
-                     {
-                        // poi is in a closure joint.... it can only anchor when it is composite
-                        anchoringIntervalIdx = pIntervals->GetCompositeClosureJointInterval(closureKey);
-                     }
-                     else
-                     {
-                        if (poi <= midsegment_poi)
-                        {
-                           // poi is closer to the left end of the segment than the right end
-                           if (segmentKey.segmentIndex == 0 || nSegments == 1)
-                           {
-                              // this is the first segment (or the only segment) so bars can only anchor into
-                              // diaphragms. get the interval when the diaphragm has enough strength to anchor
-                              anchoringIntervalIdx = pIntervals->GetCompositeIntermediateDiaphragmsInterval();
-                           }
-                           else
-                           {
-                              // the closure joint at the left end of the segment anchors the bars
-                              CClosureKey prevClosureKey(segmentKey.groupIndex, segmentKey.girderIndex, segmentKey.segmentIndex - 1);
-                              anchoringIntervalIdx = pIntervals->GetCompositeClosureJointInterval(prevClosureKey);
-                           }
-                        }
-                        else
-                        {
-                           // poi is closer to the right end of the segment than the left end
-                           if (segmentKey.segmentIndex == nSegments - 1 || nSegments == 1)
-                           {
-                              // this is the last segment (or the only segment) so bars can only anchor into
-                              // diaphragms. get the interval when the diaphragm has enough strength to anchor
-                              anchoringIntervalIdx = pIntervals->GetCompositeIntermediateDiaphragmsInterval();
-                           }
-                           else
-                           {
-                              // the closure joint at the right end of the segment anchors the bars
-                              CClosureKey nextClosureKey(segmentKey);
-                              anchoringIntervalIdx = pIntervals->GetCompositeClosureJointInterval(nextClosureKey);
-                           }
-                        }
-                     }
-
-                     if (anchoringIntervalIdx <= task.intervalIdx)
-                     {
-                        // the bars are anchored so they can be considered developed at all locations
-                        altTensionRequirements.bAdjustForDevelopmentLength = false;
-                     }
-                  }
-
-                  Float64 Ytg = pSectProps->GetY(task.intervalIdx, poi, pgsTypes::TopGirder);
-                  altTensionRequirements.Ytg = Ytg;
 	
 	               Float64 Ca, Cbx, Cby;
 	               IndexType controllingTopStressPointIdx;
@@ -2804,8 +2807,8 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	               else
 	               {
 	                  ATLASSERT(2 <= vBottomStressPoints.size());
-	                  IndexType otherIdx = (controllingTopStressPointIdx == 0 ? 1 : 0); // index of a different stress point
-                     auto pntBot = vBottomStressPoints[controllingTopStressPointIdx]; // location of controlling stress point (this is where fTop occurs)
+	                  IndexType otherIdx = (controllingBottomStressPointIdx == 0 ? 1 : 0); // index of a different stress point
+                     auto pntBot = vBottomStressPoints[controllingBottomStressPointIdx]; // location of controlling stress point (this is where fBot occurs)
                      auto pntBot2 = vBottomStressPoints[otherIdx]; // location of a different stress point
 	                  // stress at a point (x,y)
 	                  // let D = (IxxIyy - Ixy^2)
@@ -2832,6 +2835,7 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	
 	            if ( pLimits->HasConcreteTensionStressLimitWithRebarOption(task.intervalIdx,bIsInPTZ[BOT],!bIsInClosure,thisSegmentKey) )
 	            {
+	               altTensionRequirements.bLimitBarStress = true; // reset... it may have been cleared for the top face above
 	               if ( i == 0 /*girder stresses*/ && bIsInClosure && bIsInPTZ[BOT] )
 	               {
 	                  // the bar stress is not limited to 30 ksi [see LRFD Tables 5.9.2.3.1 a and b (pre2017: 5.9.4.1.2-1 and -2)]
@@ -2905,8 +2909,8 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	               else
 	               {
 	                  ATLASSERT(2 <= vBottomStressPoints.size());
-	                  IndexType otherIdx = (controllingTopStressPointIdx == 0 ? 1 : 0); // index of a different stress point
-                     auto pntBot = vBottomStressPoints[controllingTopStressPointIdx]; // location of controlling stress point (this is where fTop occurs)
+	                  IndexType otherIdx = (controllingBottomStressPointIdx == 0 ? 1 : 0); // index of a different stress point
+                     auto pntBot = vBottomStressPoints[controllingBottomStressPointIdx]; // location of controlling stress point (this is where fBot occurs)
                      auto pntBot2 = vBottomStressPoints[otherIdx]; // location of a different stress point
 	                                                                     // stress at a point (x,y)
 	                                                                     // let D = (IxxIyy - Ixy^2)
@@ -3234,8 +3238,8 @@ void pgsDesigner2::CheckSegmentStressesAtRelease(const CSegmentKey& segmentKey, 
          else
          {
             ATLASSERT(2 <= vBottomStressPoints.size());
-            IndexType otherIdx = (controllingTopStressPointIdx == 0 ? 1 : 0); // index of a different stress point
-            auto pntBot = vBottomStressPoints[controllingTopStressPointIdx]; // location of controlling stress point (this is where fTop occurs)
+            IndexType otherIdx = (controllingBottomStressPointIdx == 0 ? 1 : 0); // index of a different stress point
+            auto pntBot = vBottomStressPoints[controllingBottomStressPointIdx]; // location of controlling stress point (this is where fBot occurs)
             auto pntBot2 = vBottomStressPoints[otherIdx]; // location of a different stress point
                                                                // stress at a point (x,y)
                                                                // let D = (IxxIyy - Ixy^2)
