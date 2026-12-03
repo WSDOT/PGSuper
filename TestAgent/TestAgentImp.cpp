@@ -1809,6 +1809,15 @@ bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std
 
    pgsTypes::BridgeAnalysisType bat = pProdForce->GetBridgeAnalysisType(pgsTypes::Maximize);
 
+   // Lateral results are only written when the bridge has asymmetric girders, asymmetric prestressing, or girders that
+   // aren't plumb. This is the same test the reports and graphs use to show lateral results. The results are zero for
+   // other girders, and writing them for every girder would add lines to every regression test result file.
+   GET_IFACE(IBridge, pBridge);
+   GET_IFACE(IGirder, pGirder);
+   GET_IFACE(IStrandGeometry, pStrandGeom);
+   GET_IFACE(ICamber, pCamber);
+   bool bWriteLateralResults = pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing() || pBridge->HasTiltedGirders() || !IsZero(pGirder->GetOrientation(segmentKey));
+
    std::_tstring pid      = GetProcessID();
    std::_tstring bridgeId = GetBridgeID();
 
@@ -2045,6 +2054,31 @@ bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std
       resultsFile<<bridgeId<<", "<<pid<<", 56023, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(pPrestressStresses->GetStress(trafficBarrierIntervalIdx,poi,pgsTypes::BottomGirder,true/*include live load if applicable*/, pgsTypes::ServiceIII, INVALID_INDEX/*controlling live load*/), WBFL::Units::Measure::MPa)) <<         ", 15, "<<SEGMENT(segmentKey)<<std::endl;
       resultsFile<<bridgeId<<", "<<pid<<", 56024, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(pPrestressStresses->GetStress(liveLoadIntervalIdx,poi,pgsTypes::TopGirder,true/*include live load if applicable*/, pgsTypes::ServiceIII, INVALID_INDEX/*controlling live load*/), WBFL::Units::Measure::MPa)) <<         ", 15, "<<SEGMENT(segmentKey)<<std::endl;
       resultsFile<<bridgeId<<", "<<pid<<", 56025, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(pPrestressStresses->GetStress(liveLoadIntervalIdx,poi,pgsTypes::BottomGirder,true/*include live load if applicable*/, pgsTypes::ServiceIII, INVALID_INDEX/*controlling live load*/), WBFL::Units::Measure::MPa)) <<         ", 15, "<<SEGMENT(segmentKey)<<std::endl;
+
+      // Lateral strand eccentricity, lateral deflections, and the controlling stress points.
+      // See "Known Issues" in devdocs/CoordinateSystems.md for the lateral sign errors these results expose.
+      if (bWriteLateralResults)
+      {
+         WBFL::Geometry::Point2d ecc = pStrandGeom->GetEccentricity(releaseIntervalIdx, poi, pgsTypes::Permanent);
+         resultsFile<<bridgeId<<", "<<pid<<", 56030, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(ecc.X(), WBFL::Units::Measure::Millimeter)) <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
+         ecc = pStrandGeom->GetEccentricity(tsInstallIntervalIdx, poi, pgsTypes::Temporary);
+         resultsFile<<bridgeId<<", "<<pid<<", 56031, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(ecc.X(), WBFL::Units::Measure::Millimeter)) <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
+
+         Float64 Dx, Dy;
+         pCamber->GetPrestressDeflection(poi, pgsTypes::pddRelease, nullptr, &Dx, &Dy);
+         resultsFile<<bridgeId<<", "<<pid<<", 56032, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(Dx, WBFL::Units::Measure::Millimeter)) <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
+         pCamber->GetPrestressDeflection(poi, pgsTypes::pddErected, nullptr, &Dx, &Dy);
+         resultsFile<<bridgeId<<", "<<pid<<", 56033, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(Dx, WBFL::Units::Measure::Millimeter)) <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
+         Dx = pProdForce->GetXDeflection(erectSegmentIntervalIdx, pgsTypes::pftGirder, poi, bat, rtCumulative);
+         resultsFile<<bridgeId<<", "<<pid<<", 56034, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(Dx, WBFL::Units::Measure::Millimeter)) <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
+
+         Float64 Ca, Cbx, Cby;
+         IndexType stressPointIdx;
+         pSp2->GetStressCoefficients(releaseIntervalIdx, poi, pgsTypes::TopGirder, nullptr, &Ca, &Cbx, &Cby, &stressPointIdx);
+         resultsFile<<bridgeId<<", "<<pid<<", 56035, "<<loc<<", "<< stressPointIdx <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
+         pSp2->GetStressCoefficients(releaseIntervalIdx, poi, pgsTypes::BottomGirder, nullptr, &Ca, &Cbx, &Cby, &stressPointIdx);
+         resultsFile<<bridgeId<<", "<<pid<<", 56036, "<<loc<<", "<< stressPointIdx <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
+      }
 
       // positive moment capacity
       const CRACKINGMOMENTDETAILS* pcmd = pMomentCapacity->GetCrackingMomentDetails(liveLoadIntervalIdx,poi,true);
