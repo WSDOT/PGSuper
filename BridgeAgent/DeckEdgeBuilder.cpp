@@ -46,7 +46,12 @@ void CDeckEdgeBuilder::BuildDeckEdges(const CBridgeDescription2* pBridgeDesc,ICo
    Float64 startPierStation = m_pBridgeDesc->GetPier(0)->GetStation();
    Float64 lastPierStation  = m_pBridgeDesc->GetPier(m_pBridgeDesc->GetPierCount()-1)->GetStation();
 
-   if ( startPierStation < m_DeckPoints.front().Station )
+   // Snap coincident deck points to the pier stations to avoid round-off creating short edge segments.
+   if ( IsEqual(startPierStation, m_DeckPoints.front().Station) )
+   {
+      m_DeckPoints.front().Station = startPierStation;
+   }
+   else if ( startPierStation < m_DeckPoints.front().Station )
    {
       // if the first deck point is after the start of the bridge,
       // create deck point that makes the deck edge parallel to the alignment
@@ -61,7 +66,11 @@ void CDeckEdgeBuilder::BuildDeckEdges(const CBridgeDescription2* pBridgeDesc,ICo
       m_DeckPoints.insert(m_DeckPoints.begin(),dp);
    }
 
-   if ( m_DeckPoints.back().Station < lastPierStation )
+   if ( IsEqual(m_DeckPoints.back().Station, lastPierStation) )
+   {
+      m_DeckPoints.back().Station = lastPierStation;
+   }
+   else if ( m_DeckPoints.back().Station < lastPierStation )
    {
       // if the last deck point is before the end of the bridge
       // create a deck point at the end of the bridge
@@ -470,11 +479,17 @@ int CDeckEdgeBuilder::EndLinearTransition(IPath* pPath,IPoint2d* pPoint,IPoint2d
    CHECK(pPath);
    CHECK(pPoint);
    CHECK(pBeginPoint);
-   CComPtr<IPathSegment> segment;
-   segment.CoCreateInstance(CLSID_PathSegment);
-   segment->ThroughPoints(pBeginPoint, pPoint);
-   CComQIPtr<IPathElement> pe(segment);
-   pPath->Add(pe);
+   // A width step can repeat a point on one edge while moving the other edge.
+   Float64 length;
+   pBeginPoint->DistanceEx(pPoint, &length);
+   if ( 0.0 < length )
+   {
+      CComPtr<IPathSegment> segment;
+      segment.CoCreateInstance(CLSID_PathSegment);
+      segment->ThroughPoints(pBeginPoint, pPoint);
+      CComQIPtr<IPathElement> pe(segment);
+      pPath->Add(pe);
+   }
    return (m_DeckPointIdx == m_nDeckPoints-1 ? -1 : transition);
 }
 
