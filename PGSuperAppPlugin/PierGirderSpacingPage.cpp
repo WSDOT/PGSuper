@@ -111,8 +111,8 @@ void CPierGirderSpacingPage::DoDataExchange(CDataExchange* pDX)
       ConnectionLibraryEntry::BearingOffsetMeasurementType back_measure, ahead_measure;
       std::tie(offset,back_measure) = pParent->m_pPier->GetBearingOffset(pgsTypes::Back, true);
       std::tie(offset,ahead_measure) = pParent->m_pPier->GetBearingOffset(pgsTypes::Ahead, true);
-      FillGirderSpacingMeasurementComboBox(IDC_PREV_SPAN_SPACING_MEASUREMENT,back_measure);
-      FillGirderSpacingMeasurementComboBox(IDC_NEXT_SPAN_SPACING_MEASUREMENT,ahead_measure);
+      FillGirderSpacingMeasurementComboBox(IDC_PREV_SPAN_SPACING_MEASUREMENT, back_measure, m_GirderSpacingMeasure[pgsTypes::Back]);
+      FillGirderSpacingMeasurementComboBox(IDC_NEXT_SPAN_SPACING_MEASUREMENT, ahead_measure, m_GirderSpacingMeasure[pgsTypes::Ahead]);
    }
 
 
@@ -482,7 +482,7 @@ BOOL CPierGirderSpacingPage::OnInitDialog()
 }
 
 
-void CPierGirderSpacingPage::FillGirderSpacingMeasurementComboBox(int nIDC, ConnectionLibraryEntry::BearingOffsetMeasurementType bearingMeasure)
+void CPierGirderSpacingPage::FillGirderSpacingMeasurementComboBox(int nIDC, ConnectionLibraryEntry::BearingOffsetMeasurementType bearingMeasure, DWORD currentMeasurement)
 {
    CComboBox* pSpacingType = (CComboBox*)GetDlgItem(nIDC);
    pSpacingType->ResetContent();
@@ -497,7 +497,11 @@ void CPierGirderSpacingPage::FillGirderSpacingMeasurementComboBox(int nIDC, Conn
 
    // if the bearing offset is measured along the CL girder, the girder spacing cannot be measured at the CL bearing
    // this is because there would not be a unique CL bearing line common to all girders if the girders are not parallel to one another
-   if (bearingMeasure!=ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder)
+   pgsTypes::MeasurementLocation currentLocation;
+   pgsTypes::MeasurementType currentType;
+   UnhashGirderSpacing(currentMeasurement, &currentLocation, &currentType);
+   if (currentLocation == pgsTypes::AtCenterlineBearing ||
+       bearingMeasure != ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder)
    {
       idx = pSpacingType->AddString(_T("Measured at and along the CL bearing"));
       item_data = HashGirderSpacing(pgsTypes::AtCenterlineBearing,pgsTypes::AlongItem);

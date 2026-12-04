@@ -26,6 +26,7 @@
 #include "stdafx.h"
 #include "PGSuperApp.h"
 #include "PierDetailsDlg.h"
+#include "Utilities.h"
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\ClosureJointData.h>
 
@@ -66,6 +67,15 @@ INT_PTR CPierDetailsDlg::DoModal()
    }
 
    return result;
+}
+
+BOOL CPierDetailsDlg::OnOK()
+{
+   auto* page = GetPage(GetActiveIndex());
+   if (page && !page->UpdateData(TRUE))
+      return TRUE;
+
+   return !ValidateBearingLineGirderSpacing(*m_pPier);
 }
 
 CBridgeDescription2* CPierDetailsDlg::GetBridgeDescription()
@@ -161,6 +171,7 @@ BEGIN_MESSAGE_MAP(CPierDetailsDlg, CPropertySheet)
 	//{{AFX_MSG_MAP(CPierDetailsDlg)
 		// NOTE - the ClassWizard will add and remove mapping macros here.
 	//}}AFX_MSG_MAP
+	WBFL_ON_PROPSHEET_OK
 	ON_MESSAGE(WM_KICKIDLE,OnKickIdle)
 END_MESSAGE_MAP()
 

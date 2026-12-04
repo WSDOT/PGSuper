@@ -1069,7 +1069,8 @@ void CBridgeDescGeneralPage::FillGirderSpacingMeasurementComboBox()
 
    // Cannot measure along CL Bearing if any bearing offsets are measured along girder
    // If the girders are not parallel, then there is not a single unique bearing line.
-   if (!AreAnyBearingsMeasuredAlongGirder())
+   // Keep the current selection visible so an invalid saved combination must be corrected explicitly.
+   if (m_GirderSpacingMeasurementLocation == pgsTypes::AtCenterlineBearing || !AreAnyBearingsMeasuredAlongGirder())
    {
       idx = pSpacingType->AddString(_T("Measured at and along the CL bearing"));
       item_data = HashGirderSpacing(pgsTypes::AtCenterlineBearing,pgsTypes::AlongItem);

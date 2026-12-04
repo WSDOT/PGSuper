@@ -116,7 +116,7 @@ protected:
 
    void OnPierSpacingDatumChanged(UINT nIDC,pgsTypes::PierFaceType pierFace);
 
-   void FillGirderSpacingMeasurementComboBox(int nIDC, ConnectionLibraryEntry::BearingOffsetMeasurementType bearingMeasure);
+   void FillGirderSpacingMeasurementComboBox(int nIDC, ConnectionLibraryEntry::BearingOffsetMeasurementType bearingMeasure, DWORD currentMeasurement);
    void OnNumGirdersChanged(NMHDR* pNMHDR,LRESULT* pResult,pgsTypes::PierFaceType pierFace);
    void AddGirders(GirderIndexType nGirders,pgsTypes::PierFaceType pierFace);
    void RemoveGirders(GirderIndexType nGirders,pgsTypes::PierFaceType pierFace);

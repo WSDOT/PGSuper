@@ -87,6 +87,7 @@ protected:
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
 
+	afx_msg BOOL OnOK();
 	afx_msg LRESULT OnKickIdle(WPARAM, LPARAM);
 
    void CommonInitPages();
