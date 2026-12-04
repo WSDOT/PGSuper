@@ -177,7 +177,11 @@ public:
    // if Np is set to INVALID_INDEX, cannot handle force
    void ComputePermanentStrandsRequiredForPrestressForce(const pgsPointOfInterest& poi,InitialDesignParameters* pDesignParams) const;
 
+   // Vertical eccentricity of the prestressing for the trial configuration, ComputeEccentricity2d(poi,intervalIdx).Y()
    Float64 ComputeEccentricity(const pgsPointOfInterest& poi, IntervalIndexType intervalIdx) const;
+   // Eccentricity of the prestressing for the trial configuration. Temporary strands are included before the intermediate
+   // diaphragms are cast. ecc.X() is nonzero only for asymmetric girders or asymmetric prestressing.
+   WBFL::Geometry::Point2d ComputeEccentricity2d(const pgsPointOfInterest& poi, IntervalIndexType intervalIdx) const;
 
    Float64 GetTransferLength(pgsTypes::StrandType strandType) const;
 

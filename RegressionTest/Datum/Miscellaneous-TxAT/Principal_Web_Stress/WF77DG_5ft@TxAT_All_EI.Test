@@ -1,20 +1,22 @@
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 37.33    7   0.75                     1     1    WF77D    *     52  0.6  270  40.32  21.11   1.50   1.50                                              7.500 10.100   4.125    -5.170    15328   0.539  0.539   4.149 -0.396 -0.595 -0.734 -1.725 173.29  313.53   10.00   16.47   16.47    1.64    2.58    2.13    3.42    1.53 
+ 37.33    7   0.75                     1     1    WF77D    *     52  0.6  270  40.32  21.11   1.50   1.50                                              7.500 10.100   4.125    -5.170    15328   0.539  0.539   4.149 -0.396 -0.595 -0.734 -1.725 173.23  313.45   10.00   16.47   16.47    1.64    2.58    2.13    3.42    1.44 
 
 
 The Specification Check was Not Successful
 Splitting check failed.
+Lifting checks failed
 Slab Offset ("A" Dimension) check failed
 
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 37.33    7   0.75                     1     2    WF77D    *     52  0.6  270  40.32  21.11   1.50   1.50                                              7.500 10.100   4.071    -5.216    15349   0.511  0.652   3.919 -0.505 -0.581 -0.715 -1.801 173.29  304.53   10.00   16.47   16.47    1.68    2.08    2.18    2.76    1.55 
+ 37.33    7   0.75                     1     2    WF77D    *     52  0.6  270  40.32  21.11   1.50   1.50                                              7.500 10.100   4.071    -5.216    15349   0.511  0.652   3.920 -0.505 -0.581 -0.715 -1.801 173.23  304.45   10.00   16.47   16.47    1.68    2.08    2.18    2.76    1.45 
 
 
 The Specification Check was Not Successful
 Splitting check failed.
+Lifting checks failed
 Slab Offset ("A" Dimension) check failed
 
 

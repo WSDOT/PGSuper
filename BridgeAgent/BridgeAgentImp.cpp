@@ -7682,10 +7682,8 @@ bool CBridgeAgentImp::IsAsymmetricGirder(const CGirderKey& girderKey) const
    return true;
 }
 
-bool CBridgeAgentImp::HasAsymmetricGirders() const
+bool CBridgeAgentImp::IsBiaxialBendingIgnored() const
 {
-   // Asymmetric effects are only taken into account for girders that implement the IAsymmetricSection interface
-
    CSegmentKey segmentKey(0, 0, 0);
    PoiList vPoi;
    GetPointsOfInterest(segmentKey, POI_5L | POI_RELEASED_SEGMENT, &vPoi);
@@ -7695,19 +7693,13 @@ bool CBridgeAgentImp::HasAsymmetricGirders() const
    CComPtr<IGirderSection> girder_section;
    HRESULT hr = GetGirderSection(poi, &girder_section);
    ATLASSERT(SUCCEEDED(hr));
-   if (FAILED(hr))
-   {
-      return false;
-   }
 
+   BOOL bIgnoreBiaxial = FALSE;
    CComQIPtr<IAsymmetricSection> asymmetricSection(girder_section);
-   if (asymmetricSection == nullptr )
+   if (asymmetricSection)
    {
-      return false;
+      asymmetricSection->IgnoreBiaxialBending(&bIgnoreBiaxial);
    }
-
-   BOOL bIgnoreBiaxial;
-   asymmetricSection->IgnoreBiaxialBending(&bIgnoreBiaxial);
 
    // Super secret registry setting....
    // If you want to experiment with uniaxial vs biaxial bending stresses and asymmetric section related lateral deflections
@@ -7730,25 +7722,41 @@ bool CBridgeAgentImp::HasAsymmetricGirders() const
       ATLASSERT(strIgnoreBiaxialBending == _T("UNKNOWN"));
    }
 
-   if (bIgnoreBiaxial)
+   return bIgnoreBiaxial ? true : false;
+}
+
+bool CBridgeAgentImp::HasAsymmetricGirders() const
+{
+   // Asymmetric sections are only taken into account for girders that implement the IAsymmetricSection interface
+   if (!IsAsymmetricGirder(CGirderKey(0, 0)) || IsBiaxialBendingIgnored())
    {
       return false;
    }
-   else
-   {
-      IntervalIndexType releaseIntervalIdx = GetPrestressReleaseInterval(segmentKey);
-      pgsTypes::SectionPropertyType sectPropType = GetSectionPropertiesType();
-      Float64 Ixy = GetIxy_Private(sectPropType,releaseIntervalIdx, poi); // must use private version or there will be recursion with this method
-      if (IsZero(Ixy))
-      {
-         return false;
-      }
-      return true;
-   }
+
+   CSegmentKey segmentKey(0, 0, 0);
+   PoiList vPoi;
+   GetPointsOfInterest(segmentKey, POI_5L | POI_RELEASED_SEGMENT, &vPoi);
+   ATLASSERT(vPoi.size() == 1);
+   const auto& poi(vPoi.front());
+
+   IntervalIndexType releaseIntervalIdx = GetPrestressReleaseInterval(segmentKey);
+   pgsTypes::SectionPropertyType sectPropType = GetSectionPropertiesType();
+   Float64 Ixy = GetIxy_Private(sectPropType,releaseIntervalIdx, poi); // must use private version or there will be recursion with this method
+   return IsZero(Ixy) ? false : true;
+}
+
+bool CBridgeAgentImp::HasBiaxialBending() const
+{
+   return HasAsymmetricGirders() || HasAsymmetricPrestressing();
 }
 
 bool CBridgeAgentImp::HasAsymmetricPrestressing() const
 {
+   if (IsBiaxialBendingIgnored())
+   {
+      return false;
+   }
+
    if (m_AsymmetricPrestressing == Unknown)
    {
       // presence of asymmetric prestressing hasn't been determined yet.
@@ -18228,12 +18236,9 @@ WBFL::Geometry::Point2d CBridgeAgentImp::GetEccentricity(pgsTypes::SectionProper
    props.ShapeProps->get_Ytop(&Yt);
 
    // (0,0) is at top center of section
-   if (HasAsymmetricGirders())
+   if (HasBiaxialBending())
    {
-      Float64 Xl, Xr;
-      props.ShapeProps->get_Xleft(&Xl);
-      props.ShapeProps->get_Xright(&Xr);
-      ecc.X() = -((Xl + Xr) / 2 - Xl + cg.X()); // greater than 0 means cg of strands is to the left of the cg of the section
+      ecc.X() = cg.X() + GetGirderSectionOriginOffset(spType, intervalIdx, poi); // greater than 0 means cg of strands is to the right of the cg of the section
    }
    ecc.Y() = -(Yt + cg.Y()); // greater than 0 means cg of strands is below the cg of the section
 
@@ -23951,6 +23956,59 @@ pgsTypes::HaunchAnalysisSectionPropertiesType CBridgeAgentImp::GetHaunchAnalysis
       return haunch_criteria.HaunchAnalysisSectionPropertiesType;
 }
 
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetBiaxialStressPoints(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, IShapeProperties* pShapeProps, IShape* pGirderShape) const
+{
+   // biaxial bending only occurs before the segment is erected, so the stress location must be for the girder
+   ATLASSERT(IsGirderStressLocation(location));
+
+   std::vector<WBFL::Geometry::Point2d> vPoints;
+
+   CComQIPtr<IAsymmetricSection> asymmetric(pGirderShape);
+   if (asymmetric)
+   {
+      // stress points are in bridge section coordinates... need to convert to centroidal coordinates
+      // Centroid is also in bridge section coordinates... to convert, all we have to do is subtract
+      // the centroid from the stress point coordinates
+      CComPtr<IPoint2d> pntCG;
+      pShapeProps->get_Centroid(&pntCG);
+
+      Float64 xcg, ycg;
+      pntCG->Location(&xcg, &ycg);
+
+      CComPtr<IPoint2dCollection> points;
+      asymmetric->GetStressPoints(location == pgsTypes::TopGirder ? spTop : spBottom, &points);
+      CComPtr<IEnumPoint2d> enumPoints;
+      points->get__Enum(&enumPoints);
+      CComPtr<IPoint2d> pnt;
+      while (enumPoints->Next(1, &pnt, nullptr) != S_FALSE)
+      {
+         Float64 x, y;
+         pnt->Offset(-xcg, -ycg); // convert to centroidal/stress point coordinate system
+         pnt->Location(&x, &y);
+
+         vPoints.emplace_back(x, y);
+
+         pnt.Release();
+      }
+   }
+   else
+   {
+      // the section doesn't provide stress points, so it is taken to be symmetric. use the left and right corners
+      // at the top or bottom of the girder, which are half of the top or bottom width from the centroid
+      Float64 W = (location == pgsTypes::TopGirder ? GetTopWidth(poi) : GetBottomWidth(poi));
+      Float64 y = GetY(spType, intervalIdx, poi, location, pConfig);
+      if (location == pgsTypes::BottomGirder)
+      {
+         y *= -1;
+      }
+
+      vPoints.emplace_back(-W / 2, y);
+      vPoints.emplace_back( W / 2, y);
+   }
+
+   return vPoints;
+}
+
 std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetStressPoints(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig) const
 {
    std::vector<WBFL::Geometry::Point2d> vPoints;
@@ -24009,45 +24067,20 @@ std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetStressPoints(IntervalIn
       return vPoints;
    }
 
-   bool bHasAsymmetricGirders = HasAsymmetricGirders();
+   bool bHasBiaxialBending = HasBiaxialBending();
 
 
    IntervalIndexType erectionIntervalIdx = GetErectSegmentInterval(segmentKey);
 
-   if (bHasAsymmetricGirders && intervalIdx <= erectionIntervalIdx)
+   if (bHasBiaxialBending && intervalIdx <= erectionIntervalIdx)
    {
-      // at this point, the stress location must be for the girder
-      ATLASSERT(IsGirderStressLocation(location));
-
       CComQIPtr<ICompositeSectionEx> compSection(section);
       CComPtr<ICompositeSectionItemEx> item;
       compSection->get_Item(gdr_idx, &item);
       CComPtr<IShape> shape;
       item->get_Shape(&shape);
 
-      CComQIPtr<IAsymmetricSection> asymmetric(shape);
-
-      CComPtr<IPoint2d> pntCG;
-      sprops->get_Centroid(&pntCG);
-
-      Float64 xcg, ycg;
-      pntCG->Location(&xcg, &ycg);
-
-      CComPtr<IPoint2dCollection> points;
-      asymmetric->GetStressPoints(location == pgsTypes::TopGirder ? spTop : spBottom, &points);
-      CComPtr<IEnumPoint2d> enumPoints;
-      points->get__Enum(&enumPoints);
-      CComPtr<IPoint2d> pnt;
-      while (enumPoints->Next(1, &pnt, nullptr) != S_FALSE)
-      {
-         Float64 x, y;
-         pnt->Offset(-xcg, -ycg); // convert to centroidal/stress point coordinate system
-         pnt->Location(&x, &y);
-
-         vPoints.emplace_back(x, y);
-
-         pnt.Release();
-      }
+      vPoints = GetBiaxialStressPoints(sectPropType, intervalIdx, poi, location, pConfig, sprops, shape);
    }
    else
    {
@@ -24063,13 +24096,24 @@ std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetStressPoints(IntervalIn
    return vPoints;
 }
 
-void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64* pCbx, Float64* pCby, IndexType* pControllingStressPointIndex) const
+void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64* pCbx, Float64* pCby) const
 {
    pgsTypes::SectionPropertyType sectPropType = GetSectionPropertiesType();
-   GetStressCoefficients(intervalIdx, poi, sectPropType, location, pConfig, pCa, pCbx, pCby, pControllingStressPointIndex);
+   GetStressCoefficients(intervalIdx, poi, sectPropType, location, pConfig, pCa, pCbx, pCby);
 }
 
-void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64* pCbx, Float64* pCby, IndexType* pControllingStressPointIndex) const
+void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64* pCbx, Float64* pCby) const
+{
+   GetStressCoefficients_Private(intervalIdx, poi, spType, location, pConfig, INVALID_INDEX, pCa, pCbx, pCby);
+}
+
+void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, IndexType stressPointIdx, Float64* pCa, Float64* pCbx, Float64* pCby) const
+{
+   ATLASSERT(stressPointIdx != INVALID_INDEX);
+   GetStressCoefficients_Private(intervalIdx, poi, spType, location, pConfig, stressPointIdx, pCa, pCbx, pCby);
+}
+
+void CBridgeAgentImp::GetStressCoefficients_Private(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, IndexType stressPointIdx, Float64* pCa, Float64* pCbx, Float64* pCby) const
 {
    bool bIsCompositeDeck = IsCompositeDeck();
    if (IsDeckStressLocation(location))
@@ -24085,10 +24129,6 @@ void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const
          *pCbx = 0;
          *pCby = 0;
 
-         if (pControllingStressPointIndex)
-         {
-            *pControllingStressPointIndex = INVALID_INDEX;
-         }
          return;
       }
    }
@@ -24105,7 +24145,7 @@ void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const
       // don't do a bunch of extra work. Return the properties for the real girder
       if (!bEcChanged)
       {
-         GetStressCoefficients(intervalIdx, poi, location, nullptr, pCa, pCbx, pCby, pControllingStressPointIndex);
+         GetStressCoefficients_Private(intervalIdx, poi, GetSectionPropertiesType(), location, nullptr, stressPointIdx, pCa, pCbx, pCby);
          return;
       }
    }
@@ -24138,10 +24178,6 @@ void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const
       *pCa = 0.0;
       *pCbx = 0.0;
       *pCby = 0.0;
-      if (pControllingStressPointIndex)
-      {
-         *pControllingStressPointIndex = INVALID_INDEX;
-      }
       return;
    }
 
@@ -24150,11 +24186,12 @@ void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const
    sprops->get_Ixx(&Ixx);
    sprops->get_Iyy(&Iyy);
 
-   bool bHasAsymmetricGirders = HasAsymmetricGirders();
-   if (bHasAsymmetricGirders)
+   if (HasAsymmetricGirders())
    {
       sprops->get_Ixy(&Ixy);
    }
+
+   bool bHasBiaxialBending = HasBiaxialBending();
 
    IntervalIndexType erectionIntervalIdx = GetErectSegmentInterval(poi.GetSegmentKey());
    if (erectionIntervalIdx < intervalIdx)
@@ -24174,42 +24211,30 @@ void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const
    CComPtr<IShape> shape;
    item->get_Shape(&shape);
 
-   if (bHasAsymmetricGirders && intervalIdx <= erectionIntervalIdx)
+   if (bHasBiaxialBending && intervalIdx <= erectionIntervalIdx)
    {
-      // at this point, the stress location must be for the girder
-      ATLASSERT(IsGirderStressLocation(location));
-
-      CComQIPtr<IAsymmetricSection> asymmetric(shape);
-
       Float64 CbxMin = Float64_Max;
       Float64 CbxMax = -Float64_Max;
 
       Float64 CbyMin = Float64_Max;
       Float64 CbyMax = -Float64_Max;
 
-      // stress points are in bridge section coordinates... need to convert to centroidal coordinates
-      // Centroid is also in bridge section coordinates... to convert, all we have to do is subtract
-      // the stress point coordinated from the centroid
+      std::vector<WBFL::Geometry::Point2d> vPoints = GetBiaxialStressPoints(spType, intervalIdx, poi, location, pConfig, sprops, shape);
 
-      CComPtr<IPoint2d> pntCG;
-      sprops->get_Centroid(&pntCG);
-
-      Float64 xcg, ycg;
-      pntCG->Location(&xcg, &ycg);
-
-      CComPtr<IPoint2dCollection> points;
-      asymmetric->GetStressPoints(location == pgsTypes::TopGirder ? spTop : spBottom, &points);
-
-      IndexType idx = 0;
-      IndexType minIdx, maxIdx;
-      CComPtr<IEnumPoint2d> enumPoints;
-      points->get__Enum(&enumPoints);
-      CComPtr<IPoint2d> pnt;
-      while (enumPoints->Next(1, &pnt, nullptr) != S_FALSE)
+      if (stressPointIdx != INVALID_INDEX)
       {
-         Float64 x, y;
-         pnt->Offset(-xcg, -ycg); // convert to centroidal/stress point coordinate system
-         pnt->Location(&x, &y);
+         // coefficients at a specific stress point
+         CHECK(stressPointIdx < vPoints.size());
+         const auto& pnt = vPoints[stressPointIdx];
+         *pCbx = (Ixy*pnt.X() - Iyy*pnt.Y()) / D; // Mx != 0, My = 0
+         *pCby = (Ixx*pnt.X() - Ixy*pnt.Y()) / D; // Mx = 0, My != 0
+         return; // girder stress location, so there isn't a modular ratio adjustment
+      }
+
+      for (const auto& pnt : vPoints)
+      {
+         Float64 x = pnt.X();
+         Float64 y = pnt.Y();
 
          // bending about the x-axis is dominant. The only way we get bending about the y-axis is from prestressing
          // that is offset from the y-axis a slight amount. Get the min/max stress coefficient based on
@@ -24222,29 +24247,21 @@ void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const
          {
             CbxMin = cbx;
             CbyMin = cby;
-            minIdx = idx;
          }
 
          if (CbxMax < cbx)
          {
             CbxMax = cbx;
             CbyMax = cby;
-            maxIdx = idx;
          }
-
-         pnt.Release();
-         idx++;
       }
 
       *pCbx = location == pgsTypes::BottomGirder ? CbxMax : CbxMin;
       *pCby = location == pgsTypes::BottomGirder ? CbyMax : CbyMin;
-      if (pControllingStressPointIndex)
-      {
-         *pControllingStressPointIndex = (location == pgsTypes::BottomGirder ? maxIdx : minIdx);
-      }
    }
    else
    {
+      ATLASSERT(stressPointIdx == INVALID_INDEX || stressPointIdx == 0); // there is only one stress point
       Float64 x = 0;
       Float64 y = GetY(spType,intervalIdx,poi,location,pConfig);
       if (location == pgsTypes::BottomGirder)
@@ -24254,10 +24271,6 @@ void CBridgeAgentImp::GetStressCoefficients(IntervalIndexType intervalIdx, const
 
       *pCbx = -y/Ixx;
       *pCby = 0;
-      if (pControllingStressPointIndex)
-      {
-         *pControllingStressPointIndex = 0;
-      }
    }
 
 
@@ -30006,7 +30019,7 @@ void CBridgeAgentImp::ConfigureSegmentLiftingStabilityProblem(const CSegmentKey&
          {
             pgsTypes::StrandType strandType = (pgsTypes::StrandType)i;
             auto ecc = GetEccentricity(vPrestressIntervals[strandType], poi, strandType, &handlingConfig.GdrConfig);
-            Float64 Xps = Xleft - ecc.X();
+            Float64 Xps = Xleft + ecc.X();
             Float64 Yps = Ytg - ecc.Y();
             Float64 Fpe = pPSForce->GetPrestressForce(poi, strandType, intervalIdx, pgsTypes::Start, pgsTypes::TransferLengthType::Minimum, &handlingConfig.GdrConfig);
             pProblem->AddFpe(vNames[strandType].c_str(), pAnalysisPoint->GetLocation(), Fpe, Xps, Yps);
@@ -30019,7 +30032,7 @@ void CBridgeAgentImp::ConfigureSegmentLiftingStabilityProblem(const CSegmentKey&
          {
             pgsTypes::StrandType strandType = (pgsTypes::StrandType)i;
             auto ecc = GetEccentricity(vPrestressIntervals[strandType], poi, strandType);
-            Float64 Xps = Xleft - ecc.X();
+            Float64 Xps = Xleft + ecc.X();
             Float64 Yps = Ytg - ecc.Y();
             Float64 Fpe = pPSForce->GetPrestressForce(poi, strandType, intervalIdx, pgsTypes::Start, pgsTypes::TransferLengthType::Minimum);
             pProblem->AddFpe(vNames[strandType].c_str(), pAnalysisPoint->GetLocation(), Fpe, Xps, Yps);
@@ -30030,7 +30043,7 @@ void CBridgeAgentImp::ConfigureSegmentLiftingStabilityProblem(const CSegmentKey&
          {
             DuctIndexType ductIdx = DuctIndexType(i - 3);
             auto ecc = GetSegmentTendonEccentricity(tendonStressingIntervalIdx, poi, ductIdx);
-            Float64 Xps = Xleft - ecc.X();
+            Float64 Xps = Xleft + ecc.X(); // ecc.X() is positive to the right
             Float64 Yps = Ytg - ecc.Y();
             Float64 Fpe = pPTForce->GetSegmentTendonForce(poi, tendonStressingIntervalIdx, pgsTypes::Start, ductIdx);
             pProblem->AddFpe(vNames[i].c_str(), pAnalysisPoint->GetLocation(), Fpe, Xps, Yps);
@@ -30388,7 +30401,7 @@ void CBridgeAgentImp::ConfigureSegmentHaulingStabilityProblem(const CSegmentKey&
          {
             pgsTypes::StrandType strandType = (pgsTypes::StrandType)i;
             auto ecc = GetEccentricity(vPrestressIntervals[strandType], poi, strandType, &handlingConfig.GdrConfig);
-            Float64 Xps = Xleft - ecc.X();
+            Float64 Xps = Xleft + ecc.X();
             Float64 Yps = Ytg - ecc.Y();
             Float64 Fpe = pPSForce->GetPrestressForce(poi, strandType, intervalIdx, pgsTypes::Start, pgsTypes::TransferLengthType::Minimum, &handlingConfig.GdrConfig);
             pProblem->AddFpe(vNames[strandType].c_str(), pAnalysisPoint->GetLocation(), Fpe, Xps, Yps);
@@ -30401,7 +30414,7 @@ void CBridgeAgentImp::ConfigureSegmentHaulingStabilityProblem(const CSegmentKey&
          {
             pgsTypes::StrandType strandType = (pgsTypes::StrandType)i;
             auto ecc = GetEccentricity(vPrestressIntervals[strandType], poi, strandType);
-            Float64 Xps = Xleft - ecc.X();
+            Float64 Xps = Xleft + ecc.X();
             Float64 Yps = Ytg - ecc.Y();
             Float64 Fpe = pPSForce->GetPrestressForce(poi, strandType, intervalIdx, pgsTypes::Start, pgsTypes::TransferLengthType::Minimum);
             pProblem->AddFpe(vNames[strandType].c_str(), pAnalysisPoint->GetLocation(), Fpe, Xps, Yps);
@@ -30412,7 +30425,7 @@ void CBridgeAgentImp::ConfigureSegmentHaulingStabilityProblem(const CSegmentKey&
          {
             DuctIndexType ductIdx = DuctIndexType(i - 3);
             auto ecc = GetSegmentTendonEccentricity(tendonStressingIntervalIdx, poi, ductIdx);
-            Float64 Xps = Xleft - ecc.X();
+            Float64 Xps = Xleft + ecc.X(); // ecc.X() is positive to the right
             Float64 Yps = Ytg - ecc.Y();
             Float64 Fpe = pPTForce->GetSegmentTendonForce(poi, tendonStressingIntervalIdx, pgsTypes::Start, ductIdx);
             pProblem->AddFpe(vNames[i].c_str(), pAnalysisPoint->GetLocation(), Fpe, Xps, Yps);
@@ -31554,6 +31567,38 @@ WBFL::Geometry::Point2d CBridgeAgentImp::GetGirderTendonEccentricity(IntervalInd
    return GetGirderTendonEccentricity(sectPropType,intervalIdx,poi,ductIdx);
 }
 
+Float64 CBridgeAgentImp::GetGirderSectionOriginOffset(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const
+{
+   // The origin of Girder Section coordinates is the top center of the bounding box of the girder (without the deck).
+   // The centroid is for the section in this interval, which can be composite. Both are in Bridge Section coordinates.
+   const SectProp& props = GetSectionProperties(intervalIdx, poi, spType);
+   if (props.Section == nullptr || props.GirderShapeIndex == INVALID_INDEX)
+   {
+      return 0.0;
+   }
+
+   CComQIPtr<ICompositeSectionEx> compSection(props.Section);
+   CComPtr<ICompositeSectionItemEx> item;
+   compSection->get_Item(props.GirderShapeIndex, &item);
+   CComPtr<IShape> shape;
+   item->get_Shape(&shape);
+
+   CComPtr<IRect2d> box;
+   shape->get_BoundingBox(&box);
+   CComPtr<IPoint2d> pntTopCenter;
+   box->get_TopCenter(&pntTopCenter);
+   Float64 xOrigin;
+   pntTopCenter->get_X(&xOrigin);
+
+   CComPtr<IPoint2d> pntCG;
+   props.ShapeProps->get_Centroid(&pntCG);
+   Float64 xcg;
+   pntCG->get_X(&xcg);
+
+   Float64 offset = xOrigin - xcg;
+   return IsZero(offset) ? 0.0 : offset;
+}
+
 WBFL::Geometry::Point2d CBridgeAgentImp::GetGirderTendonEccentricity(pgsTypes::SectionPropertyType spType,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,DuctIndexType ductIdx) const
 {
    ATLASSERT(ductIdx != INVALID_INDEX);
@@ -31576,7 +31621,7 @@ WBFL::Geometry::Point2d CBridgeAgentImp::GetGirderTendonEccentricity(pgsTypes::S
 
    Float64 Ytop = GetY(spType, intervalIdx, poi, pgsTypes::TopGirder);
 
-   Float64 ex = Xd; // less than zero means tendon is to the left of the section cg
+   Float64 ex = Xd + GetGirderSectionOriginOffset(spType, intervalIdx, poi); // greater than 0 means tendon is to the right of the section cg
    Float64 ey = -(Yd + Ytop); // greater than zero means tendon is below the section cg
 
    return { ex,ey };
@@ -32391,7 +32436,7 @@ WBFL::Geometry::Point2d CBridgeAgentImp::GetSegmentTendonEccentricity(pgsTypes::
 
    Float64 Ytop = GetY(spType, intervalIdx, poi, pgsTypes::TopGirder);
 
-   Float64 ex = Xd; // less than zero means tendon is to the left of the section cg
+   Float64 ex = Xd + GetGirderSectionOriginOffset(spType, intervalIdx, poi); // greater than 0 means tendon is to the right of the section cg
    Float64 ey = -(Yd + Ytop); // greater than zero means tendon is below the section cg
 
    return { ex,ey };

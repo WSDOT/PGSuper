@@ -945,6 +945,11 @@ StrandIndexType pgsStrandDesignTool::GetMinimumPermanentStrands() const
 
 Float64 pgsStrandDesignTool::ComputeEccentricity(const pgsPointOfInterest& poi,IntervalIndexType intervalIdx) const
 {
+   return ComputeEccentricity2d(poi, intervalIdx).Y();
+}
+
+WBFL::Geometry::Point2d pgsStrandDesignTool::ComputeEccentricity2d(const pgsPointOfInterest& poi,IntervalIndexType intervalIdx) const
+{
    ATLASSERT(poi.GetSegmentKey() == m_SegmentKey);
 
    GET_IFACE2(GetBroker(),IIntervals,pIntervals);
@@ -968,7 +973,7 @@ Float64 pgsStrandDesignTool::ComputeEccentricity(const pgsPointOfInterest& poi,I
    const GDRCONFIG& config = GetSegmentConfiguration();
 
    GET_IFACE2(GetBroker(),IStrandGeometry,pStrandGeom);
-   return pStrandGeom->GetEccentricity(eccIntervalIdx, poi, bIncTempStrands, &config).Y();
+   return pStrandGeom->GetEccentricity(eccIntervalIdx, poi, bIncTempStrands, &config);
 }
 
 Float64 pgsStrandDesignTool::GetTransferLength(pgsTypes::StrandType strandType) const

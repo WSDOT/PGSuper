@@ -528,6 +528,24 @@ private:
    void GetBridgeAnalysisType(GirderIndexType gdr,const StressCheckTask& task,pgsTypes::BridgeAnalysisType& batTop,pgsTypes::BridgeAnalysisType& batBottom) const;
    void ComputeConcreteStrength(pgsFlexuralStressArtifact& artifact,pgsTypes::StressLocation stressLocation,const StressCheckTask& task) const;
 
+   // Before the segment is erected, sections with biaxial bending have stress points at the corners of the girder. The stresses at the
+   // controlling stress point (ISectionProperties::GetStressCoefficients) are based on vertical bending alone, and the stress at
+   // another corner can be more extreme. This method computes the total stress, fLimitState + k*fPretension, at each stress point
+   // and finds the stress point with the most extreme stress for the task (most compressive or most tensile).
+   // fLimitStateMin and fLimitStateMax are the limit state stresses due to external loads at the controlling stress point.
+   // Returns false, and the stresses at the controlling stress point are used, if there is only one stress point, the interval is after
+   // erection, the analysis is time-step, or there is post-tensioning.
+   // pvfStress is the total stress at each stress point. The stress components at the most extreme stress point are returned in
+   // pfLimitState and pfPretension. Indices match ISectionProperties::GetStressPoints.
+   bool GetStressPointStresses(const pgsPointOfInterest& poi, const StressCheckTask& task, pgsTypes::LimitState limitState, IntervalIndexType pretensionIntervalIdx, pgsTypes::StressLocation stressLocation,
+                               Float64 fLimitStateMin, Float64 fLimitStateMax, Float64 k, Float64 fPosttension, const GDRCONFIG* pConfig,
+                               std::vector<Float64>* pvfStress, IndexType* pStressPointIdx, Float64* pfLimitState, Float64* pfPretension) const;
+
+   // Sets the corner points and stresses at the top and bottom of the girder for gbtComputeAlternativeStressRequirements.
+   // vfStressPoint are the stresses at the top and bottom stress points from GetStressPointStresses. If they weren't computed (empty vector),
+   // fTop and fBot are used across the width of the girder. Returns true if the stresses are biaxial.
+   bool SetAlternativeTensileStressPoints(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 fTop, Float64 fBot, const std::array<std::vector<Float64>, 2>& vfStressPoint, gbtAlternativeTensileStressRequirements* pRequirements) const;
+
    void GetEndZoneMinMaxRawStresses(const CSegmentKey& segmentKey,const WBFL::Stability::LiftingResults& liftingResults,const HANDLINGCONFIG& liftConfig,Float64* pftop, Float64* pfbot, Float64* ptop_loc,Float64* pbot_loc) const;
 
    void GetShearPointsOfInterest(bool bDesign, const CSegmentKey& segmentKey, pgsTypes::LimitState limitState, IntervalIndexType intervalIdx, PoiList& vPoi) const;

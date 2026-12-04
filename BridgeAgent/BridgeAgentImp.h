@@ -925,8 +925,9 @@ public:
    pgsTypes::HaunchAnalysisSectionPropertiesType GetHaunchAnalysisSectionPropertiesType() const override;
 
    std::vector<WBFL::Geometry::Point2d> GetStressPoints(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig = nullptr) const override;
-   void GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64 *pCbx, Float64* pCby, IndexType* pControllingStressPointIndex = nullptr) const override;
-   void GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64* pCbx, Float64* pCby, IndexType* pControllingStressPointIndex = nullptr) const override;
+   void GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64 *pCbx, Float64* pCby) const override;
+   void GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64* pCbx, Float64* pCby) const override;
+   void GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, IndexType stressPointIdx, Float64* pCa, Float64* pCbx, Float64* pCby) const override;
 
    Float64 GetHg(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const override;
    Float64 GetAg(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
@@ -1344,6 +1345,26 @@ private:
    // Cache state of asymmetric prestressing information
    enum AsymmetricPrestressing  { Unknown, Yes,  No  };
    mutable AsymmetricPrestressing m_AsymmetricPrestressing{ Unknown };
+
+   // Returns true if biaxial bending is ignored, by the girder section (IAsymmetricSection::IgnoreBiaxialBending) or the IgnoreBiaxialBending registry setting
+   bool IsBiaxialBendingIgnored() const;
+
+   // Returns true if strand ecc.X() and the stress points at the corners of the girder are used.
+   // This is the case when the girders have an asymmetric section or asymmetric prestressing.
+   bool HasBiaxialBending() const;
+
+   // Returns the girder stress points for biaxial bending, in Centroidal coordinates. Sections that implement IAsymmetricSection
+   // provide the stress points. Other sections are taken to be symmetric, and the stress points are the left and right corners
+   // at the top or bottom of the girder, half of the top or bottom width from the centroid.
+   std::vector<WBFL::Geometry::Point2d> GetBiaxialStressPoints(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, IShapeProperties* pShapeProps, IShape* pGirderShape) const;
+
+   // Returns the X coordinate of the origin of Girder Section coordinates in Centroidal coordinates. Add it to an X coordinate in
+   // Girder Section coordinates to get the Centroidal coordinate. The centroid is for the section in this interval, which can be composite.
+   Float64 GetGirderSectionOriginOffset(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const;
+
+   // Computes the stress coefficients. If stressPointIdx is INVALID_INDEX, the coefficients are for the controlling stress point,
+   // otherwise they are for the stress point with index stressPointIdx in the container returned by GetStressPoints.
+   void GetStressCoefficients_Private(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, IndexType stressPointIdx, Float64* pCa, Float64* pCbx, Float64* pCby) const;
 
    CConcreteManager m_ConcreteManager;
    CIntervalManager m_IntervalManager;

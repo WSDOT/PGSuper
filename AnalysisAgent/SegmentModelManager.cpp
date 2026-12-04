@@ -624,26 +624,25 @@ std::vector<Float64> CSegmentModelManager::GetPretensionXDeflection(IntervalInde
 
    auto broker = GetBroker();
 
-   std::vector<Float64> result;
-   std::vector<WBFL::System::SectionValue> vFx, vFy, vMz;
-   std::vector<Float64> vDx, vDy, vRz;
    // For elastic analysis we assume that the deflection due to the pretension force does not
    // change with time. The only change in deflection that we account for is due to rigid body
    // displacement of the girder segment. The girder segment is on different support locations
-   // at release, during storage, and after erection. However, the deflected shape of the girder
+   // at release, lifting, storage, hauling, and after erection. However, the deflected shape of the girder
    // due to prestress does not change. We account for the rigid body displacement by deducting
-   // the release deflection at the support locations from the deflections.
+   // the deflection at the support locations from the deflections.
    GET_IFACE2(broker, ISectionProperties, pSectProps);
    GET_IFACE2(broker, IIntervals, pIntervals);
    GET_IFACE2(broker, IPointOfInterest, pPoi);
-   std::list<PoiList> sPoi;
-   pPoi->GroupBySegment(vPoi, &sPoi);
-   for (const auto& vPoiThisSegment : sPoi)
-   {
-      const pgsPointOfInterest& poi(vPoiThisSegment.front());
-      const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
-      // get the Pretension deflection at release
+   // Returns the lateral deflection due to the strands that are in the segment in interval iIdx,
+   // measured from the release support locations
+   auto GetReleaseDatumDeflection = [&](IntervalIndexType iIdx, const PoiList& vPoiThisSegment, ResultsType rt)
+   {
+      std::vector<WBFL::System::SectionValue> vFx, vFy, vMz;
+      std::vector<Float64> vDx, vRz;
+
+      const CSegmentKey& segmentKey(vPoiThisSegment.front().get().GetSegmentKey());
+
       std::vector<Float64> vDxThisSegment;
       std::vector<Float64> vDyThisSegment;
       vDxThisSegment.resize(vPoiThisSegment.size(), 0.0);
@@ -653,15 +652,15 @@ std::vector<Float64> CSegmentModelManager::GetPretensionXDeflection(IntervalInde
       IntervalIndexType tsInstallationIntervalIdx = pIntervals->GetTemporaryStrandInstallationInterval(segmentKey);
       IntervalIndexType tsRemovalIntervalIdx = pIntervals->GetTemporaryStrandRemovalInterval(segmentKey);
 
-      if (resultsType == rtCumulative || intervalIdx == releaseIntervalIdx || intervalIdx == tsRemovalIntervalIdx)
+      if (rt == rtCumulative || iIdx == releaseIntervalIdx || iIdx == tsRemovalIntervalIdx)
       {
          int firstStrandType = 0;
          int nStrandTypes = 2;
-         if (tsInstallationIntervalIdx != INVALID_INDEX && (tsInstallationIntervalIdx <= intervalIdx && intervalIdx < tsRemovalIntervalIdx))
+         if (tsInstallationIntervalIdx != INVALID_INDEX && (tsInstallationIntervalIdx <= iIdx && iIdx < tsRemovalIntervalIdx))
          {
             nStrandTypes++;
          }
-         if (intervalIdx == tsRemovalIntervalIdx && resultsType == rtIncremental)
+         if (iIdx == tsRemovalIntervalIdx && rt == rtIncremental)
          {
             firstStrandType = (int)(pgsTypes::Temporary);
             nStrandTypes = firstStrandType + 1;
@@ -674,27 +673,27 @@ std::vector<Float64> CSegmentModelManager::GetPretensionXDeflection(IntervalInde
             GetLoadCaseID(strandType, &lcidMx, &lcidMy);
 
             std::vector<Float64> vDxThisStrandType;
-            GetSectionResults(releaseIntervalIdx, lcidMy, vPoiThisSegment, resultsType, &vFx, &vFy, &vMz, &vDx, &vDxThisStrandType, &vRz);
+            GetSectionResults(releaseIntervalIdx, lcidMy, vPoiThisSegment, rt, &vFx, &vFy, &vMz, &vDx, &vDxThisStrandType, &vRz);
             std::transform(vDxThisStrandType.cbegin(), vDxThisStrandType.cend(), vDxThisSegment.cbegin(), vDxThisSegment.begin(), [](const auto& a, const auto& b) {return a + b;});
 
             std::vector<Float64> vDyThisStrandType;
-            GetSectionResults(releaseIntervalIdx, lcidMx, vPoiThisSegment, resultsType, &vFx, &vFy, &vMz, &vDx, &vDyThisStrandType, &vRz);
+            GetSectionResults(releaseIntervalIdx, lcidMx, vPoiThisSegment, rt, &vFx, &vFy, &vMz, &vDx, &vDyThisStrandType, &vRz);
             std::transform(vDyThisStrandType.cbegin(), vDyThisStrandType.cend(), vDyThisSegment.cbegin(), vDyThisSegment.begin(), [](const auto& a, const auto& b) {return a + b;});
          }
 
-         if (intervalIdx == tsRemovalIntervalIdx && resultsType == rtIncremental)
+         if (iIdx == tsRemovalIntervalIdx && rt == rtIncremental)
          {
             // removal of strands causes opposite deflection and Ec changes
             GET_IFACE2(broker, IMaterials, pMaterials);
             Float64 Eci = pMaterials->GetSegmentEc(segmentKey, releaseIntervalIdx);
-            Float64 Ec = pMaterials->GetSegmentEc(segmentKey, intervalIdx);
+            Float64 Ec = pMaterials->GetSegmentEc(segmentKey, iIdx);
             std::transform(vDyThisSegment.cbegin(), vDyThisSegment.cend(), vDyThisSegment.begin(), [Eci, Ec](const auto& D) {return -Eci*D / Ec; });
             std::transform(vDxThisSegment.cbegin(), vDxThisSegment.cend(), vDxThisSegment.begin(), [Eci, Ec](const auto& D) {return -Eci*D / Ec; });
          }
 
          // at this time, vDxThisSegment has deflections due to the lateral prestressing moment based on the vertical stiffness of the girder
          // we need to factor out the vertical stiffness and factor in the lateral stiffness.
-         // At the same time, we need the lateral deflection due to the vertical prestressing 
+         // At the same time, we need the lateral deflection due to the vertical prestressing
          PoiList vMidSpanPoi;
          pPoi->GetPointsOfInterest(segmentKey, POI_5L | POI_RELEASED_SEGMENT, &vMidSpanPoi);
          const pgsPointOfInterest& msPoi(vMidSpanPoi.front());
@@ -714,73 +713,89 @@ std::vector<Float64> CSegmentModelManager::GetPretensionXDeflection(IntervalInde
          std::transform(vDxThisSegment.cbegin(), vDxThisSegment.cend(), vDyThisSegment.cbegin(), vDxThisSegment.begin(), [&D1,&D2](const auto& dx,const auto& dy) {return D1*dx + D2*dy;});
       }
 
-      // if this is an interval when support locations change, the deflections must be adjusted for the new support datum
+      return vDxThisSegment;
+   };
+
+   // Returns the amount to deduct from the cumulative deflections in interval iIdx to make them zero at the
+   // support locations in that interval. The deflections at the supports are for the same strands as the deflections.
+   auto GetSupportAdjustment = [&](IntervalIndexType iIdx, const PoiList& vPoiThisSegment)
+   {
+      std::vector<Float64> vAdjustment(vPoiThisSegment.size(), 0.0);
+
+      const CSegmentKey& segmentKey(vPoiThisSegment.front().get().GetSegmentKey());
       IntervalIndexType liftingIntervalIdx = pIntervals->GetLiftSegmentInterval(segmentKey);
       IntervalIndexType storageIntervalIdx = pIntervals->GetStorageInterval(segmentKey);
       IntervalIndexType haulingIntervalIdx = pIntervals->GetHaulSegmentInterval(segmentKey);
       IntervalIndexType erectionIntervalIdx = pIntervals->GetErectSegmentInterval(segmentKey);
-      if (intervalIdx == liftingIntervalIdx || intervalIdx == storageIntervalIdx || intervalIdx == haulingIntervalIdx || intervalIdx == haulingIntervalIdx || intervalIdx == erectionIntervalIdx)
+
+      PoiAttributeType poiAttribute;
+      if (erectionIntervalIdx <= iIdx)
       {
-         PoiAttributeType poiAttribute;
-
-         if (liftingIntervalIdx <= intervalIdx && intervalIdx < storageIntervalIdx)
-         {
-            poiAttribute = POI_LIFT_SEGMENT;
-         }
-         else if (storageIntervalIdx <= intervalIdx && intervalIdx < haulingIntervalIdx)
-         {
-            poiAttribute = POI_STORAGE_SEGMENT;
-         }
-         else if (haulingIntervalIdx <= intervalIdx && intervalIdx < erectionIntervalIdx)
-         {
-            poiAttribute = POI_HAUL_SEGMENT;
-         }
-         else
-         {
-            ATLASSERT(erectionIntervalIdx <= intervalIdx);
-            poiAttribute = POI_ERECTED_SEGMENT;
-         }
-
-         // the support locations have changed since release
-
-         // get the segment support locations
-         PoiList vSupports;
-         pPoi->GetPointsOfInterest(segmentKey, poiAttribute | POI_0L | POI_10L, &vSupports);
-         ATLASSERT(vSupports.size() == 2);
-
-         // get the deflections at the segment support locations
-         std::vector<Float64> Dsupports = GetPretensionXDeflection(releaseIntervalIdx, vSupports, rtCumulative);
-
-         // get the values for use in the linear interpoloation
-         Float64 X1 = vSupports.front().get().GetDistFromStart();
-         Float64 X2 = vSupports.back().get().GetDistFromStart();
-         Float64 Y1 = Dsupports.front();
-         Float64 Y2 = Dsupports.back();
-
-         // adjust the deflections by deducting the deflection at the support location
-         // this makes the deflection at the support location zero, as it should be
-         auto poiIter(vPoiThisSegment.begin());
-         auto poiIterEnd(vPoiThisSegment.end());
-         auto DxIter(vDxThisSegment.begin());
-         for (; poiIter != poiIterEnd; poiIter++, DxIter++)
-         {
-            const pgsPointOfInterest& poi(*poiIter);
-            Float64 Dx = *DxIter;
-
-            if (pPoi->IsOnSegment(poi))
-            {
-               Float64 d = ::LinInterp(poi.GetDistFromStart(), Y1, Y2, X2 - X1);
-               Dx -= d;
-            }
-
-            result.push_back(Dx);
-         }
+         poiAttribute = POI_ERECTED_SEGMENT;
+      }
+      else if (haulingIntervalIdx <= iIdx)
+      {
+         poiAttribute = POI_HAUL_SEGMENT;
+      }
+      else if (storageIntervalIdx <= iIdx)
+      {
+         poiAttribute = POI_STORAGE_SEGMENT;
+      }
+      else if (liftingIntervalIdx <= iIdx)
+      {
+         poiAttribute = POI_LIFT_SEGMENT;
       }
       else
       {
-         // not an interval when supports locations change... the deflections don't need to be adjusted
-         result.insert(result.end(), vDxThisSegment.begin(), vDxThisSegment.end());
+         // the segment is on the release supports, the deflections don't need to be adjusted
+         return vAdjustment;
       }
+
+      // get the segment support locations
+      PoiList vSupports;
+      pPoi->GetPointsOfInterest(segmentKey, poiAttribute | POI_0L | POI_10L, &vSupports);
+      ATLASSERT(vSupports.size() == 2);
+
+      // get the deflections at the segment support locations
+      std::vector<Float64> Dsupports = GetReleaseDatumDeflection(iIdx, vSupports, rtCumulative);
+
+      // get the values for use in the linear interpoloation
+      Float64 X1 = vSupports.front().get().GetDistFromStart();
+      Float64 X2 = vSupports.back().get().GetDistFromStart();
+      Float64 Y1 = Dsupports.front();
+      Float64 Y2 = Dsupports.back();
+
+      auto adjIter(vAdjustment.begin());
+      for (const pgsPointOfInterest& poi : vPoiThisSegment)
+      {
+         if (pPoi->IsOnSegment(poi))
+         {
+            *adjIter = ::LinInterp(poi.GetDistFromStart() - X1, Y1, Y2, X2 - X1);
+         }
+         adjIter++;
+      }
+
+      return vAdjustment;
+   };
+
+   std::vector<Float64> result;
+   std::list<PoiList> sPoi;
+   pPoi->GroupBySegment(vPoi, &sPoi);
+   for (const auto& vPoiThisSegment : sPoi)
+   {
+      std::vector<Float64> vDxThisSegment = GetReleaseDatumDeflection(intervalIdx, vPoiThisSegment, resultsType);
+
+      // adjust the deflections for the support locations in this interval
+      // cumulative deflections are made zero at the supports in this interval. incremental deflections
+      // include the change in the adjustment from the previous interval
+      std::vector<Float64> vAdjustment = GetSupportAdjustment(intervalIdx, vPoiThisSegment);
+      if (resultsType == rtIncremental && 0 < intervalIdx)
+      {
+         std::vector<Float64> vPrevAdjustment = GetSupportAdjustment(intervalIdx - 1, vPoiThisSegment);
+         std::transform(vAdjustment.cbegin(), vAdjustment.cend(), vPrevAdjustment.cbegin(), vAdjustment.begin(), [](const auto& a, const auto& b) {return a - b;});
+      }
+
+      std::transform(vDxThisSegment.cbegin(), vDxThisSegment.cend(), vAdjustment.cbegin(), std::back_inserter(result), [](const auto& dx, const auto& adj) {return dx - adj;});
    }
 
    return result;

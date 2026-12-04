@@ -1,27 +1,31 @@
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend  AECmbr                                             Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 44.33    7   0.75                     1     1    WF69D    *     39  0.6  270  37.68  19.19   8.25   8.25   3.50                                              4.400  5.700   2.594    -3.559    10407   0.652  0.652   3.632 -0.553 -0.197 -0.204 -0.953 144.70  313.25    3.00   14.00   14.00    1.67    2.18    2.17    2.88    1.63 
+ 44.33    7   0.75                     1     1    WF69D    *     39  0.6  270  37.64  19.17   8.50   8.50   3.50                                              4.100  5.200   2.586    -3.558    10442   0.652  0.652   3.800 -0.586 -0.201 -0.209 -0.995 147.18  322.87    3.00   14.00   14.00    1.66    2.13    2.15    2.82    1.43 
 
 
-The Specification Check was Not Successful
-Compression stress check failed for Service I Limit State in Interval 2 Prestress Release
-Compression stress check failed for Service I Limit State in Interval 11 Cast Longitudinal Joints
-Lifting checks failed
-Hauling checks failed
-Excess camber geometry check failed
-
-
- RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend  AECmbr                                             Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 44.33    7   0.75                     1     2    WF69D    *     38  0.6  270  37.80  20.04   8.25   8.25   3.00                                              4.300  5.600   2.515    -3.493     9867   0.533  0.725   3.499 -0.622 -0.192 -0.199 -1.013 137.57  292.77    3.00   14.00   14.00    1.92    1.93    2.49    2.55    1.82 
-
-
+Girder design was Not Successful
 The Specification Check was Not Successful
 Compression stress check failed for Service I Limit State in Interval 2 Prestress Release
 Compression stress check failed for Service I Limit State in Interval 11 Cast Longitudinal Joints
 Compression stress check failed for Service I Limit State in Interval 14 Install composite overlay
+Tension stress check failed for Service III Limit State in Interval 21 Open to Traffic, Roadway Geometry Control
 Lifting checks failed
 Hauling checks failed
+
+
+ RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend  AECmbr                                             Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 44.33    7   0.75                     1     2    WF69D    *     38  0.6  270  37.77  20.02   8.25   8.25   3.50                                              4.100  5.200   2.486    -3.452     9786   0.532  0.725   3.609 -0.602 -0.197 -0.205 -1.004 139.09  301.32    3.00   14.00   14.00    1.93    1.90    2.50    2.51    1.63 
+
+
+Girder design was Not Successful
+The Specification Check was Not Successful
+Compression stress check failed for Service I Limit State in Interval 2 Prestress Release
+Compression stress check failed for Service I Limit State in Interval 11 Cast Longitudinal Joints
+Stirrup detailing checks failed for the Strength I Limit State.
+Lifting checks failed
+Hauling checks failed
+Excess camber geometry check failed
 
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend  AECmbr                                             Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts

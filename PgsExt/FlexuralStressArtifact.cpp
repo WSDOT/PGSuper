@@ -49,6 +49,7 @@ pgsFlexuralStressArtifact::pgsFlexuralStressArtifact()
       m_AltTensileStressRequirements[i].AsRequired = 0.0;
       m_AltTensileStressRequirements[i].bIsAdequateRebar = true;
       m_bBiaxialStresses[i] = false;
+      m_StressPointIdx[i] = INVALID_INDEX;
 
       m_FcReqd[pgsTypes::Compression][i] = NO_AVAILABLE_CONCRETE_STRENGTH;
       m_FcReqd[pgsTypes::Tension][i] = NO_AVAILABLE_CONCRETE_STRENGTH;
@@ -80,6 +81,7 @@ m_Poi(poi),m_Task(task)
       m_AltTensileStressRequirements[i].AsRequired = 0.0;
       m_AltTensileStressRequirements[i].bIsAdequateRebar = true;
       m_bBiaxialStresses[i] = false;
+      m_StressPointIdx[i] = INVALID_INDEX;
 
       m_FcReqd[pgsTypes::Compression][i] = NO_AVAILABLE_CONCRETE_STRENGTH;
       m_FcReqd[pgsTypes::Tension][i] = NO_AVAILABLE_CONCRETE_STRENGTH;
@@ -159,6 +161,16 @@ void pgsFlexuralStressArtifact::SetDemand(pgsTypes::StressLocation stressLocatio
 Float64 pgsFlexuralStressArtifact::GetDemand(pgsTypes::StressLocation stressLocation) const
 {
    return m_fDemand[stressLocation];
+}
+
+void pgsFlexuralStressArtifact::SetStressPointIndex(pgsTypes::StressLocation stressLocation,IndexType stressPointIdx)
+{
+   m_StressPointIdx[stressLocation] = stressPointIdx;
+}
+
+IndexType pgsFlexuralStressArtifact::GetStressPointIndex(pgsTypes::StressLocation stressLocation) const
+{
+   return m_StressPointIdx[stressLocation];
 }
 
 void pgsFlexuralStressArtifact::IsInPrecompressedTensileZone(pgsTypes::StressLocation stressLocation,bool bIsInPTZ)

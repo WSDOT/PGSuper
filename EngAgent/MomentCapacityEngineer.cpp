@@ -1806,7 +1806,6 @@ void pgsMomentCapacityEngineer::ComputeCrackingMoment(IntervalIndexType interval
    GET_IFACE(IIntervals,pIntervals);
    IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
    auto eps = pStrandGeom->GetEccentricity( releaseIntervalIdx, poi, pgsTypes::Permanent); // eccentricity of non-composite section
-   eps.X() = 0.0; // at the strength limit state, we assume beams to be in a composite cross section with uniaxial bending. set the x eccentricty to zero.
 
    Float64 dfcpe = pPrestress->GetStress(releaseIntervalIdx, poi,stressLocation,Pps,eps);
    if ( dfcpe < 0 )

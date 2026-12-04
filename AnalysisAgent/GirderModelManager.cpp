@@ -17741,7 +17741,7 @@ bool CGirderModelManager::GetLoadCaseTypeFromName(const CComBSTR& name, LoadingC
    return false;
 }
 
-std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation topLoc,pgsTypes::StressLocation botLoc,bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx,const GDRCONFIG* pConfig) const
+std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation topLoc,pgsTypes::StressLocation botLoc,bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx,const GDRCONFIG* pConfig,IndexType stressPointIdx) const
 {
    // Stress in the girder due to prestressing
    ATLASSERT(!IsStrengthLimitState(limitState));
@@ -17822,8 +17822,8 @@ std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType inte
          // Compute beam concrete stress at time the prestress force is applied to the section
          auto P = pPsForce->GetPrestressForce(poi, strandType, prestressIntervalIdx, timeType, bIncludeElasticEffects, pgsTypes::TransferLengthType::Minimum, pConfig); // has transfer effect built in
          auto ecc = pStrandGeom->GetEccentricity(prestressIntervalIdx, poi, strandType, pConfig);
-         auto fTopPS = GetStress(prestressIntervalIdx, poi, spTypeForLoads, topLoc, P, ecc, pConfig);
-         auto fBotPS = GetStress(prestressIntervalIdx, poi, spTypeForLoads, botLoc, P, ecc, pConfig);
+         auto fTopPS = GetStress(prestressIntervalIdx, poi, spTypeForLoads, topLoc, P, ecc, pConfig, stressPointIdx);
+         auto fBotPS = GetStress(prestressIntervalIdx, poi, spTypeForLoads, botLoc, P, ecc, pConfig, stressPointIdx);
 
          // Compute change in beam concrete stress due to losses between time prestress force is applied and the current interval
          // up to the time when the deck is made composite
@@ -17840,8 +17840,8 @@ std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType inte
             auto deltaP = adjust*(Dfps_id - Dfps_ri) * Aps;
 
             ecc = pStrandGeom->GetEccentricity(spTypeForLosses, noncompositeIntervalIdx, poi, strandType, pConfig);
-            delta_fTopPS_noncomposite = GetStress(noncompositeIntervalIdx, poi, spTypeForLosses, topLoc, deltaP, ecc, pConfig);
-            delta_fBotPS_noncomposite = GetStress(noncompositeIntervalIdx, poi, spTypeForLosses, botLoc, deltaP, ecc, pConfig);
+            delta_fTopPS_noncomposite = GetStress(noncompositeIntervalIdx, poi, spTypeForLosses, topLoc, deltaP, ecc, pConfig, stressPointIdx);
+            delta_fBotPS_noncomposite = GetStress(noncompositeIntervalIdx, poi, spTypeForLosses, botLoc, deltaP, ecc, pConfig, stressPointIdx);
 
             Float64 Dgain_ri = 0.0;
             Float64 Dgain_id = 0.0;
@@ -17852,8 +17852,8 @@ std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType inte
                deltaP = -1.0* adjust * (Dgain_id - Dgain_ri) * Aps;
 
                ecc = pStrandGeom->GetEccentricity(spTypeForLoads, noncompositeIntervalIdx, poi, strandType, pConfig);
-               delta_fTopPS_noncomposite += GetStress(noncompositeIntervalIdx, poi, spTypeForLoads, topLoc, deltaP, ecc, pConfig);
-               delta_fBotPS_noncomposite += GetStress(noncompositeIntervalIdx, poi, spTypeForLoads, botLoc, deltaP, ecc, pConfig);
+               delta_fTopPS_noncomposite += GetStress(noncompositeIntervalIdx, poi, spTypeForLoads, topLoc, deltaP, ecc, pConfig, stressPointIdx);
+               delta_fBotPS_noncomposite += GetStress(noncompositeIntervalIdx, poi, spTypeForLoads, botLoc, deltaP, ecc, pConfig, stressPointIdx);
             }
 
             if ((deckType != pgsTypes::sdtNone && compositeDeckIntervalIdx <= intervalIdx) 
@@ -17865,8 +17865,8 @@ std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType inte
                deltaP = adjust * Dfps_df * Aps;
 
                ecc = pStrandGeom->GetEccentricity(spTypeForLosses, intervalIdx, poi, strandType, pConfig);
-               delta_fTopPS_composite = GetStress(intervalIdx, poi, spTypeForLosses, topLoc, deltaP, ecc, pConfig);
-               delta_fBotPS_composite = GetStress(intervalIdx, poi, spTypeForLosses, botLoc, deltaP, ecc, pConfig);
+               delta_fTopPS_composite = GetStress(intervalIdx, poi, spTypeForLosses, topLoc, deltaP, ecc, pConfig, stressPointIdx);
+               delta_fBotPS_composite = GetStress(intervalIdx, poi, spTypeForLosses, botLoc, deltaP, ecc, pConfig, stressPointIdx);
 
                if (bIncludeElasticEffects)
                {
@@ -17881,8 +17881,8 @@ std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType inte
 
                   ecc = pStrandGeom->GetEccentricity(spTypeForLoads, intervalIdx, poi, strandType, pConfig);
 
-                  delta_fTopPS_composite += GetStress(intervalIdx, poi, spTypeForLoads, topLoc, deltaP, ecc, pConfig);
-                  delta_fBotPS_composite += GetStress(intervalIdx, poi, spTypeForLoads, botLoc, deltaP, ecc, pConfig);
+                  delta_fTopPS_composite += GetStress(intervalIdx, poi, spTypeForLoads, topLoc, deltaP, ecc, pConfig, stressPointIdx);
+                  delta_fBotPS_composite += GetStress(intervalIdx, poi, spTypeForLoads, botLoc, deltaP, ecc, pConfig, stressPointIdx);
                }
             }
          }
@@ -17901,7 +17901,7 @@ Float64 CGirderModelManager::GetStress(IntervalIndexType intervalIdx, const pgsP
    return GetStress(intervalIdx, poi, spType, stressLocation, P, ecc, pConfig);
 }
 
-Float64 CGirderModelManager::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::SectionPropertyType spType,pgsTypes::StressLocation stressLocation,Float64 P, const WBFL::Geometry::Point2d& ecc, const GDRCONFIG* pConfig) const
+Float64 CGirderModelManager::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::SectionPropertyType spType,pgsTypes::StressLocation stressLocation,Float64 P, const WBFL::Geometry::Point2d& ecc, const GDRCONFIG* pConfig, IndexType stressPointIdx) const
 {
    GET_IFACE2(GetBroker(),IPointOfInterest, pPoi);
    IndexType deckCastingRegionIdx = pPoi->GetDeckCastingRegion(poi);
@@ -17915,7 +17915,14 @@ Float64 CGirderModelManager::GetStress(IntervalIndexType intervalIdx,const pgsPo
 
    GET_IFACE2(GetBroker(),ISectionProperties,pSectProp);
    Float64 Ca, Cbx, Cby;
-   pSectProp->GetStressCoefficients(intervalIdx, poi, spType, stressLocation, pConfig, &Ca, &Cbx, &Cby);
+   if (stressPointIdx == INVALID_INDEX)
+   {
+      pSectProp->GetStressCoefficients(intervalIdx, poi, spType, stressLocation, pConfig, &Ca, &Cbx, &Cby);
+   }
+   else
+   {
+      pSectProp->GetStressCoefficients(intervalIdx, poi, spType, stressLocation, pConfig, stressPointIdx, &Ca, &Cbx, &Cby);
+   }
 
    Float64 f = -P*(Ca + ecc.Y()*Cbx + ecc.X()*Cby);
 
