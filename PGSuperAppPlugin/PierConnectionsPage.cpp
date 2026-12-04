@@ -596,7 +596,8 @@ void CPierConnectionsPage::FillBearingOffsetComboBox()
    int idx = pCB->AddString(strLabel);
    pCB->SetItemData(idx,DWORD(ConnectionLibraryEntry::BearingOffsetMeasurementType::NormalToPier));
 
-   if (CanMeasureBearingOffsetAlongGirder())
+   if (m_BearingOffsetMeasurementType == ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder ||
+       CanMeasureBearingOffsetAlongGirder())
    {
       idx = pCB->AddString(_T("Along Girder"));
       pCB->SetItemData(idx, DWORD(ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder));
@@ -881,11 +882,10 @@ BOOL CPierConnectionsPage::OnSetActive()
    // update the bearing offset measurement options. they are dependent on how girder spacing is measured
    // girder spacing measurement could have changed on the girder spacing tab
 
-   FillBearingOffsetComboBox(); // this is going to change the current selection that was set by DoDataExchange which will cause OnBearingOffsetMeasureChanged to crash
+   m_BearingOffsetMeasurementType = m_pPier->GetBearingOffset(
+      m_pPier->GetNextSpan() ? pgsTypes::Ahead : pgsTypes::Back, true).second;
+   FillBearingOffsetComboBox();
 
-   // the the bearing offset measurement type and reset the control so OnBearingOffsetMeasureChanged will work property
-   Float64 brgOffset;
-   std::tie(brgOffset,m_BearingOffsetMeasurementType) = m_pPier->GetBearingOffset(m_pPier->GetNextSpan() == nullptr ? pgsTypes::Back : pgsTypes::Ahead,true);
    CDataExchange dx(this, FALSE);
    DDX_CBItemData(&dx, IDC_BEARING_OFFSET_MEASURE, m_BearingOffsetMeasurementType);
 

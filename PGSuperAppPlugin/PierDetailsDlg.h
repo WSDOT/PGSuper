@@ -93,6 +93,7 @@ protected:
 		// NOTE - the ClassWizard will add and remove member functions here.
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
+	afx_msg BOOL OnOK();
 	afx_msg LRESULT OnKickIdle(WPARAM, LPARAM);
 
    void OnPierConnectionChanged();

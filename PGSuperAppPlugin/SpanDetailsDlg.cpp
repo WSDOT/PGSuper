@@ -26,6 +26,7 @@
 #include "stdafx.h"
 #include "PGSuperApp.h"
 #include "SpanDetailsDlg.h"
+#include "Utilities.h"
 
 #include <PsgLib\BridgeDescription2.h>
 
@@ -73,6 +74,19 @@ INT_PTR CSpanDetailsDlg::DoModal()
    }
 
    return result;
+}
+
+BOOL CSpanDetailsDlg::OnOK()
+{
+   if (!EAFGetDocument()->IsKindOf(RUNTIME_CLASS(CPGSuperDoc)))
+      return FALSE;
+
+   auto* page = GetPage(GetActiveIndex());
+   if (page && !page->UpdateData(TRUE))
+      return TRUE;
+
+   return !ValidateBearingLineGirderSpacing(*m_pPrevPier) ||
+          !ValidateBearingLineGirderSpacing(*m_pNextPier);
 }
 
 const CBridgeDescription2* CSpanDetailsDlg::GetBridgeDescription()
@@ -170,6 +184,7 @@ BEGIN_MESSAGE_MAP(CSpanDetailsDlg, CPropertySheet)
 	//{{AFX_MSG_MAP(CSpanDetailsDlg)
 		// NOTE - the ClassWizard will add and remove mapping macros here.
 	//}}AFX_MSG_MAP
+	WBFL_ON_PROPSHEET_OK
 	ON_MESSAGE(WM_KICKIDLE,OnKickIdle)
 END_MESSAGE_MAP()
 

@@ -457,7 +457,11 @@ void CSpanGirderLayoutPage::FillGirderSpacingMeasurementComboBox(int nIDC, pgsTy
    item_data = HashGirderSpacing(pgsTypes::AtPierLine,pgsTypes::NormalToItem);
    pSpacingType->SetItemData(idx,item_data);
    
-   if (bearingMeasure != ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder)
+   pgsTypes::MeasurementLocation currentLocation;
+   pgsTypes::MeasurementType currentType;
+   UnhashGirderSpacing(m_GirderSpacingMeasure[end], &currentLocation, &currentType);
+   if (currentLocation == pgsTypes::AtCenterlineBearing ||
+       bearingMeasure != ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder)
    {
       idx = pSpacingType->AddString(_T("Measured at and along the CL bearing"));
       item_data = HashGirderSpacing(pgsTypes::AtCenterlineBearing,pgsTypes::AlongItem);

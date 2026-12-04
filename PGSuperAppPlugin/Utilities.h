@@ -22,6 +22,10 @@
 
 #pragma once
 
+class CPierData2;
+
+bool ValidateBearingLineGirderSpacing(const CPierData2& pier);
+
 // Toggles the girder spacing type between "same spacing for entire bridge" and
 // "span-by-span" spacing
 pgsTypes::SupportedBeamSpacing ToggleGirderSpacingType(pgsTypes::SupportedBeamSpacing spacing);

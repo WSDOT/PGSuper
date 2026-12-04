@@ -27,6 +27,7 @@
 #include "PGSuperApp.h"
 #include "resource.h"
 #include "BridgeDescDlg.h"
+#include "Utilities.h"
 #include <PsgLib\DeckRebarData.h>
 
 #include "PGSuperDocBase.h"
@@ -227,8 +228,16 @@ BOOL CBridgeDescDlg::OnInitDialog()
 
 BOOL CBridgeDescDlg::OnOK()
 {
-   BOOL bOK = UpdateData(TRUE); // calls DoDataExchange
-   return !bOK;
+   if (!UpdateData(TRUE))
+      return TRUE;
+
+   for (PierIndexType pierIdx = 0; pierIdx < m_BridgeDesc.GetPierCount(); ++pierIdx)
+   {
+      if (!ValidateBearingLineGirderSpacing(*m_BridgeDesc.GetPier(pierIdx)))
+         return TRUE;
+   }
+
+   return FALSE;
 }
 
 void CBridgeDescDlg::DoDataExchange(CDataExchange* pDX)

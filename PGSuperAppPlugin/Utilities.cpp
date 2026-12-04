@@ -22,6 +22,35 @@
 
 #include "stdafx.h"
 #include "Utilities.h"
+#include <PsgLib/PierData2.h>
+
+bool ValidateBearingLineGirderSpacing(const CPierData2& pier)
+{
+   if (!pier.IsBoundaryPier())
+      return true;
+
+   for (auto face : { pgsTypes::Back, pgsTypes::Ahead })
+   {
+      if (!pier.GetSpan(face) ||
+          pier.GetGirderSpacing(face)->GetMeasurementLocation() != pgsTypes::AtCenterlineBearing ||
+          pier.GetBearingOffset(face, true).second != ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder)
+      {
+         continue;
+      }
+
+      CString message;
+      message.Format(
+         _T("%s (%s side)\n\n")
+         _T("The bearing offset cannot be measured along the girder when girder spacing is measured at the centerline of bearing. ")
+         _T("For nonparallel girders, the bearing points may not lie on a common bearing line.\n\n")
+         _T("Measure the bearing offset normal to the pier or abutment line, or measure girder spacing at the pier or abutment line."),
+         LABEL_PIER_EX(pier.IsAbutment(), pier.GetIndex()), face == pgsTypes::Back ? _T("Back") : _T("Ahead"));
+      AfxMessageBox(message, MB_OK | MB_ICONEXCLAMATION);
+      return false;
+   }
+
+   return true;
+}
 
 
 
