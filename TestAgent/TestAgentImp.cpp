@@ -2055,7 +2055,7 @@ bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std
       resultsFile<<bridgeId<<", "<<pid<<", 56024, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(pPrestressStresses->GetStress(liveLoadIntervalIdx,poi,pgsTypes::TopGirder,true/*include live load if applicable*/, pgsTypes::ServiceIII, INVALID_INDEX/*controlling live load*/), WBFL::Units::Measure::MPa)) <<         ", 15, "<<SEGMENT(segmentKey)<<std::endl;
       resultsFile<<bridgeId<<", "<<pid<<", 56025, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(pPrestressStresses->GetStress(liveLoadIntervalIdx,poi,pgsTypes::BottomGirder,true/*include live load if applicable*/, pgsTypes::ServiceIII, INVALID_INDEX/*controlling live load*/), WBFL::Units::Measure::MPa)) <<         ", 15, "<<SEGMENT(segmentKey)<<std::endl;
 
-      // Lateral strand eccentricity, lateral deflections, and the controlling stress points.
+      // Lateral strand eccentricity and lateral deflections. The stress point where each stress check's demand occurs is ID 122060.
       // See "Known Issues" in devdocs/CoordinateSystems.md for the lateral sign errors these results expose.
       if (bWriteLateralResults)
       {
@@ -2071,13 +2071,6 @@ bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std
          resultsFile<<bridgeId<<", "<<pid<<", 56033, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(Dx, WBFL::Units::Measure::Millimeter)) <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
          Dx = pProdForce->GetXDeflection(erectSegmentIntervalIdx, pgsTypes::pftGirder, poi, bat, rtCumulative);
          resultsFile<<bridgeId<<", "<<pid<<", 56034, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(Dx, WBFL::Units::Measure::Millimeter)) <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
-
-         Float64 Ca, Cbx, Cby;
-         IndexType stressPointIdx;
-         pSp2->GetStressCoefficients(releaseIntervalIdx, poi, pgsTypes::TopGirder, nullptr, &Ca, &Cbx, &Cby, &stressPointIdx);
-         resultsFile<<bridgeId<<", "<<pid<<", 56035, "<<loc<<", "<< stressPointIdx <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
-         pSp2->GetStressCoefficients(releaseIntervalIdx, poi, pgsTypes::BottomGirder, nullptr, &Ca, &Cbx, &Cby, &stressPointIdx);
-         resultsFile<<bridgeId<<", "<<pid<<", 56036, "<<loc<<", "<< stressPointIdx <<", 15, "<<SEGMENT(segmentKey)<<std::endl;
       }
 
       // positive moment capacity
@@ -2398,6 +2391,8 @@ bool CTestAgentImp::RunFlexuralStressTest(std::_tofstream& resultsFile, const CS
    // 122057 = As provided (mm^2) (*)
    // 122058 = location of neutral axis, Yna (mm) (*)
    // 122059 = passed
+   // 122060 = stress point where the demand occurs, an index into the container returned by ISectionProperties::GetStressPoints.
+   //          -1 (INVALID_INDEX) unless the stresses at the corners of the girder are checked (girders with biaxial bending before erection)
    //
    // (*) only reported when 122053 is 1
    GET_IFACE(IArtifact, pIArtifact);
@@ -2456,6 +2451,9 @@ bool CTestAgentImp::RunFlexuralStressTest(std::_tofstream& resultsFile, const CS
             }
 
             write(_T("122059"), pArtifact->Passed(stressLocation) ? 1 : 0);
+
+            // INVALID_INDEX is written as -1 so a stress point index that shouldn't have been assigned is easy to see
+            write(_T("122060"), static_cast<Int64>(pArtifact->GetStressPointIndex(stressLocation)));
          } // next stress location
       } // next artifact
    } // next task

@@ -95,7 +95,7 @@ X = 0 at the centroid. Positive values are to the right, looking ahead on statio
 
 Y = 0 at the centroid. Positive values are up
 
-Section stress points (`ISectionProperties::GetStressPoints`) are in Centroidal coordinates.
+Section stress points (`ISectionProperties::GetStressPoints`) are in Centroidal coordinates. Before the segment is erected, when `HasAsymmetricGirders()` or `HasAsymmetricPrestressing()` is true, the girder stress points are at the corners of the section. Sections that implement `IAsymmetricSection` provide them. Other sections are taken to be symmetric, and the stress points are at X = -W/2 and X = W/2 at the top and bottom of the girder, where W is the top or bottom width. Otherwise there is one stress point on the Y axis.
 
 ## Distances to the Edges of the Section
 X<sub>left</sub> and X<sub>right</sub> (`GetXleft`, `GetXright`) are distances, not coordinates. For a section with its centroid at x<sub>cg</sub>, and left and right edges at x<sub>min</sub> and x<sub>max</sub>
@@ -114,22 +114,27 @@ X = (X<sub>left</sub> + X<sub>right</sub>)/2 - X<sub>left</sub> + X<sub>gs</sub>
 The two X coordinates are the same only when X<sub>left</sub> = X<sub>right</sub>. This conversion uses the bounding box of the girder. X<sub>left</sub>, X<sub>right</sub>, and X<sub>gs</sub> must be for the same section.
 
 ## Eccentricity
-Eccentricity is **not** a Centroidal coordinate. The vertical eccentricity has the opposite sign of Y. The sign of the lateral eccentricity isn't the same for strands and tendons.
+Eccentricity is **not** a Centroidal coordinate. The vertical eccentricity has the opposite sign of Y. The lateral eccentricity is positive to the right for both strands and tendons.
 
 | Value | Source | Positive values mean | Relationship to Centroidal coordinates |
 |---|---|---|---|
 | Strand `ecc.Y()` | `GetEccentricity` | strands are below the centroid | `ecc.Y() = -Y` |
-| Strand `ecc.X()` | `GetEccentricity` | strands are to the **left** of the centroid | `ecc.X() = -X` |
+| Strand `ecc.X()` | `GetEccentricity` | strands are to the right of the centroid | `ecc.X() = X` |
+| Strand `ecc.X()`, `ecc.Y()` | WBFL LRFD loss classes (`Losses`, `ElasticShortening` and derived classes) | same as `GetEccentricity` | `PsLossEngineer::GetLossParameters` passes `GetEccentricity` unchanged |
 | Tendon `ecc.Y()` | `GetGirderTendonEccentricity`, `GetSegmentTendonEccentricity` | tendon is below the centroid | `ecc.Y() = -Y` |
-| Tendon `ecc.X()` | `GetGirderTendonEccentricity`, `GetSegmentTendonEccentricity` | tendon is to the **right** | `ecc.X() = Xgs` (see below) |
+| Tendon `ecc.X()` | `GetGirderTendonEccentricity`, `GetSegmentTendonEccentricity` | tendon is to the right of the centroid | `ecc.X() = X` |
 
-Strand `ecc.X()` is computed only when `HasAsymmetricGirders()` is true. Otherwise it is 0. From the conversion above
+Strand `ecc.X()` was positive to the left before December 2026. Before then, the strand stresses used it as if it were positive to the right, so the lateral term of the strand stresses had the wrong sign for asymmetric girders.
 
-`ecc.X() = -((Xleft + Xright)/2 - Xleft + cg.X())`
+The WBFL LRFD loss classes also used strand `ecc.X()` positive to the left before December 2026, and their lateral terms had sign errors: the lateral moment of the prestress force had the wrong sign or was left out, the dead load moment was used as M<sub>y</sub>, and the lateral term of 1 + Ae<sup>2</sup>/I was subtracted. These only changed losses for asymmetric girders.
 
-`cg.X()` is the strand CG from `GetStrandCG`, in Girder Section coordinates.
+Strand `ecc.X()` is computed only when `HasAsymmetricGirders()` or `HasAsymmetricPrestressing()` is true. Otherwise it is 0. `HasAsymmetricGirders()` is only true for girder sections that implement `IAsymmetricSection`. It is converted from Girder Section coordinates the same way as tendon `ecc.X()` (see below)
 
-Tendon `ecc.X()` is the X coordinate of the duct in Girder Section coordinates. It isn't adjusted for the location of the centroid, so it is the lateral distance from the centroid only when X<sub>left</sub> = X<sub>right</sub>.
+`ecc.X() = cg.X() + GetGirderSectionOriginOffset()`
+
+`cg.X()` is the strand CG from `GetStrandCG`, in Girder Section coordinates. Before the deck is composite, this is the same as the conversion above.
+
+Tendon `ecc.X()` is converted from the duct location in Girder Section coordinates, X<sub>gs</sub>, with `GetGirderSectionOriginOffset`. The offset is the X coordinate of the center of the bounding box of the girder (without the deck) minus the X coordinate of the centroid of the section in that interval, both in Bridge Section coordinates, so it is correct for composite sections.
 
 ## Biaxial Stress
 Biaxial stresses are computed in Centroidal coordinates. Tension is positive.
@@ -158,6 +163,25 @@ f = N(Ca) + M<sub>x</sub>(Cbx) + M<sub>y</sub>(Cby)
 
 After the segment is erected, bending is uniaxial. I<sub>xy</sub> is taken as 0 and Cby = 0.
 
+Before erection, the controlling stress point is the one with the most extreme Cbx, so it is chosen by vertical bending alone. The stress at another corner can be more extreme, because of M<sub>y</sub> due to prestressing and because the corners don't have the same Cbx when I<sub>xy</sub> ≠ 0. An overload of `GetStressCoefficients` takes the index of a stress point (from `GetStressPoints`) and returns the coefficients at that point. `IPretensionStresses::GetStressAtPoint` uses it to compute the stress due to prestressing at that point.
+
+The stress checks before erection (`pgsDesigner2::CheckSegmentStresses` and `CheckSegmentStressesAtRelease`) compute the total stress at each stress point of the top and bottom of the girder and use the most extreme one: the most compressive for compression checks and the most tensile for tension checks (`pgsDesigner2::GetStressPointStresses`). The stress due to external loads is only computed at the controlling stress point. Before erection, external loads only cause M<sub>x</sub>, so the stress at another point is the stress at the controlling point times the ratio of their Cbx values. The stress check artifact records the stress point where the demand occurs, and the Test Agent reports it as ID 122060. The tension checks with reinforcement (`pgsDesigner2::SetAlternativeTensileStressPoints`) use the stresses at the left-most and right-most stress points of the top and bottom of the girder. The controlling stress point is still used, with the same stress across the width of the girder,
+- with time-step analysis, which doesn't model biaxial bending,
+- when there is post-tensioning,
+- at the erection interval of tilted girders, because the stresses due to external loads include the lateral stresses due to tilt.
+
+### Ignoring Biaxial Bending
+`CBridgeAgentImp::IsBiaxialBendingIgnored()` turns off biaxial bending. When it is true, `HasAsymmetricGirders()` and `HasAsymmetricPrestressing()` return false, so `HasBiaxialBending()` is false and everything is uniaxial:
+- strand `ecc.X()` is 0, so there is no M<sub>y</sub> due to prestressing (stresses, cracking moment, losses and lateral deflection),
+- debonded strands don't have a lateral eccentricity,
+- there is one stress point at the top and bottom of the girder, and I<sub>xy</sub> isn't used.
+
+It is true when either of these is true:
+- the girder section implements `IAsymmetricSection` and `IAsymmetricSection::IgnoreBiaxialBending` returns TRUE. No section in WBFL does at present.
+- the "super secret" registry setting `IgnoreBiaxialBending` in the `Settings` section of the PGSuper registry key (`HKEY_CURRENT_USER\Software\Washington State Department of Transportation\PGSuper\Settings`) is `Yes`. A value of `No` overrides the girder section and forces biaxial bending. Any other value, or no value, leaves the choice to the girder section.
+
+The registry setting is for developers, to compare uniaxial and biaxial results. It isn't in the user interface or the project criteria, and it applies to every project opened on the computer. Results don't record it, so don't leave it set when running the regression tests.
+
 ### Stress due to Prestressing
 A prestress force P (positive value) located at (X<sub>p</sub>, Y<sub>p</sub>) in Centroidal coordinates causes
 
@@ -167,19 +191,17 @@ M<sub>x</sub> = P(Y<sub>p</sub>)
 
 M<sub>y</sub> = -P(X<sub>p</sub>)
 
-A force to the left of the centroid has a negative X<sub>p</sub>, so M<sub>y</sub> is positive. When I<sub>xy</sub> = 0, this increases compression on the left side of the section and reduces it on the right side. Substituting the strand eccentricities, X<sub>p</sub> = -`ecc.X()` and Y<sub>p</sub> = -`ecc.Y()`, gives
+A force to the left of the centroid has a negative X<sub>p</sub>, so M<sub>y</sub> is positive. When I<sub>xy</sub> = 0, this increases compression on the left side of the section and reduces it on the right side. Substituting the eccentricities, X<sub>p</sub> = `ecc.X()` and Y<sub>p</sub> = -`ecc.Y()`, gives
 
 M<sub>x</sub> = -P(`ecc.Y()`)
 
-M<sub>y</sub> = **+**P(`ecc.X()`)
+M<sub>y</sub> = -P(`ecc.X()`)
 
-The signs are different because positive `ecc.Y()` is in the -Y direction and positive `ecc.X()` is in the -X direction, but positive M<sub>x</sub> causes tension at -Y and positive M<sub>y</sub> causes tension at +X. The stress due to strands is
+Both are negative because positive `ecc.Y()` is in the -Y direction and positive M<sub>x</sub> causes tension at -Y, and positive `ecc.X()` is in the +X direction and positive M<sub>y</sub> causes tension at +X. The stress due to strands or tendons is
 
-`f = -P*(Ca + ecc.Y()*Cbx - ecc.X()*Cby)`
+`f = -P*(Ca + ecc.Y()*Cbx + ecc.X()*Cby)`
 
-If the lateral eccentricity is positive to the right (e<sub>x</sub> = X<sub>p</sub>), then M<sub>y</sub> = -P(e<sub>x</sub>) and the stress is
-
-`f = -P*(Ca + ecc.Y()*Cbx + ex*Cby)`
+This is what `CGirderModelManager::GetStress` computes.
 
 ## Girder Orientation
 Girder orientation (`IGirder::GetOrientation`) is the slope of the girder cross section. It is 0 when the girder is plumb. `CBridgeGeometryModelBuilder::ComputeGirderOrientation` computes it from elevations at the left and right sides of the girder
@@ -220,13 +242,16 @@ Deflections are computed with a plane frame model. The equivalent M<sub>y</sub> 
 | Load | Start of strand force | End of strand force |
 |---|---|---|
 | `EquivPretensionLoad::Mx` | `P*ecc.Y()` | `-P*ecc.Y()` |
-| `EquivPretensionLoad::My` | `P*ecc.X()` | `-P*ecc.X()` |
+| `EquivPretensionLoad::My` | `-P*ecc.X()` | `P*ecc.X()` |
 
-A positive `ecc.Y()` (strands below the centroid) causes upward deflection (+Y). In the same way, a positive `ecc.X()` (strands to the **left** of the centroid) causes deflection to the right (+X). The signs of these loads are correct for strand eccentricity that is positive to the left. The M<sub>x</sub> values in the table don't include the other equivalent loads for harped strands and precamber.
+A positive `ecc.Y()` (strands below the centroid) causes upward deflection (+Y). A positive `ecc.X()` (strands to the right of the centroid) shortens the right side of the girder and causes deflection to the left (-X), so the `My` loads have the opposite sign of the `Mx` loads. The M<sub>x</sub> values in the table don't include the other equivalent loads for harped strands and precamber. `EquivPretensionLoad::ex` is the strand `ecc.X()`, so the loading details report shows M<sub>y</sub> = -(P)(e<sub>x</sub>).
 
 `EquivPretensionLoad::Mx` and `EquivPretensionLoad::My` are moments applied to the plane frame model. Their signs aren't the signs of M<sub>x</sub> and M<sub>y</sub> in the biaxial stress equation.
 
 The model uses the vertical bending stiffness, E D/I<sub>yy</sub>. The lateral bending stiffness is E D/I<sub>xx</sub>, so the deflection from the M<sub>y</sub> loads is multiplied by I<sub>xx</sub>/I<sub>yy</sub> to get the direct lateral deflection.
+
+### Lateral Deflection due to Tendons
+The equivalent loads for segment tendons don't include M<sub>y</sub>, so there is no direct lateral deflection due to tendons. Spliced girder sections (I, NU, and U girders) are symmetric, so a tendon in a single web is on the centerline, and the tendons in the two webs of a U girder have equal and opposite lateral eccentricity. Girder tendons are stressed after erection, when bending is uniaxial.
 
 ### Lateral Deflection due to Girder Orientation
 Lateral deflection due to girder orientation occurs at erection. The lateral component of the girder self-weight is in the -X direction when the orientation is positive, so the lateral deflection is to the left (-X). For small angles, using the downward (negative) deflection dy due to girder self-weight
@@ -245,37 +270,17 @@ X<sub>s</sub> is measured from the start of the segment, so X<sub>1</sub> must b
 ## Known Issues
 The code or its comments don't agree with the information above, or are incomplete, in the places listed below. **Remove each item from this list when it is fixed.**
 
-### Eccentricity and Stress
+### Designer
+These were found when the strand stresses were corrected for asymmetric girders (Mantis 1689), using the designer log for the CrownedDeckGirderHead_ParabolicTransformed and 4B_5B20_ShearKey regression models.
 
-- `CGirderModelManager::GetStress` computes `f = -P*(Ca + ecc.Y()*Cbx + ecc.X()*Cby)` for both strands and tendons. This is correct when the lateral eccentricity is positive to the right (tendons), but the sign of the lateral term is wrong when it is positive to the left (strands).
-- `pgsStrandDesignTool::DebondLevel::ComputeReliefStress` has the same error for strands. It uses `My = -P*eccX`, where `eccX` is positive to the left.
-- `WBFL::Stability::StabilityEngineer` computes `exps = Xleft - Xps`, which is positive to the left, and then uses `Myps = -Fpe*exps`. This should be `Myps = Fpe*exps`.
-- When tendons are added to lifting and hauling stability problems, `Xps = Xleft - ecc.X()` is used. This is correct for strands. Tendon `ecc.X()` is positive to the right, so it puts tendons on the wrong side of the centroid.
-- Tendon `ecc.X()` is described in the code as being relative to the centroid, but it isn't adjusted from Girder Section coordinates to Centroidal coordinates.
-- `CBridgeAgentImp::GetEccentricity` only computes strand `ecc.X()` when `HasAsymmetricGirders()` is true, which requires I<sub>xy</sub> ≠ 0 for the first girder. When the section is symmetric and the strands aren't centered (`HasAsymmetricPrestressing()` is true), `ecc.X()` is 0, so the lateral moment, the stresses due to it, and the lateral deflection due to strands are not computed. The reports and graphs still switch to their asymmetric layouts in this case, using `HasAsymmetricGirders() || HasAsymmetricPrestressing()`. It hasn't been decided whether a symmetric section with strands that aren't centered should have biaxial results.
-- The equivalent loads for debonded strands in `CAnalysisAgentImp::GetEquivPretensionLoads` compute their own lateral eccentricity, `ecc_x_start` and `ecc_x_end`, from the strand CG without checking `HasAsymmetricGirders()`. This isn't consistent with `GetEccentricity`. For a symmetric section with debonded strands that aren't centered, the debonding My loads are applied even though the My loads for the bonded strands are 0.
-
-### Prestress Losses
-`CPsLossEngineer` passes the strand eccentricities, with `ecc.X()` positive to the left, to the WBFL LRFD loss classes. These classes don't use the lateral eccentricity consistently. Some of these errors are wrong under any sign convention. They only change results when `ecc.X()` isn't zero, which only happens for asymmetric girders. Time-step losses only use the vertical strand position and aren't affected.
-
-- `ElasticShortening::Update` evaluates fcgp at X = -`ecc.X()`, which is correct for strands, but uses `My = m_P*epsx`, where `m_P` is negative. For strands this should be `My = -m_P*epsx`. With I<sub>xy</sub> = 0, the lateral term is -P(e<sub>x</sub><sup>2</sup>)/I<sub>yy</sub>, which always adds compression. With the wrong sign, it reduces fcgp instead.
-- `ApproximateLosses::UpdateLongTermLosses`, `ApproximateLosses2005::UpdateLongTermLosses`, and `RefinedLosses::UpdateLongTermLosses` compute the non-composite part of Δf<sub>cd</sub> with `Madlg*Ixx*ecc.X()/D`. This uses the dead load moment as if it were M<sub>y</sub>. The dead load moment is M<sub>x</sub>, so the lateral term should be `-Madlg*Ixy*ecc.X()/D` for strand eccentricity that is positive to the left.
-- `RefinedLosses2005::UpdateLongTermLosses` computes the same term with `Madlg*Ixy*ecc.X()/D`. The form is correct, but the sign is only correct when the eccentricity is positive to the right.
-- `RefinedLosses2005::UpdateLongTermLosses` (Δf<sub>cd</sub> due to long-term losses), `Losses::UpdatePostTensionLosses`, and `Losses::UpdateTemporaryStrandRemovalEffect` evaluate the stress at X = -`ecc.X()`, which is correct for strands, but set `my = 0`. The lateral moment due to the prestress force is left out.
-- `RefinedLosses2005::UpdateLongTermLosses` (K<sub>id</sub>), `RefinedLosses2005::UpdateHaulingLosses` (K<sub>ih</sub>), and `PCIUHPCLosses::UpdateAutogenousShrinkageLoss` compute `DE = (e.Y()*Iyy + e.X()*Ixy)*m.Y() - (e.X()*Ixx + e.Y()*Ixy)*m.X()`. This should be the biaxial form of e<sup>2</sup>/r<sup>2</sup> in 1 + A e<sup>2</sup>/I. With I<sub>xy</sub> = 0, it gives DE/D = e<sub>y</sub>m<sub>y</sub>/I<sub>xx</sub> - e<sub>x</sub>m<sub>x</sub>/I<sub>yy</sub>. The lateral term should be added, not subtracted. This is wrong under either sign convention, because both points use the same convention.
-
-### Orientation and Lateral Deflection
-- Two of the `CAnalysisAgentImp::GetXDeflection` methods, for product forces and for load combinations, have the wrong sign for the lateral deflection due to girder orientation. They multiply the vertical deflection by a factor based on `-girder_orientation`, so a girder with positive orientation deflects to the right instead of the left. The minus sign should be removed. The method for limit states uses these results.
-- Those two methods also have different factors. The one for product forces includes `Eci/Ec` and the one for load combinations doesn't. It hasn't been determined if this is an error, because they don't get the vertical deflection in the same way.
-- `CSegmentModelManager::GetPretensionXDeflection` doesn't subtract the location of the first support when it adjusts for new support locations. It uses `LinInterp(poi.GetDistFromStart(), Y1, Y2, X2 - X1)`, but the first parameter should be `poi.GetDistFromStart() - X1`. All of the adjusted deflections are off by `-X1*(Y2 - Y1)/(X2 - X1)`. There isn't an error when the deflections at the supports are equal.
-- The equivalent loads for segment tendons don't include `My`, so the direct lateral deflection due to tendons that are laterally eccentric isn't computed. It hasn't been determined if this is intentional.
-- The Test Agent doesn't report lateral deflections, so the regression tests can't directly detect errors in them.
+- When the Service III tension check fails in `RefineDesignForAllowableStress`, the designer only tries to increase f'c. When the tension limit doesn't depend on f'c (for example, a limit of 0), no concrete strength can satisfy it and the design is aborted with `StressExceedsConcreteStrength`. Strands aren't added. In CrownedDeckGirderHead, 39 strands leave 0.05 to 0.09 ksi of bottom tension and the design is aborted.
+- The Service III bottom tension computed by the designer is larger than the spec check's for the same final design, for symmetric and asymmetric girders. In 4B_5B20_ShearKey, span 1 at 32.25 ft, the designer computes 0.811 ksi for the exterior girder and 0.588 ksi for the interior girder. The spec check computes 0.657 ksi and 0.405 ksi. The designer aborts the exterior girder design, but the spec check passes it. The cause hasn't been found.
 
 ### Before Changing a Sign
-Strand stresses and strand deflections don't agree with each other. The equivalent loads used for deflections have the correct sign for strand `ecc.X()`, but the stress calculation doesn't.
+Strand stresses and the equivalent loads used for strand deflections use the same sign for strand `ecc.X()`. A change to one must be made to the other.
 
-- Don't change the sign in `CGirderModelManager::GetStress` without also changing the tendon eccentricity. Both strands and tendons use this function, so changing only the stress equation corrects strands and breaks tendons.
-- If strand `ecc.X()` is changed to be positive to the right, change the equivalent `My` loads from `P*ecc.X()` to `-P*ecc.X()` at the start of the strand force, and from `-P*ecc.X()` to `P*ecc.X()` at the end. This applies to straight, harped, temporary, and debonded strands. `GetEquivPretensionLoads` computes the eccentricity of debonded strands separately, so change that calculation too. If only the sign convention changes, the strand deflections must not change.
+The Test Agent reports the strand lateral eccentricity and the lateral deflections due to strands and girder orientation (IDs 56030-56034) for bridges with asymmetric girders, asymmetric prestressing, or girders that aren't plumb.
+
 - Stability analysis of lifting uses the absolute value of the total lateral camber. The sign of the total doesn't matter, but the strand and girder self-weight deflections are added first, so the sign of each one does.
 - Before changing the sign of an eccentricity, check everything that uses it, including stability analysis, equivalent prestress loads, lateral deflections, and reports. The loading details report shows the equation for the equivalent `My` load.
 

@@ -82,6 +82,12 @@ public:
    void SetDemand(pgsTypes::StressLocation stressLocation,Float64 fDemand);
    Float64 GetDemand(pgsTypes::StressLocation stressLocation) const;
 
+   // Set/Get the stress point where the demand occurs. This is an index into the container returned by ISectionProperties::GetStressPoints.
+   // INVALID_INDEX means the demand is at the controlling stress point (there is only one stress point or the stresses at the
+   // individual stress points weren't computed).
+   void SetStressPointIndex(pgsTypes::StressLocation stressLocation,IndexType stressPointIdx);
+   IndexType GetStressPointIndex(pgsTypes::StressLocation stressLocation) const;
+
    // Indicates if this point is in the precompressed tensile zone
    void IsInPrecompressedTensileZone(pgsTypes::StressLocation stressLocation,bool bIsInPTZ);
    bool IsInPrecompressedTensileZone(pgsTypes::StressLocation stressLocation) const;
@@ -121,6 +127,7 @@ private:
    std::array<Float64,4> m_fExternal;     // Stresses caused by externally applied loads
    std::array<bool,4>    m_bIsInPTZ;      // Is the location in the Precompressed Tensile Zone
    std::array<Float64,4> m_fDemand;       // Total stress demand
+   std::array<IndexType,4> m_StressPointIdx; // Stress point where the demand occurs
    std::array<Float64,4> m_fLimit;    // Allowable stresses
 
    // Alternative tensile stress parameters

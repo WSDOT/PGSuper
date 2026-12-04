@@ -185,7 +185,9 @@ public:
    // Returns true if bridge contains any girders with an asymmetric cross section
    virtual bool HasAsymmetricGirders() const = 0;
 
-   // Returns true if bridge contains any girders with asymmetric prestressing
+   // Returns true if bridge contains any girders with asymmetric prestressing (strands that aren't centered on the section).
+   // Strand ecc.X() and the stress points at the corners of the girder are only used when HasAsymmetricGirders() or
+   // HasAsymmetricPrestressing() is true.
    virtual bool HasAsymmetricPrestressing() const = 0;
 
    // Returns true if the bridge has girders that are not installed plumb
@@ -1136,6 +1138,7 @@ public:
    // (+ eccentricity, strands in bottom, - eccentricity, strands in top)
    // Returns the geometric eccentricity of prestressing strands for the various strand types for the specified configuration.
    // Eccentricity is measured with respect to the centroid of the section at the specified interval
+   // ecc.X() > 0 means the strands are to the right of the centroid. ecc.Y() > 0 means the strands are below the centroid.
    virtual WBFL::Geometry::Point2d GetEccentricity(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bIncTemp, const GDRCONFIG* pConfig=nullptr) const = 0;
    virtual WBFL::Geometry::Point2d GetEccentricity(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StrandType strandType, const GDRCONFIG* pConfig=nullptr) const = 0;
 
@@ -1397,13 +1400,19 @@ public:
    // returns how haunch is varied when computing section properties
    virtual pgsTypes::HaunchAnalysisSectionPropertiesType GetHaunchAnalysisSectionPropertiesType() const = 0;
 
-   // Returns the stress points for a section. The controlling stress point index returned by GetStressCoefficients can be used to access the container
+   // Returns the stress points for a section. Before the segment is erected, sections with biaxial bending have more than one stress point at the top and bottom of the girder
    virtual std::vector<WBFL::Geometry::Point2d> GetStressPoints(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig = nullptr) const = 0;
 
-   // Get the stress coefficients at the specified location
+   // Get the stress coefficients at the controlling stress point for the specified location. The controlling stress point is the one with the most extreme
+   // stress coefficient for vertical bending (Cbx). Stress checks before erection evaluate every stress point (see the overload below)
    // f = Ca*Axial + Cbx*Mx + Cby*My
-   virtual void GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64 *pCbx,Float64* pCby,IndexType* pControllingStressPointIndex=nullptr) const = 0;
-   virtual void GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64* pCbx, Float64* pCby, IndexType* pControllingStressPointIndex = nullptr) const = 0;
+   virtual void GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64 *pCbx,Float64* pCby) const = 0;
+   virtual void GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, Float64* pCa, Float64* pCbx, Float64* pCby) const = 0;
+
+   // Get the stress coefficients at a specific stress point. stressPointIdx is an index into the container returned by GetStressPoints.
+   // Before the segment is erected, sections with biaxial bending have more than one stress point at the top and bottom of the girder.
+   // Otherwise there is only one stress point and stressPointIdx must be 0.
+   virtual void GetStressCoefficients(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, IndexType stressPointIdx, Float64* pCa, Float64* pCbx, Float64* pCby) const = 0;
 
    // Returns section properties for the specified interval. Section properties
    // are based on the section properties model defined in the project criteria

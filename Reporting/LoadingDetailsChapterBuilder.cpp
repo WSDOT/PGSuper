@@ -2251,7 +2251,7 @@ void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(rptChapter* pChap
 
                   if (bHasAsymmetricGirders)
                   {
-                     *pPara << Sub2(_T("M"), _T("y")) << _T(" = (") << force.SetValue(equivLoad.P) << _T(")(") << ecc.SetValue(equivLoad.ex) << _T(")");
+                     *pPara << Sub2(_T("M"), _T("y")) << _T(" = -(") << force.SetValue(equivLoad.P) << _T(")(") << ecc.SetValue(equivLoad.ex) << _T(")");
                      *pPara << _T(" = ") << moment.SetValue(equivLoad.My) << _T(" at ") << loc.SetValue(equivLoad.Xs) << rptNewLine;
                   }
                }
@@ -2320,7 +2320,7 @@ void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(rptChapter* pChap
 
                   if (bHasAsymmetricGirders)
                   {
-                     *pPara << Sub2(_T("M"), _T("y")) << _T(" = (") << force.SetValue(equivLoad.P) << _T(")(") << ecc.SetValue(equivLoad.ex) << _T(")");
+                     *pPara << Sub2(_T("M"), _T("y")) << _T(" = -(") << force.SetValue(equivLoad.P) << _T(")(") << ecc.SetValue(equivLoad.ex) << _T(")");
                      *pPara << _T(" = ") << moment.SetValue(equivLoad.My) << _T(" at ") << loc.SetValue(equivLoad.Xs) << rptNewLine;
                   }
                }
@@ -2367,7 +2367,7 @@ void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(rptChapter* pChap
 
                      if (bHasAsymmetricGirders)
                      {
-                        *pPara << Sub2(_T("M"), _T("y")) << _T(" = (") << force.SetValue(equivLoad.P) << _T(")(") << ecc.SetValue(equivLoad.ex) << _T(")");
+                        *pPara << Sub2(_T("M"), _T("y")) << _T(" = -(") << force.SetValue(equivLoad.P) << _T(")(") << ecc.SetValue(equivLoad.ex) << _T(")");
                         *pPara << _T(" = ") << moment.SetValue(equivLoad.My) << _T(" at ") << loc.SetValue(equivLoad.Xs) << rptNewLine;
                      }
                   }

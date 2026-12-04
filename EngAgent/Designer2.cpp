@@ -2625,18 +2625,37 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	         f[BOT] = fLimitState[BOT] + k*fPretension[BOT];
 	
             // get segment stress due to post-tensioning
+            std::array<Float64,2> fPosttension{ 0,0 };
             if ( 0 < nSegmentDucts+nGirderDucts )
 	         {
 	#pragma Reminder("UPDATE: Stress due to PT may need to include live load")
 	            // NOTE: in the call to pProductForces->GetStress for pftPostTensioning, it doesn't matter which bridge analysis type (bat) that we use because
 	            // spliced girders (the only place we have PT) are always continuous so top/bot min/max BAT are always the same.
-	            std::array<Float64,2> fPosttension;
 	            pProductForces->GetStress(task.intervalIdx,pgsTypes::pftPostTensioning,poi,batTop,rtCumulative,topStressLocation,botStressLocation,&fPosttension[TOP],&fPosttension[BOT]);
 	            f[TOP] += k*fPosttension[TOP];
 	            f[BOT] += k*fPosttension[BOT];
 	            artifact.SetPosttensionEffects( topStressLocation, fPosttension[TOP]);
 	            artifact.SetPosttensionEffects( botStressLocation, fPosttension[BOT]);
 	         }
+
+            // Before erection, sections with biaxial bending have stress points at the corners of the girder.
+            // Use the corner with the most extreme stress. vfStressPoint is the total stress at each stress point
+            // (empty if the controlling stress point is used)
+            std::array<std::vector<Float64>, 2> vfStressPoint;
+            for (int face = TOP; face <= BOT; face++)
+            {
+               pgsTypes::StressLocation stressLocation = (face == TOP ? topStressLocation : botStressLocation);
+               IndexType stressPointIdx;
+               Float64 fLimitStateAtPoint, fPretensionAtPoint;
+               if (GetStressPointStresses(poi, task, limitState, pretensionIntervalIdx, stressLocation, fLimitStateMin[face], fLimitStateMax[face], k, fPosttension[face], nullptr,
+                                          &vfStressPoint[face], &stressPointIdx, &fLimitStateAtPoint, &fPretensionAtPoint))
+               {
+                  f[face] = vfStressPoint[face][stressPointIdx];
+                  fLimitState[face] = fLimitStateAtPoint;
+                  fPretension[face] = fPretensionAtPoint;
+                  artifact.SetStressPointIndex(stressLocation, stressPointIdx);
+               }
+            }
 	
 	         f[TOP] = (IsZero(f[TOP]) ? 0 : f[TOP]);
 	         f[BOT] = (IsZero(f[BOT]) ? 0 : f[BOT]);
@@ -2831,81 +2850,8 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	               pRebarGeom->GetRebars(poi, &rebarSection);
 	               altTensionRequirements.rebarSection = rebarSection;
 	
-	               Float64 Ca, Cbx, Cby;
-	               IndexType controllingTopStressPointIdx;
-	               pSectProps->GetStressCoefficients(task.intervalIdx, poi, pgsTypes::TopGirder, nullptr, &Ca, &Cbx, &Cby, &controllingTopStressPointIdx);
-	               ATLASSERT(controllingTopStressPointIdx != INVALID_INDEX);
-	               auto vTopStressPoints = pSectProps->GetStressPoints(task.intervalIdx, poi, pgsTypes::TopGirder);
-	
-	               IndexType controllingBottomStressPointIdx;
-	               pSectProps->GetStressCoefficients(task.intervalIdx, poi, pgsTypes::BottomGirder, nullptr, &Ca, &Cbx, &Cby, &controllingBottomStressPointIdx);
-	               ATLASSERT(controllingBottomStressPointIdx != INVALID_INDEX);
-	               auto vBottomStressPoints = pSectProps->GetStressPoints(task.intervalIdx, poi, pgsTypes::BottomGirder);
+	               bool bBiaxialStresses = SetAlternativeTensileStressPoints(task.intervalIdx, poi, fTop, fBot, vfStressPoint, &altTensionRequirements);
 
-	               bool bBiaxialStresses = (vTopStressPoints.size() == 1 && vBottomStressPoints.size() == 1 ? false : true);
-	
-	               if (vTopStressPoints.size() == 1)
-	               {
-	                  // one stress points means we have a symmetric section and the top center point is the stress point
-	                  // make two stress points by spreading them apart in the X direction
-	                  Float64 W = pGirder->GetTopWidth(poi);
-	                  auto pntTop = vTopStressPoints.front();
-	                  altTensionRequirements.pntTopLeft.Move(pntTop.X() - W/2, pntTop.Y(), fTop);
-	                  altTensionRequirements.pntTopRight.Move(pntTop.X() + W/2, pntTop.Y(), fTop);
-	               }
-	               else
-	               {
-	                  ATLASSERT(2 <= vTopStressPoints.size());
-	                  IndexType otherIdx = (controllingTopStressPointIdx == 0 ? 1 : 0); // index of a different stress point
-	                  auto pntTop = vTopStressPoints[controllingTopStressPointIdx]; // location of controlling stress point (this is where fTop occurs)
-                     auto pntTop2 = vTopStressPoints[otherIdx]; // location of a different stress point
-	                  // stress at a point (x,y)
-	                  // let D = (IxxIyy - Ixy^2)
-	                  // f = [(MyIxx + MxIxy)x - (MxIyy + MyIxy)y]/D
-	                  // My = 0 (we only have gravity and prestress forces), therefore
-	                  // f = [(MxIxy)x - (MxIyy)y]/D
-	                  // Solve for Mx
-	                  // Mx = (D*f)/(Ixy*x - Iyy*y)
-	                  // stress at other point (X,Y), f2 = [(MxIxy)X - (MxIyy)Y]/D
-	                  // substitute for Mx
-	                  // f2 = f(Ixy*X - Iyy*Y)/(Ixy*x - Iyy*y)
-	                  Float64 Iyy = pSectProps->GetIyy(task.intervalIdx, poi);
-	                  Float64 Ixy = pSectProps->GetIxy(task.intervalIdx, poi);
-	                  Float64 fTop2 = fTop*(Ixy*pntTop2.X() - Iyy*pntTop2.Y()) / (Ixy*pntTop.X() - Iyy*pntTop.Y());
-	                  altTensionRequirements.pntTopLeft.Move(pntTop.X(), pntTop.Y(), fTop);
-	                  altTensionRequirements.pntTopRight.Move(pntTop2.X(), pntTop2.Y(), fTop2);
-	               }
-	
-	               if (vBottomStressPoints.size() == 1)
-	               {
-	                  Float64 W = pGirder->GetBottomWidth(poi);
-                     auto pntBottom = vBottomStressPoints.front();
-	                  altTensionRequirements.pntBottomLeft.Move(pntBottom.X() - W/2, pntBottom.Y(), fBot);
-	                  altTensionRequirements.pntBottomRight.Move(pntBottom.X() + W/2, pntBottom.Y(), fBot);
-	               }
-	               else
-	               {
-	                  ATLASSERT(2 <= vBottomStressPoints.size());
-	                  IndexType otherIdx = (controllingBottomStressPointIdx == 0 ? 1 : 0); // index of a different stress point
-                     auto pntBot = vBottomStressPoints[controllingBottomStressPointIdx]; // location of controlling stress point (this is where fBot occurs)
-                     auto pntBot2 = vBottomStressPoints[otherIdx]; // location of a different stress point
-	                  // stress at a point (x,y)
-	                  // let D = (IxxIyy - Ixy^2)
-	                  // f = [(MyIxx + MxIxy)x - (MxIyy + MyIxy)y]/D
-	                  // My = 0 (we only have gravity and prestress forces), therefore
-	                  // f = [(MxIxy)x - (MxIyy)y]/D
-	                  // Solve for Mx
-	                  // Mx = (D*f)/(Ixy*x - Iyy*y)
-	                  // stress at other point (X,Y), f2 = [(MxIxy)X - (MxIyy)Y]/D
-	                  // substitute for Mx
-	                  // f2 = f(Ixy*X - Iyy*Y)/(Ixy*x - Iyy*y)
-	                  Float64 Iyy = pSectProps->GetIyy(task.intervalIdx, poi);
-	                  Float64 Ixy = pSectProps->GetIxy(task.intervalIdx, poi);
-	                  Float64 fBot2 = fBot*(Ixy*pntBot2.X() - Iyy*pntBot2.Y()) / (Ixy*pntBot.X() - Iyy*pntBot.Y());
-	                  altTensionRequirements.pntBottomLeft.Move(pntBot.X(), pntBot.Y(), fBot);
-	                  altTensionRequirements.pntBottomRight.Move(pntBot2.X(), pntBot2.Y(), fBot2);
-	               }
-	
 	               gbtComputeAlternativeStressRequirements(&altTensionRequirements);
 	               IsAdequateRebar[TOP] = altTensionRequirements.bIsAdequateRebar;
 	               artifact.SetAlternativeTensileStressRequirements(topStressLocation, altTensionRequirements, fLimit[TOP][WITH_REBAR], bBiaxialStresses);
@@ -2932,82 +2878,8 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	               altTensionRequirements.shape = shape;
 	               altTensionRequirements.rebarSection = rebarSection;
 	
-	               Float64 Ca, Cbx, Cby;
-	               IndexType controllingTopStressPointIdx;
-	               pSectProps->GetStressCoefficients(task.intervalIdx, poi, pgsTypes::TopGirder, nullptr, &Ca, &Cbx, &Cby, &controllingTopStressPointIdx);
-	               ATLASSERT(controllingTopStressPointIdx != INVALID_INDEX);
-                  auto vTopStressPoints = pSectProps->GetStressPoints(task.intervalIdx, poi, pgsTypes::TopGirder);
-	
-	               IndexType controllingBottomStressPointIdx;
-	               pSectProps->GetStressCoefficients(task.intervalIdx, poi, pgsTypes::BottomGirder, nullptr, &Ca, &Cbx, &Cby, &controllingBottomStressPointIdx);
-	               ATLASSERT(controllingBottomStressPointIdx != INVALID_INDEX);
-                  auto vBottomStressPoints = pSectProps->GetStressPoints(task.intervalIdx, poi, pgsTypes::BottomGirder);
-	
-	
-	               bool bBiaxialStresses = (vTopStressPoints.size() == 1 && vBottomStressPoints.size() == 1 ? false : true);
-	
-	               if (vTopStressPoints.size() == 1)
-	               {
-	                  // one stress points means we have a symmetric section and the top center point is the stress point
-	                  // make two stress points by spreading them apart in the X direction
-	                  Float64 W = pGirder->GetTopWidth(poi);
-                     auto pntTop = vTopStressPoints.front();
-	                  altTensionRequirements.pntTopLeft.Move(pntTop.X() - W/2, pntTop.Y(), fTop);
-	                  altTensionRequirements.pntTopRight.Move(pntTop.X() + W/2, pntTop.Y(), fTop);
-	               }
-	               else
-	               {
-	                  ATLASSERT(2 <= vTopStressPoints.size());
-	                  IndexType otherIdx = (controllingTopStressPointIdx == 0 ? 1 : 0); // index of a different stress point
-                     auto pntTop = vTopStressPoints[controllingTopStressPointIdx]; // location of controlling stress point (this is where fTop occurs)
-                     auto pntTop2 = vTopStressPoints[otherIdx]; // location of a different stress point
-	                                                                  // stress at a point (x,y)
-	                                                                  // let D = (IxxIyy - Ixy^2)
-	                                                                  // f = [(MyIxx + MxIxy)x - (MxIyy + MyIxy)y]/D
-	                                                                  // My = 0 (we only have gravity and prestress forces), therefore
-	                                                                  // f = [(MxIxy)x - (MxIyy)y]/D
-	                                                                  // Solve for Mx
-	                                                                  // Mx = (D*f)/(Ixy*x - Iyy*y)
-	                                                                  // stress at other point (X,Y), f2 = [(MxIxy)X - (MxIyy)Y]/D
-	                                                                  // substitute for Mx
-	                                                                  // f2 = f(Ixy*X - Iyy*Y)/(Ixy*x - Iyy*y)
-	                  Float64 Iyy = pSectProps->GetIyy(task.intervalIdx, poi);
-	                  Float64 Ixy = pSectProps->GetIxy(task.intervalIdx, poi);
-	                  Float64 fTop2 = fTop*(Ixy*pntTop2.X() - Iyy*pntTop2.Y()) / (Ixy*pntTop.X() - Iyy*pntTop.Y());
-	                  altTensionRequirements.pntTopLeft.Move(pntTop.X(), pntTop.Y(), fTop);
-	                  altTensionRequirements.pntTopRight.Move(pntTop2.X(), pntTop2.Y(), fTop2);
-	               }
-	
-	               if (vBottomStressPoints.size() == 1)
-	               {
-	                  Float64 W = pGirder->GetBottomWidth(poi);
-                     auto pntBottom = vBottomStressPoints.front();
-	                  altTensionRequirements.pntBottomLeft.Move(pntBottom.X() - W/2, pntBottom.Y(), fBot);
-	                  altTensionRequirements.pntBottomRight.Move(pntBottom.X() + W/2, pntBottom.Y(), fBot);
-	               }
-	               else
-	               {
-	                  ATLASSERT(2 <= vBottomStressPoints.size());
-	                  IndexType otherIdx = (controllingBottomStressPointIdx == 0 ? 1 : 0); // index of a different stress point
-                     auto pntBot = vBottomStressPoints[controllingBottomStressPointIdx]; // location of controlling stress point (this is where fBot occurs)
-                     auto pntBot2 = vBottomStressPoints[otherIdx]; // location of a different stress point
-	                                                                     // stress at a point (x,y)
-	                                                                     // let D = (IxxIyy - Ixy^2)
-	                                                                     // f = [(MyIxx + MxIxy)x - (MxIyy + MyIxy)y]/D
-	                                                                     // My = 0 (we only have gravity and prestress forces), therefore
-	                                                                     // f = [(MxIxy)x - (MxIyy)y]/D
-	                                                                     // Solve for Mx
-	                                                                     // Mx = (D*f)/(Ixy*x - Iyy*y)
-	                                                                     // stress at other point (X,Y), f2 = [(MxIxy)X - (MxIyy)Y]/D
-	                                                                     // substitute for Mx
-	                                                                     // f2 = f(Ixy*X - Iyy*Y)/(Ixy*x - Iyy*y)
-	                  Float64 Iyy = pSectProps->GetIyy(task.intervalIdx, poi);
-	                  Float64 Ixy = pSectProps->GetIxy(task.intervalIdx, poi);
-	                  Float64 fBot2 = fBot*(Ixy*pntBot2.X() - Iyy*pntBot2.Y()) / (Ixy*pntBot.X() - Iyy*pntBot.Y());
-	                  altTensionRequirements.pntBottomLeft.Move(pntBot.X(), pntBot.Y(), fBot);
-	                  altTensionRequirements.pntBottomRight.Move(pntBot2.X(), pntBot2.Y(), fBot2);
-	               }
-	
+	               bool bBiaxialStresses = SetAlternativeTensileStressPoints(task.intervalIdx, poi, fTop, fBot, vfStressPoint, &altTensionRequirements);
+
 	               gbtComputeAlternativeStressRequirements(&altTensionRequirements);
 	               IsAdequateRebar[BOT] = altTensionRequirements.bIsAdequateRebar;
 	               artifact.SetAlternativeTensileStressRequirements(botStressLocation, altTensionRequirements, fLimit[BOT][WITH_REBAR], bBiaxialStresses);
@@ -3070,6 +2942,152 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 
       pArtifacts->push_back(artifact);
    } // next poi
+}
+
+bool pgsDesigner2::GetStressPointStresses(const pgsPointOfInterest& poi, const StressCheckTask& task, pgsTypes::LimitState limitState, IntervalIndexType pretensionIntervalIdx, pgsTypes::StressLocation stressLocation,
+                                          Float64 fLimitStateMin, Float64 fLimitStateMax, Float64 k, Float64 fPosttension, const GDRCONFIG* pConfig,
+                                          std::vector<Float64>* pvfStress, IndexType* pStressPointIdx, Float64* pfLimitState, Float64* pfPretension) const
+{
+   pvfStress->clear();
+   *pStressPointIdx = INVALID_INDEX;
+
+   if (!IsGirderStressLocation(stressLocation) || !IsZero(fPosttension))
+   {
+      // biaxial bending only occurs in the girder before erection, and the stress due to post-tensioning is
+      // only available at the controlling stress point
+      return false;
+   }
+
+   GET_IFACE2(GetBroker(), ILossParameters, pLossParams);
+   if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP)
+   {
+      // time-step analysis doesn't model biaxial bending
+      return false;
+   }
+
+   GET_IFACE2(GetBroker(), IIntervals, pIntervals);
+   IntervalIndexType erectionIntervalIdx = pIntervals->GetErectSegmentInterval(poi.GetSegmentKey());
+   if (erectionIntervalIdx < task.intervalIdx)
+   {
+      // bending is uniaxial after erection
+      return false;
+   }
+
+   GET_IFACE2(GetBroker(), IBridge, pBridge);
+   if (task.intervalIdx == erectionIntervalIdx && pBridge->HasTiltedGirders())
+   {
+      // the limit state stresses include the lateral stresses due to girder tilt, which aren't proportional
+      // to the vertical bending stress coefficient
+      return false;
+   }
+
+   GET_IFACE2(GetBroker(), ISectionProperties, pSectProps);
+   std::vector<WBFL::Geometry::Point2d> vPoints = pSectProps->GetStressPoints(task.intervalIdx, poi, stressLocation);
+   if (vPoints.size() < 2)
+   {
+      return false;
+   }
+
+   // The limit state stresses due to external loads are computed at the controlling stress point. Before erection, external loads
+   // only cause vertical bending (Mx), so their stress at a stress point is proportional to Cbx, f = Mx*Cbx.
+   Float64 Ca, Cbx_controlling, Cby;
+   pSectProps->GetStressCoefficients(task.intervalIdx, poi, stressLocation, nullptr, &Ca, &Cbx_controlling, &Cby);
+   if (IsZero(Cbx_controlling))
+   {
+      return false;
+   }
+
+   pgsTypes::SectionPropertyType spType = (pSectProps->GetSectionPropertiesMode() == pgsTypes::spmGross ? pgsTypes::sptGross : pgsTypes::sptTransformed);
+
+   GET_IFACE2(GetBroker(), IPretensionStresses, pPretensionStresses);
+
+   IndexType nStressPoints = vPoints.size();
+   pvfStress->reserve(nStressPoints);
+   for (IndexType stressPointIdx = 0; stressPointIdx < nStressPoints; stressPointIdx++)
+   {
+      Float64 Cbx;
+      pSectProps->GetStressCoefficients(task.intervalIdx, poi, spType, stressLocation, nullptr, stressPointIdx, &Ca, &Cbx, &Cby);
+
+      Float64 r = Cbx / Cbx_controlling;
+      Float64 fMin = r*fLimitStateMin;
+      Float64 fMax = r*fLimitStateMax;
+      if (fMax < fMin)
+      {
+         std::swap(fMin, fMax);
+      }
+      Float64 fLimitState = (task.stressType == pgsTypes::Compression ? fMin : fMax);
+
+      // the stress due to prestressing includes the lateral moment due to strands that aren't centered on the section
+      Float64 fPretension = pPretensionStresses->GetStressAtPoint(pretensionIntervalIdx, poi, stressLocation, stressPointIdx, task.bIncludeLiveLoad, limitState, INVALID_INDEX/*controlling live load*/, pConfig);
+
+      Float64 f = fLimitState + k*fPretension;
+      pvfStress->push_back(f);
+
+      if (*pStressPointIdx == INVALID_INDEX ||
+         (task.stressType == pgsTypes::Compression ? f < pvfStress->at(*pStressPointIdx) : pvfStress->at(*pStressPointIdx) < f))
+      {
+         *pStressPointIdx = stressPointIdx;
+         *pfLimitState = fLimitState;
+         *pfPretension = fPretension;
+      }
+   }
+
+   return true;
+}
+
+bool pgsDesigner2::SetAlternativeTensileStressPoints(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 fTop, Float64 fBot, const std::array<std::vector<Float64>, 2>& vfStressPoint, gbtAlternativeTensileStressRequirements* pRequirements) const
+{
+   GET_IFACE2(GetBroker(), ISectionProperties, pSectProps);
+   GET_IFACE2(GetBroker(), IGirder, pGirder);
+
+   bool bBiaxialStresses = false;
+   for (int face = TOP; face <= BOT; face++)
+   {
+      pgsTypes::StressLocation stressLocation = (face == TOP ? pgsTypes::TopGirder : pgsTypes::BottomGirder);
+      std::vector<WBFL::Geometry::Point2d> vPoints = pSectProps->GetStressPoints(intervalIdx, poi, stressLocation);
+      ATLASSERT(!vPoints.empty());
+
+      WBFL::Geometry::Point3d& pntLeft  = (face == TOP ? pRequirements->pntTopLeft  : pRequirements->pntBottomLeft);
+      WBFL::Geometry::Point3d& pntRight = (face == TOP ? pRequirements->pntTopRight : pRequirements->pntBottomRight);
+
+      if (vPoints.size() == 1)
+      {
+         // one stress point means uniaxial bending and the stress point is at the center of the girder.
+         // make two stress points by spreading them apart in the X direction
+         Float64 f = (face == TOP ? fTop : fBot);
+         Float64 W = (face == TOP ? pGirder->GetTopWidth(poi) : pGirder->GetBottomWidth(poi));
+         const auto& pnt = vPoints.front();
+         pntLeft.Move( pnt.X() - W/2, pnt.Y(), f);
+         pntRight.Move(pnt.X() + W/2, pnt.Y(), f);
+      }
+      else
+      {
+         // use the left-most and right-most stress points
+         auto [left, right] = std::minmax_element(vPoints.cbegin(), vPoints.cend(), [](const auto& a, const auto& b) {return a.X() < b.X(); });
+         IndexType leftIdx  = std::distance(vPoints.cbegin(), left);
+         IndexType rightIdx = std::distance(vPoints.cbegin(), right);
+
+         Float64 fLeft, fRight;
+         if (vfStressPoint[face].empty())
+         {
+            // the stresses at the stress points weren't computed (see GetStressPointStresses), so the stress
+            // at the controlling stress point is used across the width of the girder
+            fLeft = fRight = (face == TOP ? fTop : fBot);
+         }
+         else
+         {
+            ATLASSERT(vfStressPoint[face].size() == vPoints.size());
+            fLeft  = vfStressPoint[face][leftIdx];
+            fRight = vfStressPoint[face][rightIdx];
+            bBiaxialStresses = true;
+         }
+
+         pntLeft.Move( left->X(),  left->Y(),  fLeft);
+         pntRight.Move(right->X(), right->Y(), fRight);
+      }
+   }
+
+   return bBiaxialStresses;
 }
 
 void pgsDesigner2::ComputeConcreteStrength(pgsFlexuralStressArtifact& artifact,pgsTypes::StressLocation stressLocation,const StressCheckTask& task) const
@@ -3217,6 +3235,32 @@ void pgsDesigner2::CheckSegmentStressesAtRelease(const CSegmentKey& segmentKey, 
       Float64 fTop = fTopLimitState + fTopPretension + fTopPosttension;
       Float64 fBot = fBotLimitState + fBotPretension + fBotPosttension;
 
+      // Sections with biaxial bending have stress points at the corners of the girder.
+      // Use the corner with the most extreme stress. vfStressPoint is the total stress at each stress point
+      // (empty if the controlling stress point is used)
+      std::array<std::vector<Float64>, 2> vfStressPoint;
+      {
+         IndexType stressPointIdx;
+         Float64 fLimitStateAtPoint, fPretensionAtPoint;
+         if (GetStressPointStresses(poi, task, task.limitState, task.intervalIdx, pgsTypes::TopGirder, fTopLimitStateMin, fTopLimitStateMax, 1.0, fTopPosttension, pConfig,
+                                    &vfStressPoint[TOP], &stressPointIdx, &fLimitStateAtPoint, &fPretensionAtPoint))
+         {
+            fTop = vfStressPoint[TOP][stressPointIdx];
+            fTopLimitState = fLimitStateAtPoint;
+            fTopPretension = fPretensionAtPoint;
+            artifact.SetStressPointIndex(pgsTypes::TopGirder, stressPointIdx);
+         }
+
+         if (GetStressPointStresses(poi, task, task.limitState, task.intervalIdx, pgsTypes::BottomGirder, fBotLimitStateMin, fBotLimitStateMax, 1.0, fBotPosttension, pConfig,
+                                    &vfStressPoint[BOT], &stressPointIdx, &fLimitStateAtPoint, &fPretensionAtPoint))
+         {
+            fBot = vfStressPoint[BOT][stressPointIdx];
+            fBotLimitState = fLimitStateAtPoint;
+            fBotPretension = fPretensionAtPoint;
+            artifact.SetStressPointIndex(pgsTypes::BottomGirder, stressPointIdx);
+         }
+      }
+
       fTop = (IsZero(fTop) ? 0 : fTop);
       fBot = (IsZero(fBot) ? 0 : fBot);
 
@@ -3262,80 +3306,7 @@ void pgsDesigner2::CheckSegmentStressesAtRelease(const CSegmentKey& segmentKey, 
 
          altTensionRequirements.bAdjustForDevelopmentLength = true; // anchorage of rebar never helps development at release
 
-         Float64 Ca, Cbx, Cby;
-         IndexType controllingTopStressPointIdx;
-         pSectProps->GetStressCoefficients(task.intervalIdx, poi, pgsTypes::TopGirder, nullptr, &Ca, &Cbx, &Cby, &controllingTopStressPointIdx);
-         ATLASSERT(controllingTopStressPointIdx != INVALID_INDEX);
-         auto vTopStressPoints = pSectProps->GetStressPoints(task.intervalIdx, poi, pgsTypes::TopGirder);
-
-         IndexType controllingBottomStressPointIdx;
-         pSectProps->GetStressCoefficients(task.intervalIdx, poi, pgsTypes::BottomGirder, nullptr, &Ca, &Cbx, &Cby, &controllingBottomStressPointIdx);
-         ATLASSERT(controllingBottomStressPointIdx != INVALID_INDEX);
-         auto vBottomStressPoints = pSectProps->GetStressPoints(task.intervalIdx, poi, pgsTypes::BottomGirder);
-
-         bool bBiaxialStresses = (vTopStressPoints.size() == 1 && vBottomStressPoints.size() == 1 ? false : true);
-
-         if (vTopStressPoints.size() == 1)
-         {
-            // one stress points means we have a symmetric section and the top center point is the stress point
-            // make two stress points by spreading them apart in the X direction
-            Float64 W = pGirder->GetTopWidth(poi);
-            auto pntTop = vTopStressPoints.front();
-            altTensionRequirements.pntTopLeft.Move(pntTop.X() - W/2, pntTop.Y(), fTop);
-            altTensionRequirements.pntTopRight.Move(pntTop.X() + W/2, pntTop.Y(), fTop);
-         }
-         else
-         {
-            ATLASSERT(2 <= vTopStressPoints.size());
-            IndexType otherIdx = (controllingTopStressPointIdx == 0 ? 1 : 0); // index of a different stress point
-            auto pntTop = vTopStressPoints[controllingTopStressPointIdx]; // location of controlling stress point (this is where fTop occurs)
-            auto pntTop2 = vTopStressPoints[otherIdx]; // location of a different stress point
-                                                            // stress at a point (x,y)
-                                                            // let D = (IxxIyy - Ixy^2)
-                                                            // f = [(MyIxx + MxIxy)x - (MxIyy + MyIxy)y]/D
-                                                            // My = 0 (we only have gravity and prestress forces), therefore
-                                                            // f = [(MxIxy)x - (MxIyy)y]/D
-                                                            // Solve for Mx
-                                                            // Mx = (D*f)/(Ixy*x - Iyy*y)
-                                                            // stress at other point (X,Y), f2 = [(MxIxy)X - (MxIyy)Y]/D
-                                                            // substitute for Mx
-                                                            // f2 = f(Ixy*X - Iyy*Y)/(Ixy*x - Iyy*y)
-            Float64 Iyy = pSectProps->GetIyy(task.intervalIdx, poi);
-            Float64 Ixy = pSectProps->GetIxy(task.intervalIdx, poi);
-            Float64 fTop2 = fTop*(Ixy*pntTop2.X() - Iyy*pntTop2.Y()) / (Ixy*pntTop.X() - Iyy*pntTop.Y());
-            altTensionRequirements.pntTopLeft.Move(pntTop.X(), pntTop.Y(), fTop);
-            altTensionRequirements.pntTopRight.Move(pntTop2.X(), pntTop2.Y(), fTop2);
-         }
-
-         if (vBottomStressPoints.size() == 1)
-         {
-            Float64 W = pGirder->GetBottomWidth(poi);
-            auto pntBottom = vBottomStressPoints.front();
-            altTensionRequirements.pntBottomLeft.Move(pntBottom.X() - W/2, pntBottom.Y(), fBot);
-            altTensionRequirements.pntBottomRight.Move(pntBottom.X() + W/2, pntBottom.Y(), fBot);
-         }
-         else
-         {
-            ATLASSERT(2 <= vBottomStressPoints.size());
-            IndexType otherIdx = (controllingBottomStressPointIdx == 0 ? 1 : 0); // index of a different stress point
-            auto pntBot = vBottomStressPoints[controllingBottomStressPointIdx]; // location of controlling stress point (this is where fBot occurs)
-            auto pntBot2 = vBottomStressPoints[otherIdx]; // location of a different stress point
-                                                               // stress at a point (x,y)
-                                                               // let D = (IxxIyy - Ixy^2)
-                                                               // f = [(MyIxx + MxIxy)x - (MxIyy + MyIxy)y]/D
-                                                               // My = 0 (we only have gravity and prestress forces), therefore
-                                                               // f = [(MxIxy)x - (MxIyy)y]/D
-                                                               // Solve for Mx
-                                                               // Mx = (D*f)/(Ixy*x - Iyy*y)
-                                                               // stress at other point (X,Y), f2 = [(MxIxy)X - (MxIyy)Y]/D
-                                                               // substitute for Mx
-                                                               // f2 = f(Ixy*X - Iyy*Y)/(Ixy*x - Iyy*y)
-            Float64 Iyy = pSectProps->GetIyy(task.intervalIdx, poi);
-            Float64 Ixy = pSectProps->GetIxy(task.intervalIdx, poi);
-            Float64 fBot2 = fBot*(Ixy*pntBot2.X() - Iyy*pntBot2.Y()) / (Ixy*pntBot.X() - Iyy*pntBot.Y());
-            altTensionRequirements.pntBottomLeft.Move(pntBot.X(), pntBot.Y(), fBot);
-            altTensionRequirements.pntBottomRight.Move(pntBot2.X(), pntBot2.Y(), fBot2);
-         }
+         bool bBiaxialStresses = SetAlternativeTensileStressPoints(task.intervalIdx, poi, fTop, fBot, vfStressPoint, &altTensionRequirements);
 
          altTensionRequirements.Ytg = pSectProps->GetY(task.intervalIdx, poi, pgsTypes::TopGirder);
          gbtComputeAlternativeStressRequirements(&altTensionRequirements);
@@ -8000,6 +7971,12 @@ void pgsDesigner2::DesignMidZoneInitialStrands(bool bUseCurrentStrands, std::sha
    DLOG(_T("Stg = ") << WBFL::Units::ConvertFromSysUnits(Stg, WBFL::Units::Measure::Inch3) << _T(" in^3"));
    DLOG(_T("Sbg = ") << WBFL::Units::ConvertFromSysUnits(Sbg, WBFL::Units::Measure::Inch3) << _T(" in^3"));
 
+   // The prestress force required for the tension limits is estimated from the stress due to prestressing at release. For asymmetric
+   // girders or asymmetric prestressing, the specification check computes that stress at the controlling stress point with
+   // f = -P(Ca + ey*Cbx + ex*Cby) (CGirderModelManager::GetStress), which includes the lateral eccentricity and Ixy.
+   // Use the same stress coefficients here. Otherwise the stress coefficients are 1/Ag and 1/S, and f = -P(1/Ag + ey/S).
+   const bool bBiaxial = pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing();
+
    DLOG(_T("Stcg = ") << WBFL::Units::ConvertFromSysUnits(pSectProp->GetS(lastIntervalIdx, poi, pgsTypes::TopGirder), WBFL::Units::Measure::Inch3) << _T(" in^3"));
    DLOG(_T("Sbcg = ") << WBFL::Units::ConvertFromSysUnits(pSectProp->GetS(lastIntervalIdx, poi, pgsTypes::BottomGirder), WBFL::Units::Measure::Inch3) << _T(" in^3"));
 
@@ -8165,26 +8142,46 @@ void pgsDesigner2::DesignMidZoneInitialStrands(bool bUseCurrentStrands, std::sha
 
       // Compute prestress force required to achieve fpre to satisfy the tension limits
       Float64 fNreqd = -Float64_Max;
-      Float64 ecc = 0;
+      Float64 eccX = 0; // lateral eccentricity for the controlling case
+      Float64 Ca = 0, Cbx = 0, Cby = 0; // stress coefficients for the controlling case, used when bBiaxial is true
       const InitialDesignParameters* pControllingParams = nullptr;
       for( auto& designParams : vInitialDesignParameters)
       {
-         Float64 thisEcc = m_StrandDesignTool->ComputeEccentricity(poi, designParams.task.intervalIdx);
-         DLOG(_T("Eccentricity at mid-span = ") << WBFL::Units::ConvertFromSysUnits(thisEcc, WBFL::Units::Measure::Inch) << _T(" in"));
+         WBFL::Geometry::Point2d thisEcc = m_StrandDesignTool->ComputeEccentricity2d(poi, designParams.task.intervalIdx);
+         DLOG(_T("Eccentricity at mid-span = ") << WBFL::Units::ConvertFromSysUnits(thisEcc.Y(), WBFL::Units::Measure::Inch) << _T(" in"));
 
          DLOG(_T("Determine required prestressing for ") << designParams.strLimitState);
 
-         DLOG(_T("Required prestress force, P = fpre / [1/Ag + ecc/S]"));
-         Float64 S = (designParams.stress_location == pgsTypes::TopGirder ? Stg : Sbg);
-         designParams.Preqd = designParams.fpre / (1.0 / Ag + thisEcc / S);
-         DLOG(_T("Required prestress force (") << designParams.strLimitState << _T(") = ") << WBFL::Units::ConvertFromSysUnits(designParams.fpre, WBFL::Units::Measure::KSI) << _T("/[ 1/") << WBFL::Units::ConvertFromSysUnits(Ag, WBFL::Units::Measure::Inch2) << _T(" + ") << WBFL::Units::ConvertFromSysUnits(thisEcc, WBFL::Units::Measure::Inch) << _T("/") << WBFL::Units::ConvertFromSysUnits(S, WBFL::Units::Measure::Inch3) << _T("] = ") << WBFL::Units::ConvertFromSysUnits(-designParams.Preqd, WBFL::Units::Measure::Kip) << _T(" kip"));
+         Float64 thisCa, thisCbx, thisCby;
+         if (bBiaxial)
+         {
+            pSectProp->GetStressCoefficients(releaseIntervalIdx, poi, designParams.stress_location, &config, &thisCa, &thisCbx, &thisCby);
+            DLOG(_T("Required prestress force, P = fpre / [Ca + ey*Cbx + ex*Cby] (stress coefficients at release at the controlling stress point)"));
+            designParams.Preqd = designParams.fpre / (thisCa + thisEcc.Y()*thisCbx + thisEcc.X()*thisCby);
+            DLOG(_T("Required prestress force (") << designParams.strLimitState << _T(") = ") << WBFL::Units::ConvertFromSysUnits(designParams.fpre, WBFL::Units::Measure::KSI) << _T("/[ ")
+               << WBFL::Units::ConvertToSysUnits(thisCa, WBFL::Units::Measure::Inch2) << _T(" 1/in^2 + ")
+               << WBFL::Units::ConvertFromSysUnits(thisEcc.Y(), WBFL::Units::Measure::Inch) << _T(" in * ") << WBFL::Units::ConvertToSysUnits(thisCbx, WBFL::Units::Measure::Inch3) << _T(" 1/in^3 + ")
+               << WBFL::Units::ConvertFromSysUnits(thisEcc.X(), WBFL::Units::Measure::Inch) << _T(" in * ") << WBFL::Units::ConvertToSysUnits(thisCby, WBFL::Units::Measure::Inch3) << _T(" 1/in^3] = ")
+               << WBFL::Units::ConvertFromSysUnits(-designParams.Preqd, WBFL::Units::Measure::Kip) << _T(" kip"));
+         }
+         else
+         {
+            DLOG(_T("Required prestress force, P = fpre / [1/Ag + ecc/S]"));
+            Float64 S = (designParams.stress_location == pgsTypes::TopGirder ? Stg : Sbg);
+            designParams.Preqd = designParams.fpre / (1.0 / Ag + thisEcc.Y() / S);
+            DLOG(_T("Required prestress force (") << designParams.strLimitState << _T(") = ") << WBFL::Units::ConvertFromSysUnits(designParams.fpre, WBFL::Units::Measure::KSI) << _T("/[ 1/") << WBFL::Units::ConvertFromSysUnits(Ag, WBFL::Units::Measure::Inch2) << _T(" + ") << WBFL::Units::ConvertFromSysUnits(thisEcc.Y(), WBFL::Units::Measure::Inch) << _T("/") << WBFL::Units::ConvertFromSysUnits(S, WBFL::Units::Measure::Inch3) << _T("] = ") << WBFL::Units::ConvertFromSysUnits(-designParams.Preqd, WBFL::Units::Measure::Kip) << _T(" kip"));
+            thisCa = thisCbx = thisCby = 0; // not used
+         }
          m_StrandDesignTool->ComputePermanentStrandsRequiredForPrestressForce(poi, &designParams);
          DLOG(_T("Required number of strands = ") << designParams.fN << _T(" (") << designParams.Np << _T(")"));
          if (fNreqd < designParams.fN)
          {
             fNreqd = designParams.fN;
             pControllingParams = &designParams;
-            ecc = thisEcc;
+            eccX = thisEcc.X();
+            Ca = thisCa;
+            Cbx = thisCbx;
+            Cby = thisCby;
          }
 
       }
@@ -8303,7 +8300,16 @@ void pgsDesigner2::DesignMidZoneInitialStrands(bool bUseCurrentStrands, std::sha
          // Np and our allowable. This will be used later to limit strand adjustments in mid-zone
          // We know that Service III controlled because we are here:
          Float64 pps = m_StrandDesignTool->GetPrestressForceMidZone(pControllingParams->task.intervalIdx,poi);
-         Float64 ecc_min = ComputeBottomCompressionEccentricity( pps, pControllingParams->fLimit, pControllingParams->fmax, Ag, Sbg);
+         Float64 ecc_min;
+         if (bBiaxial && !IsZero(pps) && !IsZero(Cbx))
+         {
+            // fLimit = fmax - Pps*(Ca + ecc*Cbx + ex*Cby) solved for ecc, holding ex at its current value
+            ecc_min = ((pControllingParams->fmax - pControllingParams->fLimit) / pps - Ca - eccX*Cby) / Cbx;
+         }
+         else
+         {
+            ecc_min = ComputeBottomCompressionEccentricity(pps, pControllingParams->fLimit, pControllingParams->fmax, Ag, Sbg);
+         }
          DLOG(_T("Minimum eccentricity Required to control Bottom Tension  = ") << WBFL::Units::ConvertFromSysUnits(ecc_min, WBFL::Units::Measure::Inch) << _T(" in"));
          DLOG(_T("Actual current eccentricity   = ") << WBFL::Units::ConvertFromSysUnits(m_StrandDesignTool->ComputeEccentricity(poi, pControllingParams->task.intervalIdx), WBFL::Units::Measure::Inch) << _T(" in"));
          m_StrandDesignTool->SetMinimumFinalMidZoneEccentricity(ecc_min);

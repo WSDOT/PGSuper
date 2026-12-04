@@ -455,8 +455,11 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
       Mhlx = Ph*ecc_harped_start.Y();
       Mhrx = Ph*ecc_harped_end.Y();
 
-      Mhly = Ph*ecc_harped_start.X();
-      Mhry = Ph*ecc_harped_end.X();
+      // Strand ecc.X() is positive to the right. Strands to the right shorten the right side of the girder, which deflects
+      // it to the left (-X), so the lateral moment has the opposite sign of the vertical moment (strands below the centroid
+      // deflect it up (+Y)).
+      Mhly = -Ph*ecc_harped_start.X();
+      Mhry = -Ph*ecc_harped_end.X();
 
       // upward force
       Float64 e_prime_start = (ecc_harped_hp1.Y() - ecc_harped_start.Y()) - pc1;
@@ -541,8 +544,8 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
       Mslx = PsStart*ecc_straight_start.Y();
       Msrx = PsEnd*ecc_straight_end.Y();
 
-      Msly = PsStart*ecc_straight_start.X();
-      Msry = PsEnd*ecc_straight_end.X();
+      Msly = -PsStart*ecc_straight_start.X(); // opposite sign of Mslx, see harped strands
+      Msry = -PsEnd*ecc_straight_end.X();
 
       EquivPretensionLoad startMoment;
       startMoment.Xs = 0;
@@ -574,6 +577,8 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
       equivLoads.push_back(endMoment);
 
       // debonding
+      // lateral eccentricity of debonded strands is only used when strand ecc.X() is computed (see IBridge::HasAsymmetricPrestressing)
+      bool bHasBiaxialBending = pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing();
       PoiList vDebondPoi;
       pPoi->GetPointsOfInterest(segmentKey, POI_DEBOND, &vDebondPoi);
       std::vector<RowIndexType> vRows = pStrandGeom->GetRowsWithDebonding(segmentKey, pgsTypes::Straight, pConfig);
@@ -623,24 +628,24 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
             Float64 xl_start = pSectProp->GetXleft(releaseIntervalIdx, startPoi);
             Float64 xr_start = pSectProp->GetXright(releaseIntervalIdx, startPoi);
 
-            Float64 ecc_x_start = -((xl_start + xr_start)/2 - xl_start + CgX); // greater than 0 means cg of strands is to the left of the cg of the section
-            ecc_x_start = IsZero(ecc_x_start) ? 0.0 : ecc_x_start; // usually is zero - let's just make it that way
+            Float64 ecc_x_start = (xl_start + xr_start)/2 - xl_start + CgX; // greater than 0 means cg of strands is to the right of the cg of the section
+            ecc_x_start = (!bHasBiaxialBending || IsZero(ecc_x_start)) ? 0.0 : ecc_x_start; // usually is zero - let's just make it that way
             Float64 ecc_y_start = -CgY - ytop_start;
 
             Float64 ytop_end = pSectProp->GetY(releaseIntervalIdx, endPoi, pgsTypes::TopGirder);
             Float64 xl_end = pSectProp->GetXleft(releaseIntervalIdx, endPoi);
             Float64 xr_end = pSectProp->GetXright(releaseIntervalIdx, endPoi);
 
-            Float64 ecc_x_end = -((xl_end + xr_end)/2 - xl_end + CgX);
-            ecc_x_end = IsZero(ecc_x_end) ? 0.0 : ecc_x_end; // usually is zero - let's just make it that way
+            Float64 ecc_x_end = (xl_end + xr_end)/2 - xl_end + CgX;
+            ecc_x_end = (!bHasBiaxialBending || IsZero(ecc_x_end)) ? 0.0 : ecc_x_end; // usually is zero - let's just make it that way
             Float64 ecc_y_end = -CgY - ytop_end;
 
             Float64 Msx, Mex, Msy, Mey;
             Msx = PsDebond*ecc_y_start;
             Mex = PsDebond*ecc_y_end;
 
-            Msy = PsDebond*ecc_x_start;
-            Mey = PsDebond*ecc_x_end;
+            Msy = -PsDebond*ecc_x_start; // opposite sign of Msx, see harped strands
+            Mey = -PsDebond*ecc_x_end;
 
             EquivPretensionLoad startLoad;
             startLoad.Xs = Xstart;
@@ -700,8 +705,8 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
       Mtlx = Pt*ecc_temporary_start.Y();
       Mtrx = Pt*ecc_temporary_end.Y();
 
-      Mtly = Pt*ecc_temporary_start.X();
-      Mtry = Pt*ecc_temporary_end.X();
+      Mtly = -Pt*ecc_temporary_start.X(); // opposite sign of Mtlx, see harped strands
+      Mtry = -Pt*ecc_temporary_end.X();
 
       // The UI forces TTS to be post-tensioned if there is precamber
       // For PT TTS, the tendency of the strand to straighten when
@@ -3431,32 +3436,23 @@ std::vector<Float64> CAnalysisAgentImp::GetXDeflection(IntervalIndexType interva
 
          GET_IFACE(ISectionProperties, pSectProp);
          GET_IFACE(IBridge, pBridge);
-         if (pBridge->HasTiltedGirders() && intervalIdx == erectionIntervalIdx)
+
+         // Only gravity loads have a lateral component when the girder is tilted
+         bool bIsGravityLoad = (pfType < pgsTypes::pftPretension || pfType == pgsTypes::pftOverlayRating);
+         bool bTilt = pBridge->HasTiltedGirders() && bIsGravityLoad;
+
+         // lateral deflections due to Ixy are (delta Y)*(-Ixy/Iyy)
+         if (resultsType == rtCumulative && erectionIntervalIdx <= intervalIdx)
          {
-            // account for the girder being erected in a tilted orientation
-            // vertical deflection deltaY was computed using Ixx... we want a lateral deflection using Iyy
-            // also, vertical deflection is based on full weight of the girder going downward, we need to
-            // adjust the deflection for a component of the vertical gravity load being applied at the girder orientation slope
-            // this is the dead load component causing lateral deflection
-
-            std::vector<Float64> deltaY = GetDeflection(intervalIdx, pfType, vPoi, bat, rtCumulative); // this is the deflection based on Eci at release
-
-            Float64 Ixx = pSectProp->GetIxx(intervalIdx, spPoi);
+            // The supports change at erection. Use the cumulative vertical deflection, which is measured from the erected supports,
+            // so the lateral deflection is also zero at the erected supports
             Float64 Iyy = pSectProp->GetIyy(intervalIdx, spPoi);
+            Float64 Ixy = pSectProp->GetIxy(intervalIdx, spPoi);
 
-            // Deflection due to tilting occurs at erection so we need to use the erection material properties
-            // deltaY is based on Eci at release... 
-            GET_IFACE(IMaterials, pMaterials);
-            Float64 Eci = pMaterials->GetSegmentEc(spPoi.GetSegmentKey(), releaseIntervalIdx);
-            Float64 Ec = pMaterials->GetSegmentEc(spPoi.GetSegmentKey(), erectionIntervalIdx);
+            std::vector<Float64> deltaY = GetDeflection(intervalIdx, pfType, vPoi, bat, rtCumulative);
 
-            GET_IFACE(IGirder, pGirder);
-            Float64 girder_orientation = pGirder->GetOrientation(spPoi.GetSegmentKey());
-
-            // girder orientation adjusts vertical girder self-weight load, to a self-weight load component transverse to the girder
-            // if the girder is plumb, girder_orietation = 0
-            Float64 D = -girder_orientation*Eci*Ixx /(Ec*Iyy);
-            std::transform(deltaY.cbegin(), deltaY.cend(), vDelta.cbegin(), vDelta.begin(), [&D](const auto& dY, auto& cummDx) {return cummDx + dY*D;});
+            Float64 D = -Ixy / Iyy;
+            std::transform(deltaY.cbegin(), deltaY.cend(), vDelta.begin(), [&D](const auto& dY) {return dY*D;});
          }
          else
          {
@@ -3467,11 +3463,32 @@ std::vector<Float64> CAnalysisAgentImp::GetXDeflection(IntervalIndexType interva
 
                std::vector<Float64> deltaY = GetDeflection(iIdx, pfType, vPoi, bat, rtIncremental); // these are the incremental vertical deflections in interval iIdx
 
-               // lateral deflections are (delta Y)*(-Ixy/Iyy)
                // scale deltaY by D and add to the running sum
                Float64 D = -Ixy / Iyy;
                std::transform(deltaY.cbegin(), deltaY.cend(), vDelta.cbegin(), vDelta.begin(), [&D](const auto& dY, auto& cummDx) {return cummDx + dY*D;});
             }
+         }
+
+         if (bTilt && startIntervalIdx <= erectionIntervalIdx && erectionIntervalIdx <= intervalIdx)
+         {
+            // The girder is erected in a tilted orientation. The component of the gravity load transverse to the girder
+            // is (girder_orientation)w, and it bends the girder about its Y axis, so the lateral deflection is
+            // (girder_orientation)(Ixx/Iyy)(vertical deflection).
+            //
+            // The vertical deflection is the response of the erected girder model to the loads applied at erection.
+            // The deflection that remains from storage isn't included because it occurred while the girder was plumb.
+            std::vector<Float64> deltaYErected = m_pGirderModelManager->GetDeflection(erectionIntervalIdx, pfType, vPoi, bat, rtIncremental);
+
+            Float64 Ixx = pSectProp->GetIxx(erectionIntervalIdx, spPoi);
+            Float64 IyyErected = pSectProp->GetIyy(erectionIntervalIdx, spPoi);
+
+            GET_IFACE(IGirder, pGirder);
+            Float64 girder_orientation = pGirder->GetOrientation(spPoi.GetSegmentKey());
+
+            // girder_orientation > 0 puts the transverse load component in the -X direction. deltaY < 0 (downward),
+            // so the lateral deflection is to the left (-X). If the girder is plumb, girder_orientation = 0
+            Float64 Dt = girder_orientation*Ixx / IyyErected;
+            std::transform(deltaYErected.cbegin(), deltaYErected.cend(), vDelta.cbegin(), vDelta.begin(), [&Dt](const auto& dY, auto& cummDx) {return cummDx + dY*Dt;});
          }
       }
    }
@@ -4474,35 +4491,35 @@ std::vector<Float64> CAnalysisAgentImp::GetXDeflection(IntervalIndexType interva
 
                GET_IFACE(ISectionProperties, pSectProp);
 
-               deflection.resize(vPoi.size(), 0.0);
-               for (IntervalIndexType iIdx = startIntervalIdx; iIdx <= intervalIdx; iIdx++)
+               // lateral deflections due to Ixy are (delta Y)*(-Ixy/Iyy)
+               // For cumulative results, use the cumulative vertical deflection. It is measured from the erected supports and
+               // includes the deflection that remains from storage, so the lateral deflection is zero at the erected supports
+               // and is consistent with the lateral deflection for product forces
+               Float64 Iyy = pSectProp->GetIyy(intervalIdx, spPoi);
+               Float64 Ixy = pSectProp->GetIxy(intervalIdx, spPoi);
+               std::vector<Float64> deltaY = (resultsType == rtCumulative ? GetDeflection(intervalIdx, comboType, vPoi, bat, rtCumulative) : m_pGirderModelManager->GetDeflection(intervalIdx, comboType, vPoi, bat, rtIncremental, false));
+
+               Float64 D = -Ixy / Iyy;
+               std::transform(deltaY.cbegin(), deltaY.cend(), std::back_inserter(deflection), [&D](const auto& dY) {return dY*D;});
+
+               if (comboType == lcDC && startIntervalIdx <= erectionIntervalIdx && erectionIntervalIdx <= intervalIdx)
                {
-                  Float64 Iyy = pSectProp->GetIyy(iIdx, spPoi);
-                  Float64 Ixy = pSectProp->GetIxy(iIdx, spPoi);
+                  // The girder is erected in a tilted orientation. The component of the gravity load transverse to the girder
+                  // is sin(girder_orientation)w, and it bends the girder about its Y axis, so the lateral deflection is
+                  // sin(girder_orientation)(Ixx/Iyy)(vertical deflection), where the vertical deflection is the response of the
+                  // erected girder model to the loads applied at erection.
+                  std::vector<Float64> deltaYErected = m_pGirderModelManager->GetDeflection(erectionIntervalIdx, comboType, vPoi, bat, rtIncremental, false);
 
-                  std::vector<Float64> deltaY = m_pGirderModelManager->GetDeflection(iIdx, comboType, vPoi, bat, rtIncremental,false); // these are the incremental vertical deflections in interval iIdx
+                  Float64 Ixx = pSectProp->GetIxx(erectionIntervalIdx, spPoi);
+                  Float64 IyyErected = pSectProp->GetIyy(erectionIntervalIdx, spPoi);
 
-                  // lateral deflections are (delta Y)*(-Ixy/Iyy)
-                  // scale deltaY by D and add to the running sum
-                  Float64 D = -Ixy / Iyy;
-                  std::transform(deltaY.cbegin(), deltaY.cend(), deflection.cbegin(), deflection.begin(), [&D](const auto& dY, auto& cummDx) {return cummDx + dY*D;});
+                  GET_IFACE(IGirder, pGirder);
+                  Float64 girder_orientation = pGirder->GetOrientation(spPoi.GetSegmentKey());
 
-                  if (comboType == lcDC && iIdx == erectionIntervalIdx)
-                  {
-                     // vertical deflection deltaY was computed using Ixx... we want a lateral deflection using Iyy
-                     // also, vertical deflection is based on full weight of the girder going downward, we need to
-                     // adjust the deflection for a component of the vertical gravity load being applied at the girder orientation slope
-                     // this is the dead load component causing lateral deflection
-                     Float64 Ixx = pSectProp->GetIxx(iIdx, spPoi);
-
-                     GET_IFACE(IGirder, pGirder);
-                     Float64 girder_orientation = pGirder->GetOrientation(spPoi.GetSegmentKey());
-
-                     // sin of girder orientation adjusts vertical girder self-weight load, to a self-weight load component transverse to the girder
-                     // if the girder is plumb, sin(girder_orietation) = 0
-                     Float64 D = sin(-girder_orientation)*Ixx / Iyy;
-                     std::transform(deltaY.cbegin(), deltaY.cend(), deflection.cbegin(), deflection.begin(), [&D](const auto& dY, auto& cummDx) {return cummDx + dY*D;});
-                  }
+                  // girder_orientation > 0 puts the transverse load component in the -X direction. deltaY < 0 (downward),
+                  // so the lateral deflection is to the left (-X). If the girder is plumb, sin(girder_orientation) = 0
+                  Float64 Dt = sin(girder_orientation)*Ixx / IyyErected;
+                  std::transform(deltaYErected.cbegin(), deltaYErected.cend(), deflection.cbegin(), deflection.begin(), [&Dt](const auto& dY, auto& cummDx) {return cummDx + dY*Dt;});
                }
             }
          }
@@ -7978,6 +7995,22 @@ void CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx, const PoiList& 
 Float64 CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation stressLocation,Float64 P, const WBFL::Geometry::Point2d& ecc) const
 {
    return m_pGirderModelManager->GetStress(intervalIdx, poi, stressLocation, P, ecc);
+}
+
+Float64 CAnalysisAgentImp::GetStressAtPoint(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation stressLocation,IndexType stressPointIdx,bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx,const GDRCONFIG* pConfig) const
+{
+   GET_IFACE(ILossParameters, pLossParams);
+   if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP)
+   {
+      // time-step analysis doesn't model biaxial bending, so there is only the controlling stress point
+      ATLASSERT(false); // this method isn't intended for use with time-step analysis
+      CHECK(pConfig == nullptr);
+      return GetTimeStepStress(intervalIdx, poi, stressLocation, stressLocation, bIncludeLiveLoad, limitState, vehicleIdx).first;
+   }
+   else
+   {
+      return m_pGirderModelManager->GetStress(intervalIdx, poi, stressLocation, stressLocation, bIncludeLiveLoad, limitState, vehicleIdx, pConfig, stressPointIdx).first;
+   }
 }
 
 Float64 CAnalysisAgentImp::GetStressPerStrand(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StrandType strandType,pgsTypes::StressLocation stressLocation) const

@@ -692,6 +692,12 @@ public:
    virtual void GetStress(IntervalIndexType intervalIdx, const PoiList& vPoi, pgsTypes::StressLocation topLoc,pgsTypes::StressLocation botLoc, bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx, std::vector<Float64>* pvfTop,std::vector<Float64>* pvfBot) const = 0;
    virtual Float64 GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation loc,Float64 P, const WBFL::Geometry::Point2d& ecc) const = 0;
    virtual Float64 GetStressPerStrand(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StrandType strandType,pgsTypes::StressLocation loc) const = 0;
+
+   // Returns the stress at a specific stress point. stressPointIdx is an index into the container returned by ISectionProperties::GetStressPoints.
+   // Before the segment is erected, sections with biaxial bending have more than one stress point at the top and bottom of the girder.
+   // The other GetStress methods return the stress at the controlling stress point.
+   // This method is not used with time-step analysis, which doesn't model biaxial bending.
+   virtual Float64 GetStressAtPoint(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation loc,IndexType stressPointIdx,bool bIncludeLiveLoad,pgsTypes::LimitState limitState,VehicleIndexType vehicleIdx,const GDRCONFIG* pConfig=nullptr) const = 0;
 };
 
 /*****************************************************************************
