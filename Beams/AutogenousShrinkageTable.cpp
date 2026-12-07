@@ -135,22 +135,22 @@ CAutogenousShrinkageTable* CAutogenousShrinkageTable::PrepareTable(rptChapter* p
    {
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_fpAS_Gross_Asymmetric.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpAS_Gross_Asymmetric.png"), _T("\\begin{aligned} \\Delta f_{pAS}\\text{ (Permanent Strands)} &= \\dfrac{\\varepsilon_{AS}E_p}{1 + \\dfrac{E_p}{E_{ci}}\\dfrac{A_{ps}}{A_g}\\left(1 + A_g\\dfrac{\\left(e_{psy}I_{yy} + e_{psx}I_{xy}\\right)e_{py} + \\left(e_{psx}I_{xx} + e_{psy}I_{xy}\\right)e_{px}}{I_{xx}I_{yy} - I_{xy}^2}\\right)} \\\\ \\Delta f_{pAS}\\text{ (Temporary Strands)} &= \\dfrac{\\varepsilon_{AS}E_p}{1 + \\dfrac{E_p}{E_{ci}}\\dfrac{A_{ps}}{A_g}\\left(1 + A_g\\dfrac{\\left(e_{psy}I_{yy} + e_{psx}I_{xy}\\right)e_{ty} + \\left(e_{psx}I_{xx} + e_{psy}I_{xy}\\right)e_{tx}}{I_{xx}I_{yy} - I_{xy}^2}\\right)} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_fpAS_Transformed_Asymmetric.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpAS_Transformed_Asymmetric.png"), _T("\\begin{aligned} \\Delta f_{pAS}\\text{ (Permanent Strands)} &= \\dfrac{\\varepsilon_{AS}E_p}{1 + \\dfrac{E_p}{E_{ci}}\\dfrac{A_{ps}}{A_g}\\left(1 + A_g\\dfrac{\\left(e_{psyn}I_{yyn} + e_{psxn}I_{xyn}\\right)e_{pyn} + \\left(e_{psxn}I_{xxn} + e_{psyn}I_{xyn}\\right)e_{pxn}}{I_{xxn}I_{yyn} - I_{xyn}^2}\\right)} \\\\ \\Delta f_{pAS}\\text{ (Temporary Strands)} &= \\dfrac{\\varepsilon_{AS}E_p}{1 + \\dfrac{E_p}{E_{ci}}\\dfrac{A_{ps}}{A_g}\\left(1 + A_g\\dfrac{\\left(e_{psyn}I_{yyn} + e_{psxn}I_{xyn}\\right)e_{tyn} + \\left(e_{psxn}I_{xxn} + e_{psyn}I_{xyn}\\right)e_{txn}}{I_{xxn}I_{yyn} - I_{xyn}^2}\\right)} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_fpAS_Gross.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpAS_Gross.png"), _T("\\begin{aligned} \\Delta f_{pAS}\\text{ (Permanent Strands)} &= \\dfrac{\\varepsilon_{AS}E_p}{1 + \\dfrac{E_p A_{ps}}{E_{ci}A_g}\\left(1 + \\dfrac{A_g e_{ps}e_p}{I_g}\\right)} \\\\ \\Delta f_{pAS}\\text{ (Temporary Strands)} &= \\dfrac{\\varepsilon_{AS}E_p}{1 + \\dfrac{E_p A_{ps}}{E_{ci}A_g}\\left(1 + \\dfrac{A_g e_{ps}e_t}{I_g}\\right)} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_fpAS_Transformed.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpAS_Transformed.png"), _T("\\begin{aligned} \\Delta f_{pAS}\\text{ (Permanent Strands)} &= \\dfrac{\\varepsilon_{AS}E_p}{1 + \\dfrac{E_p A_{ps}}{E_{ci}A_{gt}}\\left(1 + \\dfrac{A_{gt}e_{pst}e_{pt}}{I_{gt}}\\right)} \\\\ \\Delta f_{pAS}\\text{ (Temporary Strands)} &= \\dfrac{\\varepsilon_{AS}E_p}{1 + \\dfrac{E_p A_{ps}}{E_{ci}A_{gt}}\\left(1 + \\dfrac{A_{gt}e_{pst}e_{tt}}{I_{gt}}\\right)} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    

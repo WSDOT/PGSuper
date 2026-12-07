@@ -94,16 +94,16 @@ CFinalPrestressLossTable* CFinalPrestressLossTable::PrepareTable(rptChapter* pCh
    {
       if ( pStrands->GetTemporaryStrandUsage() == pgsTypes::ttsPretensioned ) 
       {
-         *pParagraph << _T("Total Prestress Loss ") << rptNewLine << rptRcImage(strImagePath + _T("DeltaFpt_PS_TTS") + strYear + _T(".png")) << rptNewLine;
+         *pParagraph << _T("Total Prestress Loss ") << rptNewLine << rptRcEquation(strImagePath + _T("DeltaFpt_PS_TTS") + strYear + _T(".png"), bIgnoreElasticGain ? _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr}") : _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr} + \\Delta f_{pED} + \\Delta f_{pSIDL}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << _T("Total Prestress Loss ") << rptNewLine << rptRcImage(strImagePath + _T("DeltaFpt_PT_TTS") + strYear + _T(".png")) << rptNewLine;
+         *pParagraph << _T("Total Prestress Loss ") << rptNewLine << rptRcEquation(strImagePath + _T("DeltaFpt_PT_TTS") + strYear + _T(".png"), bIgnoreElasticGain ? _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pp} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr}") : _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pp} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr} + \\Delta f_{pED} + \\Delta f_{pSIDL}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
-      *pParagraph << _T("Total Prestress Loss ") << rptNewLine << rptRcImage(strImagePath + _T("DeltaFpt") + strYear + _T(".png")) << rptNewLine;
+      *pParagraph << _T("Total Prestress Loss ") << rptNewLine << rptRcEquation(strImagePath + _T("DeltaFpt") + strYear + _T(".png"), bIgnoreElasticGain ? _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2}") : _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{pED} + \\Delta f_{pSIDL}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
       
 

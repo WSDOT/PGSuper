@@ -142,22 +142,22 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
    {
       if (bIsAsymmetric)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_fpcd_Gross_Asymmetric.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpcd_Gross_Asymmetric.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_g}\\right)\\left(1 + A_g\\dfrac{\\left(e_{psy}I_{yy} + e_{psx}I_{xy}\\right)e_{psy} + \\left(e_{psx}I_{xx} + e_{psy}I_{xy}\\right)e_{psx}}{I_{xx}I_{yy} - I_{xy}^2}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_fpcd_Gross.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpcd_Gross.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_g}\\right)\\left(1 + \\dfrac{A_g e_p^2}{I_g}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if (bIsAsymmetric)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_fpcd_Transformed_Asymmetric.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpcd_Transformed_Asymmetric.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_{gt}}\\right)\\left(1 + A_{gt}\\dfrac{\\left(e_{psyt}I_{yyt} + e_{psxt}I_{xyt}\\right)e_{psyt} + \\left(e_{psxt}I_{xxt} + e_{psyt}I_{xyt}\\right)e_{psxt}}{I_{xxt}I_{yyt} - I_{xyt}^2}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_fpcd_Transformed.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpcd_Transformed.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_{gt}}\\right)\\left(1 + \\dfrac{A_{gt}e_{pt}^2}{I_{gt}}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
 
@@ -168,22 +168,22 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
       {
          if (pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEdition2007)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCD_PT.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD_PT.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}\\left(f_{cgp} + f_{pp}\\right)\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df} \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCD_PT_2007.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD_PT_2007.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}\\left(f_{cgp} + f_{pp}\\right)\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEdition2007)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCD_PS.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD_PS.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df} \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCD_PS_2007.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD_PS_2007.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
    }
@@ -191,11 +191,11 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
    {
       if (pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEdition2007)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCD.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\Delta f_{cd}\\psi_b(t_f,t_d)K_{df} \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCD_2007.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD_2007.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\Delta f_{cd}\\psi_b(t_f,t_d)K_{df}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
 

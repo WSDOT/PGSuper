@@ -81,11 +81,11 @@ CChangeOfConcreteStressTable* CChangeOfConcreteStressTable::PrepareTable(rptChap
 
    if (bIs2StageComposite)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_Fcdp_with_Deck.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fcdp_with_Deck.png"), _T("\\Delta f_{cdp} = \\dfrac{\\left(M_{slab} + M_{dia}\\right)e_{perm}}{I_g} + \\dfrac{M_{sidl1}\\left(Y_{bc1} - Y_{bg} + e_{perm}\\right)}{I_{c1}} + \\dfrac{M_{sidl2}\\left(Y_{bc2} - Y_{bg} + e_{perm}\\right)}{I_{c2}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_Fcdp.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fcdp.png"), _T("\\Delta f_{cdp} = \\dfrac{\\left(M_{slab} + M_{dia}\\right)e_{perm}}{I_g} + \\dfrac{M_{sidl}\\left(Y_{bc} - Y_{bg} + e_{perm}\\right)}{I_c}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
    *pParagraph << table << rptNewLine;

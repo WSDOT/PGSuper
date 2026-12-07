@@ -74,9 +74,8 @@ CTimeDependentLossesTable* CTimeDependentLossesTable::PrepareTable(rptChapter* p
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
 
-   *pParagraph << symbol(DELTA) << italic(ON) << _T("f") << subscript(ON) << _T("pLT") << subscript(ON) << _T("id") << subscript(OFF) << subscript(OFF) << italic(OFF) << _T(" = ") << symbol(DELTA) << RPT_STRESS(_T("pSR")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pCR")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pR1")) << rptNewLine;
-   *pParagraph << symbol(DELTA) << italic(ON) << _T("f") << subscript(ON) << _T("pLT") << subscript(ON) << _T("df") << subscript(OFF) << subscript(OFF) << italic(OFF) << _T(" = ") << symbol(DELTA) << RPT_STRESS(_T("pSD")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pCD")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pR2")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pSS")) << rptNewLine;
-   *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pLT")) << _T(" = ") << symbol(DELTA) << italic(ON) << _T("f") << subscript(ON) << _T("pLT") << subscript(ON) << _T("id") << subscript(OFF) << subscript(OFF) << italic(OFF) << _T(" + ") << symbol(DELTA) << italic(ON) << _T("f") << subscript(ON) << _T("pLT") << subscript(ON) << _T("df") << subscript(OFF) << subscript(OFF) << italic(OFF) << rptNewLine;
+   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   *pParagraph << rptRcEquation(strImagePath + _T("LossEq_FpLT.png"), _T("\\begin{aligned} \\Delta f_{pLT_{id}} &= \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1} \\\\ \\Delta f_{pLT_{df}} &= \\Delta f_{pSD} + \\Delta f_{pCD} + \\Delta f_{pR2} - \\Delta f_{pSS} \\\\ \\Delta f_{pLT} &= \\Delta f_{pLT_{id}} + \\Delta f_{pLT_{df}} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    *pParagraph << table << rptNewLine;
    (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );

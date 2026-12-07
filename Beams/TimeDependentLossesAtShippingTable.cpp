@@ -112,42 +112,37 @@ CTimeDependentLossesAtShippingTable* CTimeDependentLossesAtShippingTable::Prepar
    *pChapter << pParagraph;
 
    // first equation
-   if ( bTemporaryStrands )
+   if ( loss_method == PrestressLossCriteria::LossMethodType::WSDOT_REFINED || loss_method == PrestressLossCriteria::LossMethodType::AASHTO_REFINED || loss_method == PrestressLossCriteria::LossMethodType::TXDOT_REFINED_2004 )
    {
-      if ( loss_method == PrestressLossCriteria::LossMethodType::WSDOT_REFINED || loss_method == PrestressLossCriteria::LossMethodType::AASHTO_REFINED || loss_method == PrestressLossCriteria::LossMethodType::TXDOT_REFINED_2004 )
-      {
-         *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pLTH")) << _T(" = ") << symbol(DELTA) << RPT_STRESS(_T("pSRH")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pCRH")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pR1H")) << rptNewLine;
-      }
-   }
-   else
-   {
-      if ( loss_method == PrestressLossCriteria::LossMethodType::WSDOT_REFINED || loss_method == PrestressLossCriteria::LossMethodType::AASHTO_REFINED || loss_method == PrestressLossCriteria::LossMethodType::TXDOT_REFINED_2004 )
-      {
-         *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pLTH")) << _T(" = ") << symbol(DELTA) << RPT_STRESS(_T("pSRH")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pCRH")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pR1H")) << rptNewLine;
-      }
+      *pParagraph << rptRcEquation(strImagePath + _T("LossEq_FpLTH.png"), _T("\\Delta f_{pLTH} = \\Delta f_{pSRH} + \\Delta f_{pCRH} + \\Delta f_{pR1H}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
-   // second equation
-   *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pH")) << _T(" = ");
-
+   // second equation. The image names and LaTeX are built the same way as the generator that renders the PNG backups
+   // (LossEq_FpH[_R0][_AS][_PP])
+   std::_tstring strName(_T("LossEq_FpH"));
+   std::_tstring strLaTeX(_T("\\Delta f_{pH} = "));
    if (!bIgnoreInitialRelaxation)
    {
-      *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pR0")) << _T(" + ");
+      strName += _T("_R0");
+      strLaTeX += _T("\\Delta f_{pR0} + ");
    }
 
-   *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pES")) << _T(" + ");
+   strLaTeX += _T("\\Delta f_{pES} + ");
 
    if (bPCIUHPC)
    {
-      *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pAS")) << _T(" + ");
+      strName += _T("_AS");
+      strLaTeX += _T("\\Delta f_{pAS} + ");
    }
 
    if (pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned)
    {
-      *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pp")) << _T(" + ");
+      strName += _T("_PP");
+      strLaTeX += _T("\\Delta f_{pp} + ");
    }
 
-   *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pLTH")) << rptNewLine;
+   strLaTeX += _T("\\Delta f_{pLTH}");
+   *pParagraph << rptRcEquation(strImagePath + strName + _T(".png"), strLaTeX, rptRcEquation::DisplayType::Block) << rptNewLine;
 
    *pParagraph << table << rptNewLine;
 

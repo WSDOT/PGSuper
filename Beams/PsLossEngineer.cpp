@@ -45,6 +45,7 @@
 #include <PgsExt\StatusItem.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <EAF/AutoProgress.h>
+#include <map>
 #include <PsgLib\GirderLabel.h>
 #include <PsgLib\LoadFactors.h>
 
@@ -2439,11 +2440,11 @@ void PsLossEngineer::ReportInitialRelaxation(rptChapter* pChapter,bool bTemporar
 
    if ( pLosses->GetPermanentStrandType() == WBFL::Materials::PsStrand::Type::LowRelaxation )
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR0_LR.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR0_LR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{40.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else 
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR0_SR.png")) <<rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR0_SR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{10.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), rptRcEquation::DisplayType::Block) <<rptNewLine;
    }
 
    if ( pLosses->GetPermanentStrandCoating() != WBFL::Materials::PsStrand::Coating::None )
@@ -2474,11 +2475,11 @@ void PsLossEngineer::ReportInitialRelaxation(rptChapter* pChapter,bool bTemporar
 
       if ( pLosses->GetTemporaryStrandType() == WBFL::Materials::PsStrand::Type::LowRelaxation )
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR0_LR.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR0_LR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{40.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else 
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR0_SR.png")) <<rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR0_SR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{10.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), rptRcEquation::DisplayType::Block) <<rptNewLine;
       }
 
       if ( pLosses->GetTemporaryStrandCoating() != WBFL::Materials::PsStrand::Coating::None )
@@ -2567,11 +2568,11 @@ void PsLossEngineer::ReportLumpSumTimeDependentLossesAtShipping(rptChapter* pCha
       // Approximate methods, 2005
       if ( IS_SI_UNITS(pDisplayUnits) )
       {
-         *pParagraph<< rptRcImage(strImagePath + _T("LumpSumLoss_Shipping_2005_SI.png")) << rptNewLine;
+         *pParagraph<< rptRcEquation(strImagePath + _T("LumpSumLoss_Shipping_2005_SI.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{35}{7 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 3\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 21\\gamma_h\\gamma_{st} + \\dfrac{\\Delta f_{pR}}{4} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph<< rptRcImage(strImagePath + _T("LumpSumLoss_Shipping_2005_US.png")) << rptNewLine;
+         *pParagraph<< rptRcEquation(strImagePath + _T("LumpSumLoss_Shipping_2005_US.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{5}{1 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 3\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 3\\gamma_h\\gamma_{st} + \\dfrac{\\Delta f_{pR}}{4} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
 
       rptRcTable* table = rptStyleManager::CreateDefaultTable(9,_T(""));
@@ -2693,14 +2694,47 @@ void PsLossEngineer::ReportLumpSumTimeDependentLosses(rptChapter* pChapter,const
          return;
       }
 
+      // LaTeX for each image above. The image is shown when the report browser can't render LaTeX.
+      static const std::map<std::_tstring, std::_tstring> latex{
+         {_T("ApproxLoss_LRFD_BoxGirder_LowRelax_SI.png"), _T("\\Delta f_{pLT} = 130 + 28PPR - 28")},
+         {_T("ApproxLoss_LRFD_BoxGirder_LowRelax_US.png"), _T("\\Delta f_{pLT} = 19.0 + 4.0PPR - 4.0")},
+         {_T("ApproxLoss_LRFD_BoxGirder_StressRel_SI.png"), _T("\\Delta f_{pLT} = 130 + 28PPR")},
+         {_T("ApproxLoss_LRFD_BoxGirder_StressRel_US.png"), _T("\\Delta f_{pLT} = 19.0 + 4.0PPR")},
+         {_T("ApproxLoss_LRFD_IBeam_LowRelax_SI.png"), _T("\\Delta f_{pLT} = 230\\left[1.0 - 0.15\\dfrac{f'_c - 41}{41}\\right] + 41PPR - 41")},
+         {_T("ApproxLoss_LRFD_IBeam_LowRelax_US.png"), _T("\\Delta f_{pLT} = 33.0\\left[1.0 - 0.15\\dfrac{f'_c - 6}{6}\\right] + 6PPR - 6.0")},
+         {_T("ApproxLoss_LRFD_IBeam_StressRel_SI.png"), _T("\\Delta f_{pLT} = 230\\left[1.0 - 0.15\\dfrac{f'_c - 41}{41}\\right] + 41PPR")},
+         {_T("ApproxLoss_LRFD_IBeam_StressRel_US.png"), _T("\\Delta f_{pLT} = 33.0\\left[1.0 - 0.15\\dfrac{f'_c - 6}{6}\\right] + 6PPR")},
+         {_T("ApproxLoss_LRFD_SingleT_LowRelax_SI.png"), _T("\\Delta f_{pLT} = 230\\left[1.0 - 0.15\\dfrac{f'_c - 41}{41}\\right] + 41PPR - 55")},
+         {_T("ApproxLoss_LRFD_SingleT_LowRelax_US.png"), _T("\\Delta f_{pLT} = 33.0\\left[1.0 - 0.15\\dfrac{f'_c - 6}{6}\\right] + 6PPR - 8.0")},
+         {_T("ApproxLoss_LRFD_SingleT_StressRel_SI.png"), _T("\\Delta f_{pLT} = 230\\left[1.0 - 0.15\\dfrac{f'_c - 41}{41}\\right] + 41PPR")},
+         {_T("ApproxLoss_LRFD_SingleT_StressRel_US.png"), _T("\\Delta f_{pLT} = 33.0\\left[1.0 - 0.15\\dfrac{f'_c - 6}{6}\\right] + 6PPR")},
+         {_T("ApproxLoss_LRFD_SolidSlab_LowRelax_SI.png"), _T("\\Delta f_{pLT} = 180 + 28PPR - 41")},
+         {_T("ApproxLoss_LRFD_SolidSlab_LowRelax_US.png"), _T("\\Delta f_{pLT} = 26.0 + 4.0PPR - 6.0")},
+         {_T("ApproxLoss_LRFD_SolidSlab_StressRel_SI.png"), _T("\\Delta f_{pLT} = 180 + 28PPR")},
+         {_T("ApproxLoss_LRFD_SolidSlab_StressRel_US.png"), _T("\\Delta f_{pLT} = 26.0 + 4.0PPR")},
+         {_T("ApproxLoss_LRFD_UBeam_LowRelax_SI.png"), _T("\\Delta f_{pLT} = 145 + 28PPR - 28")},
+         {_T("ApproxLoss_LRFD_UBeam_LowRelax_US.png"), _T("\\Delta f_{pLT} = 21.0 + 4.0PPR - 4.0")},
+         {_T("ApproxLoss_LRFD_UBeam_StressRel_SI.png"), _T("\\Delta f_{pLT} = 145 + 28PPR")},
+         {_T("ApproxLoss_LRFD_UBeam_StressRel_US.png"), _T("\\Delta f_{pLT} = 21.0 + 4.0PPR")},
+         {_T("ApproxLoss_WSDOT_IBeam_LowRelax_SI.png"), _T("\\Delta f_{pLT} = 230\\left[1.0 - 0.15\\dfrac{f'_c - 41}{41}\\right]")},
+         {_T("ApproxLoss_WSDOT_IBeam_LowRelax_US.png"), _T("\\Delta f_{pLT} = 33.0\\left[1.0 - 0.15\\dfrac{f'_c - 6}{6}\\right]")},
+         {_T("ApproxLoss_WSDOT_IBeam_StressRel_SI.png"), _T("\\Delta f_{pLT} = 230\\left[1.0 - 0.15\\dfrac{f'_c - 41}{41}\\right] + 41")},
+         {_T("ApproxLoss_WSDOT_IBeam_StressRel_US.png"), _T("\\Delta f_{pLT} = 33.0\\left[1.0 - 0.15\\dfrac{f'_c - 6}{6}\\right] + 6")},
+         {_T("ApproxLoss_WSDOT_UBeam_LowRelax_SI.png"), _T("\\Delta f_{pLT} = 145")},
+         {_T("ApproxLoss_WSDOT_UBeam_LowRelax_US.png"), _T("\\Delta f_{pLT} = 21.0")},
+         {_T("ApproxLoss_WSDOT_UBeam_StressRel_SI.png"), _T("\\Delta f_{pLT} = 173")},
+         {_T("ApproxLoss_WSDOT_UBeam_StressRel_US.png"), _T("\\Delta f_{pLT} = 25.0")},
+      };
+
       int beam = (int)ptl->GetBeamType();
       int strand = pDetails->pLosses->GetPermanentStrandType() == WBFL::Materials::PsStrand::Type::LowRelaxation ? 0 : 1;
-      int units = IS_SI_UNITS(pDisplayUnits);
+      int units = IS_SI_UNITS(pDisplayUnits) ? 0 : 1;
 
       
       pParagraph = new rptParagraph;
       *pChapter << pParagraph;
-      *pParagraph<< rptRcImage(strImagePath + strLossEqnImage[method][beam][strand][units]) << rptNewLine;
+      const std::_tstring& strImage = strLossEqnImage[method][beam][strand][units];
+      *pParagraph << rptRcEquation(strImagePath + strImage, latex.at(strImage), rptRcEquation::DisplayType::Block) << rptNewLine;
 
       INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          true );
       *pParagraph << RPT_FC << _T(" = ") << stress.SetValue(pDetails->pLosses->GetFc() ) << rptNewLine;
@@ -2711,11 +2745,11 @@ void PsLossEngineer::ReportLumpSumTimeDependentLosses(rptChapter* pChapter,const
    {
       if ( IS_SI_UNITS(pDisplayUnits) )
       {
-         *pParagraph<< rptRcImage(strImagePath + _T("LumpSumLoss_2005_SI.png")) << rptNewLine;
+         *pParagraph<< rptRcEquation(strImagePath + _T("LumpSumLoss_2005_SI.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{35}{7 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 10\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 83\\gamma_h\\gamma_{st} + \\Delta f_{pR} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph<< rptRcImage(strImagePath + _T("LumpSumLoss_2005_US.png")) << rptNewLine;
+         *pParagraph<< rptRcEquation(strImagePath + _T("LumpSumLoss_2005_US.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{5}{1 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 10\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 12\\gamma_h\\gamma_{st} + \\Delta f_{pR} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
 
       rptRcTable* table = rptStyleManager::CreateDefaultTable(9,_T(""));

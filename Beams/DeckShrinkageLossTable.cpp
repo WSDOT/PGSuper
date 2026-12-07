@@ -106,85 +106,85 @@ CElasticGainDueToDeckShrinkageTable* CElasticGainDueToDeckShrinkageTable::Prepar
 
    if ( spMode == pgsTypes::spmGross )
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpSS_Gross.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpSS_Gross.png"), _T("\\begin{aligned} \\Delta f_{pSS} &= \\dfrac{E_p}{E_c}\\Delta f_{cdf}K_{df}\\left[1 + 0.7\\psi_b(t_f,t_d)\\right] \\\\ P_{ds} &= \\dfrac{\\varepsilon_{ddf}A_d E_{c\\,deck}}{\\left[1 + 0.7\\psi_d(t_f,t_d)\\right]} \\\\ \\Delta f_{cdf} &= P_{ds}\\left(\\dfrac{1}{A_c} - \\dfrac{e_{pc}e_d}{I_c}\\right) \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpSS_Transformed.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpSS_Transformed.png"), _T("\\begin{aligned} \\Delta f_{pSS} &= \\dfrac{E_p}{E_c}\\Delta f_{cdf}K_{df}\\left[1 + 0.7\\psi_b(t_f,t_d)\\right] \\\\ P_{ds} &= \\dfrac{\\varepsilon_{ddf}A_{dn}E_{c\\,deck}}{\\left[1 + 0.7\\psi_d(t_f,t_d)\\right]} \\\\ \\Delta f_{cdf} &= P_{ds}\\left(\\dfrac{1}{A_{ct}} - \\dfrac{e_{pct}e_{dt}}{I_{ct}}\\right) \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
    if (pSpecEntry->GetSpecificationCriteria().GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2006Interims)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("DeckCreepShrinkage.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("DeckCreepShrinkage.png"), _T("\\begin{aligned} \\varepsilon_{ddf} &= K_{sh}K_1K_2k_{vs}k_{hs}k_f k_{td}0.48 \\times 10^{-3} \\\\ \\psi(t_f,t_d) &= 1.9K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("DeckCreepShrinkage_2007.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("DeckCreepShrinkage_2007.png"), _T("\\begin{aligned} \\varepsilon_{ddf} &= K_{sh}K_1K_2k_s k_{hs}k_f k_{td}0.48 \\times 10^{-3} \\\\ \\psi(t_f,t_d) &= 1.9K_1K_2k_s k_{hc}k_f k_{td}t_i^{-0.118} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
    if (pSpecEntry->GetSpecificationCriteria().GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims)
    {
       if (IS_SI_UNITS(pDisplayUnits))
       {
-         *pParagraph << rptRcImage(strImagePath + _T("KvsEqn-SI.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn-SI.png"), _T("k_{vs} = 1.45 - 0.05\\left(V/S\\right) \\ge 1.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("KvsEqn-US.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn-US.png"), _T("k_{vs} = 1.45 - 0.13\\left(V/S\\right) \\ge 1.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else if (pSpecEntry->GetSpecificationCriteria().GetEdition() == WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2006Interims)
    {
       if (IS_SI_UNITS(pDisplayUnits))
       {
-         *pParagraph << rptRcImage(strImagePath + _T("KvsEqn2006-SI.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn2006-SI.png"), _T("k_{vs} = 1.45 - 0.05\\left(V/S\\right) \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("KvsEqn2006-US.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn2006-US.png"), _T("k_{vs} = 1.45 - 0.13\\left(V/S\\right) \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if (IS_SI_UNITS(pDisplayUnits))
       {
-         *pParagraph << rptRcImage(strImagePath + _T("KvsEqn2007-SI.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn2007-SI.png"), _T("k_s = 1.45 - 0.05\\left(V/S\\right) \\ge 1.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("KvsEqn2007-US.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn2007-US.png"), _T("k_s = 1.45 - 0.13\\left(V/S\\right) \\ge 1.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
 
-   *pParagraph << rptRcImage(strImagePath + _T("HumidityFactor.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("HumidityFactor.png"), _T("\\begin{aligned} k_{hs} &= 2.00 - 0.014H \\\\ k_{hc} &= 1.56 - 0.008H \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    if (IS_SI_UNITS(pDisplayUnits))
    {
       ATLASSERT(pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims);
-      *pParagraph << rptRcImage(strImagePath + _T("ConcreteFactors_Deck_SI.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("ConcreteFactors_Deck_SI.png"), _T("\\begin{aligned} f'_{ci} &= 0.8f'_c \\text{ (See NCHRP Report 496)} \\\\ k_f &= \\dfrac{35}{7 + f'_{ci}} \\\\ k_{td} &= \\dfrac{t}{61 - 0.58f'_{ci} + t} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
       if (pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("ConcreteFactors_Deck_US.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("ConcreteFactors_Deck_US.png"), _T("\\begin{aligned} f'_{ci} &= 0.8f'_c \\text{ (See NCHRP Report 496)} \\\\ k_f &= \\dfrac{5}{1 + f'_{ci}} \\\\ k_{td} &= \\dfrac{t}{61 - 4f'_{ci} + t} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("ConcreteFactors_Deck_US2015.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("ConcreteFactors_Deck_US2015.png"), _T("\\begin{aligned} f'_{ci} &= 0.8f'_c \\text{ (See NCHRP Report 496)} \\\\ k_f &= \\dfrac{5}{1 + f'_{ci}} \\\\ k_{td} &= \\dfrac{t}{12\\left(\\dfrac{100 - 4f'_{ci}}{f'_{ci} + 20}\\right) + t} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
 
    *pParagraph << _T("Girder stresses due to deck shrinkage") << rptNewLine;
    if ( spMode == pgsTypes::spmGross )
    {
-      *pParagraph << rptRcImage(strImagePath + _T("SlabShrinkageStress_Ftop_Gross.png")) << rptNewLine;
-      *pParagraph << rptRcImage(strImagePath + _T("SlabShrinkageStress_Fbot_Gross.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("SlabShrinkageStress_Ftop_Gross.png"), _T("f_t = \\Delta P_{ds}\\left(\\dfrac{1}{A_c} + \\dfrac{e_d}{S_{tc}}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("SlabShrinkageStress_Fbot_Gross.png"), _T("f_b = \\Delta P_{ds}\\left(\\dfrac{1}{A_c} + \\dfrac{e_d}{S_{bc}}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("SlabShrinkageStress_Ftop_Transformed.png")) << rptNewLine;
-      *pParagraph << rptRcImage(strImagePath + _T("SlabShrinkageStress_Fbot_Transformed.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("SlabShrinkageStress_Ftop_Transformed.png"), _T("f_t = \\Delta P_{ds}\\left(\\dfrac{1}{A_{ct}} + \\dfrac{e_{dt}}{S_{tct}}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("SlabShrinkageStress_Fbot_Transformed.png"), _T("f_b = \\Delta P_{ds}\\left(\\dfrac{1}{A_{ct}} + \\dfrac{e_{dt}}{S_{bct}}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
    if (bIsUHPC)
@@ -192,13 +192,13 @@ CElasticGainDueToDeckShrinkageTable* CElasticGainDueToDeckShrinkageTable::Prepar
       *pParagraph << _T("Deck stresses due to deck shrinkage") << rptNewLine;
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("SlabShrinkageStress_FtopDeck_Gross.png")) << rptNewLine;
-         *pParagraph << rptRcImage(strImagePath + _T("SlabShrinkageStress_FbotDeck_Gross.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("SlabShrinkageStress_FtopDeck_Gross.png"), _T("f_t = \\Delta P_{ds}\\left(\\dfrac{1}{A_c} + \\dfrac{e_d}{S_{td}}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("SlabShrinkageStress_FbotDeck_Gross.png"), _T("f_b = \\Delta P_{ds}\\left(\\dfrac{1}{A_c} + \\dfrac{e_d}{S_{bd}}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("SlabShrinkageStress_FtopDeck_Transformed.png")) << rptNewLine;
-         *pParagraph << rptRcImage(strImagePath + _T("SlabShrinkageStress_FbotDeck_Transformed.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("SlabShrinkageStress_FtopDeck_Transformed.png"), _T("f_t = \\Delta P_{ds}\\left(\\dfrac{1}{A_{ct}} + \\dfrac{e_{dt}}{S_{tdt}}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("SlabShrinkageStress_FbotDeck_Transformed.png"), _T("f_b = \\Delta P_{ds}\\left(\\dfrac{1}{A_{ct}} + \\dfrac{e_{dt}}{S_{bdt}}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
 

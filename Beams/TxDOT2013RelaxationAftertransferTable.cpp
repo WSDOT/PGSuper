@@ -50,7 +50,7 @@ CTxDOT2013RelaxationAfterTransferTable* CTxDOT2013RelaxationAfterTransferTable::
    *pChapter << pParagraph;
    *pParagraph << symbol(DELTA) << Sub2(_T("f"),_T("fpr1"))<<_T(" = loss from transfer to deck placement. ")
                << symbol(DELTA) << Sub2(_T("f"),_T("fpr2"))<<_T(" = loss from deck placement to final. ")  << rptNewLine;
-   *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpr_TxDOT_2013.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpr_TxDOT_2013.png"), _T("\\begin{aligned} \\Delta f_{pR1} &= \\dfrac{f_{pt}}{K_L}\\left(\\dfrac{f_{pt}}{f_{py}} - 0.55\\right) \\\\ \\Delta f_{pR2} &= \\Delta f_{pR1} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    const WBFL::LRFD::RefinedLossesTxDOT2013* pLosses = dynamic_cast<const WBFL::LRFD::RefinedLossesTxDOT2013*>(pDetails->pLosses.get());
    if (pLosses==nullptr)

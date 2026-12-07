@@ -62,8 +62,8 @@ CTxDOT2013CreepAndShrinkageTable* CTxDOT2013CreepAndShrinkageTable::PrepareTable
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
 
-   *pParagraph << rptRcImage(strImagePath + _T("Delta_FpSR_TxDOT_2013.png")) << rptNewLine;
-   *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCR_TxDOT_2013.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpSR_TxDOT_2013.png"), _T("\\Delta f_{pSR} = E_p\\left(\\dfrac{140 - H}{4.8 + f'_{ci}}\\right)4.4 \\times 10^{-5} \\quad \\text{(US Units)}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCR_TxDOT_2013.png"), _T("\\Delta f_{pCR} = 0.1\\left(\\dfrac{195 - H}{4.8 + f'_{ci}}\\right)\\left(\\dfrac{E_p}{E_{ci}}\\right)\\left(f_{cgp} + 0.6\\Delta f_{cdp}\\right) \\quad \\text{(US Units)}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    INIT_UV_PROTOTYPE( rptStressUnitValue,  stress, pDisplayUnits->GetStressUnit(), true );
    INIT_UV_PROTOTYPE(rptStressUnitValue, mod_e, pDisplayUnits->GetModEUnit(), true);

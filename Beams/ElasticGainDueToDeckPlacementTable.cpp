@@ -149,32 +149,32 @@ CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::Prepar
    *pParagraph << rptNewLine;
    if (bHasDeckLoads)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Madl1.png"));
+      *pParagraph << rptRcEquation(strImagePath + _T("Madl1.png"), _T("M_{adl} = K_s M_{slab}"), rptRcEquation::DisplayType::InLine);
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Madl2.png"));
+      *pParagraph << rptRcEquation(strImagePath + _T("Madl2.png"), _T("M_{adl} = K_s M_{slab} + K_h M_{haunch} + K_d M_{diaphragm} + K_{dc}M_{\\text{User DC}} + K_{dw}M_{\\text{User DW}}"), rptRcEquation::DisplayType::InLine);
    }
 
    if (bHasDeckPanel)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Mpanel.png"));
+      *pParagraph << rptRcEquation(strImagePath + _T("Mpanel.png"), _T("+ K_s M_{panel}"), rptRcEquation::DisplayType::InLine);
    }
 
    if (bHasDeckLoads)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Mhaunch.png"));
-      *pParagraph << rptRcImage(strImagePath + _T("Mdiaphragm.png"));
+      *pParagraph << rptRcEquation(strImagePath + _T("Mhaunch.png"), _T("+ K_h M_{haunch}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << rptRcEquation(strImagePath + _T("Mdiaphragm.png"), _T("+ K_d M_{diaphragm}"), rptRcEquation::DisplayType::InLine);
    }
 
    if (bHasLongitudinalJoints)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Mlj.png"));
+      *pParagraph << rptRcEquation(strImagePath + _T("Mlj.png"), _T("+ K_d M_{\\text{longitudinal joint}}"), rptRcEquation::DisplayType::InLine);
    }
 
    if (bHasUserLoads)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Muser.png"));
+      *pParagraph << rptRcEquation(strImagePath + _T("Muser.png"), _T("+ K_{dc}M_{\\text{User DC}} + K_{dw}M_{\\text{User DW}}"), rptRcEquation::DisplayType::InLine);
    }
 
    *pParagraph << rptNewLine;
@@ -186,26 +186,26 @@ CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::Prepar
    {
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("DeltaFcd_Gross_Asymmetric.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd_Gross_Asymmetric.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}\\left(I_{yy}e_{py} + I_{xy}e_{px}\\right)}{I_{xx}I_{yy} - I_{xy}^2}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("DeltaFcd_Transformed_Asymmetric.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd_Transformed_Asymmetric.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}\\left(I_{yyt}e_{pyt} + I_{xyt}e_{pxt}\\right)}{I_{xxt}I_{yyt} - I_{xyt}^2}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("DeltaFcd_Gross.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd_Gross.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}e_p}{I_g}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("DeltaFcd_Transformed.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd_Transformed.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}e_{pt}}{I_{gt}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
 
-   *pParagraph << rptRcImage(strImagePath + _T("ElasticGain.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("ElasticGain.png"), _T("\\Delta f_{pED} = \\dfrac{E_p}{E_c}\\Delta f'_{cd}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    table->mod_e.ShowUnitTag(true);
    table->mom_inertia.ShowUnitTag(true);

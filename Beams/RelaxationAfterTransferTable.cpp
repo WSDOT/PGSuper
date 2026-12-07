@@ -68,22 +68,22 @@ CRelaxationAfterTransferTable* CRelaxationAfterTransferTable::PrepareTable(rptCh
    {
       if ( IS_SI_UNITS(pDisplayUnits) )
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR2_LR_SI.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR2_LR_SI.png"), _T("\\Delta f_{pR2} = 0.3\\left[138 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR2_LR_US.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR2_LR_US.png"), _T("\\Delta f_{pR2} = 0.3\\left[20 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if ( IS_SI_UNITS(pDisplayUnits) )
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR2_SR_SI.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR2_SR_SI.png"), _T("\\Delta f_{pR2} = \\left[138 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR2_SR_US.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR2_SR_US.png"), _T("\\Delta f_{pR2} = \\left[20 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
 

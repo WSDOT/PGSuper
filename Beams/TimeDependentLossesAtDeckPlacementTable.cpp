@@ -67,7 +67,7 @@ CTimeDependentLossesAtDeckPlacementTable* CTimeDependentLossesAtDeckPlacementTab
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
 
-   *pParagraph << symbol(DELTA) << italic(ON) << _T("f") << subscript(ON) << _T("pLT") << subscript(ON) << _T("id") << subscript(OFF) << subscript(OFF) << italic(OFF) << _T(" = ") << symbol(DELTA) << RPT_STRESS(_T("pSR")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pCR")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pR1")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("LossEq_FpLTid.png"), _T("\\Delta f_{pLT_{id}} = \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    *pParagraph << table << rptNewLine;
    (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );

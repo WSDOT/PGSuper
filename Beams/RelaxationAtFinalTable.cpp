@@ -71,7 +71,7 @@ CRelaxationAtFinalTable* CRelaxationAtFinalTable::PrepareTable(rptChapter* pChap
 
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
-   *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR2_2005.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR2_2005.png"), _T("\\Delta f_{pR2} = \\Delta f_{pR1}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    *pParagraph << table << rptNewLine;
    (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );

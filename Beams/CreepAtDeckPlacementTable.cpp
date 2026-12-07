@@ -78,31 +78,31 @@ CCreepAtDeckPlacementTable* CCreepAtDeckPlacementTable::PrepareTable(rptChapter*
 
    if (pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCR_PT.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCR_PT.png"), _T("\\Delta f_{pCR} = \\dfrac{E_p}{E_{ci}}\\left(f_{cgp} + \\Delta f_{pp}\\right)\\psi_b(t_d,t_i)K_{id}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCR.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCR.png"), _T("\\Delta f_{pCR} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\psi_b(t_d,t_i)K_{id}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
    if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::PCI_UHPC)
    {
       if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.bPCTT)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("CreepAtDeckPlacement_PCI_UHPC_PCTT.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("CreepAtDeckPlacement_PCI_UHPC_PCTT.png"), _T("\\psi_b(t_d,t_i) = 0.3K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_d)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("CreepAtDeckPlacement_PCI_UHPC.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("CreepAtDeckPlacement_PCI_UHPC.png"), _T("\\psi_b(t_d,t_i) = 1.2K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_d)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::UHPC)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("CreepAtDeckPlacement_UHPC.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("CreepAtDeckPlacement_UHPC.png"), _T("\\psi_b(t_d,t_i) = 1.2K_1K_2k_s k_{hc}k_f k_{td}k_l \\text{ where } k_{td} = k_{td}(t = t_d)"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("CreepAtDeckPlacement.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("CreepAtDeckPlacement.png"), _T("\\psi_b(t_d,t_i) = 1.9K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_d)"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
    pParagraph = new rptParagraph;

@@ -70,7 +70,7 @@ CPostTensionTimeDependentLossesAtShippingTable* CPostTensionTimeDependentLossesA
       pParagraph = new rptParagraph;
       *pChapter << pParagraph;
 
-      *pParagraph << rptRcImage(strImagePath + _T("PTLossAtHauling.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("PTLossAtHauling.png"), _T("\\Delta f_{ptH} = \\Delta f_{pF} + \\Delta f_{pA} + \\Delta f_{pLTH} + \\Delta f_{pt\\,avg}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
       *pParagraph << table << rptNewLine;
 

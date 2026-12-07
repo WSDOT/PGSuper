@@ -87,14 +87,14 @@ CElasticGainDueToLiveLoadTable* CElasticGainDueToLiveLoadTable::PrepareTable(rpt
    *pParagraph << rptNewLine;
    if (spMode == pgsTypes::spmGross)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("DeltaFcdLL_Gross.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcdLL_Gross.png"), _T("\\Delta f'''_{cd} = \\dfrac{K_{llim}M_{llim}\\left(Y_{bc} - Y_{bg} + e_p\\right)}{I_c}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("DeltaFcdLL_Transformed.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcdLL_Transformed.png"), _T("\\Delta f'''_{cd} = \\dfrac{M_{llim}\\left(Y_{bct} - Y_{bgt} + e_{pt}\\right)}{I_{ct}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
-   *pParagraph << rptRcImage(strImagePath + _T("Delta_FpLL.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpLL.png"), _T("\\Delta f_{pLL} = \\dfrac{E_p}{E_c}\\Delta f'''_{cd}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    table->mod_e.ShowUnitTag(true);
    *pParagraph << Sub2(_T("E"),_T("p")) << _T(" = ") << table->mod_e.SetValue( Ep ) << rptNewLine;

@@ -63,8 +63,8 @@ CFrictionLossTable* CFrictionLossTable::PrepareTable(rptChapter* pChapter,std::s
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
    *pParagraph << rptRcImage(strImagePath + _T("FrictionAndAnchorSetLosses.gif")) << rptNewLine << rptNewLine;
-   *pParagraph << rptRcImage(strImagePath + _T("Delta_FpF.png")) << rptNewLine << rptNewLine;
-   *pParagraph << rptRcImage(strImagePath + _T("Delta_FpA.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpF.png"), _T("\\begin{aligned} \\Delta f_{pFT} &= f_{pj}\\left(1 - e^{-(KL_g + \\alpha\\mu)}\\right) \\\\ \\Delta f_{pF} &= \\begin{cases} x < L_{set} & 0 \\\\ L_{set} \\le x & f_{pj}\\left(1 - e^{-(Kx + \\alpha\\mu)}\\right) \\end{cases} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpA.png"), _T("\\begin{aligned} L_{set} &= \\sqrt{\\dfrac{L_g E_p \\Delta L}{\\Delta f_{pFT}}} \\\\ \\Delta f_{pAT} &= \\begin{cases} L_{set} \\le L_g & \\dfrac{2\\Delta f_{pFT}L_{set}}{L_g} \\\\ L_g < L_{set} & \\dfrac{\\Delta L}{L_g}E_p + \\Delta f_{pFT} \\end{cases} \\\\ \\Delta f_{pA} &= \\begin{cases} x \\le L_{set} & \\Delta f_{pAT} - \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ L_{set} < x & 0 \\end{cases} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    *pParagraph << _T("Wobble Friction: K = ") << table->wobble.SetValue(pDetails->pLosses->GetWobbleFrictionCoefficient()) << rptNewLine;
 

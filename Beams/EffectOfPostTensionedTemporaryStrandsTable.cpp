@@ -116,22 +116,22 @@ CEffectOfPostTensionedTemporaryStrandsTable* CEffectOfPostTensionedTemporaryStra
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpp_Before_Shipping_Gross_Asymmetric.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpp_Before_Shipping_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,min} &= f_{pt\\,max} - \\left(N_{pt} - 1\\right)\\Delta f_{pt} \\\\ f_{pt\\,avg} &= \\dfrac{f_{pt\\,min} + f_{pt\\,max}}{2} \\\\ P_{pt\\,avg} &= A_{pt}f_{pt\\,avg} \\\\ f_{cgpp} &= \\dfrac{P_{pt\\,avg}}{A_g} + \\dfrac{P_{pt\\,avg}\\left[\\left(e_{pty}I_{yy} + e_{ptx}I_{xy}\\right)e_{py} + \\left(e_{ptx}I_{xx} + e_{pty}I_{xy}\\right)e_{px}\\right]}{I_{xx}I_{yy} - I_{xy}^2} \\\\ \\Delta f_{pp} &= \\dfrac{E_p}{E_c}f_{cgpp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpp_Gross_Asymmetric.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpp_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,min} &= f_{pt\\,max} - \\left(N_{pt} - 1\\right)\\Delta f_{pt} \\\\ f_{pt\\,avg} &= \\dfrac{f_{pt\\,min} + f_{pt\\,max}}{2} \\\\ P_{pt\\,avg} &= A_{pt}f_{pt\\,avg} \\\\ f_{cgpp} &= \\dfrac{P_{pt\\,avg}}{A_g} + \\dfrac{P_{pt\\,avg}\\left[\\left(e_{pty}I_{yy} + e_{ptx}I_{xy}\\right)e_{py} + \\left(e_{ptx}I_{xx} + e_{pty}I_{xy}\\right)e_{px}\\right]}{I_{xx}I_{yy} - I_{xy}^2} \\\\ \\Delta f_{pp} &= \\dfrac{E_p}{E_{ci}}f_{cgpp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpp_Before_Shipping_Gross.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpp_Before_Shipping_Gross.png"), _T("\\begin{aligned} f_{pt\\,min} &= f_{pt\\,max} - \\left(N_{pt} - 1\\right)\\Delta f_{pt} \\\\ f_{pt\\,avg} &= \\dfrac{f_{pt\\,min} + f_{pt\\,max}}{2} \\\\ P_{pt\\,avg} &= A_{pt}f_{pt\\,avg} \\\\ f_{cgpp} &= \\dfrac{P_{pt\\,avg}}{A_g} + \\dfrac{P_{pt\\,avg}e_{pt}e_p}{I_g} \\\\ \\Delta f_{pp} &= \\dfrac{E_p}{E_c}f_{cgpp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpp_Gross.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpp_Gross.png"), _T("\\begin{aligned} f_{pt\\,min} &= f_{pt\\,max} - \\left(N_{pt} - 1\\right)\\Delta f_{pt} \\\\ f_{pt\\,avg} &= \\dfrac{f_{pt\\,min} + f_{pt\\,max}}{2} \\\\ P_{pt\\,avg} &= A_{pt}f_{pt\\,avg} \\\\ f_{cgpp} &= \\dfrac{P_{pt\\,avg}}{A_g} + \\dfrac{P_{pt\\,avg}e_{pt}e_p}{I_g} \\\\ \\Delta f_{pp} &= \\dfrac{E_p}{E_{ci}}f_{cgpp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
    }
@@ -141,22 +141,22 @@ CEffectOfPostTensionedTemporaryStrandsTable* CEffectOfPostTensionedTemporaryStra
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpp_Before_Shipping_Transformed_Asymmetric.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpp_Before_Shipping_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,min} &= f_{pt\\,max} - \\left(N_{pt} - 1\\right)\\Delta f_{pt} \\\\ f_{pt\\,avg} &= \\dfrac{f_{pt\\,min} + f_{pt\\,max}}{2} \\\\ P_{pt\\,avg} &= A_{pt}f_{pt\\,avg} \\\\ f_{cgpp} &= \\dfrac{P_{pt\\,avg}}{A_g} + \\dfrac{P_{pt\\,avg}\\left[\\left(e_{ptyt}I_{yyt} + e_{ptxt}I_{xyt}\\right)e_{pyt} + \\left(e_{ptxt}I_{xxt} + e_{ptyt}I_{xyt}\\right)e_{pxt}\\right]}{I_{xxt}I_{yyt} - I_{xyt}^2} \\\\ \\Delta f_{pp} &= \\dfrac{E_p}{E_c}f_{cgpp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpp_Transformed_Asymmetric.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpp_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,min} &= f_{pt\\,max} - \\left(N_{pt} - 1\\right)\\Delta f_{pt} \\\\ f_{pt\\,avg} &= \\dfrac{f_{pt\\,min} + f_{pt\\,max}}{2} \\\\ P_{pt\\,avg} &= A_{pt}f_{pt\\,avg} \\\\ f_{cgpp} &= \\dfrac{P_{pt\\,avg}}{A_g} + \\dfrac{P_{pt\\,avg}\\left[\\left(e_{ptyt}I_{yyt} + e_{ptxt}I_{xyt}\\right)e_{pyt} + \\left(e_{ptxt}I_{xxt} + e_{ptyt}I_{xyt}\\right)e_{pxt}\\right]}{I_{xxt}I_{yyt} - I_{xyt}^2} \\\\ \\Delta f_{pp} &= \\dfrac{E_p}{E_{ci}}f_{cgpp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpp_Before_Shipping_Transformed.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpp_Before_Shipping_Transformed.png"), _T("\\begin{aligned} f_{pt\\,min} &= f_{pt\\,max} - \\left(N_{pt} - 1\\right)\\Delta f_{pt} \\\\ f_{pt\\,avg} &= \\dfrac{f_{pt\\,min} + f_{pt\\,max}}{2} \\\\ P_{pt\\,avg} &= A_{pt}f_{pt\\,avg} \\\\ f_{cgpp} &= \\dfrac{P_{pt\\,avg}}{A_{gt}} + \\dfrac{P_{pt\\,avg}e_{ptt}e_{pt}}{I_{gt}} \\\\ \\Delta f_{pp} &= \\dfrac{E_p}{E_c}f_{cgpp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpp_Transformed.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpp_Transformed.png"), _T("\\begin{aligned} f_{pt\\,min} &= f_{pt\\,max} - \\left(N_{pt} - 1\\right)\\Delta f_{pt} \\\\ f_{pt\\,avg} &= \\dfrac{f_{pt\\,min} + f_{pt\\,max}}{2} \\\\ P_{pt\\,avg} &= A_{pt}f_{pt\\,avg} \\\\ f_{cgpp} &= \\dfrac{P_{pt\\,avg}}{A_{gt}} + \\dfrac{P_{pt\\,avg}e_{ptt}e_{pt}}{I_{gt}} \\\\ \\Delta f_{pp} &= \\dfrac{E_p}{E_{ci}}f_{cgpp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
    }
