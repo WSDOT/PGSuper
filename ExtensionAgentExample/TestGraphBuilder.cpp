@@ -68,9 +68,9 @@ std::unique_ptr<WBFL::Graphing::GraphBuilder> CTestGraphBuilder::Clone() const
    return std::make_unique<CTestGraphBuilder>(*this);
 }
 
-void CTestGraphBuilder::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CTestGraphBuilder::CreateViewController()
 {
-   *ppController = nullptr; // not supplying a graph controller
+   return nullptr; // not supplying a graph controller
 }
 
 BOOL CTestGraphBuilder::CreateGraphController(CWnd* pParent,UINT nID)
@@ -158,9 +158,9 @@ std::unique_ptr<WBFL::Graphing::GraphBuilder> CTestGraphBuilder2::Clone() const
    return std::make_unique<CTestGraphBuilder2>(*this);
 }
 
-void CTestGraphBuilder2::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CTestGraphBuilder2::CreateViewController()
 {
-   *ppController = nullptr; // not supplying a graph controller
+   return nullptr; // not supplying a graph controller
 }
 
 BOOL CTestGraphBuilder2::CreateGraphController(CWnd* pParent,UINT nID)
@@ -247,9 +247,9 @@ std::unique_ptr<WBFL::Graphing::GraphBuilder> CTestGraphBuilder3::Clone() const
    return std::make_unique<CTestGraphBuilder3>(*this);
 }
 
-void CTestGraphBuilder3::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CTestGraphBuilder3::CreateViewController()
 {
-   *ppController = nullptr; // not supplying a graph controller
+   return nullptr; // not supplying a graph controller
 }
 
 BOOL CTestGraphBuilder3::CreateGraphController(CWnd* pParent,UINT nID)

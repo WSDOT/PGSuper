@@ -25,26 +25,14 @@
 #include <Graphs\StabilityGraphViewController.h>
 #include "StabilityGraphController.h"
 
-// {E1785DBC-E140-43FE-9D35-6E7C89DC3FA4}
-DEFINE_GUID(CLSID_StabilityGraphViewController,
-   0xe1785dbc, 0xe140, 0x43fe, 0x9d, 0x35, 0x6e, 0x7c, 0x89, 0xdc, 0x3f, 0xa4);
-
-
-class ATL_NO_VTABLE CStabilityGraphViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CStabilityGraphViewController, &CLSID_StabilityGraphViewController>,
-   public IStabilityGraphViewController
+class CStabilityGraphViewController : public IStabilityGraphViewController
 {
 public:
    CStabilityGraphViewController();
    virtual ~CStabilityGraphViewController();
 
-   void Init(CStabilityGraphController* pGraphController, IEAFViewController* pStandardController);
+   void Init(CStabilityGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CStabilityGraphViewController)
-      COM_INTERFACE_ENTRY(IStabilityGraphViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -76,5 +64,5 @@ public:
 
 private:
    CStabilityGraphController* m_pGraphController;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };

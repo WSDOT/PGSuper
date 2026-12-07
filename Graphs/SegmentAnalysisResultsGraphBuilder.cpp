@@ -240,17 +240,14 @@ BOOL CSegmentAnalysisResultsGraphBuilder::CreateGraphController(CWnd* pParent,UI
    return TRUE;
 }
 
-void CSegmentAnalysisResultsGraphBuilder::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CSegmentAnalysisResultsGraphBuilder::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   __super::CreateViewController(&stdController);
+   auto stdController = __super::CreateViewController();
 
-   CComObject<CSegmentAnalysisResultsGraphViewController>* pController;
-   CComObject<CSegmentAnalysisResultsGraphViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CSegmentAnalysisResultsGraphViewController>();
    pController->Init((CSegmentAnalysisResultsGraphController*)m_pGraphController, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 

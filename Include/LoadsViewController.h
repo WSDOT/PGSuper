@@ -24,13 +24,9 @@
 
 #include <EAF\EAFViewController.h>
 
-// {AB3D74A8-BAF7-4DF6-9328-ABD69B9B80F6}
-DEFINE_GUID(IID_ILoadsViewController,
-   0xab3d74a8, 0xbaf7, 0x4df6, 0x93, 0x28, 0xab, 0xd6, 0x9b, 0x9b, 0x80, 0xf6);
-struct __declspec(uuid("{AB3D74A8-BAF7-4DF6-9328-ABD69B9B80F6}")) ILoadsViewController;
-
-interface ILoadsViewController : IEAFViewController
+class ILoadsViewController : public IEAFViewController
 {
+public:
    enum Field {Type,Event,LoadCase,Location,Magnitude,Description};
    enum Direction{Ascending,Descending};
    virtual void SortBy(Field field,Direction direction) = 0;

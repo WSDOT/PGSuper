@@ -34,7 +34,7 @@ CStabilityGraphViewController::~CStabilityGraphViewController()
 {
 }
 
-void CStabilityGraphViewController::Init(CStabilityGraphController* pGraphController, IEAFViewController* pStandardController)
+void CStabilityGraphViewController::Init(CStabilityGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController)
 {
    m_pGraphController = pGraphController;
    m_pStdController = pStandardController;

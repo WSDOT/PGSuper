@@ -25,25 +25,14 @@
 #include <Graphs\GirderPropertiesGraphViewController.h>
 #include "GirderPropertiesGraphController.h"
 
-// {739F92BF-2651-4AE8-B892-906AFD60173E}
-DEFINE_GUID(CLSID_GirderPropertiesGraphViewController ,
-   0x739f92bf, 0x2651, 0x4ae8, 0xb8, 0x92, 0x90, 0x6a, 0xfd, 0x60, 0x17, 0x3e);
-
-class ATL_NO_VTABLE CGirderPropertiesGraphViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CGirderPropertiesGraphViewController, &CLSID_GirderPropertiesGraphViewController>,
-   public IGirderPropertiesGraphViewController
+class CGirderPropertiesGraphViewController : public IGirderPropertiesGraphViewController
 {
 public:
    CGirderPropertiesGraphViewController();
    virtual ~CGirderPropertiesGraphViewController();
 
-   void Init(CGirderPropertiesGraphController* pGraphController, IEAFViewController* pStandardController);
+   void Init(CGirderPropertiesGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CGirderPropertiesGraphViewController)
-      COM_INTERFACE_ENTRY(IGirderPropertiesGraphViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -87,5 +76,5 @@ public:
 
 private:
    CGirderPropertiesGraphController* m_pGraphController;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };

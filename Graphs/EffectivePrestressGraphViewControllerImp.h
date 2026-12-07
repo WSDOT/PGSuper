@@ -25,26 +25,14 @@
 #include <Graphs\EffectivePrestressGraphViewController.h>
 #include "EffectivePrestressGraphController.h"
 
-// {93AE9A2A-8266-4AB3-A542-F0ADE9ABDBCD}
-DEFINE_GUID(CLSID_EffectivePrestressGraphViewController,
-   0x93ae9a2a, 0x8266, 0x4ab3, 0xa5, 0x42, 0xf0, 0xad, 0xe9, 0xab, 0xdb, 0xcd);
-
-
-class ATL_NO_VTABLE CEffectivePrestressGraphViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CEffectivePrestressGraphViewController, &CLSID_EffectivePrestressGraphViewController>,
-   public IEffectivePrestressGraphViewController
+class CEffectivePrestressGraphViewController : public IEffectivePrestressGraphViewController
 {
 public:
    CEffectivePrestressGraphViewController();
    virtual ~CEffectivePrestressGraphViewController();
 
-   void Init(CEffectivePrestressGraphController* pGraphController, IEAFViewController* pStandardController);
+   void Init(CEffectivePrestressGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CEffectivePrestressGraphViewController)
-      COM_INTERFACE_ENTRY(IEffectivePrestressGraphViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -91,5 +79,5 @@ public:
 
 private:
    CEffectivePrestressGraphController* m_pGraphController;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };

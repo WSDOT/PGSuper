@@ -223,73 +223,61 @@ void CPGSuperDocProxyAgent::UnadviseEventSinks()
     UNREGISTER_EVENT_SINK(IReporterEventSink, m_ReportCookie);
 }
 
-void CPGSuperDocProxyAgent::CreateBridgeModelView(IBridgeModelViewController** ppViewController)
+std::shared_ptr<IBridgeModelViewController> CPGSuperDocProxyAgent::CreateBridgeModelView()
 {
    GET_IFACE(IEAFViewRegistrar,pViewReg);
    CView* pView = pViewReg->CreateView(m_BridgeModelEditorViewKey);
 
-   if (ppViewController && pView->IsKindOf(RUNTIME_CLASS(CBridgeViewPane)) )
+   std::shared_ptr<IBridgeModelViewController> controller;
+   if (pView && pView->IsKindOf(RUNTIME_CLASS(CBridgeViewPane)))
    {
       CBridgeViewPane* pPane = (CBridgeViewPane*)pView;
       CBridgeModelViewChildFrame* pFrame = pPane->GetFrame();
       CEAFViewControllerFactory* pFactory = dynamic_cast<CEAFViewControllerFactory*>(pFrame);
       if (pFactory)
       {
-         CComPtr<IEAFViewController> controller;
-         pFactory->GetViewController(&controller);
-         controller.QueryInterface(ppViewController);
-      }
-      else
-      {
-         *ppViewController = nullptr;
+         controller = std::dynamic_pointer_cast<IBridgeModelViewController>(pFactory->GetViewController());
       }
    }
+   return controller;
 }
 
-void CPGSuperDocProxyAgent::CreateGirderView(const CGirderKey& girderKey, IGirderModelViewController** ppViewController)
+std::shared_ptr<IGirderModelViewController> CPGSuperDocProxyAgent::CreateGirderView(const CGirderKey& girderKey)
 {
    GET_IFACE(IEAFViewRegistrar,pViewReg);
    CView* pView = pViewReg->CreateView(m_GirderModelEditorViewKey,(void*)&girderKey);
 
-   if (ppViewController && pView->IsKindOf(RUNTIME_CLASS(CGirderModelElevationView)))
+   std::shared_ptr<IGirderModelViewController> controller;
+   if (pView && pView->IsKindOf(RUNTIME_CLASS(CGirderModelElevationView)))
    {
       CGirderModelElevationView* pGirderElevationView = (CGirderModelElevationView*)pView;
       CGirderModelChildFrame* pFrame = pGirderElevationView->GetFrame();
       CEAFViewControllerFactory* pFactory = dynamic_cast<CEAFViewControllerFactory*>(pFrame);
       if (pFactory)
       {
-         CComPtr<IEAFViewController> controller;
-         pFactory->GetViewController(&controller);
-         controller.QueryInterface(ppViewController);
-      }
-      else
-      {
-         *ppViewController = nullptr;
+         controller = std::dynamic_pointer_cast<IGirderModelViewController>(pFactory->GetViewController());
       }
    }
+   return controller;
 }
 
-void CPGSuperDocProxyAgent::CreateLoadsView(ILoadsViewController** ppViewController)
+std::shared_ptr<ILoadsViewController> CPGSuperDocProxyAgent::CreateLoadsView()
 {
-   GET_IFACE(IEAFViewRegistrar, pViewReg);
+   GET_IFACE(IEAFViewRegistrar,pViewReg);
    CView* pView = pViewReg->CreateView(m_LoadsViewKey);
 
-   if (ppViewController && pView->IsKindOf(RUNTIME_CLASS(CEditLoadsView)))
+   std::shared_ptr<ILoadsViewController> controller;
+   if (pView && pView->IsKindOf(RUNTIME_CLASS(CEditLoadsView)))
    {
       CEditLoadsView* pLoadsView = (CEditLoadsView*)pView;
       CEditLoadsChildFrame* pFrame = (CEditLoadsChildFrame*)pLoadsView->GetParentFrame();
       CEAFViewControllerFactory* pFactory = dynamic_cast<CEAFViewControllerFactory*>(pFrame);
       if (pFactory)
       {
-         CComPtr<IEAFViewController> controller;
-         pFactory->GetViewController(&controller);
-         controller.QueryInterface(ppViewController);
-      }
-      else
-      {
-         *ppViewController = nullptr;
+         controller = std::dynamic_pointer_cast<ILoadsViewController>(pFactory->GetViewController());
       }
    }
+   return controller;
 }
 
 void CPGSuperDocProxyAgent::CreateLibraryEditorView()
@@ -316,7 +304,7 @@ void CPGSuperDocProxyAgent::BuildReportMenu(std::shared_ptr<WBFL::EAF::Menu> pMe
    m_pMyDocument->BuildReportMenu(pMenu,bQuickReport);
 }
 
-void CPGSuperDocProxyAgent::CreateGraphView(IndexType graphIdx, IEAFViewController** ppViewController)
+std::shared_ptr<IEAFViewController> CPGSuperDocProxyAgent::CreateGraphView(IndexType graphIdx)
 {
    CEAFGraphViewCreationData data;
    GET_IFACE(IEAFGraphManager,pGraphMgr);
@@ -326,25 +314,23 @@ void CPGSuperDocProxyAgent::CreateGraphView(IndexType graphIdx, IEAFViewControll
    GET_IFACE(IEAFViewRegistrar,pViewReg);
    CView* pView = pViewReg->CreateView(m_GraphingViewKey,(LPVOID)&data);
 
-   if (ppViewController && pView->IsKindOf(RUNTIME_CLASS(CGraphView)))
+   std::shared_ptr<IEAFViewController> controller;
+   if (pView && pView->IsKindOf(RUNTIME_CLASS(CGraphView)))
    {
       CGraphView* pGraphView = (CGraphView*)pView;
       CEAFGraphChildFrame* pFrame = (CEAFGraphChildFrame*)pGraphView->GetFrame();
-      
+
       CEAFViewControllerFactory* pFactory = dynamic_cast<CEAFViewControllerFactory*>(pFrame);
       ATLASSERT(pFactory != nullptr);
       if (pFactory)
       {
-         pFactory->GetViewController(ppViewController);
-      }
-      else
-      {
-         *ppViewController = nullptr;
+         controller = pFactory->GetViewController();
       }
    }
+   return controller;
 }
 
-void CPGSuperDocProxyAgent::CreateGraphView(LPCTSTR lpszGraph, IEAFViewController** ppViewController)
+std::shared_ptr<IEAFViewController> CPGSuperDocProxyAgent::CreateGraphView(LPCTSTR lpszGraph)
 {
    GET_IFACE(IEAFGraphManager, pGraphMgr);
    IndexType nGraphs = pGraphMgr->GetGraphBuilderCount();
@@ -353,12 +339,12 @@ void CPGSuperDocProxyAgent::CreateGraphView(LPCTSTR lpszGraph, IEAFViewControlle
       auto& graphBuilder = pGraphMgr->GetGraphBuilder(graphIdx);
       if (CString(lpszGraph).Compare(graphBuilder.GetName().c_str()) == 0)
       {
-         CreateGraphView(graphIdx, ppViewController);
-         return;
+         return CreateGraphView(graphIdx);
       }
    }
 
    ATLASSERT(false); // graph name not found
+   return nullptr;
 }
 
 void CPGSuperDocProxyAgent::BuildGraphMenu(std::shared_ptr<WBFL::EAF::Menu> pMenu)

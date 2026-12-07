@@ -25,26 +25,14 @@
 #include "GirderModelViewController.h"
 #include "GirderModelChildFrame.h"
 
-// {1964372A-C399-4C11-B834-65B49B23C6AE}
-DEFINE_GUID(CLSID_GirderModelViewController ,
-   0x1964372a, 0xc399, 0x4c11, 0xb8, 0x34, 0x65, 0xb4, 0x9b, 0x23, 0xc6, 0xae);
-
-
-class ATL_NO_VTABLE CGirderModelViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CGirderModelViewController, &CLSID_GirderModelViewController>,
-   public IGirderModelViewController
+class CGirderModelViewController : public IGirderModelViewController
 {
 public:
    CGirderModelViewController();
    virtual ~CGirderModelViewController();
 
-   void Init(CGirderModelChildFrame* pFrame, IEAFViewController* pStandardController);
+   void Init(CGirderModelChildFrame* pFrame, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CGirderModelViewController)
-      COM_INTERFACE_ENTRY(IGirderModelViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -109,6 +97,6 @@ public:
 
 private:
    CGirderModelChildFrame* m_pFrame;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };
 

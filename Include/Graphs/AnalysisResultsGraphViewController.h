@@ -29,13 +29,10 @@
 #include <Graphs\GraphTypes.h>
 #include <PGSuperTypes.h>
 
-// {6FCCA679-9968-41AD-AE21-669E8E49C754}
-DEFINE_GUID(IID_IAnalysisResultsGraphViewController,
-   0x6fcca679, 0x9968, 0x41ad, 0xae, 0x21, 0x66, 0x9e, 0x8e, 0x49, 0xc7, 0x54);
-struct __declspec(uuid("{6FCCA679-9968-41AD-AE21-669E8E49C754}")) IAnalysisResultsGraphViewController;
 
-interface IAnalysisResultsGraphViewController : IEAFViewController
+class IAnalysisResultsGraphViewController : public IEAFViewController
 {
+public:
    enum GraphMode { Interval, Loading };
    virtual void SetGraphMode(GraphMode mode) = 0;
    virtual GraphMode GetGraphMode() const = 0;

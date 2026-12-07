@@ -24,13 +24,9 @@
 
 #include <EAF\EAFViewController.h>
 
-// {E5C34BE8-A04B-475E-862F-62630FF984C8}
-DEFINE_GUID(IID_IConcretePropertiesGraphViewController ,
-   0xe5c34be8, 0xa04b, 0x475e, 0x86, 0x2f, 0x62, 0x63, 0xf, 0xf9, 0x84, 0xc8);
-struct __declspec(uuid("{E5C34BE8-A04B-475E-862F-62630FF984C8}")) IConcretePropertiesGraphViewController;
-
-interface IConcretePropertiesGraphViewController : IEAFViewController
+class IConcretePropertiesGraphViewController : public IEAFViewController
 {
+public:
    enum GraphType {Fc, Ec, Shrinkage, Creep};
    enum ElementType { Segment, Closure, Deck};
    enum XAxisType {TimeLinear, TimeLog, AgeLinear, AgeLog, Interval};

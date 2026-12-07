@@ -33,7 +33,7 @@ CEffectivePrestressGraphViewController::~CEffectivePrestressGraphViewController(
 {
 }
 
-void CEffectivePrestressGraphViewController::Init(CEffectivePrestressGraphController* pGraphController, IEAFViewController* pStandardController)
+void CEffectivePrestressGraphViewController::Init(CEffectivePrestressGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController)
 {
    m_pGraphController = pGraphController;
    m_pStdController = pStandardController;

@@ -25,26 +25,14 @@
 #include <Graphs\SegmentAnalysisResultsGraphViewController.h>
 #include "SegmentAnalysisResultsGraphController.h"
 
-// {93D52F90-4E15-4BC5-8C43-DF102B6ED836}
-DEFINE_GUID(CLSID_SegmentAnalysisResultsGraphViewController,
-   0x93d52f90,0x4e15,0x4bc5,0x8c,0x43,0xdf,0x10,0x2b,0x6e,0xd8,0x36);
-
-
-class ATL_NO_VTABLE CSegmentAnalysisResultsGraphViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CSegmentAnalysisResultsGraphViewController, &CLSID_SegmentAnalysisResultsGraphViewController>,
-   public ISegmentAnalysisResultsGraphViewController
+class CSegmentAnalysisResultsGraphViewController : public ISegmentAnalysisResultsGraphViewController
 {
 public:
    CSegmentAnalysisResultsGraphViewController();
    virtual ~CSegmentAnalysisResultsGraphViewController();
 
-   void Init(CSegmentAnalysisResultsGraphController* pGraphController, IEAFViewController* pStandardController);
+   void Init(CSegmentAnalysisResultsGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CSegmentAnalysisResultsGraphViewController)
-      COM_INTERFACE_ENTRY(ISegmentAnalysisResultsGraphViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -109,5 +97,5 @@ public:
 
 private:
    CSegmentAnalysisResultsGraphController* m_pGraphController;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };

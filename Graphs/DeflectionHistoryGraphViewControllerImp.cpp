@@ -33,7 +33,7 @@ CDeflectionHistoryGraphViewController::~CDeflectionHistoryGraphViewController()
 {
 }
 
-void CDeflectionHistoryGraphViewController::Init(CDeflectionHistoryGraphController* pGraphController, IEAFViewController* pStandardController)
+void CDeflectionHistoryGraphViewController::Init(CDeflectionHistoryGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController)
 {
    m_pGraphController = pGraphController;
    m_pStdController = pStandardController;

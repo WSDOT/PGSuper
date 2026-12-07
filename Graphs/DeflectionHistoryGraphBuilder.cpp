@@ -130,17 +130,14 @@ CEAFGraphControlWindow* CDeflectionHistoryGraphBuilder::GetGraphControlWindow()
    return m_pGraphController;
 }
 
-void CDeflectionHistoryGraphBuilder::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CDeflectionHistoryGraphBuilder::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   __super::CreateViewController(&stdController);
+   auto stdController = __super::CreateViewController();
 
-   CComObject<CDeflectionHistoryGraphViewController>* pController;
-   CComObject<CDeflectionHistoryGraphViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CDeflectionHistoryGraphViewController>();
    pController->Init(m_pGraphController, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 std::unique_ptr<WBFL::Graphing::GraphBuilder> CDeflectionHistoryGraphBuilder::Clone() const

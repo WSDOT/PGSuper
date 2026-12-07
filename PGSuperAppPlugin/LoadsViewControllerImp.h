@@ -26,26 +26,14 @@
 #include "EditLoadsChildFrm.h"
 #include "EditLoadsView.h"
 
-// {ACBCF55B-E484-482D-B033-22FC4F0C9ABE}
-DEFINE_GUID(CLSID_LoadsViewController,
-   0xacbcf55b, 0xe484, 0x482d, 0xb0, 0x33, 0x22, 0xfc, 0x4f, 0xc, 0x9a, 0xbe);
-
-
-class ATL_NO_VTABLE CLoadsViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CLoadsViewController, &CLSID_LoadsViewController>,
-   public ILoadsViewController
+class CLoadsViewController : public ILoadsViewController
 {
 public:
    CLoadsViewController();
    virtual ~CLoadsViewController();
 
-   void Init(CEditLoadsChildFrame* pFrame, IEAFViewController* pStandardController);
+   void Init(CEditLoadsChildFrame* pFrame, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CLoadsViewController)
-      COM_INTERFACE_ENTRY(ILoadsViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -74,6 +62,6 @@ public:
 private:
    CEditLoadsChildFrame* m_pFrame;
    CEditLoadsView* m_pView;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };
 

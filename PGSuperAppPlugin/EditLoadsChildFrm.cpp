@@ -85,17 +85,14 @@ BOOL CEditLoadsChildFrame::Create(LPCTSTR lpszClassName,
    return bResult;
 }
 
-void CEditLoadsChildFrame::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CEditLoadsChildFrame::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   CEAFViewControllerFactory::CreateViewController(&stdController);
+   auto stdController = CEAFViewControllerFactory::CreateViewController();
 
-   CComObject<CLoadsViewController>* pController;
-   CComObject<CLoadsViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CLoadsViewController>();
    pController->Init(this, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 

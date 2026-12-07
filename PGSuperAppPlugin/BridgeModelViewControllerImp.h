@@ -25,25 +25,14 @@
 #include "BridgeModelViewController.h"
 #include "BridgeModelViewChildFrame.h"
 
-// {E467D61D-4927-4B32-AE15-61EE421DEEA4}
-DEFINE_GUID(CLSID_BridgeModelViewController,
-   0xe467d61d, 0x4927, 0x4b32, 0xae, 0x15, 0x61, 0xee, 0x42, 0x1d, 0xee, 0xa4);
-
-class ATL_NO_VTABLE CBridgeModelViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CBridgeModelViewController, &CLSID_BridgeModelViewController>,
-   public IBridgeModelViewController
+class CBridgeModelViewController : public IBridgeModelViewController
 {
 public:
    CBridgeModelViewController();
    virtual ~CBridgeModelViewController();
 
-   void Init(CBridgeModelViewChildFrame* pFrame,IEAFViewController* pStandardController);
+   void Init(CBridgeModelViewChildFrame* pFrame,const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CBridgeModelViewController)
-      COM_INTERFACE_ENTRY(IBridgeModelViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
 // IEAFViewController
 public:
@@ -85,6 +74,6 @@ public:
 
 private:
    CBridgeModelViewChildFrame* m_pFrame;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };
 

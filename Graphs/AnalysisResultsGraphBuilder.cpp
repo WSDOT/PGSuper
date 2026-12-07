@@ -238,17 +238,14 @@ BOOL CAnalysisResultsGraphBuilder::CreateGraphController(CWnd* pParent,UINT nID)
    return TRUE;
 }
 
-void CAnalysisResultsGraphBuilder::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CAnalysisResultsGraphBuilder::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   __super::CreateViewController(&stdController);
+   auto stdController = __super::CreateViewController();
 
-   CComObject<CAnalysisResultsGraphViewController>* pController;
-   CComObject<CAnalysisResultsGraphViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CAnalysisResultsGraphViewController>();
    pController->Init((CAnalysisResultsGraphController*)m_pGraphController, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 void CAnalysisResultsGraphBuilder::DumpLBAM()

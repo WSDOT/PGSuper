@@ -25,13 +25,10 @@
 #include <EAF\EAFViewController.h>
 #include <PsgLib\PointOfInterest.h>
 
-// {4E1200E1-41A1-47D5-9A58-9837CC9D20AD}
-DEFINE_GUID(IID_IDeflectionHistoryGraphViewController,
-   0x4e1200e1, 0x41a1, 0x47d5, 0x9a, 0x58, 0x98, 0x37, 0xcc, 0x9d, 0x20, 0xad);
-struct __declspec(uuid("{4E1200E1-41A1-47D5-9A58-9837CC9D20AD}")) IDeflectionHistoryGraphViewController;
 
-interface IDeflectionHistoryGraphViewController : IEAFViewController
+class IDeflectionHistoryGraphViewController : public IEAFViewController
 {
+public:
    enum XAxisType { TimeLinear = 0, TimeLog = 1, Interval = 4 }; // constants match those in the LocationGraphController.h file
 
    virtual void SelectLocation(const pgsPointOfInterest& poi) = 0;

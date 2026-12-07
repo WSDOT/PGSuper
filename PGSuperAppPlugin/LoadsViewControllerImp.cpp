@@ -34,7 +34,7 @@ CLoadsViewController::~CLoadsViewController()
 {
 }
 
-void CLoadsViewController::Init(CEditLoadsChildFrame* pFrame, IEAFViewController* pStandardController)
+void CLoadsViewController::Init(CEditLoadsChildFrame* pFrame, const std::shared_ptr<IEAFViewController>& pStandardController)
 {
    m_pFrame = pFrame;
    CView* pView = m_pFrame->GetActiveView();

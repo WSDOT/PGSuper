@@ -1132,17 +1132,14 @@ pgsPointOfInterest CGirderModelChildFrame::GetCutLocation()
    return m_cutPoi;
 }
 
-void CGirderModelChildFrame::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CGirderModelChildFrame::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   CEAFViewControllerFactory::CreateViewController(&stdController);
+   auto stdController = CEAFViewControllerFactory::CreateViewController();
 
-   CComObject<CGirderModelViewController>* pController;
-   CComObject<CGirderModelViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CGirderModelViewController>();
    pController->Init(this, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 void CGirderModelChildFrame::OnFilePrintDirect() 

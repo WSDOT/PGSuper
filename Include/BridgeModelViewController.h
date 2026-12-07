@@ -24,13 +24,9 @@
 
 #include <EAF\EAFViewController.h>
 
-// {4BC86416-257D-41E8-B4EC-A2BD3AD33050}
-DEFINE_GUID(IID_IBridgeModelViewController,
-0x4bc86416, 0x257d, 0x41e8, 0xb4, 0xec, 0xa2, 0xbd, 0x3a, 0xd3, 0x30, 0x50);
-struct __declspec(uuid("{4BC86416-257D-41E8-B4EC-A2BD3AD33050}")) IBridgeModelViewController;
-
-interface IBridgeModelViewController : IEAFViewController
+class IBridgeModelViewController : public IEAFViewController
 {
+public:
    enum ViewMode { Bridge, Alignment };
    virtual void GetGroupRange(GroupIndexType* pStartGroupIdx, GroupIndexType* pEndGroupIdx) const = 0;
    virtual void SetGroupRange(GroupIndexType startGroupIdx, GroupIndexType endGroupIdx) = 0;

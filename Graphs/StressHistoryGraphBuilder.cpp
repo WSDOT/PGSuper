@@ -141,17 +141,14 @@ CEAFGraphControlWindow* CStressHistoryGraphBuilder::GetGraphControlWindow()
    return m_pGraphController;
 }
 
-void CStressHistoryGraphBuilder::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CStressHistoryGraphBuilder::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   __super::CreateViewController(&stdController);
+   auto stdController = __super::CreateViewController();
 
-   CComObject<CStressHistoryGraphViewController>* pController;
-   CComObject<CStressHistoryGraphViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CStressHistoryGraphViewController>();
    pController->Init(m_pGraphController, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 std::unique_ptr<WBFL::Graphing::GraphBuilder> CStressHistoryGraphBuilder::Clone() const

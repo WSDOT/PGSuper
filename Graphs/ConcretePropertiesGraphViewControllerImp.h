@@ -25,26 +25,14 @@
 #include <Graphs\ConcretePropertiesGraphViewController.h>
 #include "ConcretePropertyGraphController.h"
 
-// {B82962D3-7E98-4018-A289-D2ABFF387C2F}
-DEFINE_GUID(CLSID_ConcretePropertiesGraphViewController,
-   0xb82962d3, 0x7e98, 0x4018, 0xa2, 0x89, 0xd2, 0xab, 0xff, 0x38, 0x7c, 0x2f);
-
-
-class ATL_NO_VTABLE CConcretePropertiesGraphViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CConcretePropertiesGraphViewController, &CLSID_ConcretePropertiesGraphViewController>,
-   public IConcretePropertiesGraphViewController
+class CConcretePropertiesGraphViewController : public IConcretePropertiesGraphViewController
 {
 public:
    CConcretePropertiesGraphViewController();
    virtual ~CConcretePropertiesGraphViewController();
 
-   void Init(CConcretePropertyGraphController* pGraphController, IEAFViewController* pStandardController);
+   void Init(CConcretePropertyGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CConcretePropertiesGraphViewController)
-      COM_INTERFACE_ENTRY(IConcretePropertiesGraphViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -82,5 +70,5 @@ public:
 
 private:
    CConcretePropertyGraphController* m_pGraphController;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };

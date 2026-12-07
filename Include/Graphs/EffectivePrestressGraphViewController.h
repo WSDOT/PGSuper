@@ -24,13 +24,9 @@
 
 #include <EAF\EAFViewController.h>
 
-// {DAAC0486-0E9B-49B5-A41E-E43FF097531B}
-DEFINE_GUID(IID_IEffectivePrestressGraphViewController,
-   0xdaac0486, 0xe9b, 0x49b5, 0xa4, 0x1e, 0xe4, 0x3f, 0xf0, 0x97, 0x53, 0x1b);
-struct __declspec(uuid("{DAAC0486-0E9B-49B5-A41E-E43FF097531B}")) IEffectivePrestressGraphViewController;
-
-interface IEffectivePrestressGraphViewController : IEAFViewController
+class IEffectivePrestressGraphViewController : public IEAFViewController
 {
+public:
    enum ViewMode { Stress, Force};
    enum StrandType {Permanent, Temporary};
    enum DuctType { Segment, Girder };

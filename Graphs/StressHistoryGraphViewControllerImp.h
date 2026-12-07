@@ -25,25 +25,14 @@
 #include <Graphs\StressHistoryGraphViewController.h>
 #include "StressHistoryGraphController.h"
 
-// {C504AEF2-A1DA-4740-92B4-FD576EFF43AB}
-DEFINE_GUID(CLSID_StressHistoryGraphViewController,
-   0xc504aef2, 0xa1da, 0x4740, 0x92, 0xb4, 0xfd, 0x57, 0x6e, 0xff, 0x43, 0xab);
-
-class ATL_NO_VTABLE CStressHistoryGraphViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CStressHistoryGraphViewController, &CLSID_StressHistoryGraphViewController>,
-   public IStressHistoryGraphViewController
+class CStressHistoryGraphViewController : public IStressHistoryGraphViewController
 {
 public:
    CStressHistoryGraphViewController();
    virtual ~CStressHistoryGraphViewController();
 
-   void Init(CStressHistoryGraphController* pGraphController, IEAFViewController* pStandardController);
+   void Init(CStressHistoryGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CStressHistoryGraphViewController)
-      COM_INTERFACE_ENTRY(IStressHistoryGraphViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -78,5 +67,5 @@ public:
 
 private:
    CStressHistoryGraphController* m_pGraphController;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };

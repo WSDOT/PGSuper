@@ -90,17 +90,14 @@ BOOL CFinishedElevationGraphBuilder::CreateGraphController(CWnd* pParent,UINT nI
    return m_pGraphController->Create(pParent,IDD_FINISHED_ELEVATION_GRAPH_CONTROLLER, CBRS_LEFT, nID);
 }
 
-void CFinishedElevationGraphBuilder::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CFinishedElevationGraphBuilder::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   __super::CreateViewController(&stdController);
+   auto stdController = __super::CreateViewController();
 
-   CComObject<CFinishedElevationGraphViewController>* pController;
-   CComObject<CFinishedElevationGraphViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CFinishedElevationGraphViewController>();
    pController->Init((CFinishedElevationGraphController*)m_pGraphController, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 std::unique_ptr<WBFL::Graphing::GraphBuilder> CFinishedElevationGraphBuilder::Clone() const

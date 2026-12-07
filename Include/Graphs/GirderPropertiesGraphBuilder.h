@@ -61,7 +61,7 @@ public:
 
    LPCTSTR GetPropertyLabel(PropertyType propertyType);
 
-   virtual void CreateViewController(IEAFViewController** ppController) override;
+   virtual std::shared_ptr<IEAFViewController> CreateViewController() override;
 
    void ExportGraphData(LPCTSTR rstrDefaultFileName);
 protected:

@@ -33,7 +33,7 @@ CFinishedElevationGraphViewController::~CFinishedElevationGraphViewController()
 {
 }
 
-void CFinishedElevationGraphViewController::Init(CFinishedElevationGraphController* pGraphController, IEAFViewController* pStandardController)
+void CFinishedElevationGraphViewController::Init(CFinishedElevationGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController)
 {
    m_pGraphController = pGraphController;
    m_pStdController = pStandardController;

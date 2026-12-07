@@ -34,7 +34,7 @@ CSegmentAnalysisResultsGraphViewController::~CSegmentAnalysisResultsGraphViewCon
 {
 }
 
-void CSegmentAnalysisResultsGraphViewController::Init(CSegmentAnalysisResultsGraphController* pGraphController, IEAFViewController* pStandardController)
+void CSegmentAnalysisResultsGraphViewController::Init(CSegmentAnalysisResultsGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController)
 {
    m_pGraphController = pGraphController;
    m_pStdController = pStandardController;

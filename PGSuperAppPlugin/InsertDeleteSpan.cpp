@@ -181,8 +181,7 @@ bool txnDeleteSpan::Execute()
    CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IViews,pViews);
-   CComPtr<IBridgeModelViewController> pViewController;
-   pViews->CreateBridgeModelView(&pViewController);
+   auto pViewController = pViews->CreateBridgeModelView();
    pViewController->GetGroupRange(&m_StartGroupIdx,&m_EndGroupIdx);
 
    // save the span/pier that are going to be deleted for undo
@@ -278,7 +277,6 @@ void txnDeleteSpan::Undo()
 
 
    GET_IFACE2(pBroker, IViews, pViews);
-   CComPtr<IBridgeModelViewController> pViewController;
-   pViews->CreateBridgeModelView(&pViewController);
+   auto pViewController = pViews->CreateBridgeModelView();
    pViewController->SetGroupRange(m_StartGroupIdx,m_EndGroupIdx);
 }

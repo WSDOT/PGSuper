@@ -33,7 +33,7 @@ CGirderModelViewController::~CGirderModelViewController()
 {
 }
 
-void CGirderModelViewController::Init(CGirderModelChildFrame* pFrame, IEAFViewController* pStandardController)
+void CGirderModelViewController::Init(CGirderModelChildFrame* pFrame, const std::shared_ptr<IEAFViewController>& pStandardController)
 {
    m_pFrame = pFrame;
    m_pStdController = pStandardController;

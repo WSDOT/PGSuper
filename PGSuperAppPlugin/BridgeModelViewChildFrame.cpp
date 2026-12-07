@@ -646,17 +646,14 @@ Float64 CBridgeModelViewChildFrame::GetCurrentCutLocation()
    return m_CurrentCutLocation;
 }
 
-void CBridgeModelViewChildFrame::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CBridgeModelViewChildFrame::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   CEAFViewControllerFactory::CreateViewController(&stdController);
+   auto stdController = CEAFViewControllerFactory::CreateViewController();
 
-   CComObject<CBridgeModelViewController>* pController;
-   CComObject<CBridgeModelViewController>::CreateInstance(&pController);
-   pController->Init(this,stdController);
+   auto pController = std::make_shared<CBridgeModelViewController>();
+   pController->Init(this, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 void CBridgeModelViewChildFrame::OnViewGirder() 

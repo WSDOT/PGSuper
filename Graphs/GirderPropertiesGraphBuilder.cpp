@@ -88,17 +88,14 @@ BOOL CGirderPropertiesGraphBuilder::CreateGraphController(CWnd* pParent,UINT nID
    return m_pGraphController->Create(pParent,IDD_GIRDER_PROPERTIES_GRAPH_CONTROLLER, CBRS_LEFT, nID);
 }
 
-void CGirderPropertiesGraphBuilder::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CGirderPropertiesGraphBuilder::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   __super::CreateViewController(&stdController);
+   auto stdController = __super::CreateViewController();
 
-   CComObject<CGirderPropertiesGraphViewController>* pController;
-   CComObject<CGirderPropertiesGraphViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CGirderPropertiesGraphViewController>();
    pController->Init((CGirderPropertiesGraphController*)m_pGraphController, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 std::unique_ptr<WBFL::Graphing::GraphBuilder> CGirderPropertiesGraphBuilder::Clone() const

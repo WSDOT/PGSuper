@@ -43,7 +43,7 @@ public:
 
    virtual CEAFGraphControlWindow* GetGraphControlWindow() override;
 
-   virtual void CreateViewController(IEAFViewController** ppController) override;
+   virtual std::shared_ptr<IEAFViewController> CreateViewController() override;
 
    // sets the grid state and redraws the graph. This is more efficient
    // than updating the entire graph

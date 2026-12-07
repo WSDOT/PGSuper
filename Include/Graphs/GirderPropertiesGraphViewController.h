@@ -26,13 +26,10 @@
 
 #include <Graphs\GirderPropertiesGraphBuilder.h>
 
-// {2BE97C83-A5FA-475A-B493-CAA22D176338}
-DEFINE_GUID(IID_IGirderPropertiesGraphViewController ,
-   0x2be97c83, 0xa5fa, 0x475a, 0xb4, 0x93, 0xca, 0xa2, 0x2d, 0x17, 0x63, 0x38);
-struct __declspec(uuid("{2BE97C83-A5FA-475A-B493-CAA22D176338}")) IGirderPropertiesGraphViewController;
 
-interface IGirderPropertiesGraphViewController : IEAFViewController
+class IGirderPropertiesGraphViewController : public IEAFViewController
 {
+public:
    virtual bool SetPropertyType(CGirderPropertiesGraphBuilder::PropertyType propertyType) = 0;
    virtual CGirderPropertiesGraphBuilder::PropertyType GetPropertyType() const = 0;
    virtual bool IsInvariantProperty(CGirderPropertiesGraphBuilder::PropertyType propertyType) const = 0;

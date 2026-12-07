@@ -30,10 +30,10 @@ namespace WBFL
    };
 };
 
-interface IEAFViewController;
-interface IBridgeModelViewController;
-interface IGirderModelViewController;
-interface ILoadsViewController;
+class IEAFViewController;
+class IBridgeModelViewController;
+class IGirderModelViewController;
+class ILoadsViewController;
 
 
 // {40E55658-360F-47d8-86DB-0AF21974BA30}
@@ -44,17 +44,17 @@ class __declspec(uuid("{40E55658-360F-47d8-86DB-0AF21974BA30}")) IViews
 {
 public:
    /// @brief Creates a Bridge Model View
-   /// @param ppViewController If not nullptr, returns the BridgeModelViewController
-   virtual void CreateBridgeModelView(IBridgeModelViewController** ppViewController=nullptr) = 0;
+   /// @return The view's controller, or nullptr if the view could not be created
+   virtual std::shared_ptr<IBridgeModelViewController> CreateBridgeModelView() = 0;
 
    /// @brief Creates the Girder Model View
    /// @param girderKey Girder to be displayed
-   /// @param ppViewController If not nullptr, returns the GirderModelViewController
-   virtual void CreateGirderView(const CGirderKey& girderKey, IGirderModelViewController** ppViewController = nullptr) = 0;
+   /// @return The view's controller, or nullptr if the view could not be created
+   virtual std::shared_ptr<IGirderModelViewController> CreateGirderView(const CGirderKey& girderKey) = 0;
 
    /// @brief Creates the Loads View
-   /// @param ppViewController If not nullptr, returns the LoadsViewController
-   virtual void CreateLoadsView(ILoadsViewController** ppViewController=nullptr) = 0;
+   /// @return The view's controller, or nullptr if the view could not be created
+   virtual std::shared_ptr<ILoadsViewController> CreateLoadsView() = 0;
 
    /// @brief Creates the Library Editor View
    virtual void CreateLibraryEditorView() = 0;
@@ -66,13 +66,14 @@ public:
 
    /// @brief Creates a Graph View
    /// @param graphIdx Index of the graph to create
-   /// @param ppViewController If not nullptr, returns the EAFViewController.
-   virtual void CreateGraphView(IndexType graphIdx, IEAFViewController** ppViewController = nullptr) = 0;
+   /// @return The view's controller, or nullptr if the view could not be created or the graph doesn't provide a controller.
+   /// Use std::dynamic_pointer_cast to get the graph's own controller interface (e.g. IStabilityGraphViewController).
+   virtual std::shared_ptr<IEAFViewController> CreateGraphView(IndexType graphIdx) = 0;
 
    /// @brief Creates a Graph View
    /// @param lpszGraph Name of the graph to create
-   /// @param ppViewController If not nullptr, returns the EAFViewController.
-   virtual void CreateGraphView(LPCTSTR lpszGraph, IEAFViewController** ppViewController = nullptr) = 0;
+   /// @return The view's controller, or nullptr if the view could not be created or the graph doesn't provide a controller
+   virtual std::shared_ptr<IEAFViewController> CreateGraphView(LPCTSTR lpszGraph) = 0;
 
    /// @brief Fills pMenu with commands to create report views
    /// @param pMenu The menu to be filled

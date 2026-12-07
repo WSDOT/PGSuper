@@ -77,17 +77,14 @@ BOOL CEffectivePrestressGraphBuilder::CreateGraphController(CWnd* pParent,UINT n
    return m_pGraphController->Create(pParent,IDD_EFFECTIVEPRESTRESS_GRAPH_CONTROLLER, CBRS_LEFT, nID);
 }
 
-void CEffectivePrestressGraphBuilder::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CEffectivePrestressGraphBuilder::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   __super::CreateViewController(&stdController);
+   auto stdController = __super::CreateViewController();
 
-   CComObject<CEffectivePrestressGraphViewController>* pController;
-   CComObject<CEffectivePrestressGraphViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CEffectivePrestressGraphViewController>();
    pController->Init((CEffectivePrestressGraphController*)m_pGraphController, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 std::unique_ptr<WBFL::Graphing::GraphBuilder> CEffectivePrestressGraphBuilder::Clone() const

@@ -49,7 +49,7 @@ public:
 
    GraphType GetGraphType(IDType graphID);
 
-   virtual void CreateViewController(IEAFViewController** ppController) override;
+   virtual std::shared_ptr<IEAFViewController> CreateViewController() override;
 
    COLORREF GetGraphColor(IndexType graphIdx,IntervalIndexType intervalIdx);
 

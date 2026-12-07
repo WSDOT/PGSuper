@@ -109,17 +109,14 @@ CEAFGraphControlWindow* CStabilityGraphBuilder::GetGraphControlWindow()
    return m_pGraphController;
 }
 
-void CStabilityGraphBuilder::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CStabilityGraphBuilder::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   __super::CreateViewController(&stdController);
+   auto stdController = __super::CreateViewController();
 
-   CComObject<CStabilityGraphViewController>* pController;
-   CComObject<CStabilityGraphViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CStabilityGraphViewController>();
    pController->Init(m_pGraphController, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 std::unique_ptr<WBFL::Graphing::GraphBuilder> CStabilityGraphBuilder::Clone() const

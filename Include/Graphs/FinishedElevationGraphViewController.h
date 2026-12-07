@@ -24,13 +24,9 @@
 
 #include <EAF\EAFViewController.h>
 
-// {63F97992-2A1F-4DFF-B007-08BF9162BA2F}
-DEFINE_GUID(IID_IFinishedElevationGraphViewController,
-   0x63f97992,0x2a1f,0x4dff,0xb0,0x7,0x8,0xbf,0x91,0x62,0xba,0x2f);
-struct __declspec(uuid("{63F97992-2A1F-4DFF-B007-08BF9162BA2F}")) IFinishedElevationGraphViewController;
-
-interface IFinishedElevationGraphViewController : IEAFViewController
+class IFinishedElevationGraphViewController : public IEAFViewController
 {
+public:
    virtual void GetIntervalRange(IntervalIndexType* pMin, IntervalIndexType* pMax) const = 0;
 
    virtual void SelectInterval(IntervalIndexType intervalIdx) = 0;

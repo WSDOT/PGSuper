@@ -25,26 +25,14 @@
 #include <Graphs\AnalysisResultsGraphViewController.h>
 #include "AnalysisResultsGraphController.h"
 
-// {70ADB96D-B057-4E8D-AE22-9A33CB9EE063}
-DEFINE_GUID(CLSID_AnalysisResultsGraphViewController,
-   0x70adb96d, 0xb057, 0x4e8d, 0xae, 0x22, 0x9a, 0x33, 0xcb, 0x9e, 0xe0, 0x63);
-
-
-class ATL_NO_VTABLE CAnalysisResultsGraphViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CAnalysisResultsGraphViewController, &CLSID_AnalysisResultsGraphViewController>,
-   public IAnalysisResultsGraphViewController
+class CAnalysisResultsGraphViewController : public IAnalysisResultsGraphViewController
 {
 public:
    CAnalysisResultsGraphViewController();
    virtual ~CAnalysisResultsGraphViewController();
 
-   void Init(CAnalysisResultsGraphController* pGraphController, IEAFViewController* pStandardController);
+   void Init(CAnalysisResultsGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CAnalysisResultsGraphViewController)
-      COM_INTERFACE_ENTRY(IAnalysisResultsGraphViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -113,5 +101,5 @@ public:
 
 private:
    CAnalysisResultsGraphController* m_pGraphController;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };

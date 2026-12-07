@@ -47,7 +47,7 @@ public:
    virtual std::unique_ptr<WBFL::Graphing::GraphBuilder> Clone() const override;
 
    virtual CEAFGraphControlWindow* GetGraphControlWindow() override;
-   virtual void CreateViewController(IEAFViewController** ppController) override;
+   virtual std::shared_ptr<IEAFViewController> CreateViewController() override;
 
    void Stresses(pgsTypes::StressLocation stressLocation, bool bShow);
 

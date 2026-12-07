@@ -142,17 +142,14 @@ CEAFGraphControlWindow* CConcretePropertyGraphBuilder::GetGraphControlWindow()
    return m_pGraphController;
 }
 
-void CConcretePropertyGraphBuilder::CreateViewController(IEAFViewController** ppController)
+std::shared_ptr<IEAFViewController> CConcretePropertyGraphBuilder::CreateViewController()
 {
-   CComPtr<IEAFViewController> stdController;
-   __super::CreateViewController(&stdController);
+   auto stdController = __super::CreateViewController();
 
-   CComObject<CConcretePropertiesGraphViewController>* pController;
-   CComObject<CConcretePropertiesGraphViewController>::CreateInstance(&pController);
+   auto pController = std::make_shared<CConcretePropertiesGraphViewController>();
    pController->Init(m_pGraphController, stdController);
 
-   (*ppController) = pController;
-   (*ppController)->AddRef();
+   return pController;
 }
 
 std::unique_ptr<WBFL::Graphing::GraphBuilder> CConcretePropertyGraphBuilder::Clone() const

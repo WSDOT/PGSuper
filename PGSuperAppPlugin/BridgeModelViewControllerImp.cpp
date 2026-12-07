@@ -34,7 +34,7 @@ CBridgeModelViewController::~CBridgeModelViewController()
 {
 }
 
-void CBridgeModelViewController::Init(CBridgeModelViewChildFrame* pFrame, IEAFViewController* pStandardController)
+void CBridgeModelViewController::Init(CBridgeModelViewChildFrame* pFrame, const std::shared_ptr<IEAFViewController>& pStandardController)
 {
    m_pFrame = pFrame;
    m_pStdController = pStandardController;

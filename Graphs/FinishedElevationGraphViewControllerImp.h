@@ -25,25 +25,14 @@
 #include <Graphs\FinishedElevationGraphViewController.h>
 #include "FinishedElevationGraphController.h"
 
-// {808FF666-2A87-494B-82D7-584EC11376DD}
-DEFINE_GUID(CLSID_FinishedElevationGraphViewController,
-   0x808ff666,0x2a87,0x494b,0x82,0xd7,0x58,0x4e,0xc1,0x13,0x76,0xdd);
-
-class ATL_NO_VTABLE CFinishedElevationGraphViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CFinishedElevationGraphViewController, &CLSID_FinishedElevationGraphViewController>,
-   public IFinishedElevationGraphViewController
+class CFinishedElevationGraphViewController : public IFinishedElevationGraphViewController
 {
 public:
    CFinishedElevationGraphViewController();
    virtual ~CFinishedElevationGraphViewController();
 
-   void Init(CFinishedElevationGraphController* pGraphController, IEAFViewController* pStandardController);
+   void Init(CFinishedElevationGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CFinishedElevationGraphViewController)
-      COM_INTERFACE_ENTRY(IFinishedElevationGraphViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -80,5 +69,5 @@ public:
 
 private:
    CFinishedElevationGraphController* m_pGraphController;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };

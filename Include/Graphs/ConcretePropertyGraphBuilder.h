@@ -65,7 +65,7 @@ public:
 
    virtual CEAFGraphControlWindow* GetGraphControlWindow() override;
 
-   virtual void CreateViewController(IEAFViewController** ppController) override;
+   virtual std::shared_ptr<IEAFViewController> CreateViewController() override;
 
    void ShowGrid(bool bShow);
 

@@ -252,13 +252,13 @@ public:
 
 // IViews
 public:
-   void CreateBridgeModelView(IBridgeModelViewController** ppViewController=nullptr) override;
-   void CreateGirderView(const CGirderKey& girderKey, IGirderModelViewController** ppViewController = nullptr) override;
-   void CreateLoadsView(ILoadsViewController** ppViewController = nullptr) override;
+   std::shared_ptr<IBridgeModelViewController> CreateBridgeModelView() override;
+   std::shared_ptr<IGirderModelViewController> CreateGirderView(const CGirderKey& girderKey) override;
+   std::shared_ptr<ILoadsViewController> CreateLoadsView() override;
    void CreateLibraryEditorView() override;
    void CreateReportView(IndexType rptIdx,BOOL bPromptForSpec=TRUE) override;
-   void CreateGraphView(IndexType graphIdx, IEAFViewController** ppViewController = nullptr) override;
-   void CreateGraphView(LPCTSTR lpszGraph, IEAFViewController** ppViewController = nullptr) override;
+   std::shared_ptr<IEAFViewController> CreateGraphView(IndexType graphIdx) override;
+   std::shared_ptr<IEAFViewController> CreateGraphView(LPCTSTR lpszGraph) override;
    void BuildReportMenu(std::shared_ptr<WBFL::EAF::Menu> pMenu, bool bQuickReport) override;
    void BuildGraphMenu(std::shared_ptr<WBFL::EAF::Menu> pMenu) override;
    long GetBridgeModelEditorViewKey() override;

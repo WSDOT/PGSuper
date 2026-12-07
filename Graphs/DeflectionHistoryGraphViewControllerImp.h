@@ -25,25 +25,14 @@
 #include <Graphs\DeflectionHistoryGraphViewController.h>
 #include "DeflectionHistoryGraphController.h"
 
-// {0059152C-86FD-4533-815B-6DC1AEF8E42A}
-DEFINE_GUID(CLSID_DeflectionHistoryGraphViewController,
-   0x59152c, 0x86fd, 0x4533, 0x81, 0x5b, 0x6d, 0xc1, 0xae, 0xf8, 0xe4, 0x2a);
-
-class ATL_NO_VTABLE CDeflectionHistoryGraphViewController :
-   public CComObjectRootEx<CComSingleThreadModel>,
-   public CComCoClass<CDeflectionHistoryGraphViewController, &CLSID_DeflectionHistoryGraphViewController>,
-   public IDeflectionHistoryGraphViewController
+class CDeflectionHistoryGraphViewController : public IDeflectionHistoryGraphViewController
 {
 public:
    CDeflectionHistoryGraphViewController();
    virtual ~CDeflectionHistoryGraphViewController();
 
-   void Init(CDeflectionHistoryGraphController* pGraphController, IEAFViewController* pStandardController);
+   void Init(CDeflectionHistoryGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController);
 
-   BEGIN_COM_MAP(CDeflectionHistoryGraphViewController)
-      COM_INTERFACE_ENTRY(IDeflectionHistoryGraphViewController)
-      COM_INTERFACE_ENTRY(IEAFViewController)
-   END_COM_MAP()
 
    // IEAFViewController
 public:
@@ -81,5 +70,5 @@ public:
 
 private:
    CDeflectionHistoryGraphController* m_pGraphController;
-   CComPtr<IEAFViewController> m_pStdController;
+   std::shared_ptr<IEAFViewController> m_pStdController;
 };

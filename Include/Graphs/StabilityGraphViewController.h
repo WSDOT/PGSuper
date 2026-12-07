@@ -24,13 +24,9 @@
 
 #include <EAF\EAFViewController.h>
 
-// {1A3AE4C5-98BC-4323-A4F7-9CDA6CFD9BF6}
-DEFINE_GUID(IID_IStabilityGraphViewController ,
-   0x1a3ae4c5, 0x98bc, 0x4323, 0xa4, 0xf7, 0x9c, 0xda, 0x6c, 0xfd, 0x9b, 0xf6);
-struct __declspec(uuid("{1A3AE4C5-98BC-4323-A4F7-9CDA6CFD9BF6}")) IStabilityGraphViewController;
-
-interface IStabilityGraphViewController : IEAFViewController
+class IStabilityGraphViewController : public IEAFViewController
 {
+public:
    enum ViewMode { Lifting, Hauling };
    virtual void SelectSegment(const CSegmentKey& segmentKey) = 0;
    virtual const CSegmentKey& GetSegment() const = 0;

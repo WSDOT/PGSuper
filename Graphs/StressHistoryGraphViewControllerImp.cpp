@@ -33,7 +33,7 @@ CStressHistoryGraphViewController::~CStressHistoryGraphViewController()
 {
 }
 
-void CStressHistoryGraphViewController::Init(CStressHistoryGraphController* pGraphController, IEAFViewController* pStandardController)
+void CStressHistoryGraphViewController::Init(CStressHistoryGraphController* pGraphController, const std::shared_ptr<IEAFViewController>& pStandardController)
 {
    m_pGraphController = pGraphController;
    m_pStdController = pStandardController;

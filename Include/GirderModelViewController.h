@@ -24,13 +24,9 @@
 
 #include <EAF\EAFViewController.h>
 
-// {D4B9D328-92A5-43A0-BEEB-D5F498835A23}
-DEFINE_GUID(IID_IGirderModelViewController ,
-   0xd4b9d328, 0x92a5, 0x43a0, 0xbe, 0xeb, 0xd5, 0xf4, 0x98, 0x83, 0x5a, 0x23);
-struct __declspec(uuid("{D4B9D328-92A5-43A0-BEEB-D5F498835A23}")) IGirderModelViewController;
-
-interface IGirderModelViewController : IEAFViewController
+class IGirderModelViewController : public IEAFViewController
 {
+public:
    virtual bool SyncWithBridgeModelView() const = 0;
    virtual void SyncWithBridgeModelView(bool bSync) = 0;
 
