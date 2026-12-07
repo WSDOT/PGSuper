@@ -22,15 +22,15 @@
 
 #include "stdafx.h"
 #include "PGSuperUnits.h"
-#include <EAF\EAFUnits.h>
+#include <WBFLUnitServer\UnitSystemHelpers.h>
 
 
 BOOL CreateAppUnitSystem(IAppUnitSystem** ppAppUnitSystem)
 {
-   return EAFCreateAppUnitSystem(ppAppUnitSystem);
+   return WBFLCreateAppUnitSystem(ppAppUnitSystem);
 }
 
 void CreateDocUnitSystem(IAppUnitSystem* pAppUnitSystem,IDocUnitSystem** ppDocUnitSystem)
 {
-   EAFCreateDocUnitSystem(pAppUnitSystem,ppDocUnitSystem);
+   WBFLCreateDocUnitSystem(pAppUnitSystem,ppDocUnitSystem);
 }
