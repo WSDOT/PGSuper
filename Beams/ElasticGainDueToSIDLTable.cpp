@@ -131,31 +131,31 @@ CElasticGainDueToSIDLTable* CElasticGainDueToSIDLTable::PrepareTable(rptChapter*
 
    if (bIs2StageComposite)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Msidl1.png")) << rptNewLine;
-      *pParagraph << rptRcImage(strImagePath + _T("Msidl2.png"));
+      *pParagraph << rptRcEquation(strImagePath + _T("Msidl1.png"), _T("M_{sidl1} = K_s M_{slab} + K_h M_{haunch}"), rptRcEquation::DisplayType::InLine) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Msidl2.png"), _T("M_{sidl2} = K_r M_{\\text{railing system}}"), rptRcEquation::DisplayType::InLine);
    }
    else
    {
       if (bHasDeckLoads)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Msidl_with_Deck.png"));
+         *pParagraph << rptRcEquation(strImagePath + _T("Msidl_with_Deck.png"), _T("M_{sidl} = K_s M_{slab} + K_h M_{haunch} + K_r M_{\\text{railing system}}"), rptRcEquation::DisplayType::InLine);
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Msidl.png"));
+         *pParagraph << rptRcEquation(strImagePath + _T("Msidl.png"), _T("M_{sidl} = K_r M_{\\text{railing system}}"), rptRcEquation::DisplayType::InLine);
       }
    }
    if (bHasSidewalk)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Msw.png"));
+      *pParagraph << rptRcEquation(strImagePath + _T("Msw.png"), _T("+ K_r M_{sidewalk}"), rptRcEquation::DisplayType::InLine);
    }
    if (bHasOverlay)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Mo.png"));
+      *pParagraph << rptRcEquation(strImagePath + _T("Mo.png"), _T("+ K_o M_{overlay}"), rptRcEquation::DisplayType::InLine);
    }
    if (bHasUserLoads)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Muser.png"));
+      *pParagraph << rptRcEquation(strImagePath + _T("Muser.png"), _T("+ K_{dc}M_{\\text{User DC}} + K_{dw}M_{\\text{User DW}}"), rptRcEquation::DisplayType::InLine);
    }
    *pParagraph << rptNewLine;
 
@@ -163,26 +163,26 @@ CElasticGainDueToSIDLTable* CElasticGainDueToSIDLTable::PrepareTable(rptChapter*
    {
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("DeltaFcd2_with_Deck_Gross.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd2_with_Deck_Gross.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl1}\\left(Y_{bc1} - Y_{bg} + e_p\\right)}{I_{c1}} + \\dfrac{M_{sidl2}\\left(Y_{bc2} - Y_{bg} + e_p\\right)}{I_{c2}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("DeltaFcd2_with_Deck_Transformed.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd2_with_Deck_Transformed.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl1}\\left(Y_{bct1} - Y_{bgt} + e_{pt}\\right)}{I_{ct1}} + \\dfrac{M_{sidl2}\\left(Y_{bct2} - Y_{bgt} + e_{pt}\\right)}{I_{ct2}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("DeltaFcd2_Gross.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd2_Gross.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl}\\left(Y_{bc} - Y_{bg} + e_p\\right)}{I_c}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("DeltaFcd2_Transformed.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd2_Transformed.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl}\\left(Y_{bct} - Y_{bgt} + e_{pt}\\right)}{I_{ct}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
 
-   *pParagraph << rptRcImage(strImagePath + _T("ElasticGain2.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("ElasticGain2.png"), _T("\\Delta f_{pSIDL} = \\dfrac{E_p}{E_c}\\Delta f''_{cd}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    table->mod_e.ShowUnitTag(true);
    *pParagraph << Sub2(_T("E"),_T("p")) << _T(" = ") << table->mod_e.SetValue( Ep ) << rptNewLine;

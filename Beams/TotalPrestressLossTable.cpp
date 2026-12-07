@@ -93,24 +93,14 @@ CTotalPrestressLossTable* CTotalPrestressLossTable::PrepareTable(rptChapter* pCh
    *pChapter << pParagraph;
    *pParagraph << _T("Prestress losses listed are not adjusted to account for the gradual buildup of the strand force over the transfer length (5.9.4.3.1)") << rptNewLine;
 
-   *pParagraph << _T("% Loss Initial = (");
-   if ( !bIgnoreInitialRelaxation )
+   if ( bIgnoreInitialRelaxation )
    {
-      *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pR0")) << _T(" + ");
+      *pParagraph << rptRcEquation(strImagePath + _T("LossEq_PercentLoss.png"), _T("\\begin{aligned} \\%\\text{ Loss Initial} &= \\dfrac{\\Delta f_{pES}}{f_{pj}} \\\\ \\%\\text{ Loss Final (Time dependent losses only)} &= \\dfrac{\\Delta f_{pLT}}{f_{pj}} \\\\ \\%\\text{ Loss Total (Time dependent losses and instantaneous effects)} &= \\dfrac{f_{pj} - f_{pe}}{f_{pj}} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
-
-   *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pES")) << _T(")/") << RPT_STRESS(_T("pj")) << rptNewLine;
-
-   *pParagraph << _T("% Loss Final (Time dependent losses only) = (");
-   if ( !bIgnoreInitialRelaxation )
+   else
    {
-      *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pR0")) << _T(" + ");
+      *pParagraph << rptRcEquation(strImagePath + _T("LossEq_PercentLoss_R0.png"), _T("\\begin{aligned} \\%\\text{ Loss Initial} &= \\dfrac{\\Delta f_{pR0} + \\Delta f_{pES}}{f_{pj}} \\\\ \\%\\text{ Loss Final (Time dependent losses only)} &= \\dfrac{\\Delta f_{pR0} + \\Delta f_{pLT}}{f_{pj}} \\\\ \\%\\text{ Loss Total (Time dependent losses and instantaneous effects)} &= \\dfrac{f_{pj} - f_{pe}}{f_{pj}} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
-   *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pLT")) << _T(")/") << RPT_STRESS(_T("pj")) << rptNewLine;
-
-   *pParagraph << _T("% Loss Total (Time dependent losses and instantaneous effects) = (");
-   *pParagraph << RPT_STRESS(_T("pj")) << _T(" - ");
-   *pParagraph << RPT_STRESS(_T("pe")) << _T(")/") << RPT_STRESS(_T("pj")) << rptNewLine;
 
    *pParagraph << table << rptNewLine;
 

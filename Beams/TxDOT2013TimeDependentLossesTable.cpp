@@ -71,7 +71,7 @@ CTxDOT2013TimeDependentLossesTable* CTxDOT2013TimeDependentLossesTable::PrepareT
 
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
-   *pParagraph << rptRcImage(strImagePath + _T("TxDOT2013TimeDependentLosses.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("TxDOT2013TimeDependentLosses.png"), _T("\\Delta f_{pLT} = \\Delta f_{pR1} + \\Delta f_{pR2} + \\Delta f_{pCR} + \\Delta f_{pSR}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    *pParagraph << table << rptNewLine;
    (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );

@@ -104,22 +104,22 @@ CPostTensionInteractionTable* CPostTensionInteractionTable::PrepareTable(rptChap
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpt_Before_Shipping_Gross_Asymmetric.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Before_Shipping_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}\\left[\\left(e_{pty}I_{yy} + e_{ptx}I_{xy}\\right)e_{pty} + \\left(e_{ptx}I_{xx} + e_{pty}I_{xy}\\right)e_{ptx}\\right]}{I_{xx}I_{yy} - I_{xy}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpt_Gross_Asymmetric.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}\\left[\\left(e_{pty}I_{yy} + e_{ptx}I_{xy}\\right)e_{pty} + \\left(e_{ptx}I_{xx} + e_{pty}I_{xy}\\right)e_{ptx}\\right]}{I_{xx}I_{yy} - I_{xy}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpt_Before_Shipping_Gross.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Before_Shipping_Gross.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}e_{pt}^2}{I_g} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpt_Gross.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Gross.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}e_{pt}^2}{I_g} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
    }
@@ -129,22 +129,22 @@ CPostTensionInteractionTable* CPostTensionInteractionTable::PrepareTable(rptChap
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpt_Before_Shipping_Transformed_Asymmetric.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Before_Shipping_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}\\left[\\left(e_{ptyt}I_{yyt} + e_{ptxt}I_{xyt}\\right)e_{ptyt} + \\left(e_{ptxt}I_{xxt} + e_{ptyt}I_{xyt}\\right)e_{ptxt}\\right]}{I_{xxt}I_{yyt} - I_{xyt}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpt_Transformed_Asymmetric.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}\\left[\\left(e_{ptyt}I_{yyt} + e_{ptxt}I_{xyt}\\right)e_{ptyt} + \\left(e_{ptxt}I_{xxt} + e_{ptyt}I_{xyt}\\right)e_{ptxt}\\right]}{I_{xxt}I_{yyt} - I_{xyt}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpt_Before_Shipping_Transformed.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Before_Shipping_Transformed.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}e_{ptt}^2}{I_{gt}} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_Fpt_Transformed.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Transformed.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}e_{ptt}^2}{I_{gt}} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
    }

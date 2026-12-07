@@ -93,7 +93,7 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
       INIT_UV_PROTOTYPE( rptLength4UnitValue,mom_inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
       INIT_UV_PROTOTYPE( rptLengthUnitValue,  ecc,         pDisplayUnits->GetComponentDimUnit(),    true );
 
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpES_TxDOTPerm.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpES_TxDOTPerm.png"), _T("\\begin{aligned} \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\\\ f_{cgp} &= 0.7f_{pu}A_{ps}\\left(\\dfrac{1}{A_g} + \\dfrac{e_m^2}{I_g}\\right) - \\dfrac{M_{gm}e_m}{I_g} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
       *pParagraph << _T("Note: Elastic Shortening considered constant along girder length. All parameters taken at mid-span of girder.") << rptNewLine << rptNewLine;
       *pParagraph << Sub2(_T("E"),_T("p")) << _T(" = ") << mod_e.SetValue(Epp) << rptNewLine;
@@ -191,22 +191,22 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
       {
          if (spMode == pgsTypes::spmGross)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_FpES_Gross_Asymmetric.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpES_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_g} + \\dfrac{\\left(Pe_{psy} - M_g\\right)I_{yy} + Pe_{psx}I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{py} + \\dfrac{Pe_{psx}I_{xx} + \\left(Pe_{psy} - M_g\\right)I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{px} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_g} + \\dfrac{\\left(Pe_{psy} - M_g\\right)I_{yy} + Pe_{psx}I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{ty} + \\dfrac{Pe_{psx}I_{xx} + \\left(Pe_{psy} - M_g\\right)I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{tx} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_FpES_Transformed_Asymmetric.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpES_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{\\left(Pe_{psyt} - M_g\\right)I_{yyt} + Pe_{psxt}I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{pyt} + \\dfrac{Pe_{psxt}I_{xxt} + \\left(Pe_{psyt} - M_g\\right)I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{pxt} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{\\left(Pe_{psyt} - M_g\\right)I_{yyt} + Pe_{psxt}I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{tyt} + \\dfrac{Pe_{psxt}I_{xxt} + \\left(Pe_{psyt} - M_g\\right)I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{txt} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (spMode == pgsTypes::spmGross)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_FpES_Gross.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpES_Gross.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_g} + \\dfrac{Pe_{ps}e_p}{I_g} - \\dfrac{M_g e_p}{I_g} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_g} + \\dfrac{Pe_{ps}e_t}{I_g} - \\dfrac{M_g e_t}{I_g} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("Delta_FpES_Transformed.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpES_Transformed.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{Pe_{pst}e_{pt}}{I_{gt}} - \\dfrac{M_g e_{pt}}{I_{gt}} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{Pe_{pst}e_{tt}}{I_{gt}} - \\dfrac{M_g e_{tt}}{I_{gt}} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
    
@@ -469,76 +469,38 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
       GET_IFACE2(pBroker,ILossParameters,pLossParameters);
       PrestressLossCriteria::LossMethodType loss_method = pLossParameters->GetLossMethod();
    
-      if ( loss_method == PrestressLossCriteria::LossMethodType::WSDOT_REFINED || loss_method == PrestressLossCriteria::LossMethodType::WSDOT_LUMPSUM )
+      // P is the prestressing force after transfer (gross section properties) or before transfer (transformed section properties).
+      // The WSDOT loss methods include the relaxation before transfer. The image names and LaTeX are built the same way
+      // as the generator that renders the PNG backups (LossEq_P_ES_{Gross|Transformed}[_R0][_Temp]).
+      bool bR0 = (loss_method == PrestressLossCriteria::LossMethodType::WSDOT_REFINED || loss_method == PrestressLossCriteria::LossMethodType::WSDOT_LUMPSUM);
+      bool bAfterTransfer = (spMode == pgsTypes::spmGross);
+      auto strand_force = [bR0, bAfterTransfer](LPCTSTR A, LPCTSTR s)
       {
-         pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
-         *pChapter << pParagraph;
-   
-         if ( spMode == pgsTypes::spmGross )
-         {
-            if ( bTemporaryStrands )
-            {
-               *pParagraph << _T("P is the prestressing force after transfer") << _T(" : ")
-                           << _T("P = ") << Sub2(_T("A"),_T("p")) << _T("(") << RPT_STRESS(_T("pjp")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pR0p")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pESp")) << _T(")")
-                           << _T("  + ") << Sub2(_T("A"),_T("t")) << _T("(") << RPT_STRESS(_T("pjt")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pR0t")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pESt")) << _T(")") << rptNewLine;
-            }
-            else
-            {
-               *pParagraph << _T("P is the prestressing force after transfer") << _T(" : ")
-                           << _T("P = ") << Sub2(_T("A"),_T("ps")) << _T("(") << RPT_STRESS(_T("pj")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pR0")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pES")) << _T(")") << rptNewLine;
-            }
-         }
-         else
-         {
-            if ( bTemporaryStrands )
-            {
-               *pParagraph << _T("P is the prestressing force before transfer") << _T(" : ")
-                           << _T("P = ") << Sub2(_T("A"),_T("p")) << _T("(") << RPT_STRESS(_T("pjp")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pR0p")) << _T(")")
-                           << _T("  + ") << Sub2(_T("A"),_T("t")) << _T("(") << RPT_STRESS(_T("pjt")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pR0t")) << _T(")") << rptNewLine;
-            }
-            else
-            {
-               *pParagraph << _T("P is the prestressing force before transfer") << _T(" : ")
-                           << _T("P = ") << Sub2(_T("A"),_T("ps")) << _T("(") << RPT_STRESS(_T("pj")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pR0")) << _T(")") << rptNewLine;
-            }
-         }
-         *pParagraph << rptNewLine;
+         // A(fpj - DfpR0 - DfpES) for one type of strand. s is the subscript suffix for the type of strand
+         std::_tstring t = std::_tstring(_T("f_{pj")) + s + _T("}");
+         if (bR0) t += std::_tstring(_T(" - \\Delta f_{pR0")) + s + _T("}");
+         if (bAfterTransfer) t += std::_tstring(_T(" - \\Delta f_{pES")) + s + _T("}");
+         return std::_tstring(_T("A_{")) + A + _T("}") + (bR0 || bAfterTransfer ? _T("\\left(") + t + _T("\\right)") : t);
+      };
+
+      std::_tstring strName(bAfterTransfer ? _T("LossEq_P_ES_Gross") : _T("LossEq_P_ES_Transformed"));
+      std::_tstring strLaTeX(_T("P = "));
+      if (bR0) strName += _T("_R0");
+      if (bTemporaryStrands)
+      {
+         strName += _T("_Temp");
+         strLaTeX += strand_force(_T("p"), _T("p")) + _T(" + ") + strand_force(_T("t"), _T("t"));
       }
       else
       {
-         pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
-         *pChapter << pParagraph;
-   
-         if ( spMode == pgsTypes::spmGross )
-         {
-            if ( bTemporaryStrands )
-            {
-               *pParagraph << _T("P is the prestressing force after transfer") << _T(" : ")
-                           << _T("P = ") << Sub2(_T("A"),_T("p")) << _T("(") << RPT_STRESS(_T("pjp")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pESp")) << _T(")")
-                           << _T("  + ") << Sub2(_T("A"),_T("t")) << _T("(") << RPT_STRESS(_T("pjt")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pESt")) << _T(")") << rptNewLine;
-            }
-            else
-            {
-               *pParagraph << _T("P is the prestressing force after transfer") << _T(" : ")
-                           << _T("P = ") << Sub2(_T("A"),_T("ps")) << _T("(") << RPT_STRESS(_T("pj")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pES")) << _T(")") << rptNewLine;
-            }
-         }
-         else
-         {
-            if ( bTemporaryStrands )
-            {
-               *pParagraph << _T("P is the prestressing force before transfer") << _T(" : ")
-                           << _T("P = ") << Sub2(_T("A"),_T("p")) << _T("(") << RPT_STRESS(_T("pjp")) << _T(")")
-                           << _T("  + ") << Sub2(_T("A"),_T("t")) << _T("(") << RPT_STRESS(_T("pjt")) << _T(")") << rptNewLine;
-            }
-            else
-            {
-               *pParagraph << _T("P is the prestressing force before transfer") << _T(" : ")
-                           << _T("P = ") << Sub2(_T("A"),_T("ps")) << _T("(") << RPT_STRESS(_T("pj")) << _T(")") << rptNewLine;
-            }
-         }
-         *pParagraph << rptNewLine;
+         strLaTeX += strand_force(_T("ps"), _T(""));
       }
+
+      pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      *pChapter << pParagraph;
+      *pParagraph << _T("P is the prestressing force ") << (bAfterTransfer ? _T("after") : _T("before")) << _T(" transfer") << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + strName + _T(".png"), strLaTeX, rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << rptNewLine;
    
       if ( bTemporaryStrands )
       {

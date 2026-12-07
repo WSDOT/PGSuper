@@ -84,8 +84,7 @@ CTimeDependentLossFinalTable* CTimeDependentLossFinalTable::PrepareTable(rptChap
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
 
-   *pParagraph << symbol(DELTA) << italic(ON) << _T("f") << subscript(ON) << _T("pLT") << subscript(ON) << _T("df") << subscript(OFF) << subscript(OFF) << italic(OFF) << _T(" = ") << symbol(DELTA) << RPT_STRESS(_T("pSD")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pCD")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pR2")) << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pSS"));
-   *pParagraph << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("LossEq_FpLTdf.png"), _T("\\Delta f_{pLT_{df}} = \\Delta f_{pSD} + \\Delta f_{pCD} + \\Delta f_{pR2} - \\Delta f_{pSS}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    ColumnIndexType colIdx = 0;
    *pParagraph << table << rptNewLine;

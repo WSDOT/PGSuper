@@ -83,84 +83,84 @@ CShrinkageAtFinalTable* CShrinkageAtFinalTable::PrepareTable(rptChapter* pChapte
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
 
-   *pParagraph << rptRcImage(strImagePath + _T("Delta_fpSD.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpSD.png"), _T("\\Delta f_{pSD} = \\varepsilon_{bdf}E_p K_{df}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
    if ( spMode == pgsTypes::spmGross )
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Kdf_Gross.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Kdf_Gross.png"), _T("K_{df} = \\dfrac{1}{1 + \\dfrac{E_p}{E_{ci}}\\dfrac{A_{ps}}{A_c}\\left(1 + \\dfrac{A_c e_{pc}^2}{I_c}\\right)\\left[1.0 + 0.7\\psi_b(t_f,t_i)\\right]}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Kdf_Transformed.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Kdf_Transformed.png"), _T("K_{df} = \\dfrac{1}{1 + \\dfrac{E_p}{E_{ci}}\\dfrac{A_{ps}}{A_{cn}}\\left(1 + \\dfrac{A_{cn}e_{pcn}^2}{I_{cn}}\\right)\\left[1.0 + 0.7\\psi_b(t_f,t_i)\\right]}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
    if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::PCI_UHPC)
    {
       if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.bPCTT)
-         *pParagraph << rptRcImage(strImagePath + _T("CreepShrinkageAtFinal_PCI_UHPC_PCTT.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("CreepShrinkageAtFinal_PCI_UHPC_PCTT.png"), _T("\\begin{aligned} \\varepsilon_{bdf} &= \\varepsilon_{bif} - \\varepsilon_{bid} \\\\ \\varepsilon_{bif} &= 0 \\\\ \\psi_b(t_f,t_i) &= 1.2K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_f) \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       else
-         *pParagraph << rptRcImage(strImagePath + _T("CreepShrinkageAtFinal_PCI_UHPC.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("CreepShrinkageAtFinal_PCI_UHPC.png"), _T("\\begin{aligned} \\varepsilon_{bdf} &= \\varepsilon_{bif} - \\varepsilon_{bid} \\\\ \\varepsilon_{bif} &= K_1K_2k_{vs}k_{hs}k_f k_{td}0.30 \\times 10^{-3} \\text{ where } k_{td} = k_{td}(t = t_f) \\\\ \\psi_b(t_f,t_i) &= 1.2K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_f) \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
-      *pParagraph << rptRcImage(strImagePath + _T("PCI_UHPC_Factors.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("PCI_UHPC_Factors.png"), _T("\\begin{aligned} k_s &= 1.0 \\\\ k_{hc} &= 1.0 \\\\ k_{hs} &= 1.0 \\\\ k_f &= 1.0 \\\\ k_{td} &= \\dfrac{t}{12\\left(\\dfrac{100 - 4f'_{ci}}{f'_{ci} + 20}\\right) + t} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::UHPC)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("CreepShrinkageAtFinal_UHPC.png")) << rptNewLine;
-      *pParagraph << rptRcImage(strImagePath + _T("UHPC_Factors.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("CreepShrinkageAtFinal_UHPC.png"), _T("\\begin{aligned} \\varepsilon_{bdf} &= \\varepsilon_{bif} - \\varepsilon_{bid} \\\\ \\varepsilon_{bif} &= K_1K_2 0.6 \\times 10^{-3}k_s k_{hs}k_f k_{td} \\text{ where } k_{td} = k_{td}(t = t_f) \\\\ \\psi_b(t_f,t_i) &= 1.2K_1K_2k_s k_{hc}k_f k_{td}k_l \\text{ where } k_{td} = k_{td}(t = t_f) \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("UHPC_Factors.png"), _T("\\begin{aligned} k_s &= 1.0 \\\\ k_{hc} &= 1.12 - 0.0024H \\\\ k_{hs} &= 1.5 - 0.01H \\\\ k_f &= \\dfrac{18}{1.5f'_{ci} - 3} \\\\ k_{td} &= \\dfrac{t}{\\left(\\dfrac{300}{f'_{ci} + 30}\\right) + 0.8t^{0.98}} \\\\ k_l &= \\begin{cases} 1.0 & \\text{if } t_i < 7.0 \\text{ days} \\\\ \\left(t_i - 6\\right)^{-0.15} \\ge 0.5 & \\text{if } t_i \\ge 7.0 \\text{ days} \\end{cases} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("CreepShrinkageAtFinal.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("CreepShrinkageAtFinal.png"), _T("\\begin{aligned} \\varepsilon_{bdf} &= \\varepsilon_{bif} - \\varepsilon_{bid} \\\\ \\varepsilon_{bif} &= K_1K_2k_{vs}k_{hs}k_f k_{td}0.48 \\times 10^{-3} \\text{ where } k_{td} = k_{td}(t = t_f) \\\\ \\psi_b(t_f,t_i) &= 1.9K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_f) \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
       if (pSpecEntry->GetSpecificationCriteria().GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims)
       {
          if (IS_SI_UNITS(pDisplayUnits))
          {
-            *pParagraph << rptRcImage(strImagePath + _T("KvsEqn-SI.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn-SI.png"), _T("k_{vs} = 1.45 - 0.05\\left(V/S\\right) \\ge 1.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("KvsEqn-US.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn-US.png"), _T("k_{vs} = 1.45 - 0.13\\left(V/S\\right) \\ge 1.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
       else if (pSpecEntry->GetSpecificationCriteria().GetEdition() == WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2006Interims)
       {
          if (IS_SI_UNITS(pDisplayUnits))
          {
-            *pParagraph << rptRcImage(strImagePath + _T("KvsEqn2006-SI.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn2006-SI.png"), _T("k_{vs} = 1.45 - 0.05\\left(V/S\\right) \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("KvsEqn2006-US.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn2006-US.png"), _T("k_{vs} = 1.45 - 0.13\\left(V/S\\right) \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (IS_SI_UNITS(pDisplayUnits))
          {
-            *pParagraph << rptRcImage(strImagePath + _T("KvsEqn2007-SI.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn2007-SI.png"), _T("k_s = 1.45 - 0.05\\left(V/S\\right) \\ge 1.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("KvsEqn2007-US.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("KvsEqn2007-US.png"), _T("k_s = 1.45 - 0.13\\left(V/S\\right) \\ge 1.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
 
-      *pParagraph << rptRcImage(strImagePath + _T("HumidityFactor.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("HumidityFactor.png"), _T("\\begin{aligned} k_{hs} &= 2.00 - 0.014H \\\\ k_{hc} &= 1.56 - 0.008H \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       if (IS_SI_UNITS(pDisplayUnits))
       {
          ATLASSERT(pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims);
-         *pParagraph << rptRcImage(strImagePath + _T("ConcreteFactors_SI.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("ConcreteFactors_SI.png"), _T("\\begin{aligned} k_f &= \\dfrac{35}{7 + f'_{ci}} \\\\ k_{td} &= \\dfrac{t}{61 - 0.58f'_{ci} + t} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
          if (pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims)
          {
-            *pParagraph << rptRcImage(strImagePath + _T("ConcreteFactors_US.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("ConcreteFactors_US.png"), _T("\\begin{aligned} k_f &= \\dfrac{5}{1 + f'_{ci}} \\\\ k_{td} &= \\dfrac{t}{61 - 4f'_{ci} + t} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(strImagePath + _T("ConcreteFactors_US2015.png")) << rptNewLine;
+            *pParagraph << rptRcEquation(strImagePath + _T("ConcreteFactors_US2015.png"), _T("\\begin{aligned} k_f &= \\dfrac{5}{1 + f'_{ci}} \\\\ k_{td} &= \\dfrac{t}{12\\left(\\dfrac{100 - 4f'_{ci}}{f'_{ci} + 20}\\right) + t} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          }
       }
    }

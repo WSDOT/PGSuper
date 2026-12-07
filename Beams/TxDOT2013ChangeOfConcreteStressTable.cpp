@@ -56,7 +56,7 @@ CTxDOT2013ChangeOfConcreteStressTable* CTxDOT2013ChangeOfConcreteStressTable::Pr
 
    if (WBFL::LRFD::ElasticShortening::FcgpComputationMethod::AssumedFpe == fcgpMethod)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("TxDOT_Delta_Fcd_07.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("TxDOT_Delta_Fcd_07.png"), _T("\\Delta f_{cdp} = -\\dfrac{M_{sd}e_m}{I_g}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       *pParagraph << _T("Note: Elastic values are considered constant along girder length. All parameters taken at mid-span of girder.") << rptNewLine << rptNewLine;
 
        std::shared_ptr<const WBFL::LRFD::RefinedLossesTxDOT2013> ptl = std::dynamic_pointer_cast<const WBFL::LRFD::RefinedLossesTxDOT2013>(pDetails->pLosses);
@@ -83,7 +83,7 @@ CTxDOT2013ChangeOfConcreteStressTable* CTxDOT2013ChangeOfConcreteStressTable::Pr
    }
    else if (WBFL::LRFD::ElasticShortening::FcgpComputationMethod::Iterative==fcgpMethod)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("TxDOT_Delta_Fcd.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("TxDOT_Delta_Fcd.png"), _T("\\Delta f_{cdp} = -\\dfrac{M_{sd}e_p}{I_g}"), rptRcEquation::DisplayType::Block) << rptNewLine;
 
       // Create and configure the table
       ColumnIndexType numColumns = 5;

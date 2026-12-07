@@ -125,37 +125,35 @@ CTemporaryStrandRemovalTable* CTemporaryStrandRemovalTable::PrepareTable(rptChap
    table->m_bIsAsymmetric = bIsAsymmetric;
 
 
-   *pParagraph << Sub2(_T("P"),_T("tr")) << _T(" = ") << Sub2(_T("A"),_T("t")) << _T("(") << Sub2(_T("f"),_T("pj")) << _T(" - ");
-
    if ( pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned )
    {
-      *pParagraph << symbol(DELTA) << Sub2(_T("f"),_T("pF")) << _T(" - ");
-      *pParagraph << symbol(DELTA) << Sub2(_T("f"),_T("pA")) << _T(" - ");
-      *pParagraph << symbol(DELTA) << Sub2(_T("f"),_T("pt")) << _T(" - ");
+      *pParagraph << rptRcEquation(strImagePath + _T("LossEq_Ptr_PT.png"), _T("P_{tr} = A_{t}\\left(f_{pj} - \\Delta f_{pF} - \\Delta f_{pA} - \\Delta f_{pt} - \\Delta f_{pH}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
-
-   *pParagraph << symbol(DELTA) << Sub2(_T("f"),_T("pH")) << _T(")") << rptNewLine;
+   else
+   {
+      *pParagraph << rptRcEquation(strImagePath + _T("LossEq_Ptr.png"), _T("P_{tr} = A_{t}\\left(f_{pj} - \\Delta f_{pH}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+   }
 
    if (spMode == pgsTypes::spmGross)
    {
       if (bIsAsymmetric)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_Fptr_Gross_Asymmetric.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fptr_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{ptr} &= -\\dfrac{P_{tr}}{A_g} - \\dfrac{P_{tr}\\left(e_{tx}I_{xx} + e_{ty}I_{xy}\\right)}{I_{xx}I_{yy} - I_{xy}^2}e_{px} - \\dfrac{P_{tr}\\left(e_{ty}I_{yy} + e_{tx}I_{xy}\\right)}{I_{xx}I_{yy} - I_{xy}^2}e_{py} \\\\ \\Delta f_{ptr} &= -\\dfrac{E_p}{E_c}f_{ptr} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_Fptr_Gross.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fptr_Gross.png"), _T("\\begin{aligned} f_{ptr} &= -\\dfrac{P_{tr}}{A_g} - \\dfrac{P_{tr}e_t e_p}{I_g} \\\\ \\Delta f_{ptr} &= -\\dfrac{E_p}{E_c}f_{ptr} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if (bIsAsymmetric)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_Fptr_Transformed_Asymmetric.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fptr_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{ptr} &= -\\dfrac{P_{tr}}{A_g} - \\dfrac{P_{tr}\\left(e_{txt}I_{xxt} + e_{tyt}I_{xyt}\\right)}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{pxt} - \\dfrac{P_{tr}\\left(e_{tyt}I_{yyt} + e_{txt}I_{xyt}\\right)}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{pyt} \\\\ \\Delta f_{ptr} &= -\\dfrac{E_p}{E_c}f_{ptr} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_Fptr_Transformed.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fptr_Transformed.png"), _T("\\begin{aligned} f_{ptr} &= -\\dfrac{P_{tr}}{A_{gt}} - \\dfrac{P_{tr}e_{tt}e_{pt}}{I_{gt}} \\\\ \\Delta f_{ptr} &= -\\dfrac{E_p}{E_c}f_{ptr} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
 

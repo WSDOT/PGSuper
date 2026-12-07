@@ -103,13 +103,13 @@ CRelaxationAtHaulingTable* CRelaxationAtHaulingTable::PrepareTable(rptChapter* p
    switch(ptl->GetRelaxationLossMethod() )
    {
    case WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Simplified:
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR1H_Simplified.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR1H_Simplified.png"), _T("\\Delta f_{pR1H} = \\dfrac{f_{pt}}{K_L}\\left(\\dfrac{f_{pt}}{f_{py}} - 0.55\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       *pParagraph << RPT_FY << _T(" = ") << table->stress.SetValue(ptl->GetFpyPermanent())              << rptNewLine;
       *pParagraph << Sub2(_T("K"),_T("L")) << _T(" = ") << ptl->GetPermanentStrandKL()                        << rptNewLine;
       break;
 
    case WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Refined:
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR1H.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR1H.png"), _T("\\Delta f_{pR1H} = \\left[\\dfrac{f_{pt}\\log(24t_h)}{K'_L\\log(24t_i)}\\left(\\dfrac{f_{pt}}{f_{py}} - 0.55\\right)\\right]\\left[1 - \\dfrac{3\\left(\\Delta f_{pSRH} + \\Delta f_{pCRH}\\right)}{f_{pt}}\\right]K_{ih}"), rptRcEquation::DisplayType::Block) << rptNewLine;
       *pParagraph << RPT_FY << _T(" = ") << table->stress.SetValue(ptl->GetFpyPermanent())                              << rptNewLine;
       *pParagraph << Sub2(_T("K'"),_T("L")) << _T(" = ") << ptl->GetPermanentStrandKL()                                       << rptNewLine;
       *pParagraph << Sub2(_T("t"),_T("i"))  << _T(" = ") << table->time.SetValue(ptl->GetInitialAge())         << rptNewLine;
@@ -139,13 +139,13 @@ CRelaxationAtHaulingTable* CRelaxationAtHaulingTable::PrepareTable(rptChapter* p
       switch(ptl->GetRelaxationLossMethod() )
       {
       case WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Simplified:
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR1H_Simplified.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR1H_Simplified.png"), _T("\\Delta f_{pR1H} = \\dfrac{f_{pt}}{K_L}\\left(\\dfrac{f_{pt}}{f_{py}} - 0.55\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
          *pParagraph << RPT_FY << _T(" = ") << table->stress.SetValue(ptl->GetFpyTemporary())              << rptNewLine;
          *pParagraph << Sub2(_T("K"),_T("L")) << _T(" = ") << ptl->GetTemporaryStrandKL()                        << rptNewLine;
          break;
 
       case WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Refined:
-         *pParagraph << rptRcImage(strImagePath + _T("Delta_FpR1H.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR1H.png"), _T("\\Delta f_{pR1H} = \\left[\\dfrac{f_{pt}\\log(24t_h)}{K'_L\\log(24t_i)}\\left(\\dfrac{f_{pt}}{f_{py}} - 0.55\\right)\\right]\\left[1 - \\dfrac{3\\left(\\Delta f_{pSRH} + \\Delta f_{pCRH}\\right)}{f_{pt}}\\right]K_{ih}"), rptRcEquation::DisplayType::Block) << rptNewLine;
          *pParagraph << RPT_FY << _T(" = ") << table->stress.SetValue(ptl->GetFpyTemporary())                              << rptNewLine;
          *pParagraph << Sub2(_T("K'"),_T("L")) << _T(" = ") << ptl->GetTemporaryStrandKL()                                       << rptNewLine;
          *pParagraph << Sub2(_T("t"),_T("i"))  << _T(" = ") << table->time.SetValue(ptl->GetInitialAge())         << rptNewLine;

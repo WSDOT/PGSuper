@@ -63,14 +63,14 @@ CCreepAndShrinkageTable* CCreepAndShrinkageTable::PrepareTable(rptChapter* pChap
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
 
-   *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCR_2004.png")) << rptNewLine;
+   *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCR_2004.png"), _T("\\Delta f_{pCR} = 12.0f_{cgp} - 7.0\\Delta f_{cdp} \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
    if (IS_SI_UNITS(pDisplayUnits))
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpSR_2004_SI.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpSR_2004_SI.png"), _T("\\Delta f_{pSR} = 117 - 1.03H"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpSR_2004_US.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpSR_2004_US.png"), _T("\\Delta f_{pSR} = 17.0 - 0.15H"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
    GET_IFACE2(pBroker,IEnvironment,pEnv);

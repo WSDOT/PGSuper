@@ -93,31 +93,31 @@ CCreepAtHaulingTable* CCreepAtHaulingTable::PrepareTable(rptChapter* pChapter,st
 
    if (pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCRH_PT.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCRH_PT.png"), _T("\\begin{aligned} \\Delta f_{pCRH}\\text{ (Permanent Strands)} &= \\dfrac{E_p}{E_{ci}}\\left(f_{cgp} + \\Delta f_{pp}\\right)\\psi_b(t_h,t_i)K_{ih} \\\\ \\Delta f_{pCRH}\\text{ (Temporary Strands)} &= \\dfrac{E_p}{E_{ci}}f_{cgt}\\psi_b(t_h,t_i)K_{ih} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("Delta_FpCRH.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCRH.png"), _T("\\Delta f_{pCRH} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\psi_b(t_h,t_i)K_{ih}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
    if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::PCI_UHPC)
    {
       if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.bPCTT)
       {
-         *pParagraph << rptRcImage(strImagePath + _T("CreepAtHauling_PCI_UHPC_PCTT.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("CreepAtHauling_PCI_UHPC_PCTT.png"), _T("\\psi_b(t_h,t_i) = 0.3K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_h)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(strImagePath + _T("CreepAtHauling_PCI_UHPC.png")) << rptNewLine;
+         *pParagraph << rptRcEquation(strImagePath + _T("CreepAtHauling_PCI_UHPC.png"), _T("\\psi_b(t_h,t_i) = 1.2K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_h)"), rptRcEquation::DisplayType::Block) << rptNewLine;
       }
    }
    else if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::UHPC)
    {
-      *pParagraph << rptRcImage(strImagePath + _T("CreepAtHauling_UHPC.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("CreepAtHauling_UHPC.png"), _T("\\psi_b(t_h,t_i) = 1.2K_1K_2k_s k_{hc}k_f k_{td}k_l \\text{ where } k_{td} = k_{td}(t = t_h)"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(strImagePath + _T("CreepAtHauling.png")) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("CreepAtHauling.png"), _T("\\psi_b(t_h,t_i) = 1.9K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_h)"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
 
    pParagraph = new rptParagraph;
