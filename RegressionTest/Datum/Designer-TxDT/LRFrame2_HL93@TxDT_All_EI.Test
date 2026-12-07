@@ -85,49 +85,57 @@ Confinement zone check failed.
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 102.1   11   9.00 SR520 West Appro    3     6     1)      *     55  0.6  270  31.84  15.73  12.25  12.25                                              15  70.0  6.0  6.400  8.300   5.235    -5.443    15092   0.763  0.940   5.733 -3.055  0.000  0.000 -3.055 268.91  411.69    3.00    9.67    9.67    0.00    1.31    0.00    1.76    1.53 
+ 102.1   11   9.00 SR520 West Appro    3     6     1)            70  0.6  270  31.26  12.74  12.25  12.25                                              24  70.0  6.0  6.600  8.500   5.247    -5.447    17272   0.764  0.940   7.664 -3.019  0.000  0.000 -3.019 428.69  656.36    3.00    9.67    9.67    0.00    1.47    0.00    1.98    2.34 
 
 
 Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
+Compression stress check failed for Service I Limit State in Interval 2 Prestress Release
+Compression stress check failed for Service I Limit State in Interval 12 Cast Deck, Apply User Defined Loads
+Compression stress check failed for Service I Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
 Ultimate moment capacity (positive moment) check failed for Strength I Limit State
+Splitting check failed.
 Confinement zone check failed.
+Lifting checks failed
+Hauling checks failed
+Slab Offset ("A" Dimension) check failed
 
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 102.1   11   9.83 SR520 West Appro    4     1     1)      *     60  0.6  270  31.66  14.46  13.75  13.75                                              18  70.0  6.0  7.100  9.000   5.472    -5.971    16856   0.831  0.940   6.117 -2.742  0.000 -0.325 -3.067 307.90  429.21    3.00    9.67    9.67    0.00    1.23    0.00    1.65    1.49 
+ 102.1   11   9.83 SR520 West Appro    4     1     1)      *     61  0.6  270  31.62  13.95  13.75  13.75                                              19  70.0  6.0  7.300  9.200   5.486    -5.976    16863   0.832  0.940   6.105 -2.712  0.000 -0.323 -3.035 314.78  436.79    3.00    9.17    9.17    0.00    1.25    0.00    1.68    1.56 
 
 
-Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
 Splitting check failed.
 
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 102.1   11  10.67 SR520 West Appro    4     2     1)      *     61  0.6  270  31.62  13.95  13.50  13.50                                              19  70.0  6.0  7.300  9.200   5.600    -6.114    17020   0.790  0.968   5.964 -3.020  0.000 -0.310 -3.330 314.74  418.97    3.00    9.17    9.17    0.00    1.16    0.00    1.57    1.52 
+ 102.1   11  10.67 SR520 West Appro    4     2     1)      *     62  0.6  270  31.59  13.46  13.50  13.50                                              20  70.0  6.0  7.400  9.300   5.606    -6.116    17024   0.791  0.968   6.011 -3.004  0.000 -0.308 -3.312 323.39  430.29    3.00    9.17    9.17    0.00    1.17    0.00    1.58    1.59 
 
 
-Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
 Splitting check failed.
 Confinement zone check failed.
 
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 102.1   11   9.00 SR520 West Appro    4     6     1)      *     54  0.6  270  31.88  14.55  12.25  12.25                                              16  70.0  6.0  6.400  8.300   5.175    -5.358    14868   0.763  0.940   5.463 -3.003  0.000  0.000 -3.003 259.04  402.79    3.00    9.67    9.67    0.00    1.31    0.00    1.77    1.52 
+ 102.1   11   9.00 SR520 West Appro    4     6     1)            70  0.6  270  31.26  12.74  12.25  12.25                                              24  70.0  6.0  6.400  8.300   5.175    -5.358    17125   0.763  0.940   7.835 -3.003  0.000  0.000 -3.003 433.90  677.31    3.00    9.67    9.67    0.00    1.48    0.00    1.99    2.36 
 
 
 Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
+Compression stress check failed for Service I Limit State in Interval 2 Prestress Release
+Compression stress check failed for Service I Limit State in Interval 12 Cast Deck, Apply User Defined Loads
+Compression stress check failed for Service I Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
 Ultimate moment capacity (positive moment) check failed for Strength I Limit State
+Splitting check failed.
 Confinement zone check failed.
+Lifting checks failed
+Hauling checks failed
+Slab Offset ("A" Dimension) check failed
 
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
@@ -179,35 +187,38 @@ Splitting check failed.
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 102.1   10   9.51 SR520 West Appro    6     2     1)      *     60  0.6  270  31.66  14.46  13.75  13.75                                              18  70.0  6.0  7.100  9.000   5.511    -5.990    16605   0.757  0.930   5.999 -2.949  0.000 -0.320 -3.269 307.48  417.16    3.00    9.67    9.67    0.00    1.22    0.00    1.64    1.54 
+ 102.1   10   9.51 SR520 West Appro    6     2     1)      *     61  0.6  270  31.62  13.95  13.75  13.75                                              19  70.0  6.0  7.300  9.200   5.524    -5.994    16611   0.758  0.930   5.988 -2.916  0.000 -0.318 -3.234 314.36  424.77    3.00    9.67    9.67    0.00    1.24    0.00    1.66    1.62 
 
 
-Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
 Splitting check failed.
 Confinement zone check failed.
 
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 102.1   10   9.00 SR520 West Appro    6     6     1)      *     50  0.6  270  32.06  13.34  13.00  13.00                                              16  70.0  6.0  5.800  7.700   4.931    -4.929    13550   0.714  0.884   5.328 -2.987  0.000  0.000 -2.987 231.43  385.47    3.00   10.17   10.17    0.00    1.46    0.00    1.95    1.54 
+ 102.1   10   9.00 SR520 West Appro    6     6     1)            70  0.6  270  31.26  12.74  13.00  13.00                                              24  70.0  6.0  6.000  7.800   4.937    -4.931    16666   0.714  0.884   8.496 -2.968  0.000  0.000 -2.968 445.98  729.69    3.00   10.17   10.17    0.00    1.70    0.00    2.29    2.66 
 
 
 Girder design was Not Successful
 The Specification Check was Not Successful
+Compression stress check failed for Service I Limit State in Interval 2 Prestress Release
+Compression stress check failed for Service I Limit State in Interval 12 Cast Deck, Apply User Defined Loads
+Compression stress check failed for Service I Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
 Ultimate moment capacity (positive moment) check failed for Strength I Limit State
+Splitting check failed.
 Confinement zone check failed.
+Lifting checks failed
+Hauling checks failed
+Slab Offset ("A" Dimension) check failed
 
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 102.1    9   9.84 SR520 West Appro    7     1     1)      *     60  0.6  270  31.66  14.46  12.50  12.50                                              18  70.0  6.0  7.100  9.000   5.476    -5.990    16952   0.841  0.941   6.123 -2.737  0.000 -0.326 -3.063 307.68  429.17    3.00    9.67    9.67    0.00    1.23    0.00    1.66    1.48 
+ 102.1    9   9.84 SR520 West Appro    7     1     1)      *     61  0.6  270  31.62  13.95  12.50  12.50                                              19  70.0  6.0  7.300  9.200   5.490    -5.994    16959   0.842  0.941   6.110 -2.707  0.000 -0.324 -3.031 314.56  436.75    3.00    9.67    9.67    0.00    1.25    0.00    1.68    1.54 
 
 
-Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
 Splitting check failed.
 
 
@@ -301,14 +312,22 @@ Slab Offset ("A" Dimension) check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 102.1    8   9.00 SR520 West Appro    9     5     1)      *     39  0.6  270  32.48  15.14  12.00  12.00                                              11  70.0  4.0  4.700  5.900   3.792    -3.830    10887   0.730  0.880   4.125 -1.923  0.000  0.000 -1.923 163.25  320.64    3.00    6.17    6.17    0.00    1.60    0.00    2.14    1.56 
+ 102.1    8   9.00 SR520 West Appro    9     5     1)            70  0.6  270  31.26  12.74  12.25  12.25                                              24  70.0  6.0  4.800  6.100   3.821    -3.850    14359   0.731  0.880   8.805 -1.911  0.000  0.000 -1.911 510.26  930.48    3.00    6.17    6.17    0.00    1.97    0.00    2.55    3.43 
 
 
 Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
+Compression stress check failed for Service I Limit State in Interval 2 Prestress Release
+Compression stress check failed for Service I Limit State in Interval 8 Remove temporary strands
+Compression stress check failed for Service I Limit State in Interval 12 Cast Deck, Apply User Defined Loads
+Compression stress check failed for Service I Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
+Compression stress check failed for Service I Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
 Ultimate moment capacity (positive moment) check failed for Strength I Limit State
 Longitudinal Reinforcement for Shear check failed for Strength I Limit State
+Splitting check failed.
 Confinement zone check failed.
+Lifting checks failed
+Hauling checks failed
+Slab Offset ("A" Dimension) check failed
 
 

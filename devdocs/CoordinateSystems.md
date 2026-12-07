@@ -270,12 +270,6 @@ X<sub>s</sub> is measured from the start of the segment, so X<sub>1</sub> must b
 ## Known Issues
 The code or its comments don't agree with the information above, or are incomplete, in the places listed below. **Remove each item from this list when it is fixed.**
 
-### Designer
-These were found when the strand stresses were corrected for asymmetric girders (Mantis 1689), using the designer log for the CrownedDeckGirderHead_ParabolicTransformed and 4B_5B20_ShearKey regression models.
-
-- When the Service III tension check fails in `RefineDesignForAllowableStress`, the designer only tries to increase f'c. When the tension limit doesn't depend on f'c (for example, a limit of 0), no concrete strength can satisfy it and the design is aborted with `StressExceedsConcreteStrength`. Strands aren't added. In CrownedDeckGirderHead, 39 strands leave 0.05 to 0.09 ksi of bottom tension and the design is aborted.
-- The Service III bottom tension computed by the designer is larger than the spec check's for the same final design, for symmetric and asymmetric girders. In 4B_5B20_ShearKey, span 1 at 32.25 ft, the designer computes 0.811 ksi for the exterior girder and 0.588 ksi for the interior girder. The spec check computes 0.657 ksi and 0.405 ksi. The designer aborts the exterior girder design, but the spec check passes it. The cause hasn't been found.
-
 ### Before Changing a Sign
 Strand stresses and the equivalent loads used for strand deflections use the same sign for strand `ecc.X()`. A change to one must be made to the other.
 
