@@ -47,12 +47,10 @@ Splitting check failed.
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 93.29   12   8.00 SR 5/205 NE 139t    2     2    WF74G    *     63  0.6  270  31.50  14.39   9.75   9.75                                              19  70.0  6.0  7.300 10.000   6.147    -6.029    16588   0.642  0.814   6.269 -3.251  0.000 -0.228 -3.479 320.29  460.27    2.00   29.17   29.17    0.00    1.51    0.00    2.00    1.70 
+ 93.29   12   8.00 SR 5/205 NE 139t    2     2    WF74G    *     64  0.6  270  31.47  13.91   9.75   9.75                                              20  70.0  6.0  7.300 10.000   6.147    -6.029    16771   0.642  0.814   6.390 -3.251  0.000 -0.228 -3.479 330.82  476.01    2.00   29.17   29.17    0.00    1.52    0.00    2.01    1.76 
 
 
-Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Open to Traffic, Roadway Geometry Control
 Ultimate moment capacity (positive moment) check failed for Strength I Limit State
 Ultimate moment capacity (negative moment) check failed for Strength I Limit State
 Longitudinal Reinforcement for Shear check failed for Strength I Limit State

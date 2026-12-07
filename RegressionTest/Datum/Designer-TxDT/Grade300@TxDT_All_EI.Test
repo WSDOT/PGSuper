@@ -1,11 +1,9 @@
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 27.83    5   6.00                     1     1    WF74G    *     40  0.6  270  32.46  14.16  11.25  11.25                                              12  70.0  4.0  5.300  6.300   4.375    -4.533    12370   0.546  0.671   4.804 -2.093 -0.294 -0.417 -2.804 164.13  289.05    5.00    6.17    6.17    1.78    2.09    2.31    2.77    1.48 
+ 27.83    5   6.00                     1     1    WF74G    *     41  0.6  270  32.36  13.27  11.25  11.25                                              13  70.0  7.0  5.500  6.400   4.380    -4.534    12372   0.546  0.671   4.839 -2.082 -0.293 -0.415 -2.790 171.22  297.98    5.00    6.17    6.17    1.85    2.12    2.40    2.81    1.57 
 
 
-Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Open to Traffic, Roadway Geometry Control
 Splitting check failed.
 
 

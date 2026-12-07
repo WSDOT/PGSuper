@@ -1,11 +1,9 @@
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9  10.50 KAPOLEI BRIDGE (    1     1     IV      *     49  0.6  270  25.22  10.69   8.75   8.75                                              15  56.0  9.0  7.400  8.300   4.860    -5.518    10169   0.660  1.000   4.612 -1.905 -0.129 -0.209 -2.243 219.53  310.47    1.75    5.00    5.00    0.00    1.53    0.00    2.16    1.92 
+ 66.67    9  10.50 KAPOLEI BRIDGE (    1     1     IV      *     50  0.6  270  25.14  10.10   8.75   8.75                                              16  56.0  9.0  7.600  8.300   4.860    -5.518    10348   0.660  1.000   4.596 -1.905 -0.129 -0.209 -2.243 225.82  316.47    1.75    5.00    5.00    0.00    1.57    0.00    2.22    2.01 
 
 
-Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Open to Traffic, Roadway Geometry Control
 Ultimate moment capacity (negative moment) check failed for Strength I Limit State
 Minimum fillet value exceeded for bridge check failed
 
@@ -23,15 +21,12 @@ Minimum fillet value exceeded for bridge check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9  10.50 KAPOLEI BRIDGE (    1     5     IV      *     49  0.6  270  25.22  10.69  11.00  11.00                                              15  56.0  9.0  7.100  8.000   4.871    -5.506     9971   0.585  1.000   4.564 -2.348 -0.169  0.000 -2.517 215.64  314.75    1.75    5.00    5.00    0.00    1.59    0.00    2.24    1.90 
+ 66.67    9  10.50 KAPOLEI BRIDGE (    1     5     IV      *     50  0.6  270  25.14  10.10  11.00  11.00                                              16  56.0  9.0  7.300  8.000   4.871    -5.506    10149   0.585  1.000   4.550 -2.348 -0.169  0.000 -2.517 221.92  320.80    1.75    5.00    5.00    0.00    1.62    0.00    2.29    1.99 
 
 
-Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Open to Traffic, Roadway Geometry Control
 Ultimate moment capacity (positive moment) check failed for Strength I Limit State
 Ultimate moment capacity (negative moment) check failed for Strength I Limit State
-Slab Offset ("A" Dimension) check failed
 Minimum fillet value exceeded for bridge check failed
 
 
@@ -56,12 +51,10 @@ Minimum fillet value exceeded for bridge check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9   7.92 KAPOLEI BRIDGE (    2     5     IV      *     46  0.6  270  25.44  10.83  10.50  10.50                                              14  56.0  8.0  6.800  7.800   4.614    -5.184     9487   0.585  1.000   4.156 -2.093 -0.143  0.000 -2.236 197.78  298.83    1.75    5.00    5.00    0.00    1.65    0.00    2.33    1.95 
+ 66.67    9   7.92 KAPOLEI BRIDGE (    2     5     IV      *     47  0.6  270  25.35  10.20  10.50  10.50                                              15  56.0  9.0  7.000  7.800   4.614    -5.184     9665   0.585  1.000   4.142 -2.093 -0.143  0.000 -2.236 203.91  304.93    1.75    5.00    5.00    0.00    1.69    0.00    2.39    2.04 
 
 
-Girder design was Not Successful
 The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Open to Traffic, Roadway Geometry Control
 Ultimate moment capacity (positive moment) check failed for Strength I Limit State
 Minimum fillet value exceeded for bridge check failed
 

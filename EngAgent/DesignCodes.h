@@ -42,6 +42,7 @@ public:
       LiftingRedesignAfterShipping,      // Continue with lifting design after shipping is successful
       RetainStrandProportioning,       // Retain strand proportioning information for next restart
       ChangedForUltimate,
+      ChangedForAllowableStress, // strands were added because no concrete strength satisfies a stress limit
       RaisedStraightStrands,   // Raised design will restart main design alg
       XXBogusOutcome // must be last in enum
    };
@@ -133,6 +134,7 @@ public:
          _T("LiftingRedesignAfterShipping"),
          _T("RetainStrandProportioning"),
          _T("ChangedForUltimate"),
+         _T("ChangedForAllowableStress"),
          _T("RaisedStraightStrands"),
       };
       static_assert(sizeof(names) / sizeof(names[0]) == XXBogusOutcome, "names is out of sync with OutcomeType");

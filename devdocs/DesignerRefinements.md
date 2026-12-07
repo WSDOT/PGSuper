@@ -95,6 +95,28 @@ RefineDesignForAllowableStress | 3.0 s | 2
 DesignForShipping | 2.1 s | 5
 RefineDesignForUltimateMoment | 1.9 s | 1
 
+# Section properties used during design {#design_section_properties}
+`CEngAgentImp::CreateDesignArtifact` designs with different section property settings than the project uses. Its `DesignOverrider` (EngAgentImp.cpp) makes a copy of the project's specification entry, changes the copy, and uses it until the design ends:
+* Transformed section properties are changed to gross.
+* A haunch described by a parabola (`hspDetailedDescription`) is changed to a constant fillet depth (`hspConstFilletDepth`).
+
+The design artifact records these changes with the design notes `dnTransformedSectionsSetToGross` and `dnParabolicHaunchSetToConstant`. This has been done since 2018 (version 4.0.1.0).
+
+The specification check after the design uses the project's settings. When either setting was changed, the stresses, cambers and capacities that the designer computes for its final configuration can differ from the ones the specification check computes for the same configuration. The designer can abort a design that the specification check would pass, or accept one that it fails.
+
+Example: 4B_5B20_ShearKey uses a parabolic haunch. At 32.25 ft in span 1, the designer computes Service III bottom tension of 0.812 ksi for the exterior girder and 0.588 ksi for the interior girder. The specification check of the same designs computes 0.658 ksi and 0.405 ksi. The stress due to prestress is the same in both, and so are the stresses due to loads applied before the overlay is composite. The difference is in the loads applied to the composite section (barrier, overlay and live load). Service III bottom stress due to external loads:
+
+| Girder | Designer | Spec check, parabolic haunch | Spec check, constant fillet |
+|---|---|---|---|
+| Exterior | 3.532 ksi | 3.376 ksi | 3.533 ksi |
+| Interior | 3.739 ksi | 3.552 ksi | 3.739 ksi |
+
+The last column is the specification check of the input model with the haunch changed to a constant fillet. It matches the designer, so the overrider explains the entire difference. The designer aborts the exterior girder (`StressExceedsConcreteStrength`, 0.812 > 0.736 ksi), but the same design passes the Service III tension check in the specification check. (It fails the release tension check, which isn't affected by the overrides.)
+
+Designer logs of projects with transformed properties or a parabolic haunch show the overridden values. Keep this in mind when comparing them with the specification check (for example the CrownedDeckGirderHead_ParabolicTransformed observations in the Designer section of the Known Issues in @ref coordinate_systems).
+
+Removing the overrides would make the designer and the specification check agree, but the overrides were probably added for convergence. With a parabolic haunch, the composite section properties depend on the assumed excess camber, which the designer iterates. That would need to be tested with the design regression tests.
+
 # Efficiency ideas {#efficiency_ideas}
 These are candidates only. They change design behavior, and none of them are implemented. They should be evaluated against many designs (see [Plan](#plan)) and the design regression tests.
 

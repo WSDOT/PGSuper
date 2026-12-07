@@ -1468,6 +1468,11 @@ void pgsDesigner2::DoDesign(const CGirderKey& girderKey,const arDesignOptions& o
                LOG_OUTER_RESTART(_T("Allowable stress refinement changed concrete strength"));
                continue;
             }
+            else if (m_DesignerOutcome.GetOutcome(pgsDesignCodes::ChangedForAllowableStress))
+            {
+               LOG_OUTER_RESTART(_T("Allowable stress refinement added strands"));
+               continue;
+            }
 
             //
             // Refine Design for Ultimate Strength
@@ -7841,17 +7846,19 @@ void pgsDesigner2::DesignSlabOffset(std::shared_ptr<IEAFProgress> pProgress) con
          // value instead - what this code did before - held the gap to half an increment and so
          // nearly always passed that check, but it often did not converge.
          //
-         // The exposure is worst where the assumed camber does more than set the haunch load.
-         // Under HaunchAnalysisSectionPropertiesType == hspDetailedDescription
+         // The exposure is worst where the specification check computes the camber with different
+         // section properties than this loop. During design, DesignOverrider
+         // (CEngAgentImp::CreateDesignArtifact) changes HaunchAnalysisSectionPropertiesType ==
+         // hspDetailedDescription to hspConstFilletDepth and transformed section properties to gross,
+         // so the assumed camber doesn't change the composite section properties here. The
+         // specification check uses the project's settings: with hspDetailedDescription
          // (IsAssumedExcessCamberForSectProps) the haunch depth follows a parabola fitted to the
          // slab offset and the assumed camber, so the camber also sets the composite section
-         // properties along the girder. The computed camber then answers to a stiffness feedback
-         // on top of the load feedback, which makes the map steeper and less stable - and with
-         // transformed section properties the camber this loop computes and the camber the spec
-         // check reports diverge further still. Tx54_ParabolicTransformed span 1 girder 2 designs
-         // successfully and then failed the excess camber check for exactly this reason: it
-         // settles at an assumed 1.5 in against a computed 1.11837 in, spending 0.382 of the
-         // 0.5 in budget before the check has looked at it.
+         // properties along the girder, and transformed properties change the section again. The
+         // camber that check computes can then differ from the camber this loop converged on.
+         // Tx54_ParabolicTransformed span 1 girder 2 designs successfully and then fails the excess
+         // camber check: it settles at an assumed 1.5 in against a computed 1.11837 in, spending
+         // 0.382 of the 0.5 in budget before the check has looked at it.
          //
          // Note also that m_bIsDesignExcessCamber (StrandDesignTool) keys off
          // IsAssumedExcessCamberForLoad() alone. A project that uses the assumed camber for
@@ -10347,6 +10354,10 @@ void pgsDesigner2::RefineDesignForAllowableStress(std::shared_ptr<IEAFProgress> 
          {
             DESIGN_LOG_SCOPE_RESULT(_T("-> FAIL, concrete strength changed"));
          }
+         else if (m_DesignerOutcome.GetOutcome(pgsDesignCodes::ChangedForAllowableStress))
+         {
+            DESIGN_LOG_SCOPE_RESULT(_T("-> FAIL, strands added"));
+         }
          else
          {
             DESIGN_LOG_SCOPE_RESULT(_T("-> OK"));
@@ -10362,6 +10373,11 @@ void pgsDesigner2::RefineDesignForAllowableStress(std::shared_ptr<IEAFProgress> 
       else if (m_DesignerOutcome.DidConcreteChange())
       {
          DESIGN_LOG_SCOPE_RESULT(_T("-> concrete strength changed, design must restart"));
+         return;
+      }
+      else if (m_DesignerOutcome.GetOutcome(pgsDesignCodes::ChangedForAllowableStress))
+      {
+         DESIGN_LOG_SCOPE_RESULT(_T("-> strands added, design must restart"));
          return;
       }
    }
@@ -10609,6 +10625,23 @@ void pgsDesigner2::RefineDesignForAllowableStress(const StressCheckTask& task,st
       if ( ConcFailed == result )
       {
          // could not find a concrete strength that would work
+         if (task.stressType == pgsTypes::Tension && stress_location == pgsTypes::BottomGirder && releaseIntervalIdx < intervalIdx)
+         {
+            // Bottom tension after release is reduced by adding strands. This happens when the tension
+            // limit doesn't depend on f'c (for example, a limit of 0) and the strand estimate in DesignMidZone
+            // is a little short. Add strands and make that the minimum for the remaining iterations,
+            // the same as RefineDesignForUltimateMoment does.
+            if (m_StrandDesignTool->AddStrands())
+            {
+               StrandIndexType min_strands = m_StrandDesignTool->GetNumPermanentStrands();
+               LOG_ACTION(_T("No concrete strength can satisfy this stress limit - added strands. Minimum number of permanent strands for later iterations set to ") << min_strands);
+               m_StrandDesignTool->SetMinimumPermanentStrands(min_strands);
+               m_DesignerOutcome.SetOutcome(pgsDesignCodes::PermanentStrandsChanged);
+               m_DesignerOutcome.SetOutcome(pgsDesignCodes::ChangedForAllowableStress);
+               return;
+            }
+         }
+
          LOG_ABORT(_T("No concrete strength can satisfy this stress limit"));
          m_StrandDesignTool->SetOutcome(pgsSegmentDesignArtifact::StressExceedsConcreteStrength);
          m_DesignerOutcome.AbortDesign();
