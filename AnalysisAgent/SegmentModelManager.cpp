@@ -3391,7 +3391,7 @@ bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx, Load
 
                   if ( !IsZero(wy) )
                   {
-                     loading->CreateDistributedLoad(loadID++,mbrID2,WBFL::FEA2D::LoadDirection::Fx,0.0,location2,wy,wy,WBFL::FEA2D::LoadOrientation::Global);
+                     loading->CreateDistributedLoad(loadID++,mbrID2,WBFL::FEA2D::LoadDirection::Fy,0.0,location2,wy,wy,WBFL::FEA2D::LoadOrientation::Global);
                   }
                }
             }
@@ -3402,12 +3402,12 @@ bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx, Load
                ATLASSERT(mbrID1 < id && id < mbrID2);
                if ( !IsZero(wx) )
                {
-                  loading->CreateDistributedLoad(loadID++,mbrID2,WBFL::FEA2D::LoadDirection::Fx,0.0,-1,wx,wx,WBFL::FEA2D::LoadOrientation::Global);
+                  loading->CreateDistributedLoad(loadID++,id,WBFL::FEA2D::LoadDirection::Fx,0.0,-1,wx,wx,WBFL::FEA2D::LoadOrientation::Global);
                }
 
                if ( !IsZero(wy) )
                {
-                  loading->CreateDistributedLoad(loadID++,mbrID2,WBFL::FEA2D::LoadDirection::Fx,0.0,-1,wy,wy,WBFL::FEA2D::LoadOrientation::Global);
+                  loading->CreateDistributedLoad(loadID++,id,WBFL::FEA2D::LoadDirection::Fy,0.0,-1,wy,wy,WBFL::FEA2D::LoadOrientation::Global);
                }
             }
          } // next fem member
