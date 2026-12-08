@@ -3102,7 +3102,9 @@ void PsLossEngineer::GetLossParameters(const pgsPointOfInterest& poi, const GDRC
       }
 
       // eccentricity of deck... use gross slab depth because sacrificial wearing surface hasn't worn off while early age shrinkage is occurring
-      *ped = pSectProp->GetY(compositeDeckIntervalIdx, poi, pgsTypes::TopGirder, pConfig) + pBridge->GetGrossSlabDepth(poi) / 2;
+      // the deck sits on the haunch, so include the haunch depth used in the section properties (zero if the haunch is not included)
+      Float64 haunch = pSectProp->GetStructuralHaunchDepth(poi, pSectProp->GetHaunchAnalysisSectionPropertiesType());
+      *ped = pSectProp->GetY(compositeDeckIntervalIdx, poi, pgsTypes::TopGirder, pConfig) + haunch + pBridge->GetGrossSlabDepth(poi) / 2;
       *ped *= -1;
    }
    else

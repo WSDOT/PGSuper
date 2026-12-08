@@ -1379,7 +1379,9 @@ std::pair<Float64,Float64> CGirderModelManager::GetDeckShrinkageStresses(const p
       {
          // Tricky: Eccentricity of deck changes with fc, so we need to recompute M
          GET_IFACE2(GetBroker(),ISectionProperties, pProps);
+         // must be the same as the deck eccentricity used for deck shrinkage in the loss calculations (see PsLossEngineer::GetLossParameters)
          Float64 ed = pProps->GetY(compositeIntervalIdx, poi, pgsTypes::TopGirder, pConfig)
+            + pProps->GetStructuralHaunchDepth(poi, pProps->GetHaunchAnalysisSectionPropertiesType()) // deck sits on the haunch used in the section properties
             + pBridge->GetGrossSlabDepth(poi) / 2; // use gross depth because shrinkage occurs at early age before sacrificial wearing surface is worn off
          ed *= -1;
 
