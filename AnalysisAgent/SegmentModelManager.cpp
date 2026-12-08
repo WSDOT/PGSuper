@@ -3496,7 +3496,7 @@ bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx, Load
                   if ( !IsZero(wy) )
                   {
                      CComPtr<IFem2dDistributedLoad> distLoad;
-                     distributedLoads->Create(loadID++,mbrID2,loadDirFx,0.0,location2,wy,wy,lotGlobal,&distLoad);
+                     distributedLoads->Create(loadID++,mbrID2,loadDirFy,0.0,location2,wy,wy,lotGlobal,&distLoad);
                   }
                }
             }
@@ -3508,13 +3508,13 @@ bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx, Load
                if ( !IsZero(wx) )
                {
                   CComPtr<IFem2dDistributedLoad> distLoad;
-                  distributedLoads->Create(loadID++,mbrID2,loadDirFx,0.0,-1,wx,wx,lotGlobal,&distLoad);
+                  distributedLoads->Create(loadID++,id,loadDirFx,0.0,-1,wx,wx,lotGlobal,&distLoad);
                }
 
                if ( !IsZero(wy) )
                {
                   CComPtr<IFem2dDistributedLoad> distLoad;
-                  distributedLoads->Create(loadID++,mbrID2,loadDirFx,0.0,-1,wy,wy,lotGlobal,&distLoad);
+                  distributedLoads->Create(loadID++,id,loadDirFy,0.0,-1,wy,wy,lotGlobal,&distLoad);
                }
             }
          } // next fem member
