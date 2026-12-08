@@ -62,10 +62,6 @@ rptRcTable(NumColumns,0)
 
 CEffectivePrestressTable* CEffectivePrestressTable::PrepareTable(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, const LOSSDETAILS* pDetails, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level)
 {
-   GET_IFACE2(pBroker, ILossParameters, pLossParameters);
-
-   PrestressLossCriteria::LossMethodType loss_method = pLossParameters->GetLossMethod();
-
    GET_IFACE2(pBroker, ISegmentData, pSegmentData);
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
    bool bPTTempStrand = pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned ? true : false;
@@ -139,59 +135,52 @@ CEffectivePrestressTable* CEffectivePrestressTable::PrepareTable(rptChapter* pCh
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
    *pParagraph << _T("Effective prestress listed is not adjusted to account for the gradual buildup of the strand force over the transfer length (5.9.4.3.1)") << rptNewLine;
-   if (  loss_method == PrestressLossCriteria::LossMethodType::AASHTO_REFINED || loss_method == PrestressLossCriteria::LossMethodType::WSDOT_REFINED  )
+   // delta fpT. The image names and LaTeX are built the same way as the generator that renders the PNG backups
+   // (LossEq_FpT[_R0][_AS][_PP][_TR])
+   std::_tstring strName(_T("LossEq_FpT"));
+   std::_tstring strLaTeX(_T("\\Delta f_{pT} = "));
+   if ( !bIgnoreInitialRelaxation )
    {
-      // delta fpT. The image names and LaTeX are built the same way as the generator that renders the PNG backups
-      // (LossEq_FpT[_R0][_AS][_PP][_TR])
-      std::_tstring strName(_T("LossEq_FpT"));
-      std::_tstring strLaTeX(_T("\\Delta f_{pT} = "));
-      if ( !bIgnoreInitialRelaxation )
-      {
-         strName += _T("_R0");
-         strLaTeX += _T("\\Delta f_{pR0} + ");
-      }
+      strName += _T("_R0");
+      strLaTeX += _T("\\Delta f_{pR0} + ");
+   }
 
-      strLaTeX += _T("\\Delta f_{pES} + ");
+   strLaTeX += _T("\\Delta f_{pES} + ");
 
-      if (bPCI_UHPC)
-      {
-         strName += _T("_AS");
-         strLaTeX += _T("\\Delta f_{pAS} + ");
-      }
+   if (bPCI_UHPC)
+   {
+      strName += _T("_AS");
+      strLaTeX += _T("\\Delta f_{pAS} + ");
+   }
 
-      if ( bPTTempStrand )
-      {
-         strName += _T("_PP");
-         strLaTeX += _T("\\Delta f_{pp} + ");
-      }
+   if ( bPTTempStrand )
+   {
+      strName += _T("_PP");
+      strLaTeX += _T("\\Delta f_{pp} + ");
+   }
 
-      if ( bTempStrands )
-      {
-         strName += _T("_TR");
-         strLaTeX += _T("\\Delta f_{ptr} + ");
-      }
+   if ( bTempStrands )
+   {
+      strName += _T("_TR");
+      strLaTeX += _T("\\Delta f_{ptr} + ");
+   }
 
-      strLaTeX += _T("\\Delta f_{pLT} - \\Delta f_{pED} - \\Delta f_{pSIDL}");
-      *pParagraph << rptRcEquation(strImagePath + strName + _T(".png"), strLaTeX, rptRcEquation::DisplayType::Block) << rptNewLine;
+   strLaTeX += _T("\\Delta f_{pLT} - \\Delta f_{pED} - \\Delta f_{pSIDL}");
+   *pParagraph << rptRcEquation(strImagePath + strName + _T(".png"), strLaTeX, rptRcEquation::DisplayType::Block) << rptNewLine;
 
-      // fpe, without live load and with live load for each limit state
-      if (WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims <= WBFL::LRFD::BDSManager::GetEdition())
-      {
-         *pParagraph << rptRcEquation(strImagePath + _T("LossEq_Fpe.png"), _T("\\begin{aligned} f_{pe} &= f_{pj} - \\Delta f_{pT} \\\\ f_{pe} &= f_{pj} - \\Delta f_{pT} + \\gamma_{LL}\\Delta f_{pLL\\text{-}Design} \\text{ (Service I and Service III)} \\\\ f_{pe} &= f_{pj} - \\Delta f_{pT} + \\gamma_{LL}\\Delta f_{pLL\\text{-}Fatigue} \\text{ (Fatigue I)} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
-      }
-      else
-      {
-         *pParagraph << rptRcEquation(strImagePath + _T("LossEq_Fpe_Pre2009.png"), _T("\\begin{aligned} f_{pe} &= f_{pj} - \\Delta f_{pT} \\\\ f_{pe} &= f_{pj} - \\Delta f_{pT} + \\gamma_{LL}\\Delta f_{pLL} \\text{ (Service I, Service III and Service IA)} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
-      }
-
-      *pParagraph << Sub2(symbol(gamma), _T("LL")) << _T(" = ") << os1.str().c_str() << _T(" (") << GetLimitStateString(pgsTypes::ServiceI) << _T("), ")
-                  << os3.str().c_str() << _T(" (") << GetLimitStateString(pgsTypes::ServiceIII) << _T("), ")
-                  << os2.str().c_str() << _T(" (") << GetLimitStateString(WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims ? pgsTypes::ServiceIA : pgsTypes::FatigueI) << _T(")") << rptNewLine;
+   // fpe, without live load and with live load for each limit state
+   if (WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims <= WBFL::LRFD::BDSManager::GetEdition())
+   {
+      *pParagraph << rptRcEquation(strImagePath + _T("LossEq_Fpe.png"), _T("\\begin{aligned} f_{pe} &= f_{pj} - \\Delta f_{pT} \\\\ f_{pe} &= f_{pj} - \\Delta f_{pT} + \\gamma_{LL}\\Delta f_{pLL\\text{-}Design} \\text{ (Service I and Service III)} \\\\ f_{pe} &= f_{pj} - \\Delta f_{pT} + \\gamma_{LL}\\Delta f_{pLL\\text{-}Fatigue} \\text{ (Fatigue I)} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("EffectivePrestress_Approx.png"), _T("\\begin{aligned} f_{pe} &= f_{pj} - \\Delta f_{pT} + \\Delta f_{pED} + \\Delta f_{pSIDL} \\\\ f_{pe} &= f_{pj} - \\Delta f_{pT} + \\Delta f_{pED} + \\Delta f_{pSIDL} + \\Delta f_{pLL} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << rptRcEquation(strImagePath + _T("LossEq_Fpe_Pre2009.png"), _T("\\begin{aligned} f_{pe} &= f_{pj} - \\Delta f_{pT} \\\\ f_{pe} &= f_{pj} - \\Delta f_{pT} + \\gamma_{LL}\\Delta f_{pLL} \\text{ (Service I, Service III and Service IA)} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
    }
+
+   *pParagraph << Sub2(symbol(gamma), _T("LL")) << _T(" = ") << os1.str().c_str() << _T(" (") << GetLimitStateString(pgsTypes::ServiceI) << _T("), ")
+               << os3.str().c_str() << _T(" (") << GetLimitStateString(pgsTypes::ServiceIII) << _T("), ")
+               << os2.str().c_str() << _T(" (") << GetLimitStateString(WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims ? pgsTypes::ServiceIA : pgsTypes::FatigueI) << _T(")") << rptNewLine;
 
    ColumnIndexType col = 0;
    *pParagraph << table << rptNewLine;

@@ -1334,6 +1334,13 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
             THROW_UNWIND(msg.c_str(),XREASON_LRFD_VERSION);
          }
 
+         // Ag in the approximate loss equation (LRFD Eq. 5.9.3.3-1) is the gross area of the girder. The empirical equation
+         // was calibrated with gross section properties, so the gross area is used even when the elastic effects
+         // are computed with transformed section properties.
+         GET_IFACE2(GetBroker(), IIntervals, pIntervals);
+         GET_IFACE2(GetBroker(), ISectionProperties, pSectProp);
+         Float64 AgGross = pSectProp->GetAg(pgsTypes::sptGross, pIntervals->GetPrestressReleaseInterval(segmentKey), poi);
+
          std::shared_ptr<WBFL::LRFD::ApproximateLosses2005> pLoss(std::make_shared<WBFL::LRFD::ApproximateLosses2005>(poi.GetDistFromStart(), // location along girder where losses are computed
                             girder_length,    // girder length
                             spType,
@@ -1367,6 +1374,8 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
                             Mdlg,  // Dead load moment of girder only
                             Madlg,  // Additional dead load on girder section
                             Msidl1, Msidl2, // Superimposed dead loads
+
+                            AgGross,
 
                             Ag,
                             Ixx, Iyy, Ixy,
@@ -2615,9 +2624,7 @@ void PsLossEngineer::ReportLumpSumTimeDependentLossesAtShipping(rptChapter* pCha
       (*table)(row, col++) << scalar.SetValue( ptl->GetHumidityFactor() );
       (*table)(row, col++) << stress.SetValue( ptl->GetFpi() );
       (*table)(row, col++) << area.SetValue( pDetails->pLosses->GetApsPermanent() );
-      Float64 Ag, Ybg, Ixx, Iyy, Ixy;
-      pDetails->pLosses->GetNoncompositeProperties(&Ag, &Ybg, &Ixx, &Iyy, &Ixy);
-      (*table)(row, col++) << area.SetValue( Ag );
+      (*table)(row, col++) << area.SetValue( ptl->GetAgGross() );
       (*table)(row, col++) << stress.SetValue( ptl->PermanentStrand_RelaxationLossesAtXfer() );
       (*table)(row, col++) << stress.SetValue( pDetails->pLosses->PermanentStrand_TimeDependentLossesAtShipping() );
    }
@@ -2793,9 +2800,7 @@ void PsLossEngineer::ReportLumpSumTimeDependentLosses(rptChapter* pChapter,const
       (*table)(row, col++) << scalar.SetValue( ptl->GetHumidityFactor() );
       (*table)(row, col++) << stress.SetValue( ptl->GetFpi() );
       (*table)(row, col++) << area.SetValue( pDetails->pLosses->GetApsPermanent() );
-      Float64 Ag, Ybg, Ixx, Iyy, Ixy;
-      pDetails->pLosses->GetNoncompositeProperties(&Ag, &Ybg, &Ixx, &Iyy, &Ixy);
-      (*table)(row, col++) << area.SetValue( Ag );
+      (*table)(row, col++) << area.SetValue( ptl->GetAgGross() );
       (*table)(row, col++) << stress.SetValue( ptl->PermanentStrand_RelaxationLossesAtXfer() );
       (*table)(row, col++) << stress.SetValue( pDetails->pLosses->TimeDependentLosses() );
    }

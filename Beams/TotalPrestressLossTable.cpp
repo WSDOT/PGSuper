@@ -32,6 +32,7 @@
 
 #include <PsgLib\SpecLibraryEntry.h>
 #include <psgLib/StrandData.h>
+#include <PsgLib\GirderMaterial.h>
 
 CTotalPrestressLossTable::CTotalPrestressLossTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
 rptRcTable(NumColumns,0)
@@ -92,6 +93,35 @@ CTotalPrestressLossTable* CTotalPrestressLossTable::PrepareTable(rptChapter* pCh
    pParagraph = new rptParagraph;
    *pChapter << pParagraph;
    *pParagraph << _T("Prestress losses listed are not adjusted to account for the gradual buildup of the strand force over the transfer length (5.9.4.3.1)") << rptNewLine;
+
+   // delta fpT is the total change in strand stress, including the elastic gains due to deck placement and superimposed dead loads.
+   // It is the same as delta fpT in the Effective Prestress table.
+   *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pT")) << _T(" = ");
+   if ( !bIgnoreInitialRelaxation )
+   {
+      *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pR0")) << _T(" + ");
+   }
+
+   *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pES")) << _T(" + ");
+
+   if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::PCI_UHPC)
+   {
+      *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pAS")) << _T(" + ");
+   }
+
+   if ( 0 < NtMax && pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned )
+   {
+      *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pp")) << _T(" + ");
+   }
+
+   if ( 0 < NtMax )
+   {
+      *pParagraph << symbol(DELTA) << RPT_STRESS(_T("ptr")) << _T(" + ");
+   }
+
+   *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pLT"));
+   *pParagraph << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pED"));
+   *pParagraph << _T(" - ") << symbol(DELTA) << RPT_STRESS(_T("pSIDL")) << rptNewLine;
 
    if ( bIgnoreInitialRelaxation )
    {
