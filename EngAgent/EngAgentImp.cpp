@@ -3698,8 +3698,8 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       Float64 fBotLimitStateMin,fBotLimitStateMax;
       pLS->GetStress(releaseIntervalIdx,pgsTypes::ServiceI,poi,bat,false,pgsTypes::BottomGirder,&fBotLimitStateMin,&fBotLimitStateMax);
 
-      Float64 fTopPre_WithoutTTS = pPS->GetStress(releaseIntervalIdx,poi,pgsTypes::TopGirder,false, pgsTypes::ServiceI, INVALID_INDEX, &config_WithoutTTS);
-      Float64 fBotPre_WithoutTTS = pPS->GetStress(releaseIntervalIdx,poi,pgsTypes::BottomGirder,false, pgsTypes::ServiceI, INVALID_INDEX, &config_WithoutTTS);
+      Float64 fTopPre_WithoutTTS = pPS->GetStress(releaseIntervalIdx,poi,pgsTypes::TopGirder,false, pgsTypes::ServiceI, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config_WithoutTTS);
+      Float64 fBotPre_WithoutTTS = pPS->GetStress(releaseIntervalIdx,poi,pgsTypes::BottomGirder,false, pgsTypes::ServiceI, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config_WithoutTTS);
 
       Float64 fTopMin_WithoutTTS = fTopLimitStateMin + fTopPre_WithoutTTS;
       Float64 fTopMax_WithoutTTS = fTopLimitStateMax + fTopPre_WithoutTTS;

@@ -7882,7 +7882,7 @@ void CAnalysisAgentImp::GetPrecamber(const pgsPointOfInterest& poi, pgsTypes::Pr
 /////////////////////////////////////////////////////////////////////////////
 // IPretensionStresses
 //
-Float64 CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation stressLocation,bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx,const GDRCONFIG* pConfig) const
+Float64 CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation stressLocation,bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx,pgsTypes::TransferLengthType xferLengthType,const GDRCONFIG* pConfig) const
 {
    GET_IFACE(ILossParameters, pLossParams);
    if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP)
@@ -7892,11 +7892,11 @@ Float64 CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx,const pgsPoin
    }
    else
    {
-      return m_pGirderModelManager->GetStress(intervalIdx, poi, stressLocation, stressLocation, bIncludeLiveLoad, limitState, vehicleIdx, pConfig).first;
+      return m_pGirderModelManager->GetStress(intervalIdx, poi, stressLocation, stressLocation, bIncludeLiveLoad, limitState, vehicleIdx, xferLengthType, pConfig).first;
    }
 }
 
-std::pair<Float64, Float64> CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation topLoc,pgsTypes::StressLocation botLoc,bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx,const GDRCONFIG* pConfig) const
+std::pair<Float64, Float64> CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation topLoc,pgsTypes::StressLocation botLoc,bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx,pgsTypes::TransferLengthType xferLengthType,const GDRCONFIG* pConfig) const
 {
    GET_IFACE(ILossParameters, pLossParams);
    if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP)
@@ -7906,7 +7906,7 @@ std::pair<Float64, Float64> CAnalysisAgentImp::GetStress(IntervalIndexType inter
    }
    else
    {
-      return m_pGirderModelManager->GetStress(intervalIdx, poi, topLoc, botLoc, bIncludeLiveLoad, limitState, vehicleIdx, pConfig);
+      return m_pGirderModelManager->GetStress(intervalIdx, poi, topLoc, botLoc, bIncludeLiveLoad, limitState, vehicleIdx, xferLengthType, pConfig);
    }
 }
 
@@ -7916,7 +7916,7 @@ void CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx, const PoiList& 
    pStresses->reserve(vPoi.size());
    for ( const auto& poi : vPoi)
    {
-      Float64 stress = GetStress(intervalIdx, poi, stressLocation, bIncludeLiveLoad, limitState, vehicleIdx);
+      Float64 stress = GetStress(intervalIdx, poi, stressLocation, bIncludeLiveLoad, limitState, vehicleIdx, pgsTypes::TransferLengthType::Minimum);
       pStresses->push_back(stress);
    }
 }
@@ -7931,7 +7931,7 @@ void CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx, const PoiList& 
 
    for (const auto& poi : vPoi)
    {
-      auto [fTop, fBot] = GetStress(intervalIdx, poi, topLoc, botLoc, bIncludeLiveLoad, limitState, vehicleIdx);
+      auto [fTop, fBot] = GetStress(intervalIdx, poi, topLoc, botLoc, bIncludeLiveLoad, limitState, vehicleIdx, pgsTypes::TransferLengthType::Minimum);
       pvfTop->push_back(fTop);
       pvfBot->push_back(fBot);
    }
@@ -7954,7 +7954,7 @@ Float64 CAnalysisAgentImp::GetStressAtPoint(IntervalIndexType intervalIdx,const 
    }
    else
    {
-      return m_pGirderModelManager->GetStress(intervalIdx, poi, stressLocation, stressLocation, bIncludeLiveLoad, limitState, vehicleIdx, pConfig, stressPointIdx).first;
+      return m_pGirderModelManager->GetStress(intervalIdx, poi, stressLocation, stressLocation, bIncludeLiveLoad, limitState, vehicleIdx, pgsTypes::TransferLengthType::Minimum, pConfig, stressPointIdx).first;
    }
 }
 
@@ -10986,7 +10986,7 @@ void CAnalysisAgentImp::IsDeckInPrecompressedTensileZone(const pgsPointOfInteres
 
    // The section is in tension, does the prestress cause compression?
    std::array<Float64, 2> fPreTension;
-   std::tie(fPreTension[TOP],fPreTension[BOT]) = GetStress(serviceLoadIntervalIdx, poi, pgsTypes::TopDeck, pgsTypes::BottomDeck, false/*don't include live load*/, limitState, INVALID_INDEX/*controlling live load*/);
+   std::tie(fPreTension[TOP],fPreTension[BOT]) = GetStress(serviceLoadIntervalIdx, poi, pgsTypes::TopDeck, pgsTypes::BottomDeck, false/*don't include live load*/, limitState, INVALID_INDEX/*controlling live load*/, pgsTypes::TransferLengthType::Minimum);
 
    std::array<Float64, 2> fPostTension;
    GetStress(serviceLoadIntervalIdx,pgsTypes::pftPostTensioning,poi,bat,rtCumulative,pgsTypes::TopDeck,pgsTypes::BottomDeck,&fPostTension[TOP],&fPostTension[BOT]);
@@ -11240,11 +11240,11 @@ void CAnalysisAgentImp::IsGirderInPrecompressedTensileZone(const pgsPointOfInter
    std::array<Float64, 2> fPreTension{ 0.0,0.0 }, fPostTension{ 0.0,0.0 };
    if ( pConfig )
    {
-      std::tie(fPreTension[TOP],fPreTension[BOT]) = GetStress(serviceLoadIntervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, false/*don't include live load*/, limitState, INVALID_INDEX, pConfig);
+      std::tie(fPreTension[TOP],fPreTension[BOT]) = GetStress(serviceLoadIntervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, false/*don't include live load*/, limitState, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, pConfig);
    }
    else
    {
-      std::tie(fPreTension[TOP],fPreTension[BOT]) = GetStress(serviceLoadIntervalIdx,poi,pgsTypes::TopGirder,pgsTypes::BottomGirder,false/*don't include live load*/,limitState,INVALID_INDEX);
+      std::tie(fPreTension[TOP],fPreTension[BOT]) = GetStress(serviceLoadIntervalIdx,poi,pgsTypes::TopGirder,pgsTypes::BottomGirder,false/*don't include live load*/,limitState,INVALID_INDEX, pgsTypes::TransferLengthType::Minimum);
 
       GetStress(serviceLoadIntervalIdx,pgsTypes::pftPostTensioning,poi,batTop,rtCumulative,pgsTypes::TopGirder,pgsTypes::BottomGirder,&fPostTension[TOP],&fPostTension[BOT]);
    }

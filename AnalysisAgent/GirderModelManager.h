@@ -277,7 +277,7 @@ public:
    // stress in the girder due to prestressing
    // stressPointIdx is an index into the container returned by ISectionProperties::GetStressPoints. It applies to both topLoc and botLoc.
    // Use INVALID_INDEX for the controlling stress point.
-   std::pair<Float64, Float64> GetStress(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation topLoc, pgsTypes::StressLocation botLoc, bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx, const GDRCONFIG* pConfig = nullptr, IndexType stressPointIdx = INVALID_INDEX) const;
+   std::pair<Float64, Float64> GetStress(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation topLoc, pgsTypes::StressLocation botLoc, bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx, pgsTypes::TransferLengthType xferLengthType, const GDRCONFIG* pConfig = nullptr, IndexType stressPointIdx = INVALID_INDEX) const;
    Float64 GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi, pgsTypes::StressLocation stressLocation,Float64 P, const WBFL::Geometry::Point2d& ecc, const GDRCONFIG* pConfig = nullptr) const;
    Float64 GetStress(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionPropertyType spType, pgsTypes::StressLocation stressLocation, Float64 P, const WBFL::Geometry::Point2d& ecc, const GDRCONFIG* pConfig = nullptr, IndexType stressPointIdx = INVALID_INDEX) const;
    Float64 GetStressFromSegmentPT(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation stressLocation, DuctIndexType ductIdx) const;

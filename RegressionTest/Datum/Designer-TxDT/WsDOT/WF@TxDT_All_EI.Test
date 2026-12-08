@@ -1,6 +1,6 @@
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 40.00    6   6.58 Puyallup River B    1     1    WF74G    *     34  0.6  270  32.85  15.50  11.25  11.25                                              10  66.0  3.0  4.700  5.700   3.411    -3.138     9748   0.887  0.915   3.131 -0.808 -0.061 -0.062 -0.931 136.58  289.28    1.75    5.00    5.00    1.86    1.86    2.41    2.47    1.92 
+ 40.00    6   6.58 Puyallup River B    1     1    WF74G    *     34  0.6  270  32.85  15.50  11.25  11.25                                              10  66.0  3.0  4.700  5.700   3.411    -3.138     9750   0.887  0.915   3.131 -0.808 -0.061 -0.062 -0.931 136.58  289.28    1.75    5.00    5.00    1.86    1.86    2.41    2.47    1.92 
 
 
 The Specification Check was Not Successful
@@ -11,7 +11,7 @@ Stirrup detailing checks failed for the Strength I Limit State.
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 40.00    6   6.58 Puyallup River B    1     2    WF74G    *     28  0.6  270  33.05  15.90  11.25  11.25                                               8  66.0  3.0  4.000  5.000   2.825    -2.684     8347   0.715  0.738   2.848 -0.688 -0.064 -0.065 -0.817  99.07  228.88    1.75    5.00    5.00    1.85    2.33    2.40    3.08    1.92 
+ 40.00    6   6.58 Puyallup River B    1     2    WF74G    *     28  0.6  270  33.05  15.90  11.25  11.25                                               8  66.0  3.0  4.000  5.000   2.825    -2.684     8348   0.715  0.738   2.848 -0.688 -0.064 -0.065 -0.817  99.07  228.88    1.75    5.00    5.00    1.85    2.33    2.40    3.08    1.92 
 
 
 The Specification Check was Not Successful
@@ -22,7 +22,7 @@ Stirrup detailing checks failed for the Strength I Limit State.
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 40.00    6   6.58 Puyallup River B    1     4    WF74G    *     28  0.6  270  33.05  15.90  11.25  11.25                                               8  66.0  3.0  4.000  5.000   2.825    -2.684     8347   0.715  0.738   2.848 -0.688 -0.064 -0.065 -0.817  99.07  228.89    1.75    5.00    5.00    1.85    2.33    2.40    3.08    1.92 
+ 40.00    6   6.58 Puyallup River B    1     4    WF74G    *     28  0.6  270  33.05  15.90  11.25  11.25                                               8  66.0  3.0  4.000  5.000   2.825    -2.684     8348   0.715  0.738   2.848 -0.688 -0.064 -0.065 -0.817  99.07  228.89    1.75    5.00    5.00    1.85    2.33    2.40    3.08    1.92 
 
 
 The Specification Check was Not Successful
@@ -45,7 +45,7 @@ Hauling checks failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 40.00    6   6.58 Puyallup River B    2     2    WF74G    *     59  0.6  270  31.60  13.69  11.50  11.50                                              19  70.0  6.0  7.000  9.300   5.708    -5.536    15412   0.723  0.743   5.851 -2.591 -0.248 -0.250 -3.089 282.78  453.37    2.00   30.00   30.00    1.82    2.14    2.37    2.83    1.76 
+ 40.00    6   6.58 Puyallup River B    2     2    WF74G    *     59  0.6  270  31.60  13.69  11.50  11.50                                              19  70.0  6.0  7.000  9.300   5.708    -5.536    15408   0.723  0.743   5.851 -2.591 -0.248 -0.250 -3.089 282.78  453.37    2.00   30.00   30.00    1.82    2.14    2.37    2.83    1.76 
 
 
 The Specification Check was Not Successful
@@ -55,7 +55,7 @@ Longitudinal Reinforcement for Shear check failed for Strength I Limit State
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 40.00    6   6.58 Puyallup River B    2     4    WF74G    *     59  0.6  270  31.60  13.69  11.50  11.50                                              19  70.0  6.0  7.000  9.300   5.709    -5.537    15412   0.723  0.743   5.851 -2.593 -0.248 -0.250 -3.091 282.78  453.30    2.00   30.00   30.00    1.82    2.14    2.36    2.83    1.76 
+ 40.00    6   6.58 Puyallup River B    2     4    WF74G    *     59  0.6  270  31.60  13.69  11.50  11.50                                              19  70.0  6.0  7.000  9.300   5.709    -5.537    15408   0.723  0.743   5.851 -2.593 -0.248 -0.250 -3.091 282.78  453.30    2.00   30.00   30.00    1.82    2.14    2.36    2.83    1.76 
 
 
 The Specification Check was Not Successful

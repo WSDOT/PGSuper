@@ -256,13 +256,13 @@ rptRcTable* CPretensionStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBr
 
             if (bIncludeLiveLoad)
             {
-               auto [fTop, fBot] = pPrestress->GetStress(intervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, pgsTypes::ServiceI, INVALID_INDEX/*controlling vehicle*/);
+               auto [fTop, fBot] = pPrestress->GetStress(intervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, pgsTypes::ServiceI, INVALID_INDEX/*controlling vehicle*/, pgsTypes::TransferLengthType::Minimum);
                (*p_table)(row, col) << RPT_FTOP << _T(" = ") << stress.SetValue(fTop) << rptNewLine;
                (*p_table)(row, col) << RPT_FBOT << _T(" = ") << stress.SetValue(fBot) << rptNewLine;
 
                col++;
 
-               std::tie(fTop,fBot) = pPrestress->GetStress(intervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, pgsTypes::ServiceIII, INVALID_INDEX/*controlling vehicle*/);
+               std::tie(fTop,fBot) = pPrestress->GetStress(intervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, pgsTypes::ServiceIII, INVALID_INDEX/*controlling vehicle*/, pgsTypes::TransferLengthType::Minimum);
                (*p_table)(row, col) << RPT_FTOP << _T(" = ") << stress.SetValue(fTop) << rptNewLine;
                (*p_table)(row, col) << RPT_FBOT << _T(" = ") << stress.SetValue(fBot) << rptNewLine;
 
@@ -270,13 +270,13 @@ rptRcTable* CPretensionStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBr
 
                pgsTypes::LimitState ls = (WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims ? pgsTypes::ServiceIA : pgsTypes::FatigueI);
 
-               std::tie(fTop,fBot) = pPrestress->GetStress(intervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, ls, INVALID_INDEX/*controlling vehicle*/);
+               std::tie(fTop,fBot) = pPrestress->GetStress(intervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, ls, INVALID_INDEX/*controlling vehicle*/, pgsTypes::TransferLengthType::Minimum);
                (*p_table)(row, col) << RPT_FTOP << _T(" = ") << stress.SetValue(fTop) << rptNewLine;
                (*p_table)(row, col) << RPT_FBOT << _T(" = ") << stress.SetValue(fBot) << rptNewLine;
             }
             else
             {
-               auto [fTop, fBot] = pPrestress->GetStress(intervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, pgsTypes::ServiceI, INVALID_INDEX/*controlling vehicle*/);
+               auto [fTop, fBot] = pPrestress->GetStress(intervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, pgsTypes::ServiceI, INVALID_INDEX/*controlling vehicle*/, pgsTypes::TransferLengthType::Minimum);
                (*p_table)(row, col) << RPT_FTOP << _T(" = ") << stress.SetValue(fTop) << rptNewLine;
                (*p_table)(row, col) << RPT_FBOT << _T(" = ") << stress.SetValue(fBot);
             }
@@ -298,7 +298,7 @@ rptRcTable* CPretensionStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBr
 
                if (IsDesignRatingType(ratingType))
                {
-                  auto [fTop, fBot] = pPrestress->GetStress(loadRatingIntervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, limitState,INVALID_INDEX/*controlling truck*/);
+                  auto [fTop, fBot] = pPrestress->GetStress(loadRatingIntervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, limitState,INVALID_INDEX/*controlling truck*/, pgsTypes::TransferLengthType::Minimum);
                   (*p_table)(row, col) << RPT_FTOP << _T(" = ") << stress.SetValue(fTop) << rptNewLine;
                   (*p_table)(row, col) << RPT_FBOT << _T(" = ") << stress.SetValue(fBot) << rptNewLine;
 
@@ -314,7 +314,7 @@ rptRcTable* CPretensionStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBr
                      {
                         continue;
                      }
-                     auto [fTop, fBot] = pPrestress->GetStress(loadRatingIntervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, limitState, vehicleIdx);
+                     auto [fTop, fBot] = pPrestress->GetStress(loadRatingIntervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, true/*include live load if applicable*/, limitState, vehicleIdx, pgsTypes::TransferLengthType::Minimum);
                      (*p_table)(row, col) << RPT_FTOP << _T(" = ") << stress.SetValue(fTop) << rptNewLine;
                      (*p_table)(row, col) << RPT_FBOT << _T(" = ") << stress.SetValue(fBot);
 

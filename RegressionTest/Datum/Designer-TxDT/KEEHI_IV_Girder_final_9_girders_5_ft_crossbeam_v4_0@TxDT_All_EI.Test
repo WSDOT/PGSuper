@@ -1,6 +1,6 @@
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9  10.50 KAPOLEI BRIDGE (    1     1     IV      *     50  0.6  270  25.14  10.10   8.75   8.75                                              16  56.0  9.0  7.600  8.300   4.860    -5.518    10348   0.660  1.000   4.596 -1.905 -0.129 -0.209 -2.243 225.82  316.47    1.75    5.00    5.00    0.00    1.57    0.00    2.22    2.01 
+ 66.67    9  10.50 KAPOLEI BRIDGE (    1     1     IV      *     50  0.6  270  25.14  10.10   8.75   8.75                                              16  56.0  9.0  7.600  8.300   4.860    -5.518    10330   0.660  1.000   4.596 -1.905 -0.129 -0.209 -2.243 225.82  316.47    1.75    5.00    5.00    0.00    1.57    0.00    2.22    2.01 
 
 
 The Specification Check was Not Successful
@@ -10,7 +10,7 @@ Minimum fillet value exceeded for bridge check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9  10.50 KAPOLEI BRIDGE (    1     2     IV      *     48  0.6  270  25.26   9.60   8.75   8.75                                              16  56.0  9.0  7.200  7.900   4.693    -5.432     9967   0.585  1.000   4.165 -2.044 -0.140 -0.226 -2.410 211.07  295.63    1.75    5.00    5.00    0.00    1.49    0.00    2.10    1.96 
+ 66.67    9  10.50 KAPOLEI BRIDGE (    1     2     IV      *     48  0.6  270  25.26   9.60   8.75   8.75                                              16  56.0  9.0  7.200  7.900   4.693    -5.432     9948   0.585  1.000   4.165 -2.044 -0.140 -0.226 -2.410 211.07  295.63    1.75    5.00    5.00    0.00    1.49    0.00    2.10    1.96 
 
 
 The Specification Check was Not Successful
@@ -21,7 +21,7 @@ Minimum fillet value exceeded for bridge check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9  10.50 KAPOLEI BRIDGE (    1     5     IV      *     50  0.6  270  25.14  10.10  11.00  11.00                                              16  56.0  9.0  7.300  8.000   4.871    -5.506    10149   0.585  1.000   4.550 -2.348 -0.169  0.000 -2.517 221.92  320.80    1.75    5.00    5.00    0.00    1.62    0.00    2.29    1.99 
+ 66.67    9  10.50 KAPOLEI BRIDGE (    1     5     IV      *     50  0.6  270  25.14  10.10  11.00  11.00                                              16  56.0  9.0  7.300  8.000   4.871    -5.506    10136   0.585  1.000   4.550 -2.348 -0.169  0.000 -2.517 221.92  320.80    1.75    5.00    5.00    0.00    1.62    0.00    2.29    1.99 
 
 
 The Specification Check was Not Successful
@@ -32,7 +32,7 @@ Minimum fillet value exceeded for bridge check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9   7.92 KAPOLEI BRIDGE (    2     1     IV      *     48  0.6  270  25.26   9.60  10.75  10.75                                              16  56.0  9.0  7.100  8.000   4.577    -5.346     9923   0.660  1.000   4.581 -1.785 -0.143 -0.232 -2.160 211.37  314.93    1.75    5.00    5.00    0.00    1.73    0.00    2.45    1.86 
+ 66.67    9   7.92 KAPOLEI BRIDGE (    2     1     IV      *     48  0.6  270  25.26   9.60  10.75  10.75                                              16  56.0  9.0  7.100  8.000   4.577    -5.346     9908   0.660  1.000   4.581 -1.785 -0.143 -0.232 -2.160 211.37  314.93    1.75    5.00    5.00    0.00    1.73    0.00    2.45    1.86 
 
 
 The Specification Check was Not Successful
@@ -41,7 +41,7 @@ Minimum fillet value exceeded for bridge check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9   7.92 KAPOLEI BRIDGE (    2     2     IV      *     49  0.6  270  25.16   9.04  10.25  10.25                                              17  56.0 10.0  7.300  8.000   4.726    -5.456    10108   0.585  1.000   4.167 -2.046 -0.142 -0.230 -2.417 217.42  304.00    1.75    5.00    5.00    0.00    1.69    0.00    2.38    2.02 
+ 66.67    9   7.92 KAPOLEI BRIDGE (    2     2     IV      *     49  0.6  270  25.16   9.04  10.25  10.25                                              17  56.0 10.0  7.300  8.000   4.726    -5.456    10090   0.585  1.000   4.167 -2.046 -0.142 -0.230 -2.417 217.42  304.00    1.75    5.00    5.00    0.00    1.69    0.00    2.38    2.02 
 
 
 The Specification Check was Not Successful
@@ -51,7 +51,7 @@ Minimum fillet value exceeded for bridge check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9   7.92 KAPOLEI BRIDGE (    2     5     IV      *     47  0.6  270  25.35  10.20  10.50  10.50                                              15  56.0  9.0  7.000  7.800   4.614    -5.184     9665   0.585  1.000   4.142 -2.093 -0.143  0.000 -2.236 203.91  304.93    1.75    5.00    5.00    0.00    1.69    0.00    2.39    2.04 
+ 66.67    9   7.92 KAPOLEI BRIDGE (    2     5     IV      *     47  0.6  270  25.35  10.20  10.50  10.50                                              15  56.0  9.0  7.000  7.800   4.614    -5.184     9654   0.585  1.000   4.142 -2.093 -0.143  0.000 -2.236 203.91  304.93    1.75    5.00    5.00    0.00    1.69    0.00    2.39    2.04 
 
 
 The Specification Check was Not Successful
@@ -61,7 +61,7 @@ Minimum fillet value exceeded for bridge check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9   7.92 KAPOLEI BRIDGE (    3     1     IV      *     45  0.6  270  25.51  11.51  10.75  10.75                                              13  56.0  8.0  6.800  7.800   4.312    -5.009     9427   0.660  1.000   4.349 -1.571 -0.123 -0.199 -1.893 193.99  302.06    1.75    5.00    5.00    0.00    1.56    0.00    2.21    1.90 
+ 66.67    9   7.92 KAPOLEI BRIDGE (    3     1     IV      *     45  0.6  270  25.51  11.51  10.75  10.75                                              13  56.0  8.0  6.800  7.800   4.312    -5.009     9414   0.660  1.000   4.349 -1.571 -0.123 -0.199 -1.893 193.99  302.06    1.75    5.00    5.00    0.00    1.56    0.00    2.21    1.90 
 
 
 The Specification Check was Not Successful
@@ -71,7 +71,7 @@ Minimum fillet value exceeded for bridge check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9   7.92 KAPOLEI BRIDGE (    3     2     IV      *     46  0.6  270  25.44  10.83  10.25  10.25                                              14  56.0  8.0  7.000  7.800   4.454    -5.126     9618   0.600  1.000   3.978 -1.786 -0.122 -0.197 -2.105 200.26  293.71    1.75    5.00    5.00    0.00    1.54    0.00    2.17    2.03 
+ 66.67    9   7.92 KAPOLEI BRIDGE (    3     2     IV      *     46  0.6  270  25.44  10.83  10.25  10.25                                              14  56.0  8.0  7.000  7.800   4.454    -5.126     9602   0.600  1.000   3.978 -1.786 -0.122 -0.197 -2.105 200.26  293.71    1.75    5.00    5.00    0.00    1.54    0.00    2.17    2.03 
 
 
 The Specification Check was Not Successful
@@ -80,7 +80,7 @@ Minimum fillet value exceeded for bridge check failed
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 66.67    9   7.92 KAPOLEI BRIDGE (    3     5     IV      *     43  0.6  270  25.67  11.02  10.25  10.25                                              13  56.0  8.0  6.500  7.200   4.308    -4.848     8979   0.600  1.000   3.814 -1.859 -0.125  0.000 -1.985 180.40  283.07    1.75    5.00    5.00    0.00    1.59    0.00    2.24    1.95 
+ 66.67    9   7.92 KAPOLEI BRIDGE (    3     5     IV      *     43  0.6  270  25.67  11.02  10.25  10.25                                              13  56.0  8.0  6.500  7.200   4.308    -4.848     8969   0.600  1.000   3.814 -1.859 -0.125  0.000 -1.985 180.40  283.07    1.75    5.00    5.00    0.00    1.59    0.00    2.24    1.95 
 
 
 The Specification Check was Not Successful
