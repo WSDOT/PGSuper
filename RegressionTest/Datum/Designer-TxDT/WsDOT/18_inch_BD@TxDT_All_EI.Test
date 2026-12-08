@@ -9,7 +9,7 @@ Debond arrangement checks failed.
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend  Ndb Elev    Nsr   Ndb   1   2   3   4   5   Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 30.58    8   0.00    Lake Creek       1     2    Slab_          20  0.6  270   6.65   6.66   8.00   8.00   2    2.0   18     2    0   2   0   0   0   4.400 12.100   2.994    -2.993     1386   0.273  0.387   2.471 -0.355 -0.049 -0.092 -0.496  62.82  170.95    3.00    1.50    1.50    2.14    4.36    2.77    5.71    2.08 
+ 30.58    8   0.00    Lake Creek       1     2    Slab_          20  0.6  270   6.65   6.66   8.00   8.00   2    2.0   18     2    0   2   0   0   0   4.400 12.100   2.994    -2.993     1389   0.273  0.387   2.471 -0.355 -0.049 -0.092 -0.496  62.82  170.95    3.00    1.50    1.50    2.14    4.36    2.77    5.71    2.08 
 
 
 The Specification Check was Not Successful

@@ -319,6 +319,10 @@ Float64 pgsPsForceEng::GetHoldDownForce(const CSegmentKey& segmentKey, HoldDownC
 Float64 pgsPsForceEng::GetPrestressForce(const pgsPointOfInterest& poi,pgsTypes::StrandType strandType,IntervalIndexType intervalIdx,pgsTypes::IntervalTimeType intervalTime,pgsTypes::TransferLengthType xferLengthType,const GDRCONFIG* pConfig) const
 {
    GET_IFACE2(GetBroker(),ISectionProperties, pSectProps);
+   // NOTE: at the end of an interval, the force includes elastic effects (elastic shortening and elastic gains) for both gross and
+   // transformed section properties. This is the force in the strands. It must not be applied to a transformed section to compute
+   // concrete stresses because the transformed section already accounts for the elastic effects. Use IPretensionStresses for
+   // concrete stresses due to prestressing.
    bool bIncludeElasticEffects = (pSectProps->GetSectionPropertiesMode() == pgsTypes::spmGross || intervalTime == pgsTypes::End ? true : false);
    return GetPrestressForce(poi, strandType, intervalIdx, intervalTime, bIncludeElasticEffects, xferLengthType, pConfig);
 }

@@ -274,12 +274,6 @@ void pgsShearCapacityEngineer::ComputeFpc(const pgsPointOfInterest& poi, const G
    IntervalIndexType finalIntervalIdx = pIntervals->GetIntervalCount() - 1;
    IntervalIndexType compositeIntervalIdx = pIntervals->GetLastCompositeInterval();
 
-   Float64 eps, Pps;
-   eps = pStrandGeometry->GetEccentricity(releaseIntervalIdx, poi, pgsTypes::Permanent, pConfig).Y();
-
-   Pps = pPsForce->GetHorizHarpedStrandForce(poi, finalIntervalIdx, pgsTypes::End, pConfig)
-      + pPsForce->GetPrestressForce(poi, pgsTypes::Straight, finalIntervalIdx, pgsTypes::End,pgsTypes::TransferLengthType::Maximum, pConfig);
-
    GET_IFACE2_NOCHECK(GetBroker(),IPosttensionForce,pPTForce); // only used if there are tendons
 
    GET_IFACE2(GetBroker(),ISegmentTendonGeometry, pSegmentTendonGeometry);
@@ -339,11 +333,50 @@ void pgsShearCapacityEngineer::ComputeFpc(const pgsPointOfInterest& poi, const G
    Float64 Mg = pCombinedForces->GetMoment(noncompsiteIntervalIdx, lcDC, poi, bat, rtCumulative);
    Mg        += pCombinedForces->GetMoment(noncompsiteIntervalIdx, lcDW, poi, bat, rtCumulative);
 
-   Float64 fpc = -(Pps+PptSegment + PptGirder)/A - (Pps*eps + PptSegment*eptSegment + PptGirder*eptGirder)*c/I + Mg*c/I;
+   // Stress at the composite centroid (or top of girder) due to pretensioning (compression < 0)
+   Float64 eps = 0;
+   Float64 Pps = 0;
+   Float64 fTopPS = 0;
+   Float64 fBotPS = 0;
+   Float64 fps = 0;
+   GET_IFACE2(GetBroker(), ILossParameters, pLossParams);
+   bool bTimeStep = (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP);
+   if (bTimeStep)
+   {
+      // The time-step pretension stress does not include the time-dependent losses (they are separate product forces)
+      // so apply the effective prestress force to the non-composite section
+      eps = pStrandGeometry->GetEccentricity(releaseIntervalIdx, poi, pgsTypes::Permanent, pConfig).Y();
+      Pps = pPsForce->GetHorizHarpedStrandForce(poi, finalIntervalIdx, pgsTypes::End, pConfig)
+         + pPsForce->GetPrestressForce(poi, pgsTypes::Straight, finalIntervalIdx, pgsTypes::End, pgsTypes::TransferLengthType::Maximum, pConfig);
+      fps = -Pps/A - Pps*eps*c/I;
+   }
+   else
+   {
+      // fpc is the stress after all losses (LRFD 5.7.3.4.3). Use the same prestress stress as the stress checks, without the
+      // live load elastic gain (it is caused by an externally applied load, not by the prestress). It is consistent with the
+      // section properties mode: with transformed properties, elastic shortening and elastic gains are implicit in the
+      // section, so the force must not be reduced for them as well.
+      // The prestress stress varies linearly over the depth of the girder, so the stress at the composite centroid
+      // is interpolated from the stresses at the top and bottom of the girder.
+      // Maximum transfer length is used for a lower bound on the prestress near the ends.
+      GET_IFACE2(GetBroker(), IPretensionStresses, pPsStress);
+      auto [fTop, fBot] = pPsStress->GetStress(finalIntervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, false/*no live load*/, pgsTypes::ServiceI, INVALID_INDEX, pgsTypes::TransferLengthType::Maximum, pConfig);
+      fTopPS = fTop;
+      fBotPS = fBot;
+      Float64 y = Min(Hg, Ybc); // composite centroid, or top of girder if the centroid is in the deck
+      fps = IsZero(Hg) ? fBotPS : fBotPS + (fTopPS - fBotPS)*y/Hg;
+   }
+
+   Float64 fpc = fps - (PptSegment + PptGirder)/A - (PptSegment*eptSegment + PptGirder*eptGirder)*c/I + Mg*c/I;
    fpc *= -1.0; // Need to make the compressive stress a positive value
 
+   pd->bTimeStep = bTimeStep;
    pd->eps = eps;
    pd->Pps = Pps;
+   pd->fTopPS = fTopPS;
+   pd->fBotPS = fBotPS;
+   pd->Hg = Hg;
+   pd->fps = fps;
    pd->eptSegment = eptSegment;
    pd->PptSegment = PptSegment;
    pd->eptGirder = eptGirder;

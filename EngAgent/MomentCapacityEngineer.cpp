@@ -1786,12 +1786,6 @@ void pgsMomentCapacityEngineer::ComputeMinMomentCapacity(IntervalIndexType inter
 
 void pgsMomentCapacityEngineer::ComputeCrackingMoment(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bPositiveMoment,CRACKINGMOMENTDETAILS* pcmd) const
 {
-   GET_IFACE(IPretensionForce,pPrestressForce);
-   GET_IFACE(IStrandGeometry,pStrandGeom);
-   GET_IFACE(IPretensionStresses,pPrestress);
-
-   const CSegmentKey& segmentKey(poi.GetSegmentKey());
-
    Float64 fcpe = 0; // compressive stress in concrete due to effective prestress forces only
                      // (after allowance for all prestress losses) at extreme fiber of 
                      // section where tensile stress is caused by externally applied loads
@@ -1801,13 +1795,7 @@ void pgsMomentCapacityEngineer::ComputeCrackingMoment(IntervalIndexType interval
    pgsTypes::StressLocation stressLocation = (bPositiveMoment ? pgsTypes::BottomGirder : (IsStructuralDeck(deckType) ? pgsTypes::TopDeck : pgsTypes::TopGirder));
 
    // Compute stress due to prestressing
-   Float64 Pps = pPrestressForce->GetPrestressForce(poi,pgsTypes::Permanent,intervalIdx,pgsTypes::End, pgsTypes::TransferLengthType::Maximum);
-
-   GET_IFACE(IIntervals,pIntervals);
-   IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
-   auto eps = pStrandGeom->GetEccentricity( releaseIntervalIdx, poi, pgsTypes::Permanent); // eccentricity of non-composite section
-
-   Float64 dfcpe = pPrestress->GetStress(releaseIntervalIdx, poi,stressLocation,Pps,eps);
+   Float64 dfcpe = GetPretensionStressForFcpe(intervalIdx, poi, stressLocation, nullptr);
    if ( dfcpe < 0 )
    {
       fcpe += dfcpe; // only want compression stress
@@ -1846,17 +1834,10 @@ void pgsMomentCapacityEngineer::ComputeCrackingMoment(IntervalIndexType interval
    {
       // Get stress at bottom of girder due to prestressing
       // Using negative because we want the amount tensile stress required to overcome the
-      // precompression
-      GET_IFACE(IPretensionForce,pPrestressForce);
-      GET_IFACE(IStrandGeometry,pStrandGeom);
-      GET_IFACE(IPretensionStresses,pPrestress);
-
-      Float64 P = pPrestressForce->GetPrestressForceWithLiveLoad(poi,pgsTypes::Permanent,pgsTypes::ServiceI,INVALID_INDEX/*controlling live load*/,&config);
-      GET_IFACE(IIntervals,pIntervals);
-      IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(poi.GetSegmentKey());
-      auto e = pStrandGeom->GetEccentricity( releaseIntervalIdx, poi, pgsTypes::Permanent, &config); // eccentricity of non-composite section
-
-      fcpe = -pPrestress->GetStress(releaseIntervalIdx,poi,pgsTypes::BottomGirder,P,e);
+      // precompression. Only compression is wanted.
+      // This is the same prestress stress as the version of this method without GDRCONFIG, so design and
+      // specification checking get the same cracking moment for the same configuration.
+      fcpe = -Min(0.0, GetPretensionStressForFcpe(intervalIdx, poi, pgsTypes::BottomGirder, &config));
    }
    else
    {
@@ -1865,6 +1846,39 @@ void pgsMomentCapacityEngineer::ComputeCrackingMoment(IntervalIndexType interval
    }
 
    ComputeCrackingMoment(intervalIdx,config,poi,fcpe,bPositiveMoment,pcmd);
+}
+
+Float64 pgsMomentCapacityEngineer::GetPretensionStressForFcpe(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation stressLocation, const GDRCONFIG* pConfig) const
+{
+   // Returns the stress at stressLocation due to the effective pretension force only (compression < 0).
+   // fcpe is the compressive stress due to effective prestress forces only, after allowance for all
+   // prestress losses (LRFD 5.6.3.3).
+   GET_IFACE(ILossParameters, pLossParams);
+   if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP)
+   {
+      // The time-step pretension stress does not include the time-dependent losses (they are separate product forces)
+      // so apply the effective prestress force to the section at release
+      CHECK(pConfig == nullptr); // design is not supported with time-step analysis
+      GET_IFACE(IPretensionForce, pPrestressForce);
+      GET_IFACE(IStrandGeometry, pStrandGeom);
+      GET_IFACE(IPretensionStresses, pPrestress);
+      GET_IFACE(IIntervals, pIntervals);
+      Float64 Pps = pPrestressForce->GetPrestressForce(poi, pgsTypes::Permanent, intervalIdx, pgsTypes::End, pgsTypes::TransferLengthType::Maximum);
+      IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(poi.GetSegmentKey());
+      auto eps = pStrandGeom->GetEccentricity(releaseIntervalIdx, poi, pgsTypes::Permanent); // eccentricity of non-composite section. The precompression acts on the girder alone, so biaxial effects are included
+      return pPrestress->GetStress(releaseIntervalIdx, poi, stressLocation, Pps, eps);
+   }
+   else
+   {
+      // Use the same prestress stress as the stress checks. It is consistent with the section properties mode:
+      // with transformed properties, the force before transfer is applied to the transformed section, which implicitly
+      // accounts for elastic shortening and elastic gains, so the force must not be reduced for them as well.
+      // The precompression is applied to the girder alone at release, so its biaxial effects are included (changes after erection are uniaxial).
+      // The live load elastic gain is excluded because it is caused by an externally applied load, not by the prestress.
+      // Maximum transfer length is used for a lower bound on the prestress near the ends.
+      GET_IFACE(IPretensionStresses, pPrestress);
+      return pPrestress->GetStress(intervalIdx, poi, stressLocation, false/*no live load*/, pgsTypes::ServiceI, INVALID_INDEX, pgsTypes::TransferLengthType::Maximum, pConfig);
+   }
 }
 
 void pgsMomentCapacityEngineer::GetCrackingMomentFactors(bool bPositiveMoment,Float64* pG1,Float64* pG2,Float64* pG3) const

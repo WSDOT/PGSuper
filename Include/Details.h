@@ -339,8 +339,13 @@ struct SHEARCAPACITYDETAILS
 // fpc - strand stress for shear capacity calculation
 struct FPCDETAILS
 {
-   Float64 eps; // Eccentricity of prestress strand
-   Float64 Pps; // Prestress force
+   bool bTimeStep; // if true, the pretension stress is computed from eps and Pps, otherwise it is interpolated from fTopPS and fBotPS
+   Float64 eps; // Eccentricity of prestress strand (time-step analysis only)
+   Float64 Pps; // Prestress force (time-step analysis only)
+   Float64 fTopPS; // Stress at top of girder due to effective prestress, without live load elastic gain (compression < 0)
+   Float64 fBotPS; // Stress at bottom of girder due to effective prestress, without live load elastic gain (compression < 0)
+   Float64 Hg;  // Height of girder
+   Float64 fps; // Stress at the composite cg (or top of girder) due to pretensioning (compression < 0)
    Float64 eptSegment; // Eccentricity of segment post-tension strand
    Float64 PptSegment; // Segment Post-tension force
    Float64 eptGirder; // Eccentricity of girder post-tension strand

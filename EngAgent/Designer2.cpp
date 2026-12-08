@@ -2516,7 +2516,7 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	
 	         // get segment stress due to prestressing
 	         std::array<Float64,2> fPretension{ 0,0 };
-            std::tie(fPretension[TOP],fPretension[BOT]) = pPretensionStresses->GetStress(pretensionIntervalIdx, poi, topStressLocation, botStressLocation, task.bIncludeLiveLoad, limitState, INVALID_INDEX/*controlling live load*/);
+            std::tie(fPretension[TOP],fPretension[BOT]) = pPretensionStresses->GetStress(pretensionIntervalIdx, poi, topStressLocation, botStressLocation, task.bIncludeLiveLoad, limitState, INVALID_INDEX/*controlling live load*/, pgsTypes::TransferLengthType::Minimum);
 
             DLOG(_T("Prestress Stress     :: Top = ") << WBFL::Units::ConvertFromSysUnits(fPretension[TOP],WBFL::Units::Measure::KSI) << _T(" ksi") << _T("    Bot = ") << WBFL::Units::ConvertFromSysUnits(fPretension[BOT],WBFL::Units::Measure::KSI) << _T(" ksi"));
 
@@ -3220,7 +3220,7 @@ void pgsDesigner2::CheckSegmentStressesAtRelease(const CSegmentKey& segmentKey, 
       }
 
       // get segment stress due to prestressing
-      auto [fTopPretension, fBotPretension] = pPretensionStresses->GetStress(task.intervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, task.bIncludeLiveLoad, task.limitState, INVALID_INDEX, pConfig);
+      auto [fTopPretension, fBotPretension] = pPretensionStresses->GetStress(task.intervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, task.bIncludeLiveLoad, task.limitState, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, pConfig);
 
       // get segment stress due to post-tensioning
       Float64 fTopPosttension, fBotPosttension, fDummy;
@@ -7389,7 +7389,7 @@ void pgsDesigner2::DesignMidZoneFinalConcrete(std::shared_ptr<IEAFProgress> pPro
             if (concParams.fmax < max)
             {
                concParams.fmax = max;
-               concParams.fbpre = pPrestress->GetStress(concParams.task.intervalIdx,poi,concParams.stress_location,concParams.task.bIncludeLiveLoad, concParams.task.limitState, INVALID_INDEX, &config);
+               concParams.fbpre = pPrestress->GetStress(concParams.task.intervalIdx,poi,concParams.stress_location,concParams.task.bIncludeLiveLoad, concParams.task.limitState, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config);
 
                concParams.poi = poi;
             }
@@ -7400,7 +7400,7 @@ void pgsDesigner2::DesignMidZoneFinalConcrete(std::shared_ptr<IEAFProgress> pPro
             if (min < concParams.fmax)
             {
                concParams.fmax = min;
-               concParams.fbpre = pPrestress->GetStress(concParams.task.intervalIdx,poi,concParams.stress_location,concParams.task.bIncludeLiveLoad, concParams.task.limitState, INVALID_INDEX, &config);
+               concParams.fbpre = pPrestress->GetStress(concParams.task.intervalIdx,poi,concParams.stress_location,concParams.task.bIncludeLiveLoad, concParams.task.limitState, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config);
 
                concParams.poi = poi;
             }
@@ -7475,7 +7475,7 @@ void pgsDesigner2::DesignMidZoneAtRelease(const arDesignOptions& options, std::s
       Float64 min, max;
       pForces->GetStress(releaseIntervalIdx,pgsTypes::ServiceI,poi,bat,false,pgsTypes::BottomGirder,&min,&max);
 
-      Float64  fBotPretension = pPrestress->GetStress(releaseIntervalIdx, poi, pgsTypes::BottomGirder, false, pgsTypes::ServiceI, INVALID_INDEX, &config);
+      Float64  fBotPretension = pPrestress->GetStress(releaseIntervalIdx, poi, pgsTypes::BottomGirder, false, pgsTypes::ServiceI, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config);
 
       min += fBotPretension;
 
@@ -7568,7 +7568,7 @@ void pgsDesigner2::DesignMidZoneAtRelease(const arDesignOptions& options, std::s
       Float64 mine, maxe;
       pForces->GetStress(releaseIntervalIdx,pgsTypes::ServiceI,poi,bat,false,pgsTypes::TopGirder,&mine,&maxe);
 
-      Float64 fTopPretension = pPrestress->GetStress(releaseIntervalIdx, poi, pgsTypes::TopGirder, false, pgsTypes::ServiceI, INVALID_INDEX, &config);
+      Float64 fTopPretension = pPrestress->GetStress(releaseIntervalIdx, poi, pgsTypes::TopGirder, false, pgsTypes::ServiceI, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config);
 
       Float64 max = maxe+fTopPretension;
 
@@ -8210,7 +8210,7 @@ void pgsDesigner2::DesignMidZoneInitialStrands(bool bUseCurrentStrands, std::sha
             DLOG(_T("Hail Mary - See if reasonable concrete strength can satisfy tension limit"));
             const GDRCONFIG& config = m_StrandDesignTool->GetSegmentConfiguration();
             GET_IFACE2(GetBroker(),IPretensionStresses,pPsStress);
-            Float64 fBotPre = pPsStress->GetStress(pControllingParams->task.intervalIdx, poi, pControllingParams->stress_location, pControllingParams->task.bIncludeLiveLoad, pControllingParams->task.limitState, INVALID_INDEX, &config);
+            Float64 fBotPre = pPsStress->GetStress(pControllingParams->task.intervalIdx, poi, pControllingParams->stress_location, pControllingParams->task.bIncludeLiveLoad, pControllingParams->task.limitState, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config);
             Float64 k = pLoadFactors->GetDCMax(pControllingParams->task.limitState);
             Float64 f_allow_required = pControllingParams->fmax+k*fBotPre;
             DLOG(_T("Required allowable = fb ") << pControllingParams->strLimitState << _T(" + fb Prestress = ") << WBFL::Units::ConvertFromSysUnits(pControllingParams->fmax,WBFL::Units::Measure::KSI) << _T(" + ") << WBFL::Units::ConvertFromSysUnits(fBotPre,WBFL::Units::Measure::KSI) << _T(" = ") << WBFL::Units::ConvertFromSysUnits(f_allow_required,WBFL::Units::Measure::KSI) << _T(" ksi"));
@@ -8451,7 +8451,7 @@ void pgsDesigner2::DesignEndZoneReleaseStrength(std::shared_ptr<IEAFProgress> pP
       pForces->GetStress(releaseIntervalIdx,pgsTypes::ServiceI,poi,bat,false,pgsTypes::TopGirder,   &bogus,&maxe);
       pForces->GetStress(releaseIntervalIdx,pgsTypes::ServiceI,poi,bat,false,pgsTypes::BottomGirder,&mine,&bogus);
 
-      auto [fTopPretension, fBotPretension] = pPrestress->GetStress(releaseIntervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, false /*no live load*/, pgsTypes::ServiceI, INVALID_INDEX/*controlling live load, if used*/, &config);
+      auto [fTopPretension, fBotPretension] = pPrestress->GetStress(releaseIntervalIdx, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, false /*no live load*/, pgsTypes::ServiceI, INVALID_INDEX/*controlling live load, if used*/, pgsTypes::TransferLengthType::Minimum, &config);
 
       Float64 max = maxe + fTopPretension;
       Float64 min = mine + fBotPretension;
@@ -8621,7 +8621,7 @@ void pgsDesigner2::DesignEndZoneHarpingAdjustment(const arDesignOptions& options
 
    GET_IFACE2(GetBroker(),IPretensionStresses, pPrestress);
 
-   auto [fTopPs, fBotPs] = pPrestress->GetStress(releaseIntervalIdx,top_poi,pgsTypes::TopGirder,pgsTypes::BottomGirder, false, pgsTypes::ServiceI, INVALID_INDEX,&config);
+   auto [fTopPs, fBotPs] = pPrestress->GetStress(releaseIntervalIdx,top_poi,pgsTypes::TopGirder,pgsTypes::BottomGirder, false, pgsTypes::ServiceI, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum,&config);
 
    Float64 ftop = fe_top + fTopPs;
    Float64 fbot = fe_bot + fBotPs;
@@ -8662,7 +8662,7 @@ void pgsDesigner2::GetControllingHarpedEccentricity(IntervalIndexType interval, 
       pForces->GetStress(interval,pgsTypes::ServiceI,poi,bat,false,pgsTypes::TopGirder,   &bogus,&maxe);
       pForces->GetStress(interval,pgsTypes::ServiceI,poi,bat,false,pgsTypes::BottomGirder,&mine,&bogus);
 
-      auto [fTopPretension, fBotPretension] = pPrestress->GetStress(interval, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, false, pgsTypes::ServiceI, INVALID_INDEX, &config);
+      auto [fTopPretension, fBotPretension] = pPrestress->GetStress(interval, poi, pgsTypes::TopGirder, pgsTypes::BottomGirder, false, pgsTypes::ServiceI, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config);
 
       Float64 max = maxe + fTopPretension;
       Float64 min = mine + fBotPretension;
@@ -8826,7 +8826,7 @@ std::vector<DebondLevelType> pgsDesigner2::DesignEndZoneReleaseDebonding(std::sh
       pForces->GetStress(releaseIntervalIdx,pgsTypes::ServiceI,poi,bat,false,pgsTypes::TopGirder,   &bogus,&fTopAppl);
       pForces->GetStress(releaseIntervalIdx,pgsTypes::ServiceI,poi,bat,false,pgsTypes::BottomGirder,&fBotAppl,&bogus);
 
-      auto [fTopPretension, fBotPretension] = pPrestress->GetStress(releaseIntervalIdx,poi,pgsTypes::TopGirder, pgsTypes::BottomGirder,false, pgsTypes::ServiceI, INVALID_INDEX, &config);
+      auto [fTopPretension, fBotPretension] = pPrestress->GetStress(releaseIntervalIdx,poi,pgsTypes::TopGirder, pgsTypes::BottomGirder,false, pgsTypes::ServiceI, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config);
 
       // demand stress with fully bonded straight strands
       Float64 fTop = fTopAppl + fTopPretension;
@@ -10200,7 +10200,7 @@ Float64 pgsDesigner2::CheckAllowableStressFullPoiGrid(const StressCheckTask& tas
       pLimitStateForces->GetDesignStress(task,poi,pgsTypes::TopGirder,   &config,batTop,   &fTopMinExt,&fTopMaxExt);
       pLimitStateForces->GetDesignStress(task,poi,pgsTypes::BottomGirder,&config,batBottom,&fBotMinExt,&fBotMaxExt);
 
-      auto [fTopPre, fBotPre] = pPsStress->GetStress(intervalIdx,poi,pgsTypes::TopGirder, pgsTypes::BottomGirder, task.bIncludeLiveLoad, task.limitState, INVALID_INDEX, &config);
+      auto [fTopPre, fBotPre] = pPsStress->GetStress(intervalIdx,poi,pgsTypes::TopGirder, pgsTypes::BottomGirder, task.bIncludeLiveLoad, task.limitState, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config);
 
       Float64 fTopMin = fTopMinExt + k*fTopPre;
       Float64 fTopMax = fTopMaxExt + k*fTopPre;
@@ -10513,7 +10513,7 @@ void pgsDesigner2::RefineDesignForAllowableStress(const StressCheckTask& task,st
       //
       // Get the stresses due to prestressing (adjust for losses)
       //
-      auto [fTopPre, fBotPre] = pPsStress->GetStress(intervalIdx,poi,pgsTypes::TopGirder, pgsTypes::BottomGirder, task.bIncludeLiveLoad, task.limitState, INVALID_INDEX, &config);
+      auto [fTopPre, fBotPre] = pPsStress->GetStress(intervalIdx,poi,pgsTypes::TopGirder, pgsTypes::BottomGirder, task.bIncludeLiveLoad, task.limitState, INVALID_INDEX, pgsTypes::TransferLengthType::Minimum, &config);
 
       //
       // Compute the resultant stresses on the section

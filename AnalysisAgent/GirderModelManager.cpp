@@ -4726,7 +4726,7 @@ void CGirderModelManager::GetStress(IntervalIndexType intervalIdx,pgsTypes::Limi
 
       if ( bIncludePrestress )
       {
-         auto [fTop,fBot] = GetStress(intervalIdx,poi,stressLocation, stressLocation,bIncludeLiveLoad==VARIANT_TRUE,limitState, INVALID_INDEX/*controlling live load*/);
+         auto [fTop,fBot] = GetStress(intervalIdx,poi,stressLocation, stressLocation,bIncludeLiveLoad==VARIANT_TRUE,limitState, INVALID_INDEX/*controlling live load*/, pgsTypes::TransferLengthType::Minimum);
          auto ps = (stressLocation == pgsTypes::TopGirder ? fTop : fBot);
          fMin += k*ps;
          fMax += k*ps;
@@ -17743,7 +17743,7 @@ bool CGirderModelManager::GetLoadCaseTypeFromName(const CComBSTR& name, LoadingC
    return false;
 }
 
-std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation topLoc,pgsTypes::StressLocation botLoc,bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx,const GDRCONFIG* pConfig,IndexType stressPointIdx) const
+std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation topLoc,pgsTypes::StressLocation botLoc,bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx,pgsTypes::TransferLengthType xferLengthType,const GDRCONFIG* pConfig,IndexType stressPointIdx) const
 {
    // Stress in the girder due to prestressing
    ATLASSERT(!IsStrengthLimitState(limitState));
@@ -17806,7 +17806,7 @@ std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType inte
       pgsTypes::StrandType strandType = (pgsTypes::StrandType)i;
 
       // Reduce for transfer effect
-      Float64 adjust = pPsForce->GetTransferLengthAdjustment(poi, strandType, pgsTypes::TransferLengthType::Minimum, pConfig);
+      Float64 adjust = pPsForce->GetTransferLengthAdjustment(poi, strandType, xferLengthType, pConfig);
 
       IntervalIndexType prestressIntervalIdx = releaseIntervalIdx;
       if (strandType == pgsTypes::Temporary)
@@ -17822,7 +17822,7 @@ std::pair<Float64,Float64> CGirderModelManager::GetStress(IntervalIndexType inte
          Float64 Aps = pStrandGeom->GetStrandArea(poi, prestressIntervalIdx, strandType, pConfig);
 
          // Compute beam concrete stress at time the prestress force is applied to the section
-         auto P = pPsForce->GetPrestressForce(poi, strandType, prestressIntervalIdx, timeType, bIncludeElasticEffects, pgsTypes::TransferLengthType::Minimum, pConfig); // has transfer effect built in
+         auto P = pPsForce->GetPrestressForce(poi, strandType, prestressIntervalIdx, timeType, bIncludeElasticEffects, xferLengthType, pConfig); // has transfer effect built in
          auto ecc = pStrandGeom->GetEccentricity(prestressIntervalIdx, poi, strandType, pConfig);
          auto fTopPS = GetStress(prestressIntervalIdx, poi, spTypeForLoads, topLoc, P, ecc, pConfig, stressPointIdx);
          auto fBotPS = GetStress(prestressIntervalIdx, poi, spTypeForLoads, botLoc, P, ecc, pConfig, stressPointIdx);

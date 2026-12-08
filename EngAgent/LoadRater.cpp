@@ -996,7 +996,7 @@ void pgsLoadRater::StressRating(const pgsPointOfInterest& poi, const StressRatin
          fPL = 0;
       }
 
-      Float64 fps = ratingParams.pPrestress.lock()->GetStress(ratingParams.loadRatingIntervalIdx, poi, stressLocation, true/*include live load if applicable*/, ratingParams.limitState, ratingParams.vehicleIdx);
+      Float64 fps = ratingParams.pPrestress.lock()->GetStress(ratingParams.loadRatingIntervalIdx, poi, stressLocation, true/*include live load if applicable*/, ratingParams.limitState, ratingParams.vehicleIdx, pgsTypes::TransferLengthType::Minimum);
 
       Float64 fpt = 0;
       if (ratingParams.bTimeStep)

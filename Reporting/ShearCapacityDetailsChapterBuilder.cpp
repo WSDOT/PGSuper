@@ -729,9 +729,29 @@ void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       *pParagraph << RPT_STRESS(_T("pc")) << _T(" [for use in Eqn ") << WBFL::LRFD::LrfdCw8th(_T("C5.8.3.4.2-1"),_T("C5.7.3.4.2-1")) << _T("] - ") << GetLimitStateString(ls) << rptNewLine;
    }
 
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Fpc Pic.jpg")) << rptNewLine;
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("fpc_2007.png")) << rptNewLine;
+   GET_IFACE2(pBroker, ILossParameters, pLossParams);
+   bool bTimeStep = (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP);
 
+   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Fpc Pic.jpg")) << rptNewLine;
+   if (bTimeStep)
+   {
+      *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("fpc_2007.png")) << rptNewLine;
+   }
+   else
+   {
+      pParagraph = new rptParagraph;
+      *pChapter << pParagraph;
+      *pParagraph << RPT_STRESS(_T("top")) << _T(", ") << RPT_STRESS(_T("bot")) << _T(" = stress at the top and bottom of the girder due to the effective prestress, after all losses and without the live load elastic gain (compression is negative)") << rptNewLine;
+      *pParagraph << RPT_STRESS(_T("ps")) << _T(" = ") << RPT_STRESS(_T("bot")) << _T(" + (") << RPT_STRESS(_T("top")) << _T(" - ") << RPT_STRESS(_T("bot")) << _T(")(y/") << Sub2(_T("H"), _T("g")) << _T("), ")
+                  << _T("y = min(") << Sub2(_T("Y"), _T("bc")) << _T(", ") << Sub2(_T("H"), _T("g")) << _T(") = stress at the centroid of the composite section, or at the top of the girder if the centroid is in the deck") << rptNewLine;
+      *pParagraph << RPT_STRESS(_T("pc")) << _T(" = -[") << RPT_STRESS(_T("ps")) << _T(" - ") << Sub2(_T("P"), _T("pt")) << _T("/") << Sub2(_T("A"), _T("g"))
+                  << _T(" - ") << Sub2(_T("P"), _T("pt")) << Sub2(_T("e"), _T("pt")) << _T("c/") << Sub2(_T("I"), _T("g"))
+                  << _T(" + (") << Sub2(_T("M"), _T("DC")) << _T(" + ") << Sub2(_T("M"), _T("DW")) << _T(")c/") << Sub2(_T("I"), _T("g")) << _T("]")
+                  << _T(" (") << Sub2(_T("P"), _T("pt")) << _T(" terms only for tendons stressed before the deck is composite)") << rptNewLine;
+   }
+
+   pParagraph = new rptParagraph;
+   *pChapter << pParagraph;
    *pParagraph << rptNewLine;
 
    GET_IFACE2(pBroker, ISegmentTendonGeometry, pSegmentTendonGeometry);
@@ -746,7 +766,7 @@ void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       DuctIndexType nMaxSegmentDucts = pSegmentTendonGeometry->GetMaxDuctCount(girderKey);
       DuctIndexType nGirderDucts = pGirderTendonGeometry->GetDuctCount(girderKey);
 
-      ColumnIndexType nCols = 8;
+      ColumnIndexType nCols = (bTimeStep ? 8 : 11);
       if (0 < nMaxSegmentDucts)
       {
          nCols += 2;
@@ -775,27 +795,38 @@ void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       ColumnIndexType col = 0;
 
       (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      if (nMaxSegmentDucts == 0 && nGirderDucts == 0 )
+      if (bTimeStep)
       {
-         (*table)(0,col++) << COLHDR(_T("e"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*table)(0,col++) << COLHDR(_T("P"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+         if (nMaxSegmentDucts == 0 && nGirderDucts == 0 )
+         {
+            (*table)(0,col++) << COLHDR(_T("e"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0,col++) << COLHDR(_T("P"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+         }
+         else
+         {
+            (*table)(0,col++) << COLHDR(Sub2(_T("e"),_T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0,col++) << COLHDR(Sub2(_T("P"),_T("ps")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+         }
       }
       else
       {
-         (*table)(0,col++) << COLHDR(Sub2(_T("e"),_T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*table)(0,col++) << COLHDR(Sub2(_T("P"),_T("ps")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("top")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("bot")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0,col++) << COLHDR(Sub2(_T("H"), _T("g")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0,col++) << COLHDR(Sub2(_T("Y"), _T("bc")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("ps")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      }
 
-         if (0 < nMaxSegmentDucts)
-         {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pts")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("P"), _T("pts")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-         }
+      if (0 < nMaxSegmentDucts)
+      {
+         (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pts")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("P"), _T("pts")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      }
 
-         if (0 < nGirderDucts)
-         {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptg")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("P"), _T("ptg")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-         }
+      if (0 < nGirderDucts)
+      {
+         (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptg")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("P"), _T("ptg")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
       }
       (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
       (*table)(0,col++) << COLHDR(Sub2(_T("I"),_T("g")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
@@ -839,27 +870,30 @@ void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
          pShearCap->GetFpcDetails(poi, nullptr, &fpcd);
 
          (*table)(row,col++) << location.SetValue(POI_SPAN, poi );
-         if (nMaxSegmentDucts == 0 && nGirderDucts == 0)
+         if (fpcd.bTimeStep)
          {
             (*table)(row,col++) << dim.SetValue( fpcd.eps );
             (*table)(row,col++) << force.SetValue( fpcd.Pps );
          }
          else
          {
-            (*table)(row,col++) << dim.SetValue( fpcd.eps );
-            (*table)(row,col++) << force.SetValue( fpcd.Pps );
+            (*table)(row,col++) << stress.SetValue( fpcd.fTopPS );
+            (*table)(row,col++) << stress.SetValue( fpcd.fBotPS );
+            (*table)(row,col++) << dim.SetValue( fpcd.Hg );
+            (*table)(row,col++) << dim.SetValue( fpcd.Ybc );
+            (*table)(row,col++) << stress.SetValue( fpcd.fps );
+         }
 
-            if (0 < nMaxSegmentDucts)
-            {
-               (*table)(row, col++) << dim.SetValue(fpcd.eptSegment);
-               (*table)(row, col++) << force.SetValue(fpcd.PptSegment);
-            }
+         if (0 < nMaxSegmentDucts)
+         {
+            (*table)(row, col++) << dim.SetValue(fpcd.eptSegment);
+            (*table)(row, col++) << force.SetValue(fpcd.PptSegment);
+         }
 
-            if (0 < nGirderDucts)
-            {
-               (*table)(row, col++) << dim.SetValue(fpcd.eptGirder);
-               (*table)(row, col++) << force.SetValue(fpcd.PptGirder);
-            }
+         if (0 < nGirderDucts)
+         {
+            (*table)(row, col++) << dim.SetValue(fpcd.eptGirder);
+            (*table)(row, col++) << force.SetValue(fpcd.PptGirder);
          }
          (*table)(row,col++) << area.SetValue( fpcd.Ag );
          (*table)(row,col++) << inertia.SetValue( fpcd.Ig );
