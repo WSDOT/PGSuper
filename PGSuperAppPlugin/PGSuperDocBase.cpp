@@ -99,6 +99,7 @@
 #include "PGSuperException.h"
 #include <System\FileStream.h>
 #include <System\StructuredLoadXml.h>
+#include <WBFLTools\StructuredStorageShim.h>
 
 #include <MFCTools\AutoRegistry.h>
 
@@ -2328,7 +2329,7 @@ Float64 CPGSDocBase::GetRootNodeVersion()
    return FILE_VERSION;
 }
 
-HRESULT CPGSDocBase::WriteTheDocument(IStructuredSave* pStrSave)
+bool CPGSDocBase::WriteTheDocument(WBFL::System::IStructuredSave* pStrSave)
 {
    // before the standard broker document persistence, write out the version
    // number of the application that created this document
@@ -2336,44 +2337,25 @@ HRESULT CPGSDocBase::WriteTheDocument(IStructuredSave* pStrSave)
    CPGSuperPluginAppApp* pApp = (CPGSuperPluginAppApp*)AfxGetApp();
    CString strAppVersion = pApp->GetVersion(true);
 
-   HRESULT hr = pStrSave->put_Property(_T("Version"),CComVariant(strAppVersion));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pStrSave->Property(_T("Version"),strAppVersion);
 
-   hr = CEAFBrokerDocument::WriteTheDocument(pStrSave);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-
-   return S_OK;
+   return CEAFBrokerDocument::WriteTheDocument(pStrSave);
 }
 
-HRESULT CPGSDocBase::LoadTheDocument(IStructuredLoad* pStrLoad)
+WBFL::EAF::Broker::LoadResult CPGSDocBase::LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad)
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
-   USES_CONVERSION;
-   Float64 version;
-   HRESULT hr = pStrLoad->get_Version(&version);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   Float64 version = pStrLoad->GetVersion();
 
    if ( 1.0 < version )
    {
-      CComVariant var;
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Version"),&var);
-      if ( FAILED(hr) )
+      std::_tstring strVersion;
+      if ( !pStrLoad->Property(_T("Version"),&strVersion) )
       {
-         return hr;
+         throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
       }
-      m_FileCompatibilityState.SetApplicationVersionFromFile(OLE2T(var.bstrVal));
+      m_FileCompatibilityState.SetApplicationVersionFromFile(strVersion.c_str());
 
 #if defined _DEBUG
       TRACE(_T("Loading data saved with PGSuper Version %s\n"), m_FileCompatibilityState.GetApplicationVersionFromFile());
@@ -2654,7 +2636,7 @@ void CPGSDocBase::OnFileProjectProperties()
 }
 
 
-void CPGSDocBase::HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName )
+void CPGSDocBase::HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszPathName )
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
    // Skipping the default functionality and replacing it with something better
@@ -2666,10 +2648,10 @@ void CPGSDocBase::HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName )
    log_msg_header.Format(_T("The following error occurred while opening %s"),lpszPathName );
    pLog->LogMessage( log_msg_header );
 
-   if ( hr == STRLOAD_E_USERDEFINED )
+   if ( error == PersistenceError::AlreadyReported )
    {
       // a user defined error occurred. an error message should have been displayed
-      // at the point where the error occurred. 
+      // at the point where the error occurred.
       // Do nothing here! return because we are done
       return;
    }
@@ -2679,42 +2661,33 @@ void CPGSDocBase::HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName )
 
    CString strLog;
    CString msg1;
-   switch( hr )
+   switch( error )
    {
-   case REGDB_E_CLASSNOTREG:
-      pLog->LogMessage( TEXT("CLSID_StructuredLoad not registered") );
-      AfxFormatString1(msg1,IDS_E_BADINSTALL, pTemplate->GetAppName() );
-      break;
-
-   case STRLOAD_E_CANTOPEN:
+   case PersistenceError::CantOpen:
       pLog->LogMessage( TEXT("Could not open file") );
       AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       break;
 
-   case STRLOAD_E_FILENOTFOUND:
+   case PersistenceError::FileNotFound:
       pLog->LogMessage( TEXT("File Not Found") );
       AfxFormatString1( msg1, IDS_E_FILENOTFOUND, lpszPathName );
       break;
 
-   case STRLOAD_E_INVALIDFORMAT:
+   case PersistenceError::InvalidFormat:
       strLog.Format(_T("File does not have a valid %s format"),pTemplate->GetAppName());
       pLog->LogMessage(strLog);
       AfxFormatString2( msg1, IDS_E_INVALIDFORMAT, lpszPathName,pTemplate->GetAppName() );
       break;
 
-   case STRLOAD_E_BADVERSION:
+   case PersistenceError::BadVersion:
       strLog.Format(_T("This file came from a newer version of %s, please upgrade"),pTemplate->GetAppName());
       pLog->LogMessage(strLog);
       AfxFormatString2( msg1, IDS_E_INVALIDVERSION, lpszPathName,pTemplate->GetAppName() );
       break;
 
    default:
-      {
-         CString log_msg;
-         log_msg.Format(_T("An unknown error occurred while opening the file (hr = %d)"),hr);
-         pLog->LogMessage( log_msg );
-         AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
-      }
+      pLog->LogMessage( TEXT("An unknown error occurred while opening the file") );
+      AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       break;
    }
 
@@ -2726,7 +2699,7 @@ void CPGSDocBase::HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName )
    AfxMessageBox( msg );
 }
 
-void CPGSDocBase::HandleSaveDocumentError( HRESULT hr, LPCTSTR lpszPathName )
+void CPGSDocBase::HandleSaveDocumentError( PersistenceError error, LPCTSTR lpszPathName )
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
    // Skipping the default functionality and replacing it with something better
@@ -2740,31 +2713,27 @@ void CPGSDocBase::HandleSaveDocumentError( HRESULT hr, LPCTSTR lpszPathName )
 
    CPGSuperDocTemplateBase* pTemplate = (CPGSuperDocTemplateBase*)GetDocTemplate();
 
-   CString msg1;
-   switch( hr )
+   if ( error == PersistenceError::AlreadyReported )
    {
-   case REGDB_E_CLASSNOTREG:
-      pLog->LogMessage( TEXT("CLSID_StructuredSave not registered") );
-      AfxFormatString1(msg1,IDS_E_BADINSTALL, pTemplate->GetAppName() );
-      break;
+      return; // an error message has already been displayed
+   }
 
-   case STRSAVE_E_CANTOPEN:
+   CString msg1;
+   switch( error )
+   {
+   case PersistenceError::CantOpen:
       pLog->LogMessage( TEXT("Could not open file") );
       AfxFormatString1( msg1, IDS_E_FILENOTFOUND, lpszPathName );
       break;
 
-   case STRSAVE_E_BADWRITE:
+   case PersistenceError::BadWrite:
       pLog->LogMessage( TEXT("Error Writing to File") );
       AfxFormatString1( msg1, IDS_E_WRITE, lpszPathName );
       break;
 
    default:
-      {
-         CString log_msg;
-         log_msg.Format(_T("An unknown error occurred while closing the file (hr = %d)"),hr);
-         pLog->LogMessage( log_msg );
-         AfxFormatString1( msg1, IDS_E_WRITE, lpszPathName );
-      }
+      pLog->LogMessage( TEXT("An unknown error occurred while closing the file") );
+      AfxFormatString1( msg1, IDS_E_WRITE, lpszPathName );
       break;
    }
 
@@ -3779,54 +3748,48 @@ void CPGSDocBase::OnImportProjectLibrary()
       // convert document. if file was converted, then we need to delete the converted file at the end
       if ( FAILED(convert_status) )
       {
-         HandleOpenDocumentError( STRLOAD_E_INVALIDFORMAT, rPath );
+         HandleOpenDocumentError( PersistenceError::InvalidFormat, rPath );
          ASSERT(FALSE);
       }
       else
       {
-         // NOTE: Although it looks innocent, this control block is very important!! 
-         // This is because the IStructuredLoad must be destroyed before the temp 
+         // NOTE: Although it looks innocent, this control block is very important!!
+         // This is because the file must be closed before the temp
          // file can be deleted
 
-         CComPtr<IStructuredLoad> pStrLoad;
-         HRESULT hr = ::CoCreateInstance( CLSID_StructuredLoad, nullptr, CLSCTX_INPROC_SERVER, IID_IStructuredLoad, (void**)&pStrLoad );
-         if ( FAILED(hr) )
+         WBFL::System::FileStream file;
+         if ( !file.open(real_file_name) )
          {
-            // We are not aggregating so we should CoCreateInstance should
-            // never fail with this HRESULT
-            ASSERT( hr != CLASS_E_NOAGGREGATION );
-
-            HandleOpenDocumentError( hr, rPath );
+            HandleOpenDocumentError( PersistenceError::CantOpen, rPath );
             ASSERT(FALSE);
          }
-
-         hr = pStrLoad->Open( real_file_name );
-         if ( FAILED(hr) )
+         else
          {
-            HandleOpenDocumentError( hr, rPath );
-            ASSERT(FALSE);
-         }
+            try
+            {
+               WBFL::System::StructuredLoadXml load;
+               load.BeginLoad(&file);
 
+               {
+                  // the project libraries still load through COM, so use the WBFLTools persistence shim
+                  CComPtr<IStructuredLoad> pStrLoad = WBFL::Tools::WrapAsCom(&load);
 
-         // advance the structured load pointer to the correct point for agent
-         hr = pgslibReadProjectDocHeader(GetRootNodeName(),pStrLoad);
-         if ( FAILED(hr) )
-         {
-            HandleOpenDocumentError(hr,rPath);
-            ASSERT(FALSE);
-         }
+                  // advance the structured load pointer to the correct point for agent
+                  WBFL::Tools::ThrowIfLoadFailed(pgslibReadProjectDocHeader(GetRootNodeName(),pStrLoad));
 
-         if ( !pImport->ImportProjectLibraries( pStrLoad ) )
-         {
-            HandleOpenDocumentError( hr, rPath );
-            ASSERT(FALSE);
-         }
+                  if ( !pImport->ImportProjectLibraries( pStrLoad ) )
+                  {
+                     throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Unspecified, _T(__FILE__), __LINE__);
+                  }
+               }
 
-         hr = pStrLoad->Close();
-         if ( FAILED(hr) )
-         {
-            HandleOpenDocumentError( hr, rPath );
-            ASSERT(FALSE);
+               load.EndLoad();
+            }
+            catch(WBFL::System::XStructuredLoad& e)
+            {
+               HandleOpenDocumentError( GetPersistenceError(e), rPath );
+               ASSERT(FALSE);
+            }
          }
       }
 

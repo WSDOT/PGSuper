@@ -435,8 +435,8 @@ protected:
    BOOL OnOpenDocument(LPCTSTR lpszPathName) override;
    BOOL OpenTheDocument(LPCTSTR lpszPathName) override;
 
-   void HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName ) override;
-   void HandleSaveDocumentError( HRESULT hr, LPCTSTR lpszPathName ) override;
+   void HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszPathName ) override;
+   void HandleSaveDocumentError( PersistenceError error, LPCTSTR lpszPathName ) override;
 
    HRESULT ConvertTheDocument(LPCTSTR lpszPathName, CString* realFileName) override;
    void HandleConvertDocumentError( HRESULT hr, LPCTSTR lpszPathName ) override;
@@ -444,8 +444,8 @@ protected:
    CString GetRootNodeName() override;
    Float64 GetRootNodeVersion() override;
 
-   HRESULT LoadTheDocument(IStructuredLoad* pStrLoad) override;
-   HRESULT WriteTheDocument(IStructuredSave* pStrSave) override;
+   WBFL::EAF::Broker::LoadResult LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad) override;
+   bool WriteTheDocument(WBFL::System::IStructuredSave* pStrSave) override;
 
    void OnErrorDeletingBadSave(LPCTSTR lpszPathName,LPCTSTR lpszBackup) override;
    void OnErrorRenamingSaveBackup(LPCTSTR lpszPathName,LPCTSTR lpszBackup) override;

@@ -37,6 +37,7 @@
 
 #include <psglib\psglib.h>
 #include <WBFLTools\StructuredStorageComAdapter.h>
+#include <WBFLTools\StructuredStorageShim.h>
 #include <psgLib\BeamFamilyManager.h>
 
 #include <LRFD\StrandPool.h>
@@ -5989,11 +5990,8 @@ void CProjectAgentImp::ValidateBridgeModel()
 WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLoad* pNativeStrLoad)
 {
    // The internal load pipeline below (library manager merge, psgLib data-model Load calls) is
-   // still COM-typed; unwrap back to the original COM pointer here until that object graph is
-   // migrated too. See WBFLTools\StructuredStorageComAdapter.h.
-   auto* pAdapter = dynamic_cast<CStructuredLoad*>(pNativeStrLoad);
-   ATLASSERT(pAdapter);
-   ::IStructuredLoad* pStrLoad = pAdapter->GetComInterface();
+   // still COM-typed, so use the WBFLTools persistence shim until that object graph is migrated too.
+   CComPtr<::IStructuredLoad> pStrLoad = WBFL::Tools::WrapAsCom(pNativeStrLoad);
 
    HRESULT hr = S_OK;
 
@@ -6633,11 +6631,8 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
 bool CProjectAgentImp::Save(WBFL::System::IStructuredSave* pNativeStrSave)
 {
    // The internal save pipeline below (library manager, psgLib data-model Save calls) is still
-   // COM-typed; unwrap back to the original COM pointer here until that object graph is migrated
-   // too. See WBFLTools\StructuredStorageComAdapter.h.
-   auto* pAdapter = dynamic_cast<CStructuredSave*>(pNativeStrSave);
-   ATLASSERT(pAdapter);
-   ::IStructuredSave* pStrSave = pAdapter->GetComInterface();
+   // COM-typed, so use the WBFLTools persistence shim until that object graph is migrated too.
+   CComPtr<::IStructuredSave> pStrSave = WBFL::Tools::WrapAsCom(pNativeStrSave);
 
    HRESULT hr = S_OK;
 

@@ -204,28 +204,24 @@ BOOL ExampleDocPlugin::GetToolTipMessageString(UINT nID, CString& rMessage) cons
 }
 
 // IPluginPersist
-bool ExampleDocPlugin::Save(IStructuredSave* pStrSave)
+bool ExampleDocPlugin::Save(WBFL::System::IStructuredSave* pStrSave)
 {
    pStrSave->BeginUnit(_T("ExamplePlugin"), 1.0);
-   pStrSave->put_Property(_T("ExampleData"), CComVariant(3.1415));
+   pStrSave->Property(_T("ExampleData"), 3.1415);
    pStrSave->EndUnit();
    return true;
 }
 
-bool ExampleDocPlugin::Load(IStructuredLoad* pStrLoad)
+bool ExampleDocPlugin::Load(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   HRESULT hr = pStrLoad->BeginUnit(_T("ExamplePlugin"));
-   if (FAILED(hr))
+   if (!pStrLoad->BeginUnit(_T("ExamplePlugin")))
 	  return false;
 
-   CComVariant var;
-   var.vt = VT_R8;
-   hr = pStrLoad->get_Property(_T("ExampleData"), &var);
-   if (FAILED(hr))
+   Float64 value;
+   if (!pStrLoad->Property(_T("ExampleData"), &value))
 	  return false;
 
-   hr = pStrLoad->EndUnit();
-   if (FAILED(hr))
+   if (!pStrLoad->EndUnit())
 	  return false;
 
    return true;

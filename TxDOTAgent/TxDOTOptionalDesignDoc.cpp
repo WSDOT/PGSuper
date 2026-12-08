@@ -30,6 +30,9 @@
 
 #include "TxDOTOptionalDesignUtilities.h"
 #include "TxDOTOptionalDesignDoc.h"
+#include <WBFLTools\StructuredStorageShim.h>
+#include <System\FileStream.h>
+#include <System\StructuredLoadXml.h>
 #include "TxDOTAgentApp.h"
 #include "dllmain.h"
 
@@ -182,22 +185,19 @@ void CTxDOTOptionalDesignDoc::OnTxDotDataChanged(int change)
    m_ChangeStatus |= change; // save changes
 }
 
-HRESULT CTxDOTOptionalDesignDoc::LoadThePGSuperDocument(IStructuredLoad* pStrLoad)
+WBFL::EAF::Broker::LoadResult CTxDOTOptionalDesignDoc::LoadThePGSuperDocument(WBFL::System::IStructuredLoad* pStrLoad)
 {
    // get the file version
-   HRESULT hr = pStrLoad->BeginUnit(_T("PGSuper"));
-   if ( FAILED(hr) )
-      return hr;
+   if ( !pStrLoad->BeginUnit(_T("PGSuper")) )
+      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
 
-   Float64 ver;
-   pStrLoad->get_Version(&ver);
+   Float64 ver = pStrLoad->GetVersion();
    if ( 1.0 < ver )
    {
-      CComVariant var;
-      var.vt = VT_BSTR;
-      pStrLoad->get_Property(_T("Version"),&var);
+      std::_tstring strVersion;
+      pStrLoad->Property(_T("Version"),&strVersion);
    #if defined _DEBUG
-      TRACE(_T("Loading data saved with PGSuper Version %s\n"),CComBSTR(var.bstrVal));
+      TRACE(_T("Loading data saved with PGSuper Version %s\n"),strVersion.c_str());
    }
    else
    {
@@ -208,7 +208,7 @@ HRESULT CTxDOTOptionalDesignDoc::LoadThePGSuperDocument(IStructuredLoad* pStrLoa
    return CEAFBrokerDocument::LoadTheDocument(pStrLoad);
 }
 
-void CTxDOTOptionalDesignDoc::HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName )
+void CTxDOTOptionalDesignDoc::HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszPathName )
 {
    // Skipping the default functionality and replacing it with something better
    //CEAFBrokerDocument::HandleOpenDocumentError(hr,lpszPathName);
@@ -221,44 +221,35 @@ void CTxDOTOptionalDesignDoc::HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszP
    pLog->LogMessage( log_msg_header );
 
    CString msg1;
-   switch( hr )
+   switch( error )
    {
-   case REGDB_E_CLASSNOTREG:
-      pLog->LogMessage( TEXT("CLSID_StructuredLoad not registered") );
-      msg1.LoadString( IDS_E_BADINSTALL );
-      break;
-
-   case STRLOAD_E_CANTOPEN:
+   case PersistenceError::CantOpen:
       pLog->LogMessage( TEXT("Could not open file") );
       AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       break;
 
-   case STRLOAD_E_FILENOTFOUND:
+   case PersistenceError::FileNotFound:
       pLog->LogMessage( TEXT("File Not Found") );
       AfxFormatString1( msg1, IDS_E_FILENOTFOUND, lpszPathName );
       break;
 
-   case STRLOAD_E_INVALIDFORMAT:
+   case PersistenceError::InvalidFormat:
       pLog->LogMessage( TEXT("File does not have valid TOGA format") );
       AfxFormatString1( msg1, IDS_E_INVALIDFORMAT, lpszPathName );
       break;
 
-   case STRLOAD_E_BADVERSION:
+   case PersistenceError::BadVersion:
       pLog->LogMessage( TEXT("This file came from a newer version of TOGA, please upgrade") );
       AfxFormatString1( msg1, IDS_E_INVALIDVERSION, lpszPathName );
       break;
 
-   case STRLOAD_E_USERDEFINED:
+   case PersistenceError::AlreadyReported:
       AfxFormatString1( msg1, IDS_E_USERDEFINED, lpszPathName );
       break;
 
    default:
-      {
-         CString log_msg;
-         log_msg.Format(_T("An unknown error occurred while opening the file (hr = %d)"),hr);
-         pLog->LogMessage( log_msg );
-         AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
-      }
+      pLog->LogMessage( TEXT("An unknown error occurred while opening the file") );
+      AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       break;
    }
 
@@ -564,29 +555,23 @@ Float64 CTxDOTOptionalDesignDoc::GetRootNodeVersion()
    }
 }
 
-HRESULT CTxDOTOptionalDesignDoc::OpenDocumentRootNode(IStructuredSave* pStrSave)
+void CTxDOTOptionalDesignDoc::OpenDocumentRootNode(WBFL::System::IStructuredSave* pStrSave)
 {
    if ( m_InExportMode )
    {
-     HRESULT hr = CEAFDocument::OpenDocumentRootNode(pStrSave);
-     if ( FAILED(hr) )
-        return hr;
+     CEAFDocument::OpenDocumentRootNode(pStrSave);
 
      // Big assumption here that TOGA uses the same dll versioning as PGSuper
      AFX_MANAGE_STATE(AfxGetStaticModuleState());
      CTxDOTAgentApp* pApp = (CTxDOTAgentApp*)AfxGetApp();
      CString strVersion = pApp->GetVersion();
 
-     hr = pStrSave->put_Property(_T("Version"),CComVariant(strVersion));
-     if ( FAILED(hr) )
-        return hr;
+     pStrSave->Property(_T("Version"),strVersion);
    }
    else
    {
-      return __super::OpenDocumentRootNode(pStrSave);
+      __super::OpenDocumentRootNode(pStrSave);
    }
-
-  return S_OK;
 }
 
 BOOL CTxDOTOptionalDesignDoc::OpenTheDocument(LPCTSTR lpszPathName)
@@ -607,7 +592,7 @@ BOOL CTxDOTOptionalDesignDoc::SaveTheDocument(LPCTSTR lpszPathName)
    return CEAFBrokerDocument::SaveTheDocument(lpszPathName);
 }
 
-HRESULT CTxDOTOptionalDesignDoc::WriteTheDocument(IStructuredSave* pStrSave)
+bool CTxDOTOptionalDesignDoc::WriteTheDocument(WBFL::System::IStructuredSave* pStrSave)
 {
    if (!m_InExportMode)
    {
@@ -617,15 +602,12 @@ HRESULT CTxDOTOptionalDesignDoc::WriteTheDocument(IStructuredSave* pStrSave)
       CTxDOTAgentApp* pApp = (CTxDOTAgentApp*)AfxGetApp();
       CString strVersion = pApp->GetVersion();
 
-      HRESULT hr = pStrSave->put_Property(_T("TxDOTAgentVersion"),CComVariant(strVersion));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pStrSave->Property(_T("TxDOTAgentVersion"),strVersion);
 
       // save our own data
-      HRESULT res = m_ProjectData.Save(pStrSave,nullptr);
-      return res;
+      // (it still persists through COM, so use the WBFLTools persistence shim)
+      WBFL::Tools::ThrowIfSaveFailed(m_ProjectData.Save(WBFL::Tools::WrapAsCom(pStrSave),nullptr));
+      return true;
    }
    else
    {
@@ -634,30 +616,23 @@ HRESULT CTxDOTOptionalDesignDoc::WriteTheDocument(IStructuredSave* pStrSave)
    }
 }
 
-HRESULT CTxDOTOptionalDesignDoc::LoadTheDocument(IStructuredLoad* pStrLoad)
+WBFL::EAF::Broker::LoadResult CTxDOTOptionalDesignDoc::LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   Float64 version;
-   HRESULT hr = pStrLoad->get_Version(&version);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   Float64 version = pStrLoad->GetVersion();
 
    if (1.0 < version)
    {
-      CComVariant var;
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("TxDOTAgentVersion"), &var);
-      if (FAILED(hr))
+      std::_tstring strVersion;
+      if ( !pStrLoad->Property(_T("TxDOTAgentVersion"), &strVersion) )
       {
-         return hr;
+         throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
       }
    }
 
-   HRESULT res = m_ProjectData.Load(pStrLoad,nullptr);
-   return res;
-
-   //return CEAFBrokerDocument::LoadTheDocument(pStrLoad);
+   // our own data still persists through COM, so use the WBFLTools persistence shim
+   HRESULT hr = m_ProjectData.Load(WBFL::Tools::WrapAsCom(pStrLoad),nullptr);
+   WBFL::Tools::ThrowIfLoadFailed(hr);
+   return hr == S_FALSE ? WBFL::EAF::Broker::LoadResult::Modified : WBFL::EAF::Broker::LoadResult::Success;
 }
 
 CString CTxDOTOptionalDesignDoc::GetDocumentationSetName()
@@ -1025,50 +1000,43 @@ void CTxDOTOptionalDesignDoc::MarryPGSuperTemplateWithBroker(LPCTSTR lpszPathNam
    // Have to do some back-door dealings here to marry our broker with the pgsuper
    // template file.
 
-   HRESULT hr = S_OK;
-
    {
-      // NOTE: this scoping block is here for a reason. The IStructuredLoad must be
-      //       destroyed before the file can be deleted.
-      CComPtr<IStructuredLoad> pStrLoad;
-      hr = ::CoCreateInstance( CLSID_StructuredLoad, nullptr, CLSCTX_INPROC_SERVER, IID_IStructuredLoad, (void**)&pStrLoad );
-      if ( FAILED(hr) )
+      // NOTE: this scoping block is here for a reason. The file must be
+      //       closed before it can be deleted.
+      // HandleOpenDocumentError throws, so it ends the load
+      WBFL::System::FileStream file;
+      if ( ::GetFileAttributes(lpszPathName) == INVALID_FILE_ATTRIBUTES )
       {
-         // We are not aggregating so we should CoCreateInstance should
-         // never fail with this HRESULT
-         ASSERT( hr != CLASS_E_NOAGGREGATION );
-
-         HandleOpenDocumentError( hr, lpszPathName );
+         HandleOpenDocumentError( PersistenceError::FileNotFound, lpszPathName );
       }
 
-      hr = pStrLoad->Open( lpszPathName );
-      if ( FAILED(hr) )
+      if ( !file.open(lpszPathName) )
       {
-         HandleOpenDocumentError( hr, lpszPathName );
+         HandleOpenDocumentError( PersistenceError::CantOpen, lpszPathName );
       }
 
-      // Our special version of load the document
-      hr = LoadThePGSuperDocument(pStrLoad);
-      if ( FAILED(hr) )
-      {
-         HandleOpenDocumentError( hr, lpszPathName );
-      }
-
-      // end unit wrapping entire file
       try
       {
-         if (S_OK != pStrLoad->EndUnit())
-            HandleOpenDocumentError( STRLOAD_E_INVALIDFORMAT, lpszPathName );
+         WBFL::System::StructuredLoadXml load;
+         load.BeginLoad(&file);
+
+         // Our special version of load the document
+         if ( LoadThePGSuperDocument(&load) == WBFL::EAF::Broker::LoadResult::Error )
+         {
+            HandleOpenDocumentError( PersistenceError::Unknown, lpszPathName );
+         }
+
+         // end unit wrapping entire file
+         if ( !load.EndUnit() )
+         {
+            HandleOpenDocumentError( PersistenceError::InvalidFormat, lpszPathName );
+         }
+
+         load.EndLoad();
       }
-      catch(...)
+      catch(WBFL::System::XStructuredLoad& e)
       {
-         HandleOpenDocumentError( STRLOAD_E_INVALIDFORMAT, lpszPathName );
-      }
-      
-      hr = pStrLoad->Close();
-      if ( FAILED(hr) )
-      {
-         HandleOpenDocumentError( hr, lpszPathName );
+         HandleOpenDocumentError( GetPersistenceError(e), lpszPathName );
       }
    }
 }

@@ -27,7 +27,9 @@
 #include <PsgLib\PsgLib.h>
 #include <fstream>
 
-#include <WBFLTools\StructuredStorageComAdapter.h>
+#include <WBFLTools\StructuredStorageShim.h>
+#include <System\FileStream.h>
+#include <System\StructuredLoadXml.h>
 #include <PsgLib\LibraryEditorDoc.h>
 #include <PsgLib\BeamFamilyManager.h>
 
@@ -186,95 +188,100 @@ void CLibraryEditorDoc::DoIntegrateWithUI(BOOL bIntegrate)
    }
 }
 
-HRESULT CLibraryEditorDoc::WriteTheDocument(IStructuredSave* pStrSave)
+bool CLibraryEditorDoc::WriteTheDocument(WBFL::System::IStructuredSave* pStrSave)
 {
-   CStructuredSave mysave(pStrSave);
-
    try
    {
       // save editor-specific information
       CEAFApp* pApp = EAFGetApp();
-      mysave.BeginUnit(_T("LIBRARY_EDITOR"), 1.0);
+      pStrSave->BeginUnit(_T("LIBRARY_EDITOR"), 1.0);
       if (pApp->GetUnitsMode() == WBFL::EAF::UnitMode::US)
       {
-         mysave.Property(_T("EDIT_UNITS"), _T("US"));
+         pStrSave->Property(_T("EDIT_UNITS"), _T("US"));
       }
       else
       {
-         mysave.Property(_T("EDIT_UNITS"), _T("SI"));
+         pStrSave->Property(_T("EDIT_UNITS"), _T("SI"));
       }
 
       // save library manager and all the library data
-      m_LibraryManager.SaveMe(&mysave);
+      m_LibraryManager.SaveMe(pStrSave);
 
-      mysave.EndUnit();
+      pStrSave->EndUnit();
    }
    catch (const WBFL::System::XStructuredSave& rXSave)
    {
       rXSave; // unused
       AfxMessageBox(_T("Error saving library data. You may have a full hard disk"),MB_OK|MB_ICONEXCLAMATION);
-      return E_FAIL;
+      return false;
    }
-	
+
    // document is now clean
    SetModifiedFlag(FALSE);
 
-   return S_OK;
+   return true;
 }
 
-HRESULT CLibraryEditorDoc::LoadTheDocument(IStructuredLoad* pStrLoad)
+WBFL::EAF::Broker::LoadResult CLibraryEditorDoc::LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad)
 {
+   // the library still loads through COM, so use the WBFLTools persistence shim
    WBFL::EAF::UnitMode unitMode;
-   HRESULT hr = pgslibLoadLibrary(pStrLoad,&m_LibraryManager,&unitMode);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
+   WBFL::Tools::ThrowIfLoadFailed(pgslibLoadLibrary(WBFL::Tools::WrapAsCom(pStrLoad),&m_LibraryManager,&unitMode));
 
    CEAFApp* pApp = EAFGetApp();
    pApp->SetUnitsMode(unitMode);
-	
+
    m_LibraryManager.EnableEditingForAllEntries(true);
 
    SetModifiedFlag(FALSE);
 
-   return S_OK;
+   return WBFL::EAF::Broker::LoadResult::Success;
 }
 
-HRESULT CLibraryEditorDoc::OpenDocumentRootNode(IStructuredLoad* pStrLoad)
+void CLibraryEditorDoc::OpenDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   // base class uses app name for unit name... 
+   // base class uses app name for unit name...
    // set the state so it gets our name and not the main applications
-   AFX_MANAGE_STATE(AfxGetStaticModuleState());  
+   AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
    // it is ok if this fails... before moving to the EAF implementation and persisting
    // plug-in data, there was not a structured storage unit that wrapped the entire file
-   m_hrOpenRootNode = CEAFDocument::OpenDocumentRootNode(pStrLoad);
-   return S_OK;  // always return S_OK
-}
-
-HRESULT CLibraryEditorDoc::CloseDocumentRootNode(IStructuredLoad* pStrLoad)
-{
-   // it is ok if this fails... before moving to the EAF implementation and persisting
-   // plug-in data, there was not a structured storage unit that wrapped the entire file
-   
-   // only call the base-class to EndUnit of the unit was opened
-   if ( m_hrOpenRootNode == S_OK )
+   try
    {
-      CEAFDocument::CloseDocumentRootNode(pStrLoad);
+      CEAFDocument::OpenDocumentRootNode(pStrLoad);
+      m_bRootNodeOpen = true;
    }
-
-   return S_OK;  // always return S_OK
+   catch (WBFL::System::XStructuredLoad&)
+   {
+      m_bRootNodeOpen = false;
+   }
 }
 
-HRESULT CLibraryEditorDoc::OpenDocumentRootNode(IStructuredSave* pStrSave)
+void CLibraryEditorDoc::CloseDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   // base class uses app name for unit name... 
-   // set the state so it gets our name and not the main applications
-   AFX_MANAGE_STATE(AfxGetStaticModuleState());  
+   // it is ok if this fails... before moving to the EAF implementation and persisting
+   // plug-in data, there was not a structured storage unit that wrapped the entire file
 
-   return CEAFDocument::OpenDocumentRootNode(pStrSave);
+   // only call the base-class to EndUnit of the unit was opened
+   if ( m_bRootNodeOpen )
+   {
+      try
+      {
+         CEAFDocument::CloseDocumentRootNode(pStrLoad);
+      }
+      catch (WBFL::System::XStructuredLoad&)
+      {
+      }
+   }
+}
+
+void CLibraryEditorDoc::OpenDocumentRootNode(WBFL::System::IStructuredSave* pStrSave)
+{
+   // base class uses app name for unit name...
+   // set the state so it gets our name and not the main applications
+   AFX_MANAGE_STATE(AfxGetStaticModuleState());
+
+   CEAFDocument::OpenDocumentRootNode(pStrSave);
 }
 
 void CLibraryEditorDoc::LoadDocumentSettings()
@@ -321,86 +328,65 @@ void CLibraryEditorDoc::OnImport()
       CString real_file_name = rPath;
 
       {
-         // NOTE: Although it looks innocent, this control block is very important!! 
-         // This is because the IStructuredLoad must be destroyed before the temp 
+         // NOTE: Although it looks innocent, this control block is very important!!
+         // This is because the file must be closed before the temp
          // file can be deleted
 
-         CComPtr<IStructuredLoad> pStrLoad;
-         HRESULT hr = ::CoCreateInstance( CLSID_StructuredLoad, nullptr, CLSCTX_INPROC_SERVER, IID_IStructuredLoad, (void**)&pStrLoad );
-         if ( FAILED(hr) )
+         WBFL::System::FileStream file;
+         if ( !file.open(real_file_name) )
          {
-            // We are not aggregating so we should CoCreateInstance should
-            // never fail with this HRESULT
-            ASSERT( hr != CLASS_E_NOAGGREGATION );
-
-            HandleOpenDocumentError( hr, rPath );
+            HandleOpenDocumentError( PersistenceError::CantOpen, rPath );
             ASSERT(FALSE);
          }
-
-         hr = pStrLoad->Open( real_file_name );
-         if ( FAILED(hr) )
+         else
          {
-            HandleOpenDocumentError( hr, rPath );
-            ASSERT(FALSE);
-         }
-
-         // advance the structured load pointer to the correct point for agent
-         HRESULT hrPGSuper  = pStrLoad->BeginUnit(_T("PGSuper"));
-         HRESULT hrPGSplice = pStrLoad->BeginUnit(_T("PGSplice"));
-         if ( FAILED(hrPGSuper) && FAILED(hrPGSplice) )
-         {
-            HandleOpenDocumentError( hrPGSuper, rPath );
-            ASSERT(FALSE);
-         }
-
-         Float64 ver;
-         pStrLoad->get_Version(&ver);
-         if(ver < FILE_VERSION)
-         {
-            return;
-         }
-
-         if ( 1.0 < ver )
-         {
-            CComVariant var;
-            var.vt = VT_BSTR;
-            if ( FAILED(pStrLoad->get_Property(_T("Version"),&var)) )
+            try
             {
-               HandleOpenDocumentError( hr, rPath );
+               WBFL::System::StructuredLoadXml load;
+               load.BeginLoad(&file);
+
+               {
+                  // the library entries still load through COM, so use the WBFLTools persistence shim
+                  CComPtr<IStructuredLoad> pStrLoad = WBFL::Tools::WrapAsCom(&load);
+
+                  // advance the structured load pointer to the correct point for agent
+                  HRESULT hrPGSuper  = pStrLoad->BeginUnit(_T("PGSuper"));
+                  HRESULT hrPGSplice = pStrLoad->BeginUnit(_T("PGSplice"));
+                  if ( FAILED(hrPGSuper) && FAILED(hrPGSplice) )
+                  {
+                     WBFL::Tools::ThrowIfLoadFailed(hrPGSuper);
+                  }
+
+                  Float64 ver;
+                  pStrLoad->get_Version(&ver);
+                  if(ver < FILE_VERSION)
+                  {
+                     return;
+                  }
+
+                  if ( 1.0 < ver )
+                  {
+                     CComVariant var;
+                     var.vt = VT_BSTR;
+                     WBFL::Tools::ThrowIfLoadFailed(pStrLoad->get_Property(_T("Version"),&var));
+                     WBFL::Tools::ThrowIfLoadFailed(pStrLoad->BeginUnit(_T("Broker")));
+                     WBFL::Tools::ThrowIfLoadFailed(pStrLoad->BeginUnit(_T("Agent")));
+                     WBFL::Tools::ThrowIfLoadFailed(pStrLoad->get_Property(_T("CLSID"),&var));
+                  }
+
+                  if ( !psglibImportEntries(pStrLoad,&m_LibraryManager) )
+                  {
+                     throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Unspecified, _T(__FILE__), __LINE__);
+                  }
+               }
+
+               load.EndLoad();
+            }
+            catch(WBFL::System::XStructuredLoad& e)
+            {
+               HandleOpenDocumentError( GetPersistenceError(e), rPath );
                ASSERT(FALSE);
             }
-
-            if ( FAILED(pStrLoad->BeginUnit(_T("Broker"))) )
-            {
-               HandleOpenDocumentError( hr, rPath );
-               ASSERT(FALSE);
-            }
-
-            if ( FAILED(pStrLoad->BeginUnit(_T("Agent"))) )
-            {
-               HandleOpenDocumentError( hr, rPath );
-               ASSERT(FALSE);
-            }
-
-            if ( FAILED(pStrLoad->get_Property(_T("CLSID"),&var)) )
-            {
-               HandleOpenDocumentError( hr, rPath );
-               ASSERT(FALSE);
-            }
-         }
-
-         bool bOK = psglibImportEntries(pStrLoad,&m_LibraryManager);
-         if ( !bOK )
-         {
-            HandleOpenDocumentError( E_FAIL, rPath );
-            ASSERT(FALSE);
-         }
-
-         hr = pStrLoad->Close();
-         if ( FAILED(hr) )
-         {
-            HandleOpenDocumentError( hr, rPath );
-            ASSERT(FALSE);
          }
       }
 
@@ -409,71 +395,55 @@ void CLibraryEditorDoc::OnImport()
    }
 }
 
-void CLibraryEditorDoc::HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName )
+void CLibraryEditorDoc::HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszPathName )
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
    CString msg1;
-   switch( hr )
+   switch( error )
    {
-   case REGDB_E_CLASSNOTREG:
-      msg1.LoadString( IDS_E_BADINSTALL );
-      break;
-
-   case STRLOAD_E_CANTOPEN:
+   case PersistenceError::CantOpen:
       AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       break;
 
-   case STRLOAD_E_FILENOTFOUND:
+   case PersistenceError::FileNotFound:
       AfxFormatString1( msg1, IDS_E_FILENOTFOUND, lpszPathName );
       break;
 
-   case STRLOAD_E_INVALIDFORMAT:
+   case PersistenceError::InvalidFormat:
       AfxFormatString1( msg1, IDS_E_INVALIDFORMAT, lpszPathName );
       break;
 
-   case STRLOAD_E_BADVERSION:
+   case PersistenceError::BadVersion:
       AfxFormatString1( msg1, IDS_E_INVALIDVERSION, lpszPathName );
       break;
 
-   case STRLOAD_E_USERDEFINED:
+   case PersistenceError::AlreadyReported:
       AfxFormatString1( msg1, IDS_E_USERDEFINED, lpszPathName );
       break;
 
    default:
-      {
-         CString log_msg;
-         log_msg.Format(_T("An unknown error occured while opening the file (hr = %d)"),hr);
-         AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
-      }
+      AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       break;
    }
 
    AfxMessageBox( msg1 );
 }
 
-void CLibraryEditorDoc::HandleSaveDocumentError( HRESULT hr, LPCTSTR lpszPathName )
+void CLibraryEditorDoc::HandleSaveDocumentError( PersistenceError error, LPCTSTR lpszPathName )
 {
    CString msg1;
-   switch( hr )
+   switch( error )
    {
-   case REGDB_E_CLASSNOTREG:
-      msg1.LoadString( IDS_E_BADINSTALL );
-      break;
-
-   case STRSAVE_E_CANTOPEN:
+   case PersistenceError::CantOpen:
       AfxFormatString1( msg1, IDS_E_FILENOTFOUND, lpszPathName );
       break;
 
-   case STRSAVE_E_BADWRITE:
+   case PersistenceError::BadWrite:
       AfxFormatString1( msg1, IDS_E_WRITE, lpszPathName );
       break;
 
    default:
-      {
-         CString log_msg;
-         log_msg.Format(_T("An unknown error occured while closing the file (hr = %d)"),hr);
-         AfxFormatString1( msg1, IDS_E_WRITE, lpszPathName );
-      }
+      AfxFormatString1( msg1, IDS_E_WRITE, lpszPathName );
       break;
    }
 

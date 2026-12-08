@@ -57,11 +57,11 @@ public:
 	//}}AFX_VIRTUAL
 
    // CEAFDocument pure-virtual functions
-   virtual HRESULT WriteTheDocument(IStructuredSave* pStrSave);
-   virtual HRESULT LoadTheDocument(IStructuredLoad* pStrLoad);
-   virtual HRESULT OpenDocumentRootNode(IStructuredLoad* pStrLoad);
-   virtual HRESULT CloseDocumentRootNode(IStructuredLoad* pStrLoad);
-   virtual HRESULT OpenDocumentRootNode(IStructuredSave* pStrSave);
+   virtual bool WriteTheDocument(WBFL::System::IStructuredSave* pStrSave) override;
+   virtual WBFL::EAF::Broker::LoadResult LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad) override;
+   virtual void OpenDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad) override;
+   virtual void CloseDocumentRootNode(WBFL::System::IStructuredLoad* pStrLoad) override;
+   virtual void OpenDocumentRootNode(WBFL::System::IStructuredSave* pStrSave) override;
 
    virtual CString GetRootNodeName();
    virtual BOOL GetStatusBarMessageString(UINT nID,CString& rMessage) const;
@@ -88,12 +88,12 @@ public:
    psgLibraryManager* GetLibraryManager(){return &m_LibraryManager;}
 
 public:
-   void HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName );
-   void HandleSaveDocumentError( HRESULT hr, LPCTSTR lpszPathName );
+   void HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszPathName ) override;
+   void HandleSaveDocumentError( PersistenceError error, LPCTSTR lpszPathName ) override;
 
 private:
    std::shared_ptr<WBFL::EAF::ToolBar> m_MyToolBar;
-   HRESULT m_hrOpenRootNode; // keeps track of the state of BeginUnit for the root node
+   bool m_bRootNodeOpen = false; // keeps track of the state of BeginUnit for the root node
 
 protected:
    psgLibraryManager m_LibraryManager;

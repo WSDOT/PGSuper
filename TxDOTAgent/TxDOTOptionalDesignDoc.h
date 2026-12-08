@@ -110,8 +110,8 @@ public:
    BOOL OnNewDocumentFromTemplate(LPCTSTR lpszPathName) override;
    BOOL OpenTheDocument(LPCTSTR lpszPathName) override;
    BOOL SaveTheDocument(LPCTSTR lpszPathName) override;
-   HRESULT WriteTheDocument(IStructuredSave* pStrSave) override;
-   HRESULT LoadTheDocument(IStructuredLoad* pStrLoad) override;
+   bool WriteTheDocument(WBFL::System::IStructuredSave* pStrSave) override;
+   WBFL::EAF::Broker::LoadResult LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad) override;
 
    CString GetDocumentationSetName() override;
    CString GetDocumentationRootLocation() override;
@@ -125,7 +125,7 @@ protected:
 
    CString GetRootNodeName() override;
    Float64 GetRootNodeVersion() override;
-   HRESULT OpenDocumentRootNode(IStructuredSave* pStrSave) override;
+   void OpenDocumentRootNode(WBFL::System::IStructuredSave* pStrSave) override;
 
 public:
    // ITxDOTBrokerRetriever
@@ -205,8 +205,8 @@ private:
    BOOL ParseTemplateFile(bool isNewFileFromTemplate);
    BOOL ParseTemplateFile(LPCTSTR lpszPathName, bool isNewFileFromTemplate);
 
-   HRESULT LoadThePGSuperDocument(IStructuredLoad* pStrLoad);
-   void HandleOpenDocumentError( HRESULT hr, LPCTSTR lpszPathName );
+   WBFL::EAF::Broker::LoadResult LoadThePGSuperDocument(WBFL::System::IStructuredLoad* pStrLoad);
+   void HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszPathName ) override;
 
    BOOL UpdateCurrentViewInputData();
 
