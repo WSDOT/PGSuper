@@ -2056,7 +2056,6 @@ bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std
       resultsFile<<bridgeId<<", "<<pid<<", 56025, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(pPrestressStresses->GetStress(liveLoadIntervalIdx,poi,pgsTypes::BottomGirder,true/*include live load if applicable*/, pgsTypes::ServiceIII, INVALID_INDEX/*controlling live load*/), WBFL::Units::Measure::MPa)) <<         ", 15, "<<SEGMENT(segmentKey)<<std::endl;
 
       // Lateral strand eccentricity and lateral deflections. The stress point where each stress check's demand occurs is ID 122060.
-      // See "Known Issues" in devdocs/CoordinateSystems.md for the lateral sign errors these results expose.
       if (bWriteLateralResults)
       {
          WBFL::Geometry::Point2d ecc = pStrandGeom->GetEccentricity(releaseIntervalIdx, poi, pgsTypes::Permanent);
