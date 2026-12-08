@@ -13,6 +13,8 @@ PGSuper/PGSplice Developer Documentation
 
 @subpage sign_conventions
 
+@subpage biaxial_bending
+
 @subpage girder_spacing_lldf
 
 @subpage effective_flange_width
@@ -22,6 +24,8 @@ PGSuper/PGSplice Developer Documentation
 @subpage minimum_radius_of_curvature
 
 @subpage logging
+
+@subpage designer
 
 @subpage designer_log
 

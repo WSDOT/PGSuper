@@ -2,7 +2,7 @@ Sign Conventions {#sign_conventions}
 ============================================
 
 # Introduction
-This document describes the sign conventions for loads, analysis results, and stresses. The coordinate systems are described in @ref coordinate_systems. It also describes the sign conventions for eccentricity, biaxial bending, lateral deflection, and girder orientation, and lists known issues with them.
+This document describes the sign conventions for loads, analysis results, eccentricity, stresses, deflection, and girder orientation. The coordinate systems are described in @ref coordinate_systems. How PGSuper computes biaxial stresses and lateral deflections is described in @ref biaxial_bending.
 
 Girders are shown in elevation with the start on the left and the end on the right. X is positive towards the end of the girder, Y is positive up, and Z is positive towards the viewer. Counterclockwise is as seen in this view.
 
@@ -12,13 +12,17 @@ Girders are shown in elevation with the start on the left and the end on the rig
 |---|---|
 | Axial force | Tension |
 | Shear | Up on the left face and down on the right face of a short piece of the girder (see below) |
-| Moment | Tension on the bottom, compression on the top |
+| Moment (M<sub>x</sub>) | Tension on the bottom, compression on the top |
+| Lateral moment (M<sub>y</sub>) | Tension on the right side, looking ahead on station (when I<sub>xy</sub> = 0) |
 | Vertical deflection | Up |
 | Lateral deflection | To the right, looking ahead on station |
 | Rotation | Counterclockwise |
 | Vertical reaction | Up, acting on the girder |
 | Stress | Tension |
 | Prestress force | Tension in the strand or tendon. This causes compression in the concrete |
+| Vertical eccentricity (`ecc.Y()`) | The strands or tendon are below the centroid |
+| Lateral eccentricity (`ecc.X()`) | The strands or tendon are to the right of the centroid, looking ahead on station |
+| Girder orientation | The right side of the girder is higher than the left side (counterclockwise) |
 | Loads in the analysis models | Forces in the +X and +Y directions, and counterclockwise moments. Gravity loads are negative |
 | User defined point and distributed loads | **Down**, in the direction of gravity |
 | User defined moment loads | Counterclockwise |
@@ -44,9 +48,14 @@ The sign convention for user input isn't the same as the sign convention for the
 The signs of point and distributed loads are changed when they are applied to the model in `CGirderModelManager`. The sign of moment loads isn't changed. Don't change the sign before this point, or it will be changed twice.
 
 ## Equivalent Prestress Loads
-The moments in `EquivPretensionLoad` are loads on the analysis model. They aren't bending moments in the girder. At the start of the strand force, a positive `Mx` is a counterclockwise moment. This is the load from strands below the centroid, and it causes upward deflection. The sign is reversed at the end of the strand force.
+The moments in `EquivPretensionLoad` are loads on the analysis model. They aren't bending moments in the girder, and their signs aren't the signs of M<sub>x</sub> and M<sub>y</sub> in the stress equations. For strands, the loads are
 
-See "Lateral Deflection due to Strands" in @ref coordinate_systems for `My`.
+| Load | Start of strand force | End of strand force |
+|---|---|---|
+| `EquivPretensionLoad::Mx` | `P*ecc.Y()` | `-P*ecc.Y()` |
+| `EquivPretensionLoad::My` | `-P*ecc.X()` | `P*ecc.X()` |
+
+At the start of the strand force, a positive `Mx` is a counterclockwise moment. A positive `ecc.Y()` (strands below the centroid) causes upward deflection (+Y). A positive `ecc.X()` (strands to the right of the centroid) shortens the right side of the girder and causes deflection to the left (-X), so the `My` loads have the opposite sign of the `Mx` loads. The `Mx` values in the table don't include the other equivalent loads for harped strands and precamber. `EquivPretensionLoad::ex` is the strand `ecc.X()`, so the loading details report shows M<sub>y</sub> = -(P)(e<sub>x</sub>).
 
 # Analysis Results
 
@@ -72,7 +81,7 @@ Moment is positive when it causes tension on the bottom of the girder and compre
 
 Axial force and moment normally come from the left face. There isn't a left face at the start of the girder or segment, so the right face is used there.
 
-The moment for the stress in an asymmetric section has two components, M<sub>x</sub> and M<sub>y</sub>. A positive moment described here is a positive M<sub>x</sub>. See "Biaxial Stress" in @ref coordinate_systems.
+For biaxial bending, the moment has two components. M<sub>x</sub> is the moment described above. M<sub>y</sub> is the moment about the Y axis. When I<sub>xy</sub> = 0, a positive M<sub>y</sub> causes tension on the right side (+X). See "Biaxial Stress" below.
 
 ## Shear
 Shear is positive when the force on the part of the girder to the left of the cut is down, and the force on the part to the right of the cut is up. This means that, on a short piece of the girder between two cuts, positive shear is up on its left face and down on its right face.
@@ -91,9 +100,33 @@ The sign of the right face value isn't changed, but it still comes from the oppo
 ## Deflection and Rotation
 Vertical deflection is positive up. Deflection from gravity loads is normally negative, and camber is positive. For live load, the largest downward deflection is the minimum value.
 
-Lateral deflection is positive to the right, looking ahead on station. See "Lateral Deflection" in @ref coordinate_systems.
-
 Rotation is positive counterclockwise. It has the same sign as the slope of the deflected shape, so it is positive when the girder slopes up towards the end.
+
+## Lateral Deflection
+Lateral deflections (`GetXDeflection` and the `Dx` values from `ICamber`) use the directions of the Centroidal X and Y axes.
+
+dx = lateral deflection. Positive values are to the right (+X), looking ahead on station
+
+dy = vertical deflection. Positive values are up (+Y)
+
+Strain due to bending is -X(dx'') - Y(dy''), where '' is the second derivative along the length of the girder. Using this with the biaxial stress equation gives
+
+dx'' = -(M<sub>y</sub>I<sub>xx</sub> + M<sub>x</sub>I<sub>xy</sub>)/(E D)
+
+dy'' = (M<sub>x</sub>I<sub>yy</sub> + M<sub>y</sub>I<sub>xy</sub>)/(E D)
+
+When the section properties are constant along the girder, and the deflections are measured from the same supports, the direct and indirect deflections are related as follows
+
+| Moment | Direct deflection | Indirect deflection |
+|---|---|---|
+| M<sub>x</sub> only | dy | dx = -(I<sub>xy</sub>/I<sub>yy</sub>)dy |
+| M<sub>y</sub> only | dx | dy = -(I<sub>xy</sub>/I<sub>xx</sub>)dx |
+
+Strands to the left of the centroid shorten the left side of the girder. With the girder supported at its ends, the direct lateral deflection at mid-span is to the right (+X).
+
+When the girder orientation is positive, the lateral component of the girder self-weight is in the -X direction, so the lateral deflection due to girder orientation is to the left (-X).
+
+How lateral deflections are computed is described in "Lateral Deflection" in @ref biaxial_bending.
 
 ## Reactions
 Reactions are the forces that the supports apply to the girder, in the global directions of the analysis model. In `REACTION`, `Fx` is positive to the right, `Fy` is positive up, and `Mz` is positive counterclockwise. A negative `Fy` means that the support is holding the girder down (uplift).
@@ -101,9 +134,22 @@ Reactions are the forces that the supports apply to the girder, in the global di
 ## Minimum and Maximum Values
 Minimum and maximum values are algebraic. They aren't based on absolute value. The minimum moment is the most negative moment (or the smallest positive moment), and the minimum stress is the most compressive stress (or the smallest tension). To get the value with the largest magnitude, compare the absolute values of both.
 
+# Eccentricity
+Eccentricity is **not** a Centroidal coordinate. The vertical eccentricity has the opposite sign of Y. The lateral eccentricity is positive to the right for both strands and tendons.
+
+| Value | Source | Positive values mean | Relationship to Centroidal coordinates |
+|---|---|---|---|
+| Strand `ecc.Y()` | `GetEccentricity` | strands are below the centroid | `ecc.Y() = -Y` |
+| Strand `ecc.X()` | `GetEccentricity` | strands are to the right of the centroid | `ecc.X() = X` |
+| Tendon `ecc.Y()` | `GetGirderTendonEccentricity`, `GetSegmentTendonEccentricity` | tendon is below the centroid | `ecc.Y() = -Y` |
+| Tendon `ecc.X()` | `GetGirderTendonEccentricity`, `GetSegmentTendonEccentricity` | tendon is to the right of the centroid | `ecc.X() = X` |
+
+How `ecc.X()` is computed is described in "Lateral Eccentricity" in @ref biaxial_bending.
+
 # Stresses
 Tension is positive and compression is negative. This applies to the girder and the deck.
 
+## Uniaxial Stress
 For uniaxial bending
 
 f = N/A + M/S
@@ -116,20 +162,64 @@ S = section modulus from `ISectionProperties::GetS`
 
 `GetS` has a sign. It is negative for `TopGirder`, `TopDeck`, and `BottomDeck`, and positive for `BottomGirder`. With this sign, a positive moment gives compression on the top and tension on the bottom, so don't add another minus sign for the top. Use the absolute value when you need the magnitude of the section modulus.
 
-The bending coefficient from `GetStressCoefficients` (`Cbx`) also has a sign, so the stress is `N*Ca + M*Cbx`. It is negative at the top of the girder and positive at the bottom for uniaxial bending.
+## Biaxial Stress
+Biaxial stresses are computed in Centroidal coordinates.
 
-For biaxial bending, see "Biaxial Stress" in @ref coordinate_systems. It has the equation and the signs of M<sub>x</sub> and M<sub>y</sub>.
+D = I<sub>xx</sub>I<sub>yy</sub> - I<sub>xy</sub><sup>2</sup>
+
+f(X,Y) = (M<sub>y</sub>I<sub>xx</sub> + M<sub>x</sub>I<sub>xy</sub>)X/D - (M<sub>x</sub>I<sub>yy</sub> + M<sub>y</sub>I<sub>xy</sub>)Y/D + N/A
+
+N = axial force, positive in tension
+
+M<sub>x</sub> = moment about the X axis. When I<sub>xy</sub> = 0, positive values cause tension at the bottom (-Y)
+
+M<sub>y</sub> = moment about the Y axis. When I<sub>xy</sub> = 0, positive values cause tension on the right (+X)
+
+This is the equation in "Biaxial Stresses" in the PGSuper Technical Guide, with the axial force called N instead of P because P is the prestress force below.
+
+## Stress Coefficients
+`GetStressCoefficients` provides the coefficients for these equations. Before modular ratio adjustments for deck stresses, they are
+
+`Ca = 1/A`
+
+`Cbx = (Ixy*X - Iyy*Y)/D` (stress due to a unit M<sub>x</sub>)
+
+`Cby = (Ixx*X - Ixy*Y)/D` (stress due to a unit M<sub>y</sub>)
+
+f = N(Ca) + M<sub>x</sub>(Cbx) + M<sub>y</sub>(Cby)
+
+The coefficients have signs. For uniaxial bending, Cbx = 1/S, so it is negative at the top of the girder and positive at the bottom, and Cby = 0. Which stress point the coefficients are for is described in "Stresses" in @ref biaxial_bending.
 
 ## Stress due to Prestressing
-Prestress force, P, is positive, but it compresses the concrete. The axial force on the concrete is N = -P. Vertical eccentricity, e, is positive when the prestressing is below the centroid. For uniaxial bending, the moment is M = -Pe, so
+Prestress force, P, is positive, but it compresses the concrete. A prestress force located at (X<sub>p</sub>, Y<sub>p</sub>) in Centroidal coordinates causes
+
+N = -P
+
+M<sub>x</sub> = P(Y<sub>p</sub>)
+
+M<sub>y</sub> = -P(X<sub>p</sub>)
+
+A force to the left of the centroid has a negative X<sub>p</sub>, so M<sub>y</sub> is positive. When I<sub>xy</sub> = 0, this increases compression on the left side of the section and reduces it on the right side. Substituting the eccentricities, X<sub>p</sub> = `ecc.X()` and Y<sub>p</sub> = -`ecc.Y()`, gives
+
+M<sub>x</sub> = -P(`ecc.Y()`)
+
+M<sub>y</sub> = -P(`ecc.X()`)
+
+Both are negative because positive `ecc.Y()` is in the -Y direction and positive M<sub>x</sub> causes tension at -Y, and positive `ecc.X()` is in the +X direction and positive M<sub>y</sub> causes tension at +X. The stress due to strands or tendons is
+
+`f = -P*(Ca + ecc.Y()*Cbx + ecc.X()*Cby)`
+
+This is what `CGirderModelManager::GetStress` computes. For uniaxial bending, with e = `ecc.Y()`, this is
 
 f = -P/A - Pe/S
 
 S is negative at the top, so when e is positive the Pe term causes tension on the top and compression on the bottom.
 
-The sign of the lateral eccentricity isn't the same for strands and tendons, and there are known errors in how it is used. See "Eccentricity" and "Known Issues" in @ref coordinate_systems before using it.
+# Girder Orientation
+Girder orientation (`IGirder::GetOrientation`) is the slope of the girder cross section. It is 0 when the girder is plumb. `CBridgeGeometryModelBuilder::ComputeGirderOrientation` computes it from elevations at the left and right sides of the girder
 
-# Checking Signs in New Code
-Use a case where you know the direction of the result. A simple span with gravity load checks the signs of moment, shear, vertical deflection, rotation, and reactions. Straight strands below the centroid check the signs of prestress moment, stress, and camber.
+orientation = (right elevation - left elevation)/(distance between left and right)
 
-These cases don't check lateral bending. For lateral bending, use a case that has lateral eccentricity, girder orientation, or a non-zero I<sub>xy</sub>. If these are all zero, a lateral sign error won't change the results.
+Positive values mean the right side is higher than the left side, looking ahead on station. This is a counterclockwise rotation.
+
+When the orientation is positive, the component of gravity along the X axis of the girder is to the left (-X).
