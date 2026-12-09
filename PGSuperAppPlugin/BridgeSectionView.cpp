@@ -999,17 +999,13 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
       if ( settings & IDB_CS_LABEL_GIRDERS )
       {
          auto doText = WBFL::DManip::TextBlock::Create();
+         // label goes below the bottom of the girder, centered on the work point
          CComPtr<IPoint2d> botCenter;
          position->get_LocatorPoint(lpBottomCenter,&botCenter);
-
-         CComQIPtr<IAsymmetricSection> asymmetric(shape);
-         if (asymmetric)
-         {
-            Float64 wLeft, wRight;
-            asymmetric->GetTopWidth(&wLeft, &wRight);
-            botCenter->Offset(0.5*(wLeft - wRight), 0);
-         }
-         doText->SetPosition(geomUtil::GetPoint(botCenter));
+         Float64 xWP, yBottom;
+         pntWorkPoint->get_X(&xWP);
+         botCenter->get_Y(&yBottom);
+         doText->SetPosition(WBFL::Geometry::Point2d(xWP, yBottom));
          CString strLabel;
          strLabel.Format(_T("%s"),LABEL_GIRDER(thisSegmentKey.girderIndex));
          doText->SetText(strLabel);
@@ -1633,35 +1629,11 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
 
       auto pntDO = std::dynamic_pointer_cast<WBFL::DManip::iPointDisplayObject>(dispObj);
 
-      // We know that these display objects use CompoundDrawPointStrategy and the second strategy, index 0, is ShapeDrawStrategy objects, and they hold the girder shape
-      // Get the strategies and then the shapes
-      auto ds = pntDO->GetDrawingStrategy();
-
-      auto compound_strategy = std::dynamic_pointer_cast<WBFL::DManip::CompoundDrawPointStrategy>(ds);
-
-      auto dps = compound_strategy->GetStrategy(0);
-      auto strategy = std::dynamic_pointer_cast<WBFL::DManip::ShapeDrawStrategy>(dps);
-
-      CComPtr<IShape> shape;
-      geomUtil::ConvertShape(strategy->GetShape().get(), &shape);
-
-      // Get bottom center coordinates of the exterior girders
-      CComPtr<IPoint2d> p1;
-      CComPtr<IGirderSection> section;
-      GetGirderSection(shape, &section);
-
-      if (section)
-      {
-         section->get_WorkPoint(&p1);
-      }
-      else
-      {
-         CComQIPtr<IXYPosition> position(shape);
-         position->get_LocatorPoint(lpTopCenter, &p1);
-      }
+      // The girder display object is positioned at the girder's work point
+      auto p1 = pntDO->GetPosition();
 
       auto c1 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(dispObj);
-      firstSocket = c1->AddSocket(0,geomUtil::GetPoint(p1));
+      firstSocket = c1->AddSocket(0,p1);
       lastSocket = firstSocket;
    }
    else
@@ -1714,59 +1686,19 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
             auto pdo1 = std::dynamic_pointer_cast<WBFL::DManip::iPointDisplayObject>(do1);
             auto pdo2 = std::dynamic_pointer_cast<WBFL::DManip::iPointDisplayObject>(do2);
 
-            // We know that these display objects use ShapeDrawStrategy objects, and they hold the girder shape
-            // Get the strategies and then the shapes
-            auto ds1 = pdo1->GetDrawingStrategy();
-            auto ds2 = pdo2->GetDrawingStrategy();
-
-            auto compound_strategy1 = std::dynamic_pointer_cast<WBFL::DManip::CompoundDrawPointStrategy>(ds1);
-            auto compound_strategy2 = std::dynamic_pointer_cast<WBFL::DManip::CompoundDrawPointStrategy>(ds2);
-
-            auto dps1 = compound_strategy1->GetStrategy(0);
-            auto dps2 = compound_strategy2->GetStrategy(0);
-
-            auto strategy1 = std::dynamic_pointer_cast<WBFL::DManip::ShapeDrawStrategy>(dps1);
-            auto strategy2 = std::dynamic_pointer_cast<WBFL::DManip::ShapeDrawStrategy>(dps2);
-
-            CComPtr<IShape> shape1, shape2;
-            geomUtil::ConvertShape(strategy1->GetShape().get(), &shape1);
-            geomUtil::ConvertShape(strategy2->GetShape().get(), &shape2);
-
-            CComPtr<IPoint2d> p1;
-            CComPtr<IGirderSection> section1;
-            GetGirderSection(shape1, &section1);
-            if (section1)
-            {
-               section1->get_WorkPoint(&p1);
-            }
-            else
-            {
-               CComQIPtr<IXYPosition> position1(shape1);
-               position1->get_LocatorPoint(lpTopCenter, &p1);
-            }
-
-            CComPtr<IPoint2d> p2;
-            CComPtr<IGirderSection> section2;
-            GetGirderSection(shape2, &section2);
-            if (section2)
-            {
-               section2->get_WorkPoint(&p2);
-            }
-            else
-            {
-               CComQIPtr<IXYPosition> position2(shape2);
-               position2->get_LocatorPoint(lpTopCenter, &p2);
-            }
+            // The girder display objects are positioned at the girder work points
+            auto p1 = pdo1->GetPosition();
+            auto p2 = pdo2->GetPosition();
 
             // adjust points so both are at the same, and highest, elevation
-            p1->put_Y(yHighest);
-            p2->put_Y(yHighest);
+            p1.Y() = yHighest;
+            p2.Y() = yHighest;
 
             // Add sockets to the display objects at these points
             auto c1 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(do1);
             auto c2 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(do2);
-            auto s1 = c1->AddSocket(0,geomUtil::GetPoint(p1));
-            auto s2 = c2->AddSocket(0,geomUtil::GetPoint(p2));
+            auto s1 = c1->AddSocket(0,p1);
+            auto s2 = c2->AddSocket(0,p2);
 
             // save the first and last sockets for use with creating
             // the slab overhang dimensions
@@ -1990,53 +1922,13 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
             auto pdo1 = std::dynamic_pointer_cast<WBFL::DManip::iPointDisplayObject>(do1);
             auto pdo2 = std::dynamic_pointer_cast<WBFL::DManip::iPointDisplayObject>(do2);
 
-            // We know that these display objects use ShapeDrawStrategy objects, and they hold the girder shape
-            // Get the strategies and then the shapes
-            auto ds1 = pdo1->GetDrawingStrategy();
-            auto ds2 = pdo2->GetDrawingStrategy();
-
-             auto compound_strategy1 = std::dynamic_pointer_cast<WBFL::DManip::CompoundDrawPointStrategy>(ds1);
-             auto compound_strategy2 = std::dynamic_pointer_cast<WBFL::DManip::CompoundDrawPointStrategy>(ds2);
-
-            auto dps1 = compound_strategy1->GetStrategy(0);
-            auto dps2 = compound_strategy2->GetStrategy(0);
-
-            auto strategy1 = std::dynamic_pointer_cast<WBFL::DManip::ShapeDrawStrategy>(dps1);
-            auto strategy2 = std::dynamic_pointer_cast<WBFL::DManip::ShapeDrawStrategy>(dps2);
-
-            CComPtr<IShape> shape1, shape2;
-            geomUtil::ConvertShape(strategy1->GetShape().get(),&shape1);
-            geomUtil::ConvertShape(strategy2->GetShape().get(),&shape2);
-
-            CComPtr<IPoint2d> p1;
-            CComPtr<IGirderSection> section1;
-            GetGirderSection(shape1, &section1);
-            if (section1)
-            {
-               section1->get_WorkPoint(&p1);
-            }
-            else
-            {
-               CComQIPtr<IXYPosition> position1(shape1);
-               position1->get_LocatorPoint(lpTopCenter, &p1);
-            }
-
-            CComPtr<IPoint2d> p2;
-            CComPtr<IGirderSection> section2;
-            GetGirderSection(shape2, &section2);
-            if (section2)
-            {
-               section2->get_WorkPoint(&p2);
-            }
-            else
-            {
-               CComQIPtr<IXYPosition> position2(shape2);
-               position2->get_LocatorPoint(lpTopCenter, &p2);
-            }
+            // The girder display objects are positioned at the girder work points
+            auto p1 = pdo1->GetPosition();
+            auto p2 = pdo2->GetPosition();
 
             // adjust points so both are at the same, and lowest, elevation
-            p1->put_Y(yLowest);
-            p2->put_Y(yLowest);
+            p1.Y() = yLowest;
+            p2.Y() = yLowest;
 
             // now adjust for orientation shift
             CSegmentKey gk1(grpIdx, firstGdrIdx, 0);
@@ -2045,14 +1937,14 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
             Float64 wp_offset1 = pGirder->GetWorkPointShiftOffset(gk1);
             Float64 wp_offset2 = pGirder->GetWorkPointShiftOffset(gk2);
 
-            p1->Offset(wp_offset1, 0.0);
-            p2->Offset(wp_offset2, 0.0);
+            p1.Offset(wp_offset1, 0.0);
+            p2.Offset(wp_offset2, 0.0);
 
             // Add sockets to the display objects at these points
             auto c1 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(do1);
             auto c2 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(do2);
-            auto s1 = c1->AddSocket(0, geomUtil::GetPoint(p1));
-            auto s2 = c2->AddSocket(0, geomUtil::GetPoint(p2));
+            auto s1 = c1->AddSocket(0, p1);
+            auto s2 = c2->AddSocket(0, p2);
 
             // save the first and last sockets for use with creating
             // the slab overhang dimensions
