@@ -82,20 +82,15 @@ void CBearingSame4BridgeDlg::DoDataExchange(CDataExchange* pDX)
 
    if (m_BearingData.DefinitionType == BearingDefinitionType::btBasic /*|| !criteria.bCheck*/)
    {
-       ((CComboBox*)GetDlgItem(IDC_BUTTON_EDIT_BEARING_DETAIL))->EnableWindow(FALSE);
-       (CEdit*)GetDlgItem(IDC_BRG_HEIGHT)->EnableWindow(TRUE);
+       GetDlgItem(IDC_BUTTON_EDIT_BEARING_DETAIL)->EnableWindow(FALSE);
+       GetDlgItem(IDC_BRG_HEIGHT)->EnableWindow(TRUE);
 
-       ((CComboBox*)GetDlgItem(IDC_BRG_DEF_TYPE))->EnableWindow(TRUE);
-
-       //if (!criteria.bCheck)
-       //{
-       //    ((CComboBox*)GetDlgItem(IDC_BRG_DEF_TYPE))->EnableWindow(FALSE);
-       //}
+       GetDlgItem(IDC_BRG_DEF_TYPE)->EnableWindow(TRUE);
    }
    else
    {
-       ((CComboBox*)GetDlgItem(IDC_BUTTON_EDIT_BEARING_DETAIL))->EnableWindow(TRUE);
-       (CEdit*)GetDlgItem(IDC_BRG_HEIGHT)->EnableWindow(FALSE);
+       GetDlgItem(IDC_BUTTON_EDIT_BEARING_DETAIL)->EnableWindow(TRUE);
+       GetDlgItem(IDC_BRG_HEIGHT)->EnableWindow(FALSE);
    }
 
    DDX_CBIndex(pDX, IDC_BRG_SHAPE, (int&)m_BearingData.Shape);

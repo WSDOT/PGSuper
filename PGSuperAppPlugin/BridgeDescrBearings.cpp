@@ -99,18 +99,13 @@ void CBridgeDescrBearings::DoDataExchange(CDataExchange* pDX)
 
    if (m_BearingInputData.m_SingleBearing.DefinitionType == BearingDefinitionType::btBasic/* || !criteria.bCheck*/)
    {
-       ((CComboBox*)GetDlgItem(IDC_BUTTON_EDIT_BEARING_DETAIL))->EnableWindow(FALSE);
-       (CEdit*)GetDlgItem(IDC_BRG_HEIGHT)->EnableWindow(TRUE);
-
-       //if (!criteria.bCheck)
-       //{
-       //    ((CComboBox*)GetDlgItem(IDC_BRG_DEF_TYPE))->EnableWindow(FALSE);
-       //}
+       GetDlgItem(IDC_BUTTON_EDIT_BEARING_DETAIL)->EnableWindow(FALSE);
+       GetDlgItem(IDC_BRG_HEIGHT)->EnableWindow(TRUE);
    }
    else
    {
-       ((CComboBox*)GetDlgItem(IDC_BUTTON_EDIT_BEARING_DETAIL))->EnableWindow(TRUE);
-       (CEdit*)GetDlgItem(IDC_BRG_HEIGHT)->EnableWindow(FALSE);
+       GetDlgItem(IDC_BUTTON_EDIT_BEARING_DETAIL)->EnableWindow(TRUE);
+       GetDlgItem(IDC_BRG_HEIGHT)->EnableWindow(FALSE);
    }
 
    DDX_MetaFileStatic(pDX, IDC_BEARING, m_Bearing, _T("BEARINGDIMENSIONS"), _T("Metafile"), EMF_FIT);
@@ -301,57 +296,28 @@ void CBridgeDescrBearings::OnCbnEditBearingDetails()
 
     m_details_dlg.SetBearingDetailDlg(m_BearingInputData.m_SingleBearing);
 
-    //bool bRepeatDialog = true;
+   if (m_details_dlg.DoModal() == IDOK)
+   {
+      const auto& computed_height = m_details_dlg.GetComputedHeight();
+      m_BearingInputData.m_SingleBearing.Height = computed_height;
 
-    //while (bRepeatDialog)
-    //{
-        if (m_details_dlg.DoModal() == IDOK)
-        {
-            const auto& computed_height = m_details_dlg.GetComputedHeight();
+      GetDlgItem(IDC_BRG_HEIGHT)->EnableWindow(FALSE);
 
- /*           if (!IsEqual(computed_height, m_BearingInputData.m_SingleBearing.Height))
-            {
-                CString msg;
-                msg.Format(_T("The computed height and the initial input are different. Do you want to override the input?"));
+      const auto& brg_details = m_details_dlg.GetBearingDetails();
 
-                if (AfxMessageBox(msg, MB_YESNO | MB_ICONWARNING) == IDYES)
-                {*/
-                    m_BearingInputData.m_SingleBearing.Height = computed_height;
+      m_BearingInputData.m_SingleBearing.Length = brg_details.Length;
+      m_BearingInputData.m_SingleBearing.Width = brg_details.Width;
+      m_BearingInputData.m_SingleBearing.ElastomerThickness = brg_details.ElastomerThickness;
+      m_BearingInputData.m_SingleBearing.CoverThickness = brg_details.CoverThickness;
+      m_BearingInputData.m_SingleBearing.ShimThickness = brg_details.ShimThickness;
+      m_BearingInputData.m_SingleBearing.NumIntLayers = brg_details.NumIntLayers;
+      m_BearingInputData.m_SingleBearing.UseExtPlates = brg_details.UseExtPlates;
+      m_BearingInputData.m_SingleBearing.FixedX = brg_details.FixedX;
+      m_BearingInputData.m_SingleBearing.FixedY = brg_details.FixedY;
+      m_BearingInputData.m_SingleBearing.ShearDeformationOverride = brg_details.ShearDeformationOverride;
 
-                    (CEdit*)GetDlgItem(IDC_BRG_HEIGHT)->EnableWindow(FALSE);
-
-                    const auto& brg_details = m_details_dlg.GetBearingDetails();
-
-                    m_BearingInputData.m_SingleBearing.Length = brg_details.Length;
-                    m_BearingInputData.m_SingleBearing.Width = brg_details.Width;
-                    m_BearingInputData.m_SingleBearing.ElastomerThickness = brg_details.ElastomerThickness;
-                    m_BearingInputData.m_SingleBearing.CoverThickness = brg_details.CoverThickness;
-                    m_BearingInputData.m_SingleBearing.ShimThickness = brg_details.ShimThickness;
-                    m_BearingInputData.m_SingleBearing.NumIntLayers = brg_details.NumIntLayers;
-                    m_BearingInputData.m_SingleBearing.UseExtPlates = brg_details.UseExtPlates;
-                    m_BearingInputData.m_SingleBearing.FixedX = brg_details.FixedX;
-                    m_BearingInputData.m_SingleBearing.FixedY = brg_details.FixedY;
-                    m_BearingInputData.m_SingleBearing.ShearDeformationOverride = brg_details.ShearDeformationOverride;
-
-
-            //        bRepeatDialog = false; // Exit loop
-            //    }
-            //    else
-            //    {
-            //        // Loop will repeat
-            //    }
-            //}
-            //else
-            //{
-                m_BearingInputData.m_SingleBearing.Height = computed_height;
-        //        bRepeatDialog = false;
-        //    }
-        //}
-        //else
-        //{
-        //    bRepeatDialog = false; // Dialog cancelled
-        //}
-    }
+      m_BearingInputData.m_SingleBearing.Height = computed_height;
+   }
 
     UpdateData(false);
 
