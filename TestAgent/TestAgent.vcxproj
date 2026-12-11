@@ -189,6 +189,7 @@
     <ClCompile Include="TestAgentImp.cpp" />
     <ClCompile Include="TestCommandLineInfo.cpp" />
     <ClCompile Include="TestFileWriter.cpp" />
+    <ClCompile Include="TestTiming.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="TestAgent.def" />
@@ -205,6 +206,7 @@
     <ClInclude Include="TestAgentImp.h" />
     <ClInclude Include="TestCommandLineInfo.h" />
     <ClInclude Include="TestFileWriter.h" />
+    <ClInclude Include="TestTiming.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Beams\Beams.vcxproj">

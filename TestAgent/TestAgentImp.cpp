@@ -146,6 +146,19 @@ bool CTestAgentImp::RunTest(long type,
 {
    WBFL::System::AutoVariable<bool> bIsTesting(&m_bIsTesting, true);
 
+   // time the steps of this test for the regression runner; writes <results>.timing
+   GET_IFACE(IEAFDocument, pTimingDoc);
+   CString strTimingCommand;
+   if (type == RUN_REGRESSION)
+   {
+      strTimingCommand = _T("TestR");
+   }
+   else
+   {
+      strTimingCommand.Format(_T("Test%ld"), type);
+   }
+   CTestTiming::Session timing_session(m_Timing, outputFileName, std::_tstring(strTimingCommand), std::_tstring((LPCTSTR)pTimingDoc->GetFilePath()));
+
    // use run unit tests with numeric labeling
    pgsAutoGirderLabel auto_label;
    pgsAutoPierLabel auto_plabel;
@@ -354,8 +367,11 @@ bool CTestAgentImp::RunTest(long type,
 			      return S_OK;
 		      }
 
-            WriteCADDataToFile(fp, extSegmentKey, true);
-            WriteCADDataToFile(fp, intSegmentKey, true);
+            {
+               TEST_TIMING_BRIDGE_STEP("CADData");
+               WriteCADDataToFile(fp, extSegmentKey, true);
+               WriteCADDataToFile(fp, intSegmentKey, true);
+            }
 
 		    fclose (fp);
 
@@ -675,6 +691,7 @@ std::_tstring CTestAgentImp::GetProcessID()
 
 bool CTestAgentImp::RunBearingTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("Bearing", segmentKey);
 
     // Generate data
     std::_tstring pid = GetProcessID();
@@ -721,6 +738,7 @@ bool CTestAgentImp::RunBearingTest(std::_tofstream& resultsFile, std::_tofstream
 
 bool CTestAgentImp::RunHaunchTest(std::_tofstream& resultsFile, std::_tofstream& poiFile,const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("Haunch", segmentKey);
    GET_IFACE(ILibrary, pLib );
    GET_IFACE(ISpecification, pSpec );
    std::_tstring spec_name = pSpec->GetSpecification();
@@ -769,6 +787,7 @@ bool CTestAgentImp::RunHaunchTest(std::_tofstream& resultsFile, std::_tofstream&
 
 bool CTestAgentImp::RunGeometryTest(std::_tofstream& resultsFile, std::_tofstream& poiFile,const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("Geometry", segmentKey);
    GET_IFACE(IGirder,pGirder);
 
    std::_tstring pid      = GetProcessID();
@@ -865,6 +884,7 @@ bool CTestAgentImp::RunGeometryTest(std::_tofstream& resultsFile, std::_tofstrea
 
 bool CTestAgentImp::RunDistFactorTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("DistFactors", segmentKey);
    // get results for the span where the segment starts
    // this may cause duplicates but it allows use to just do test results by segment
    // rather than have a new class of tests that are by span
@@ -895,6 +915,7 @@ bool CTestAgentImp::RunDistFactorTest(std::_tofstream& resultsFile, std::_tofstr
 
 bool CTestAgentImp::RunHL93Test(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("HL93", segmentKey);
    GET_IFACE(IPointOfInterest,pIPoi);
    GET_IFACE( IProductForces, pForce);
    GET_IFACE( ISpecification,     pSpec);
@@ -989,6 +1010,7 @@ bool CTestAgentImp::RunHL93Test(std::_tofstream& resultsFile, std::_tofstream& p
 
 bool CTestAgentImp::RunCrossSectionTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("CrossSection", segmentKey);
    GET_IFACE( ISectionProperties, pSp2 );
    GET_IFACE( IGirder, pGdr);
    GET_IFACE( IIntervals, pIntervals);
@@ -1031,6 +1053,7 @@ bool CTestAgentImp::RunCrossSectionTest(std::_tofstream& resultsFile, std::_tofs
 
 bool CTestAgentImp::RunDeadLoadActionTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("DeadLoad", segmentKey);
    GET_IFACE( IPointOfInterest,   pIPoi);
    GET_IFACE( IProductForces,     pForce);
    GET_IFACE( IReactions,         pReactions);
@@ -1457,6 +1480,7 @@ bool CTestAgentImp::RunDeadLoadActionTest(std::_tofstream& resultsFile, std::_to
 
 bool CTestAgentImp::RunCombinedLoadActionTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("CombinedLoads", segmentKey);
    GET_IFACE( IPointOfInterest,   pIPoi);
    GET_IFACE( ILimitStateForces,  pLsForces);
    GET_IFACE( ISpecification,     pSpec);
@@ -1781,6 +1805,7 @@ bool CTestAgentImp::RunCombinedLoadActionTest(std::_tofstream& resultsFile, std:
 
 bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("PrestressedSection", segmentKey);
    GET_IFACE( IPointOfInterest,    pIPoi);
    GET_IFACE( ISectionProperties,  pSp2               );
    GET_IFACE( IPretensionForce,    pPrestressForce    );
@@ -2372,6 +2397,7 @@ bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std
 
 bool CTestAgentImp::RunFlexuralStressTest(std::_tofstream& resultsFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("FlexuralStress", segmentKey);
    // Reports every flexural stress check performed by the spec check, using the same task list as the spec check.
    //
    // The results come directly from the artifacts, not from a list of POIs. The POIs that are checked depend on the
@@ -2462,6 +2488,7 @@ bool CTestAgentImp::RunFlexuralStressTest(std::_tofstream& resultsFile, const CS
 
 bool CTestAgentImp::RunHandlingTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("Handling", segmentKey);
    std::_tstring pid      = GetProcessID();
    std::_tstring bridgeId = GetBridgeID();
 
@@ -2528,6 +2555,7 @@ bool CTestAgentImp::RunHandlingTest(std::_tofstream& resultsFile, std::_tofstrea
 
 bool CTestAgentImp::RunWsdotGirderScheduleTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("GirderSchedule", segmentKey);
    std::_tstring pid      = GetProcessID();
    std::_tstring bridgeId = GetBridgeID();
 
@@ -2734,6 +2762,7 @@ bool CTestAgentImp::RunWsdotGirderScheduleTest(std::_tofstream& resultsFile, std
 
 bool CTestAgentImp::RunDesignTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("Design", segmentKey);
    std::_tstring pid      = GetProcessID();
    std::_tstring bridgeId = GetBridgeID();
 
@@ -2833,6 +2862,7 @@ bool CTestAgentImp::RunDesignTest(std::_tofstream& resultsFile, std::_tofstream&
 
 bool CTestAgentImp::RunCamberTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("Camber", segmentKey);
    std::_tstring pid      = GetProcessID();
    std::_tstring bridgeId = GetBridgeID();
 
@@ -2855,6 +2885,7 @@ bool CTestAgentImp::RunCamberTest(std::_tofstream& resultsFile, std::_tofstream&
 
 bool CTestAgentImp::RunFabOptimizationTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
 {
+   TEST_TIMING_STEP("FabOptimization", segmentKey);
    std::_tstring pid      = GetProcessID();
    std::_tstring bridgeId = GetBridgeID();
 
@@ -2895,6 +2926,7 @@ bool CTestAgentImp::RunFabOptimizationTest(std::_tofstream& resultsFile, std::_t
 
 bool CTestAgentImp::RunLoadRatingTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CGirderKey& girderKey)
 {
+   TEST_TIMING_GIRDER_STEP("LoadRating", girderKey);
    std::_tstring pid      = GetProcessID();
    std::_tstring bridgeId = GetBridgeID();
 
@@ -2990,6 +3022,7 @@ bool CTestAgentImp::RunLoadRatingTest(std::_tofstream& resultsFile, std::_tofstr
 
 bool CTestAgentImp::RunAlignmentTest(std::_tofstream& resultsFile)
 {
+   TEST_TIMING_BRIDGE_STEP("Alignment");
    GET_IFACE(IRoadwayData, pAlignment);
    GET_IFACE_NOCHECK(IRoadway, pRoadway);
 
@@ -3317,6 +3350,18 @@ bool CTestAgentImp::DoTestReport(const CString& outputFileName, const CString& e
 {
    // Called from the command line processing in the Application object
 
+   // time the steps of this test for the regression runner; writes <output file>.timing
+   LPCTSTR strTimingCommand = _T("Tx");
+   switch (txInfo.m_TxRunType)
+   {
+   case CTestCommandLineInfo::txrDesign:              strTimingCommand = _T("TxDT"); break;
+   case CTestCommandLineInfo::txrDesignShear:         strTimingCommand = _T("TxDS"); break;
+   case CTestCommandLineInfo::txrAnalysis:            strTimingCommand = _T("TxAT"); break;
+   case CTestCommandLineInfo::TxrDistributionFactors: strTimingCommand = _T("TestDF"); break;
+   case CTestCommandLineInfo::txrGeometry:            strTimingCommand = _T("TestGeometry"); break;
+   }
+   CTestTiming::Session timing_session(m_Timing, std::_tstring((LPCTSTR)outputFileName), std::_tstring(strTimingCommand), std::_tstring((LPCTSTR)txInfo.m_strFileName));
+
    // open the error file
    std::_tofstream err_file(errorFileName);
    if ( !err_file )
@@ -3491,6 +3536,7 @@ bool CTestAgentImp::DoTestReport(const CString& outputFileName, const CString& e
             GET_IFACE(IArtifact, pIArtifact);
             const pgsGirderDesignArtifact* pGirderDesignArtifact;
             const pgsSegmentDesignArtifact* pArtifact;
+            TEST_TIMING_STEP("TxDesign", segmentKey);
             try
             {
                // Design the girder
@@ -3517,6 +3563,7 @@ bool CTestAgentImp::DoTestReport(const CString& outputFileName, const CString& e
          if (txInfo.m_TxRunType == CTestCommandLineInfo::TxrDistributionFactors)
          {
             // Write distribution factor data to file
+            TEST_TIMING_STEP("TxDistFactorData", segmentKey);
             try
             {
                if (CAD_SUCCESS != WriteDistributionFactorsToFile(fp, segmentKey))
@@ -3538,6 +3585,7 @@ bool CTestAgentImp::DoTestReport(const CString& outputFileName, const CString& e
          else
          {
             /* Write CAD data to text file */
+            TEST_TIMING_STEP("TxCADData", segmentKey);
             if (CAD_SUCCESS != WriteCADDataToFile(fp, segmentKey, designSucceeded))
             {
                err_file << _T("Warning: An error occurred while writing to File") << std::endl;

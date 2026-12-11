@@ -19,6 +19,11 @@ var FileExt = "pgs";
 
 
 var startDate = new Date();
+
+// timing (see "timing (Part 1, step 1.0)" below); set here because the script can quit before reaching the functions
+var TimingFile = null;           // the open RegTiming CSV file
+var TimingSequence = 0;          // row number
+var RunningModels = new Array(); // models started and not yet recorded
 var startTime = startDate.getTime();
 
 // hack for convenience:
@@ -88,6 +93,13 @@ if (!FSO.FileExists(Application))
    WScript.Quit(1);
 }
 
+// Timing data for every model (Part 1, step 1.0 of the COM migration plan): RegTiming_<computer>_<date>_<app>.csv
+// in this folder, one row per program run, plus a header with the run context. RegTimingSummary.js summarizes it.
+if (ExecuteCommands)
+{
+   OpenTimingFile();
+}
+
 // Ensure TxDOT Extension Agent is enabled. It is required for the /Tx commands
 var OldTxDOTAgentState = wsShell.RegRead("HKEY_CURRENT_USER\\Software\\Washington State Department of Transportation\\PGSuper\\Extensions\\{3700B253-8489-457c-8A6D-D174F95C457C}");
 if (OldTxDOTAgentState == "Disabled") {
@@ -127,6 +139,9 @@ RunTest(CurrentFolder,CurrCommand);
 
 if(ExecuteCommands)
 {
+    // Models started in the background (/M) may still be running: wait for them so that their .err files
+    // are checked and their times recorded
+    WaitForAllModels();
     CheckResults(CurrentFolder);
 }
 
@@ -157,6 +172,8 @@ if ( ExecuteCommands )
 
    timerFile.WriteLine(endDate.toString() + " : Total Elapsed Time was: " + elapsed + " Minutes");
    timerFile.close();  
+
+   CloseTimingFile(endDate, elapsed);
 }
       
 WScript.Quit(st);
@@ -225,6 +242,7 @@ function RunTest (currFolder, currCommand)
                }
 
 
+               var bBackground = false;
                if (RunMultipleFiles && fileCount != nPgsFiles) 
                {
                   // if we are running multiple files and this is not the last PGS file, add the spawning code
@@ -235,10 +253,10 @@ function RunTest (currFolder, currCommand)
                        s.search("LRFrame2") != -1 ||
                        s.search("I_5_SCIP") != -1 ||
                        s.search("KEEHI_IV") != -1 ||
-                       s.search("ShearKeyLoadBog") != -1
+                       s.search("ShearKeyLoadBug") != -1
                        )
 	               {
-        	          cmd = "cmd.exe /C START \"XYZ\" " + cmd
+                      bBackground = true; // started without waiting for it to finish
                 	  concurrencyCount++;
 	               }
 	               else 
@@ -249,22 +267,17 @@ function RunTest (currFolder, currCommand)
 
                if(ExecuteCommands)
                {
-                   var begDate = new Date();
-                   var begrunTime = begDate.getTime();
-                   
-                   DisplayMessage("Running: " + cmd);
+                   DisplayMessage("Running: " + (bBackground ? "(background) " : "") + cmd);
                    DisplayMessage("");
-                   st = wsShell.Run(cmd, 1, "TRUE");
-
-                   var endrunDate = new Date();
-                   var endrunTime = endrunDate.getTime();
-                   var elapsed = (endrunTime - begrunTime) / 60000.0;
-                   timerFile.WriteLine(s + ", " + elapsed); // comma-delimited elapsed time for each file
-                   
+                   var model = StartModel(cmd, "model", s, subFolder.Name, newCommand, newSG.m_Span, newSG.m_Girder, bBackground);
+                   if (!bBackground)
+                   {
+                      WaitForModel(model);
+                   }
                }
                else
                {
-                   DisplayMessage(cmd);
+                   DisplayMessage((bBackground ? "(background) " : "") + cmd);
                }
             }
          }   
@@ -292,7 +305,7 @@ function RunTest (currFolder, currCommand)
                {
                    DisplayMessage("Running: "+ cmd);
                    DisplayMessage("");
-                   st = wsShell.Run(cmd,1,"TRUE");
+                   WaitForModel(StartModel(cmd, "model", s, subFolder.Name, newCommand, "", "", false));
                }
                else
                {
@@ -336,7 +349,7 @@ function SetPGSuperLibrary(server, publisher)
    {
        DisplayMessage("Running: "+ cmd);
        DisplayMessage("");
-       st = wsShell.Run(cmd,1,"TRUE"); 
+       WaitForModel(StartModel(cmd, "setup", "", "", "Configuration", "", "", false));
    }
    else
    {
@@ -353,7 +366,7 @@ function SetTOGALibrary(server, publisher)
    {
        DisplayMessage("Running: "+ cmd);
        DisplayMessage("");
-       st = wsShell.Run(cmd,1,"TRUE"); 
+       WaitForModel(StartModel(cmd, "setup", "", "", "Configuration", "", "", false));
    }
    else
    {
@@ -383,9 +396,21 @@ function CleanFolder(currFolder)
       {
         s = new String(fc.item());
         s = s.toLowerCase();
-        if ( -1!=s.indexOf(".err") || -1!=s.indexOf(".test") || -1!=s.indexOf(".dbr") || -1!=s.indexOf(".dbp") || -1!=s.indexOf(".log") )
+        if ( -1!=s.indexOf(".err") || -1!=s.indexOf(".test") || -1!=s.indexOf(".dbr") || -1!=s.indexOf(".dbp") || -1!=s.indexOf(".log") || -1!=s.indexOf(".timing") )
         {
-           FSO.DeleteFile(s);
+           try
+           {
+              FSO.DeleteFile(s);
+           }
+           catch (err)
+           {
+              // Another run cleaning at the same time (PGSuper and PGSplice side by side) may have deleted it
+              // between listing and deleting. That's fine; anything else is an error.
+              if (FSO.FileExists(s))
+              {
+                 throw err;
+              }
+           }
         }
 
       }
@@ -397,6 +422,11 @@ function CleanFolder(currFolder)
 
 function CleanUpTest() 
 {
+   if (Application === undefined)
+   {
+      return; // quitting before the program was found (e.g. /?): nothing was changed
+   }
+
    // Restore registry to where it was before we started
    // Run PGSuper to set new server and publisher
    SetPGSuperLibrary(OldCatalogServer, OldCatalogPublisher);
@@ -633,6 +663,10 @@ function ParseCommandLine()
          DisplayMessage("    /N             - No execute. Display but do not execute pgsuper commands.");
          DisplayMessage("    /M             - Run multiple files.");
          DisplayMessage("");
+         DisplayMessage("Timing: every run writes RegTiming_<computer>_<date>_<app>.csv in the RegressionTest folder");
+         DisplayMessage("(one row per program run) and TestAgent writes a .timing file next to each model's results.");
+         DisplayMessage("Summarize them with: cscript RegTimingSummary.js /? ");
+         DisplayMessage("");
          return 1;
        }
        else if (s.charAt(1)=="A" || s.charAt(1)=="a")
@@ -780,6 +814,230 @@ function IsForbiddenFolder(folderName)
    }
 
    return false;
+}
+
+// --------------------- timing (Part 1, step 1.0) ------------------
+// Every program run is started with WScript.Shell.Exec, which returns a process object whose Status shows when it
+// has finished. Models started in the background under /M are polled while the script waits for others, so every
+// model gets its real start, end, elapsed time and exit code.
+
+function TwoDigits(n) { return (n < 10 ? "0" : "") + n; }
+
+function TimeStamp(d)
+{
+   // yyyy-mm-dd hh:mm:ss.sss (local time)
+   var ms = d.getMilliseconds();
+   return d.getFullYear() + "-" + TwoDigits(d.getMonth() + 1) + "-" + TwoDigits(d.getDate()) + " " +
+          TwoDigits(d.getHours()) + ":" + TwoDigits(d.getMinutes()) + ":" + TwoDigits(d.getSeconds()) + "." +
+          (ms < 100 ? (ms < 10 ? "00" : "0") : "") + ms;
+}
+
+function CsvField(text)
+{
+   var t = new String(text);
+   if (t.indexOf(",") != -1 || t.indexOf("\"") != -1)
+   {
+      t = "\"" + t.replace(/"/g, "\"\"") + "\"";
+   }
+   return t;
+}
+
+function RunAndRead(cmd)
+{
+   // Runs a console command and returns its first line of output, or "" if it fails
+   try
+   {
+      var e = wsShell.Exec(cmd);
+      var out = e.StdOut.ReadAll();
+      while (e.Status == 0)
+      {
+         WScript.Sleep(20);
+      }
+      if (e.ExitCode != 0)
+      {
+         return "";
+      }
+      var lines = out.split(/\r?\n/);
+      return lines[0];
+   }
+   catch (err)
+   {
+      return "";
+   }
+}
+
+function GitCommit(repoDir)
+{
+   // short commit hash, with "+modified" if tracked files have uncommitted changes; "unknown" without git
+   var hash = RunAndRead("git -C \"" + repoDir + "\" rev-parse --short HEAD");
+   if (hash == "")
+   {
+      return "unknown";
+   }
+   var changes = RunAndRead("git -C \"" + repoDir + "\" status --porcelain --untracked-files=no");
+   return hash + (changes == "" ? "" : "+modified");
+}
+
+function GitBranch(repoDir)
+{
+   var branch = RunAndRead("git -C \"" + repoDir + "\" rev-parse --abbrev-ref HEAD");
+   return branch == "" ? "unknown" : branch;
+}
+
+function OpenTimingFile()
+{
+   var computer = wsShell.ExpandEnvironmentStrings("%COMPUTERNAME%");
+   var stamp = startDate.getFullYear() + TwoDigits(startDate.getMonth() + 1) + TwoDigits(startDate.getDate()) + "_" +
+               TwoDigits(startDate.getHours()) + TwoDigits(startDate.getMinutes()) + TwoDigits(startDate.getSeconds());
+   var name = StartFolderSpec + "\\RegTiming_" + computer + "_" + stamp + "_" + AppName + ".csv";
+
+   // processor and memory, from WMI (left blank if WMI isn't available)
+   var cpuName = "", memoryGB = "";
+   try
+   {
+      var wmi = GetObject("winmgmts:\\\\.\\root\\cimv2");
+      var cpus = new Enumerator(wmi.ExecQuery("SELECT Name FROM Win32_Processor"));
+      if (!cpus.atEnd()) { cpuName = new String(cpus.item().Name).replace(/^\s+|\s+$/g, ""); }
+      var systems = new Enumerator(wmi.ExecQuery("SELECT TotalPhysicalMemory FROM Win32_ComputerSystem"));
+      if (!systems.atEnd()) { memoryGB = (Number(systems.item().TotalPhysicalMemory) / (1024 * 1024 * 1024)).toFixed(1); }
+   }
+   catch (err)
+   {
+   }
+
+   var programDate = "";
+   try
+   {
+      programDate = TimeStamp(new Date(FSO.GetFile(Application.replace(/\s+$/, "")).DateLastModified));
+   }
+   catch (err)
+   {
+   }
+
+   TimingFile = FSO.OpenTextFile(name, 2, true); // 2 = write new file
+   TimingFile.WriteLine("# PGSuper regression timing, format 1");
+   TimingFile.WriteLine("# run_start=" + TimeStamp(startDate));
+   TimingFile.WriteLine("# computer=" + computer);
+   TimingFile.WriteLine("# processor=" + cpuName);
+   TimingFile.WriteLine("# logical_processors=" + wsShell.ExpandEnvironmentStrings("%NUMBER_OF_PROCESSORS%"));
+   TimingFile.WriteLine("# memory_gb=" + memoryGB);
+   TimingFile.WriteLine("# application=" + AppName);
+   TimingFile.WriteLine("# configuration=" + PGSuperVersion);
+   TimingFile.WriteLine("# platform=" + PGSuperPlatform);
+   TimingFile.WriteLine("# multiple_files=" + (RunMultipleFiles ? "yes" : "no"));
+   TimingFile.WriteLine("# max_concurrency=" + (RunMultipleFiles ? maxConcurrencyCount : 1));
+   TimingFile.WriteLine("# program=" + Application.replace(/\s+$/, ""));
+   TimingFile.WriteLine("# program_date=" + programDate);
+   TimingFile.WriteLine("# wbfl_commit=" + GitCommit(projectDir + "\\WBFL") + " (" + GitBranch(projectDir + "\\WBFL") + ")");
+   TimingFile.WriteLine("# pgsuper_commit=" + GitCommit(projectDir + "\\PGSuper") + " (" + GitBranch(projectDir + "\\PGSuper") + ")");
+   TimingFile.WriteLine("# bridgelink_commit=" + GitCommit(projectDir + "\\BridgeLink") + " (" + GitBranch(projectDir + "\\BridgeLink") + ")");
+   TimingFile.WriteLine("seq,kind,folder,file,command,span,girder,background,running_at_start,start,end,elapsed_s,exit_code");
+}
+
+function CloseTimingFile(endDate, elapsedMinutes)
+{
+   if (TimingFile == null)
+   {
+      return;
+   }
+   TimingFile.WriteLine("# run_end=" + TimeStamp(endDate));
+   TimingFile.WriteLine("# run_elapsed_min=" + elapsedMinutes.toFixed(2));
+   TimingFile.close();
+   TimingFile = null;
+}
+
+function StartModel(cmd, kind, file, folder, command, span, girder, bBackground)
+{
+   // Starts a program run without waiting; returns the record to wait on
+   PollModels(); // record anything that has finished, so running_at_start is right
+   var model = new Object();
+   model.kind = kind;
+   model.file = file;
+   model.folder = folder;
+   model.command = command;
+   model.span = span;
+   model.girder = girder;
+   model.background = bBackground;
+   model.runningAtStart = RunningModels.length + 1;
+   model.start = new Date();
+   model.exec = null;
+   model.recorded = false;
+   try
+   {
+      // Through cmd.exe with the output discarded: Exec connects the program's output to pipes, and a program that
+      // wrote more than the pipe holds would block. cmd /C waits for the program and returns its exit code.
+      model.exec = wsShell.Exec("cmd.exe /D /C " + cmd + " <NUL >NUL 2>&1");
+   }
+   catch (err)
+   {
+      DisplayMessage("Error - could not start: " + cmd + " (" + err.message + ")");
+   }
+   RunningModels.push(model);
+   return model;
+}
+
+function IsFinished(model)
+{
+   return model.exec == null || model.exec.Status != 0; // 0 = still running
+}
+
+function RecordModel(model, endDate)
+{
+   if (model.recorded)
+   {
+      return;
+   }
+   model.recorded = true;
+   var elapsedSeconds = (endDate.getTime() - model.start.getTime()) / 1000.0;
+   var exitCode = (model.exec == null ? "not started" : model.exec.ExitCode);
+
+   TimingSequence++;
+   if (TimingFile != null)
+   {
+      TimingFile.WriteLine(TimingSequence + "," + CsvField(model.kind) + "," + CsvField(model.folder) + "," + CsvField(model.file) + "," +
+                           CsvField(model.command) + "," + CsvField(model.span) + "," + CsvField(model.girder) + "," +
+                           (model.background ? 1 : 0) + "," + model.runningAtStart + "," +
+                           TimeStamp(model.start) + "," + TimeStamp(endDate) + "," + elapsedSeconds.toFixed(1) + "," + exitCode);
+   }
+
+   if (model.kind == "model")
+   {
+      timerFile.WriteLine(model.file + ", " + (elapsedSeconds / 60.0)); // the older RegTimer log, now with real times for every file
+   }
+}
+
+function PollModels()
+{
+   // Records every model that has finished since the last poll
+   var now = new Date();
+   for (var i = RunningModels.length - 1; 0 <= i; i--)
+   {
+      if (IsFinished(RunningModels[i]))
+      {
+         RecordModel(RunningModels[i], now);
+         RunningModels.splice(i, 1);
+      }
+   }
+}
+
+function WaitForModel(model)
+{
+   // Waits for one model, recording any others that finish meanwhile
+   while (!IsFinished(model))
+   {
+      WScript.Sleep(100);
+      PollModels();
+   }
+   PollModels();
+}
+
+function WaitForAllModels()
+{
+   while (RunningModels.length != 0)
+   {
+      WScript.Sleep(100);
+      PollModels();
+   }
 }
 
 function DisplayMessage(msg)

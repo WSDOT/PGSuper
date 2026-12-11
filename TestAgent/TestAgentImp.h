@@ -34,6 +34,7 @@
 #include <EAF\Agent.h>
 
 #include "TestCommandLineInfo.h"
+#include "TestTiming.h"
 
 class pgsSegmentDesignArtifact;
 
@@ -79,6 +80,7 @@ private:
    EAF_DECLARE_AGENT_DATA;
 
    bool m_bIsTesting;
+   CTestTiming m_Timing; // step timing for the regression runner (Part 1 of the COM migration plan)
 
    std::_tstring GetBridgeID();
    std::_tstring GetProcessID();

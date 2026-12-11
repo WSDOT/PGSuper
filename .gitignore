@@ -349,6 +349,9 @@ RegressionTest/Current/**/*.dbr
 RegressionTest/Current/**/*.dbp
 RegressionTest/Current/**/*.err
 RegressionTest/Current/**/*.Test
+RegressionTest/Current/**/*.timing
+RegressionTest/Datum/**/*.timing
+RegressionTest/RegTiming_*.csv
 RegressionTest/*.bat
 !RegressionTest/Run*.bat
 /images/WBFLStability
