@@ -36,6 +36,12 @@ if (Files.length == 0)
       WScript.Quit(1);
    }
    Files.push(newest);
+   // a run started with /AAll writes one file per application, started within moments of each other
+   var partners = PartnerTimingFiles(newest);
+   for (var p = 0; p < partners.length; p++)
+   {
+      Files.push(partners[p]);
+   }
 }
 
 var run = LoadRun(Files);
@@ -457,6 +463,36 @@ function NewestTimingFile()
    return newest;
 }
 
+// RegTiming files of the other application started within 10 minutes of this one (RunRegression /AAll)
+function PartnerTimingFiles(path)
+{
+   var result = new Array();
+   var name = FSO.GetFileName(path);
+   var m = /^RegTiming_(.*)_(\d{8})_(\d{6})_([^_]+)\.csv$/i.exec(name);
+   if (m == null)
+   {
+      return result;
+   }
+   var t0 = StampSeconds(m[2], m[3]);
+   var files = new Enumerator(FSO.GetFolder(ScriptFolder).Files);
+   for (; !files.atEnd(); files.moveNext())
+   {
+      var f = files.item();
+      var n = /^RegTiming_(.*)_(\d{8})_(\d{6})_([^_]+)\.csv$/i.exec(f.Name);
+      if (n != null && n[1] == m[1] && n[4].toUpperCase() != m[4].toUpperCase() && Math.abs(StampSeconds(n[2], n[3]) - t0) <= 600)
+      {
+         result.push(f.Path);
+      }
+   }
+   return result;
+}
+
+function StampSeconds(ymd, hms)
+{
+   var d = new Date(Number(ymd.substr(0,4)), Number(ymd.substr(4,2)) - 1, Number(ymd.substr(6,2)), Number(hms.substr(0,2)), Number(hms.substr(2,2)), Number(hms.substr(4,2)));
+   return d.getTime() / 1000;
+}
+
 function SplitCsv(line)
 {
    var fields = new Array();
@@ -558,7 +594,7 @@ function ParseCommandLine()
       {
          WScript.Echo("RegTimingSummary.js - summarizes regression timing data");
          WScript.Echo("  /F:<csv>  a RegTiming_*.csv file (repeat to combine runs, e.g. PGSuper and PGSplice side by side);");
-         WScript.Echo("            default: the newest one in " + ScriptFolder);
+         WScript.Echo("            default: the newest one in " + ScriptFolder + ", with the other application's file from the same /AAll run");
          WScript.Echo("  /C:<csv>  an earlier run to compare with");
          WScript.Echo("  /O:<txt>  also write the summary to this file");
          return false;

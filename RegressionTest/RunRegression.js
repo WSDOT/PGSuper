@@ -16,6 +16,10 @@ var ExecuteCommands=true; // if false, only show commands
 var RunMultipleFiles=false;
 var AppName = "PGSuper";
 var FileExt = "pgs";
+var RunBothApplications = false; // /AAll: this runner does PGSuper (and TOGA) and starts a second runner for PGSplice
+var KeepConfiguration = false;   // /K: don't restore the library configuration at the end (the PGSplice runner started by /AAll)
+var PGSpliceRunner = null;       // that second runner while it runs
+var PGSpliceRunnerLog = "";      // its output
 
 
 var startDate = new Date();
@@ -133,6 +137,11 @@ if (OldXBRateAgentState == "Disabled") {
 var CurrentFolder = StartFolderSpec;
 InitTest(CurrentFolder);
 
+if (RunBothApplications)
+{
+   StartPGSpliceRunner();
+}
+
 var CurrCommand="TestR";
 // DisplayMessage("Before RunTest, Command is " + CurrCommand);
 RunTest(CurrentFolder,CurrCommand);
@@ -142,6 +151,15 @@ if(ExecuteCommands)
     // Models started in the background (/M) may still be running: wait for them so that their .err files
     // are checked and their times recorded
     WaitForAllModels();
+}
+
+if (RunBothApplications)
+{
+    WaitForPGSpliceRunner(); // before checking the .err files and restoring the library configuration
+}
+
+if(ExecuteCommands)
+{
     CheckResults(CurrentFolder);
 }
 
@@ -391,11 +409,31 @@ function CleanFolder(currFolder)
 
       var subFolder = FSO.GetFolder(ff.item());
 
+      // Only this run's own results are deleted: the results of this application's models (.pgs or .spl,
+      // and .toga for PGSuper), so PGSuper and PGSplice can run side by side without deleting each other's results.
+      var models = new Object();
+      var fm = new Enumerator(subFolder.Files);
+      for (; !fm.atEnd(); fm.moveNext())
+      {
+         var modelName = new String(FSO.GetFileName(fm.item())).toLowerCase();
+         var modelExt = modelName.substring(modelName.lastIndexOf("."));
+         if (modelExt == FileExt.toLowerCase() || (modelExt == ".toga" && AppName != "PGSPLICE"))
+         {
+            models[modelName.substring(0, modelName.lastIndexOf("."))] = true;
+         }
+      }
+
       var fc = new Enumerator(subFolder.Files);
       for (; !fc.atEnd(); fc.moveNext())
       {
         s = new String(fc.item());
         s = s.toLowerCase();
+        var resultName = new String(FSO.GetFileName(s));
+        var resultBase = (-1 != resultName.indexOf("@")) ? resultName.substring(0, resultName.indexOf("@")) : resultName.substring(0, resultName.lastIndexOf("."));
+        if (models[resultBase] !== true)
+        {
+           continue; // not a result of one of this run's models
+        }
         if ( -1!=s.indexOf(".err") || -1!=s.indexOf(".test") || -1!=s.indexOf(".dbr") || -1!=s.indexOf(".dbp") || -1!=s.indexOf(".log") || -1!=s.indexOf(".timing") )
         {
            try
@@ -420,11 +458,68 @@ function CleanFolder(currFolder)
    }
 }
 
+// /AAll: PGSplice runs in a second runner at the same time as PGSuper (each cleans only its own results).
+// The second runner keeps the library configuration (/K); this one restores it once both are done, so the
+// shared setting is never switched back while models are still running.
+function StartPGSpliceRunner()
+{
+   var stamp = new Date();
+   PGSpliceRunnerLog = StartFolderSpec + "\\RegRun_PGSPLICE_" + stamp.getTime() + ".log";
+   var cmd = "cmd.exe /D /C cscript.exe //nologo \"" + WScript.ScriptFullName + "\" /APGSplice /V" + PGSuperVersion + " /P" + PGSuperPlatform + " /K"
+           + (RunMultipleFiles ? " /M" : "") + (ExecuteCommands ? "" : " /N")
+           + " <NUL >\"" + PGSpliceRunnerLog + "\" 2>&1";
+   DisplayMessage("Starting the PGSplice runner (its output is shown at the end): " + cmd);
+   DisplayMessage("");
+   PGSpliceRunner = wsShell.Exec(cmd);
+}
+
+function WaitForPGSpliceRunner()
+{
+   if (PGSpliceRunner == null)
+   {
+      return;
+   }
+   while (PGSpliceRunner.Status == 0)
+   {
+      WScript.Sleep(1000);
+   }
+   DisplayMessage("");
+   DisplayMessage("---------- PGSplice runner (exit code " + PGSpliceRunner.ExitCode + ") ----------");
+   if (FSO.FileExists(PGSpliceRunnerLog))
+   {
+      var log = FSO.OpenTextFile(PGSpliceRunnerLog, 1);
+      if (!log.AtEndOfStream)
+      {
+         DisplayMessage(log.ReadAll());
+      }
+      log.Close();
+      if (!ExecuteCommands)
+      {
+         FSO.DeleteFile(PGSpliceRunnerLog);
+      }
+      else
+      {
+         DisplayMessage("(also in " + PGSpliceRunnerLog + ")");
+      }
+   }
+   DisplayMessage("---------- end of PGSplice runner ----------");
+   if (PGSpliceRunner.ExitCode != 0)
+   {
+      ErrorsExist = true;
+   }
+   PGSpliceRunner = null;
+}
+
 function CleanUpTest() 
 {
    if (Application === undefined)
    {
       return; // quitting before the program was found (e.g. /?): nothing was changed
+   }
+
+   if (KeepConfiguration)
+   {
+      return; // the runner that started this one restores it when both are done
    }
 
    // Restore registry to where it was before we started
@@ -662,6 +757,9 @@ function ParseCommandLine()
          DisplayMessage("    /P<platform>   - Platform (Win32 or X64)");
          DisplayMessage("    /N             - No execute. Display but do not execute pgsuper commands.");
          DisplayMessage("    /M             - Run multiple files.");
+         DisplayMessage("    /A<app>        - PGSuper (with TOGA), PGSplice, or All (both at once: PGSuper here and a second");
+         DisplayMessage("                     runner for PGSplice, whose output is shown at the end). RunRegression.BAT uses All.");
+         DisplayMessage("    /K             - Keep the library configuration at the end (used by the PGSplice runner of /AAll)");
          DisplayMessage("");
          DisplayMessage("Timing: every run writes RegTiming_<computer>_<date>_<app>.csv in the RegressionTest folder");
          DisplayMessage("(one row per program run) and TestAgent writes a .timing file next to each model's results.");
@@ -673,7 +771,13 @@ function ParseCommandLine()
        {
           var app = s.substring(2,s.length);
           app = app.toUpperCase();
-          if ( app=="PGSUPER" || app=="PGSPLICE" )
+          if ( app=="ALL" )
+          {
+              AppName = "PGSUPER";
+              FileExt = ".pgs";
+              RunBothApplications = true;
+          }
+          else if ( app=="PGSUPER" || app=="PGSPLICE" )
           {
               AppName = app;
               if ( app=="PGSUPER" )
@@ -683,7 +787,7 @@ function ParseCommandLine()
           }
           else
           {
-             DisplayMessage("Invalid application - must be either PGSuper or PGSplice");
+             DisplayMessage("Invalid application - must be PGSuper, PGSplice or All");
              DisplayMessage("String was: \""+app+"\"");
              return 1;
           }
@@ -743,6 +847,11 @@ function ParseCommandLine()
        {
           // No execute. Display but do not execute commands.
           ExecuteCommands=false;
+       }
+       else if (s.charAt(1)=="K" || s.charAt(1)=="k")
+       {
+          // Keep the library configuration at the end (used for the PGSplice runner that /AAll starts)
+          KeepConfiguration=true;
        }
        else if (s.charAt(1)=="M" || s.charAt(1)=="m")
        {
