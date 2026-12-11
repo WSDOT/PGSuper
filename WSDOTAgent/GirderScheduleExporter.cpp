@@ -2584,15 +2584,15 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
         }
 
         IndexType nCombos = 0;
-        int prev_offset = 0;
+        size_t prev_offset = 0;
 
         for (IndexType idx = 0; idx < m_debond_schedule.size(); idx++)
         {
 
-            if (m_debond_schedule[idx].size() > 0)
+            if (0 < m_debond_schedule[idx].size())
             {
 
-                int curr_offset = m_debond_schedule[idx].size() - 1;
+                auto curr_offset = m_debond_schedule[idx].size() - 1;
 
                 strCell.Format(_T("%s%d:%s%d"), GetColumnLabel(6), tableOffset + 3 + prev_offset,
                     GetColumnLabel(7), tableOffset + 3 + prev_offset + curr_offset);

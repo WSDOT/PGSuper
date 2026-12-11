@@ -113,7 +113,7 @@ bool CGirderSpacingGrid::InputSpacing() const
    ATLASSERT(m_MinGirderSpacing.size() == m_MaxGirderSpacing.size());
    std::vector<Float64>::const_iterator minIter, maxIter;
    for ( minIter  = m_MinGirderSpacing.begin(), maxIter  = m_MaxGirderSpacing.begin();
-         minIter != m_MinGirderSpacing.end(),   maxIter != m_MaxGirderSpacing.end();
+         minIter != m_MinGirderSpacing.end() && maxIter != m_MaxGirderSpacing.end();
          minIter++, maxIter++ )
    {
       Float64 v = (*maxIter) - (*minIter);

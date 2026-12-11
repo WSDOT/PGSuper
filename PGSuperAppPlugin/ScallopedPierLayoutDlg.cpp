@@ -96,7 +96,7 @@ BOOL CScallopedPierLayoutDlg::OnInitDialog()
     for (int i = 0; i < 2; i++)
     {
         pgsTypes::SideType side = (pgsTypes::SideType)i;
-		Float64 xBeamHeight, xBeamTaperHeight, xBeamTaperLength;
+		 Float64 xBeamTaperHeight, xBeamTaperLength;
         m_Pier.GetXBeamDimensions(side, &m_XBeamHeight[side], &xBeamTaperHeight, &xBeamTaperLength, &m_XBeamEndSlopeOffset[side]);
         m_XBeamOverhang[side] = m_Pier.GetXBeamOverhang(side);
         m_XBeamOverhangRadius[side] = m_Pier.GetXBeamOverhangRadius(side);
@@ -216,7 +216,7 @@ void CScallopedPierLayoutDlg::FillRefColumnComboBox(ColumnIndexType nColumns)
     {
         if (m_RefColumnIdx < nColumns)
         {
-            pcbRefColumn->SetCurSel(m_RefColumnIdx);
+            pcbRefColumn->SetCurSel((int)m_RefColumnIdx);
         }
         else
         {
@@ -407,13 +407,13 @@ void CScallopedPierLayoutDlg::ValidateScallopGeometry(CDataExchange* pDX)
             const ColumnIndexType column = arc == 0 ? 0 : arc == count ? count - 1
                 : candidate.GetColumnScallopDepth(arc - 1) <= candidate.GetColumnScallopDepth(arc) ? arc - 1 : arc;
             pDX->PrepareCtrl(IDC_COLUMN_GRID);
-            m_ColumnLayoutGrid.SetCurrentCell(column + 1, 8);
+            m_ColumnLayoutGrid.SetCurrentCell((ROWCOL)(column + 1), 8);
         }
         else
         {
             pDX->PrepareCtrl(arc == 0 ? IDC_RL : arc == count ? IDC_RR : IDC_COLUMN_GRID);
             if (arc > 0 && arc < count)
-                m_ColumnLayoutGrid.SetCurrentCell(arc, 7);
+                m_ColumnLayoutGrid.SetCurrentCell((ROWCOL)arc, 7);
         }
         CString location, message;
         if (arc == 0) location = _T("Left overhang");
