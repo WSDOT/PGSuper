@@ -1,0 +1,33 @@
+ RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 102.1   11   9.83 SR520 West Appro    1     1     1)      *     63  0.6  270  31.50  14.39  12.25  12.25                                              19  70.0  6.0  7.500  9.500   5.701    -6.243    17727   0.883  0.940   6.333 -2.897  0.000 -0.323 -3.220 330.06  448.03    3.00   10.17   10.17    0.00    1.11    0.00    1.50    1.50 
+
+
+The Specification Check was Not Successful
+Longitudinal Reinforcement for Shear check failed for Strength I Limit State
+Splitting check failed.
+
+
+ RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 102.1   11  10.67 SR520 West Appro    1     2     1)      *     62  0.6  270  31.59  13.46  12.25  12.25                                              20  70.0  6.0  7.400  9.300   5.645    -6.139    17076   0.794  0.968   6.029 -3.069  0.000 -0.317 -3.386 322.35  429.82    3.00   10.17   10.17    0.00    1.05    0.00    1.43    1.57 
+
+
+The Specification Check was Not Successful
+Longitudinal Reinforcement for Shear check failed for Strength I Limit State
+Splitting check failed.
+Confinement zone check failed.
+
+
+ RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 102.1   11   9.00 SR520 West Appro    1     6     1)      *     55  0.6  270  31.84  15.73  12.25  12.25                                              15  70.0  6.0  6.500  8.300   5.170    -5.381    14958   0.768  0.940   5.655 -2.963  0.000  0.000 -2.963 268.11  411.56    3.00    9.17    9.17    0.00    1.25    0.00    1.68    1.57 
+
+
+The Specification Check was Not Successful
+Ultimate moment capacity (positive moment) check failed for Strength I Limit State
+Longitudinal Reinforcement for Shear check failed for Strength I Limit State
+Confinement zone check failed.
+Slab Offset ("A" Dimension) check failed
+
+

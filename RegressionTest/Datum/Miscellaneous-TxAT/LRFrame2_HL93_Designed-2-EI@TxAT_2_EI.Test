@@ -1,0 +1,35 @@
+ RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 102.1   11   9.83 SR520 West Appro    2     1     1)      *     64  0.6  270  31.47  13.91  12.25  12.25                                              20  70.0  6.0  7.600  9.600   5.875    -6.403    18059   0.869  0.940   6.421 -3.095  0.000 -0.335 -3.430 337.31  446.17    3.00   11.17   11.17    0.00    1.20    0.00    1.62    1.47 
+
+
+The Specification Check was Not Successful
+Tension stress check failed for Service III Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
+Ultimate moment capacity (positive moment) check failed for Strength I Limit State
+Splitting check failed.
+
+
+ RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 102.1   11  10.67 SR520 West Appro    2     2     1)      *     63  0.6  270  31.56  13.02  12.25  12.25                                              21  70.0  6.0  7.500  9.500   5.823    -6.311    17471   0.788  0.968   6.117 -3.252  0.000 -0.327 -3.578 329.46  429.40    3.00   11.17   11.17    0.00    1.14    0.00    1.54    1.53 
+
+
+The Specification Check was Not Successful
+Tension stress check failed for Service III Limit State in Interval 19 Apply User Defined Loads, Open to Traffic, Roadway Geometry Control
+Ultimate moment capacity (positive moment) check failed for Strength I Limit State
+Splitting check failed.
+Confinement zone check failed.
+
+
+ RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 102.1   11   9.00 SR520 West Appro    2     6     1)            66  0.6  270  31.35  14.32  12.25  12.25                                              20  70.0  6.0  7.900  9.900   5.390    -5.532    17243   0.768  0.940   6.379 -2.892  0.000  0.000 -2.892 354.32  519.32    3.00   10.17   10.17    0.00    1.48    0.00    1.99    2.20 
+
+
+The Specification Check was Not Successful
+Ultimate moment capacity (positive moment) check failed for Strength I Limit State
+Splitting check failed.
+Confinement zone check failed.
+Slab Offset ("A" Dimension) check failed
+
+
