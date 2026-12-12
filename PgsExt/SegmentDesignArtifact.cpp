@@ -652,7 +652,8 @@ IntervalIndexType pgsSegmentDesignArtifact::ConcreteStrengthDesignState::Interva
 
 pgsTypes::StressType pgsSegmentDesignArtifact::ConcreteStrengthDesignState::StressType() const
 {
-   PRECONDITION(m_MinimumControls==false && m_Action==actStress);
+   PRECONDITION(m_MinimumControls == false);
+   PRECONDITION(m_Action == actStress);
    return m_StressType;
 }
 
@@ -664,7 +665,8 @@ pgsTypes::LimitState pgsSegmentDesignArtifact::ConcreteStrengthDesignState::Limi
 
 pgsTypes::StressLocation pgsSegmentDesignArtifact::ConcreteStrengthDesignState::StressLocation() const
 {
-   PRECONDITION(m_MinimumControls==false && m_Action==actStress);
+   PRECONDITION(m_MinimumControls == false);
+   PRECONDITION(m_Action == actStress);
    return m_StressLocation;
 }
 

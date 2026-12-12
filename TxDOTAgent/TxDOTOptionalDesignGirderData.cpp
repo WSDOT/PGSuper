@@ -451,7 +451,7 @@ HRESULT CTxDOTOptionalDesignGirderData::Load(IStructuredLoad* pStrLoad,std::shar
    catch (HRESULT)
    {
       ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pLoad);
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
 
    // One last step - clear out any strand data from fill methods not used

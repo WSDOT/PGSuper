@@ -3292,7 +3292,7 @@ void CTestAgentImp::ProcessTestReport(const CTestCommandLineInfo& rCmdInfo)
          std::_tofstream os;
          os.open(errfile);
          os <<_T("Error running Test report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< szCause;
-         delete pex;
+         pex->Delete();
       }
       catch(CException& ex)
       {
@@ -3303,17 +3303,9 @@ void CTestAgentImp::ProcessTestReport(const CTestCommandLineInfo& rCmdInfo)
          os.open(errfile);
          os <<_T("Error running Test report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< szCause;
       }
-      catch(const std::exception* pex)
+      catch(const std::exception&)
       {
-         std::_tstring strMsg(CA2T(pex->what()));
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Error running test report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<<strMsg<< std::endl;
-         delete pex;
-      }
-      catch(const std::exception& ex)
-      {
-         std::_tstring strMsg(CA2T(ex.what()));
+         std::_tstring strMsg(WBFL::System::XBase::DescribeException(std::current_exception()));
          std::_tofstream os;
          os.open(errfile);
          os <<_T("Error running Test report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<<strMsg<< std::endl;

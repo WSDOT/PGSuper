@@ -1593,7 +1593,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
    hr = pStrLoad->BeginUnit(_T("PTData"));
    if ( FAILED(hr) )
    {
-      THROW_LOAD(InvalidFileFormat,pLoad);
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
 
    Float64 version;
@@ -1607,7 +1607,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
       // so failing to load the property is ok... the default value works
       if ( 3 < version )
       {
-         THROW_LOAD(InvalidFileFormat,pLoad);
+         THROW_LOAD(InvalidFileFormat,pStrLoad);
       }
    }
    else
@@ -1627,7 +1627,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
    hr = pStrLoad->get_Property(_T("DuctCount"),&var);
    if ( FAILED(hr) )
    {
-      THROW_LOAD(InvalidFileFormat,pLoad);
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
 
    DuctIndexType ductCount = VARIANT2INDEX(var);
@@ -1639,7 +1639,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
       hr = duct.Load(pStrLoad,pProgress);
       if ( FAILED(hr) )
       {
-         THROW_LOAD(InvalidFileFormat,pLoad);
+         THROW_LOAD(InvalidFileFormat,pStrLoad);
       }
       m_Ducts.push_back(duct);
    }
@@ -1648,7 +1648,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
    hr = pStrLoad->get_Property(_T("NumTempStrands"), &var);
    if ( FAILED(hr) )
    {
-      THROW_LOAD(InvalidFileFormat,pLoad);
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
    nTempStrands = var.iVal;
 
@@ -1656,7 +1656,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
    hr = pStrLoad->get_Property(_T("CalcPjTemp"),&var);
    if ( FAILED(hr) )
    {
-      THROW_LOAD(InvalidFileFormat,pLoad);
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
    bPjTempCalc = (var.boolVal == VARIANT_TRUE);
 
@@ -1664,7 +1664,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
    hr = pStrLoad->get_Property(_T("PjTemp"), &var);
    if ( FAILED(hr) )
    {
-      THROW_LOAD(InvalidFileFormat,pLoad);
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
    PjTemp = var.dblVal;
 
@@ -1672,7 +1672,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
    hr = pStrLoad->get_Property(_T("LastUserPjTemp"), &var);
    if ( FAILED(hr) )
    {
-      THROW_LOAD(InvalidFileFormat,pLoad);
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
    LastUserPjTemp = var.dblVal;
 
@@ -1683,7 +1683,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
       hr = pStrLoad->get_Property(_T("DuctType"),&var);
       if ( FAILED(hr) )
       {
-         THROW_LOAD(InvalidFileFormat,pLoad);
+         THROW_LOAD(InvalidFileFormat,pStrLoad);
       }
       DuctType = (pgsTypes::DuctType)var.lVal;
    }
@@ -1695,7 +1695,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
       hr = pStrLoad->get_Property(_T("InstallationType"),&var);
       if ( FAILED(hr) )
       {
-         THROW_LOAD(InvalidFileFormat,pLoad);
+         THROW_LOAD(InvalidFileFormat,pStrLoad);
       }
       InstallationType = (pgsTypes::StrandInstallationType)var.lVal;
    }

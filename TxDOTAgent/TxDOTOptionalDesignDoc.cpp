@@ -189,7 +189,7 @@ WBFL::EAF::Broker::LoadResult CTxDOTOptionalDesignDoc::LoadThePGSuperDocument(WB
 {
    // get the file version
    if ( !pStrLoad->BeginUnit(_T("PGSuper")) )
-      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
+      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::InvalidFileFormat, _T(__FILE__), __LINE__);
 
    Float64 ver = pStrLoad->GetVersion();
    if ( 1.0 < ver )
@@ -625,7 +625,7 @@ WBFL::EAF::Broker::LoadResult CTxDOTOptionalDesignDoc::LoadTheDocument(WBFL::Sys
       std::_tstring strVersion;
       if ( !pStrLoad->Property(_T("TxDOTAgentVersion"), &strVersion) )
       {
-         throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
+         throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::InvalidFileFormat, _T(__FILE__), __LINE__);
       }
    }
 
@@ -959,7 +959,7 @@ void CTxDOTOptionalDesignDoc::InitializeLibraryManager()
       catch(WBFL::System::XStructuredLoad& e )
       {
          TxDOTBrokerRetrieverException exc;
-         if ( e.GetReasonCode() == WBFL::System::XStructuredLoad::CantInitializeTheParser )
+         if ( e.GetReasonCode() == WBFL::System::XStructuredLoad::Reason::CantInitializeTheParser )
          {
             exc.Message = _T("Failed to initialize the xml parser. This is an installation issue.");
          }

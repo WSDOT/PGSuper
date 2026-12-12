@@ -376,7 +376,7 @@ void CLibraryEditorDoc::OnImport()
 
                   if ( !psglibImportEntries(pStrLoad,&m_LibraryManager) )
                   {
-                     throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Unspecified, _T(__FILE__), __LINE__);
+                     throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::Unspecified, _T(__FILE__), __LINE__);
                   }
                }
 

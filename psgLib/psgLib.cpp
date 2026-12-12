@@ -608,15 +608,15 @@ HRESULT pgslibLoadLibrary(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,W
       {
          cmsg = _T("Error loading Master Library\n\n");
       }
-      if (reason == WBFL::System::XStructuredLoad::InvalidFileFormat)
+      if (reason == WBFL::System::XStructuredLoad::Reason::InvalidFileFormat)
       {
          cmsg += _T("Invalid file format. The file may have been corrupted. Extended error information is as follows: ");
       }
-      else if (reason == WBFL::System::XStructuredLoad::BadVersion)
+      else if (reason == WBFL::System::XStructuredLoad::Reason::BadVersion)
       {
          cmsg += _T("Data file was written by a newer program version. Please upgrade this software. Extended error information is as follows: ");
       }
-      else if (reason == WBFL::System::XStructuredLoad::UserDefined)
+      else if (reason == WBFL::System::XStructuredLoad::Reason::UserDefined)
       {
          //cmsg = _T("Error reading file. Extended error information is as follows:");
       }

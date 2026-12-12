@@ -386,7 +386,7 @@ HRESULT CTxDOTOptionalDesignData::Load(IStructuredLoad* pStrLoad,std::shared_ptr
    catch (HRESULT)
    {
       ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pLoad);
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
 
    return hr;

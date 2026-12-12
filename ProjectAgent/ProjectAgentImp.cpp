@@ -4115,7 +4115,7 @@ HRESULT CProjectAgentImp::LossesProc(IStructuredSave* pSave,IStructuredLoad* pLo
       catch (HRESULT)
       {
          ATLASSERT(false);
-         THROW_LOAD(InvalidFileFormat,pStrLoad);
+         THROW_LOAD(InvalidFileFormat,pLoad);
       }
    }
 

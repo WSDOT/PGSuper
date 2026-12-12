@@ -2353,7 +2353,7 @@ WBFL::EAF::Broker::LoadResult CPGSDocBase::LoadTheDocument(WBFL::System::IStruct
       std::_tstring strVersion;
       if ( !pStrLoad->Property(_T("Version"),&strVersion) )
       {
-         throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::InvalidFileFormat, _T(__FILE__), __LINE__);
+         throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::InvalidFileFormat, _T(__FILE__), __LINE__);
       }
       m_FileCompatibilityState.SetApplicationVersionFromFile(strVersion.c_str());
 
@@ -3779,7 +3779,7 @@ void CPGSDocBase::OnImportProjectLibrary()
 
                   if ( !pImport->ImportProjectLibraries( pStrLoad ) )
                   {
-                     throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Unspecified, _T(__FILE__), __LINE__);
+                     throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::Unspecified, _T(__FILE__), __LINE__);
                   }
                }
 

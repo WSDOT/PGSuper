@@ -584,7 +584,7 @@ HRESULT CXSectionData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgre
    catch (HRESULT)
    {
       ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pLoad);
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
 
    return hr;

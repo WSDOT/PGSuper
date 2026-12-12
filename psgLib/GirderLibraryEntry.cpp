@@ -787,7 +787,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
             CString strMsg;
             strMsg.Format(_T("Unable to create the \"%s\" section, published by %s.\n\nError code %#x\n%s\nContact the publisher for assistance.\n%s"), strSectionName.c_str(), strPublisher.c_str(), hr, errorMsgBuffer, strPublisherContactInfo.c_str());
 
-            WBFL::System::XStructuredLoad ex(WBFL::System::XStructuredLoad::UserDefined,_T(__FILE__),__LINE__);
+            WBFL::System::XStructuredLoad ex(WBFL::System::XStructuredLoad::Reason::UserDefined,_T(__FILE__),__LINE__);
             ex.SetExtendedMessage(strMsg);
 
             LocalFree(errorMsgBuffer);
