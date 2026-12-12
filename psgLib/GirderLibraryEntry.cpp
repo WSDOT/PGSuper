@@ -792,7 +792,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
 
             LocalFree(errorMsgBuffer);
 
-            ex.Throw();
+            throw ex;
          }
 
          ATLASSERT(m_pBeamFactory != nullptr);
