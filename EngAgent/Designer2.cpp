@@ -4204,7 +4204,7 @@ void pgsDesigner2::CheckFullStirrupDetailing(const pgsPointOfInterest& poi,
          }
 
          const auto* prp = WBFL::LRFD::RebarPool::GetInstance();
-         const auto* pRebar = prp->FindRebar(type, grade, size);
+         const auto* pRebar = prp->GetRebar(type, grade, size);
 
          Float64 db = pRebar->GetNominalDimension();
          Float64 as;
@@ -11076,7 +11076,7 @@ void pgsDesigner2::DesignShear(pgsSegmentDesignArtifact* pArtifact, bool bDoStar
             for ( int i = 0; i < nBarSizes; i++ )
             {
                barSize = barSizes[i];
-               const auto* pRebar = pool->FindRebar(barType,barGrade,barSize);
+               const auto* pRebar = pool->GetRebar(barType,barGrade,barSize);
                Float64 av_onebar = pRebar->GetNominalArea();
                Float64 db = pRebar->GetNominalDimension();
 

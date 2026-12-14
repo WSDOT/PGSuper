@@ -323,7 +323,7 @@ void CSplicedGirderGeneralPage::FillStrandList(UINT nIDC)
    if ( cur_sel != CB_ERR )
    {
       Int64 cur_key = (Int64)pList->GetItemData( cur_sel );
-      const auto* pCurStrand = pPool->FindStrand( cur_key );
+      const auto* pCurStrand = pPool->GetStrand( cur_key );
       cur_size = pCurStrand->GetSize();
    }
 

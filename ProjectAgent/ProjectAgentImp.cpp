@@ -3509,7 +3509,7 @@ HRESULT CProjectAgentImp::PrestressingDataProc2(IStructuredSave* pSave,IStructur
          key |= +WBFL::Materials::PsStrand::Coating::None;
 
          const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-         pStrandMaterial = pPool->FindStrand( key );
+         pStrandMaterial = pPool->GetStrand( key );
          ATLASSERT(pStrandMaterial!=0);
       }
 

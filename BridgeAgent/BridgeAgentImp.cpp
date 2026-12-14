@@ -16131,7 +16131,7 @@ void CBridgeAgentImp::GetSegmentLongitudinalRebarProperties(const CSegmentKey& s
    GET_IFACE(ILongitudinalRebar,pLongRebar);
    const CLongitudinalRebarData* pLRD = pLongRebar->GetSegmentLongitudinalRebarData(segmentKey);
 
-   const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->FindRebar(pLRD->BarType,pLRD->BarGrade,WBFL::Materials::Rebar::Size::bs3);
+   const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->GetRebar(pLRD->BarType,pLRD->BarGrade,WBFL::Materials::Rebar::Size::bs3);
    *pE  = pRebar->GetE();
    *pFy = pRebar->GetYieldStrength();
    *pFu = pRebar->GetUltimateStrength();
@@ -16156,7 +16156,7 @@ void CBridgeAgentImp::GetClosureJointLongitudinalRebarProperties(const CClosureK
    GET_IFACE(ILongitudinalRebar,pLongRebar);
    const CLongitudinalRebarData* pLRD = pLongRebar->GetClosureJointLongitudinalRebarData(closureKey);
 
-   const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->FindRebar(pLRD->BarType,pLRD->BarGrade,WBFL::Materials::Rebar::Size::bs3);
+   const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->GetRebar(pLRD->BarType,pLRD->BarGrade,WBFL::Materials::Rebar::Size::bs3);
    *pE  = pRebar->GetE();
    *pFy = pRebar->GetYieldStrength();
    *pFu = pRebar->GetUltimateStrength();
@@ -16224,7 +16224,7 @@ void CBridgeAgentImp::GetDeckRebarProperties(Float64* pE,Float64 *pFy,Float64* p
 {
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CDeckDescription2* pDeck = pIBridgeDesc->GetDeckDescription();
-   const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->FindRebar(pDeck->DeckRebarData.TopRebarType,pDeck->DeckRebarData.TopRebarGrade,WBFL::Materials::Rebar::Size::bs3);
+   const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->GetRebar(pDeck->DeckRebarData.TopRebarType,pDeck->DeckRebarData.TopRebarGrade,WBFL::Materials::Rebar::Size::bs3);
    *pE  = pRebar->GetE();
    *pFy = pRebar->GetYieldStrength();
    *pFu = pRebar->GetUltimateStrength();
@@ -17173,7 +17173,7 @@ Float64 CBridgeAgentImp::GetVertStirrupAvs(const pgsPointOfInterest& poi, WBFL::
    if ( barSize != WBFL::Materials::Rebar::Size::bsNone && !IsZero(pShearZoneData->BarSpacing) )
    {
       const auto* prp = WBFL::LRFD::RebarPool::GetInstance();
-      const auto* pBar = prp->FindRebar(pShearData->ShearBarType,pShearData->ShearBarGrade,barSize);
+      const auto* pBar = prp->GetRebar(pShearData->ShearBarType,pShearData->ShearBarGrade,barSize);
 
       Abar    = pBar->GetNominalArea();
       nBars   = pShearZoneData->nVertBars;
@@ -17337,7 +17337,7 @@ Float64 CBridgeAgentImp::GetPrimaryHorizInterfaceAvs(const pgsPointOfInterest& p
    if ( barSize != WBFL::Materials::Rebar::Size::bsNone && !IsZero(pShearZoneData->BarSpacing) && 0.0 < pShearZoneData->nHorzInterfaceBars )
    {
       const auto* prp = WBFL::LRFD::RebarPool::GetInstance();
-      const auto* pbar = prp->FindRebar(pShearData->ShearBarType,pShearData->ShearBarGrade,barSize);
+      const auto* pbar = prp->GetRebar(pShearData->ShearBarType,pShearData->ShearBarGrade,barSize);
 
       Abar    = pbar->GetNominalArea();
       nBars   = pShearZoneData->nHorzInterfaceBars;
@@ -17376,7 +17376,7 @@ Float64 CBridgeAgentImp::GetAdditionalHorizInterfaceAvs(const pgsPointOfInterest
       if (barSize != WBFL::Materials::Rebar::Size::bsNone && !IsZero(pHIZoneData->BarSpacing) && 0.0 < pHIZoneData->nBars)
       {
          const auto* prp = WBFL::LRFD::RebarPool::GetInstance();
-         const auto* pbar = prp->FindRebar(pShearData->ShearBarType, pShearData->ShearBarGrade, barSize);
+         const auto* pbar = prp->GetRebar(pShearData->ShearBarType, pShearData->ShearBarGrade, barSize);
 
          Abar = pbar->GetNominalArea();
          nBars = pHIZoneData->nBars;
@@ -17452,7 +17452,7 @@ Float64 CBridgeAgentImp::GetSplittingAv(const CSegmentKey& segmentKey,Float64 st
          {
             // We have bars in region. multiply av/s * length
             const auto* prp = WBFL::LRFD::RebarPool::GetInstance();
-            const auto* pbar = prp->FindRebar(pShearData->ShearBarType, pShearData->ShearBarGrade, pShearData->SplittingBarSize);
+            const auto* pbar = prp->GetRebar(pShearData->ShearBarType, pShearData->ShearBarGrade, pShearData->SplittingBarSize);
 
             Float64 Abar = pbar->GetNominalArea();
             Float64 avs  = pShearData->nSplittingBars * Abar / spacing;
@@ -17530,7 +17530,7 @@ Float64 CBridgeAgentImp::GetConfinementAv(const CSegmentKey& segmentKey, Float64
         if (barSize != WBFL::Materials::Rebar::Size::bsNone && !IsZero(shearZoneData.BarSpacing))
         {
             const auto* prp = WBFL::LRFD::RebarPool::GetInstance();
-            const auto* pbar = prp->FindRebar(pShearData->ShearBarType, pShearData->ShearBarGrade, barSize);
+            const auto* pbar = prp->GetRebar(pShearData->ShearBarType, pShearData->ShearBarGrade, barSize);
 
             Float64 Abar = pbar->GetNominalArea();
 
@@ -17580,7 +17580,7 @@ Float64 CBridgeAgentImp::GetConfinementAv(const CSegmentKey& segmentKey, Float64
             {
                 // We have bars in region. multiply av/s * length
                 const auto* prp = WBFL::LRFD::RebarPool::GetInstance();
-                const auto* pbar = prp->FindRebar(pShearData->ShearBarType, pShearData->ShearBarGrade, pShearData->ConfinementBarSize);
+                const auto* pbar = prp->GetRebar(pShearData->ShearBarType, pShearData->ShearBarGrade, pShearData->ConfinementBarSize);
 
                 Float64 Abar = pbar->GetNominalArea();
                 Float64 avs = nConfinementBars * Abar / spacing; // confinement bars exist where splitting bars exist
@@ -17659,7 +17659,7 @@ Float64 CBridgeAgentImp::GetPrimarySplittingAv(const CSegmentKey& segmentKey,Flo
       if ( barSize != WBFL::Materials::Rebar::Size::bsNone && !IsZero(shearZoneData.BarSpacing) )
       {
          const auto* prp = WBFL::LRFD::RebarPool::GetInstance();
-         const auto* pbar = prp->FindRebar(pShearData->ShearBarType,pShearData->ShearBarGrade,barSize);
+         const auto* pbar = prp->GetRebar(pShearData->ShearBarType,pShearData->ShearBarGrade,barSize);
 
          Float64 Abar   = pbar->GetNominalArea();
 
@@ -36629,7 +36629,7 @@ void CBridgeAgentImp::GetDeckMatData(const pgsPointOfInterest& poi,pgsTypes::Dec
       {
          if ( (barType == pgsTypes::drbIndividual || barType == pgsTypes::drbAll) && rebarData.TopRebarSize != WBFL::Materials::Rebar::Size::bsNone )
          {
-            pBar = WBFL::LRFD::RebarPool::GetInstance()->FindRebar( rebarData.TopRebarType, rebarData.TopRebarGrade, rebarData.TopRebarSize );
+            pBar = WBFL::LRFD::RebarPool::GetInstance()->GetRebar( rebarData.TopRebarType, rebarData.TopRebarGrade, rebarData.TopRebarSize );
             Float64 db = pBar->GetNominalDimension();
             Float64 Yb = tSlab - topCover - db/2;
 
@@ -36657,7 +36657,7 @@ void CBridgeAgentImp::GetDeckMatData(const pgsPointOfInterest& poi,pgsTypes::Dec
       {
          if ( (barType == pgsTypes::drbIndividual || barType == pgsTypes::drbAll) && rebarData.BottomRebarSize != WBFL::Materials::Rebar::Size::bsNone )
          {
-            pBar = WBFL::LRFD::RebarPool::GetInstance()->FindRebar( rebarData.BottomRebarType, rebarData.BottomRebarGrade, rebarData.BottomRebarSize );
+            pBar = WBFL::LRFD::RebarPool::GetInstance()->GetRebar( rebarData.BottomRebarType, rebarData.BottomRebarGrade, rebarData.BottomRebarSize );
             Float64 db = pBar->GetNominalDimension();
             Float64 Yb = bottomCover + db/2;
 
@@ -36715,7 +36715,7 @@ void CBridgeAgentImp::GetDeckMatData(const pgsPointOfInterest& poi,pgsTypes::Dec
                if ( (barType == pgsTypes::drbIndividual || barType == pgsTypes::drbAll) && nmRebarData.RebarSize != WBFL::Materials::Rebar::Size::bsNone )
                {
                   // Explicit rebar. Reduce area for development if needed.
-                  pBar = WBFL::LRFD::RebarPool::GetInstance()->FindRebar( nmRebarData.RebarType, nmRebarData.RebarGrade, nmRebarData.RebarSize);
+                  pBar = WBFL::LRFD::RebarPool::GetInstance()->GetRebar( nmRebarData.RebarType, nmRebarData.RebarGrade, nmRebarData.RebarSize);
 
                   IndexType nBars = 0;
                   if (0 < nmRebarData.Spacing)

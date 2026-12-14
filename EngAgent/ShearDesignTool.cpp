@@ -347,7 +347,7 @@ void pgsShearDesignTool::Initialize(std::weak_ptr<WBFL::EAF::Broker> pBroker, co
       BarLegCombo cbo;
       pGirderEntry->GetStirrupSizeBarCombo(ib, &(cbo.m_Size), &(cbo.m_Legs));
 
-      const auto* pRebar = pool->FindRebar(barType,barGrade,cbo.m_Size);
+      const auto* pRebar = pool->GetRebar(barType,barGrade,cbo.m_Size);
 
       cbo.m_Av = pRebar->GetNominalArea() * cbo.m_Legs;
 
@@ -1593,7 +1593,7 @@ bool pgsShearDesignTool::DesignPreExistingStirrups(StirrupZoneIter& rIter, Float
       Float64 avs_cap;
       if (rzdata.VertBarSize != WBFL::Materials::Rebar::Size::bsNone && 0.0 < rzdata.BarSpacing)
       {
-         const auto* pRebar = pool->FindRebar(barType, barGrade, rzdata.VertBarSize);
+         const auto* pRebar = pool->GetRebar(barType, barGrade, rzdata.VertBarSize);
          av = pRebar->GetNominalArea() * rzdata.nVertBars;
          avs_cap = av / rzdata.BarSpacing;
       }
@@ -1682,7 +1682,7 @@ bool pgsShearDesignTool::DesignPreExistingStirrups(StirrupZoneIter& rIter, Float
       // Make sure previous zones have at least the same av/s
       if (szdAtCSS.VertBarSize != WBFL::Materials::Rebar::Size::bsNone && 0.0 < szdAtCSS.BarSpacing)
       {
-         const auto* pRebar = pool->FindRebar(barType, barGrade, szdAtCSS.VertBarSize);
+         const auto* pRebar = pool->GetRebar(barType, barGrade, szdAtCSS.VertBarSize);
          Float64 av = pRebar->GetNominalArea() * szdAtCSS.nVertBars;
          Float64 avsAtCSS = av / szdAtCSS.BarSpacing;
 
@@ -1704,7 +1704,7 @@ bool pgsShearDesignTool::DesignPreExistingStirrups(StirrupZoneIter& rIter, Float
             Float64 avs_cap(0);
             if (rzdata.VertBarSize != WBFL::Materials::Rebar::Size::bsNone && 0.0 < rzdata.BarSpacing)
             {
-               const auto* pRebar = pool->FindRebar(barType, barGrade, rzdata.VertBarSize);
+               const auto* pRebar = pool->GetRebar(barType, barGrade, rzdata.VertBarSize);
                av = pRebar->GetNominalArea() * rzdata.nVertBars;
                avs_cap = av / rzdata.BarSpacing;
             }
@@ -1838,7 +1838,7 @@ bool pgsShearDesignTool::DetailHorizontalInterfaceShear() const
       Float64 avs_provided(0.0), av_onebar(0.0);
       if (ith->BarSize != WBFL::Materials::Rebar::Size::bsNone)
       {
-         const auto* pRebar = pool->FindRebar(barType,barGrade,ith->BarSize);
+         const auto* pRebar = pool->GetRebar(barType,barGrade,ith->BarSize);
          av_onebar = pRebar->GetNominalArea();
          avs_provided = av_onebar * ith->nBars / ith->BarSpacing;
       }
@@ -1981,7 +1981,7 @@ bool pgsShearDesignTool::DetailAdditionalSplitting() const
 
                if(sz_item.pShearZoneData->VertBarSize != WBFL::Materials::Rebar::Size::bsNone)
                {
-                  const auto* pRebar = pool->FindRebar(barType,barGrade, sz_item.pShearZoneData->VertBarSize );
+                  const auto* pRebar = pool->GetRebar(barType,barGrade, sz_item.pShearZoneData->VertBarSize );
                   Float64 avs = pRebar->GetNominalArea() * sz_item.pShearZoneData->nVertBars / sz_item.pShearZoneData->BarSpacing;
 
                   avs_primary = Min(avs_primary, avs);
@@ -2005,7 +2005,7 @@ bool pgsShearDesignTool::DetailAdditionalSplitting() const
 
                   if(sz_item.pShearZoneData->VertBarSize != WBFL::Materials::Rebar::Size::bsNone)
                   {
-                     const auto* pRebar = pool->FindRebar(barType,barGrade, sz_item.pShearZoneData->VertBarSize );
+                     const auto* pRebar = pool->GetRebar(barType,barGrade, sz_item.pShearZoneData->VertBarSize );
                      Float64 avs = pRebar->GetNominalArea() * sz_item.pShearZoneData->nVertBars / sz_item.pShearZoneData->BarSpacing;
 
                      avs_primary = Min(avs_primary, avs);
@@ -2037,7 +2037,7 @@ bool pgsShearDesignTool::DetailAdditionalSplitting() const
                {
                   Float64 szone_length = Min(m_ShearData.SplittingZoneLength, splitting_zone_len);
 
-                  const auto* pRebar = pool->FindRebar(barType, barGrade, m_ShearData.SplittingBarSize);
+                  const auto* pRebar = pool->GetRebar(barType, barGrade, m_ShearData.SplittingBarSize);
                   Float64 sarea = pRebar->GetNominalArea() * m_ShearData.nSplittingBars;
 
                   if (0.0 < m_ShearData.SplittingBarSpacing)
@@ -2133,7 +2133,7 @@ bool pgsShearDesignTool::DetailAdditionalConfinement() const
                }
                else
                {
-                  const auto* pRebar = pool->FindRebar(barType,barGrade, sz_item.pShearZoneData->VertBarSize );
+                  const auto* pRebar = pool->GetRebar(barType,barGrade, sz_item.pShearZoneData->VertBarSize );
                   Float64 av = pRebar->GetNominalArea();
                   if (av < abar_reqd)
                   {
@@ -2167,7 +2167,7 @@ bool pgsShearDesignTool::DetailAdditionalConfinement() const
                   }
                   else
                   {
-                     const auto* pRebar = pool->FindRebar(barType,barGrade, sz_item.pShearZoneData->VertBarSize );
+                     const auto* pRebar = pool->GetRebar(barType,barGrade, sz_item.pShearZoneData->VertBarSize );
                      Float64 av = pRebar->GetNominalArea();
                      if (av < abar_reqd)
                      {
@@ -2191,7 +2191,7 @@ bool pgsShearDesignTool::DetailAdditionalConfinement() const
                bool use_current(false);
                if (m_ShearData.ConfinementBarSize != WBFL::Materials::Rebar::Size::bsNone)
                {
-                  const auto* pRebar = pool->FindRebar(barType,barGrade, m_ShearData.ConfinementBarSize );
+                  const auto* pRebar = pool->GetRebar(barType,barGrade, m_ShearData.ConfinementBarSize );
                   Float64 av = pRebar->GetNominalArea();
                   if ( abar_reqd <= av && 
                        zone_len <= m_ShearData.ConfinementZoneLength && 
@@ -2252,7 +2252,7 @@ pgsShearDesignTool::ShearDesignOutcome pgsShearDesignTool::DesignLongReinfShear(
    // Compute min development length for this bar size
    GET_IFACE2(GetBroker(),ILongitudinalRebar, pLongRebar);
    const CLongitudinalRebarData* pLRD = pLongRebar->GetSegmentLongitudinalRebarData(m_SegmentKey);
-   const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->FindRebar(pLRD->BarType, pLRD->BarGrade, WBFL::Materials::Rebar::Size::bs5); // #5
+   const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->GetRebar(pLRD->BarType, pLRD->BarGrade, WBFL::Materials::Rebar::Size::bs5); // #5
    Float64 rbfy = pRebar->GetYieldStrength();
    GET_IFACE2(GetBroker(),IMaterials, pMaterials);
    if (pMaterials->GetSegmentConcreteType(m_SegmentKey) == pgsTypes::UHPC)
@@ -2519,7 +2519,7 @@ Float64 pgsShearDesignTool::GetMinStirrupSpacing(WBFL::Materials::Rebar::Size si
    pMaterial->GetSegmentTransverseRebarMaterial(m_SegmentKey,&barType,&barGrade);
 
    const auto* prp = WBFL::LRFD::RebarPool::GetInstance();
-   const auto* pRebar = prp->FindRebar(barType,barGrade,size);
+   const auto* pRebar = prp->GetRebar(barType,barGrade,size);
 
    Float64 db = pRebar->GetNominalDimension();
    Float64 as = pMaterial->GetSegmentMaxAggrSize(m_SegmentKey);
@@ -2570,7 +2570,7 @@ bool pgsShearDesignTool::GetBarSizeSpacingForAvs(Float64 avsDemand, Float64 maxS
 bool pgsShearDesignTool::GetMinAvailableBarSize(WBFL::Materials::Rebar::Size minSize, WBFL::Materials::Rebar::Grade barGrade, WBFL::Materials::Rebar::Type barType, const WBFL::LRFD::RebarPool* pool, WBFL::Materials::Rebar::Size* pSize) const
 {
    // This should be made more efficient if it's called frequently
-   const auto* pRebar = pool->FindRebar(barType,barGrade, minSize);
+   const auto* pRebar = pool->GetRebar(barType,barGrade, minSize);
    Float64 minArea = pRebar->GetNominalArea();
 
    // Need a sorted by area list of available bars
@@ -2591,7 +2591,7 @@ bool pgsShearDesignTool::GetMinAvailableBarSize(WBFL::Materials::Rebar::Size min
       SizeArea sa;
       sa.Size = item.m_Size;
 
-      pRebar = pool->FindRebar(barType,barGrade, sa.Size);
+      pRebar = pool->GetRebar(barType,barGrade, sa.Size);
       sa.Area = pRebar->GetNominalArea();
 
       availableSizes.push_back(sa);
