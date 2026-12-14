@@ -216,7 +216,7 @@ void CBridgeSectionView::SelectGirder(const CGirderKey& girderKey,bool bSelect)
 
    IDType ID = (*found).second;
 
-   auto pDO = m_pDispMgr->FindDisplayObject(ID,GIRDER_DISPLAY_LIST,WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(ID,GIRDER_DISPLAY_LIST);
 
    if ( pDO )
    {
@@ -230,7 +230,7 @@ void CBridgeSectionView::SelectGirder(const CGirderKey& girderKey,bool bSelect)
 
 void CBridgeSectionView::SelectDeck(bool bSelect)
 {
-   auto pDO = m_pDispMgr->FindDisplayObject(DECK_ID,SLAB_DISPLAY_LIST,WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(DECK_ID,SLAB_DISPLAY_LIST);
 
    if ( pDO )
    {
@@ -244,7 +244,7 @@ void CBridgeSectionView::SelectDeck(bool bSelect)
 
 void CBridgeSectionView::SelectTrafficBarrier(pgsTypes::TrafficBarrierOrientation orientation, bool bSelect)
 {
-   auto pDO = m_pDispMgr->FindDisplayObject(orientation == pgsTypes::tboLeft ? LEFT_TRAFFIC_BARRIER_ID : RIGHT_TRAFFIC_BARRIER_ID, TRAFFIC_BARRIER_DISPLAY_LIST, WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(orientation == pgsTypes::tboLeft ? LEFT_TRAFFIC_BARRIER_ID : RIGHT_TRAFFIC_BARRIER_ID, TRAFFIC_BARRIER_DISPLAY_LIST);
 
    if (pDO)
    {
@@ -259,7 +259,7 @@ void CBridgeSectionView::SelectTrafficBarrier(pgsTypes::TrafficBarrierOrientatio
 void CBridgeSectionView::SelectAlignment(bool bSelect)
 {
    auto displayList = m_pDispMgr->FindDisplayList(RW_CROSS_SECTION_DISPLAY_LIST);
-   auto pDO = m_pDispMgr->FindDisplayObject(ALIGNMENT_ID, RW_CROSS_SECTION_DISPLAY_LIST, WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(ALIGNMENT_ID, RW_CROSS_SECTION_DISPLAY_LIST);
 
    if (pDO)
    {
@@ -1628,7 +1628,7 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
    // make a dimension line for each spacing group
    if (nGirders == 1)
    {
-      auto dispObj = girder_list->GetDisplayObject(0);
+      auto dispObj = girder_list->GetDisplayObjectByIndex(0);
 
       auto pntDO = std::dynamic_pointer_cast<WBFL::DManip::iPointDisplayObject>(dispObj);
 
@@ -1767,7 +1767,7 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
       auto slab_list = m_pDispMgr->FindDisplayList(SLAB_DISPLAY_LIST);
 
       // get the slab display object
-      auto doSlab = slab_list->GetDisplayObject(0);
+      auto doSlab = slab_list->GetDisplayObjectByIndex(0);
 
       auto pdoSlab = std::dynamic_pointer_cast<WBFL::DManip::iPointDisplayObject>(doSlab);
 
@@ -2011,8 +2011,8 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
    auto tb_list = m_pDispMgr->FindDisplayList(TRAFFIC_BARRIER_DISPLAY_LIST);
 
    // get the slab display object
-   auto doLeftTB = tb_list->GetDisplayObject(0);
-   auto doRightTB = tb_list->GetDisplayObject(1);
+   auto doLeftTB = tb_list->GetDisplayObjectByIndex(0);
+   auto doRightTB = tb_list->GetDisplayObjectByIndex(1);
 
    if ( doLeftTB && doRightTB )
    {
@@ -2021,8 +2021,8 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
 
       auto left_connectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doLeftTB);
       auto right_connectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doRightTB);
-      auto left_socket = left_connectable->GetSocket(LEFT_CURB_SOCKET, WBFL::DManip::AccessType::ByID);
-      auto right_socket = right_connectable->GetSocket(RIGHT_CURB_SOCKET,WBFL::DManip::AccessType::ByID);
+      auto left_socket = left_connectable->FindSocket(LEFT_CURB_SOCKET);
+      auto right_socket = right_connectable->FindSocket(RIGHT_CURB_SOCKET);
 
       auto curbConnector = std::dynamic_pointer_cast<WBFL::DManip::iConnector>(curbDimLine);
       auto startPlug = curbConnector->GetStartPlug();
@@ -2056,8 +2056,8 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
       startPlug = ooConnector->GetStartPlug();
       endPlug = ooConnector->GetEndPlug();
 
-      left_socket = left_connectable->GetSocket(LEFT_SLAB_EDGE_SOCKET, WBFL::DManip::AccessType::ByID);
-      right_socket = right_connectable->GetSocket(RIGHT_SLAB_EDGE_SOCKET, WBFL::DManip::AccessType::ByID);
+      left_socket = left_connectable->FindSocket(LEFT_SLAB_EDGE_SOCKET);
+      right_socket = right_connectable->FindSocket(RIGHT_SLAB_EDGE_SOCKET);
 
       left_socket->Connect(startPlug);
       right_socket->Connect(endPlug);
@@ -2093,8 +2093,8 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
          auto connector = std::dynamic_pointer_cast<WBFL::DManip::iConnector>(tbDimLine);
 
          auto tbConnectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doLeftTB);
-         auto left_socket = tbConnectable->GetSocket(LEFT_SLAB_EDGE_SOCKET, WBFL::DManip::AccessType::ByID);
-         auto right_socket = tbConnectable->GetSocket(LEFT_CURB_SOCKET,     WBFL::DManip::AccessType::ByID);
+         auto left_socket = tbConnectable->FindSocket(LEFT_SLAB_EDGE_SOCKET);
+         auto right_socket = tbConnectable->FindSocket(LEFT_CURB_SOCKET);
 
          if ( left_socket && right_socket )
          {
@@ -2131,8 +2131,8 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
          auto connector = std::dynamic_pointer_cast<WBFL::DManip::iConnector>(tbDimLine);
 
          auto tbConnectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doRightTB);
-         auto left_socket = tbConnectable->GetSocket(RIGHT_CURB_SOCKET,      WBFL::DManip::AccessType::ByID);
-         auto right_socket = tbConnectable->GetSocket(RIGHT_SLAB_EDGE_SOCKET, WBFL::DManip::AccessType::ByID);
+         auto left_socket = tbConnectable->FindSocket(RIGHT_CURB_SOCKET);
+         auto right_socket = tbConnectable->FindSocket(RIGHT_SLAB_EDGE_SOCKET);
 
          if ( left_socket && right_socket )
          {
@@ -2173,8 +2173,8 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
          auto connector = std::dynamic_pointer_cast<WBFL::DManip::iConnector>(swDimLine);
 
          auto swConnectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doLeftTB);
-         auto left_socket = swConnectable->GetSocket(LEFT_EXT_SW_SOCKET, WBFL::DManip::AccessType::ByID);
-         auto right_socket = swConnectable->GetSocket(LEFT_INT_SW_SOCKET, WBFL::DManip::AccessType::ByID);
+         auto left_socket = swConnectable->FindSocket(LEFT_EXT_SW_SOCKET);
+         auto right_socket = swConnectable->FindSocket(LEFT_INT_SW_SOCKET);
 
          if ( left_socket && right_socket )
          {
@@ -2213,8 +2213,8 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
          auto connector = std::dynamic_pointer_cast<WBFL::DManip::iConnector>(swDimLine);
 
          auto swConnectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doRightTB);
-         auto Right_socket = swConnectable->GetSocket(RIGHT_INT_SW_SOCKET, WBFL::DManip::AccessType::ByID);
-         auto right_socket = swConnectable->GetSocket(RIGHT_EXT_SW_SOCKET, WBFL::DManip::AccessType::ByID);
+         auto Right_socket = swConnectable->FindSocket(RIGHT_INT_SW_SOCKET);
+         auto right_socket = swConnectable->FindSocket(RIGHT_EXT_SW_SOCKET);
 
          if ( Right_socket && right_socket )
          {
@@ -2255,8 +2255,8 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
          auto connector = std::dynamic_pointer_cast<WBFL::DManip::iConnector>(icbDimLine);
 
          auto icbConnectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doLeftTB);
-         auto left_socket = icbConnectable->GetSocket(LEFT_INT_OVERLAY_SOCKET, WBFL::DManip::AccessType::ByID);
-         auto right_socket = icbConnectable->GetSocket(RIGHT_INT_OVERLAY_SOCKET, WBFL::DManip::AccessType::ByID);
+         auto left_socket = icbConnectable->FindSocket(LEFT_INT_OVERLAY_SOCKET);
+         auto right_socket = icbConnectable->FindSocket(RIGHT_INT_OVERLAY_SOCKET);
 
          if ( left_socket && right_socket )
          {
@@ -2585,8 +2585,8 @@ std::shared_ptr<WBFL::DManip::iLineDisplayObject> CBridgeSectionView::CreateLine
    auto startPlug = connector->GetStartPlug();
    auto endPlug = connector->GetEndPlug();
    DWORD dwCookie;
-   dwCookie = connectable1->Connect(0,WBFL::DManip::AccessType::ByID,startPlug);
-   dwCookie = connectable2->Connect(0,WBFL::DManip::AccessType::ByID,endPlug);
+   dwCookie = connectable1->Connect(0,startPlug);
+   dwCookie = connectable2->Connect(0,endPlug);
 
    return doLine;
 }

@@ -147,7 +147,7 @@ void CDrawPierLayoutControl::UpdateDisplayObjects()
     // Re-instate the current selection
     if (curSel != INVALID_ID)
     {
-        auto doSel = m_pDispMgr->FindDisplayObject(curSel, listID, WBFL::DManip::AccessType::ByID);
+        auto doSel = m_pDispMgr->FindDisplayObject(curSel, listID);
         m_pDispMgr->SelectObject(doSel, TRUE);
     }
 }
@@ -172,8 +172,8 @@ std::shared_ptr<WBFL::DManip::iLineDisplayObject> CDrawPierLayoutControl::Create
     auto startPlug = connector->GetStartPlug();
     auto endPlug = connector->GetEndPlug();
 
-    connectable1->Connect(0, WBFL::DManip::AccessType::ByID, startPlug);
-    connectable2->Connect(0, WBFL::DManip::AccessType::ByID, endPlug);
+    connectable1->Connect(0, startPlug);
+    connectable2->Connect(0, endPlug);
 
     return doLine;
 }

@@ -558,11 +558,11 @@ void CTogaGirderModelElevationView::BuildGirderDisplayObjects(CTxDOTOptionalDesi
    auto endPlug = connector->GetEndPlug();
 
    auto startConnectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(startpt_rep);
-   auto socket = startConnectable->GetSocket(0,WBFL::DManip::AccessType::ByIndex);
+   auto socket = startConnectable->GetSocketByIndex(0);
    socket->Connect(startPlug);
 
    auto endConnectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(endpt_rep);
-   socket = endConnectable->GetSocket(0,WBFL::DManip::AccessType::ByIndex);
+   socket = endConnectable->GetSocketByIndex(0);
    socket->Connect(endPlug);
 
    pDL->AddDisplayObject(ssm_rep);
@@ -1163,12 +1163,12 @@ void CTogaGirderModelElevationView::OnDestroy()
    IndexType dlcnt = m_pDispMgr->GetDisplayListCount();
    for (IndexType idl=0; idl<dlcnt; idl++)
    {
-      auto dlist = m_pDispMgr->GetDisplayList(idl);
+      auto dlist = m_pDispMgr->GetDisplayListByIndex(idl);
 
       IndexType docnt = dlist->GetDisplayObjectCount();
       for (IndexType ido=0; ido<docnt; ido++)
       {
-         auto pdo = dlist->GetDisplayObject(ido);
+         auto pdo = dlist->GetDisplayObjectByIndex(ido);
 
          auto connectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(pdo);
 

@@ -1163,27 +1163,27 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
    ATLASSERT(pJointDL);
 
    // get the girder section display object
-   auto doSection = pSectionDL->GetDisplayObject(0);
+   auto doSection = pSectionDL->GetDisplayObjectByIndex(0);
 
-   auto doJoint = pJointDL->GetDisplayObject(0);
+   auto doJoint = pJointDL->GetDisplayObjectByIndex(0);
 
    // get it's iConnectable interface
    auto connectableSection = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doSection);
    auto connectableJoint = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doJoint);
 
    // get the sockets
-   auto socketTL = connectableSection->GetSocket(SOCKET_TL, WBFL::DManip::AccessType::ByID);
-   auto socketTC = connectableSection->GetSocket(SOCKET_TC, WBFL::DManip::AccessType::ByID);
-   auto socketTR = connectableSection->GetSocket(SOCKET_TR, WBFL::DManip::AccessType::ByID);
-   auto socketBL = connectableSection->GetSocket(SOCKET_BL, WBFL::DManip::AccessType::ByID);
-   auto socketBC = connectableSection->GetSocket(SOCKET_BC, WBFL::DManip::AccessType::ByID);
-   auto socketBR = connectableSection->GetSocket(SOCKET_BR, WBFL::DManip::AccessType::ByID);
+   auto socketTL = connectableSection->FindSocket(SOCKET_TL);
+   auto socketTC = connectableSection->FindSocket(SOCKET_TC);
+   auto socketTR = connectableSection->FindSocket(SOCKET_TR);
+   auto socketBL = connectableSection->FindSocket(SOCKET_BL);
+   auto socketBC = connectableSection->FindSocket(SOCKET_BC);
+   auto socketBR = connectableSection->FindSocket(SOCKET_BR);
 
    std::shared_ptr<WBFL::DManip::iSocket> socketTLJ, socketTRJ;
    if (connectableJoint)
    {
-      socketTLJ = connectableJoint->GetSocket(SOCKET_TLJ, WBFL::DManip::AccessType::ByID);
-      socketTRJ = connectableJoint->GetSocket(SOCKET_TRJ, WBFL::DManip::AccessType::ByID);
+      socketTLJ = connectableJoint->FindSocket(SOCKET_TLJ);
+      socketTRJ = connectableJoint->FindSocket(SOCKET_TRJ);
    }
 
    UINT settings = pDoc->GetGirderEditorSettings();
@@ -1193,19 +1193,19 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
    {
       auto pCGList = m_pDispMgr->FindDisplayList(CG_LIST);
 
-      auto doCG = pCGList->GetDisplayObject(0);
+      auto doCG = pCGList->GetDisplayObjectByIndex(0);
       if (doCG)
       {
          auto connectableCG = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doCG);
-         socketCG = connectableCG->GetSocket(SOCKET_CG, WBFL::DManip::AccessType::ByID);
-         socketCG_Top = connectableCG->GetSocket(SOCKET_CG_TOP, WBFL::DManip::AccessType::ByID);
-         socketCG_Bottom = connectableCG->GetSocket(SOCKET_CG_BOTTOM, WBFL::DManip::AccessType::ByID);
-         socketCGX_Top = connectableCG->GetSocket(SOCKET_CGX_TOP, WBFL::DManip::AccessType::ByID);
-         socketCGX_Bottom = connectableCG->GetSocket(SOCKET_CGX_BOTTOM, WBFL::DManip::AccessType::ByID);
-         socketCGX_TopLeft = connectableCG->GetSocket(SOCKET_CGX_TOP_LEFT, WBFL::DManip::AccessType::ByID);
-         socketCGX_TopRight = connectableCG->GetSocket(SOCKET_CGX_TOP_RIGHT, WBFL::DManip::AccessType::ByID);
-         socketCGX_BottomLeft = connectableCG->GetSocket(SOCKET_CGX_BOTTOM_LEFT, WBFL::DManip::AccessType::ByID);
-         socketCGX_BottomRight = connectableCG->GetSocket(SOCKET_CGX_BOTTOM_RIGHT, WBFL::DManip::AccessType::ByID);
+         socketCG = connectableCG->FindSocket(SOCKET_CG);
+         socketCG_Top = connectableCG->FindSocket(SOCKET_CG_TOP);
+         socketCG_Bottom = connectableCG->FindSocket(SOCKET_CG_BOTTOM);
+         socketCGX_Top = connectableCG->FindSocket(SOCKET_CGX_TOP);
+         socketCGX_Bottom = connectableCG->FindSocket(SOCKET_CGX_BOTTOM);
+         socketCGX_TopLeft = connectableCG->FindSocket(SOCKET_CGX_TOP_LEFT);
+         socketCGX_TopRight = connectableCG->FindSocket(SOCKET_CGX_TOP_RIGHT);
+         socketCGX_BottomLeft = connectableCG->FindSocket(SOCKET_CGX_BOTTOM_LEFT);
+         socketCGX_BottomRight = connectableCG->FindSocket(SOCKET_CGX_BOTTOM_RIGHT);
       }
    }
 
@@ -1214,13 +1214,13 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
    {
       auto pStrandCGList = m_pDispMgr->FindDisplayList(STRAND_CG_LIST);
 
-      auto doCGPS = pStrandCGList->GetDisplayObject(0);
+      auto doCGPS = pStrandCGList->GetDisplayObjectByIndex(0);
       if (doCGPS)
       {
          auto connectableCGPS = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doCGPS);
-         socketCGPS = connectableCGPS->GetSocket(SOCKET_CGPS, WBFL::DManip::AccessType::ByID);
-         socketCGPS_TC = connectableCGPS->GetSocket(SOCKET_CGPS_TC, WBFL::DManip::AccessType::ByID);
-         socketCGPS_BC = connectableCGPS->GetSocket(SOCKET_CGPS_BC, WBFL::DManip::AccessType::ByID);
+         socketCGPS = connectableCGPS->FindSocket(SOCKET_CGPS);
+         socketCGPS_TC = connectableCGPS->FindSocket(SOCKET_CGPS_TC);
+         socketCGPS_BC = connectableCGPS->FindSocket(SOCKET_CGPS_BC);
       }
    }
 
@@ -1917,8 +1917,8 @@ void CGirderModelSectionView::CreateLineDisplayObject(std::shared_ptr<WBFL::DMan
 
    // connect the line's plugs into the sockets
    DWORD dwCookie;
-   dwCookie = start_connectable->Connect(0, WBFL::DManip::AccessType::ByID, startPlug);
-   dwCookie = end_connectable->Connect(0, WBFL::DManip::AccessType::ByID, endPlug);
+   dwCookie = start_connectable->Connect(0, startPlug);
+   dwCookie = end_connectable->Connect(0, endPlug);
 
    // add the display objects to the display list
    pDL->AddDisplayObject(doStart);

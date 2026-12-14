@@ -956,7 +956,7 @@ void CGirderModelElevationView::BuildDropTargetDisplayObjects(CPGSDocBase* pDoc,
    IndexType nItems = pSupportDisplayList->GetDisplayObjectCount();
    for ( IndexType idx = 0; idx < nItems; idx++ )
    {
-      auto pDO = pSupportDisplayList->GetDisplayObject(idx);
+      auto pDO = pSupportDisplayList->GetDisplayObjectByIndex(idx);
 
       auto doPoint = std::dynamic_pointer_cast<WBFL::DManip::iPointDisplayObject>(pDO);
       ATLASSERT(doPoint != nullptr);
@@ -3234,12 +3234,12 @@ void CGirderModelElevationView::OnDestroy()
    IndexType dlcnt = m_pDispMgr->GetDisplayListCount();
    for (IndexType idl=0; idl<dlcnt; idl++)
    {
-      auto dlist = m_pDispMgr->GetDisplayList(idl);
+      auto dlist = m_pDispMgr->GetDisplayListByIndex(idl);
 
       IndexType docnt = dlist->GetDisplayObjectCount();
       for (IndexType ido=0; ido<docnt; ido++)
       {
-         auto pdo = dlist->GetDisplayObject(ido);
+         auto pdo = dlist->GetDisplayObjectByIndex(ido);
 
          auto connectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(pdo);
          if (connectable)

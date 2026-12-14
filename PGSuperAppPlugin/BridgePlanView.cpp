@@ -265,7 +265,7 @@ bool CBridgePlanView::GetSelectedBearing(ReactionLocation* pReactionLocation)
 
 void CBridgePlanView::SelectSpan(SpanIndexType spanIdx,bool bSelect)
 {
-   auto pDO = m_pDispMgr->FindDisplayObject(spanIdx,SPAN_DISPLAY_LIST,WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(spanIdx,SPAN_DISPLAY_LIST);
 
    if ( pDO )
    {
@@ -279,7 +279,7 @@ void CBridgePlanView::SelectSpan(SpanIndexType spanIdx,bool bSelect)
 
 void CBridgePlanView::SelectPier(PierIndexType pierIdx,bool bSelect)
 {
-   auto pDO = m_pDispMgr->FindDisplayObject(pierIdx, PIER_DISPLAY_LIST, WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(pierIdx, PIER_DISPLAY_LIST);
 
    if ( pDO )
    {
@@ -302,7 +302,7 @@ void CBridgePlanView::SelectBearing(const ReactionLocation& reactionLocation,boo
 
     IDType ID = (*found).second;
 
-    auto pDO = m_pDispMgr->FindDisplayObject(ID, ELASTOMERIC_DISPLAY_LIST, WBFL::DManip::AccessType::ByID);
+    auto pDO = m_pDispMgr->FindDisplayObject(ID, ELASTOMERIC_DISPLAY_LIST);
 
     if (pDO)
     {
@@ -350,7 +350,7 @@ void CBridgePlanView::SelectGirder(const CGirderKey& girderKey,bool bSelect)
 
    IDType ID = (*found).second;
 
-   auto pDO = m_pDispMgr->FindDisplayObject(ID,GIRDER_DISPLAY_LIST,WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(ID,GIRDER_DISPLAY_LIST);
 
    if ( pDO )
    {
@@ -398,7 +398,7 @@ void CBridgePlanView::SelectSegment(const CSegmentKey& segmentKey,bool bSelect)
 
    IDType ID = (*found).second;
 
-   auto pDO = m_pDispMgr->FindDisplayObject(ID,SEGMENT_DISPLAY_LIST,WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(ID,SEGMENT_DISPLAY_LIST);
 
    if ( pDO )
    {
@@ -447,7 +447,7 @@ void CBridgePlanView::SelectClosureJoint(const CSegmentKey& closureKey,bool bSel
 
    IDType ID = (*found).second;
 
-   auto pDO = m_pDispMgr->FindDisplayObject(ID,CLOSURE_JOINT_DISPLAY_LIST,WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(ID,CLOSURE_JOINT_DISPLAY_LIST);
 
    if ( pDO )
    {
@@ -461,7 +461,7 @@ void CBridgePlanView::SelectClosureJoint(const CSegmentKey& closureKey,bool bSel
 
 void CBridgePlanView::SelectDeck(bool bSelect)
 {
-   auto pDO = m_pDispMgr->FindDisplayObject(DECK_ID,SLAB_DISPLAY_LIST,WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(DECK_ID,SLAB_DISPLAY_LIST);
 
    if ( pDO )
    {
@@ -475,7 +475,7 @@ void CBridgePlanView::SelectDeck(bool bSelect)
 
 void CBridgePlanView::SelectAlignment(bool bSelect)
 {
-   auto pDO = m_pDispMgr->FindDisplayObject(ALIGNMENT_ID,ALIGNMENT_DISPLAY_LIST,WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(ALIGNMENT_ID,ALIGNMENT_DISPLAY_LIST);
 
    if ( pDO )
    {
@@ -514,7 +514,7 @@ bool CBridgePlanView::GetSelectedTemporarySupport(SupportIndexType* ptsIdx)
 
 void CBridgePlanView::SelectTemporarySupport(SupportIDType tsID,bool bSelect)
 {
-   auto pDO = m_pDispMgr->FindDisplayObject(tsID,TEMPORARY_SUPPORT_DISPLAY_LIST,WBFL::DManip::AccessType::ByID);
+   auto pDO = m_pDispMgr->FindDisplayObject(tsID,TEMPORARY_SUPPORT_DISPLAY_LIST);
 
    if ( pDO )
    {
@@ -1972,8 +1972,8 @@ void CBridgePlanView::BuildPierDisplayObjects()
          auto endPlug = connector->GetEndPlug();
 
          // connect the line to the points
-         connectable1->Connect(0, WBFL::DManip::AccessType::ByID, startPlug);
-         connectable2->Connect(0, WBFL::DManip::AccessType::ByID, endPlug);
+         connectable1->Connect(0, startPlug);
+         connectable2->Connect(0, endPlug);
 
          // Register an event sink with the pier centerline display object so that we can handle dbl-clicks
          // on the piers differently then a general dbl-click
@@ -2289,8 +2289,8 @@ void CBridgePlanView::BuildPierDisplayObjects()
          endPlug = connector2->GetEndPlug();
 
          // connect the line to the points
-         connectable3->Connect(0, WBFL::DManip::AccessType::ByID, startPlug);
-         connectable4->Connect(0, WBFL::DManip::AccessType::ByID, endPlug);
+         connectable3->Connect(0, startPlug);
+         connectable4->Connect(0, endPlug);
 
          auto offset_line_strategy = WBFL::DManip::SimpleDrawLineStrategy::Create();
          offset_line_strategy->SetColor(RGB(120, 120, 120));
@@ -2681,8 +2681,8 @@ void CBridgePlanView::BuildTemporarySupportDisplayObjects()
       auto endPlug = connector->GetEndPlug();
 
       // connect the line to the points
-      connectable1->Connect(0,WBFL::DManip::AccessType::ByID,startPlug);
-      connectable2->Connect(0,WBFL::DManip::AccessType::ByID,endPlug);
+      connectable1->Connect(0,startPlug);
+      connectable2->Connect(0,endPlug);
 
       CString strMsg1;
       strMsg1.Format(_T("Double click to edit Temporary Support %d\nRight click for more options."),LABEL_TEMPORARY_SUPPORT(tsIdx));
@@ -2982,8 +2982,8 @@ void CBridgePlanView::BuildClosureJointDisplayObjects()
             auto startPlug = connector->GetStartPlug();
             auto endPlug = connector->GetEndPlug();
 
-            connectable_end1->Connect(0,WBFL::DManip::AccessType::ByID,startPlug);
-            connectable_end2->Connect(0,WBFL::DManip::AccessType::ByID,endPlug);
+            connectable_end1->Connect(0,startPlug);
+            connectable_end2->Connect(0,endPlug);
 
 
             display_list->AddDisplayObject(doEnd1);
@@ -3384,8 +3384,8 @@ void CBridgePlanView::BuildDiaphragmDisplayObjects()
                   auto endPlug = connector->GetEndPlug();
 
                   // connect the line to the points
-                  connectable1->Connect(0, WBFL::DManip::AccessType::ByID, startPlug);
-                  connectable2->Connect(0, WBFL::DManip::AccessType::ByID, endPlug);
+                  connectable1->Connect(0, startPlug);
+                  connectable2->Connect(0, endPlug);
 
                   auto strategy = WBFL::DManip::ExtRectangleDrawLineStrategy::Create();
                   strategy->SetColor(DIAPHRAGM_BORDER_COLOR);

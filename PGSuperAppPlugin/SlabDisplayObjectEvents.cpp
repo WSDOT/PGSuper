@@ -222,7 +222,7 @@ void CBridgePlanViewSlabDisplayObjectEvents::OnSelect(std::shared_ptr<WBFL::DMan
       IndexType nDO = doComp->GetDisplayObjectCount();
       for (IndexType i = 0; i < nDO; i++)
       {
-         auto dispObj = doComp->GetDisplayObject(i, WBFL::DManip::AccessType::ByIndex);
+         auto dispObj = doComp->GetDisplayObjectByIndex(i);
          auto pntDO = std::dynamic_pointer_cast<WBFL::DManip::iPointDisplayObject>(dispObj);
          auto strategy = pntDO->GetDrawingStrategy();
          auto shape_draw = std::dynamic_pointer_cast<WBFL::DManip::ShapeDrawStrategy>(strategy);
@@ -244,7 +244,7 @@ void CBridgePlanViewSlabDisplayObjectEvents::OnUnselect(std::shared_ptr<WBFL::DM
       IndexType nDO = doComp->GetDisplayObjectCount();
       for (IndexType i = 0; i < nDO; i++)
       {
-         auto dispObj = doComp->GetDisplayObject(i, WBFL::DManip::AccessType::ByIndex);
+         auto dispObj = doComp->GetDisplayObjectByIndex(i);
          auto pntDO = std::dynamic_pointer_cast<WBFL::DManip::iPointDisplayObject>(dispObj);
          auto strategy = pntDO->GetDrawingStrategy();
          auto shape_draw = std::dynamic_pointer_cast<WBFL::DManip::ShapeDrawStrategy>(strategy);

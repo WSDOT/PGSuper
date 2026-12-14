@@ -471,19 +471,19 @@ void CTogaGirderModelSectionView::BuildDimensionDisplayObjects(CTxDOTOptionalDes
    ATLASSERT(pSectionDL);
 
    // get the girder section display object
-   auto doSection = pSectionDL->GetDisplayObject(0);
+   auto doSection = pSectionDL->GetDisplayObjectByIndex(0);
 
    // get it's iConnectable interface
    auto connectableSection = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doSection);
 
    // get the sockets
-   auto socketTFL = connectableSection->GetSocket(SOCKET_TFL, WBFL::DManip::AccessType::ByID);
-   auto socketTFR = connectableSection->GetSocket(SOCKET_TFR, WBFL::DManip::AccessType::ByID);
-   auto socketBFL = connectableSection->GetSocket(SOCKET_BFL, WBFL::DManip::AccessType::ByID);
-   auto socketBFR = connectableSection->GetSocket(SOCKET_BFR, WBFL::DManip::AccessType::ByID);
-   auto socketHT = connectableSection->GetSocket(SOCKET_HT, WBFL::DManip::AccessType::ByID);
-   auto socketHB = connectableSection->GetSocket(SOCKET_HB, WBFL::DManip::AccessType::ByID);
-   auto socketBC = connectableSection->GetSocket(SOCKET_BC,   WBFL::DManip::AccessType::ByID);
+   auto socketTFL = connectableSection->FindSocket(SOCKET_TFL);
+   auto socketTFR = connectableSection->FindSocket(SOCKET_TFR);
+   auto socketBFL = connectableSection->FindSocket(SOCKET_BFL);
+   auto socketBFR = connectableSection->FindSocket(SOCKET_BFR);
+   auto socketHT = connectableSection->FindSocket(SOCKET_HT);
+   auto socketHB = connectableSection->FindSocket(SOCKET_HB);
+   auto socketBC = connectableSection->FindSocket(SOCKET_BC);
 
    UINT settings = pDoc->GetGirderEditorSettings();
 
@@ -492,9 +492,9 @@ void CTogaGirderModelSectionView::BuildDimensionDisplayObjects(CTxDOTOptionalDes
    {
       auto pCGList = m_pDispMgr->FindDisplayList(CG_LIST);
 
-      auto doCGPS = pCGList->GetDisplayObject(0);
+      auto doCGPS = pCGList->GetDisplayObjectByIndex(0);
       auto connectableCGPS = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doCGPS);
-      socketCGPS = connectableCGPS->GetSocket(SOCKET_CGPS, WBFL::DManip::AccessType::ByID);
+      socketCGPS = connectableCGPS->FindSocket(SOCKET_CGPS);
    }
 
    // get the connector interface from the dimension lines
