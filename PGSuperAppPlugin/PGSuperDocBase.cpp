@@ -2149,7 +2149,7 @@ void CPGSDocBase::OnCreateFinalize()
       CEAFMenu* pMainMenu = GetMainMenu();
 
       // find position of file menu
-      UINT filePos = pMainMenu->FindMenuItem(_T("&File"));
+      int filePos = pMainMenu->FindMenuItem(_T("&File"));
 
       // get the file menu
       CEAFMenu* pFileMenu = pMainMenu->GetSubMenu(filePos);
@@ -2159,7 +2159,7 @@ void CPGSDocBase::OnCreateFinalize()
       if ( pFileMenu->GetMenuString(ID_FILE_SEND_MAIL,strEmail,MF_BYCOMMAND) )
       {
 	      // find the position of the email command
-	      UINT emailPos = pFileMenu->FindMenuItem(strEmail);
+	      int emailPos = pFileMenu->FindMenuItem(strEmail);
 	
 	      // remove the email command and the adjacent separator
 	      pFileMenu->RemoveMenu(emailPos,MF_BYPOSITION,nullptr);
@@ -4696,13 +4696,13 @@ void CPGSDocBase::PopulateReportMenu()
    auto pMainMenu = GetMainMenu();
    if (pMainMenu != nullptr)
    {
-       UINT viewPos = pMainMenu->FindMenuItem(_T("&View"));
+       int viewPos = pMainMenu->FindMenuItem(_T("&View"));
        ASSERT(0 <= viewPos);
 
        auto pViewMenu = pMainMenu->GetSubMenu(viewPos);
        ASSERT(pViewMenu != nullptr);
 
-       UINT reportsPos = pViewMenu->FindMenuItem(_T("&Reports"));
+       int reportsPos = pViewMenu->FindMenuItem(_T("&Reports"));
        ASSERT(0 <= reportsPos);
 
        // Get the reports menu
@@ -4717,13 +4717,13 @@ void CPGSDocBase::PopulateGraphMenu()
 {
    auto pMainMenu = GetMainMenu();
 
-   UINT viewPos = pMainMenu->FindMenuItem(_T("&View"));
+   int viewPos = pMainMenu->FindMenuItem(_T("&View"));
    ASSERT( 0 <= viewPos );
 
    auto pViewMenu = pMainMenu->GetSubMenu(viewPos);
    ASSERT( pViewMenu != nullptr );
 
-   UINT graphsPos = pViewMenu->FindMenuItem(_T("Gr&aphs"));
+   int graphsPos = pViewMenu->FindMenuItem(_T("Gr&aphs"));
    ASSERT( 0 <= graphsPos );
 
    // Get the graphs menu

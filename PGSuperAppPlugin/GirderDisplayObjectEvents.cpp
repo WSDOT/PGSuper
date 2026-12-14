@@ -311,7 +311,7 @@ bool CBridgePlanViewGirderDisplayObjectEvents::OnContextMenu(std::shared_ptr<iDi
          // PGSplice doesn't do design
          CString strDesignGirder;
          pMenu->GetMenuString(ID_PROJECT_DESIGNGIRDERDIRECT,strDesignGirder,MF_BYCOMMAND);
-         UINT nPos = pMenu->FindMenuItem(strDesignGirder);
+         int nPos = pMenu->FindMenuItem(strDesignGirder);
          pMenu->RemoveMenu(nPos-1,MF_BYPOSITION,nullptr); // remove the separater before "Design Girder"
          pMenu->RemoveMenu(ID_PROJECT_DESIGNGIRDERDIRECT,MF_BYCOMMAND,nullptr);
          pMenu->RemoveMenu(ID_PROJECT_DESIGNGIRDERDIRECT_PRESERVEHAUNCH,MF_BYCOMMAND,nullptr);

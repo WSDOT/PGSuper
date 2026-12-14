@@ -122,10 +122,10 @@ void CPGSuperPluginApp::IntegrateWithUI(BOOL bIntegrate)
    CEAFMainFrame* pFrame = EAFGetMainFrame();
    auto pMainMenu = pFrame->GetMainMenu();
 
-   UINT filePos = pMainMenu->FindMenuItem(_T("&File"));
+   int filePos = pMainMenu->FindMenuItem(_T("&File"));
    auto pFileMenu = pMainMenu->GetSubMenu(filePos);
 
-   UINT managePos = pFileMenu->FindMenuItem(_T("Manage"));
+   int managePos = pFileMenu->FindMenuItem(_T("Manage"));
    auto pManageMenu = pFileMenu->GetSubMenu(managePos);
 
    auto callback = std::dynamic_pointer_cast<WBFL::EAF::ICommandCallback>(shared_from_this());

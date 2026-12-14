@@ -52,7 +52,7 @@ void ExampleDocPlugin::CreateMenus()
    auto pMenu = m_pDoc->GetMainMenu();
 
    // add a command to the File menu
-   UINT filePos = pMenu->FindMenuItem(_T("&File"));
+   int filePos = pMenu->FindMenuItem(_T("&File"));
    auto pFileMenu = pMenu->GetSubMenu(filePos);
    
    auto callback = std::dynamic_pointer_cast<WBFL::EAF::ICommandCallback>(shared_from_this());
@@ -71,7 +71,7 @@ void ExampleDocPlugin::RemoveMenus()
    auto pMenu = m_pDoc->GetMainMenu();
 
    // remove the command from the File menu
-   UINT filePos = pMenu->FindMenuItem(_T("&File"));
+   int filePos = pMenu->FindMenuItem(_T("&File"));
    auto pFileMenu = pMenu->GetSubMenu(filePos);
 
    auto callback = std::dynamic_pointer_cast<WBFL::EAF::ICommandCallback>(shared_from_this());

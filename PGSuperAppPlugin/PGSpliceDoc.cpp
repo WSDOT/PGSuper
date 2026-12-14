@@ -820,7 +820,7 @@ BOOL CPGSpliceDoc::InitMainMenu()
    // PGSplice Documents don't use the concentrated moment load
    // Remove it from the Loads menu
    auto pMainMenu = GetMainMenu();
-   UINT position = pMainMenu->FindMenuItem(_T("L&oads"));
+   int position = pMainMenu->FindMenuItem(_T("L&oads"));
    auto pLoadMenu = pMainMenu->GetSubMenu(position);
    pLoadMenu->RemoveMenu(ID_ADD_MOMENT_LOAD,MF_BYCOMMAND,nullptr);
 
