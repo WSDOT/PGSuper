@@ -407,8 +407,8 @@ void pgsGirderModelFactory::ApplyLoads(std::weak_ptr<WBFL::EAF::Broker> pBroker,
       IndexType nJoints = model.GetJointCount();
       for ( IndexType jntIdx = 1; jntIdx < nJoints; jntIdx++, mbrID++ )
       {
-         WBFL::FEA2D::Joint* prevJoint = model.FindJointByIndex(jntIdx-1);
-         WBFL::FEA2D::Joint* nextJoint = model.FindJointByIndex(jntIdx);
+         WBFL::FEA2D::Joint* prevJoint = model.GetJointByIndex(jntIdx-1);
+         WBFL::FEA2D::Joint* nextJoint = model.GetJointByIndex(jntIdx);
 
          Float64 xPrev = prevJoint->GetX();
          Float64 xNext = nextJoint->GetX();
@@ -460,7 +460,7 @@ void pgsGirderModelFactory::FindMember(WBFL::FEA2D::Model& model,Float64 distFro
 
    for ( IndexType idx = 0; idx < mbrcnt; idx++ )
    {
-      WBFL::FEA2D::Member* mbr = model.FindMemberByIndex(idx);
+      WBFL::FEA2D::Member* mbr = model.GetMemberByIndex(idx);
 
       JointIDType jntID1 = mbr->GetStartJoint();
       JointIDType jntID2 = mbr->GetEndJoint();
@@ -504,14 +504,14 @@ PoiIDPairType pgsGirderModelFactory::AddPointOfInterest(WBFL::FEA2D::Model& mode
 
    IndexType jntIdx = 0;
 
-   WBFL::FEA2D::Joint* prevJnt = model.FindJointByIndex(jntIdx++);
+   WBFL::FEA2D::Joint* prevJnt = model.GetJointByIndex(jntIdx++);
    Float64 prevLocation = prevJnt->GetX();
 
    Float64 poi_dist_from_start = poi.GetDistFromStart();
 
    for ( ; jntIdx < nJoints; jntIdx++, mbrID++ )
    {
-      WBFL::FEA2D::Joint* jnt = model.FindJointByIndex(jntIdx);
+      WBFL::FEA2D::Joint* jnt = model.GetJointByIndex(jntIdx);
       Float64 location = jnt->GetX();
       bool is_support = jnt->IsSupport();
 
@@ -542,7 +542,7 @@ PoiIDPairType pgsGirderModelFactory::AddPointOfInterest(WBFL::FEA2D::Model& mode
 
    // POI is not on model. This can happen if the POI is before or after the support and cantilevers are not modelled
    // First check left end
-   WBFL::FEA2D::Joint* lftjnt = model.FindJointByIndex(0);
+   WBFL::FEA2D::Joint* lftjnt = model.GetJointByIndex(0);
    Float64 location = lftjnt->GetX();
 
    if (poi_dist_from_start < location)
@@ -556,7 +556,7 @@ PoiIDPairType pgsGirderModelFactory::AddPointOfInterest(WBFL::FEA2D::Model& mode
    }
 
    // Now check right end
-   WBFL::FEA2D::Joint* rgtjnt = model.FindJointByIndex(nJoints-1);
+   WBFL::FEA2D::Joint* rgtjnt = model.GetJointByIndex(nJoints-1);
    location = rgtjnt->GetX();
 
    if (location < poi_dist_from_start)

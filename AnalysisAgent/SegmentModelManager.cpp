@@ -2609,7 +2609,7 @@ void CSegmentModelManager::GetReaction(const CSegmentKey& segmentKey,IntervalInd
       std::vector<Float64> reactions;
       for ( IndexType jntIdx = 0; jntIdx < nJoints; jntIdx++ )
       {
-         WBFL::FEA2D::Joint* joint = pModelData->Model->FindJointByIndex(jntIdx);
+         WBFL::FEA2D::Joint* joint = pModelData->Model->GetJointByIndex(jntIdx);
          if ( joint->IsSupport() )
          {
             JointIDType jntID = joint->GetID();
@@ -3183,7 +3183,7 @@ void CSegmentModelManager::GetMemberLocation(const pgsPointOfInterest& poi,CSegm
       {
          // poi is at the end of the model
          IndexType nMembers = pModelData->Model->GetMemberCount();
-         WBFL::FEA2D::Member* member = pModelData->Model->FindMemberByIndex(nMembers-1);
+         WBFL::FEA2D::Member* member = pModelData->Model->GetMemberByIndex(nMembers-1);
          *pMbrID = member->GetID();
          *pLocation = member->GetLength();
       }
@@ -3191,7 +3191,7 @@ void CSegmentModelManager::GetMemberLocation(const pgsPointOfInterest& poi,CSegm
       {
          // poi is at the start of the mode
          ATLASSERT(poi.GetSegmentKey().segmentIndex == closureKey.segmentIndex+1);
-         WBFL::FEA2D::Member* member = pModelData->Model->FindMemberByIndex(0);
+         WBFL::FEA2D::Member* member = pModelData->Model->GetMemberByIndex(0);
          *pMbrID = member->GetID();
          *pLocation = 0;
       }
@@ -3324,7 +3324,7 @@ bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx, Load
       {
          // loading starts before this segment/fem model
          // so apply the load to the entire model
-         WBFL::FEA2D::Member* member = pModelData->Model->FindMemberByIndex(0);
+         WBFL::FEA2D::Member* member = pModelData->Model->GetMemberByIndex(0);
          mbrID1 = member->GetID();
          length1 = member->GetLength();
          location1 = 0;
@@ -3347,7 +3347,7 @@ bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx, Load
          // loading ends after this segment/fem model
          // so apply the load to the entire model
          IndexType nMembers = pModelData->Model->GetMemberCount();
-         WBFL::FEA2D::Member* member = pModelData->Model->FindMemberByIndex(nMembers-1);
+         WBFL::FEA2D::Member* member = pModelData->Model->GetMemberByIndex(nMembers-1);
          mbrID2 = member->GetID();
          length2 = member->GetLength();
          location2 = length2;
@@ -3474,7 +3474,7 @@ bool CSegmentModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx
       {
          // loading starts before this segment/fem model
          // so apply the load to the entire model
-         WBFL::FEA2D::Member* member = pModelData->Model->FindMemberByIndex(0);
+         WBFL::FEA2D::Member* member = pModelData->Model->GetMemberByIndex(0);
          mbrID1 = member->GetID();
          lengthMbr1 = member->GetLength();
          location1 = 0;
@@ -3497,7 +3497,7 @@ bool CSegmentModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx
          // loading ends after this segment/fem model
          // so apply the load to the entire model
          IndexType nMembers = pModelData->Model->GetMemberCount();
-         WBFL::FEA2D::Member* member = pModelData->Model->FindMemberByIndex(nMembers-1);
+         WBFL::FEA2D::Member* member = pModelData->Model->GetMemberByIndex(nMembers-1);
          mbrID2 = member->GetID();
          lengthMbr2 = member->GetLength();
          location2 = lengthMbr2;
