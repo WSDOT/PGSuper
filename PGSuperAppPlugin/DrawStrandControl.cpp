@@ -639,7 +639,7 @@ void CDrawStrandControl::DrawTendons(CDC* pDC, WBFL::Graphing::PointMapper& left
    for(DuctIndexType ductIdx = 0; ductIdx < nDucts; ductIdx++)
    {
       const auto* pDuct = m_pTendons->GetDuct(ductIdx);
-      const DuctLibraryEntry* pDuctLibEntry = (const DuctLibraryEntry*)pDuctLibrary->GetEntry(pDuct->Name.c_str());
+      const DuctLibraryEntry* pDuctLibEntry = (const DuctLibraryEntry*)pDuctLibrary->FindEntry(pDuct->Name.c_str());
       Float64 duct_diameter = pDuctLibEntry->GetOD();
 
       LONG dx, dy;

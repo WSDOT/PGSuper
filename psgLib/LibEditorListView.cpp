@@ -150,7 +150,7 @@ void CLibEditorListView::RedrawAllEntries()
          WBFL::Library::LibraryManager* plm = pLibMgr->GetLibraryManager(ilm);
          ASSERT(plm!=0);
 
-         const WBFL::Library::ILibrary* plib = plm->GetLibrary(m_LibName);
+         const WBFL::Library::ILibrary* plib = plm->FindLibrary(m_LibName);
          ASSERT(plib!=0);
 
          IndexType cnt = plib->GetCount();
@@ -167,7 +167,7 @@ void CLibEditorListView::RedrawAllEntries()
          WBFL::Library::LibraryManager* plm = pLibMgr->GetLibraryManager(ilm);
          ASSERT(plm!=0);
 
-         const WBFL::Library::ILibrary* plib = plm->GetLibrary(m_LibName);
+         const WBFL::Library::ILibrary* plib = plm->FindLibrary(m_LibName);
          ASSERT(plib!=0);
 
          if ( !plib->IsDepreciated() )
@@ -180,7 +180,7 @@ void CLibEditorListView::RedrawAllEntries()
             for ( ; iter != iterEnd; iter++ )
             {
                const std::_tstring& name = *iter;
-               const WBFL::Library::LibraryEntry* pEntry = plib->GetEntry(name.c_str());
+               const WBFL::Library::LibraryEntry* pEntry = plib->FindEntry(name.c_str());
                ATLASSERT(pEntry);
                int st = InsertEntryToList(pEntry, plib, i);
                ATLASSERT(st!=-1);
@@ -198,7 +198,7 @@ bool CLibEditorListView::AddNewEntry()
    WBFL::Library::LibraryManager* plib_man = pLibMgr->GetTargetLibraryManager();
    ASSERT(plib_man != nullptr);
 
-   WBFL::Library::ILibrary* plib = plib_man->GetLibrary(m_LibName);
+   WBFL::Library::ILibrary* plib = plib_man->FindLibrary(m_LibName);
    ASSERT(plib != nullptr);
 
    std::_tstring name = plib->GetUniqueEntryName();
@@ -215,7 +215,7 @@ bool CLibEditorListView::AddNewEntry()
       images->SetImageCount(ni);
 
       IndexType n = plib->GetCount();
-      const WBFL::Library::LibraryEntry* pentry = plib->GetEntry(name.c_str());
+      const WBFL::Library::LibraryEntry* pentry = plib->FindEntry(name.c_str());
       IndexType it = InsertEntryToList(pentry, plib, ni-1);
       if (it != -1)
       {
@@ -366,7 +366,7 @@ void CLibEditorListView::DuplicateEntry(WBFL::Library::ILibrary* plib, LPCTSTR e
    ASSERT(plib_man!=0);
 
    std::_tstring lib_name = plib->GetDisplayName();
-   WBFL::Library::ILibrary* ptarget_lib = plib_man->GetLibrary(lib_name.c_str());
+   WBFL::Library::ILibrary* ptarget_lib = plib_man->FindLibrary(lib_name.c_str());
    ASSERT(ptarget_lib);
 
    CString new_name = CString(entryName) + _T(" (Copy 1)");
@@ -487,7 +487,7 @@ bool CLibEditorListView::CanDuplicateEntry()
       return false;
    }
 
-   const WBFL::Library::LibraryEntry* pEntry = plib->GetEntry(entry_name);
+   const WBFL::Library::LibraryEntry* pEntry = plib->FindEntry(entry_name);
    if ( pEntry )
    {
       return pEntry->IsCopyingEnabled();
@@ -616,7 +616,7 @@ bool CLibEditorListView::DoesEntryExist(const CString& entryName)
       WBFL::Library::LibraryManager* plm = pLibMgr->GetLibraryManager(ilm);
       ASSERT(plm!=0);
 
-      const WBFL::Library::ILibrary* plib = plm->GetLibrary(m_LibName);
+      const WBFL::Library::ILibrary* plib = plm->FindLibrary(m_LibName);
       ASSERT(plib!=0);
 
       if (plib->IsEntry(entryName))

@@ -6446,7 +6446,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    girderLibrary.KeyList(keyList);
    for (const auto& key : keyList)
    {
-      const WBFL::Library::LibraryEntry* pEntry = girderLibrary.GetEntry(key.c_str());
+      const WBFL::Library::LibraryEntry* pEntry = girderLibrary.FindEntry(key.c_str());
       const GirderLibraryEntry* pGirderEntry = (GirderLibraryEntry*)pEntry;
       if (0 < pGirderEntry->GetRefCount())
       {
@@ -10276,7 +10276,7 @@ void CProjectAgentImp::EnumGirderNames( LPCTSTR strGirderFamily, std::vector<std
 
    for(const auto& key : keys)
    {
-      const WBFL::Library::LibraryEntry* pEntry = prj_lib.GetEntry( key.c_str() );
+      const WBFL::Library::LibraryEntry* pEntry = prj_lib.FindEntry( key.c_str() );
       auto pGirderEntry = (GirderLibraryEntry*)pEntry;
 
       std::_tstring strFamilyName = pGirderEntry->GetGirderFamilyName();
@@ -13020,7 +13020,7 @@ void CProjectAgentImp::UpdateHaulTruck(const COldHaulTruck* pOldHaulTruck)
          // Nope... create a new entry
          std::_tstring strName = pHaulTruckLibrary->GetUniqueEntryName(_T("Old Haul Truck -"));
          VERIFY(pHaulTruckLibrary->NewEntry(strName.c_str()));
-         pEntry = (const HaulTruckLibraryEntry*)pHaulTruckLibrary->GetEntry(strName.c_str());
+         pEntry = (const HaulTruckLibraryEntry*)pHaulTruckLibrary->FindEntry(strName.c_str());
          HaulTruckLibraryEntry* pncEntry = const_cast<HaulTruckLibraryEntry*>(pEntry);
          pOldHaulTruck->InitEntry(pncEntry);
       }
@@ -13076,7 +13076,7 @@ void CProjectAgentImp::UpdateHaulTruck(const COldHaulTruck* pOldHaulTruck)
                   // Nope... create a new entry
                   std::_tstring strName = pHaulTruckLibrary->GetUniqueEntryName(_T("Old Haul Truck-"));
                   VERIFY(pHaulTruckLibrary->NewEntry(strName.c_str()));
-                  pEntry = (const HaulTruckLibraryEntry*)pHaulTruckLibrary->GetEntry(strName.c_str());
+                  pEntry = (const HaulTruckLibraryEntry*)pHaulTruckLibrary->FindEntry(strName.c_str());
                   HaulTruckLibraryEntry* pncEntry = const_cast<HaulTruckLibraryEntry*>(pEntry);
                   pOldHaulTruck->InitEntry(ktheta,pncEntry);
                }
@@ -13103,7 +13103,7 @@ const HaulTruckLibraryEntry* CProjectAgentImp::FindHaulTruckLibraryEntry(const C
    pLib->KeyList(vKeys);
    for ( IndexType entryIdx = 0; entryIdx < nEntries; entryIdx++ )
    {
-      const HaulTruckLibraryEntry* pEntry = (const HaulTruckLibraryEntry*)pLib->GetEntry(vKeys[entryIdx].c_str());
+      const HaulTruckLibraryEntry* pEntry = (const HaulTruckLibraryEntry*)pLib->FindEntry(vKeys[entryIdx].c_str());
       if ( pOldHaulTruck->IsEqual(pEntry) )
       {
          return pEntry;
@@ -13121,7 +13121,7 @@ const HaulTruckLibraryEntry* CProjectAgentImp::FindHaulTruckLibraryEntry(Float64
    pLib->KeyList(vKeys);
    for ( IndexType entryIdx = 0; entryIdx < nEntries; entryIdx++ )
    {
-      const HaulTruckLibraryEntry* pEntry = (const HaulTruckLibraryEntry*)pLib->GetEntry(vKeys[entryIdx].c_str());
+      const HaulTruckLibraryEntry* pEntry = (const HaulTruckLibraryEntry*)pLib->FindEntry(vKeys[entryIdx].c_str());
       if ( pOldHaulTruck->IsEqual(kTheta,pEntry) )
       {
          return pEntry;

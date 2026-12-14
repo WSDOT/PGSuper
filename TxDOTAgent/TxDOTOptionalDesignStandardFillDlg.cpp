@@ -95,7 +95,7 @@ void CTxDOTOptionalDesignStandardFillDlg::DoDataExchange(CDataExchange* pDX)
    // only parse To value if we have harped strands
    // it takes some effort here
    GirderLibrary* pLib = m_pBrokerRetriever->GetGirderLibrary();
-   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->GetEntry(m_GirderEntryName));
+   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->FindEntry(m_GirderEntryName));
    ASSERT(pGdrEntry!=nullptr);
 
    StrandIndexType numStraight(0), numHarped(0);
@@ -189,7 +189,7 @@ void CTxDOTOptionalDesignStandardFillDlg::UpdateControls()
 
    // update number of depressed strands
    GirderLibrary* pLib = m_pBrokerRetriever->GetGirderLibrary();
-   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->GetEntry(m_GirderEntryName));
+   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->FindEntry(m_GirderEntryName));
    ASSERT(pGdrEntry!=nullptr);
 
    CWnd* pout = (CWnd*)GetDlgItem(IDC_OPT_NO_DEPRESSED);

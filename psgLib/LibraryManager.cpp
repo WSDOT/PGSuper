@@ -55,7 +55,7 @@ bool GirderLibrary::NewEntry(LPCTSTR key)
       return false;
 
    // check if key exists already
-   const GirderLibraryEntry* pentry = LookupEntryPrv(key);
+   const GirderLibraryEntry* pentry = FindEntryPrv(key);
 
    if (!pentry)
    {

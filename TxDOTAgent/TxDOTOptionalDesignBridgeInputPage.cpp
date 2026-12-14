@@ -329,7 +329,7 @@ bool CTxDOTOptionalDesignBridgeInputPage::CheckLibraryData()
 
    GirderLibrary* pGdrLib = m_pBrokerRetriever->GetGirderLibrary();
 
-   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pGdrLib->GetEntry(girderEntry));
+   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pGdrLib->FindEntry(girderEntry));
    if (pGdrEntry==nullptr)
    {
       ASSERT(0);
@@ -354,7 +354,7 @@ bool CTxDOTOptionalDesignBridgeInputPage::CheckLibraryData()
 
    ConnectionLibrary* pConnLib = m_pBrokerRetriever->GetConnectionLibrary();
 
-   const ConnectionLibraryEntry* pConnEntry = dynamic_cast<const ConnectionLibraryEntry*>(pConnLib->GetEntry(leftConnEntry));
+   const ConnectionLibraryEntry* pConnEntry = dynamic_cast<const ConnectionLibraryEntry*>(pConnLib->FindEntry(leftConnEntry));
    if (pConnEntry==nullptr)
    {
       CString msg, stmp;
@@ -364,7 +364,7 @@ bool CTxDOTOptionalDesignBridgeInputPage::CheckLibraryData()
        return false;
    }
 
-   pConnEntry = dynamic_cast<const ConnectionLibraryEntry*>(pConnLib->GetEntry(rightConnEntry));
+   pConnEntry = dynamic_cast<const ConnectionLibraryEntry*>(pConnLib->FindEntry(rightConnEntry));
    if (pConnEntry==nullptr)
    {
       CString msg, stmp;
@@ -455,7 +455,7 @@ void CTxDOTOptionalDesignBridgeInputPage::OnCbnSelchangeProjectCriteria()
       ppcl_ctrl->GetLBText(idx, libname);
 
       SpecLibrary* pLib = m_pBrokerRetriever->GetSpecLibrary();
-      const SpecLibraryEntry* pSpecEntry = (const SpecLibraryEntry*)pLib->GetEntry(libname);
+      const SpecLibraryEntry* pSpecEntry = (const SpecLibraryEntry*)pLib->FindEntry(libname);
       if (pSpecEntry !=nullptr)
       {
          const auto& prestress_element_criteria = pSpecEntry->GetPrestressedElementCriteria();

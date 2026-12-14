@@ -588,7 +588,7 @@ std::vector<StrandIndexType> CTxDOTOptionalDesignGirderData::ComputeAvailableNum
    strands.push_back(0);
 
    CString girder_name = m_pParent->GetGirderEntryName();
-   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->GetEntry(girder_name));
+   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->FindEntry(girder_name));
    if (pGdrEntry==nullptr)
    {
       CString msg, stmp;
@@ -620,7 +620,7 @@ bool CTxDOTOptionalDesignGirderData::ComputeToRange(GirderLibrary* pLib, StrandI
 {
 
    CString girder_name = m_pParent->GetGirderEntryName();
-   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->GetEntry(girder_name));
+   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->FindEntry(girder_name));
    if (pGdrEntry==nullptr)
    {
       ASSERT(0);
@@ -699,7 +699,7 @@ bool CTxDOTOptionalDesignGirderData::ComputeEccentricities(GirderLibrary* pLib, 
       return false;
 
    CString girder_name = m_pParent->GetGirderEntryName();
-   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->GetEntry(girder_name));
+   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->FindEntry(girder_name));
    if (pGdrEntry==nullptr)
    {
       CString msg, stmp;

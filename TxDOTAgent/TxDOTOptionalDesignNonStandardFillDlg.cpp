@@ -61,7 +61,7 @@ void CTxDOTOptionalDesignNonStandardFillDlg::Init(CTxDOTOptionalDesignGirderData
    GirderLibrary* pLib = m_pBrokerRetriever->GetGirderLibrary();
 
    CString girder_name = m_pGirderData->GetGirderEntryName();
-   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->GetEntry(girder_name));
+   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->FindEntry(girder_name));
 
    // first need cg location of outer shape - this requires some work
    auto pFactory = pGdrEntry->GetBeamFactory();
@@ -92,7 +92,7 @@ void CTxDOTOptionalDesignNonStandardFillDlg::DoDataExchange(CDataExchange* pDX)
    GirderLibrary* pLib = m_pBrokerRetriever->GetGirderLibrary();
 
    CString girder_name = m_pGirderData->GetGirderEntryName();
-   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->GetEntry(girder_name));
+   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->FindEntry(girder_name));
    if (pGdrEntry==nullptr)
    {
       CString msg, stmp;

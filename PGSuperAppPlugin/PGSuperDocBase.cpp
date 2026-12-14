@@ -1442,7 +1442,7 @@ void CPGSDocBase::ModifyTemplate(LPCTSTR strTemplate)
    //   pLibrary->KeyList(keyList);
    //   for (const auto& key : keyList)
    //   {
-   //      const WBFL::Library::LibraryEntry* pEntry = pLibrary->GetEntry(key.c_str());
+   //      const WBFL::Library::LibraryEntry* pEntry = pLibrary->FindEntry(key.c_str());
    //      if (pEntry->IsEditingEnabled() && pEntry->GetRefCount() == 0)
    //      {
    //         // this is a local entry and it isn't referenced... remove it
@@ -3301,7 +3301,7 @@ bool CPGSDocBase::DoLoadMasterLibrary(const CString& strMasterLibraryFile)
    for ( IndexType i = 0; i < nEntries; i++ )
    {
       std::_tstring strName = keyList[i];
-      const WBFL::Library::LibraryEntry* pEntry = gdrLib.GetEntry(strName.c_str());
+      const WBFL::Library::LibraryEntry* pEntry = gdrLib.FindEntry(strName.c_str());
       const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pEntry);
       auto beamFactory = pGdrEntry->GetBeamFactory();
       CLSID clsid = beamFactory->GetFamilyCLSID();

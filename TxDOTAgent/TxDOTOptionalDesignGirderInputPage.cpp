@@ -429,7 +429,7 @@ void CTxDOTOptionalDesignGirderInputPage::InitFillTypeCtrls()
    // Fill-Type combo boxes
    CString girder =  m_pData->GetGirderEntryName();
    GirderLibrary* pLib = m_pBrokerRetriever->GetGirderLibrary();
-   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->GetEntry(girder));
+   const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->FindEntry(girder));
    ASSERT(pGdrEntry!=nullptr);
 
    // Options depend on whether harped strands can exist
