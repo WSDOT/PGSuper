@@ -7611,7 +7611,7 @@ void pgsDesigner2::DesignMidZoneAtRelease(const arDesignOptions& options, std::s
 
          GET_IFACE2(GetBroker(),IStrandGeometry,pStrandGeom);
          Float64 offset_inc = m_StrandDesignTool->GetHarpedHpOffsetIncrement();
-         if (0 < Nh && 0.0 <= offset_inc && !options.doForceHarpedStrandsStraight )
+         if (0 < Nh && 0.0 < offset_inc && !options.doForceHarpedStrandsStraight )
          {
             DLOG(_T("Attempt to adjust by raising harped bundles at harping points"));
 
@@ -8545,7 +8545,7 @@ void pgsDesigner2::DesignEndZoneHarpingAdjustment(const arDesignOptions& options
       // See if we can adjust end harped strands downward and do it if we can
       Float64 offset_inc = m_StrandDesignTool->GetHarpedEndOffsetIncrement();
 
-      if (0.0 <= offset_inc && 0 < Nh && !options.doForceHarpedStrandsStraight )
+      if (0.0 < offset_inc && 0 < Nh && !options.doForceHarpedStrandsStraight )
       {
          DLOG(_T("Harped strands can be adjusted downward at ends - See how low can we go...") );
          // The older version of this algorithm only adjusted for release. Later (Oct 2019), we realized that the adjustment must also 
@@ -9321,7 +9321,7 @@ void pgsDesigner2::DesignForLiftingHarping(const arDesignOptions& options, bool 
          {
             // See if we can lower end pattern
             Float64 offset_inc = m_StrandDesignTool->GetHarpedEndOffsetIncrement();
-            if ( 0.0 <= offset_inc && !options.doForceHarpedStrandsStraight)
+            if ( 0.0 < offset_inc && !options.doForceHarpedStrandsStraight)
             {
                DLOG(_T("Try to raise end eccentricity by lowering harped strands at ends"));
                Float64 off_reqd = m_StrandDesignTool->ComputeEndOffsetForEccentricity(poi_control, required_eccentricity);
