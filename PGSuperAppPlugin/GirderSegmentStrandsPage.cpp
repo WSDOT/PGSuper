@@ -245,9 +245,9 @@ void CGirderSegmentStrandsPage::DoDataExchange(CDataExchange* pDX)
    {
       // strand material
       const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-      const auto* pStraightStrand = pPool->GetStrand(m_StrandKey[pgsTypes::Straight]);
-      const auto* pHarpedStrand = pPool->GetStrand(m_StrandKey[pgsTypes::Harped]);
-      const auto* pTemporaryStrand = pPool->GetStrand(m_StrandKey[pgsTypes::Temporary]);
+      const auto* pStraightStrand = pPool->FindStrand(m_StrandKey[pgsTypes::Straight]);
+      const auto* pHarpedStrand = pPool->FindStrand(m_StrandKey[pgsTypes::Harped]);
+      const auto* pTemporaryStrand = pPool->FindStrand(m_StrandKey[pgsTypes::Temporary]);
       if (!pPool->CompareStrands(pStraightStrand, pHarpedStrand)/* || !pPool->CompareStrands(pStraightStrand, pTemporaryStrand)*/)
       {
          pDX->PrepareCtrl(IDC_STRAIGHT_STRAND_SIZE);
@@ -615,7 +615,7 @@ void CGirderSegmentStrandsPage::OnStrandTypeChanged(int nIDC,pgsTypes::StrandTyp
 
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
 
-   m_pSegment->Strands.SetStrandMaterial(strandType, pPool->GetStrand(m_StrandKey[strandType]));
+   m_pSegment->Strands.SetStrandMaterial(strandType, pPool->FindStrand(m_StrandKey[strandType]));
 
    // Now we can update pjack values in dialog
    InitPjackEdits();

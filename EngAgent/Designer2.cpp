@@ -4204,7 +4204,7 @@ void pgsDesigner2::CheckFullStirrupDetailing(const pgsPointOfInterest& poi,
          }
 
          const auto* prp = WBFL::LRFD::RebarPool::GetInstance();
-         const auto* pRebar = prp->GetRebar(type, grade, size);
+         const auto* pRebar = prp->FindRebar(type, grade, size);
 
          Float64 db = pRebar->GetNominalDimension();
          Float64 as;
@@ -4607,7 +4607,7 @@ void pgsDesigner2::CheckConfinement(const CSegmentKey& segmentKey, const GDRCONF
    WBFL::Materials::Rebar::Type type;
    pMaterial->GetSegmentTransverseRebarMaterial(segmentKey,&type,&grade);
 
-   pArtifact->SetMinBar(WBFL::LRFD::RebarPool::GetInstance()->GetRebar(type,grade,szmin));
+   pArtifact->SetMinBar(WBFL::LRFD::RebarPool::GetInstance()->FindRebar(type,grade,szmin));
    pArtifact->SetSMax(smax);
 
    // Use utility function to get confinement zone lengths at girder ends
@@ -4641,11 +4641,11 @@ void pgsDesigner2::CheckConfinement(const CSegmentKey& segmentKey, const GDRCONF
 
    pArtifact->SetStartS(start_s);
    pArtifact->SetStartProvidedZoneLength(start_zl);
-   pArtifact->SetStartBar(WBFL::LRFD::RebarPool::GetInstance()->GetRebar(type,grade,start_rbsiz));
+   pArtifact->SetStartBar(WBFL::LRFD::RebarPool::GetInstance()->FindRebar(type,grade,start_rbsiz));
 
    pArtifact->SetEndS(end_s);
    pArtifact->SetEndProvidedZoneLength(end_zl);
-   pArtifact->SetEndBar(WBFL::LRFD::RebarPool::GetInstance()->GetRebar(type,grade,end_rbsiz));
+   pArtifact->SetEndBar(WBFL::LRFD::RebarPool::GetInstance()->FindRebar(type,grade,end_rbsiz));
 }
 
 void pgsDesigner2::CheckMomentCapacity(IntervalIndexType intervalIdx,pgsTypes::LimitState limitState,pgsGirderArtifact* pGirderArtifact) const
@@ -11076,7 +11076,7 @@ void pgsDesigner2::DesignShear(pgsSegmentDesignArtifact* pArtifact, bool bDoStar
             for ( int i = 0; i < nBarSizes; i++ )
             {
                barSize = barSizes[i];
-               const auto* pRebar = pool->GetRebar(barType,barGrade,barSize);
+               const auto* pRebar = pool->FindRebar(barType,barGrade,barSize);
                Float64 av_onebar = pRebar->GetNominalArea();
                Float64 db = pRebar->GetNominalDimension();
 

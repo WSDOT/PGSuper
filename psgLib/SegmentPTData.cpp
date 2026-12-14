@@ -345,7 +345,7 @@ void CSegmentDuctData::MakeAssignment(const CSegmentDuctData& rOther)
 CSegmentPTData::CSegmentPTData()
 {
    m_pSegment = nullptr;
-   m_pStrand = WBFL::LRFD::StrandPool::GetInstance()->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860, 
+   m_pStrand = WBFL::LRFD::StrandPool::GetInstance()->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1860, 
                                                         WBFL::Materials::PsStrand::Type::LowRelaxation, 
                                                         WBFL::Materials::PsStrand::Coating::None, 
                                                         WBFL::Materials::PsStrand::Size::D1524);
@@ -508,7 +508,7 @@ HRESULT CSegmentPTData::Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProg
    hr = pStrLoad->get_Property(_T("TendonMaterialKey"), &var);
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
    Int32 key = var.lVal;
-   m_pStrand = pPool->GetStrand(key);
+   m_pStrand = pPool->FindStrand(key);
 
    var.vt = VT_INDEX;
    hr = pStrLoad->get_Property(_T("DuctCount"), &var);

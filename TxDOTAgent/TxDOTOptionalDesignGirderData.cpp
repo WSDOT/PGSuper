@@ -140,7 +140,7 @@ HRESULT CTxDOTOptionalDesignGirderData::Save(IStructuredSave* pStrSave,std::shar
    pStrSave->put_Property(_T("StrandFillType"),         CComVariant(m_StrandFillType));
 
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-   const auto* pStrand = pPool->GetStrand(m_Grade, m_Type, m_Coating, m_Size);
+   const auto* pStrand = pPool->FindStrand(m_Grade, m_Type, m_Coating, m_Size);
    Int64 key=0;
    if (pStrand!=nullptr)
    {
@@ -276,7 +276,7 @@ HRESULT CTxDOTOptionalDesignGirderData::Load(IStructuredLoad* pStrLoad,std::shar
       }
 
       const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-      const auto* pStrand = pPool->GetStrand(key);
+      const auto* pStrand = pPool->FindStrand(key);
       if (pStrand!=nullptr)
       {
          m_Grade = pStrand->GetGrade();

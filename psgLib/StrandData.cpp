@@ -472,7 +472,7 @@ CStrandData::CStrandData()
 {
    for ( int i = 0; i < 3; i++ )
    {
-      m_StrandMaterial[i] = WBFL::LRFD::StrandPool::GetInstance()->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860,
+      m_StrandMaterial[i] = WBFL::LRFD::StrandPool::GetInstance()->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1860,
                                                                      WBFL::Materials::PsStrand::Type::LowRelaxation,
                                                                      WBFL::Materials::PsStrand::Coating::None, 
                                                                      WBFL::Materials::PsStrand::Size::D1524);
@@ -1169,7 +1169,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          {
             key |= +WBFL::Materials::PsStrand::Coating::None; // add default encoding for stand coating type... added in version 15
          }
-         m_StrandMaterial[pgsTypes::Straight] = pPool->GetStrand(key);
+         m_StrandMaterial[pgsTypes::Straight] = pPool->FindStrand(key);
          ATLASSERT(m_StrandMaterial[pgsTypes::Straight] != 0);
          m_StrandMaterial[pgsTypes::Harped]    = m_StrandMaterial[pgsTypes::Straight];
          m_StrandMaterial[pgsTypes::Temporary] = m_StrandMaterial[pgsTypes::Straight];
@@ -1186,7 +1186,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          {
             key |= +WBFL::Materials::PsStrand::Coating::None; // add default encoding for stand coating type... added in version 15
          }
-         m_StrandMaterial[pgsTypes::Straight] = pPool->GetStrand(key);
+         m_StrandMaterial[pgsTypes::Straight] = pPool->FindStrand(key);
 
          hr = pStrLoad->get_Property(_T("HarpedStrandMaterialKey"),&var);
          key = var.lVal;
@@ -1194,7 +1194,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          {
             key |= +WBFL::Materials::PsStrand::Coating::None; // add default encoding for stand coating type... added in version 15
          }
-         m_StrandMaterial[pgsTypes::Harped] = pPool->GetStrand(key);
+         m_StrandMaterial[pgsTypes::Harped] = pPool->FindStrand(key);
 
          hr = pStrLoad->get_Property(_T("TemporaryStrandMaterialKey"),&var);
          key = var.lVal;
@@ -1202,7 +1202,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          {
             key |= +WBFL::Materials::PsStrand::Coating::None; // add default encoding for stand coating type... added in version 15
          }
-         m_StrandMaterial[pgsTypes::Temporary] = pPool->GetStrand(key);
+         m_StrandMaterial[pgsTypes::Temporary] = pPool->FindStrand(key);
       }
 
       // before version 10, there was other data in this unit.

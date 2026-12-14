@@ -328,7 +328,7 @@ void CTxDOTOptionalDesignGirderInputPage::SaveDialogData()
    int sel = pList->GetCurSel();
    ASSERT(sel!=CB_ERR);
    DWORD_PTR key = pList->GetItemData( sel );
-   const auto* pmat = pPool->GetStrand( (Int32)key );
+   const auto* pmat = pPool->FindStrand( (Int32)key );
 
    pOptGirderData->SetStrandData(pmat->GetGrade(), pmat->GetType(), pmat->GetCoating(), pmat->GetSize());
 
@@ -344,7 +344,7 @@ void CTxDOTOptionalDesignGirderInputPage::SaveDialogData()
    sel = pList->GetCurSel();
    ASSERT(sel!=CB_ERR);
    key = pList->GetItemData( sel );
-   pmat = pPool->GetStrand( (Int32)key );
+   pmat = pPool->FindStrand( (Int32)key );
 
    pOrigGirderData->SetStrandData(pmat->GetGrade(), pmat->GetType(), pmat->GetCoating(), pmat->GetSize());
 
@@ -500,7 +500,7 @@ void CTxDOTOptionalDesignGirderInputPage::UpdateStrandSizeList(long StrandSizeLi
    if ( cur_sel != CB_ERR )
    {
       DWORD_PTR cur_key = pList->GetItemData( cur_sel );
-      const auto* pCurStrand = pPool->GetStrand( (Int32)cur_key );
+      const auto* pCurStrand = pPool->FindStrand( (Int32)cur_key );
       cur_size = pCurStrand->GetSize();
    }
 

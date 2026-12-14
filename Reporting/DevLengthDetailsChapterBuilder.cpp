@@ -409,7 +409,7 @@ rptChapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const W
          WBFL::Materials::Rebar::Size size = rdata.RebarSize;
          if (size != WBFL::Materials::Rebar::Size::bsNone)
          {
-            const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->GetRebar(rdata.RebarType, rdata.RebarGrade, size);
+            const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->FindRebar(rdata.RebarType, rdata.RebarGrade, size);
 
             Float64 db = pRebar->GetNominalDimension();
 

@@ -507,7 +507,7 @@ Float64 GetPrimaryAvLeftEnd(const STIRRUPCONFIG& config, WBFL::Materials::Rebar:
          }
 
          WBFL::Materials::Rebar::Size size = zd.VertBarSize;
-         const auto* pRebar = pool->GetRebar(barType,barGrade,size);
+         const auto* pRebar = pool->FindRebar(barType,barGrade,size);
 
          Float64 Abars = pRebar->GetNominalArea() * zd.nVertBars;
          Float64 spacing = zd.BarSpacing;
@@ -565,7 +565,7 @@ Float64 GetPrimaryAvRightEnd(const STIRRUPCONFIG& config, WBFL::Materials::Rebar
             }
 
             WBFL::Materials::Rebar::Size size = zd.VertBarSize;
-            const auto* pRebar = pool->GetRebar(barType,barGrade,size);
+            const auto* pRebar = pool->FindRebar(barType,barGrade,size);
 
             Float64 Abars = pRebar->GetNominalArea() * zd.nVertBars;
             Float64 spacing = zd.BarSpacing;
@@ -606,7 +606,7 @@ void GetSplittingAvFromStirrupConfig(const STIRRUPCONFIG& config, WBFL::Material
    {
       // Additional bars
       WBFL::Materials::Rebar::Size barSize = config.SplittingBarSize;
-      const auto* pRebar = pool->GetRebar(barType,barGrade,barSize);
+      const auto* pRebar = pool->FindRebar(barType,barGrade,barSize);
       Float64 Abar = pRebar->GetNominalArea();
 
       ATLASSERT(!IsZero(config.SplittingBarSpacing));
@@ -658,7 +658,7 @@ void WriteShearDataToStirrupConfig(const CShearData2* pShearData, STIRRUPCONFIG&
 
       if(sz_data.VertBarSize!=WBFL::Materials::Rebar::Size::bsNone)
       {
-         const auto* pRebar = prp->GetRebar(pShearData->ShearBarType,pShearData->ShearBarGrade,sz_data.VertBarSize);
+         const auto* pRebar = prp->FindRebar(pShearData->ShearBarType,pShearData->ShearBarGrade,sz_data.VertBarSize);
          SZ_data.VertABar = pRebar->GetNominalArea();
       }
       else
@@ -687,7 +687,7 @@ void WriteShearDataToStirrupConfig(const CShearData2* pShearData, STIRRUPCONFIG&
 
       if(hi_data.BarSize!=WBFL::Materials::Rebar::Size::bsNone)
       {
-         const auto* pRebar = prp->GetRebar(pShearData->ShearBarType,pShearData->ShearBarGrade,hi_data.BarSize);
+         const auto* pRebar = prp->FindRebar(pShearData->ShearBarType,pShearData->ShearBarGrade,hi_data.BarSize);
          HI_data.ABar = pRebar->GetNominalArea();
       }
       else

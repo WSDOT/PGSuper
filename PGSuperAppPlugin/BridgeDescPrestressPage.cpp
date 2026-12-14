@@ -604,9 +604,9 @@ void CGirderDescPrestressPage::DoDataExchange(CDataExchange* pDX)
    {
       // strand material
       const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-      const auto* pStraightStrand = pPool->GetStrand(m_StrandKey[pgsTypes::Straight]);
-      const auto* pHarpedStrand = pPool->GetStrand(m_StrandKey[pgsTypes::Harped]);
-      const auto* pTemporaryStrand = pPool->GetStrand(m_StrandKey[pgsTypes::Temporary]);
+      const auto* pStraightStrand = pPool->FindStrand(m_StrandKey[pgsTypes::Straight]);
+      const auto* pHarpedStrand = pPool->FindStrand(m_StrandKey[pgsTypes::Harped]);
+      const auto* pTemporaryStrand = pPool->FindStrand(m_StrandKey[pgsTypes::Temporary]);
       if (!pPool->CompareStrands(pStraightStrand, pHarpedStrand)/* || !pPool->CompareStrands(pStraightStrand, pTemporaryStrand)*/)
       {
          pDX->PrepareCtrl(IDC_STRAIGHT_STRAND_SIZE);
@@ -622,7 +622,7 @@ void CGirderDescPrestressPage::DoDataExchange(CDataExchange* pDX)
       {
          // Update Pjack for individual strand types
          m_StrandKey[pgsTypes::Harped] = m_StrandKey[pgsTypes::Straight]; // for total number of strands, straight and harped material have to be the same
-         pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Harped, pPool->GetStrand(m_StrandKey[pgsTypes::Harped]));
+         pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Harped, pPool->FindStrand(m_StrandKey[pgsTypes::Harped]));
 
          StrandIndexType nStraightStrands = pParent->m_pSegment->Strands.GetStrandCount(pgsTypes::Straight);
          StrandIndexType nHarpedStrands = pParent->m_pSegment->Strands.GetStrandCount(pgsTypes::Harped);
@@ -2913,7 +2913,7 @@ void CGirderDescPrestressPage::OnStrandTypeChanged(int nIDC,pgsTypes::StrandType
 
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
    CGirderDescDlg* pParent = (CGirderDescDlg*)GetParent();
-   pParent->m_pSegment->Strands.SetStrandMaterial(strandType, pPool->GetStrand(m_StrandKey[strandType]));
+   pParent->m_pSegment->Strands.SetStrandMaterial(strandType, pPool->FindStrand(m_StrandKey[strandType]));
 
    if (m_CurrStrandDefinitionType == pgsTypes::sdtTotal && strandType == pgsTypes::Straight)
    {
@@ -2922,7 +2922,7 @@ void CGirderDescPrestressPage::OnStrandTypeChanged(int nIDC,pgsTypes::StrandType
       pList->SetCurSel(curSel);
       m_StrandKey[pgsTypes::Harped] = (Int64)pList->GetItemData(curSel);
       ATLASSERT(m_StrandKey[pgsTypes::Harped] == m_StrandKey[pgsTypes::Straight]);
-      pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Harped, pPool->GetStrand(m_StrandKey[pgsTypes::Harped]));
+      pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Harped, pPool->FindStrand(m_StrandKey[pgsTypes::Harped]));
    }
 
    // Now we can update pjack values in dialog
@@ -3074,9 +3074,9 @@ void CGirderDescPrestressPage::EditDirectRowInput()
    CGirderDescDlg* pParent = (CGirderDescDlg*)GetParent();
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
 
-   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Straight,pPool->GetStrand(m_StrandKey[pgsTypes::Straight]));
-   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Harped,pPool->GetStrand(m_StrandKey[pgsTypes::Harped]));
-   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Temporary,pPool->GetStrand(m_StrandKey[pgsTypes::Temporary]));
+   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Straight,pPool->FindStrand(m_StrandKey[pgsTypes::Straight]));
+   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Harped,pPool->FindStrand(m_StrandKey[pgsTypes::Harped]));
+   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Temporary,pPool->FindStrand(m_StrandKey[pgsTypes::Temporary]));
 
    CPropertySheet dlg(_T("Define Strand Rows"),this);
    dlg.m_psh.dwFlags |= PSH_NOAPPLYNOW;
@@ -3110,9 +3110,9 @@ void CGirderDescPrestressPage::EditDirectStrandInput()
    CGirderDescDlg* pParent = (CGirderDescDlg*)GetParent();
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
 
-   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Straight, pPool->GetStrand(m_StrandKey[pgsTypes::Straight]));
-   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Harped, pPool->GetStrand(m_StrandKey[pgsTypes::Harped]));
-   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Temporary, pPool->GetStrand(m_StrandKey[pgsTypes::Temporary]));
+   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Straight, pPool->FindStrand(m_StrandKey[pgsTypes::Straight]));
+   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Harped, pPool->FindStrand(m_StrandKey[pgsTypes::Harped]));
+   pParent->m_pSegment->Strands.SetStrandMaterial(pgsTypes::Temporary, pPool->FindStrand(m_StrandKey[pgsTypes::Temporary]));
 
    CPropertySheet dlg(_T("Define Individual Strands"), this);
    dlg.m_psh.dwFlags |= PSH_NOAPPLYNOW;

@@ -34,7 +34,7 @@ void DDX_Strand(CDataExchange* pDX, UINT nIDC, const WBFL::Materials::PsStrand**
       // strand material
       int curSel = pList->GetCurSel();
       auto key = (Int64)pList->GetItemData(curSel);
-      *ppStrand = pPool->GetStrand(key);
+      *ppStrand = pPool->FindStrand(key);
    }
    else
    {

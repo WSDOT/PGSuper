@@ -3509,7 +3509,7 @@ HRESULT CProjectAgentImp::PrestressingDataProc2(IStructuredSave* pSave,IStructur
          key |= +WBFL::Materials::PsStrand::Coating::None;
 
          const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-         pStrandMaterial = pPool->GetStrand( key );
+         pStrandMaterial = pPool->FindStrand( key );
          ATLASSERT(pStrandMaterial!=0);
       }
 
@@ -5348,7 +5348,7 @@ void CProjectAgentImp::UseGirderLibraryEntries()
                   CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
                   if ( pSegment->Strands.GetStrandMaterial(pgsTypes::Straight) == nullptr )
                   {
-                     pSegment->Strands.SetStrandMaterial(pgsTypes::Straight,WBFL::LRFD::StrandPool::GetInstance()->GetStrand(
+                     pSegment->Strands.SetStrandMaterial(pgsTypes::Straight,WBFL::LRFD::StrandPool::GetInstance()->FindStrand(
                         WBFL::Materials::PsStrand::Grade::Gr1725,
                         WBFL::Materials::PsStrand::Type::StressRelieved,
                         WBFL::Materials::PsStrand::Coating::None,
@@ -5357,7 +5357,7 @@ void CProjectAgentImp::UseGirderLibraryEntries()
 
                   if ( pSegment->Strands.GetStrandMaterial(pgsTypes::Harped) == nullptr )
                   {
-                     pSegment->Strands.SetStrandMaterial(pgsTypes::Harped,WBFL::LRFD::StrandPool::GetInstance()->GetStrand(
+                     pSegment->Strands.SetStrandMaterial(pgsTypes::Harped,WBFL::LRFD::StrandPool::GetInstance()->FindStrand(
                         WBFL::Materials::PsStrand::Grade::Gr1725,
                         WBFL::Materials::PsStrand::Type::StressRelieved,
                         WBFL::Materials::PsStrand::Coating::None,
@@ -5366,7 +5366,7 @@ void CProjectAgentImp::UseGirderLibraryEntries()
 
                   if ( pSegment->Strands.GetStrandMaterial(pgsTypes::Temporary)== nullptr )
                   {
-                     pSegment->Strands.SetStrandMaterial(pgsTypes::Temporary,WBFL::LRFD::StrandPool::GetInstance()->GetStrand(
+                     pSegment->Strands.SetStrandMaterial(pgsTypes::Temporary,WBFL::LRFD::StrandPool::GetInstance()->FindStrand(
                         WBFL::Materials::PsStrand::Grade::Gr1725,
                         WBFL::Materials::PsStrand::Type::StressRelieved,
                         WBFL::Materials::PsStrand::Coating::None,
@@ -5775,7 +5775,7 @@ void CProjectAgentImp::UpdateStrandMaterial()
 
          Int64 strand_pool_key = tendonKeys[girderKey];
          CPTData* pPTData = pGirder->GetPostTensioning();
-         pPTData->pStrand = pPool->GetStrand(strand_pool_key);
+         pPTData->pStrand = pPool->FindStrand(strand_pool_key);
 
          SegmentIndexType nSegments = pGirder->GetSegmentCount();
          for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
@@ -5786,11 +5786,11 @@ void CProjectAgentImp::UpdateStrandMaterial()
             for ( int i = 0; i < 3; i++ )
             {
                strand_pool_key = strandKeys[i][segmentKey];
-               pSegment->Strands.SetStrandMaterial((pgsTypes::StrandType)i,pPool->GetStrand(strand_pool_key));
+               pSegment->Strands.SetStrandMaterial((pgsTypes::StrandType)i,pPool->FindStrand(strand_pool_key));
             }
 
             strand_pool_key = segmentTendonKeys[segmentKey];
-            pSegment->Tendons.m_pStrand = pPool->GetStrand(strand_pool_key);
+            pSegment->Tendons.m_pStrand = pPool->FindStrand(strand_pool_key);
          }
       }
    }

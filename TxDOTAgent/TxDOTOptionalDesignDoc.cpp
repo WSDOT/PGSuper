@@ -1472,7 +1472,7 @@ void CTxDOTOptionalDesignDoc::SetGirderData(CTxDOTOptionalDesignGirderData* pOdG
    for ( int i = 0; i < 3; i++ )
    {
       pgsTypes::StrandType strandType = (pgsTypes::StrandType)i;
-      strands.SetStrandMaterial(strandType, pPool->GetStrand(grade,type,coating,size));
+      strands.SetStrandMaterial(strandType, pPool->FindStrand(grade,type,coating,size));
       ASSERT(strands.GetStrandMaterial(strandType) != nullptr);
    }
 

@@ -876,14 +876,14 @@ void write_rebar_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_
    const WBFL::Materials::Rebar* pDeckRebar = nullptr;
    if ( pBridgeDesc->GetDeckDescription()->GetDeckType() != pgsTypes::sdtNone )
    {
-      pDeckRebar = pPool->GetRebar(pBridgeDesc->GetDeckDescription()->DeckRebarData.TopRebarType,pBridgeDesc->GetDeckDescription()->DeckRebarData.TopRebarGrade,pBridgeDesc->GetDeckDescription()->DeckRebarData.TopRebarSize);
+      pDeckRebar = pPool->FindRebar(pBridgeDesc->GetDeckDescription()->DeckRebarData.TopRebarType,pBridgeDesc->GetDeckDescription()->DeckRebarData.TopRebarGrade,pBridgeDesc->GetDeckDescription()->DeckRebarData.TopRebarSize);
    }
 
    const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(segmentKey.groupIndex);
    const CSplicedGirderData* pGirder = pGroup->GetGirder(segmentKey.girderIndex);
    const CPrecastSegmentData* pSegment = pGirder->GetSegment(segmentKey.segmentIndex);
-   const auto* pShearRebar = pPool->GetRebar(pSegment->ShearData.ShearBarType,pSegment->ShearData.ShearBarGrade,WBFL::Materials::Rebar::Size::bs3);
-   const auto* pLongRebar  = pPool->GetRebar(pSegment->LongitudinalRebarData.BarType,pSegment->LongitudinalRebarData.BarGrade,WBFL::Materials::Rebar::Size::bs3);
+   const auto* pShearRebar = pPool->FindRebar(pSegment->ShearData.ShearBarType,pSegment->ShearData.ShearBarGrade,WBFL::Materials::Rebar::Size::bs3);
+   const auto* pLongRebar  = pPool->FindRebar(pSegment->LongitudinalRebarData.BarType,pSegment->LongitudinalRebarData.BarGrade,WBFL::Materials::Rebar::Size::bs3);
 
    if ( pShearRebar )
    {

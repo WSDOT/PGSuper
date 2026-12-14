@@ -124,7 +124,7 @@ void CLongRebarLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::
       Float64 startLoc, endLoc;
       bool onGirder = rowData.GetRebarStartEnd(segment_length, &startLoc, &endLoc);
 
-      const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->GetRebar(pRebarData->BarType, pRebarData->BarGrade, rowData.BarSize);
+      const auto* pRebar = WBFL::LRFD::RebarPool::GetInstance()->FindRebar(pRebarData->BarType, pRebarData->BarGrade, rowData.BarSize);
       if (pRebar)
       {
          (*p_table)(row,0) << row;

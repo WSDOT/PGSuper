@@ -1329,7 +1329,7 @@ CPTData::CPTData()
    DuctType = pgsTypes::dtMetal;
    InstallationType = pgsTypes::sitPush;
 
-   pStrand = WBFL::LRFD::StrandPool::GetInstance()->GetStrand(WBFL::Materials::PsStrand::Grade::Gr1860, 
+   pStrand = WBFL::LRFD::StrandPool::GetInstance()->FindStrand(WBFL::Materials::PsStrand::Grade::Gr1860, 
                                                       WBFL::Materials::PsStrand::Type::LowRelaxation,
                                                       WBFL::Materials::PsStrand::Coating::None,
                                                       WBFL::Materials::PsStrand::Size::D1524);
@@ -1618,7 +1618,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
       {
          key |= +WBFL::Materials::PsStrand::Coating::None; // add default encoding for stand coating type... added in version 4
       }
-      pStrand = pPool->GetStrand(key);
+      pStrand = pPool->FindStrand(key);
    }
 
    m_Ducts.clear();

@@ -286,7 +286,7 @@ void CPGSuperProjectImporter::SetSpecification(std::shared_ptr<WBFL::EAF::Broker
 void CPGSuperProjectImporter::InitGirderData(std::shared_ptr<WBFL::EAF::Broker> pBroker)
 {
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-   const auto* pStrand = pPool->GetStrand(
+   const auto* pStrand = pPool->FindStrand(
       WBFL::Materials::PsStrand::Grade::Gr1860,
       WBFL::Materials::PsStrand::Type::LowRelaxation,
       WBFL::Materials::PsStrand::Coating::None,

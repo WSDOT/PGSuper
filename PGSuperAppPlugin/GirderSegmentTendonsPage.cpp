@@ -184,7 +184,7 @@ const WBFL::Materials::PsStrand* CGirderSegmentTendonsPage::GetStrand()
 
    int cursel = pList->GetCurSel();
    Int64 key = (Int64)pList->GetItemData(cursel);
-   return pPool->GetStrand(key);
+   return pPool->FindStrand(key);
 }
 
 void CGirderSegmentTendonsPage::OnHelp() 
