@@ -22,6 +22,7 @@
 
 // ProjectAgentImp.cpp : Implementation of CProjectAgentImp
 #include "stdafx.h"
+#include <System\Logger.h>
 #include "ProjectAgent.h"
 #include "ProjectAgentImp.h"
 #include "StatusItems.h"
@@ -5002,7 +5003,7 @@ bool CProjectAgentImp::AssertValid() const
       if ( pNextPier->GetStation() <= pPrevPier->GetStation() )
       {
          // Error... piers not sorted correctly
-         WATCH(_T("Piers not sorted correctly"));
+         WBFL_LOG(_T("PGS.ProjectAgent"), Debug, _T("Piers not sorted correctly"));
          return false;
       }
 

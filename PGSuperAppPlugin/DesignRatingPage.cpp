@@ -23,6 +23,7 @@
 //
 
 #include "stdafx.h"
+#include <System\Logger.h>
 #include "PGSuperApp.h"
 #include "DesignRatingPage.h"
 #include "RatingOptionsDlg.h"
@@ -107,7 +108,7 @@ BOOL CDesignRatingPage::OnInitDialog()
 
 BOOL CDesignRatingPage::OnToolTipNotify(UINT id,NMHDR* pNMHDR, LRESULT* pResult)
 {
-   WATCH(_T("CDesignRatingPage::OnToolTipNotify"));
+   WBFL_LOG(_T("PGS.UI"), Trace, _T("CDesignRatingPage::OnToolTipNotify"));
    pgsTypes::LimitState limit_state;
    bool bIsLoadFactorTip = false;
 

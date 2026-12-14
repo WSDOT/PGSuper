@@ -23,6 +23,7 @@
 
 // EngAgentImp.cpp : Implementation of CEngAgentImp
 #include "stdafx.h"
+#include <System\Logger.h>
 #include "EngAgentImp.h"
 #include <PGSuperException.h>
 
@@ -278,19 +279,19 @@ void CEngAgentImp::InvalidateAll()
 
 UINT CEngAgentImp::DeleteMomentCapacityEngineer(LPVOID pParam)
 {
-   WATCH(_T("Begin: DeleteMomentCapacityEngineer"));
+   WBFL_LOG(_T("PGS.EngAgent"), Debug, _T("Begin: DeleteMomentCapacityEngineer"));
    pgsMomentCapacityEngineer* pEng = (pgsMomentCapacityEngineer*)pParam;
    delete pEng;
-   WATCH(_T("End: DeleteMomentCapacityEngineer"));
+   WBFL_LOG(_T("PGS.EngAgent"), Debug, _T("End: DeleteMomentCapacityEngineer"));
    return 0;
 }
 
 UINT CEngAgentImp::DeletePrincipalWebStressEngineer(LPVOID pParam)
 {
-   WATCH(_T("Begin: DeletePrincipalWebStressEngineer"));
+   WBFL_LOG(_T("PGS.EngAgent"), Debug, _T("Begin: DeletePrincipalWebStressEngineer"));
    pgsPrincipalWebStressEngineer* pEng = (pgsPrincipalWebStressEngineer*)pParam;
    delete pEng;
-   WATCH(_T("End: DeletePrincipalWebStressEngineer"));
+   WBFL_LOG(_T("PGS.EngAgent"), Debug, _T("End: DeletePrincipalWebStressEngineer"));
    return 0;
 }
 

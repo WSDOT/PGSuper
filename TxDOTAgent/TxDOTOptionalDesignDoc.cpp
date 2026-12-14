@@ -23,6 +23,7 @@
 // TxDOTOptionalDesignDoc.cpp : implementation of the CTxDOTOptionalDesignDoc class
 //
 #include "stdafx.h"
+#include <System\Logger.h>
 #include "resource.h"
 
 #include <BridgeLink.h>
@@ -905,7 +906,7 @@ void CTxDOTOptionalDesignDoc::InitializeLibraryManager()
       // PGSuper's installer should take care of this, but just in case:
       TxDOTBrokerRetrieverException exc;
       exc.Message = _T("The location of the TOGA Master Library file is not in the registry. You must configure TOGA at least once before you can run TOGA. You can do this now.");
-      WATCH(exc.Message);
+      WBFL_LOG(_T("TOGA"), Debug, _T("{}"), (LPCTSTR)exc.Message);
       throw exc;
    }
 
@@ -945,7 +946,7 @@ void CTxDOTOptionalDesignDoc::InitializeLibraryManager()
          {
             TxDOTBrokerRetrieverException exc;
             exc.Message = _T("An unknown error occurred while loading the master library file.");
-            WATCH(exc.Message);
+            WBFL_LOG(_T("TOGA"), Debug, _T("{}"), (LPCTSTR)exc.Message);
             throw exc;
          }
 
@@ -954,7 +955,7 @@ void CTxDOTOptionalDesignDoc::InitializeLibraryManager()
          load.EndLoad();
 
          // success!
-         WATCH(_T("Master Library loaded successfully"));
+         WBFL_LOG(_T("TOGA"), Debug, _T("Master Library loaded successfully"));
       }
       catch(WBFL::System::XStructuredLoad& e )
       {
@@ -969,7 +970,7 @@ void CTxDOTOptionalDesignDoc::InitializeLibraryManager()
             exc.Message = _T("An unknown error occurred while loading the master library file.");
          }
 
-         WATCH(exc.Message);
+         WBFL_LOG(_T("TOGA"), Debug, _T("{}"), (LPCTSTR)exc.Message);
          throw exc;
 
       }
@@ -977,7 +978,7 @@ void CTxDOTOptionalDesignDoc::InitializeLibraryManager()
       {
          TxDOTBrokerRetrieverException exc;
          exc.Message = _T("An unknown error occurred while loading the master library file.");
-         WATCH(exc.Message);
+         WBFL_LOG(_T("TOGA"), Debug, _T("{}"), (LPCTSTR)exc.Message);
          throw exc;
       }
    }
@@ -985,7 +986,7 @@ void CTxDOTOptionalDesignDoc::InitializeLibraryManager()
    {
       TxDOTBrokerRetrieverException exc;
       exc.Message.Format(_T("Failed to open the master library file: %s"),strMasterLibaryFile);
-      WATCH(exc.Message);
+      WBFL_LOG(_T("TOGA"), Debug, _T("{}"), (LPCTSTR)exc.Message);
       throw exc;
    }
 

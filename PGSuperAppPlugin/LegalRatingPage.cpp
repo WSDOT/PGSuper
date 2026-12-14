@@ -23,6 +23,7 @@
 //
 
 #include "stdafx.h"
+#include <System\Logger.h>
 #include "PGSuperApp.h"
 #include "LegalRatingPage.h"
 #include "RatingOptionsDlg.h"
@@ -219,7 +220,7 @@ BOOL CLegalRatingPage::OnInitDialog()
 
 BOOL CLegalRatingPage::OnToolTipNotify(UINT id,NMHDR* pNMHDR, LRESULT* pResult)
 {
-   WATCH(_T("CLegalRatingPage::OnToolTipNotify"));
+   WBFL_LOG(_T("PGS.UI"), Trace, _T("CLegalRatingPage::OnToolTipNotify"));
    pgsTypes::LimitState limit_state;
    bool bIsLoadFactorTip = false;
 

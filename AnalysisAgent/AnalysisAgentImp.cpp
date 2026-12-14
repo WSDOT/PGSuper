@@ -22,6 +22,7 @@
 
 // AnalysisAgentImp.cpp : Implementation of CAnalysisAgent
 #include "stdafx.h"
+#include <System\Logger.h>
 #include "AnalysisAgent.h"
 #include "AnalysisAgentImp.h"
 #include "CLSID.h"
@@ -178,26 +179,26 @@ CAnalysisAgentImp::CAnalysisAgentImp()
 
 UINT CAnalysisAgentImp::DeleteSegmentModelManager(LPVOID pParam)
 {
-   WATCH(_T("Begin: DeleteSegmentModelManager"));
+   WBFL_LOG(_T("PGS.AnalysisAgent"), Debug, _T("Begin: DeleteSegmentModelManager"));
 
    CSegmentModelManager* pModelMgr = (CSegmentModelManager*)(pParam);
    pModelMgr->Clear();
    delete pModelMgr;
 
-   WATCH(_T("End: DeleteSegmentModelManager"));
+   WBFL_LOG(_T("PGS.AnalysisAgent"), Debug, _T("End: DeleteSegmentModelManager"));
 
    return 0; // success... returning terminates the thread
 }
 
 UINT CAnalysisAgentImp::DeleteGirderModelManager(LPVOID pParam)
 {
-   WATCH(_T("Begin: DeleteGirderModelManager"));
+   WBFL_LOG(_T("PGS.AnalysisAgent"), Debug, _T("Begin: DeleteGirderModelManager"));
 
    CGirderModelManager* pModelMgr = (CGirderModelManager*)(pParam);
    pModelMgr->Clear();
    delete pModelMgr;
 
-   WATCH(_T("End: DeleteGirderModelManager"));
+   WBFL_LOG(_T("PGS.AnalysisAgent"), Debug, _T("End: DeleteGirderModelManager"));
 
    return 0; // success... returning terminates the thread
 }

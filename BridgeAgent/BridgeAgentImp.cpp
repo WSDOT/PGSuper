@@ -22,6 +22,7 @@
 
 // BridgeAgentImp.cpp : Implementation of CBridgeAgentImp
 #include "stdafx.h"
+#include <System\Logger.h>
 #include "BridgeAgent.h"
 #include "BridgeAgentImp.h"
 #include "BridgeHelpers.h"
@@ -743,23 +744,23 @@ void CBridgeAgentImp::InvalidatePoiLocationCache()
 
 UINT CBridgeAgentImp::DeletePoiLocationCache(LPVOID pParam)
 {
-   WATCH(_T("Begin: DeletePoiLocationCache"));
+   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("Begin: DeletePoiLocationCache"));
    PoiLocationCache* pCache = (std::set<PoiLocation>*)(pParam);
    pCache->clear();
    delete pCache;
-   WATCH(_T("End: DeletePoiLocationCache"));
+   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("End: DeletePoiLocationCache"));
    return 0;
 }
 
 UINT CBridgeAgentImp::DeleteSectionProperties(LPVOID pParam)
 {
-   WATCH(_T("Begin: DeleteSectionProperties"));
+   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("Begin: DeleteSectionProperties"));
    
    SectPropContainer* pSectionProperties = (SectPropContainer*)pParam;
    pSectionProperties->clear();
    delete pSectionProperties;
 
-   WATCH(_T("End: DeleteSectionProperties"));
+   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("End: DeleteSectionProperties"));
 
    return 0;
 }
@@ -784,10 +785,10 @@ void CBridgeAgentImp::InvalidatePointsOfInterest()
 
 UINT CBridgeAgentImp::DeletePoiManager(LPVOID pParam)
 {
-   WATCH(_T("Begin: Delete Poi Manager"));
+   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("Begin: Delete Poi Manager"));
    pgsPoiMgr* pPoiMgr = (pgsPoiMgr*)pParam;
    delete pPoiMgr;
-   WATCH(_T("End: Delete Poi Manager"));
+   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("End: Delete Poi Manager"));
    return 0;
 }
 
@@ -2455,7 +2456,7 @@ bool CBridgeAgentImp::BuildCogoModel()
 
 bool CBridgeAgentImp::BuildBridgeGeometryModel()
 {
-   WATCH(_T("Building Bridge Geometry Model"));
+   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("Building Bridge Geometry Model"));
 
    CComPtr<IBridgeGeometry> bridgeGeometry;
    m_Bridge->get_BridgeGeometry(&bridgeGeometry);
@@ -2561,7 +2562,7 @@ bool CBridgeAgentImp::BuildBridgeModel()
 
    BuildBridgeGeometryModel(); // creates the framing geometry for the bridge model
 
-   WATCH(_T("Validating Bridge Model"));
+   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("Validating Bridge Model"));
 
    if ( !LayoutGirders(pBridgeDesc) )
    {

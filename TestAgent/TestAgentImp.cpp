@@ -22,6 +22,7 @@
 
 // TestAgentImp.cpp : Implementation of CTestAgentImp
 #include "stdafx.h"
+#include <System\Logger.h>
 #include "TestAgent.h"
 #include "TestAgentImp.h"
 
@@ -162,9 +163,6 @@ bool CTestAgentImp::RunTest(long type,
    // use run unit tests with numeric labeling
    pgsAutoGirderLabel auto_label;
    pgsAutoPierLabel auto_plabel;
-
-   // turn off diagnostics
-   DIAG_WARNPOPUP(FALSE);
 
    // open poi file and results file
    std::_tofstream resf;
@@ -391,9 +389,6 @@ bool CTestAgentImp::RunTestEx(long type, const std::vector<SpanGirderHashType>& 
    WBFL::System::AutoVariable<bool> bIsTesting(&m_bIsTesting, true);
    pgsAutoGirderLabel auto_label;
    pgsAutoPierLabel auto_plabel;
-
-   // turn off diagnostics
-   DIAG_WARNPOPUP(FALSE);
 
    // open poi file and results file
    std::_tofstream resf;

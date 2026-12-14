@@ -22,6 +22,8 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System\Logger.h>
+#include <chrono>
 #include "EngAgent.h"
 #include "MomentCapacityEngineer.h"
 #include <PGSuperException.h>
@@ -61,7 +63,6 @@
 #include <EAF\EAFUIIntegration.h>
 
 
-DIAG_DEFINE_GROUP(MomCap,DIAG_GROUP_DISABLE,0);
 
 static const Float64 ANGLE_TOL=1.0e-6;
 static const Float64 D_TOL=1.0e-10;
@@ -840,9 +841,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       // compression is on the left side of the neutral axis
       Float64 na_angle = (bPositiveMoment ? 0.00 : M_PI);
 
-#if defined _DEBUG
-      CTime startTime = CTime::GetCurrentTime();
-#endif // _DEBUG
+      auto startTime = std::chrono::steady_clock::now();
 
       if (pPoi->IsOnSegment(poi) && concreteType == pgsTypes::UHPC)
       {
@@ -1007,7 +1006,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
             hr = S_OK; // reset
 
             // strain limit of reinforcement was exceeded
-            WATCHX(MomCap, 0, _T("Exceeded material strain limit"));
+            WBFL_LOG(_T("PGS.MomentCapacity"), Trace, _T("Exceeded material strain limit"));
 
             bool bConsiderReinforcementStrainLimits = moment_capacity_criteria.bConsiderReinforcementStrainLimit;
             if (bConsiderReinforcementStrainLimits)
@@ -1123,11 +1122,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          }
       }
 
-#if defined _DEBUG
-      CTime endTime = CTime::GetCurrentTime();
-      CTimeSpan duration = endTime - startTime;
-      WATCHX(MomCap, 0, _T("Duration = ") << duration.GetTotalSeconds() << _T(" seconds"));
-#endif // _DEBUG
+      WBFL_LOG(_T("PGS.MomentCapacity"), Trace, _T("Duration = {:.3f} seconds"), std::chrono::duration<double>(std::chrono::steady_clock::now() - startTime).count());
    }
 
    // gather up some useful information for the controlling solution
@@ -1357,7 +1352,9 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
    mcd.fpt_avg_girder = fpt_avg_girder;
    mcd.dt = dt;
 
-   WATCHX(MomCap, 0, _T("X = ") << WBFL::Units::ConvertFromSysUnits(poi.GetDistFromStart(), WBFL::Units::Measure::Feet) << _T(" ft") << _T("   Mn = ") << WBFL::Units::ConvertFromSysUnits(Mn, WBFL::Units::Measure::KipFeet) << _T(" kip-ft") << _T(" My/Mx = ") << My / Mn << _T(" fps_avg = ") << WBFL::Units::ConvertFromSysUnits(fps_avg, WBFL::Units::Measure::KSI) << _T(" KSI"));
+   WBFL_LOG(_T("PGS.MomentCapacity"), Trace, _T("X = {} ft   Mn = {} kip-ft My/Mx = {} fps_avg = {} KSI"),
+      WBFL::Units::ConvertFromSysUnits(poi.GetDistFromStart(), WBFL::Units::Measure::Feet), WBFL::Units::ConvertFromSysUnits(Mn, WBFL::Units::Measure::KipFeet),
+      My / Mn, WBFL::Units::ConvertFromSysUnits(fps_avg, WBFL::Units::Measure::KSI));
 
    // Calculation capacity reduction factor
    GET_IFACE(ISpecification, pSpec);

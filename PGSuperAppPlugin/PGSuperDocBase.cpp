@@ -23,6 +23,7 @@
 // PGSuperDocBase.cpp : implementation of the CPGSDocBase class
 //
 #include "stdafx.h"
+#include <System\Logger.h>
 
 #include "PGSuperApp.h"
 
@@ -3212,7 +3213,7 @@ void CPGSDocBase::UpdateProjectCriteriaIndicator()
 
 bool CPGSDocBase::LoadMasterLibrary()
 {
-   WATCH(_T("Loading Master Library"));
+   WBFL_LOG(_T("PGS.Library"), Debug, _T("Loading Master Library"));
 
    // Load the master library
    CEAFDocTemplate* pTemplate = (CEAFDocTemplate*)GetDocTemplate();
@@ -3250,7 +3251,7 @@ bool CPGSDocBase::DoLoadMasterLibrary(const CString& strMasterLibraryFile)
       HRESULT hr = pgslibLoadLibrary(strFile,&m_LibMgr,&unitMode);
       if ( FAILED(hr) )
       {
-         WATCH(_T("Failed to load master library"));
+         WBFL_LOG(_T("PGS.Library"), Debug, _T("Failed to load master library"));
          AfxFormatString1(err_msg, IDS_CORRUPTED_LIBRARY_FILE, strFile);
 
          // if we are here, an error occurred. Issue the message and give
