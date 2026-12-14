@@ -257,7 +257,7 @@ bool CPGSuperReportView::CreateReport(IndexType rptIdx,BOOL bPromptForSpec)
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IEAFReportManager,pRptMgr);
    std::vector<std::_tstring> names = pRptMgr->GetReportNames();
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pRptBuilder = pRptMgr->GetReportBuilder(names[rptIdx]);
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pRptBuilder = pRptMgr->FindReportBuilder(names[rptIdx]);
    WBFL::ReportMgr::ReportDescription rptDesc = pRptBuilder->GetReportDescription();
 
    std::shared_ptr<WBFL::ReportMgr::ReportSpecificationBuilder> pRptSpecBuilder = pRptBuilder->GetReportSpecificationBuilder();

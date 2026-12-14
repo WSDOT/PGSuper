@@ -133,7 +133,7 @@ BOOL CTxDOTOptionalDesignReportPage::OnSetActive()
             brRptSpec->SetLeftFooter(m_pRptSpec->GetLeftFooter().c_str());
             brRptSpec->SetCenterFooter(m_pRptSpec->GetCenterFooter().c_str());
 
-            std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->GetReportBuilder( m_pRptSpec->GetReportName() );
+            std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->FindReportBuilder( m_pRptSpec->GetReportName() );
             std::shared_ptr<rptReport> pReport = pBuilder->CreateReport( m_pRptSpec );
             m_pBrowser->UpdateReport( pReport, true );
          }

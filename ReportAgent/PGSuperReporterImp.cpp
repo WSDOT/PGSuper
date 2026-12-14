@@ -193,7 +193,7 @@ HRESULT CPGSuperReporterImp::OnSpecificationChanged()
    for (const auto& strReportName : strReportNames)
    {
       std::vector<std::shared_ptr<WBFL::ReportMgr::ReportBuilder>> vRptBuilders;
-      vRptBuilders.push_back( pRptMgr->GetReportBuilder(strReportName.c_str()) );
+      vRptBuilders.push_back( pRptMgr->FindReportBuilder(strReportName.c_str()) );
 
       std::vector<std::shared_ptr<WBFL::ReportMgr::ReportBuilder>>::iterator iter(vRptBuilders.begin());
       std::vector<std::shared_ptr<WBFL::ReportMgr::ReportBuilder>>::iterator end(vRptBuilders.end());
@@ -219,7 +219,7 @@ HRESULT CPGSuperReporterImp::OnSpecificationChanged()
    }
 
    std::_tstring prinRepName(_T("Principal Web Stress Details Report"));
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pPsRptBuilder = pRptMgr->GetReportBuilder(_T("Principal Web Stress Details Report"));
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pPsRptBuilder = pRptMgr->FindReportBuilder(_T("Principal Web Stress Details Report"));
    ATLASSERT(pPsRptBuilder);
    if (pPsRptBuilder != nullptr)
    {
@@ -229,10 +229,10 @@ HRESULT CPGSuperReporterImp::OnSpecificationChanged()
    // Add time-step chapters the details report
    
    // Update details report to contain a couple of extra chapters
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pRptBuilder = pRptMgr->GetReportBuilder(_T("Details Report"));
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pRptBuilder = pRptMgr->FindReportBuilder(_T("Details Report"));
    if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
    {
-      auto pChBuilder = pRptBuilder->GetChapterBuilder(TEXT("Shrinkage Strain Details"));
+      auto pChBuilder = pRptBuilder->FindChapterBuilder(TEXT("Shrinkage Strain Details"));
       if (pChBuilder == nullptr)
       {
          // chapter wasn't previously added

@@ -662,8 +662,8 @@ void CReporterBase::CreateCrackedSectionDetailsReport(std::shared_ptr<IEAFReport
 HRESULT CReporterBase::OnSpecificationChanged(std::shared_ptr<WBFL::EAF::Broker> broker)
 {
    GET_IFACE2(broker,IEAFReportManager,pRptMgr);
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> detailsRptBuilder  = pRptMgr->GetReportBuilder(_T("Details Report"));
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> loadRatingRptBuilder = pRptMgr->GetReportBuilder(_T("Load Rating Report"));
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> detailsRptBuilder  = pRptMgr->FindReportBuilder(_T("Details Report"));
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> loadRatingRptBuilder = pRptMgr->FindReportBuilder(_T("Load Rating Report"));
 
    GET_IFACE2(broker, ILossParameters, pLossParams);
    bool is_timestep = pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP;
@@ -679,12 +679,12 @@ HRESULT CReporterBase::OnSpecificationChanged(std::shared_ptr<WBFL::EAF::Broker>
    }
 
    // Disable bearing elevations chapters in geometry report for time step. They take too long 
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> brgGeomRptBuilder = pRptMgr->GetReportBuilder(_T("Bridge Geometry Report"));
-   auto pbsChap = brgGeomRptBuilder->GetChapterBuilder(TEXT("Bearing Seat Elevations"));
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> brgGeomRptBuilder = pRptMgr->FindReportBuilder(_T("Bridge Geometry Report"));
+   auto pbsChap = brgGeomRptBuilder->FindChapterBuilder(TEXT("Bearing Seat Elevations"));
    auto pbsPgChap = std::static_pointer_cast<CPGSuperChapterBuilder>(pbsChap);
    pbsPgChap->SetSelect(!is_timestep);
 
-   auto pbsdetChap = brgGeomRptBuilder->GetChapterBuilder(TEXT("Bearing Seat Elevation Details"));
+   auto pbsdetChap = brgGeomRptBuilder->FindChapterBuilder(TEXT("Bearing Seat Elevation Details"));
    auto pbsdetPgChap = std::static_pointer_cast<CPGSuperChapterBuilder>(pbsdetChap);
    pbsdetPgChap->SetSelect(!is_timestep);
 

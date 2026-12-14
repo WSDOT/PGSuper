@@ -77,7 +77,7 @@ HRESULT CPGSpliceReporterImp::InitReportBuilders()
    GET_IFACE(IEAFReportManager,pRptMgr);
 
    // Update details report to contain a couple of extra chapters
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pRptBuilder = pRptMgr->GetReportBuilder(_T("Details Report"));
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pRptBuilder = pRptMgr->FindReportBuilder(_T("Details Report"));
    VERIFY(pRptBuilder->InsertChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CSegmentTendonGeometryChapterBuilder>()), TEXT("Section Properties")));
    VERIFY(pRptBuilder->InsertChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CGirderTendonGeometryChapterBuilder>()),TEXT("Segment Tendon Geometry")));
    VERIFY(pRptBuilder->InsertChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CShrinkageStrainChapterBuilder>()),TEXT("Creep Coefficient Details")));
@@ -85,7 +85,7 @@ HRESULT CPGSpliceReporterImp::InitReportBuilders()
    VERIFY(pRptBuilder->InsertChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTemporarySupportElevationDetailsChapterBuilder>()), TEXT("Bearing Seat Elevation Details")));
 
    // A full timestep analysis for all girders is required for temp support elevations. Disable these chapters by default
-   pRptBuilder = pRptMgr->GetReportBuilder(_T("Bridge Geometry Report"));
+   pRptBuilder = pRptMgr->FindReportBuilder(_T("Bridge Geometry Report"));
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTemporarySupportElevationsChapterBuilder>(false)));
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTemporarySupportElevationDetailsChapterBuilder>(false)));
 
@@ -189,7 +189,7 @@ HRESULT CPGSpliceReporterImp::OnSpecificationChanged()
 
 
    std::_tstring prinRepName(_T("Principal Web Stress Details Report"));
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pPsRptBuilder = pRptMgr->GetReportBuilder(_T("Principal Web Stress Details Report"));
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pPsRptBuilder = pRptMgr->FindReportBuilder(_T("Principal Web Stress Details Report"));
    ATLASSERT(pPsRptBuilder);
    if (pPsRptBuilder != nullptr)
    {

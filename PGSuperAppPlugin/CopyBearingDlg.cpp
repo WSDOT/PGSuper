@@ -401,7 +401,7 @@ void CCopyBearingDlg::FillReactionLocationComboBox(CComboBox& cbReactionLocation
 void CCopyBearingDlg::UpdateReportData()
 {
    GET_IFACE(IEAFReportManager, pReportMgr);
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->GetReportBuilder( m_pRptSpec->GetReportName() );
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->FindReportBuilder( m_pRptSpec->GetReportName() );
 
    ReactionLocation location = GetFromReactionLocation();
 
@@ -427,7 +427,7 @@ void CCopyBearingDlg::UpdateReport()
       UpdateReportData();
 
       GET_IFACE(IEAFReportManager,pReportMgr);
-      std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->GetReportBuilder( m_pRptSpec->GetReportName() );
+      std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->FindReportBuilder( m_pRptSpec->GetReportName() );
 
       std::shared_ptr<WBFL::ReportMgr::ReportSpecification> pRptSpec = std::dynamic_pointer_cast<WBFL::ReportMgr::ReportSpecification,CCopyBearingPropertiesReportSpecification>(m_pRptSpec);
 

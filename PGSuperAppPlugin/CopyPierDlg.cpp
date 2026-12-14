@@ -305,7 +305,7 @@ void CCopyPierDlg::FillComboBoxes(CComboBox& cbPier, bool bIncludeAllPiers, Pier
 void CCopyPierDlg::UpdateReportData()
 {
    GET_IFACE(IEAFReportManager,pReportMgr);
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->GetReportBuilder( m_pRptSpec->GetReportName() );
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->FindReportBuilder( m_pRptSpec->GetReportName() );
 
    PierIndexType pierIdx = GetFromPier();
    std::vector<PierIndexType> toPiers = GetToPiers();
@@ -333,7 +333,7 @@ void CCopyPierDlg::UpdateReport()
       UpdateReportData();
 
       GET_IFACE(IEAFReportManager,pReportMgr);
-      std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->GetReportBuilder( m_pRptSpec->GetReportName() );
+      std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->FindReportBuilder( m_pRptSpec->GetReportName() );
 
       std::shared_ptr<WBFL::ReportMgr::ReportSpecification> pRptSpec = std::dynamic_pointer_cast<WBFL::ReportMgr::ReportSpecification,CCopyPierPropertiesReportSpecification>(m_pRptSpec);
 

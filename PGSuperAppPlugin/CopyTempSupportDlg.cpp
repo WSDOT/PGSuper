@@ -309,7 +309,7 @@ void CCopyTempSupportDlg::FillComboBoxes(CComboBox& cbTempSupport, bool bInclude
 void CCopyTempSupportDlg::UpdateReportData()
 {
    GET_IFACE(IEAFReportManager,pReportMgr);
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->GetReportBuilder( m_pRptSpec->GetReportName() );
+   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->FindReportBuilder( m_pRptSpec->GetReportName() );
 
    PierIndexType TempSupportIdx = GetFromTempSupport();
    std::vector<PierIndexType> toTempSupports = GetToTempSupports();
@@ -336,7 +336,7 @@ void CCopyTempSupportDlg::UpdateReport()
       UpdateReportData();
 
       GET_IFACE(IEAFReportManager,pReportMgr);
-      std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->GetReportBuilder( m_pRptSpec->GetReportName() );
+      std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->FindReportBuilder( m_pRptSpec->GetReportName() );
 
       std::shared_ptr<WBFL::ReportMgr::ReportSpecification> pRptSpec = std::dynamic_pointer_cast<WBFL::ReportMgr::ReportSpecification,CCopyTempSupportPropertiesReportSpecification>(m_pRptSpec);
 
