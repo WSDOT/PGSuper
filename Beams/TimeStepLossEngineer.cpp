@@ -540,28 +540,28 @@ void TimeStepLossEngineer::ComputeLosses(GirderIndexType girderLineIdx,IntervalI
    // because it creates circular references.
    // Get them here, do the full timestep analysis, then release them (see the end of this functino).
 
-   m_pProgress = GetBroker()->GetInterface<IEAFProgress>(IID_IEAFProgress);
-   m_pBridgeDesc = GetBroker()->GetInterface<IBridgeDescription>(IID_IBridgeDescription);
-   m_pBridge = GetBroker()->GetInterface<IBridge>(IID_IBridge);
-   m_pStrandGeom = GetBroker()->GetInterface<IStrandGeometry>(IID_IStrandGeometry);
-   m_pGirderTendonGeometry = GetBroker()->GetInterface<IGirderTendonGeometry>(IID_IGirderTendonGeometry);
-   m_pSegmentTendonGeometry = GetBroker()->GetInterface<ISegmentTendonGeometry>(IID_ISegmentTendonGeometry);
-   m_pIntervals = GetBroker()->GetInterface<IIntervals>(IID_IIntervals);
-   m_pSectProp = GetBroker()->GetInterface<ISectionProperties>(IID_ISectionProperties);
-   m_pGirder = GetBroker()->GetInterface<IGirder>(IID_IGirder);
-   m_pMaterials = GetBroker()->GetInterface<IMaterials>(IID_IMaterials);
-   m_pPSForce = GetBroker()->GetInterface<IPretensionForce>(IID_IPretensionForce);
-   m_pPTForce = GetBroker()->GetInterface<IPosttensionForce>(IID_IPosttensionForce);
-   m_pLossParams = GetBroker()->GetInterface<ILossParameters>(IID_ILossParameters);
-   m_pPoi = GetBroker()->GetInterface<IPointOfInterest>(IID_IPointOfInterest);
-   m_pRebarGeom = GetBroker()->GetInterface<ILongRebarGeometry>(IID_ILongRebarGeometry);
-   m_pProductLoads = GetBroker()->GetInterface<IProductLoads>(IID_IProductLoads);
-   m_pProductForces = GetBroker()->GetInterface<IProductForces>(IID_IProductForces);
-   m_pCombinedForces = GetBroker()->GetInterface<ICombinedForces>(IID_ICombinedForces);
-   m_pExternalLoading = GetBroker()->GetInterface<IExternalLoading>(IID_IExternalLoading);
-   m_pDisplayUnits = GetBroker()->GetInterface<IEAFDisplayUnits>(IID_IEAFDisplayUnits);
-   m_pLosses = GetBroker()->GetInterface<ILosses>(IID_ILosses);
-   m_pDuctLimits = GetBroker()->GetInterface<IDuctLimits>(IID_IDuctLimits);
+   m_pProgress = GetBroker()->FindInterface<IEAFProgress>(IID_IEAFProgress);
+   m_pBridgeDesc = GetBroker()->FindInterface<IBridgeDescription>(IID_IBridgeDescription);
+   m_pBridge = GetBroker()->FindInterface<IBridge>(IID_IBridge);
+   m_pStrandGeom = GetBroker()->FindInterface<IStrandGeometry>(IID_IStrandGeometry);
+   m_pGirderTendonGeometry = GetBroker()->FindInterface<IGirderTendonGeometry>(IID_IGirderTendonGeometry);
+   m_pSegmentTendonGeometry = GetBroker()->FindInterface<ISegmentTendonGeometry>(IID_ISegmentTendonGeometry);
+   m_pIntervals = GetBroker()->FindInterface<IIntervals>(IID_IIntervals);
+   m_pSectProp = GetBroker()->FindInterface<ISectionProperties>(IID_ISectionProperties);
+   m_pGirder = GetBroker()->FindInterface<IGirder>(IID_IGirder);
+   m_pMaterials = GetBroker()->FindInterface<IMaterials>(IID_IMaterials);
+   m_pPSForce = GetBroker()->FindInterface<IPretensionForce>(IID_IPretensionForce);
+   m_pPTForce = GetBroker()->FindInterface<IPosttensionForce>(IID_IPosttensionForce);
+   m_pLossParams = GetBroker()->FindInterface<ILossParameters>(IID_ILossParameters);
+   m_pPoi = GetBroker()->FindInterface<IPointOfInterest>(IID_IPointOfInterest);
+   m_pRebarGeom = GetBroker()->FindInterface<ILongRebarGeometry>(IID_ILongRebarGeometry);
+   m_pProductLoads = GetBroker()->FindInterface<IProductLoads>(IID_IProductLoads);
+   m_pProductForces = GetBroker()->FindInterface<IProductForces>(IID_IProductForces);
+   m_pCombinedForces = GetBroker()->FindInterface<ICombinedForces>(IID_ICombinedForces);
+   m_pExternalLoading = GetBroker()->FindInterface<IExternalLoading>(IID_IExternalLoading);
+   m_pDisplayUnits = GetBroker()->FindInterface<IEAFDisplayUnits>(IID_IEAFDisplayUnits);
+   m_pLosses = GetBroker()->FindInterface<ILosses>(IID_ILosses);
+   m_pDuctLimits = GetBroker()->FindInterface<IDuctLimits>(IID_IDuctLimits);
 
    {
       // scope the use of all the interface pointers accessed above and released below

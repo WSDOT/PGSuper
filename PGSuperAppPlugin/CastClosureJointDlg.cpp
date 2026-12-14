@@ -57,7 +57,7 @@ CCastClosureJointDlg::CCastClosureJointDlg(const CTimelineManager& timelineMgr,E
 
    
    auto pBroker = EAFGetBroker();
-   m_pDisplayUnits = pBroker->GetInterface<IEAFDisplayUnits>(IID_IEAFDisplayUnits);
+   m_pDisplayUnits = pBroker->FindInterface<IEAFDisplayUnits>(IID_IEAFDisplayUnits);
 }
 
 CCastClosureJointDlg::~CCastClosureJointDlg()

@@ -65,7 +65,7 @@ bool GirderLibrary::NewEntry(LPCTSTR key)
       CEAFDocument* pEAFDoc = EAFGetDocument();
       if ( broker )
       {
-         auto pDocType = broker->GetInterface<IDocumentType>(IID_IDocumentType);
+         auto pDocType = broker->FindInterface<IDocumentType>(IID_IDocumentType);
          ASSERT(pDocType);
          createType = (pDocType->IsPGSuperDocument() ? GirderLibraryEntry::PRECAST : GirderLibraryEntry::SPLICED);
       }

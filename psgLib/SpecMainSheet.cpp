@@ -1008,7 +1008,7 @@ void CSpecMainSheet::ExchangeLossData(CDataExchange* pDX)
       auto broker = EAFGetBroker();
       if ( broker )
       {
-         auto pDocType = broker->GetInterface<IDocumentType>(IID_IDocumentType);
+         auto pDocType = broker->FindInterface<IDocumentType>(IID_IDocumentType);
          if ( pDocType->IsPGSpliceDocument() && m_Entry.m_pImpl->m_PrestressLossCriteria.LossMethod != PrestressLossCriteria::LossMethodType::TIME_STEP && 0 <  m_Entry.GetRefCount() )
          {
             AfxMessageBox(_T("Time-step method must be selected for spliced girder bridges"));

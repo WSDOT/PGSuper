@@ -49,7 +49,7 @@ CRemoveTempSupportsDlg::CRemoveTempSupportsDlg(const CTimelineManager& timelineM
 
    
    auto pBroker = EAFGetBroker();
-   m_pDisplayUnits = pBroker->GetInterface<IEAFDisplayUnits>(IID_IEAFDisplayUnits);
+   m_pDisplayUnits = pBroker->FindInterface<IEAFDisplayUnits>(IID_IEAFDisplayUnits);
 
    m_EventIndex = eventIdx;
    m_bReadOnly = bReadOnly;

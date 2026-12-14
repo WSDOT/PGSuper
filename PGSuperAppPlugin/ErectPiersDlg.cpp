@@ -53,7 +53,7 @@ CErectPiersDlg::CErectPiersDlg(const CTimelineManager& timelineMgr,EventIndexTyp
 
    
    auto pBroker = EAFGetBroker();
-   m_pDisplayUnits = pBroker->GetInterface<IEAFDisplayUnits>(IID_IEAFDisplayUnits);
+   m_pDisplayUnits = pBroker->FindInterface<IEAFDisplayUnits>(IID_IEAFDisplayUnits);
 
    m_pBridgeDesc = m_TimelineMgr.GetBridgeDescription();
 }

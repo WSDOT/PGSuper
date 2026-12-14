@@ -93,7 +93,7 @@ void CConcreteDetailsDlg::Init()
    AddPage( &m_General );
 
    auto pBroker = EAFGetBroker();
-   auto pLossParameters = pBroker->GetInterface<ILossParameters>(IID_ILossParameters);
+   auto pLossParameters = pBroker->FindInterface<ILossParameters>(IID_ILossParameters);
    
    PrestressLossCriteria::LossMethodType loss_method = PrestressLossCriteria::LossMethodType::AASHTO_REFINED_2005;
    if (pLossParameters)
