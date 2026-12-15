@@ -27,6 +27,7 @@
 
 #include <EAF\EAFDocManager.h>
 #include <EAF\EAFBrokerDocument.h>
+#include <EAF\EAFCommandLineBoundary.h>
 
 #include <IFace/Tools.h>
 #include <IFace\Test1250.h>
@@ -233,53 +234,16 @@ void CPGSPluginAppBase::Process1250Testing(const CPGSBaseCommandLineInfo& rCmdIn
    CString resultsfile, poifile, errfile;
    if (create_test_file_names(strExt,rCmdInfo.m_strFileName,&resultsfile,&poifile,&errfile))
    {
-      try
-      {
-         if (!ptst->RunTest(rCmdInfo.m_SubdomainId, std::_tstring(resultsfile), std::_tstring(poifile)))
+      // A failure goes to the .err file (and the log), and the command-line run fails (EAFCommandLineBoundary.h)
+      CString strHeader(_T("Error running test for input file: ") + rCmdInfo.m_strFileName);
+      WBFL::EAF::CommandLine::Run((LPCTSTR)errfile, (LPCTSTR)strHeader, _T("1250 test"), [&]
          {
-            CString msg = CString(_T("Error - Running test on file"))+rCmdInfo.m_strFileName;
-            ::AfxMessageBox(msg);
-         }
-      }
-      catch(const WBFL::System::XBase& e)
-      {
-         std::_tstring msg = e.GetErrorMessage();
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Error running test for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< msg;
-      }
-      catch(CException* pex)
-      {
-         TCHAR   szCause[255];
-         CString strFormatted;
-         pex->GetErrorMessage(szCause, 255);
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Error running test for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< szCause;
-         pex->Delete();
-      }
-      catch(CException& ex)
-      {
-         TCHAR   szCause[255];
-         CString strFormatted;
-         ex.GetErrorMessage(szCause, 255);
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Error running test for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< szCause;
-      }
-      catch(const std::exception&)
-      {
-         std::_tstring strMsg(WBFL::System::XBase::DescribeException(std::current_exception()));
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Error running test for input file: ")<<rCmdInfo.m_strFileName<<std::endl<<strMsg<< std::endl;
-      }
-      catch(...)
-      {
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Unknown Error running test for input file: ")<<rCmdInfo.m_strFileName;
-      }
+            if (!ptst->RunTest(rCmdInfo.m_SubdomainId, std::_tstring(resultsfile), std::_tstring(poifile)))
+            {
+               CString msg = CString(_T("Error - Running test on file"))+rCmdInfo.m_strFileName;
+               ::AfxMessageBox(msg);
+            }
+         });
    }
 }
 

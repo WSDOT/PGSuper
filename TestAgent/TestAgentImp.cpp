@@ -43,6 +43,7 @@
 #include <EAF/EAFStatusCenter.h>
 #include <IFace\RatingSpecification.h>
 #include <EAF\EAFUIIntegration.h>
+#include <EAF\EAFCommandLineBoundary.h>
 #include <IFace\Intervals.h>
 #include <IFace\PrincipalWebStress.h>
 #include <IFace\DocumentType.h>
@@ -3264,53 +3265,16 @@ void CTestAgentImp::ProcessTestReport(const CTestCommandLineInfo& rCmdInfo)
    CString errfile;
    if (CreateTestFileNames(rCmdInfo.m_TxOutputFile, &errfile))
    {
-      try
-      {
-         if ( !DoTestReport(rCmdInfo.m_TxOutputFile, errfile, rCmdInfo) )
+      // A failure goes to the .err file (and the log), and the command-line run fails (EAFCommandLineBoundary.h)
+      CString strHeader(_T("Error running Test report for input file: ") + rCmdInfo.m_strFileName);
+      WBFL::EAF::CommandLine::Run((LPCTSTR)errfile, (LPCTSTR)strHeader, _T("Test report"), [&]
          {
-            CString msg = CString(_T("Error - Running test on file"))+rCmdInfo.m_strFileName;
-            ::AfxMessageBox(msg);
-         }
-      }
-      catch(const WBFL::System::XBase& e)
-      {
-         std::_tstring msg = e.GetErrorMessage();
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Error running Test report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< msg;
-      }
-      catch(CException* pex)
-      {
-         TCHAR   szCause[255];
-         CString strFormatted;
-         pex->GetErrorMessage(szCause, 255);
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Error running Test report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< szCause;
-         pex->Delete();
-      }
-      catch(CException& ex)
-      {
-         TCHAR   szCause[255];
-         CString strFormatted;
-         ex.GetErrorMessage(szCause, 255);
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Error running Test report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< szCause;
-      }
-      catch(const std::exception&)
-      {
-         std::_tstring strMsg(WBFL::System::XBase::DescribeException(std::current_exception()));
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Error running Test report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<<strMsg<< std::endl;
-      }
-      catch(...)
-      {
-         std::_tofstream os;
-         os.open(errfile);
-         os <<_T("Unknown Error running Test report for input file: ")<<rCmdInfo.m_strFileName;
-      }
+            if (!DoTestReport(rCmdInfo.m_TxOutputFile, errfile, rCmdInfo))
+            {
+               CString msg = CString(_T("Error - Running test on file")) + rCmdInfo.m_strFileName;
+               ::AfxMessageBox(msg);
+            }
+         });
    }
 }
 

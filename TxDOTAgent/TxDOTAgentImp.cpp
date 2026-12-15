@@ -38,6 +38,7 @@
 #include <EAF/AutoProgress.h>
 #include <EAF\EAFApp.h>
 #include <EAF\EAFUtilities.h>
+#include <EAF\EAFCommandLineBoundary.h>
 
 #include <MfcTools\XUnwind.h>
 
@@ -257,53 +258,16 @@ void CTxDOTAgentImp::ProcessTOGAReport(const CTxDOTCommandLineInfo& rCmdInfo)
    CString errfile;
    CreateTxDOTFileNames(rCmdInfo.m_TxOutputFile, &errfile);
 
-   try
-   {
-      if ( !DoTOGAReport(rCmdInfo.m_TxOutputFile, rCmdInfo) )
+   // A failure goes to the .err file (and the log), and the command-line run fails (EAFCommandLineBoundary.h)
+   CString strHeader(_T("Error running TOGA report for input file: ") + rCmdInfo.m_strFileName);
+   WBFL::EAF::CommandLine::Run((LPCTSTR)errfile, (LPCTSTR)strHeader, _T("TOGA report"), [&]
       {
-         CString msg = CString(_T("Error - Running test on file"))+rCmdInfo.m_strFileName;
-         ::AfxMessageBox(msg);
-      }
-   }
-   catch(const WBFL::System::XBase& e)
-   {
-      std::_tstring msg = e.GetErrorMessage();
-      std::_tofstream os;
-      os.open(errfile);
-      os <<_T("Error running TOGA report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< msg;
-   }
-   catch(CException* pex)
-   {
-      TCHAR   szCause[255];
-      CString strFormatted;
-      pex->GetErrorMessage(szCause, 255);
-      std::_tofstream os;
-      os.open(errfile);
-      os <<_T("Error running TOGA report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< szCause;
-      pex->Delete();
-   }
-   catch(CException& ex)
-   {
-      TCHAR   szCause[255];
-      CString strFormatted;
-      ex.GetErrorMessage(szCause, 255);
-      std::_tofstream os;
-      os.open(errfile);
-      os <<_T("Error running TOGA report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<< szCause;
-   }
-   catch(const std::exception&)
-   {
-      std::_tstring strMsg(WBFL::System::XBase::DescribeException(std::current_exception()));
-      std::_tofstream os;
-      os.open(errfile);
-      os <<_T("Error running TOGA report for input file: ")<<rCmdInfo.m_strFileName<<std::endl<<strMsg<< std::endl;
-   }
-   catch(...)
-   {
-      std::_tofstream os;
-      os.open(errfile);
-      os <<_T("Unknown Error running TOGA report for input file: ")<<rCmdInfo.m_strFileName;
-   }
+         if ( !DoTOGAReport(rCmdInfo.m_TxOutputFile, rCmdInfo) )
+         {
+            CString msg = CString(_T("Error - Running test on file"))+rCmdInfo.m_strFileName;
+            ::AfxMessageBox(msg);
+         }
+      });
 }
 
 bool CTxDOTAgentImp::DoTOGAReport(const CString& outputFileName, const CTxDOTCommandLineInfo& rCmdInfo)
