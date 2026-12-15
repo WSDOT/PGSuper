@@ -61,9 +61,6 @@ void CCopyConcreteEntry::DoDataExchange(CDataExchange* pDX)
 
    if ( pDX->m_bSaveAndValidate )
    {
-      auto pBroker = EAFGetBroker();
-
-      GET_IFACE2(pBroker,ILibrary,pLib);
       //m_ConcreteEntry = pLib->GetConcreteEntry(m_Concrete);
    }
 }

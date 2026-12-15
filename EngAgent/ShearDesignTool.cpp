@@ -478,9 +478,6 @@ GDRCONFIG pgsShearDesignTool::GetSegmentConfiguration() const
 void pgsShearDesignTool::DumpDesignParameters()
 {
 #ifdef _DEBUG
-
-   GET_IFACE2(GetBroker(),IStrandGeometry,pStrandGeom);
-
    StrandIndexType Nh = m_pArtifact->GetNumHarpedStrands();
 
    DLOG(_T(""));

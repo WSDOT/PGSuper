@@ -1737,7 +1737,6 @@ pgsEccEnvelope pgsDesigner2::GetEccentricityEnvelope(const pgsPointOfInterest& p
    GET_IFACE2(GetBroker(),IStrandGeometry,pStrandGeom);
    GET_IFACE2(GetBroker(),IPretensionForce,pPrestressForce);
    GET_IFACE2(GetBroker(),ISectionProperties,pSectProps);
-   GET_IFACE2(GetBroker(),IBridge,pBridge);
    GET_IFACE2(GetBroker(),ILoadFactors,pLF);
    const CLoadFactors* pLoadFactors = pLF->GetLoadFactors();
 
@@ -2978,12 +2977,15 @@ bool pgsDesigner2::GetStressPointStresses(const pgsPointOfInterest& poi, const S
       return false;
    }
 
-   GET_IFACE2(GetBroker(), IBridge, pBridge);
-   if (task.intervalIdx == erectionIntervalIdx && pBridge->HasTiltedGirders())
+   if (task.intervalIdx == erectionIntervalIdx)
    {
-      // the limit state stresses include the lateral stresses due to girder tilt, which aren't proportional
-      // to the vertical bending stress coefficient
-      return false;
+      GET_IFACE2(GetBroker(), IBridge, pBridge);
+      if (pBridge->HasTiltedGirders())
+      {
+         // the limit state stresses include the lateral stresses due to girder tilt, which aren't proportional
+         // to the vertical bending stress coefficient
+         return false;
+      }
    }
 
    GET_IFACE2(GetBroker(), ISectionProperties, pSectProps);
@@ -3136,7 +3138,6 @@ void pgsDesigner2::CheckSegmentStressesAtRelease(const CSegmentKey& segmentKey, 
    GET_IFACE2(GetBroker(),IProductForces,           pProductForces);
    GET_IFACE2(GetBroker(),ILimitStateForces,        pLimitStateForces);
    GET_IFACE2(GetBroker(),IConcreteStressLimits, pLimits );
-   GET_IFACE2(GetBroker(),IGirder,                  pGirder);
    GET_IFACE2(GetBroker(),ISectionProperties,       pSectProps);
    GET_IFACE2(GetBroker(),IShapes,                  pShapes);
    GET_IFACE2(GetBroker(),IMaterials,               pMaterials);
@@ -7609,7 +7610,6 @@ void pgsDesigner2::DesignMidZoneAtRelease(const arDesignOptions& options, std::s
 
         StrandIndexType Nh = m_StrandDesignTool->GetNh();
 
-         GET_IFACE2(GetBroker(),IStrandGeometry,pStrandGeom);
          Float64 offset_inc = m_StrandDesignTool->GetHarpedHpOffsetIncrement();
          if (0 < Nh && 0.0 < offset_inc && !options.doForceHarpedStrandsStraight )
          {

@@ -488,7 +488,7 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
    // Status Center Items
    if ( bGirderReport || bBearingReport)
    {
-      GET_IFACE2(broker, IBridge,pBridge);
+      GET_IFACE2_NOCHECK(broker, IBridge,pBridge);
       
       GET_IFACE2(broker, IEAFStatusCenter,pStatusCenter);
       IndexType nItems = pStatusCenter->Count();

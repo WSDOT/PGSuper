@@ -17953,7 +17953,6 @@ Float64 CGirderModelManager::GetStressFromSegmentPT(IntervalIndexType intervalId
 
    GET_IFACE2(GetBroker(),IPosttensionForce, pPTForce);
    GET_IFACE2(GetBroker(),IIntervals, pIntervals);
-   GET_IFACE2(GetBroker(),IPointOfInterest, pPoi);
 
    IntervalIndexType ptIntervalIdx = pIntervals->GetStressSegmentTendonInterval(segmentKey);
 

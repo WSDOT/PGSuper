@@ -184,7 +184,7 @@ bool CTestAgentImp::RunTest(long type,
       RunAlignmentTest(resf);
    }
 
-   GET_IFACE(IDocumentType, pDocType);
+   GET_IFACE_NOCHECK(IDocumentType, pDocType);
    GET_IFACE(IBridge,pBridge);
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
    for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
@@ -1833,7 +1833,7 @@ bool CTestAgentImp::RunPrestressedISectionTest(std::_tofstream& resultsFile, std
    // aren't plumb. This is the same test the reports and graphs use to show lateral results. The results are zero for
    // other girders, and writing them for every girder would add lines to every regression test result file.
    GET_IFACE(IBridge, pBridge);
-   GET_IFACE(IGirder, pGirder);
+   GET_IFACE_NOCHECK(IGirder, pGirder);
    GET_IFACE(IStrandGeometry, pStrandGeom);
    GET_IFACE(ICamber, pCamber);
    bool bWriteLateralResults = pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing() || pBridge->HasTiltedGirders() || !IsZero(pGirder->GetOrientation(segmentKey));

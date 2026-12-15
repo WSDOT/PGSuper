@@ -593,7 +593,6 @@ void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* 
       if ( (pBridge->GetDeckType()!=pgsTypes::sdtNone) && (options.doDesignSlabOffset != sodPreserveHaunch) )
       {
          GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
-         GET_IFACE2(pBroker,ISpecification,pSpec);
          const CGirderGroupData* pGroup = pIBridgeDesc->GetBridgeDescription()->GetGirderGroup(segmentKey.groupIndex);
          const CSplicedGirderData* pGirder = pGroup->GetGirder(segmentKey.girderIndex);
          const CPrecastSegmentData* pSegment = pGirder->GetSegment(segmentKey.segmentIndex);
@@ -620,12 +619,16 @@ void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* 
             row++;
          }
 
-         if ( options.doDesignSlabOffset==sodDesignHaunch && pSpec->IsAssumedExcessCamberForLoad() )
+         if ( options.doDesignSlabOffset==sodDesignHaunch )
          {
-            (*pTable)(row,0) << _T("Assumed Excess Camber");
-            (*pTable)(row,1) << length.SetValue( pArtifact->GetAssumedExcessCamber() );
-            (*pTable)(row,2) << length.SetValue( pIBridgeDesc->GetAssumedExcessCamber(segmentKey.groupIndex,segmentKey.girderIndex));
-            row++;
+            GET_IFACE2(pBroker,ISpecification,pSpec);
+            if ( pSpec->IsAssumedExcessCamberForLoad() )
+            {
+               (*pTable)(row,0) << _T("Assumed Excess Camber");
+               (*pTable)(row,1) << length.SetValue( pArtifact->GetAssumedExcessCamber() );
+               (*pTable)(row,2) << length.SetValue( pIBridgeDesc->GetAssumedExcessCamber(segmentKey.groupIndex,segmentKey.girderIndex));
+               row++;
+            }
          }
       }
 
@@ -1444,11 +1447,13 @@ void process_artifacts(std::shared_ptr<WBFL::EAF::Broker> pBroker,ColumnIndexTyp
       {
          didSlabOffset = true;
 
-         GET_IFACE2(pBroker,ISpecification,pSpec);
-
-         if (options.doDesignSlabOffset == sodDesignHaunch && pSpec->IsAssumedExcessCamberInputEnabled())
+         if (options.doDesignSlabOffset == sodDesignHaunch)
          {
-            didAssumedExcessCamber = true;
+            GET_IFACE2(pBroker,ISpecification,pSpec);
+            if (pSpec->IsAssumedExcessCamberInputEnabled())
+            {
+               didAssumedExcessCamber = true;
+            }
          }
       }
 

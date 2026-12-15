@@ -929,7 +929,7 @@ Float64 pgsSegmentArtifact::GetRequiredDeckConcreteStrength() const
 
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker, IPointOfInterest, pPoi);
-   GET_IFACE2(pBroker,IIntervals,pIntervals);
+   GET_IFACE2_NOCHECK(pBroker,IIntervals,pIntervals);
 
    for ( const auto& item : m_FlexuralStressArtifacts)
    {

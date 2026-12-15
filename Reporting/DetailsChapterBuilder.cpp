@@ -94,7 +94,6 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
    GET_IFACE2(pBroker, IBridge,            pBridge);
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
    GET_IFACE2(pBroker, IEAFDisplayUnits,   pDisplayUnits);
-   GET_IFACE2(pBroker, ILosses,            pILosses );
    GET_IFACE2(pBroker, IArtifact,          pIArtifact);
    GET_IFACE2(pBroker, IStrandGeometry,    pStrandGeometry);
 

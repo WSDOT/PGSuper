@@ -68,7 +68,6 @@ HRESULT CPGSuperDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
       std::_tofstream ofile(file_path);
 
       GET_IFACE2(pBroker, IBridge, pBridge);
-      GET_IFACE2(pBroker, IEAFProgress, pProgress);
 
       ofile << _T("Pier 1: Station ") << pBridge->GetPierStation(0) << std::endl;
 

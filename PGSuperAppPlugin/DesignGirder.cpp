@@ -164,13 +164,15 @@ void txnDesignGirder::Init()
             m_DesignSlabOffset[pgsTypes::metStart] = pSegmentDesignArtifact->GetSlabOffset(pgsTypes::metStart);
             m_DesignSlabOffset[pgsTypes::metEnd]   = pSegmentDesignArtifact->GetSlabOffset(pgsTypes::metEnd);
 
-            GET_IFACE2(pBroker,ISpecification,pSpec);
-            if ( pSegmentDesignArtifact->GetDesignOptions().doDesignSlabOffset == sodDesignHaunch &&
-                 pSpec->IsAssumedExcessCamberForLoad())
+            if ( pSegmentDesignArtifact->GetDesignOptions().doDesignSlabOffset == sodDesignHaunch )
             {
-               // AssumedExcessCamber was done too - store it
-               m_DidAssumedExcessCamberDesign = true;
-               m_DesignAssumedExcessCamber = pSegmentDesignArtifact->GetAssumedExcessCamber();
+               GET_IFACE2(pBroker,ISpecification,pSpec);
+               if ( pSpec->IsAssumedExcessCamberForLoad() )
+               {
+                  // AssumedExcessCamber was done too - store it
+                  m_DidAssumedExcessCamberDesign = true;
+                  m_DesignAssumedExcessCamber = pSegmentDesignArtifact->GetAssumedExcessCamber();
+               }
             }
          }
       }

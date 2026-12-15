@@ -1858,7 +1858,7 @@ void CBridgePlanView::BuildPierDisplayObjects()
    GET_IFACE2(pBroker,IRoadway,pAlignment);
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
-   GET_IFACE2(pBroker,IGirder,pGirder);
+   GET_IFACE2_NOCHECK(pBroker,IGirder,pGirder);
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IPointOfInterest,pPoi);
 

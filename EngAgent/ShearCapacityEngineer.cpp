@@ -259,9 +259,7 @@ void pgsShearCapacityEngineer::TweakShearCapacityOutboardOfCriticalSection(const
 
 void pgsShearCapacityEngineer::ComputeFpc(const pgsPointOfInterest& poi, const GDRCONFIG* pConfig,FPCDETAILS* pd) const
 {
-   GET_IFACE2(GetBroker(),IPretensionForce,pPsForce);
    GET_IFACE2(GetBroker(),ISectionProperties,pSectProp);
-   GET_IFACE2(GetBroker(),IStrandGeometry,pStrandGeometry);
    GET_IFACE2(GetBroker(),IProductForces,pProdForces);
 
    pgsTypes::BridgeAnalysisType bat = pProdForces->GetBridgeAnalysisType(pgsTypes::Maximize);
@@ -346,6 +344,8 @@ void pgsShearCapacityEngineer::ComputeFpc(const pgsPointOfInterest& poi, const G
    {
       // The time-step pretension stress does not include the time-dependent losses (they are separate product forces)
       // so apply the effective prestress force to the non-composite section
+      GET_IFACE2(GetBroker(), IStrandGeometry, pStrandGeometry);
+      GET_IFACE2(GetBroker(), IPretensionForce, pPsForce);
       eps = pStrandGeometry->GetEccentricity(releaseIntervalIdx, poi, pgsTypes::Permanent, pConfig).Y();
       Pps = pPsForce->GetHorizHarpedStrandForce(poi, finalIntervalIdx, pgsTypes::End, pConfig)
          + pPsForce->GetPrestressForce(poi, pgsTypes::Straight, finalIntervalIdx, pgsTypes::End, pgsTypes::TransferLengthType::Maximum, pConfig);

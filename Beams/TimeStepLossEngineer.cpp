@@ -399,7 +399,7 @@ Float64 TimeStepLossEngineer::GetSegmentTendonElongation(const CSegmentKey& segm
       Float64 Ept = pMaterials->GetSegmentTendonMaterial(segmentKey)->GetE();
 
       // this is iterating by POI... advance the iterator until we get the first poi that is on the subject segment
-      GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
+      GET_IFACE2_NOCHECK(GetBroker(), IPointOfInterest, pPoi);
       SectionLossContainer::const_iterator sectionLossIter(losses.SectionLosses.begin());
       while ( (!segmentKey.IsEqual(sectionLossIter->first.GetSegmentKey()) || !pPoi->IsOnSegment(sectionLossIter->first)) && sectionLossIter != losses.SectionLosses.end())
       {

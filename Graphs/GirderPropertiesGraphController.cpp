@@ -101,10 +101,13 @@ bool CGirderPropertiesGraphController::SetPropertyType(CGirderPropertiesGraphBui
       return false; // invalid property type
    }
 
-   GET_IFACE(IBridge, pBridge);
-   if (propertyType == CGirderPropertiesGraphBuilder::DeckOverhang && !pBridge->HasDeckOverhang())
+   if (propertyType == CGirderPropertiesGraphBuilder::DeckOverhang)
    {
-      return false; // there isn't a deck overhang to graph
+      GET_IFACE(IBridge, pBridge);
+      if (!pBridge->HasDeckOverhang())
+      {
+         return false; // there isn't a deck overhang to graph
+      }
    }
 
    if (m_PropertyType != propertyType)

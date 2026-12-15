@@ -179,7 +179,6 @@ void pgsStrandDesignTool::Initialize(std::weak_ptr<WBFL::EAF::Broker> pBroker, S
          // need to look at concrete strength range requirements for UHPC - there is a min f'ci hard limit that PCI UHPC does not have
          // this is just cobbled together - still needs to be reviewed for accuracy
          DLOG(_T("UHPC Concrete"));
-         GET_IFACE2(GetBroker(),IEAFDisplayUnits, pDisplayUnits);
          m_MinFci = WBFL::Units::ConvertToSysUnits(14.0, WBFL::Units::Measure::KSI); // minimum per GS 1.9.1.2 (but could be override by owner - override not implemented yet)
          m_MaxFci = m_DesignOptions.maxFci; // this is from the design strategy defined in the girder
          m_MinFc = WBFL::Units::ConvertToSysUnits(17.5, WBFL::Units::Measure::KSI); // GS 1.1.1
@@ -572,7 +571,7 @@ bool pgsStrandDesignTool::SetNumStraightHarped(StrandIndexType ns, StrandIndexTy
    ATLASSERT(m_MinPermanentStrands <= ns+nh);
 
    // If this is being called, we are probably changing our strand fill. adjust likewise
-   GET_IFACE2(GetBroker(),IStrandGeometry,pStrandGeom);
+   GET_IFACE2_NOCHECK(GetBroker(),IStrandGeometry,pStrandGeom);
 
    // make sure numbers of strands are valid
    if (0 < ns && ns != pStrandGeom->GetNextNumStrands(m_SegmentKey,pgsTypes::Straight, ns-1))
