@@ -24,7 +24,8 @@ var RunLabel = "PGSUPER";        // names the run in the RegTiming file: PGSUPER
 // running, slowest first (from the times recorded by earlier runs), without starting a model whose recorded peak
 // memory would take the models running past MemoryBudgetMB. TOGA models run afterwards, because they change the
 // library configuration that all three applications share.
-var PoolSize = 1;                // programs running at once: 1 without /M; /M = physical cores; /M:n = n
+var PoolSize = 1;                // programs running at once: 1 without /M; /M = physical cores, at most DefaultMaxPoolSize; /M:n = n
+var DefaultMaxPoolSize = 12;     // the most /M runs at once: 24 at once on a 24-core i9-13900 took longer than 4 (2026-12-15)
 var PoolSizeRequested = 0;       // n from /M:n (0 = not given)
 var MemoryBudgetMB = 0;          // 85% of the memory available when the run starts (0 = unknown: no limit)
 var DefaultPeakMB = 600;         // assumed for a model with no recorded peak (about the 95th percentile on 2026-12-11)
@@ -949,7 +950,7 @@ function ParseCommandLine()
          DisplayMessage("    /V<version>    - Version of PGSuper to test (either \"Debug\", \"Profile\", or \"Release\"");
          DisplayMessage("    /P<platform>   - Platform (Win32 or X64)");
          DisplayMessage("    /N             - No execute. Display but do not execute pgsuper commands.");
-         DisplayMessage("    /M             - Run several models at once: as many as the computer has physical cores.");
+         DisplayMessage("    /M             - Run several models at once: one per physical core, at most " + DefaultMaxPoolSize + ".");
          DisplayMessage("    /M:<n>         - Run n models at once.");
          DisplayMessage("                     The slowest models (times recorded by earlier runs) start first, and a model");
          DisplayMessage("                     doesn't start if the recorded peak memory of the running models plus its own");
@@ -1244,12 +1245,12 @@ function SetPoolSize()
    }
    else if (0 < PhysicalCores)
    {
-      PoolSize = PhysicalCores;
+      PoolSize = Math.min(PhysicalCores, DefaultMaxPoolSize);
    }
    else
    {
       // no WMI: assume two logical processors per core
-      PoolSize = Math.max(1, Math.floor(Number(wsShell.ExpandEnvironmentStrings("%NUMBER_OF_PROCESSORS%")) / 2));
+      PoolSize = Math.min(Math.max(1, Math.floor(Number(wsShell.ExpandEnvironmentStrings("%NUMBER_OF_PROCESSORS%")) / 2)), DefaultMaxPoolSize);
    }
    MemoryBudgetMB = (0 < AvailableMB ? Math.floor(0.85 * AvailableMB) : 0);
    DisplayMessage("Running " + PoolSize + " model" + (PoolSize == 1 ? "" : "s") + " at once" +
