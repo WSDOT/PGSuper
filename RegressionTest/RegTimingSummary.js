@@ -108,7 +108,8 @@ function LoadRun(fileNames)
          {
             row[columns[c]] = (c < fields.length ? fields[c] : "");
          }
-         row.application = header["application"];
+         // format 2 (the job pool) runs both applications in one file and names each row's application
+         row.application = (row.app !== undefined && row.app != "") ? row.app : header["application"];
          row.startTime = ParseTime(row.start);
          row.endTime = ParseTime(row.end);
          row.elapsed = Number(row.elapsed_s);

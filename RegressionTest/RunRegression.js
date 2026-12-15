@@ -15,11 +15,24 @@ var EmailAddress = new String;
 var ExecuteCommands=true; // if false, only show commands
 var RunMultipleFiles=false;
 var AppName = "PGSuper";
-var FileExt = "pgs";
-var RunBothApplications = false; // /AAll: this runner does PGSuper (and TOGA) and starts a second runner for PGSplice
-var KeepConfiguration = false;   // /K: don't restore the library configuration at the end (the PGSplice runner started by /AAll)
-var PGSpliceRunner = null;       // that second runner while it runs
-var PGSpliceRunnerLog = "";      // its output
+var FileExt = ".pgs";
+var RunBothApplications = false; // /AAll: PGSuper (with TOGA) and PGSplice models share one pool
+var KeepConfiguration = false;   // /K: don't restore the library configuration at the end
+var RunLabel = "PGSUPER";        // names the run in the RegTiming file: PGSUPER, PGSPLICE or ALL
+
+// The job pool (/M): every PGSuper and PGSplice model goes into one list, and the runner keeps PoolSize programs
+// running, slowest first (from the times recorded by earlier runs), without starting a model whose recorded peak
+// memory would take the models running past MemoryBudgetMB. TOGA models run afterwards, because they change the
+// library configuration that all three applications share.
+var PoolSize = 1;                // programs running at once: 1 without /M; /M = physical cores; /M:n = n
+var PoolSizeRequested = 0;       // n from /M:n (0 = not given)
+var MemoryBudgetMB = 0;          // 85% of the memory available when the run starts (0 = unknown: no limit)
+var DefaultPeakMB = 600;         // assumed for a model with no recorded peak (about the 95th percentile on 2026-12-11)
+var CpuName = "";                // from WMI, for the RegTiming header
+var PhysicalCores = 0;
+var MemoryGB = "";
+var AvailableMB = 0;
+var TotalMB = 0;                 // total physical memory: the limit while a model over the budget runs
 
 
 var startDate = new Date();
@@ -86,8 +99,18 @@ var DatumFolderSpec = new String( projectDir + "\\PGSuper\\RegressionTest\\Datum
 
 var ErrorsExist = false;
 
-var concurrencyCount = 1; // keeps track of number of concurrent processes
-var maxConcurrencyCount = 4; // maximum number of concurrent processes
+// the applications whose models this run tests (TOGA runs with PGSuper)
+var RunApps = new Array();
+if (RunBothApplications)
+{
+   RunApps.push({ name: "PGSUPER", ext: ".pgs" });
+   RunApps.push({ name: "PGSPLICE", ext: ".spl" });
+}
+else
+{
+   RunApps.push({ name: AppName, ext: FileExt });
+}
+var RunsPGSuper = (RunApps[0].name == "PGSUPER");
 
 // make sure pgsuper.exe exists
 if (!FSO.FileExists(Application))
@@ -97,7 +120,16 @@ if (!FSO.FileExists(Application))
    WScript.Quit(1);
 }
 
-// Timing data for every model (Part 1, step 1.0 of the COM migration plan): RegTiming_<computer>_<date>_<app>.csv
+// The models to run, and what earlier runs recorded about them. Read before InitTest cleans the folders,
+// because the .timing files of the last run are one of the sources.
+GetMachineInfo();
+SetPoolSize();
+var Jobs = new Array();      // PGSuper and PGSplice models
+var TogaJobs = new Array();  // TOGA models, run after all the others
+CollectJobs(StartFolderSpec, "TestR");
+LoadHistory(Jobs);
+
+// Timing data for every model (Part 1, step 1.0 of the COM migration plan): RegTiming_<computer>_<date>_<run>.csv
 // in this folder, one row per program run, plus a header with the run context. RegTimingSummary.js summarizes it.
 if (ExecuteCommands)
 {
@@ -137,26 +169,11 @@ if (OldXBRateAgentState == "Disabled") {
 var CurrentFolder = StartFolderSpec;
 InitTest(CurrentFolder);
 
-if (RunBothApplications)
-{
-   StartPGSpliceRunner();
-}
+RunPool(Jobs);
 
-var CurrCommand="TestR";
-// DisplayMessage("Before RunTest, Command is " + CurrCommand);
-RunTest(CurrentFolder,CurrCommand);
-
-if(ExecuteCommands)
-{
-    // Models started in the background (/M) may still be running: wait for them so that their .err files
-    // are checked and their times recorded
-    WaitForAllModels();
-}
-
-if (RunBothApplications)
-{
-    WaitForPGSpliceRunner(); // before checking the .err files and restoring the library configuration
-}
+// TOGA changes the library configuration shared by PGSuper, PGSplice and TOGA, so it runs only after every
+// other model has finished (RunPool returns when they have)
+RunToga(TogaJobs);
 
 if(ExecuteCommands)
 {
@@ -197,16 +214,17 @@ if ( ExecuteCommands )
 WScript.Quit(st);
 
 // --------------------- functions ------------------
-function RunTest (currFolder, currCommand) 
+function CollectJobs(currFolder, currCommand)
 {
-   // find all .pgs files and run pgsuper on them
+   // Finds every model to run, in the order the folders are walked: PGSuper and PGSplice models into Jobs,
+   // TOGA models into TogaJobs. The command comes from the folder name, the span and girder from the file name.
    var Folder = FSO.GetFolder(currFolder);
    var ff = new Enumerator(Folder.SubFolders);
    for (; !ff.atEnd(); ff.moveNext())
    {
       var folderName = new String(ff.item());
 
-      // Don't walk into forbidden 
+      // Don't walk into forbidden folders
       if (IsForbiddenFolder(folderName))
       {
          continue;
@@ -216,163 +234,385 @@ function RunTest (currFolder, currCommand)
 
       // Need to parse current command here if in folder name
       var newCommand = ParseCommandFromFolderName(currCommand, subFolder.Name);
-      
-      if (newCommand!="TxToga")
+
+      var fc = new Enumerator(subFolder.Files);
+      for (; !fc.atEnd(); fc.moveNext())
       {
-         // Not TOGA - get pgsuper files
-         var fc = new Enumerator(subFolder.Files);
+         var s = new String(fc.item());
 
-         // Get number of pgs files
-         var nPgsFiles = 0;
-          for (; !fc.atEnd(); fc.moveNext() )
-          {
-             s = new String(fc.item());
-            
-            idx = s.indexOf(FileExt);
-            if (-1 != idx)
-               nPgsFiles++;
-          }
-          
-          var fileCount = 0;
-          for (fc.moveFirst(); !fc.atEnd(); fc.moveNext())
-          {
-             s = new String(fc.item());
-            
-            idx = s.indexOf(FileExt);
-            if (-1 != idx) {
-               fileCount++; // processing a pgs file.. increment count
-               
-               // Get span and girder from file name
-               var newSG = new SpanGirder();
-               newSG = ParseGirderFromFileName(s, currSpan, currGirder);
-
-               var outFile= new String;
-               if (newCommand == "TestR"  || newCommand == "XBRTest" )
+         if (newCommand != "TxToga")
+         {
+            for (var a = 0; a < RunApps.length; a++)
+            {
+               var idx = s.indexOf(RunApps[a].ext);
+               if (-1 != idx)
                {
-                  // Strip output file name when 1250 is used (1250's generate their own file names)
-                  outFile = "";
-                  cmd = Application + " /" + newCommand + " " + s; 
-               }
-               else
-               {
-                  outFile = s.substring(0,idx) + "@" + newCommand + "_" + newSG.m_Span + "_" + newSG.m_Girder + ".Test";
-                  cmd = Application + " /" + newCommand + " " + s + " " + outFile + " " + newSG.m_Span + " " + newSG.m_Girder;
-               }
+                  // Get span and girder from file name
+                  var newSG = ParseGirderFromFileName(s, currSpan, currGirder);
 
-
-               var bBackground = false;
-               if (RunMultipleFiles && fileCount != nPgsFiles) 
-               {
-                  // if we are running multiple files and this is not the last PGS file, add the spawning code
-                  // don't ever want to do this for the last non-TOGA file. we must wait until the last non-TOGA
-                  // file is done so that we don't change the library too soon
-
-                   if (concurrencyCount < maxConcurrencyCount || 
-                       s.search("LRFrame2") != -1 ||
-                       s.search("I_5_SCIP") != -1 ||
-                       s.search("KEEHI_IV") != -1 ||
-                       s.search("ShearKeyLoadBug") != -1
-                       )
-	               {
-                      bBackground = true; // started without waiting for it to finish
-                	  concurrencyCount++;
-	               }
-	               else 
-	               {
-        	          concurrencyCount = 1;
-	               }
-               }
-
-               if(ExecuteCommands)
-               {
-                   DisplayMessage("Running: " + (bBackground ? "(background) " : "") + cmd);
-                   DisplayMessage("");
-                   var model = StartModel(cmd, "model", s, subFolder.Name, newCommand, newSG.m_Span, newSG.m_Girder, bBackground);
-                   if (!bBackground)
-                   {
-                      WaitForModel(model);
-                   }
-               }
-               else
-               {
-                   DisplayMessage((bBackground ? "(background) " : "") + cmd);
+                  var cmd;
+                  var timingFile;
+                  if (newCommand == "TestR" || newCommand == "XBRTest")
+                  {
+                     // TestR results are named by the program
+                     cmd = Application + " /" + newCommand + " " + s;
+                     timingFile = s.substring(0, s.lastIndexOf(".")) + ".timing";
+                  }
+                  else
+                  {
+                     var outBase = s.substring(0,idx) + "@" + newCommand + "_" + newSG.m_Span + "_" + newSG.m_Girder;
+                     cmd = Application + " /" + newCommand + " " + s + " " + outBase + ".Test" + " " + newSG.m_Span + " " + newSG.m_Girder;
+                     timingFile = outBase + ".timing";
+                  }
+                  Jobs.push(NewJob(cmd, RunApps[a].name, s, subFolder.Name, newCommand, newSG.m_Span, newSG.m_Girder, timingFile));
+                  break;
                }
             }
-         }   
-     }
-     else
-     {
-         if ( AppName != "PGSPLICE" )
+         }
+         else if (RunsPGSuper)
          {
-         // testing TOGA - need to set library to txdot
-         SetTOGALibrary("TxDOTRegressionTest", "TxDOTRegressionTest");
-          
-         var fc = new Enumerator(subFolder.Files);
-         for (; !fc.atEnd(); fc.moveNext())
-         {
-            s = new String(fc.item());
-         
-            idx = s.indexOf(".toga");
+            var idx = s.indexOf(".toga");
             if (-1 != idx)
             {
-               var outFile= new String;
-               outFile = s.substring(0,idx) + "@" + newCommand + ".Test";
-               cmd = Application + " /" + newCommand + " " + s + " " + outFile;
-
-               if(ExecuteCommands)
-               {
-                   DisplayMessage("Running: "+ cmd);
-                   DisplayMessage("");
-                   WaitForModel(StartModel(cmd, "model", s, subFolder.Name, newCommand, "", "", false));
-               }
-               else
-               {
-                   DisplayMessage(cmd);
-               }
+               var cmd = Application + " /" + newCommand + " " + s + " " + s.substring(0,idx) + "@" + newCommand + ".Test";
+               TogaJobs.push(NewJob(cmd, "TOGA", s, subFolder.Name, newCommand, "", "", ""));
             }
          }
-         
-         // Back to current testing library
-         SetPGSuperLibrary(NewCatalogServer, NewCatalogPublisher);
-         }
-     }
+      }
 
-     // Recurse
-     RunTest(subFolder,newCommand);
+      // Recurse
+      CollectJobs(subFolder, newCommand);
    }
 }
 
-function InitTest(currFolder) 
+function NewJob(cmd, app, file, folder, command, span, girder, timingFile)
+{
+   var job = new Object();
+   job.cmd = cmd;
+   job.app = app;
+   job.file = file;
+   job.folder = folder;
+   job.command = command;
+   job.span = span;
+   job.girder = girder;
+   job.timingFile = timingFile;
+   job.order = Jobs.length + TogaJobs.length; // the folder-walk order, for ties and for runs without /M
+   job.estSeconds = -1;                       // from earlier runs; -1 = never timed
+   job.estMB = -1;                            // peak memory from earlier runs; -1 = never measured
+   return job;
+}
+
+function JobKey(command, file, span, girder)
+{
+   // the model's path below RegressionTest, so the times of a run in another workspace folder still match
+   var f = new String(file).toLowerCase();
+   var i = f.indexOf("\\regressiontest\\");
+   return command.toLowerCase() + "|" + (i == -1 ? f : f.substring(i)) + "|" + span + "|" + girder;
+}
+
+function JobMB(job)
+{
+   return job.estMB < 0 ? DefaultPeakMB : job.estMB;
+}
+
+function IsOversize(job)
+{
+   // too big to share the memory budget with any other model
+   return 0 < MemoryBudgetMB && MemoryBudgetMB < JobMB(job);
+}
+
+function LoadHistory(jobs)
+{
+   // Sets each job's estimated time and peak memory from what earlier runs recorded: the .timing files the last
+   // run left next to its results (peak memory), then the RegTiming files, oldest first so the newest value wins
+   // (time, and peak memory once a RegTiming file records it).
+   var byKey = new Object();
+   for (var i = 0; i < jobs.length; i++)
+   {
+      byKey[JobKey(jobs[i].command, jobs[i].file, jobs[i].span, jobs[i].girder)] = jobs[i];
+
+      if (jobs[i].timingFile != "" && FSO.FileExists(jobs[i].timingFile))
+      {
+         jobs[i].estMB = ReadPeakMB(jobs[i].timingFile);
+      }
+   }
+
+   var csvFiles = new Array();
+   var files = new Enumerator(FSO.GetFolder(StartFolderSpec).Files);
+   for (; !files.atEnd(); files.moveNext())
+   {
+      var f = files.item();
+      if (/^RegTiming_.*\.csv$/i.test(f.Name))
+      {
+         csvFiles.push({ path: f.Path, date: new Date(f.DateLastModified).getTime() });
+      }
+   }
+   csvFiles.sort(function (a, b) { return a.date - b.date; });
+
+   var nTimed = 0;
+   for (var c = 0; c < csvFiles.length; c++)
+   {
+      var file = FSO.OpenTextFile(csvFiles[c].path, 1);
+      var columns = null;
+      while (!file.AtEndOfStream)
+      {
+         var line = file.ReadLine();
+         if (line.length == 0 || line.charAt(0) == "#")
+         {
+            continue;
+         }
+         var fields = SplitCsvLine(line);
+         if (columns == null)
+         {
+            columns = new Object();
+            for (var k = 0; k < fields.length; k++) { columns[fields[k]] = k; }
+            continue;
+         }
+         if (fields[columns["kind"]] != "model")
+         {
+            continue;
+         }
+         var job = byKey[JobKey(fields[columns["command"]], fields[columns["file"]], fields[columns["span"]], fields[columns["girder"]])];
+         if (job === undefined)
+         {
+            continue;
+         }
+         var exitCode = fields[columns["exit_code"]];
+         var seconds = Number(fields[columns["elapsed_s"]]);
+         if (exitCode == "0" && !isNaN(seconds))
+         {
+            if (job.estSeconds < 0) { nTimed++; }
+            job.estSeconds = seconds;
+         }
+         if (columns["peak_mb"] !== undefined)
+         {
+            var mb = Number(fields[columns["peak_mb"]]);
+            if (fields[columns["peak_mb"]] != "" && !isNaN(mb) && 0 < mb)
+            {
+               job.estMB = mb;
+            }
+         }
+      }
+      file.Close();
+   }
+
+   var nMeasured = 0;
+   for (var i = 0; i < jobs.length; i++) { if (0 <= jobs[i].estMB) { nMeasured++; } }
+   DisplayMessage("Models: " + jobs.length + " (" + nTimed + " with a time and " + nMeasured + " with a peak memory from earlier runs), TOGA models: " + TogaJobs.length);
+}
+
+function ReadPeakMB(timingFile)
+{
+   // the peak working set TestAgent recorded (the physical memory the model used; its peak page file use is
+   // committed memory, often twice as much, and isn't what runs the computer out of RAM); -1 if not recorded
+   var peak = -1;
+   try
+   {
+      var file = FSO.OpenTextFile(timingFile, 1);
+      while (!file.AtEndOfStream)
+      {
+         var line = file.ReadLine();
+         if (line.charAt(0) != "#")
+         {
+            break; // the header comes first
+         }
+         var m = /^#\s*peak_working_set_mb\s*=\s*([0-9.]+)/.exec(line);
+         if (m != null)
+         {
+            peak = Number(m[1]);
+         }
+      }
+      file.Close();
+   }
+   catch (err)
+   {
+   }
+   return peak;
+}
+
+function SplitCsvLine(line)
+{
+   // splits one CSV line; fields may be quoted ("" is a quote inside a quoted field)
+   var fields = new Array();
+   var field = "";
+   var quoted = false;
+   for (var i = 0; i < line.length; i++)
+   {
+      var ch = line.charAt(i);
+      if (quoted)
+      {
+         if (ch == "\"")
+         {
+            if (i + 1 < line.length && line.charAt(i + 1) == "\"") { field += "\""; i++; }
+            else { quoted = false; }
+         }
+         else { field += ch; }
+      }
+      else if (ch == "\"") { quoted = true; }
+      else if (ch == ",") { fields.push(field); field = ""; }
+      else { field += ch; }
+   }
+   fields.push(field);
+   return fields;
+}
+
+function RunPool(jobs)
+{
+   // Runs the jobs, keeping PoolSize programs running. With /M the slowest go first: a model never timed comes
+   // before every timed one (its cost is unknown), then the longest recorded time first; ties keep folder order.
+   // A model doesn't start if the recorded peaks of the running models plus its own would pass MemoryBudgetMB,
+   // unless nothing else is running; a smaller model that fits may start ahead of it.
+   // A model whose own peak is over the budget would never fit: it would wait while smaller models kept the pool
+   // busy and then run alone at the very end (WebThickening, 2026-12-14). Such a model goes first of all, and
+   // while one runs (or is about to start) the limit is the computer's total physical memory instead of the
+   // budget, so other models share the computer with it. (Peaks are only a guide: a model's working set grows
+   // when memory is free and is trimmed when it isn't. Duckabush_1 peaked at 4.7 GB on 2026-12-11 and 7.4 GB on
+   // 2026-12-14.)
+   var pending = jobs.slice(0);
+   if (1 < PoolSize)
+   {
+      pending.sort(function (a, b)
+      {
+         var oa = IsOversize(a), ob = IsOversize(b);
+         if (oa != ob) { return (oa ? -1 : 1); }
+         var ta = (a.estSeconds < 0 ? Infinity : a.estSeconds);
+         var tb = (b.estSeconds < 0 ? Infinity : b.estSeconds);
+         if (ta != tb) { return (tb > ta ? 1 : -1); }
+         return a.order - b.order;
+      });
+
+      for (var i = 0; i < pending.length && IsOversize(pending[i]); i++)
+      {
+         DisplayMessage("Starts first, limited by total memory (recorded peak " + JobMB(pending[i]).toFixed(0) + " MB is over the memory budget): " + pending[i].file);
+      }
+   }
+
+   if (!ExecuteCommands)
+   {
+      for (var i = 0; i < pending.length; i++)
+      {
+         var j = pending[i];
+         DisplayMessage(j.cmd + (1 < PoolSize ? "   [" + (j.estSeconds < 0 ? "not timed" : (j.estSeconds / 60).toFixed(1) + " min") + ", " + JobMB(j).toFixed(0) + " MB" + (j.estMB < 0 ? " assumed" : "") + "]" : ""));
+      }
+      return;
+   }
+
+   while (true)
+   {
+      PollModels();
+
+      while (RunningModels.length < PoolSize && pending.length != 0)
+      {
+         var runningMB = 0;
+         var oversizeRunning = false;
+         for (var r = 0; r < RunningModels.length; r++)
+         {
+            runningMB += RunningModels[r].estMB;
+            if (RunningModels[r].oversize) { oversizeRunning = true; }
+         }
+
+         var pick = -1;
+         for (var i = 0; i < pending.length; i++)
+         {
+            var limit = MemoryBudgetMB;
+            if ((oversizeRunning || IsOversize(pending[i])) && 0 < TotalMB)
+            {
+               limit = TotalMB;
+            }
+            if (RunningModels.length == 0 || MemoryBudgetMB <= 0 || runningMB + JobMB(pending[i]) <= limit)
+            {
+               pick = i;
+               break;
+            }
+         }
+         if (pick == -1)
+         {
+            break; // nothing fits until a running model finishes
+         }
+
+         var job = pending.splice(pick, 1)[0];
+         DisplayMessage("Running" + (1 < PoolSize ? " (" + (RunningModels.length + 1) + " of " + PoolSize + ", about " + (runningMB + JobMB(job)).toFixed(0) + " MB)" : "") + ": " + job.cmd);
+         DisplayMessage("");
+         StartModel(job.cmd, "model", job, 1 < PoolSize);
+      }
+
+      if (pending.length == 0 && RunningModels.length == 0)
+      {
+         break;
+      }
+      WScript.Sleep(250);
+   }
+}
+
+function RunToga(jobs)
+{
+   // TOGA models, one at a time, with the TOGA library; then the regression library again
+   if (jobs.length == 0)
+   {
+      return;
+   }
+
+   SetTOGALibrary("TxDOTRegressionTest", "TxDOTRegressionTest");
+
+   for (var i = 0; i < jobs.length; i++)
+   {
+      if (ExecuteCommands)
+      {
+         DisplayMessage("Running: " + jobs[i].cmd);
+         DisplayMessage("");
+         WaitForModel(StartModel(jobs[i].cmd, "model", jobs[i], false));
+      }
+      else
+      {
+         DisplayMessage(jobs[i].cmd);
+      }
+   }
+
+   // Back to current testing library
+   SetPGSuperLibrary(RunApps[0].name, NewCatalogServer, NewCatalogPublisher);
+}
+
+function InitTest(currFolder)
 {
     if (ExecuteCommands)
     {
        // clean up temporary files - only when actual test
        CleanFolder(currFolder);
     }
-   
+
    // Save initial server and publisher
    OldCatalogServer = wsShell.RegRead("HKEY_CURRENT_USER\\Software\\Washington State Department of Transportation\\PGSuper\\Options\\CatalogServer2");
    OldCatalogPublisher = wsShell.RegRead("HKEY_CURRENT_USER\\Software\\Washington State Department of Transportation\\PGSuper\\Options\\Publisher2");
-   
-   // Run PGSuper to set new server and publisher
-   SetPGSuperLibrary(NewCatalogServer, NewCatalogPublisher);
-}   
 
-function SetPGSuperLibrary(server, publisher)
+   // Run each application to set new server and publisher
+   for (var a = 0; a < RunApps.length; a++)
+   {
+      SetPGSuperLibrary(RunApps[a].name, NewCatalogServer, NewCatalogPublisher);
+   }
+}
+
+function SetPGSuperLibrary(app, server, publisher)
 {
    var cmd = new String;
-   cmd = Application + "/App=" + AppName + " /Configuration=\"" + server + "\":\"" + publisher + "\"";
+   cmd = Application + "/App=" + app + " /Configuration=\"" + server + "\":\"" + publisher + "\"";
 
    if(ExecuteCommands)
    {
        DisplayMessage("Running: "+ cmd);
        DisplayMessage("");
-       WaitForModel(StartModel(cmd, "setup", "", "", "Configuration", "", "", false));
+       WaitForModel(StartModel(cmd, "setup", SetupJob(cmd, app), false));
    }
    else
    {
        DisplayMessage(cmd);
    }
+}
+
+function SetupJob(cmd, app)
+{
+   var job = NewJob(cmd, app, "", "", "Configuration", "", "", "");
+   job.estMB = 0; // doesn't count against the memory budget
+   return job;
 }
 
 function SetTOGALibrary(server, publisher)
@@ -384,7 +624,7 @@ function SetTOGALibrary(server, publisher)
    {
        DisplayMessage("Running: "+ cmd);
        DisplayMessage("");
-       WaitForModel(StartModel(cmd, "setup", "", "", "Configuration", "", "", false));
+       WaitForModel(StartModel(cmd, "setup", SetupJob(cmd, "TOGA"), false));
    }
    else
    {
@@ -409,15 +649,20 @@ function CleanFolder(currFolder)
 
       var subFolder = FSO.GetFolder(ff.item());
 
-      // Only this run's own results are deleted: the results of this application's models (.pgs or .spl,
-      // and .toga for PGSuper), so PGSuper and PGSplice can run side by side without deleting each other's results.
+      // Only this run's own results are deleted: the results of this run's models (.pgs and/or .spl,
+      // and .toga with PGSuper), so a PGSuper-only or PGSplice-only run leaves the other's results alone.
       var models = new Object();
       var fm = new Enumerator(subFolder.Files);
       for (; !fm.atEnd(); fm.moveNext())
       {
          var modelName = new String(FSO.GetFileName(fm.item())).toLowerCase();
          var modelExt = modelName.substring(modelName.lastIndexOf("."));
-         if (modelExt == FileExt.toLowerCase() || (modelExt == ".toga" && AppName != "PGSPLICE"))
+         var isModel = (modelExt == ".toga" && RunsPGSuper);
+         for (var a = 0; a < RunApps.length; a++)
+         {
+            if (modelExt == RunApps[a].ext.toLowerCase()) { isModel = true; }
+         }
+         if (isModel)
          {
             models[modelName.substring(0, modelName.lastIndexOf("."))] = true;
          }
@@ -458,59 +703,7 @@ function CleanFolder(currFolder)
    }
 }
 
-// /AAll: PGSplice runs in a second runner at the same time as PGSuper (each cleans only its own results).
-// The second runner keeps the library configuration (/K); this one restores it once both are done, so the
-// shared setting is never switched back while models are still running.
-function StartPGSpliceRunner()
-{
-   var stamp = new Date();
-   PGSpliceRunnerLog = StartFolderSpec + "\\RegRun_PGSPLICE_" + stamp.getTime() + ".log";
-   var cmd = "cmd.exe /D /C cscript.exe //nologo \"" + WScript.ScriptFullName + "\" /APGSplice /V" + PGSuperVersion + " /P" + PGSuperPlatform + " /K"
-           + (RunMultipleFiles ? " /M" : "") + (ExecuteCommands ? "" : " /N")
-           + " <NUL >\"" + PGSpliceRunnerLog + "\" 2>&1";
-   DisplayMessage("Starting the PGSplice runner (its output is shown at the end): " + cmd);
-   DisplayMessage("");
-   PGSpliceRunner = wsShell.Exec(cmd);
-}
-
-function WaitForPGSpliceRunner()
-{
-   if (PGSpliceRunner == null)
-   {
-      return;
-   }
-   while (PGSpliceRunner.Status == 0)
-   {
-      WScript.Sleep(1000);
-   }
-   DisplayMessage("");
-   DisplayMessage("---------- PGSplice runner (exit code " + PGSpliceRunner.ExitCode + ") ----------");
-   if (FSO.FileExists(PGSpliceRunnerLog))
-   {
-      var log = FSO.OpenTextFile(PGSpliceRunnerLog, 1);
-      if (!log.AtEndOfStream)
-      {
-         DisplayMessage(log.ReadAll());
-      }
-      log.Close();
-      if (!ExecuteCommands)
-      {
-         FSO.DeleteFile(PGSpliceRunnerLog);
-      }
-      else
-      {
-         DisplayMessage("(also in " + PGSpliceRunnerLog + ")");
-      }
-   }
-   DisplayMessage("---------- end of PGSplice runner ----------");
-   if (PGSpliceRunner.ExitCode != 0)
-   {
-      ErrorsExist = true;
-   }
-   PGSpliceRunner = null;
-}
-
-function CleanUpTest() 
+function CleanUpTest()
 {
    if (Application === undefined)
    {
@@ -519,12 +712,12 @@ function CleanUpTest()
 
    if (KeepConfiguration)
    {
-      return; // the runner that started this one restores it when both are done
+      return; // asked to leave it (/K)
    }
 
    // Restore registry to where it was before we started
-   // Run PGSuper to set new server and publisher
-   SetPGSuperLibrary(OldCatalogServer, OldCatalogPublisher);
+   // (the applications share one library setting, so restoring it through the first is enough)
+   SetPGSuperLibrary(RunApps === undefined ? AppName : RunApps[0].name, OldCatalogServer, OldCatalogPublisher);
 }
 
 function CheckResults(currFolder) 
@@ -756,12 +949,17 @@ function ParseCommandLine()
          DisplayMessage("    /V<version>    - Version of PGSuper to test (either \"Debug\", \"Profile\", or \"Release\"");
          DisplayMessage("    /P<platform>   - Platform (Win32 or X64)");
          DisplayMessage("    /N             - No execute. Display but do not execute pgsuper commands.");
-         DisplayMessage("    /M             - Run multiple files.");
-         DisplayMessage("    /A<app>        - PGSuper (with TOGA), PGSplice, or All (both at once: PGSuper here and a second");
-         DisplayMessage("                     runner for PGSplice, whose output is shown at the end). RunRegression.BAT uses All.");
-         DisplayMessage("    /K             - Keep the library configuration at the end (used by the PGSplice runner of /AAll)");
+         DisplayMessage("    /M             - Run several models at once: as many as the computer has physical cores.");
+         DisplayMessage("    /M:<n>         - Run n models at once.");
+         DisplayMessage("                     The slowest models (times recorded by earlier runs) start first, and a model");
+         DisplayMessage("                     doesn't start if the recorded peak memory of the running models plus its own");
+         DisplayMessage("                     would pass 85% of the memory available when the run started. A model whose own");
+         DisplayMessage("                     peak is over that starts first, and while it runs the limit is total physical memory.");
+         DisplayMessage("    /A<app>        - PGSuper (with TOGA), PGSplice, or All (both, in one pool; TOGA runs after the");
+         DisplayMessage("                     others because it changes the shared library configuration). RunRegression.BAT uses All.");
+         DisplayMessage("    /K             - Keep the library configuration at the end");
          DisplayMessage("");
-         DisplayMessage("Timing: every run writes RegTiming_<computer>_<date>_<app>.csv in the RegressionTest folder");
+         DisplayMessage("Timing: every run writes RegTiming_<computer>_<date>_<run>.csv in the RegressionTest folder");
          DisplayMessage("(one row per program run) and TestAgent writes a .timing file next to each model's results.");
          DisplayMessage("Summarize them with: cscript RegTimingSummary.js /? ");
          DisplayMessage("");
@@ -776,10 +974,12 @@ function ParseCommandLine()
               AppName = "PGSUPER";
               FileExt = ".pgs";
               RunBothApplications = true;
+              RunLabel = "ALL";
           }
           else if ( app=="PGSUPER" || app=="PGSPLICE" )
           {
               AppName = app;
+              RunLabel = app;
               if ( app=="PGSUPER" )
                  FileExt = ".pgs";
               else
@@ -855,8 +1055,19 @@ function ParseCommandLine()
        }
        else if (s.charAt(1)=="M" || s.charAt(1)=="m")
        {
-          // Run multiple files... though this messes up timing.
+          // Run several models at once: /M (one per physical core) or /M:n
           RunMultipleFiles=true;
+          if (2 < s.length)
+          {
+             var n = (s.charAt(2) == ":" ? Number(s.substring(3)) : NaN);
+             if (isNaN(n) || n < 1 || Math.floor(n) != n)
+             {
+                DisplayMessage("Invalid /M option - must be /M or /M:n with n a whole number of at least 1");
+                DisplayMessage("String was: \""+s+"\"");
+                return 1;
+             }
+             PoolSizeRequested = n;
+          }
        }
        else
        {
@@ -993,26 +1204,64 @@ function GitBranch(repoDir)
    return branch == "" ? "unknown" : branch;
 }
 
+function GetMachineInfo()
+{
+   // processor, physical cores and memory, from WMI (left blank or 0 if WMI isn't available)
+   try
+   {
+      var wmi = GetObject("winmgmts:\\\\.\\root\\cimv2");
+      var cpus = new Enumerator(wmi.ExecQuery("SELECT Name, NumberOfCores FROM Win32_Processor"));
+      for (; !cpus.atEnd(); cpus.moveNext())
+      {
+         if (CpuName == "") { CpuName = new String(cpus.item().Name).replace(/^\s+|\s+$/g, ""); }
+         PhysicalCores += Number(cpus.item().NumberOfCores);
+      }
+      var systems = new Enumerator(wmi.ExecQuery("SELECT TotalPhysicalMemory FROM Win32_ComputerSystem"));
+      if (!systems.atEnd())
+      {
+         TotalMB = Number(systems.item().TotalPhysicalMemory) / (1024 * 1024);
+         MemoryGB = (TotalMB / 1024).toFixed(1);
+      }
+      var os = new Enumerator(wmi.ExecQuery("SELECT FreePhysicalMemory FROM Win32_OperatingSystem"));
+      if (!os.atEnd()) { AvailableMB = Number(os.item().FreePhysicalMemory) / 1024; } // reported in KB
+   }
+   catch (err)
+   {
+   }
+   if (isNaN(PhysicalCores)) { PhysicalCores = 0; }
+   if (isNaN(AvailableMB)) { AvailableMB = 0; }
+}
+
+function SetPoolSize()
+{
+   if (!RunMultipleFiles)
+   {
+      PoolSize = 1;
+   }
+   else if (0 < PoolSizeRequested)
+   {
+      PoolSize = PoolSizeRequested;
+   }
+   else if (0 < PhysicalCores)
+   {
+      PoolSize = PhysicalCores;
+   }
+   else
+   {
+      // no WMI: assume two logical processors per core
+      PoolSize = Math.max(1, Math.floor(Number(wsShell.ExpandEnvironmentStrings("%NUMBER_OF_PROCESSORS%")) / 2));
+   }
+   MemoryBudgetMB = (0 < AvailableMB ? Math.floor(0.85 * AvailableMB) : 0);
+   DisplayMessage("Running " + PoolSize + " model" + (PoolSize == 1 ? "" : "s") + " at once" +
+                  (1 < PoolSize ? (0 < MemoryBudgetMB ? ", memory budget " + MemoryBudgetMB + " MB (85% of " + AvailableMB.toFixed(0) + " MB available)" : ", no memory budget (available memory unknown)") : ""));
+}
+
 function OpenTimingFile()
 {
    var computer = wsShell.ExpandEnvironmentStrings("%COMPUTERNAME%");
    var stamp = startDate.getFullYear() + TwoDigits(startDate.getMonth() + 1) + TwoDigits(startDate.getDate()) + "_" +
                TwoDigits(startDate.getHours()) + TwoDigits(startDate.getMinutes()) + TwoDigits(startDate.getSeconds());
-   var name = StartFolderSpec + "\\RegTiming_" + computer + "_" + stamp + "_" + AppName + ".csv";
-
-   // processor and memory, from WMI (left blank if WMI isn't available)
-   var cpuName = "", memoryGB = "";
-   try
-   {
-      var wmi = GetObject("winmgmts:\\\\.\\root\\cimv2");
-      var cpus = new Enumerator(wmi.ExecQuery("SELECT Name FROM Win32_Processor"));
-      if (!cpus.atEnd()) { cpuName = new String(cpus.item().Name).replace(/^\s+|\s+$/g, ""); }
-      var systems = new Enumerator(wmi.ExecQuery("SELECT TotalPhysicalMemory FROM Win32_ComputerSystem"));
-      if (!systems.atEnd()) { memoryGB = (Number(systems.item().TotalPhysicalMemory) / (1024 * 1024 * 1024)).toFixed(1); }
-   }
-   catch (err)
-   {
-   }
+   var name = StartFolderSpec + "\\RegTiming_" + computer + "_" + stamp + "_" + RunLabel + ".csv";
 
    var programDate = "";
    try
@@ -1024,23 +1273,28 @@ function OpenTimingFile()
    }
 
    TimingFile = FSO.OpenTextFile(name, 2, true); // 2 = write new file
-   TimingFile.WriteLine("# PGSuper regression timing, format 1");
+   // format 2 adds the app and peak_mb columns and the scheduler lines of the header
+   TimingFile.WriteLine("# PGSuper regression timing, format 2");
    TimingFile.WriteLine("# run_start=" + TimeStamp(startDate));
    TimingFile.WriteLine("# computer=" + computer);
-   TimingFile.WriteLine("# processor=" + cpuName);
+   TimingFile.WriteLine("# processor=" + CpuName);
+   TimingFile.WriteLine("# physical_cores=" + (0 < PhysicalCores ? PhysicalCores : ""));
    TimingFile.WriteLine("# logical_processors=" + wsShell.ExpandEnvironmentStrings("%NUMBER_OF_PROCESSORS%"));
-   TimingFile.WriteLine("# memory_gb=" + memoryGB);
-   TimingFile.WriteLine("# application=" + AppName);
+   TimingFile.WriteLine("# memory_gb=" + MemoryGB);
+   TimingFile.WriteLine("# memory_available_mb=" + (0 < AvailableMB ? AvailableMB.toFixed(0) : ""));
+   TimingFile.WriteLine("# application=" + RunLabel);
    TimingFile.WriteLine("# configuration=" + PGSuperVersion);
    TimingFile.WriteLine("# platform=" + PGSuperPlatform);
    TimingFile.WriteLine("# multiple_files=" + (RunMultipleFiles ? "yes" : "no"));
-   TimingFile.WriteLine("# max_concurrency=" + (RunMultipleFiles ? maxConcurrencyCount : 1));
+   TimingFile.WriteLine("# scheduler=pool (slowest first, memory budget)");
+   TimingFile.WriteLine("# max_concurrency=" + PoolSize);
+   TimingFile.WriteLine("# memory_budget_mb=" + (1 < PoolSize && 0 < MemoryBudgetMB ? MemoryBudgetMB : ""));
    TimingFile.WriteLine("# program=" + Application.replace(/\s+$/, ""));
    TimingFile.WriteLine("# program_date=" + programDate);
    TimingFile.WriteLine("# wbfl_commit=" + GitCommit(projectDir + "\\WBFL") + " (" + GitBranch(projectDir + "\\WBFL") + ")");
    TimingFile.WriteLine("# pgsuper_commit=" + GitCommit(projectDir + "\\PGSuper") + " (" + GitBranch(projectDir + "\\PGSuper") + ")");
    TimingFile.WriteLine("# bridgelink_commit=" + GitCommit(projectDir + "\\BridgeLink") + " (" + GitBranch(projectDir + "\\BridgeLink") + ")");
-   TimingFile.WriteLine("seq,kind,folder,file,command,span,girder,background,running_at_start,start,end,elapsed_s,exit_code");
+   TimingFile.WriteLine("seq,kind,app,folder,file,command,span,girder,background,running_at_start,start,end,elapsed_s,exit_code,peak_mb");
 }
 
 function CloseTimingFile(endDate, elapsedMinutes)
@@ -1055,17 +1309,21 @@ function CloseTimingFile(endDate, elapsedMinutes)
    TimingFile = null;
 }
 
-function StartModel(cmd, kind, file, folder, command, span, girder, bBackground)
+function StartModel(cmd, kind, job, bBackground)
 {
    // Starts a program run without waiting; returns the record to wait on
    PollModels(); // record anything that has finished, so running_at_start is right
    var model = new Object();
    model.kind = kind;
-   model.file = file;
-   model.folder = folder;
-   model.command = command;
-   model.span = span;
-   model.girder = girder;
+   model.app = job.app;
+   model.file = job.file;
+   model.folder = job.folder;
+   model.command = job.command;
+   model.span = job.span;
+   model.girder = job.girder;
+   model.timingFile = job.timingFile;
+   model.estMB = JobMB(job); // counts against the memory budget while it runs
+   model.oversize = IsOversize(job); // while it runs, the limit is total physical memory
    model.background = bBackground;
    model.runningAtStart = RunningModels.length + 1;
    model.start = new Date();
@@ -1100,13 +1358,18 @@ function RecordModel(model, endDate)
    var elapsedSeconds = (endDate.getTime() - model.start.getTime()) / 1000.0;
    var exitCode = (model.exec == null ? "not started" : model.exec.ExitCode);
 
+   // the peak memory TestAgent recorded, kept here so the next run can schedule by it after the .timing
+   // files have been cleaned (blank for runs without a .timing file, e.g. TOGA)
+   var peak = (model.timingFile != "" && FSO.FileExists(model.timingFile)) ? ReadPeakMB(model.timingFile) : -1;
+
    TimingSequence++;
    if (TimingFile != null)
    {
-      TimingFile.WriteLine(TimingSequence + "," + CsvField(model.kind) + "," + CsvField(model.folder) + "," + CsvField(model.file) + "," +
+      TimingFile.WriteLine(TimingSequence + "," + CsvField(model.kind) + "," + CsvField(model.app) + "," + CsvField(model.folder) + "," + CsvField(model.file) + "," +
                            CsvField(model.command) + "," + CsvField(model.span) + "," + CsvField(model.girder) + "," +
                            (model.background ? 1 : 0) + "," + model.runningAtStart + "," +
-                           TimeStamp(model.start) + "," + TimeStamp(endDate) + "," + elapsedSeconds.toFixed(1) + "," + exitCode);
+                           TimeStamp(model.start) + "," + TimeStamp(endDate) + "," + elapsedSeconds.toFixed(1) + "," + exitCode + "," +
+                           (0 <= peak ? peak.toFixed(0) : ""));
    }
 
    if (model.kind == "model")
@@ -1138,15 +1401,6 @@ function WaitForModel(model)
       PollModels();
    }
    PollModels();
-}
-
-function WaitForAllModels()
-{
-   while (RunningModels.length != 0)
-   {
-      WScript.Sleep(100);
-      PollModels();
-   }
 }
 
 function DisplayMessage(msg)
