@@ -2454,52 +2454,6 @@ WBFL::EAF::Broker::LoadResult CPGSDocBase::LoadTheDocument(WBFL::System::IStruct
    return CEAFBrokerDocument::LoadTheDocument(pStrLoad);
 }
 
-void CPGSDocBase::OnErrorDeletingBadSave(LPCTSTR lpszPathName,LPCTSTR lpszBackup)
-{
-   CString msg;
-
-   GET_IFACE(IEAFProjectLog,pLog);
-
-   pLog->LogMessage(_T(""));
-   pLog->LogMessage(_T("An error occurred while recovering your last successful save."));
-   msg.Format(_T("It is highly likely that the file %s is corrupt."), lpszPathName);
-   pLog->LogMessage( msg );
-   pLog->LogMessage(_T("To recover from this error,"));
-   msg.Format(_T("   1. Delete %s"), lpszPathName );
-   pLog->LogMessage( msg );
-   msg.Format(_T("   2. Rename %s to %s"), lpszBackup, lpszPathName );
-   pLog->LogMessage( msg );
-   pLog->LogMessage(_T(""));
-
-   std::_tstring strLogFileName = (LPCTSTR)EAFGetApp()->GetLogFileName();
-
-   AfxFormatString2( msg, IDS_E_SAVERECOVER1, lpszPathName, CString(strLogFileName.c_str()) );
-   AfxMessageBox(msg );
-}
-
-void CPGSDocBase::OnErrorRenamingSaveBackup(LPCTSTR lpszPathName,LPCTSTR lpszBackup)
-{
-   CString msg;
-
-   GET_IFACE(IEAFProjectLog,pLog);
-
-   pLog->LogMessage(_T(""));
-   pLog->LogMessage(_T("An error occurred while recovering your last successful save."));
-   msg.Format(_T("It is highly likely that the file %s no longer exists."), lpszPathName);
-   pLog->LogMessage( msg );
-   pLog->LogMessage(_T("To recover from this error,"));
-   msg.Format(_T("   1. If %s exists, delete it."), lpszPathName );
-   pLog->LogMessage( msg );
-   msg.Format(_T("   2. Rename %s to %s"), lpszBackup, lpszPathName );
-   pLog->LogMessage( msg );
-   pLog->LogMessage(_T(""));
-
-   std::_tstring strLogFileName = (LPCTSTR)EAFGetApp()->GetLogFileName();
-
-   AfxFormatString2( msg, IDS_E_SAVERECOVER2, lpszPathName, CString(strLogFileName.c_str()) );
-   AfxMessageBox( msg );
-}
-
 /////////////////////////////////////////////////////////////////////////////
 // CPGSDocBase diagnostics
 

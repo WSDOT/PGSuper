@@ -5670,9 +5670,6 @@ END
 STRINGTABLE
 BEGIN
     IDS_E_WRITE             "An error has occurred while writing to %1"
-    IDS_E_UNSAFESAVE        "PGSuper could not make a backup copy of your last successful save. If an error occurs while saving  your bridge model, your PGSuper file may become corrupt and unrecoverable.\n\n Would  you like to proceed?"
-    IDS_E_SAVERECOVER1      "An error occurred while restoring your last sucessful save.  It is highly likely that the file %1 is corrupt.  Try saving your project to another locaion.  If this fails, see %2  for manual recovery instructions."
-    IDS_E_SAVERECOVER2      "An error occurred while restoring your last sucessful save. The file %1 no longer exists.  Try saving your project again, preferable  to another locaion.  If this fails, see %2 for manual recovery instructions."
 END
 
 STRINGTABLE

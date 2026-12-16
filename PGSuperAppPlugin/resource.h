@@ -1539,9 +1539,6 @@
 #define IDC_X2R                         2097
 #define IDC_X2R_UNIT                    2098
 #define IDS_E_WRITE                     2500
-#define IDS_E_UNSAFESAVE                2501
-#define IDS_E_SAVERECOVER1              2502
-#define IDS_E_SAVERECOVER2              2503
 #define IDC_COMPUTE_HAUNCH_RADIO        3074
 #define IDC_ADD_HAUNCH_RADIO            3075
 #define IDC_ADD_HAUNCH_EDIT             3077

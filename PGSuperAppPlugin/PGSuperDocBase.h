@@ -447,9 +447,6 @@ protected:
    WBFL::EAF::Broker::LoadResult LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad) override;
    bool WriteTheDocument(WBFL::System::IStructuredSave* pStrSave) override;
 
-   void OnErrorDeletingBadSave(LPCTSTR lpszPathName,LPCTSTR lpszBackup) override;
-   void OnErrorRenamingSaveBackup(LPCTSTR lpszPathName,LPCTSTR lpszBackup) override;
-
    void LoadDocumentSettings() override;
    void SaveDocumentSettings() override;
 
