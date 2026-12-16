@@ -184,7 +184,9 @@ function LoadTestTiming(fileName)
    timing.startToTest = HeaderNumber(timing.header, "process_start_to_test_s");
    timing.testTotal = HeaderNumber(timing.header, "test_total_s");
    timing.peakMB = HeaderNumber(timing.header, "peak_working_set_mb");
-   timing.cpu = HeaderNumber(timing.header, "cpu_user_s") + HeaderNumber(timing.header, "cpu_kernel_s");
+   // processor seconds during the test, from the process's cycle count (TestAgent timing format 2);
+   // -1 for older files, whose cpu_user_s/cpu_kernel_s (GetProcessTimes) report about half the real time
+   timing.testCpu = (timing.header["test_cpu_s"] == undefined) ? -1 : HeaderNumber(timing.header, "test_cpu_s");
    return timing;
 }
 
@@ -259,6 +261,22 @@ function Report(run)
    Echo("  Tests:                                 " + Pad(Minutes(test), 12) + "  " + Percent(test, startup + test + other));
    Echo("  Closing the program (the rest):        " + Pad(Minutes(other), 12) + "  " + Percent(other, startup + test + other));
 
+   // processor use during the tests: 100% means the program's thread was running the whole time;
+   // less means it waited (for the disk, a lock, or a processor when many programs run at once)
+   var cpu = 0, cpuTests = 0, nCpu = 0;
+   for (var i = 0; i < run.models.length; i++)
+   {
+      var t = run.models[i].timing;
+      if (t == null || t.testCpu < 0) { continue; }
+      nCpu++;
+      cpu += t.testCpu;
+      cpuTests += t.testTotal;
+   }
+   if (0 < nCpu)
+   {
+      Echo("  Processor use during the tests:        " + Pad(Percent(cpu, cpuTests), 12) + "  (" + nCpu + " models with cycle counts)");
+   }
+
    // time per step
    var steps = StepTotals(run.models);
    Echo("");
@@ -286,12 +304,13 @@ function Report(run)
    sorted.sort(function (a, b) { return b.elapsed - a.elapsed; });
    Echo("");
    Echo("--- Slowest 25 models ---");
-   Echo("  " + Pad("Time", 10) + Pad("Start-up", 10) + Pad("Tests", 10) + Pad("Peak MB", 9) + "  " + "Command  Model");
+   Echo("  " + Pad("Time", 10) + Pad("Start-up", 10) + Pad("Tests", 10) + Pad("CPU use", 9) + Pad("Peak MB", 9) + "  " + "Command  Model");
    for (var i = 0; i < Math.min(25, sorted.length); i++)
    {
       var m = sorted[i];
       var t = m.timing;
       Echo("  " + Pad(Minutes(m.elapsed), 10) + Pad(t ? Minutes(t.startToTest) : "-", 10) + Pad(t ? Minutes(t.testTotal) : "-", 10) +
+           Pad((t && 0 <= t.testCpu) ? Percent(t.testCpu, t.testTotal) : "-", 9) +
            Pad(t ? t.peakMB.toFixed(0) : "-", 9) + "  " + PadRight(m.command, 8) + " " + ShortName(m.file));
    }
 

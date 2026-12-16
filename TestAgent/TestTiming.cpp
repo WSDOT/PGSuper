@@ -24,6 +24,7 @@
 #include "TestTiming.h"
 
 #include <psapi.h>
+#include <intrin.h>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
@@ -134,6 +135,11 @@ void CTestTiming::BeginSession(const std::_tstring& resultsFile, const std::_tst
    }
 
    m_SessionStart = std::chrono::steady_clock::now();
+   m_SessionStartTsc = __rdtsc();
+   if (!::QueryProcessCycleTime(::GetCurrentProcess(), &m_SessionStartCycles))
+   {
+      m_SessionStartCycles = 0;
+   }
    m_Records.clear();
    m_StepsSeen.clear();
    m_Command = command;
@@ -181,14 +187,33 @@ void CTestTiming::EndSession() noexcept
 void CTestTiming::Write() const
 {
    double testTotal = std::chrono::duration<double>(std::chrono::steady_clock::now() - m_SessionStart).count();
+   unsigned __int64 endTsc = __rdtsc();
+   ULONG64 endCycles = 0;
+   BOOL bCycles = ::QueryProcessCycleTime(::GetCurrentProcess(), &endCycles);
 
    std::ostringstream os;
    os << std::fixed << std::setprecision(3);
-   os << "# PGSuper TestAgent timing, format 1" << std::endl;
+   os << "# PGSuper TestAgent timing, format 2" << std::endl;
    os << "# command=" << ToUtf8(m_Command) << std::endl;
    os << "# model=" << ToUtf8(m_ModelFile) << std::endl;
    os << "# process_start_to_test_s=" << m_ProcessStartToTest << std::endl;
    os << "# test_total_s=" << testTotal << std::endl;
+
+   // Processor time during the test, from the cycles Windows counts for the process's threads at every
+   // context switch. GetProcessTimes (cpu_user_s, cpu_kernel_s below) is sampled at clock ticks and was
+   // found to report about half the real processor time (2026-12-16, checked against an ETW trace).
+   // The cycles are counted with the processor's time stamp counter, which runs at a constant rate on
+   // current processors, so they are converted to seconds with that rate, measured over the test.
+   if (bCycles && m_SessionStartCycles != 0 && 0.1 < testTotal && m_SessionStartTsc < endTsc)
+   {
+      double tscRate = (double)(endTsc - m_SessionStartTsc) / testTotal; // counts per second
+      ULONG64 testCycles = endCycles - m_SessionStartCycles;
+      double testCpu = (double)testCycles / tscRate;
+      os << "# test_cpu_cycles=" << testCycles << std::endl;
+      os << "# tsc_mhz=" << tscRate * 1.0e-6 << std::endl;
+      os << "# test_cpu_s=" << testCpu << std::endl;
+      os << "# test_cpu_use=" << testCpu / testTotal << std::endl; // 1.0 is one processor busy for the whole test
+   }
 
    FILETIME creation, exitTime, kernel, user;
    if (::GetProcessTimes(::GetCurrentProcess(), &creation, &exitTime, &kernel, &user))

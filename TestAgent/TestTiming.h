@@ -106,6 +106,8 @@ private:
    std::_tstring m_Command;
    std::_tstring m_ModelFile;
    std::chrono::steady_clock::time_point m_SessionStart;
+   ULONG64 m_SessionStartCycles = 0; // QueryProcessCycleTime at the start of the test; 0 if unknown
+   unsigned __int64 m_SessionStartTsc = 0; // processor time stamp counter at the start of the test, to find its rate
    double m_ProcessStartToTest = -1; // seconds from process creation to the start of the test (start-up and file loading); -1 if unknown
    std::vector<Record> m_Records;
    std::set<std::_tstring> m_StepsSeen;
