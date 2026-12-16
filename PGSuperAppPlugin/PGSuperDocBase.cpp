@@ -2598,7 +2598,7 @@ void CPGSDocBase::HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszP
 
    CString log_msg_header;
    log_msg_header.Format(_T("The following error occurred while opening %s"),lpszPathName );
-   pLog->LogMessage( log_msg_header );
+   pLog->LogMessage( WBFL::System::LogSeverity::Error, log_msg_header );
 
    if ( error == PersistenceError::AlreadyReported )
    {
@@ -2616,29 +2616,29 @@ void CPGSDocBase::HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszP
    switch( error )
    {
    case PersistenceError::CantOpen:
-      pLog->LogMessage( TEXT("Could not open file") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("Could not open file") );
       AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       break;
 
    case PersistenceError::FileNotFound:
-      pLog->LogMessage( TEXT("File Not Found") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("File Not Found") );
       AfxFormatString1( msg1, IDS_E_FILENOTFOUND, lpszPathName );
       break;
 
    case PersistenceError::InvalidFormat:
       strLog.Format(_T("File does not have a valid %s format"),pTemplate->GetAppName());
-      pLog->LogMessage(strLog);
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, strLog);
       AfxFormatString2( msg1, IDS_E_INVALIDFORMAT, lpszPathName,pTemplate->GetAppName() );
       break;
 
    case PersistenceError::BadVersion:
       strLog.Format(_T("This file came from a newer version of %s, please upgrade"),pTemplate->GetAppName());
-      pLog->LogMessage(strLog);
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, strLog);
       AfxFormatString2( msg1, IDS_E_INVALIDVERSION, lpszPathName,pTemplate->GetAppName() );
       break;
 
    default:
-      pLog->LogMessage( TEXT("An unknown error occurred while opening the file") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("An unknown error occurred while opening the file") );
       AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       break;
    }
@@ -2661,7 +2661,7 @@ void CPGSDocBase::HandleSaveDocumentError( PersistenceError error, LPCTSTR lpszP
 
    CString log_msg_header;
    log_msg_header.Format(_T("The following error occurred while saving %s"),lpszPathName );
-   pLog->LogMessage( log_msg_header );
+   pLog->LogMessage( WBFL::System::LogSeverity::Error, log_msg_header );
 
    CPGSuperDocTemplateBase* pTemplate = (CPGSuperDocTemplateBase*)GetDocTemplate();
 
@@ -2674,17 +2674,17 @@ void CPGSDocBase::HandleSaveDocumentError( PersistenceError error, LPCTSTR lpszP
    switch( error )
    {
    case PersistenceError::CantOpen:
-      pLog->LogMessage( TEXT("Could not open file") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("Could not open file") );
       AfxFormatString1( msg1, IDS_E_FILENOTFOUND, lpszPathName );
       break;
 
    case PersistenceError::BadWrite:
-      pLog->LogMessage( TEXT("Error Writing to File") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("Error Writing to File") );
       AfxFormatString1( msg1, IDS_E_WRITE, lpszPathName );
       break;
 
    default:
-      pLog->LogMessage( TEXT("An unknown error occurred while closing the file") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("An unknown error occurred while closing the file") );
       AfxFormatString1( msg1, IDS_E_WRITE, lpszPathName );
       break;
    }
@@ -2710,26 +2710,26 @@ void CPGSDocBase::HandleConvertDocumentError( HRESULT hr, LPCTSTR lpszPathName )
 
    CString log_msg_header;
    log_msg_header.Format(_T("The following error occurred while converting %s"),lpszPathName );
-   pLog->LogMessage( log_msg_header );
+   pLog->LogMessage( WBFL::System::LogSeverity::Error, log_msg_header );
 
    CString msg1;
    switch( hr )
    {
    case REGDB_E_CLASSNOTREG:
-      pLog->LogMessage( TEXT("File converter is not registered") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("File converter is not registered") );
       AfxFormatString1(msg1,IDS_E_BADINSTALL, pTemplate->GetAppName() );
       break;
 
    case E_INVALIDARG:
       msg1.Format( _T("%s could not be opened"),lpszPathName);
-      pLog->LogMessage( msg1 );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, msg1 );
       break;
 
    default:
       {
          CString log_msg;
          log_msg.Format(_T("An unknown error occurred while converting the file (hr = %d)"),hr);
-         pLog->LogMessage( log_msg );
+         pLog->LogMessage( WBFL::System::LogSeverity::Error, log_msg );
          AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       }
       break;

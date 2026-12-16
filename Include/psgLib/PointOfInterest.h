@@ -396,12 +396,6 @@ protected:
    PoiAttributeType m_Attributes; // non-referenced attributes
 
    friend pgsPoiMgr; // This guy sets the POI id.
-
-public:
-#if defined _DEBUG || defined _BETA_VERSION
-   // Returns true if the object is in a valid state, otherwise returns false.
-   virtual bool AssertValid() const;
-#endif
 };
 
 // We use POIs more than anything else and they are really just keys. We don't

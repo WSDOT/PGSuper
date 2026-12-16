@@ -531,11 +531,6 @@ bool pgsVerticalShearArtifact::Passed() const
 //======================== INQUIRY    =======================================
 //======================== DEBUG      =======================================
 #if defined _DEBUG
-bool pgsVerticalShearArtifact::AssertValid() const
-{
-   return true;
-}
-
 void pgsVerticalShearArtifact::Dump(WBFL::Debug::LogContext& os) const
 {
    os << "Dump for pgsVerticalShearArtifact" << WBFL::Debug::endl;
@@ -628,13 +623,13 @@ bool pgsHorizontalShearArtifact::Passed() const
 
 Float64 pgsHorizontalShearArtifact::GetNominalCapacity() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    return Min(m_Vn1, m_Vn2, m_Vn3);
 }
 
 Float64 pgsHorizontalShearArtifact::GetCapacity() const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    return m_Phi * GetNominalCapacity();
 }
 
@@ -682,7 +677,7 @@ void pgsHorizontalShearArtifact::SetFc(Float64 fc)
 
 void pgsHorizontalShearArtifact::GetVn(Float64* pVn1, Float64* pVn2, Float64* pVn3) const
 {
-   ASSERTVALID;
+   CHECK(AssertValid());
    *pVn1=m_Vn1; 
    *pVn2=m_Vn2; 
    *pVn3=m_Vn3;
@@ -694,7 +689,7 @@ void pgsHorizontalShearArtifact::SetVn(Float64 Vn1, Float64 Vn2, Float64 Vn3)
    m_Vn2=Vn2; 
    m_Vn3=Vn3;
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 }
 
 Float64 pgsHorizontalShearArtifact::GetSAdditional() const
@@ -1006,11 +1001,6 @@ bool pgsStirrupDetailArtifact::Passed() const
 //======================== INQUIRY    =======================================
 //======================== DEBUG      =======================================
 #if defined _DEBUG
-bool pgsStirrupDetailArtifact::AssertValid() const
-{
-   return true;
-}
-
 void pgsStirrupDetailArtifact::Dump(WBFL::Debug::LogContext& os) const
 {
    os << "Dump for pgsStirrupDetailArtifact" << WBFL::Debug::endl;
@@ -1117,11 +1107,6 @@ bool pgsStirrupCheckAtPoisArtifact::Passed() const
 //======================== INQUIRY    =======================================
 //======================== DEBUG      =======================================
 #if defined _DEBUG
-bool pgsStirrupCheckAtPoisArtifact::AssertValid() const
-{
-   return true;
-}
-
 void pgsStirrupCheckAtPoisArtifact::Dump(WBFL::Debug::LogContext& os) const
 {
    os << "Dump for pgsStirrupCheckAtPoisArtifact" << WBFL::Debug::endl;

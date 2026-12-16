@@ -256,8 +256,6 @@ public:
    pgsVerticalShearArtifact& operator = (const pgsVerticalShearArtifact& rOther) = default;
 
    #if defined _DEBUG
-   virtual bool AssertValid() const;
-
    virtual void Dump(WBFL::Debug::LogContext& os) const;
    #endif // _DEBUG
 
@@ -528,7 +526,6 @@ public:
    bool   Passed() const;
 
    #if defined _DEBUG
-   virtual bool AssertValid() const;
    virtual void Dump(WBFL::Debug::LogContext& os) const;
    #endif // _DEBUG
 
@@ -595,7 +592,6 @@ public:
    void SetPointOfInterest(const pgsPointOfInterest& poi);
 
 #if defined _DEBUG
-   virtual bool AssertValid() const;
    virtual void Dump(WBFL::Debug::LogContext& os) const;
 #endif // _DEBUG
 

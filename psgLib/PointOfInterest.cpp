@@ -152,7 +152,6 @@ m_Attributes(0)
    }
 
    UPDATE_ATTRIBUTES;
-   ASSERTVALID;
 }
 
 pgsPointOfInterest::pgsPointOfInterest(const CSegmentKey& segmentKey,Float64 distFromStart,Float64 Xsp,Float64 Xg,Float64 Xgp,PoiAttributeType attrib) :
@@ -187,7 +186,6 @@ m_Attributes(0)
    }
 
    UPDATE_ATTRIBUTES;
-   ASSERTVALID;
 }
 
 pgsPointOfInterest::pgsPointOfInterest(const pgsPointOfInterest& rOther) :
@@ -224,7 +222,6 @@ pgsPointOfInterest& pgsPointOfInterest::operator= (const pgsPointOfInterest& rOt
       MakeAssignment(rOther);
    }
 
-   ASSERTVALID;
    return *this;
 }
 
@@ -617,7 +614,6 @@ void pgsPointOfInterest::SetNonReferencedAttributes(PoiAttributeType attrib)
    m_Attributes = attrib;
 
    UPDATE_ATTRIBUTES;
-   ASSERTVALID;
 }
 
 PoiAttributeType pgsPointOfInterest::GetNonReferencedAttributes() const
@@ -645,7 +641,6 @@ void pgsPointOfInterest::SetReferencedAttributes(PoiAttributeType attrib)
    }
 
    UPDATE_ATTRIBUTES;
-   ASSERTVALID;
 }
 
 PoiAttributeType pgsPointOfInterest::GetReferencedAttributes(PoiAttributeType refAttribute) const
@@ -674,7 +669,6 @@ void pgsPointOfInterest::RemoveAttributes(PoiAttributeType attrib)
    }
 
    UPDATE_ATTRIBUTES;
-   ASSERTVALID;
 }
 
 IndexType pgsPointOfInterest::GetIndex(PoiAttributeType refAttribute)
@@ -932,7 +926,6 @@ void pgsPointOfInterest::MakeTenthPoint(PoiAttributeType refAttribute,Uint16 ten
    WBFL::System::Flags<PoiAttributeType>::Set(&m_RefAttributes[index],refAttribute);
 
    UPDATE_ATTRIBUTES;
-   ASSERTVALID;
 }
 
 void pgsPointOfInterest::MakeCopy(const pgsPointOfInterest& rOther)
@@ -961,7 +954,6 @@ void pgsPointOfInterest::MakeCopy(const pgsPointOfInterest& rOther)
    }
 
    UPDATE_ATTRIBUTES;
-   ASSERTVALID;
 }
 
 void pgsPointOfInterest::MakeAssignment(const pgsPointOfInterest& rOther)
@@ -1405,11 +1397,6 @@ std::_tstring pgsPointOfInterest::GetAttributes(PoiAttributeType reference,bool 
 }
 
 #if defined _DEBUG || defined _BETA_VERSION
-bool pgsPointOfInterest::AssertValid() const
-{
-   return true;
-}
-
 void pgsPointOfInterest::UpdateAttributeString()
 {
    m_strAttributes.clear();

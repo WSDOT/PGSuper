@@ -6616,7 +6616,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
 
    ValidateBridgeModel();
 
-   ASSERTVALID;
+   CHECK(AssertValid());
 
    // make sure default bearing data is as up to date as possible
    UpgradeBearingData();

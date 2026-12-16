@@ -219,28 +219,28 @@ void CTxDOTOptionalDesignDoc::HandleOpenDocumentError( PersistenceError error, L
 
    CString log_msg_header;
    log_msg_header.Format(_T("The following error occurred while opening %s"),lpszPathName );
-   pLog->LogMessage( log_msg_header );
+   pLog->LogMessage( WBFL::System::LogSeverity::Error, log_msg_header );
 
    CString msg1;
    switch( error )
    {
    case PersistenceError::CantOpen:
-      pLog->LogMessage( TEXT("Could not open file") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("Could not open file") );
       AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       break;
 
    case PersistenceError::FileNotFound:
-      pLog->LogMessage( TEXT("File Not Found") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("File Not Found") );
       AfxFormatString1( msg1, IDS_E_FILENOTFOUND, lpszPathName );
       break;
 
    case PersistenceError::InvalidFormat:
-      pLog->LogMessage( TEXT("File does not have valid TOGA format") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("File does not have valid TOGA format") );
       AfxFormatString1( msg1, IDS_E_INVALIDFORMAT, lpszPathName );
       break;
 
    case PersistenceError::BadVersion:
-      pLog->LogMessage( TEXT("This file came from a newer version of TOGA, please upgrade") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("This file came from a newer version of TOGA, please upgrade") );
       AfxFormatString1( msg1, IDS_E_INVALIDVERSION, lpszPathName );
       break;
 
@@ -249,7 +249,7 @@ void CTxDOTOptionalDesignDoc::HandleOpenDocumentError( PersistenceError error, L
       break;
 
    default:
-      pLog->LogMessage( TEXT("An unknown error occurred while opening the file") );
+      pLog->LogMessage( WBFL::System::LogSeverity::Error, TEXT("An unknown error occurred while opening the file") );
       AfxFormatString1( msg1, IDS_E_READ, lpszPathName );
       break;
    }
