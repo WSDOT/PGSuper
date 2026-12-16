@@ -29,7 +29,7 @@
 #include <IFace\Bridge.h>
 #include <EAF\EAFDisplayUnits.h>
 
-#include <EAF\TxnManager.h>
+#include <IFace\Transactions.h>
 #include <PsgLib\BridgeDescription2.h>
 #include "MovePierDlg.h"
 #include "EditPierStation.h"
@@ -83,7 +83,8 @@ void CInplacePierStationEditEvents::Handle_OnChanged(std::shared_ptr<WBFL::DMani
       if ( !IsEqual(old_station,new_station) )
       {
          std::unique_ptr<txnEditPierStation> pTxn(std::make_unique<txnEditPierStation>(m_PierIdx,old_station,new_station,dlg.m_Option));
-         WBFL::EAF::TxnManager::GetInstance().Execute(std::move(pTxn));
+         GET_IFACE(IEAFTransactions, pTransactions);
+         pTransactions->Execute(std::move(pTxn));
       }
    }
 }

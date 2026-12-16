@@ -37,10 +37,9 @@ txnEditConstructionLoad::~txnEditConstructionLoad()
 {
 }
 
-bool txnEditConstructionLoad::Execute()
+void txnEditConstructionLoad::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditConstructionLoad::Undo()

@@ -47,10 +47,9 @@ txnEditEnvironment::~txnEditEnvironment()
 {
 }
 
-bool txnEditEnvironment::Execute()
+void txnEditEnvironment::Execute()
 {
    Execute(1);
-   return true;
 }
 
 void txnEditEnvironment::Undo()

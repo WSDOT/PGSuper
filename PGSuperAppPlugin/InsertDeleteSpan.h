@@ -35,7 +35,7 @@ public:
    txnInsertSpan(PierIndexType refPierIdx,pgsTypes::PierFaceType face,Float64 spanLength,bool bCreateNewGroup,EventIndexType pierErectionEventIdx);
    virtual std::_tstring Name() const;
    virtual std::unique_ptr<WBFL::EAF::Transaction>CreateClone() const;
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual bool IsUndoable() const;
    virtual bool IsRepeatable() const;
@@ -63,7 +63,7 @@ public:
    ~txnDeleteSpan();
    virtual std::_tstring Name() const;
    virtual std::unique_ptr<WBFL::EAF::Transaction>CreateClone() const;
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual bool IsUndoable() const;
    virtual bool IsRepeatable() const;

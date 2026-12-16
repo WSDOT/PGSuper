@@ -46,7 +46,7 @@ public:
    txnDesignGirder(std::vector<const pgsGirderDesignArtifact*>& artifacts, SlabOffsetDesignSelectionType soSelectionType, SpanIndexType fromSpan, GirderIndexType fromGirder);
    ~txnDesignGirder();
 
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
    virtual std::_tstring Name() const;

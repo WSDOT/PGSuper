@@ -40,7 +40,7 @@ txnEditClosureJoint::~txnEditClosureJoint()
 {
 }
 
-bool txnEditClosureJoint::Execute()
+void txnEditClosureJoint::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -74,8 +74,6 @@ bool txnEditClosureJoint::Execute()
       // Copy the new closure joint data onto this closure joint
       SetClosureJointData(oldData.m_ClosureKey,m_NewData);
    }
-
-   return true;
 }
 
 void txnEditClosureJoint::Undo()

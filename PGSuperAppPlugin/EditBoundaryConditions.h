@@ -40,13 +40,13 @@ public:
 
    virtual std::_tstring Name() const;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual bool IsUndoable() const;
    virtual bool IsRepeatable() const;
 
 private:
-   bool DoExecute(int i);
+   void DoExecute(int i);
    bool m_bIsPier; // true if pier, false if temporary support
    bool m_bIsBoundaryPier;
    IndexType m_Index;

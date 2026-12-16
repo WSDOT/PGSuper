@@ -291,7 +291,6 @@
     <ClCompile Include="TendonStressArtifact.cpp" />
     <ClCompile Include="ThreadManager.cpp" />
     <ClCompile Include="TimelineItemListBox.cpp" />
-    <ClCompile Include="TxnManager.cpp" />
     <ClCompile Include="YieldStressRatioArtifact.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -378,7 +377,6 @@
     <ClInclude Include="..\Include\PgsExt\ThreadManager.h" />
     <ClInclude Include="..\Include\PgsExt\TimelineItemListBox.h" />
     <ClInclude Include="..\Include\PgsExt\TransferLength.h" />
-    <ClInclude Include="..\Include\PgsExt\TxnManager.h" />
     <ClInclude Include="..\Include\PgsExt\YieldStressRatioArtifact.h" />
     <ClInclude Include="..\ConfigPackager\ConfigurationManifest.h" />
     <ClInclude Include="..\ConfigPackager\unzip.h" />

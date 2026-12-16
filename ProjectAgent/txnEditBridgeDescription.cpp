@@ -37,10 +37,9 @@ txnEditBridgeDescription::~txnEditBridgeDescription(void)
 {
 }
 
-bool txnEditBridgeDescription::Execute()
+void txnEditBridgeDescription::Execute()
 {
    Execute(1);
-   return true;
 }
 
 void txnEditBridgeDescription::Undo()

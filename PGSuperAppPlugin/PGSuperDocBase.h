@@ -34,7 +34,6 @@
 #include <EAF/EAFReportManager.h>
 #include <EAF/EAFGraphManager.h>
 
-#include <PgsExt\TxnManager.h>
 
 #include <IFace\ViewEvents.h> 
 #include <IFace\Selection.h> 

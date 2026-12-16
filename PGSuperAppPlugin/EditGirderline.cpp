@@ -48,7 +48,7 @@ std::_tstring txnEditGirderline::Name() const
    return os.str();
 }
 
-bool txnEditGirderline::Execute()
+void txnEditGirderline::Execute()
 {
    if ( m_bApplyToAllGirderlines && !m_bGirderlineCopied )
    {
@@ -105,5 +105,5 @@ bool txnEditGirderline::Execute()
       m_bGirderlineCopied = true;
    }
 
-   return txnEditBridgeDescription::Execute();
+   txnEditBridgeDescription::Execute();
 }

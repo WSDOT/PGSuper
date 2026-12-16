@@ -75,13 +75,12 @@ txnDesignGirder::~txnDesignGirder()
 {
 }
 
-bool txnDesignGirder::Execute()
+void txnDesignGirder::Execute()
 {
    if ( !m_bInit )
       Init();
 
    DoExecute(1);
-   return true;
 }
 
 void txnDesignGirder::Undo()

@@ -38,7 +38,7 @@ public:
    virtual ~txnInsertPointLoad();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
    virtual std::_tstring Name() const override;
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual bool IsUndoable() const override;
    virtual bool IsRepeatable() const override;
@@ -57,7 +57,7 @@ public:
    txnDeletePointLoad(LoadIDType loadID);
    virtual std::_tstring Name() const override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual bool IsUndoable() const override;
    virtual bool IsRepeatable() const override;
@@ -75,7 +75,7 @@ public:
    virtual ~txnEditPointLoad();
    virtual std::_tstring Name() const override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual bool IsUndoable() const override;
    virtual bool IsRepeatable() const override;
@@ -96,7 +96,7 @@ public:
    virtual ~txnInsertDistributedLoad();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
    virtual std::_tstring Name() const override;
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual bool IsUndoable() const override;
    virtual bool IsRepeatable() const override;
@@ -115,7 +115,7 @@ public:
    txnDeleteDistributedLoad(LoadIDType loadID);
    virtual std::_tstring Name() const override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual bool IsUndoable() const override;
    virtual bool IsRepeatable() const override;
@@ -133,7 +133,7 @@ public:
    virtual ~txnEditDistributedLoad();
    virtual std::_tstring Name() const override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual bool IsUndoable() const override;
    virtual bool IsRepeatable() const override;
@@ -154,7 +154,7 @@ public:
    virtual ~txnInsertMomentLoad();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
    virtual std::_tstring Name() const override;
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual bool IsUndoable() const override;
    virtual bool IsRepeatable() const override;
@@ -173,7 +173,7 @@ public:
    txnDeleteMomentLoad(LoadIDType loadID);
    virtual std::_tstring Name() const override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual bool IsUndoable() const override;
    virtual bool IsRepeatable() const override;
@@ -191,7 +191,7 @@ public:
    virtual ~txnEditMomentLoad();
    virtual std::_tstring Name() const override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual bool IsUndoable() const override;
    virtual bool IsRepeatable() const override;

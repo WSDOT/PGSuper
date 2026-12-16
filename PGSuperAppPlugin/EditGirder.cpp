@@ -78,7 +78,7 @@ txnEditGirder::~txnEditGirder()
 {
 }
 
-bool txnEditGirder::Execute()
+void txnEditGirder::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -156,8 +156,6 @@ bool txnEditGirder::Execute()
       // Copy the new girder data onto this girder
       SetGirderData(oldGirderData.m_GirderKey,m_NewGirderData,false);
    }
-
-   return true;
 }
 
 void txnEditGirder::Undo()

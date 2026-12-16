@@ -478,10 +478,9 @@ txnEditRatingCriteria::~txnEditRatingCriteria()
 {
 }
 
-bool txnEditRatingCriteria::Execute()
+void txnEditRatingCriteria::Execute()
 {
    Execute(1);
-   return true;
 }
 
 void txnEditRatingCriteria::Undo()

@@ -42,10 +42,9 @@ txnEditLLDF::~txnEditLLDF()
    delete m_pBridgeDesc[1];
 }
 
-bool txnEditLLDF::Execute()
+void txnEditLLDF::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditLLDF::Undo()

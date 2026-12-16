@@ -455,7 +455,7 @@ bool CPGSuperDocProxyAgent::Reset()
 {
    EAF_AGENT_RESET;
 
-   WBFL::EAF::TxnManager::GetInstance().Clear();
+   m_pMyDocument->GetTransactionManager().Clear();
    return true;
 }
 

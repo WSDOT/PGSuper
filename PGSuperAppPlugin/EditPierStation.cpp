@@ -40,10 +40,9 @@ txnEditPierStation::~txnEditPierStation()
 {
 }
 
-bool txnEditPierStation::Execute()
+void txnEditPierStation::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditPierStation::Undo()

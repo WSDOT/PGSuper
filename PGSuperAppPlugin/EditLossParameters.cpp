@@ -38,10 +38,9 @@ txnEditLossParameters::~txnEditLossParameters()
 {
 }
 
-bool txnEditLossParameters::Execute()
+void txnEditLossParameters::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditLossParameters::Undo()

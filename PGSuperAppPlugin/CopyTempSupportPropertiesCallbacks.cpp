@@ -122,7 +122,7 @@ txnCopyTempSupportConnectionProperties::~txnCopyTempSupportConnectionProperties(
 {
 }
 
-bool txnCopyTempSupportConnectionProperties::Execute()
+void txnCopyTempSupportConnectionProperties::Execute()
 {
    // Do nothing if data cannot be copied. This saves second guessing when we are part of a composite
    if (!CanCopyConnectionData(m_FromTempSupportIdx, m_ToTempSupports))
@@ -172,8 +172,6 @@ bool txnCopyTempSupportConnectionProperties::Execute()
 
       pEvents->FirePendingEvents();
    }
-
-   return true;
 }
 
 void txnCopyTempSupportConnectionProperties::Undo()

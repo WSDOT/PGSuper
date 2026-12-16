@@ -38,10 +38,9 @@ txnEditAnalysisType::~txnEditAnalysisType()
 {
 }
 
-bool txnEditAnalysisType::Execute()
+void txnEditAnalysisType::Execute()
 {
    Execute(1);
-   return true;
 }
 
 void txnEditAnalysisType::Undo()

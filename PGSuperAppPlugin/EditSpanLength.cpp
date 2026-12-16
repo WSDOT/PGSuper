@@ -39,10 +39,9 @@ txnEditSpanLength::~txnEditSpanLength()
 {
 }
 
-bool txnEditSpanLength::Execute()
+void txnEditSpanLength::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditSpanLength::Undo()

@@ -71,7 +71,7 @@ bool txnInsertPointLoad::IsRepeatable() const
    return false;
 }
 
-bool txnInsertPointLoad::Execute()
+void txnInsertPointLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IEvents,pEvents);
@@ -91,8 +91,6 @@ bool txnInsertPointLoad::Execute()
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    m_LoadIdx = pUdl->AddPointLoad(m_LoadingEventID,m_LoadData);
-
-   return true;
 }
 
 void txnInsertPointLoad::Undo()
@@ -145,7 +143,7 @@ bool txnDeletePointLoad::IsRepeatable() const
    return false;
 }
 
-bool txnDeletePointLoad::Execute()
+void txnDeletePointLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IEvents,pEvents);
@@ -164,8 +162,6 @@ bool txnDeletePointLoad::Execute()
    m_LoadingEventID = pTimelineMgr->FindUserLoadEventID(m_LoadData.m_ID);
 
    pUdl->DeletePointLoadByID(m_LoadID);
-
-   return true;
 }
 
 void txnDeletePointLoad::Undo()
@@ -216,10 +212,9 @@ std::unique_ptr<WBFL::EAF::Transaction> txnEditPointLoad::CreateClone() const
    return std::make_unique<txnEditPointLoad>(m_LoadID,m_LoadData[0],m_LoadingEventID[0],m_LoadData[1],m_LoadingEventID[1],m_pTimelineMgr);
 }
 
-bool txnEditPointLoad::Execute()
+void txnEditPointLoad::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditPointLoad::Undo()
@@ -311,7 +306,7 @@ bool txnInsertDistributedLoad::IsRepeatable() const
    return false;
 }
 
-bool txnInsertDistributedLoad::Execute()
+void txnInsertDistributedLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IEvents,pEvents);
@@ -331,8 +326,6 @@ bool txnInsertDistributedLoad::Execute()
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    m_LoadIdx = pUdl->AddDistributedLoad(m_LoadingEventID,m_LoadData);
-
-   return true;
 }
 
 void txnInsertDistributedLoad::Undo()
@@ -385,7 +378,7 @@ bool txnDeleteDistributedLoad::IsRepeatable() const
    return false;
 }
 
-bool txnDeleteDistributedLoad::Execute()
+void txnDeleteDistributedLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
 
@@ -403,8 +396,6 @@ bool txnDeleteDistributedLoad::Execute()
    m_LoadingEventID = pTimelineMgr->FindUserLoadEventID(m_LoadData.m_ID);
 
    pUdl->DeleteDistributedLoadByID(m_LoadID);
-
-   return true;
 }
 
 void txnDeleteDistributedLoad::Undo()
@@ -455,10 +446,9 @@ std::unique_ptr<WBFL::EAF::Transaction> txnEditDistributedLoad::CreateClone() co
    return std::make_unique<txnEditDistributedLoad>(m_LoadID,m_LoadData[0],m_LoadingEventID[0],m_LoadData[1],m_LoadingEventID[1],m_pTimelineMgr);
 }
 
-bool txnEditDistributedLoad::Execute()
+void txnEditDistributedLoad::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditDistributedLoad::Undo()
@@ -549,7 +539,7 @@ bool txnInsertMomentLoad::IsRepeatable() const
    return false;
 }
 
-bool txnInsertMomentLoad::Execute()
+void txnInsertMomentLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IEvents,pEvents);
@@ -569,8 +559,6 @@ bool txnInsertMomentLoad::Execute()
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    m_LoadIdx = pUdl->AddMomentLoad(m_LoadingEventID,m_LoadData);
-
-   return true;
 }
 
 void txnInsertMomentLoad::Undo()
@@ -623,7 +611,7 @@ bool txnDeleteMomentLoad::IsRepeatable() const
    return false;
 }
 
-bool txnDeleteMomentLoad::Execute()
+void txnDeleteMomentLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
 
@@ -641,8 +629,6 @@ bool txnDeleteMomentLoad::Execute()
    m_LoadingEventID = pTimelineMgr->FindUserLoadEventID(m_LoadData.m_ID);
 
    pUdl->DeleteMomentLoadByID(m_LoadID);
-
-   return true;
 }
 
 void txnDeleteMomentLoad::Undo()
@@ -693,10 +679,9 @@ std::unique_ptr<WBFL::EAF::Transaction> txnEditMomentLoad::CreateClone() const
    return std::make_unique<txnEditMomentLoad>(m_LoadID,m_LoadData[0],m_LoadingEventID[0],m_LoadData[1],m_LoadingEventID[1],m_pTimelineMgr);
 }
 
-bool txnEditMomentLoad::Execute()
+void txnEditMomentLoad::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditMomentLoad::Undo()

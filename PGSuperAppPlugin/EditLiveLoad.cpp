@@ -47,10 +47,9 @@ txnEditLiveLoad::~txnEditLiveLoad()
 {
 }
 
-bool txnEditLiveLoad::Execute()
+void txnEditLiveLoad::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditLiveLoad::Undo()

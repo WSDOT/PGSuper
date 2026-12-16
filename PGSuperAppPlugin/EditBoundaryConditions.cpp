@@ -103,9 +103,9 @@ bool txnEditBoundaryConditions::IsRepeatable() const
    return false;
 }
 
-bool txnEditBoundaryConditions::Execute()
+void txnEditBoundaryConditions::Execute()
 {
-   return DoExecute(1);
+   DoExecute(1);
 }
 
 void txnEditBoundaryConditions::Undo()
@@ -113,7 +113,7 @@ void txnEditBoundaryConditions::Undo()
    DoExecute(0);
 }
 
-bool txnEditBoundaryConditions::DoExecute(int i)
+void txnEditBoundaryConditions::DoExecute(int i)
 {
    
    auto pBroker = EAFGetBroker();
@@ -148,6 +148,4 @@ bool txnEditBoundaryConditions::DoExecute(int i)
          pBridgeDesc->SetBoundaryCondition(m_Index, m_TemporarySupportSegmentConnectionType[i], m_CastClosureJointEventIdx[i]);
       }
    }
-
-   return true;
 }

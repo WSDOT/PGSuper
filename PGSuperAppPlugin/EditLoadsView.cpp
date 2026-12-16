@@ -32,6 +32,7 @@
 #include "EditDistributedLoadDlg.h"
 #include "EditMomentLoadDlg.h"
 #include <IFace\Project.h>
+#include <IFace\Transactions.h>
 #include <EAF\EAFDisplayUnits.h>
 
 #include <PgsExt\InsertDeleteLoad.h>
@@ -299,7 +300,8 @@ void CEditLoadsView::OnDeleteLoad()
       }
    }
 
-   WBFL::EAF::TxnManager::GetInstance().Execute(std::move(macro));
+   GET_IFACE(IEAFTransactions, pTransactions);
+   pTransactions->Execute(std::move(macro));
 }
 
 void CEditLoadsView::OnEditLoad() 

@@ -349,9 +349,6 @@ m_bAutoCalcEnabled(true)
    m_bSelectingGirder = false;
    m_bSelectingSegment = false;
    m_bClearingSelection = false;
-
-   std::unique_ptr<pgsTxnManagerFactory> txnMgrFactory(std::make_unique<pgsTxnManagerFactory>());
-   WBFL::EAF::TxnManager::SetTransactionManagerFactory(std::move(txnMgrFactory));
 }
 
 CPGSDocBase::~CPGSDocBase()

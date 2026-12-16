@@ -316,7 +316,7 @@ txnCopyPierConnectionProperties::~txnCopyPierConnectionProperties()
 {
 }
 
-bool txnCopyPierConnectionProperties::Execute()
+void txnCopyPierConnectionProperties::Execute()
 {
    // Do nothing if data cannot be copied. This saves second guessing when we are part of a composite
    if (!CanCopyConnectionData(m_FromPierIdx, m_ToPiers))
@@ -384,8 +384,6 @@ bool txnCopyPierConnectionProperties::Execute()
 
       pEvents->FirePendingEvents();
    }
-
-   return true;
 }
 
 void txnCopyPierConnectionProperties::Undo()
@@ -440,7 +438,7 @@ txnCopyPierDiaphragmProperties::~txnCopyPierDiaphragmProperties()
 {
 }
 
-bool txnCopyPierDiaphragmProperties::Execute()
+void txnCopyPierDiaphragmProperties::Execute()
 {
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IEvents, pEvents);
@@ -496,8 +494,6 @@ bool txnCopyPierDiaphragmProperties::Execute()
    }
 
    pEvents->FirePendingEvents();
-
-   return true;
 }
 
 void txnCopyPierDiaphragmProperties::Undo()
@@ -543,7 +539,7 @@ txnCopyPierModelProperties::~txnCopyPierModelProperties()
 {
 }
 
-bool txnCopyPierModelProperties::Execute()
+void txnCopyPierModelProperties::Execute()
 {
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IEvents, pEvents);
@@ -603,8 +599,6 @@ bool txnCopyPierModelProperties::Execute()
    }
 
    pEvents->FirePendingEvents();
-
-   return true;
 }
 
 void txnCopyPierModelProperties::Undo()

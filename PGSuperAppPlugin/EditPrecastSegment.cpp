@@ -39,7 +39,7 @@ txnEditPrecastSegment::~txnEditPrecastSegment()
 {
 }
 
-bool txnEditPrecastSegment::Execute()
+void txnEditPrecastSegment::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -76,8 +76,6 @@ bool txnEditPrecastSegment::Execute()
       // Copy the new segment data onto this segment
       SetSegmentData(oldSegmentData.m_SegmentKey,m_NewSegmentData);
    }
-
-   return true;
 }
 
 void txnEditPrecastSegment::Undo()

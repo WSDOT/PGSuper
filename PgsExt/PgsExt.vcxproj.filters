@@ -238,12 +238,6 @@
     <ClCompile Include="..\ConfigPackager\zip.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="TxnManager.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="TxnManager.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="PlantHandlingWeightArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -520,12 +514,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\ConfigPackager\zip.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\TxnManager.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\TxnManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\PlantHandlingWeightArtifact.h">

@@ -37,10 +37,9 @@ txnEditEffectiveFlangeWidth::~txnEditEffectiveFlangeWidth()
 {
 }
 
-bool txnEditEffectiveFlangeWidth::Execute()
+void txnEditEffectiveFlangeWidth::Execute()
 {
    Execute(1);
-   return true;
 }
 
 void txnEditEffectiveFlangeWidth::Undo()

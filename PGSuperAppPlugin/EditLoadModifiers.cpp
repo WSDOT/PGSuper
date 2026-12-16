@@ -36,10 +36,9 @@ txnEditLoadModifiers::~txnEditLoadModifiers()
 {
 }
 
-bool txnEditLoadModifiers::Execute()
+void txnEditLoadModifiers::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditLoadModifiers::Undo()

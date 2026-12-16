@@ -208,7 +208,7 @@ txnCopyGirderAllProperties::~txnCopyGirderAllProperties()
 {
 }
 
-bool txnCopyGirderAllProperties::Execute()
+void txnCopyGirderAllProperties::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -236,8 +236,6 @@ bool txnCopyGirderAllProperties::Execute()
          pIBridgeDesc->SetGirderName(toGirderKey,strFromName.c_str() );
       }
    }
-
-   return true;
 }
 
 void txnCopyGirderAllProperties::Undo()
@@ -296,7 +294,7 @@ txnCopyGirderStirrups::~txnCopyGirderStirrups()
 {
 }
 
-bool txnCopyGirderStirrups::Execute()
+void txnCopyGirderStirrups::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -323,8 +321,6 @@ bool txnCopyGirderStirrups::Execute()
          pShear->SetSegmentShearData(toSegmentKey,*pNewShearData);
       }
    }
-
-   return true;
 }
 
 void txnCopyGirderStirrups::Undo()
@@ -374,7 +370,7 @@ txnCopyGirderPrestressing::~txnCopyGirderPrestressing()
 {
 }
 
-bool txnCopyGirderPrestressing::Execute()
+void txnCopyGirderPrestressing::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -418,8 +414,6 @@ bool txnCopyGirderPrestressing::Execute()
          pIBridgeDesc->SetPostTensioning(toGirderKey, *pNewPTData);
       }
    }
-
-   return true;
 }
 
 void txnCopyGirderPrestressing::Undo()
@@ -486,7 +480,7 @@ txnCopyGirderHandling::~txnCopyGirderHandling()
 {
 }
 
-bool txnCopyGirderHandling::Execute()
+void txnCopyGirderHandling::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -514,8 +508,6 @@ bool txnCopyGirderHandling::Execute()
          pSegmentData->SetHandlingData(toSegmentKey,*pNewHandlingData);
       }
    }
-
-   return true;
 }
 
 void txnCopyGirderHandling::Undo()
@@ -566,7 +558,7 @@ txnCopyGirderMaterial::~txnCopyGirderMaterial()
 {
 }
 
-bool txnCopyGirderMaterial::Execute()
+void txnCopyGirderMaterial::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -594,8 +586,6 @@ bool txnCopyGirderMaterial::Execute()
          pSegmentData->SetSegmentMaterial(toSegmentKey,*pNewMaterialData);
       }
    }
-
-   return true;
 }
 
 void txnCopyGirderMaterial::Undo()
@@ -646,7 +636,7 @@ txnCopyGirderRebar::~txnCopyGirderRebar()
 {
 }
 
-bool txnCopyGirderRebar::Execute()
+void txnCopyGirderRebar::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -674,8 +664,6 @@ bool txnCopyGirderRebar::Execute()
          pRebar->SetSegmentLongitudinalRebarData(toSegmentKey,*pNewRebarData);
       }
    }
-
-   return true;
 }
 
 void txnCopyGirderRebar::Undo()

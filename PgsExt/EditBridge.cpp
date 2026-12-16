@@ -58,10 +58,9 @@ txnEditBridge::~txnEditBridge()
 {
 }
 
-bool txnEditBridge::Execute()
+void txnEditBridge::Execute()
 {
    Execute(1);
-   return true;
 }
 
 void txnEditBridge::Undo()

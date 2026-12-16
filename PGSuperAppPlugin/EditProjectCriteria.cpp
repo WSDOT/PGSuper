@@ -45,10 +45,9 @@ txnEditProjectCriteria::~txnEditProjectCriteria()
 {
 }
 
-bool txnEditProjectCriteria::Execute()
+void txnEditProjectCriteria::Execute()
 {
    Execute(1);
-   return true;
 }
 
 void txnEditProjectCriteria::Undo()

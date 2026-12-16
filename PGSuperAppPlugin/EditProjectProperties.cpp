@@ -58,10 +58,9 @@ txnEditProjectProperties::~txnEditProjectProperties()
 {
 }
 
-bool txnEditProjectProperties::Execute()
+void txnEditProjectProperties::Execute()
 {
    Execute(1);
-   return true;
 }
 
 void txnEditProjectProperties::Undo()

@@ -29,7 +29,7 @@
 #include <IFace\Project.h>
 
 
-bool pgsMacroTxn::Execute()
+void pgsMacroTxn::Execute()
 {
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IEvents, pEvents);
@@ -37,9 +37,7 @@ bool pgsMacroTxn::Execute()
    // Exception-safe holder for events
    CIEventsHolder event_holder(pEvents);
 
-   bool bResult = WBFL::EAF::MacroTxn::Execute();
-
-   return bResult;
+   WBFL::EAF::MacroTxn::Execute();
 }
 
 void pgsMacroTxn::Undo()

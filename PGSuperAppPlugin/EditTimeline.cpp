@@ -36,10 +36,9 @@ txnEditTimeline::~txnEditTimeline()
 {
 }
 
-bool txnEditTimeline::Execute()
+void txnEditTimeline::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditTimeline::Undo()

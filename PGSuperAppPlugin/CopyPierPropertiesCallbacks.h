@@ -192,7 +192,7 @@ class txnCopyPierConnectionProperties :  public WBFL::EAF::Transaction
 public:
    txnCopyPierConnectionProperties(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);
    virtual ~txnCopyPierConnectionProperties();
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
    virtual std::_tstring Name() const;
@@ -211,7 +211,7 @@ class txnCopyPierDiaphragmProperties :  public WBFL::EAF::Transaction
 public:
    txnCopyPierDiaphragmProperties(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);
    virtual ~txnCopyPierDiaphragmProperties();
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
    virtual std::_tstring Name() const;
@@ -229,7 +229,7 @@ class txnCopyPierModelProperties :  public WBFL::EAF::Transaction
 public:
    txnCopyPierModelProperties(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);
    virtual ~txnCopyPierModelProperties();
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
    virtual std::_tstring Name() const;

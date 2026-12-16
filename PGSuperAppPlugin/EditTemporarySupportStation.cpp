@@ -39,10 +39,9 @@ txnEditTemporarySupportStation::~txnEditTemporarySupportStation()
 {
 }
 
-bool txnEditTemporarySupportStation::Execute()
+void txnEditTemporarySupportStation::Execute()
 {
    DoExecute(1);
-   return true;
 }
 
 void txnEditTemporarySupportStation::Undo()

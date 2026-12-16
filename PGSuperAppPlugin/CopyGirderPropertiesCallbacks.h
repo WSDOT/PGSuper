@@ -42,7 +42,7 @@ class txnCopyGirderAllProperties :  public WBFL::EAF::Transaction
 public:
    txnCopyGirderAllProperties(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
    virtual ~txnCopyGirderAllProperties();
-   virtual bool Execute() override;
+   virtual void Execute() override;
    virtual void Undo() override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
    virtual std::_tstring Name() const;
@@ -61,7 +61,7 @@ class txnCopyGirderStirrups :  public WBFL::EAF::Transaction
 public:
    txnCopyGirderStirrups(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
    virtual ~txnCopyGirderStirrups();
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
    virtual std::_tstring Name() const;
@@ -79,7 +79,7 @@ class txnCopyGirderPrestressing :  public WBFL::EAF::Transaction
 public:
    txnCopyGirderPrestressing(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
    virtual ~txnCopyGirderPrestressing();
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
    virtual std::_tstring Name() const;
@@ -99,7 +99,7 @@ class txnCopyGirderHandling :  public WBFL::EAF::Transaction
 public:
    txnCopyGirderHandling(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
    virtual ~txnCopyGirderHandling();
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
    virtual std::_tstring Name() const;
@@ -117,7 +117,7 @@ class txnCopyGirderMaterial :  public WBFL::EAF::Transaction
 public:
    txnCopyGirderMaterial(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
    virtual ~txnCopyGirderMaterial();
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
    virtual std::_tstring Name() const;
@@ -135,7 +135,7 @@ class txnCopyGirderRebar :  public WBFL::EAF::Transaction
 public:
    txnCopyGirderRebar(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
    virtual ~txnCopyGirderRebar();
-   virtual bool Execute();
+   virtual void Execute();
    virtual void Undo();
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const;
    virtual std::_tstring Name() const;

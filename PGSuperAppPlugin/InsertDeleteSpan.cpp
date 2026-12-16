@@ -59,7 +59,7 @@ bool txnInsertSpan::IsRepeatable() const
    return false;
 }
 
-bool txnInsertSpan::Execute()
+void txnInsertSpan::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -81,8 +81,6 @@ bool txnInsertSpan::Execute()
    }
 
    pIBridgeDesc->InsertSpan(m_RefPierIdx,m_PierFace,m_SpanLength,nullptr,nullptr,m_bCreateNewGroup,m_PierErectionEventIndex);
-
-   return true;
 }
 
 void txnInsertSpan::Undo()
@@ -171,7 +169,7 @@ bool txnDeleteSpan::IsRepeatable() const
    return false;
 }
 
-bool txnDeleteSpan::Execute()
+void txnDeleteSpan::Execute()
 {
    
    auto pBroker = EAFGetBroker();
@@ -248,8 +246,6 @@ bool txnDeleteSpan::Execute()
          pIBridgeDesc->SetBoundaryCondition(pierIdx, m_SegmentConnection, m_CastClosureEventIdx);
       }
    }
-
-   return true;
 }
 
 void txnDeleteSpan::Undo()

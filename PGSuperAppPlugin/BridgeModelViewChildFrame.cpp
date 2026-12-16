@@ -40,6 +40,7 @@
 #include <IFace/Tools.h>
 #include <IFace\Bridge.h>
 #include <IFace\Project.h>
+#include <IFace\Transactions.h>
 #include <IFace\EditByUI.h>
 #include <IFace\DrawBridgeSettings.h>
 #include <IFace\DocumentType.h>
@@ -1086,7 +1087,8 @@ void CBridgeModelViewChildFrame::OnBoundaryCondition(UINT nIDC)
 
          pTxn = std::make_unique<txnEditBoundaryConditions>(pierIdx,oldConnectionType,oldClosureEventIdx,newSegmentConnectionType,newClosureEventIdx);
       }
-      WBFL::EAF::TxnManager::GetInstance().Execute(std::move(pTxn));
+      GET_IFACE2(EAFGetBroker(), IEAFTransactions, pTransactions);
+      pTransactions->Execute(std::move(pTxn));
    }
 
    SupportIndexType tsIdx;
@@ -1128,7 +1130,8 @@ void CBridgeModelViewChildFrame::OnBoundaryCondition(UINT nIDC)
       }
 
       std::unique_ptr<txnEditBoundaryConditions> pTxn(std::make_unique<txnEditBoundaryConditions>(tsIdx, supportType, oldConnectionType, oldClosureEventIdx, supportType, newConnectionType, newClosureEventIdx));
-      WBFL::EAF::TxnManager::GetInstance().Execute(std::move(pTxn));
+      GET_IFACE2(EAFGetBroker(), IEAFTransactions, pTransactions);
+      pTransactions->Execute(std::move(pTxn));
    }
 }
 
@@ -1249,7 +1252,8 @@ void CBridgeModelViewChildFrame::OnTemporarySupportType(UINT nIDC)
 
          pTxn = std::make_unique<txnEditBoundaryConditions>(tsIdx, oldSupportType, oldConnectionType, oldClosureEventIdx, newSupportType, newConnectionType, newClosureEventIdx);
       }
-      WBFL::EAF::TxnManager::GetInstance().Execute(std::move(pTxn));
+      GET_IFACE2(EAFGetBroker(), IEAFTransactions, pTransactions);
+      pTransactions->Execute(std::move(pTxn));
    }
 }
 

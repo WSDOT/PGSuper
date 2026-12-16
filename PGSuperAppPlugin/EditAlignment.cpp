@@ -45,10 +45,9 @@ txnEditAlignment::~txnEditAlignment()
 {
 }
 
-bool txnEditAlignment::Execute()
+void txnEditAlignment::Execute()
 {
    Execute(1);
-   return true;
 }
 
 void txnEditAlignment::Undo()

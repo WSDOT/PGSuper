@@ -28,7 +28,7 @@
 #include <IFace/Tools.h>
 #include <IFace\Bridge.h>
 #include <EAF\EAFDisplayUnits.h>
-#include <EAF\TxnManager.h>
+#include <IFace\Transactions.h>
 
 #include <DManip/EditableStationTextBlock.h>
 
@@ -93,5 +93,6 @@ void CInplaceTemporarySupportStationEditEvents::Handle_OnChanged(std::shared_ptr
    }
 
    std::unique_ptr<txnEditTemporarySupportStation> pTxn(std::make_unique<txnEditTemporarySupportStation>(m_TSIdx,old_station,new_station));
-   WBFL::EAF::TxnManager::GetInstance().Execute(std::move(pTxn));
+   GET_IFACE2(pBroker, IEAFTransactions, pTransactions);
+   pTransactions->Execute(std::move(pTxn));
 }
