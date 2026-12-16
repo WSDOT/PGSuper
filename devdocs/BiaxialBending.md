@@ -19,7 +19,7 @@ It is true when either of these is true:
 - the girder section implements `IAsymmetricSection` and `IAsymmetricSection::IgnoreBiaxialBending` returns TRUE. No section in WBFL does at present.
 - the "super secret" registry setting `IgnoreBiaxialBending` in the `Settings` section of the PGSuper registry key (`HKEY_CURRENT_USER\Software\Washington State Department of Transportation\PGSuper\Settings`) is `Yes`. A value of `No` overrides the girder section and forces biaxial bending. Any other value, or no value, leaves the choice to the girder section.
 
-The registry setting is for developers, to compare uniaxial and biaxial results. It isn't in the user interface or the project criteria, and it applies to every project opened on the computer. Results don't record it, so don't leave it set when running the regression tests.
+The registry setting is for developers, to compare uniaxial and biaxial results. It isn't in the user interface or the project criteria, and it applies to every project opened on the computer. Results don't record it, so don't leave it set when running the regression tests. It is read once and cached until the bridge model is rebuilt, so change it before opening a project.
 
 # Stress Points
 Section stress points (`ISectionProperties::GetStressPoints`) are in Centroidal coordinates. Before the segment is erected, when `HasAsymmetricGirders()` or `HasAsymmetricPrestressing()` is true, the girder stress points are at the corners of the section. Sections that implement `IAsymmetricSection` provide them. Other sections are taken to be symmetric, and the stress points are at X = -W/2 and X = W/2 at the top and bottom of the girder, where W is the top or bottom width. Otherwise there is one stress point on the Y axis.

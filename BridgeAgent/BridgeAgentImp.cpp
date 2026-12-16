@@ -819,6 +819,7 @@ void CBridgeAgentImp::Invalidate( Uint16 level )
       }
 
       m_AsymmetricPrestressing = Unknown;
+      m_BiaxialBendingIgnored = Unknown;
 
       m_ConcreteManager.Reset();
 
@@ -7685,6 +7686,13 @@ bool CBridgeAgentImp::IsAsymmetricGirder(const CGirderKey& girderKey) const
 
 bool CBridgeAgentImp::IsBiaxialBendingIgnored() const
 {
+   // The answer depends only on the girder section and the registry setting, so it is
+   // determined once and cached until the bridge model is invalidated
+   if (m_BiaxialBendingIgnored != Unknown)
+   {
+      return m_BiaxialBendingIgnored == Yes;
+   }
+
    CSegmentKey segmentKey(0, 0, 0);
    PoiList vPoi;
    GetPointsOfInterest(segmentKey, POI_5L | POI_RELEASED_SEGMENT, &vPoi);
@@ -7723,6 +7731,7 @@ bool CBridgeAgentImp::IsBiaxialBendingIgnored() const
       ATLASSERT(strIgnoreBiaxialBending == _T("UNKNOWN"));
    }
 
+   m_BiaxialBendingIgnored = (bIgnoreBiaxial ? Yes : No);
    return bIgnoreBiaxial ? true : false;
 }
 

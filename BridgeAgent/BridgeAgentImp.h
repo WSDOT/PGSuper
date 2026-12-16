@@ -1346,6 +1346,9 @@ private:
    enum AsymmetricPrestressing  { Unknown, Yes,  No  };
    mutable AsymmetricPrestressing m_AsymmetricPrestressing{ Unknown };
 
+   // Cache of IsBiaxialBendingIgnored. It is called for every stress and eccentricity, and reading the registry each time is costly
+   mutable AsymmetricPrestressing m_BiaxialBendingIgnored{ Unknown };
+
    // Returns true if biaxial bending is ignored, by the girder section (IAsymmetricSection::IgnoreBiaxialBending) or the IgnoreBiaxialBending registry setting
    bool IsBiaxialBendingIgnored() const;
 

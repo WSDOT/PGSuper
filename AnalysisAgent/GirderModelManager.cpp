@@ -7022,9 +7022,6 @@ void CGirderModelManager::BuildModel(GirderIndexType gdrLineIdx,pgsTypes::Bridge
 
    CGirderModelData* pModelData = &(found->second);
 
-   GET_IFACE2(GetBroker(),IEAFProgress,pProgress);
-   WBFL::EAF::AutoProgress ap(pProgress);
-
    // if the models are already build, leave now
    if ( bat == pgsTypes::SimpleSpan && pModelData->m_Model != nullptr )
    {
@@ -7038,6 +7035,12 @@ void CGirderModelManager::BuildModel(GirderIndexType gdrLineIdx,pgsTypes::Bridge
    {
       return;
    }
+
+   // Start the progress window only when a model is actually built. This method is called for every
+   // analysis result request, and opening and closing the progress window each time is costly
+   // (closing it restores the previous message, which redraws the window)
+   GET_IFACE2(GetBroker(),IEAFProgress,pProgress);
+   WBFL::EAF::AutoProgress ap(pProgress);
 
    // build the simple span model
    bool bBuildSimple = false;
