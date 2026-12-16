@@ -65,7 +65,10 @@ CDocTemplate::Confidence CPGSImportPluginDocTemplateBase::MatchDocType(LPCTSTR l
 
 BOOL CPGSImportPluginDocTemplateBase::DoOpenDocumentFile(LPCTSTR lpszPathName,BOOL bMakeVisible,CEAFDocument* pDocument,CFrameWnd* pFrame)
 {
-   CEAFDocTemplate::DoOpenDocumentFile(lpszPathName,bMakeVisible,pDocument,pFrame);
+   if (!CEAFDocTemplate::DoOpenDocumentFile(lpszPathName,bMakeVisible,pDocument,pFrame))
+   {
+      return FALSE; // the caller discards the document and its frame
+   }
 
    ASSERT_KINDOF(CPGSProjectImporterTemplateItem,m_pTemplateItem);
    CPGSProjectImporterTemplateItem* pTemplateItem = (CPGSProjectImporterTemplateItem*)m_pTemplateItem;
