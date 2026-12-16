@@ -23,6 +23,7 @@
 // BridgeDescShearGrid.cpp : implementation file
 //
 #include "stdafx.h"
+#include <cassert>
 
 #include <PsgLib\ShearSteelGrid.h>
 #include <PsgLib\ShearSteelPage.h>

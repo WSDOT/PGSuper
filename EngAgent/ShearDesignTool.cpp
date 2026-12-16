@@ -1434,8 +1434,10 @@ bool pgsShearDesignTool::LayoutPrimaryStirrupZones() const
                {
                   zone_len = location - curr_zone_start;
 
-                  // Make zone length a multiple of required spacing
-                  zone_len = CeilOff(zone_len, zone_data.BarSpacing); 
+                  // Make zone length a multiple of required spacing (the spacing comes from the girder library, which
+                  // isn't checked when it's read)
+                  if (0.0 < zone_data.BarSpacing)
+                     zone_len = CeilOff(zone_len, zone_data.BarSpacing);
 
                   // Is the zone long enough?
                   if (L_zone_min <= zone_len)
@@ -2057,7 +2059,7 @@ bool pgsShearDesignTool::DetailAdditionalSplitting() const
                Float64 new_spacing;
                if (GetBarSizeSpacingForAvs(avs_req, splitting_zone_len, &new_size, &new_nlegs, &new_av, &new_spacing) )
                {
-                  m_ShearData.SplittingZoneLength = CeilOff(splitting_zone_len-SPACING_TOL, new_spacing); // zone length is multiple of spacing
+                  m_ShearData.SplittingZoneLength = 0.0 < new_spacing ? CeilOff(splitting_zone_len-SPACING_TOL, new_spacing) : splitting_zone_len; // zone length is multiple of spacing (from the girder library, which isn't checked when it's read)
                   m_ShearData.SplittingBarSize    = new_size;
                   m_ShearData.SplittingBarSpacing = new_spacing;
                   m_ShearData.nSplittingBars      = new_nlegs;
@@ -2211,7 +2213,7 @@ bool pgsShearDesignTool::DetailAdditionalConfinement() const
                      m_ShearData.ConfinementBarSize = pBar->GetSize();
                   }
 
-                  m_ShearData.ConfinementZoneLength = CeilOff(zone_len, max_spac); // make zone length a multiple of spacing
+                  m_ShearData.ConfinementZoneLength = 0.0 < max_spac ? CeilOff(zone_len, max_spac) : zone_len; // make zone length a multiple of spacing (from the spec library, which isn't checked when it's read)
                   m_ShearData.ConfinementBarSpacing = max_spac;
                }
             }

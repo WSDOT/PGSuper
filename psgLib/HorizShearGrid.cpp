@@ -23,6 +23,7 @@
 // HorizShearGrid.cpp : implementation file
 //
 #include "stdafx.h"
+#include <cassert>
 #include "resource.h"
 #include <PsgLib\HorizShearGrid.h>
 #include <PsgLib\ShearSteelPage.h>

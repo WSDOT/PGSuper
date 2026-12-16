@@ -22,6 +22,7 @@
 
 // IPsLossEngineer.cpp : Implementation of PsLossEngineer
 #include "stdafx.h"
+#include <cassert>
 #include "Beams.h"
 #include <Beams/PsLossEngineer.h>
 #include <IFace\Bridge.h>

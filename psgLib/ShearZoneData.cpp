@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <cassert>
 #include <PsgLib\ShearZoneData.h>
 #include <Units\Convert.h>
 #include <StdIo.h>

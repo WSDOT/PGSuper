@@ -7864,6 +7864,9 @@ void pgsDesigner2::DesignSlabOffset(std::shared_ptr<IEAFProgress> pProgress) con
          // IsAssumedExcessCamberForLoad() alone. A project that uses the assumed camber for
          // section properties but not for haunch load never designs the value here at all.
          Float64 ctoler = m_StrandDesignTool->GetAssumedExcessCamberTolerance();
+         // the tolerance comes from the spec library. Its dialog requires a positive value, but a library file
+         // isn't checked when it's read: with no positive tolerance, the camber isn't rounded
+         auto round_camber = [ctoler](Float64 camber) { return 0.0 < ctoler ? RoundOff(camber, ctoler) : camber; };
          Float64 computed_camber = slab_offset_details.SlabOffset.at(idx).CamberEffect;
          DLOG(_T("Excess Camber Computed = ") << WBFL::Units::ConvertFromSysUnits(computed_camber, WBFL::Units::Measure::Inch) << _T(" in"));
          if (IsZero(assumedExcessCamberOld - computed_camber, ctoler))
@@ -7875,7 +7878,7 @@ void pgsDesigner2::DesignSlabOffset(std::shared_ptr<IEAFProgress> pProgress) con
             // true fixed point falls near a bin boundary the two adjacent increments map to
             // each other (e.g., assume 1.5 -> compute 1.93 -> store 2.0 -> compute 1.62 -> store 1.5)
             // and the design never settles, even though both values are within tolerance.
-            Float64 c = RoundOff(assumedExcessCamberOld, ctoler);
+            Float64 c = round_camber(assumedExcessCamberOld);
             if (IsEqual(c, assumedExcessCamberOld))
             {
                DLOG(_T("Excess camber converged."));
@@ -7897,7 +7900,7 @@ void pgsDesigner2::DesignSlabOffset(std::shared_ptr<IEAFProgress> pProgress) con
             // Store the computed camber rounded to the increment, not the raw value. Every
             // value the design is verified at is then a value that can be delivered, so the
             // haunch load used for design is the haunch load the final configuration has.
-            m_StrandDesignTool->SetAssumedExcessCamber(RoundOff(computed_camber, ctoler));
+            m_StrandDesignTool->SetAssumedExcessCamber(round_camber(computed_camber));
             DLOG(_T("Excess camber does not match within tolerance."));
             bDone = false;
          }

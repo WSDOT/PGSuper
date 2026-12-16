@@ -23,6 +23,7 @@
 // ShearBarsLegsGrid.cpp : implementation file
 //
 #include "stdafx.h"
+#include <cassert>
 
 #include "ShearBarsLegsGrid.h"
 #include "ShearDesignPage.h"

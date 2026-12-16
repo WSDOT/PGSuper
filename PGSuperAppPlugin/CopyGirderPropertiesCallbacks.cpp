@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include <cassert>
 #include "CopyGirderPropertiesCallbacks.h"
 
 #include <EAF\EAFUtilities.h>
