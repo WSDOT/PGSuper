@@ -110,8 +110,8 @@ void SlabOffsetCriteria::Load(WBFL::System::IStructuredLoad* pLoad)
 Float64 SlabOffsetCriteria::RoundSlabOffset(Float64 slabOffset) const
 {
    // Round slab offset using specified method and tolerance
-   // Rounding noise must not decide the result: a value that is on a rounding boundary, give or
-   // take TOLERANCE, is treated as if it is exactly on it (e.g. 5.0000000001" does not round up to 5.25")
+   // An insignificant amount must not decide the result: a value within TOLERANCE (0.01 mm, 0.0004") of a
+   // rounding boundary is treated as if it is exactly on it (e.g. 11.5003" rounds up to 11.50", not 11.75")
    Float64 rounded_slab_offset = slabOffset;
    if (!::IsZero(SlabOffsetTolerance))
    {
