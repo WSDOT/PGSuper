@@ -26,6 +26,7 @@
 #include <IFace\Bridge.h>
 #include <IFace/PointOfInterest.h>
 #include <sstream>
+#include <System\Flags.h>
 
 
 #pragma Reminder("UPDATE - a lot of this is independent of the report, and is used in EngAgent, so it needs to be moved to a more generic location such as PgsExt")
@@ -95,19 +96,19 @@ ReactionLocationContainer CmbLsBearingDesignReactionAdapter::GetBearingReactionL
          if ( pierIdx == startPierIdx )
          {
             face = rftAhead;
-            poi_attributes |= POI_0L;
+            WBFL::System::SetFlags(poi_attributes, POI_0L);
             spanIdx = pierIdx;
          }
          else if ( pierIdx == endPierIdx )
          {
             face = rftBack;
-            poi_attributes |= POI_10L;
+            WBFL::System::SetFlags(poi_attributes, POI_10L);
             spanIdx = pierIdx - 1;
          }
          else
          {
             face = rftMid;
-            poi_attributes |= POI_0L;
+            WBFL::System::SetFlags(poi_attributes, POI_0L);
             spanIdx = min(pierIdx, nSpans - 1);
          }
          ASSERT(spanIdx != INVALID_INDEX); // if this assert fires, then something is wrong with the logic above

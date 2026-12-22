@@ -676,7 +676,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
 
       if (gM1.EqnData.bWasUsed)
       {
-         if (gM1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+         if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
          {
             (*pPara) << Bold(_T("1 Loaded Lane: Exterior factor may not be less than that for interior")) << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("1")) << _T(" = ") << _T("mg") << Super(_T("MI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gM1.mg) << rptNewLine;
@@ -685,12 +685,12 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
          {
             (*pPara) << Bold(_T("1 Loaded Lane: Equation")) << rptNewLine;
 
-            if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM1.ControllingMethod & WBFL::LRFD::LEVER_RULE))
+            if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LeverRule)))
             {
                (*pPara) << _T("For TxDOT Method, Use ") << _T("mg") << Super(_T("MI")) << Sub(_T("1")) << _T(". And,do not apply skew correction factor.") << rptNewLine;
 
                (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
-               ATLASSERT(gM1.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD);
+               ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                (*pPara) << _T("K = ") << gM1.EqnData.K << rptNewLine;
                (*pPara) << _T("C = ") << gM1.EqnData.C << rptNewLine;
                (*pPara) << _T("D = ") << xdim.SetValue(gM1.EqnData.D) << rptNewLine;
@@ -710,7 +710,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
                else
                {
                   (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
-                  ATLASSERT(gM1.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD);
+                  ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                   (*pPara) << _T("K = ") << gM1.EqnData.K << rptNewLine;
                   (*pPara) << _T("C = ") << gM1.EqnData.C << rptNewLine;
                   (*pPara) << _T("D = ") << xdim.SetValue(gM1.EqnData.D) << rptNewLine;
@@ -737,7 +737,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
 
          if (gM2.LeverRuleData.bWasUsed)
          {
-            ATLASSERT(gM2.ControllingMethod & WBFL::LRFD::LEVER_RULE);
+            ATLASSERT(gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LeverRule));
             (*pPara) << rptNewLine;
             (*pPara) << Bold(_T("2+ Loaded Lanes: Lever Rule")) << rptNewLine;
             ReportLeverRule(pPara,true,1.0,gM2.LeverRuleData,GetBroker(),pDisplayUnits);
@@ -745,7 +745,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
 
          if (gM2.EqnData.bWasUsed)
          {
-            if (gM2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+            if (gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
             {
                (*pPara) << Bold(_T("2+ Loaded Lanes: Exterior factor may not be less than that for interior")) << rptNewLine;
                (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("2")) << _T(" = ") << _T("mg") << Super(_T("MI")) << Sub(_T("2")) << _T(" = ") << scalar.SetValue(gM2.mg) << rptNewLine;
@@ -753,7 +753,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
             else
             {
                (*pPara) << Bold(_T("2+ Loaded Lanes: Equation Method")) << rptNewLine;
-               if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM2.ControllingMethod & WBFL::LRFD::LEVER_RULE))
+               if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LeverRule)))
                {
                   (*pPara) << _T("Same as for 1 Loaded Lane") << rptNewLine;
                   (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("2")) << _T(" = ") << scalar.SetValue(gM2.EqnData.mg) << rptNewLine;
@@ -769,7 +769,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
                   else
                   {
                      (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_G_SI.png") : _T("mg_2_MI_Type_G_US.png"))) << rptNewLine;
-                     ATLASSERT(gM2.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD);
+                     ATLASSERT(gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                      (*pPara) << _T("K = ") << gM2.EqnData.K << rptNewLine;
                      (*pPara) << _T("C = ") << gM2.EqnData.C << rptNewLine;
                      (*pPara) << _T("D = ") << xdim.SetValue(gM2.EqnData.D) << rptNewLine;
@@ -793,7 +793,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
 
       (*pPara) << rptNewLine;
 
-      if ( gM1.ControllingMethod & WBFL::LRFD::MOMENT_SKEW_CORRECTION_APPLIED )
+      if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
          if(lldf.Method != pgsTypes::LiveLoadDistributionFactorMethod::TxDOT)
@@ -824,12 +824,12 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
       if (gM1.EqnData.bWasUsed)
       {
          (*pPara) << Bold(_T("1 Loaded Lane: Equation")) << rptNewLine;
-         if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM1.ControllingMethod & WBFL::LRFD::LEVER_RULE))
+         if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LeverRule)))
          {
             (*pPara) << _T("For TxDOT Method, do not apply skew correction factor.")<< rptNewLine;
 
             (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
-            ATLASSERT(gM1.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD);
+            ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
             (*pPara)<< _T("K = ")<< gM1.EqnData.K << rptNewLine;
             (*pPara)<< _T("C = ")<< gM1.EqnData.C << rptNewLine;
             (*pPara)<< _T("D = ")<< xdim.SetValue(gM1.EqnData.D) << rptNewLine;
@@ -846,7 +846,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
             else
             {
                (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
-               ATLASSERT(gM1.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD);
+               ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                (*pPara)<< _T("K = ")<< gM1.EqnData.K << rptNewLine;
                (*pPara)<< _T("C = ")<< gM1.EqnData.C << rptNewLine;
                (*pPara)<< _T("D = ")<< xdim.SetValue(gM1.EqnData.D) << rptNewLine;
@@ -877,7 +877,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
          if (gM2.EqnData.bWasUsed)
          {
             (*pPara) << Bold(_T("2+ Loaded Lanes: Equation Method")) << rptNewLine;
-            if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM2.ControllingMethod & WBFL::LRFD::LEVER_RULE))
+            if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LeverRule)))
             {
                (*pPara) << rptNewLine;
 
@@ -893,7 +893,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
                else
                {
                   (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_G_SI.png") : _T("mg_2_MI_Type_G_US.png"))) << rptNewLine;
-                  ATLASSERT(gM2.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD);
+                  ATLASSERT(gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                   (*pPara)<< _T("K = ")<< gM2.EqnData.K << rptNewLine;
                   (*pPara)<< _T("C = ")<< gM2.EqnData.C << rptNewLine;
                   (*pPara)<< _T("D = ")<< xdim.SetValue(gM2.EqnData.D) << rptNewLine;
@@ -914,7 +914,7 @@ void VoidedSlabDistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_L
 
       (*pPara) << rptNewLine;
 
-      if ( gM1.ControllingMethod & WBFL::LRFD::MOMENT_SKEW_CORRECTION_APPLIED )
+      if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
          if(lldf.Method != pgsTypes::LiveLoadDistributionFactorMethod::TxDOT)
@@ -958,7 +958,7 @@ void VoidedSlabDistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_LL
             (*pPara) << _T("For TxDOT Method, Use ")<<_T("mg") << Super(_T("MI")) << Sub(_T("1"))<<_T(". And,do not apply skew correction factor.")<< rptNewLine;
 
             (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
-            ATLASSERT(gV1.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD);
+            ATLASSERT(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
             (*pPara)<< _T("K = ")<< gV1.EqnData.K << rptNewLine;
             (*pPara)<< _T("C = ")<< gV1.EqnData.C << rptNewLine;
             (*pPara)<< _T("D = ")<< xdim.SetValue(gV1.EqnData.D) << rptNewLine;
@@ -969,7 +969,7 @@ void VoidedSlabDistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_LL
          else 
          {
 
-            if (gV1.ControllingMethod & WBFL::LRFD::MOMENT_OVERRIDE)
+            if (gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentOverride))
             {
                (*pPara) << _T("Overridden by moment factor because J or I was out of range for shear equation")<<rptNewLine;
                (*pPara) << _T("e = ") << gV1.EqnData.e << rptNewLine;
@@ -1004,7 +1004,7 @@ void VoidedSlabDistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_LL
       if ( 2 <= lldf.Nl )
       {
          (*pPara) << rptNewLine;
-         if ( gV2.ControllingMethod & WBFL::LRFD::LEVER_RULE )
+         if ( gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LeverRule) )
          {
             (*pPara) << Bold(_T("2+ Loaded Lane: Lever Rule")) << rptNewLine;
             REPORT_LLDF_INTOVERRIDE(gV2);
@@ -1024,7 +1024,7 @@ void VoidedSlabDistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_LL
             {
                (*pPara) << Bold(_T("2+ Loaded Lane: Equation")) << rptNewLine;
                REPORT_LLDF_INTOVERRIDE(gV2);
-               if (gV2.ControllingMethod & WBFL::LRFD::MOMENT_OVERRIDE)
+               if (gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentOverride))
                {
                   (*pPara) << _T("Overridden by moment factor because J or I was out of range for shear equation")<<rptNewLine;
                   (*pPara) << _T("e = ") << gV2.EqnData.e << rptNewLine;
@@ -1050,7 +1050,7 @@ void VoidedSlabDistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_LL
 
          (*pPara) << rptNewLine;
 
-         if ( gV1.ControllingMethod & WBFL::LRFD::SHEAR_SKEW_CORRECTION_APPLIED )
+         if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
          {
             (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
             if(lldf.Method != pgsTypes::LiveLoadDistributionFactorMethod::TxDOT)
@@ -1084,7 +1084,7 @@ void VoidedSlabDistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_LL
             (*pPara) << _T("For TxDOT Method, Use ")<<_T("mg") << Super(_T("MI")) << Sub(_T("1"))<<_T(". And,do not apply shear correction factor.")<< rptNewLine;
 
             (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
-            ATLASSERT(gV1.ControllingMethod &   WBFL::LRFD::S_OVER_D_METHOD);
+            ATLASSERT(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
             (*pPara)<< _T("K = ")<< gV1.EqnData.K << rptNewLine;
             (*pPara)<< _T("C = ")<< gV1.EqnData.C << rptNewLine;
             (*pPara)<< _T("D = ")<< xdim.SetValue(gV1.EqnData.D) << rptNewLine;
@@ -1094,7 +1094,7 @@ void VoidedSlabDistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_LL
          }
          else 
          {
-            if (gV1.ControllingMethod & WBFL::LRFD::MOMENT_OVERRIDE)
+            if (gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentOverride))
             {
                (*pPara) << _T("Overridden by moment factor because J or I was out of range for shear equation")<<rptNewLine;
                (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << _T("mg") << Super(_T("MI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.mg) << rptNewLine;
@@ -1133,7 +1133,7 @@ void VoidedSlabDistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_LL
             }
             else
             {
-               if (gV2.ControllingMethod & WBFL::LRFD::MOMENT_OVERRIDE)
+               if (gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentOverride))
                {
                   (*pPara) << _T("Overridden by moment factor because J or I was out of range for shear equation")<<rptNewLine;
                   (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("2")) << _T(" = ") << _T("mg") << Super(_T("MI")) << Sub(_T("2")) << _T(" = ") << scalar.SetValue(gV2.mg) << rptNewLine;
@@ -1162,7 +1162,7 @@ void VoidedSlabDistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_LL
 
       (*pPara) << rptNewLine;
 
-      if ( gV1.ControllingMethod & WBFL::LRFD::SHEAR_SKEW_CORRECTION_APPLIED )
+      if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
          (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_TypeF_SI.png") : _T("SkewCorrection_Shear_TypeF_US.png"))) << rptNewLine;

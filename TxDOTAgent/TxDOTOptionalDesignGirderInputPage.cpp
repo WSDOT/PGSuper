@@ -35,6 +35,7 @@
 #include <LRFD\StrandPool.h>
 
 #include <PsgLib/LibraryManager.h>
+#include <System\Flags.h>
 
 
 
@@ -287,7 +288,7 @@ END_MESSAGE_MAP()
 
 void CTxDOTOptionalDesignGirderInputPage::OnTxDotDataChanged(int change)
 {
-   if ( (change & ITxDataObserver::ctTemplateFile) == ITxDataObserver::ctTemplateFile)
+   if ( WBFL::System::AreAllSet(change, ITxDataObserver::ctTemplateFile))
    {
       // girder type changed - we need to update our library data
       m_GirderTypeChanged = true;

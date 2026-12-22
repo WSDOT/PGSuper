@@ -30,6 +30,7 @@
 #include <IFace\PointOfInterest.h>
 #include <IFace\Bridge.h>
 #include <IFace\GirderHandling.h>
+#include <System\Flags.h>
 
 
 rptPointOfInterest::rptPointOfInterest(const WBFL::Units::Length* pUnitOfMeasure,
@@ -58,12 +59,12 @@ rptReportContent& rptPointOfInterest::SetValue(PoiAttributeType reference, const
 {
    auto broker = EAFGetBroker();
 
-   ATLASSERT(WBFL::System::Flags<PoiAttributeType>::IsSet(reference, POI_RELEASED_SEGMENT) ||
-      WBFL::System::Flags<PoiAttributeType>::IsSet(reference, POI_STORAGE_SEGMENT) ||
-      WBFL::System::Flags<PoiAttributeType>::IsSet(reference, POI_LIFT_SEGMENT) ||
-      WBFL::System::Flags<PoiAttributeType>::IsSet(reference, POI_HAUL_SEGMENT) ||
-      WBFL::System::Flags<PoiAttributeType>::IsSet(reference, POI_ERECTED_SEGMENT) ||
-      WBFL::System::Flags<PoiAttributeType>::IsSet(reference, POI_SPAN));
+   ATLASSERT(WBFL::System::IsAnySet(reference, POI_RELEASED_SEGMENT) ||
+      WBFL::System::IsAnySet(reference, POI_STORAGE_SEGMENT) ||
+      WBFL::System::IsAnySet(reference, POI_LIFT_SEGMENT) ||
+      WBFL::System::IsAnySet(reference, POI_HAUL_SEGMENT) ||
+      WBFL::System::IsAnySet(reference, POI_ERECTED_SEGMENT) ||
+      WBFL::System::IsAnySet(reference, POI_SPAN));
 
    m_POI = poi;
    m_Reference = reference;

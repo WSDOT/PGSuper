@@ -42,6 +42,7 @@
 #include <WBFLGeometry/GeomHelpers.h>
 
 #include <algorithm>
+#include <System\Flags.h>
 
 
 #define TITLE_DISPLAY_LIST       0
@@ -90,7 +91,7 @@ void CAlignmentProfileView::BuildDisplayLists()
 
    CPGSDocBase* pDoc = (CPGSDocBase*)GetDocument();
    UINT settings = pDoc->GetAlignmentEditorSettings();
-   auto mode = (settings & IDP_AP_DRAW_ISOTROPIC) ? WBFL::DManip::MapMode::Isotropic : WBFL::DManip::MapMode::Anisotropic;
+   auto mode = WBFL::System::IsAnySet(settings, IDP_AP_DRAW_ISOTROPIC) ? WBFL::DManip::MapMode::Isotropic : WBFL::DManip::MapMode::Anisotropic;
    CBridgeViewPane::SetMappingMode(mode);
 
    // Setup display lists
@@ -185,7 +186,7 @@ void CAlignmentProfileView::UpdateDisplayObjects()
 
    CPGSDocBase* pDoc = (CPGSDocBase*)GetDocument();
    UINT settings = pDoc->GetAlignmentEditorSettings();
-   auto mode = (settings & IDP_AP_DRAW_ISOTROPIC) ? WBFL::DManip::MapMode::Isotropic : WBFL::DManip::MapMode::Anisotropic;
+   auto mode = WBFL::System::IsAnySet(settings, IDP_AP_DRAW_ISOTROPIC) ? WBFL::DManip::MapMode::Isotropic : WBFL::DManip::MapMode::Anisotropic;
    CBridgeViewPane::SetMappingMode(mode);
 }
 
@@ -321,7 +322,7 @@ void CAlignmentProfileView::BuildBridgeDisplayObjects()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)GetDocument();
    UINT settings = pDoc->GetAlignmentEditorSettings();
-   if ( (settings & IDP_AP_DRAW_BRIDGE) == 0 )
+   if ( WBFL::System::IsNoneSet(settings, IDP_AP_DRAW_BRIDGE) )
    {
       return;
    }
@@ -421,7 +422,7 @@ void CAlignmentProfileView::BuildLabelDisplayObjects()
    // Label Start/End of Bridge
    CPGSDocBase* pDoc = (CPGSDocBase*)GetDocument();
    UINT settings = pDoc->GetAlignmentEditorSettings();
-   if ( (settings & IDP_AP_DRAW_BRIDGE) != 0 )
+   if ( WBFL::System::IsAnySet(settings, IDP_AP_DRAW_BRIDGE) )
    {
       GET_IFACE2(pBroker,IBridge,pBridge);
       Float64 start_station = pBridge->GetPierStation(0);

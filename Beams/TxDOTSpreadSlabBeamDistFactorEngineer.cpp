@@ -399,7 +399,7 @@ void TxDOTSpreadSlabBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx
 
    if ( lldf.bExteriorGirder )
    {
-      if ( gM1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE )
+      if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride) )
       {
          (*pPara) << Bold(_T("1 Loaded Lane: Exterior factor may not be less than that for adjacent interior. See interior details report for computation details.")) << rptNewLine;
          (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("1")) << _T(" = ") << _T("mg") << Super(_T("MI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gM1.mg) << rptNewLine;
@@ -444,7 +444,7 @@ void TxDOTSpreadSlabBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx
 
       if ( lldf.Nl >= 2 )
       {
-         if ( gM2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE )
+         if ( gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride) )
          {
             (*pPara) << Bold(_T("2+ Loaded Lanes: Exterior factor may not be less than that for adjacent interior. See interior details report for computation details.")) << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("2")) << _T(" = ") << _T("mg") << Super(_T("MI")) << Sub(_T("2")) << _T(" = ") << scalar.SetValue(gM2.mg) << rptNewLine;
@@ -488,7 +488,7 @@ void TxDOTSpreadSlabBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx
          (*pPara) << rptNewLine;
       }
 
-      if (gM1.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS &&  gM2.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS ) 
+      if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) &&  gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) ) 
       {
          if ( lldf.Nl >= 2 )
          {
@@ -550,7 +550,7 @@ void TxDOTSpreadSlabBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx
          (*pPara) << rptNewLine;
       }
 
-      if (gM1.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS &&  gM2.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS ) 
+      if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) &&  gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) ) 
       {
          if ( lldf.Nl >= 2 )
          {
@@ -577,7 +577,7 @@ void TxDOTSpreadSlabBeamDistFactorEngineer::ReportShear(IndexType spanOrPierIdx,
 
    if ( lldf.bExteriorGirder )
    {
-      if ( gV1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE )
+      if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride) )
       {
          (*pPara) << Bold(_T("1 Loaded Lane: Exterior factor may not be less than that for adjacent interior. See interior details report for computation details.")) << rptNewLine;
          (*pPara) << _T("mg") << Super(_T("VE")) << Sub(_T("1")) << _T(" = ") << _T("mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.mg) << rptNewLine;
@@ -622,7 +622,7 @@ void TxDOTSpreadSlabBeamDistFactorEngineer::ReportShear(IndexType spanOrPierIdx,
 
       if ( lldf.Nl >= 2 )
       {
-         if ( gV2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE )
+         if ( gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride) )
          {
             (*pPara) << Bold(_T("2+ Loaded Lanes: Exterior factor may not be less than that for adjacent interior. See interior details report for computation details.")) << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("VE")) << Sub(_T("2")) << _T(" = ") << _T("mg") << Super(_T("VI")) << Sub(_T("2")) << _T(" = ") << scalar.SetValue(gV2.mg) << rptNewLine;
@@ -665,7 +665,7 @@ void TxDOTSpreadSlabBeamDistFactorEngineer::ReportShear(IndexType spanOrPierIdx,
       }
       (*pPara) << rptNewLine;
 
-      if ( gV1.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS &&  gV2.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS )
+      if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) &&  gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) )
       {
          (*pPara) << _T("Skew Correction not applied to N")<<Sub(_T("l"))<<_T("/N")<<Sub(_T("b"))<<_T(" method")<< rptNewLine;
          if ( lldf.Nl >= 2 )

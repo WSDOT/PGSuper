@@ -28,6 +28,7 @@
 #include <IFace\PointOfInterest.h>
 #include <IFace\AnalysisResults.h>
 #include <iterator>
+#include <System\Flags.h>
 
 PoiIDType pgsGirderModelFactory::ms_FemModelPoiID = 0;
 
@@ -118,7 +119,7 @@ void pgsGirderModelFactory::BuildModel(std::weak_ptr<WBFL::EAF::Broker> pBroker,
       {
          bLeftSupportLoc = false;
          PoiAttributeType attribute = poi.GetNonReferencedAttributes();
-         attribute |= POI_INTERMEDIATE_PIER;
+         WBFL::System::SetFlags(attribute, POI_INTERMEDIATE_PIER);
          poi.SetNonReferencedAttributes(attribute);
       }
 
@@ -126,7 +127,7 @@ void pgsGirderModelFactory::BuildModel(std::weak_ptr<WBFL::EAF::Broker> pBroker,
       {
          bRightSupportLoc = false;
          PoiAttributeType attribute = poi.GetNonReferencedAttributes();
-         attribute |= POI_INTERMEDIATE_PIER;
+         WBFL::System::SetFlags(attribute, POI_INTERMEDIATE_PIER);
          poi.SetNonReferencedAttributes(attribute);
       }
    }

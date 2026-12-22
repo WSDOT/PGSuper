@@ -859,14 +859,9 @@ bool SpecLibraryEntryImpl::LegacyLoadMe(WBFL::Library::LibraryEntry* pParent, WB
    std::_tstring tmp;
    if (pLoad->Property(_T("SpecificationType"), &tmp))
    {
-      try
-      {
-         m_SpecificationCriteria.Edition = WBFL::LRFD::BDSManager::GetEdition(tmp.c_str());
-      }
-      catch (...)
-      {
-         THROW_LOAD(InvalidFileFormat, pLoad);
-      }
+      const auto edition = WBFL::LRFD::BDSManager::FindEdition(tmp.c_str());
+      if (!edition) THROW_LOAD(InvalidFileFormat, pLoad);
+      m_SpecificationCriteria.Edition = *edition;
    }
    else
    {

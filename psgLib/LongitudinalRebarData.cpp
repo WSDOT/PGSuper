@@ -22,6 +22,8 @@
 
 #include "StdAfx.h"
 #include <PsgLib\LongitudinalRebarData.h>
+#include <LRFD\RebarPool.h>
+#include <WBFLTools\StructuredStorageComAdapter.h>
 #include <PsgLib\GirderLibraryEntry.h>
 #include <Units\Convert.h>
 #include <StdIo.h>
@@ -146,13 +148,8 @@ HRESULT CLongitudinalRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<I
 
       if ( bar_version < 2 )
       {
-         var.vt = VT_I4;
-         pStrLoad->get_Property(_T("BarSize"), &var);
-         BarSizeType key = var.lVal;
-
-         WBFL::Materials::Rebar::Grade grade;
-         WBFL::Materials::Rebar::Type type;
-         WBFL::LRFD::RebarPool::MapOldRebarKey(key,grade,type,rebar_row.BarSize);
+         CStructuredLoad load(pStrLoad);
+         rebar_row.BarSize = WBFL::LRFD::RebarPool::ReadOldRebar(&load, _T("BarSize")).Size;
       }
       else
       {

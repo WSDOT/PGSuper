@@ -1126,13 +1126,10 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
 
       if ( version < 18 )
       {
-         Int32 size;
-         if(!pLoad->Property(_T("ShearSteelBarSize"), &size))
-         {
-            THROW_LOAD(InvalidFileFormat,pLoad);
-         }
-
-         WBFL::LRFD::RebarPool::MapOldRebarKey(size,legacy.m_StirrupBarGrade,legacy.m_StirrupBarType,legacy.m_ConfinementBarSize);
+         auto bar = WBFL::LRFD::RebarPool::ReadOldRebar(pLoad, _T("ShearSteelBarSize"));
+         legacy.m_StirrupBarGrade = bar.Grade;
+         legacy.m_StirrupBarType = bar.Type;
+         legacy.m_ConfinementBarSize = bar.Size;
       }
       else if (version == 18)
       {
@@ -1349,20 +1346,18 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
 
          if (1.1 <= version )
          {
-            Int32 size;
-            if(!pLoad->Property(_T("TopFlangeShearBarSize"),  &size))
-            {
-               THROW_LOAD(InvalidFileFormat,pLoad);
-            }
-
             if ( version < 18 )
             {
-               WBFL::Materials::Rebar::Grade grade;
-               WBFL::Materials::Rebar::Type type;
-               WBFL::LRFD::RebarPool::MapOldRebarKey(size,grade,type,legacy.m_TopFlangeShearBarSize);
+               legacy.m_TopFlangeShearBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pLoad, _T("TopFlangeShearBarSize")).Size;
             }
             else
             {
+               Int32 size;
+               if(!pLoad->Property(_T("TopFlangeShearBarSize"),  &size))
+               {
+                  THROW_LOAD(InvalidFileFormat,pLoad);
+               }
+
                legacy.m_TopFlangeShearBarSize = WBFL::Materials::Rebar::Size(size);
             }
 
@@ -2184,15 +2179,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
                   THROW_LOAD(InvalidFileFormat,pLoad);
                }
 
-               Int32 size;
-               if(!pLoad->Property(_T("BarSize"), &size))
-               {
-                  THROW_LOAD(InvalidFileFormat,pLoad);
-               }
-
-               WBFL::Materials::Rebar::Grade grade;
-               WBFL::Materials::Rebar::Type type;
-               WBFL::LRFD::RebarPool::MapOldRebarKey(size,grade,type,zi.VertBarSize);
+               zi.VertBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pLoad, _T("BarSize")).Size;
 
 
                if ( version < 11.0 )
@@ -2241,15 +2228,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
 
                if ( shear_zone_version < 3 )
                {
-                  Int32 size;
-                  if(!pLoad->Property(_T("VertBarSize"), &size))
-                  {
-                     THROW_LOAD(InvalidFileFormat,pLoad);
-                  }
-
-                  WBFL::Materials::Rebar::Grade grade;
-                  WBFL::Materials::Rebar::Type type;
-                  WBFL::LRFD::RebarPool::MapOldRebarKey(size,grade,type,zi.VertBarSize);
+                  zi.VertBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pLoad, _T("VertBarSize")).Size;
                }
                else
                {
@@ -2269,15 +2248,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
 
                if ( shear_zone_version < 3 )
                {
-                  Int32 size;
-                  if(!pLoad->Property(_T("HorzBarSize"), &size))
-                  {
-                     THROW_LOAD(InvalidFileFormat,pLoad);
-                  }
-
-                  WBFL::Materials::Rebar::Grade grade;
-                  WBFL::Materials::Rebar::Type type;
-                  WBFL::LRFD::RebarPool::MapOldRebarKey(size,grade,type,zi.HorzBarSize);
+                  zi.HorzBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pLoad, _T("HorzBarSize")).Size;
                }
                else
                {
@@ -2387,15 +2358,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
 
          if ( pLoad->GetVersion() < 2.0 )
          {
-            Int32 barSize;
-            if(!pLoad->Property(_T("BarSize"),  &barSize))
-            {
-               THROW_LOAD(InvalidFileFormat,pLoad);
-            }
-
-            WBFL::Materials::Rebar::Grade grade;
-            WBFL::Materials::Rebar::Type type;
-            WBFL::LRFD::RebarPool::MapOldRebarKey(barSize,grade,type,li.BarSize);
+            li.BarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pLoad, _T("BarSize")).Size;
          }
          else
          {

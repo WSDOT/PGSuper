@@ -36,6 +36,7 @@
 
 #include "PsForceEng.h"
 #include "StrandDesignTool.h"
+#include <System\Flags.h>
 
 #pragma Reminder("UPDATE - move some implementation out of the header file into the CPP file")
 // There is too much implementation in the header file.
@@ -3445,7 +3446,7 @@ void pgsStrandDesignTool::GetHandlingDesignPointsOfInterest(const CSegmentKey& s
          {
             // if the only flag that is set is support point attribute, remove it
             // otherwise, clear the support point attribute bit and add the poi back
-            WBFL::System::Flags<PoiAttributeType>::Clear(&attributes,supportAttribute);
+            WBFL::System::ClearFlags(attributes,supportAttribute);
             poi.SetReferencedAttributes(attributes);
             poi.SetID(INVALID_ID);
             VERIFY(m_PoiMgr.AddPointOfInterest(poi) != INVALID_ID);
@@ -3518,14 +3519,14 @@ void pgsStrandDesignTool::GetHandlingDesignPointsOfInterest(const CSegmentKey& s
 void pgsStrandDesignTool::ClearHandingAttributes(pgsPointOfInterest& poi)
 {
    PoiAttributeType attributes = poi.GetReferencedAttributes(POI_LIFT_SEGMENT);
-   WBFL::System::Flags<PoiAttributeType>::Clear(&attributes,POI_PICKPOINT);
+   WBFL::System::ClearFlags(attributes,POI_PICKPOINT);
    if ( attributes != 0 )
    {
       poi.SetReferencedAttributes(attributes);
    }
 
    attributes = poi.GetReferencedAttributes(POI_HAUL_SEGMENT);
-   WBFL::System::Flags<PoiAttributeType>::Clear(&attributes,POI_BUNKPOINT);
+   WBFL::System::ClearFlags(attributes,POI_BUNKPOINT);
    if ( attributes != 0 )
    {
       poi.SetReferencedAttributes(attributes);
@@ -3663,7 +3664,7 @@ void pgsStrandDesignTool::ValidatePointsOfInterest()
             {
                // At end of debond zone.
                // This is a bit of a hack, but treat final debond point as a harping point for design considerations
-                attrib_debond |= POI_HARPINGPOINT;
+                WBFL::System::SetFlags(attrib_debond, POI_HARPINGPOINT);
             }
 
             // left debond and xfer

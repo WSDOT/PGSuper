@@ -40,7 +40,7 @@
 
 // String for interior girder override and macro to report it
 #define LLDF_INTOVERRIDE_STR _T("Note: Using distribution factor for interior girder. Project Criteria set so exterior girder factor cannot be less than interior.")
-#define REPORT_LLDF_INTOVERRIDE(p) if (p.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE) { (*pPara) << rptNewLine << LLDF_INTOVERRIDE_STR << rptNewLine; }
+#define REPORT_LLDF_INTOVERRIDE(p) if (p.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride)) { (*pPara) << rptNewLine << LLDF_INTOVERRIDE_STR << rptNewLine; }
 
 
 class IBridge;

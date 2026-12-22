@@ -44,6 +44,7 @@
 #include <PsgLib\Helpers.h>
 
 #include <algorithm>
+#include <System\Flags.h>
 
 
 #define LEFT 0
@@ -2210,9 +2211,9 @@ void CBridgeDescGeneralPage::UIHint(const CString& strText,UINT mask)
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
 
    Uint32 hintSettings = pDoc->GetUIHintSettings();
-   if ( WBFL::System::Flags<Uint32>::IsClear(hintSettings,mask) && EAFShowUIHints(strText))
+   if ( WBFL::System::IsNoneSet(hintSettings,mask) && EAFShowUIHints(strText))
    {
-      WBFL::System::Flags<Uint32>::Set(&hintSettings,mask);
+      WBFL::System::SetFlags(hintSettings,mask);
       pDoc->SetUIHintSettings(hintSettings);
    }
 }

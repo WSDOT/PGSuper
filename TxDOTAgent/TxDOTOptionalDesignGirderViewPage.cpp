@@ -35,6 +35,7 @@
 #include "TogaGirderModelSectionView.h"
 #include "TxDOTOptionalDesignDoc.h"
 #include "TogaSectionCutDlgEx.h"
+#include <System\Flags.h>
 
 
 
@@ -160,7 +161,7 @@ BOOL CTxDOTOptionalDesignGirderViewPage::OnInitDialog()
 void CTxDOTOptionalDesignGirderViewPage::OnTxDotDataChanged(int change)
 {
    // save change information
-   m_ChangeStatus |= change;
+   WBFL::System::SetFlags(m_ChangeStatus, change);
 }
 
 BOOL CTxDOTOptionalDesignGirderViewPage::OnEraseBkgnd(CDC* pDC)

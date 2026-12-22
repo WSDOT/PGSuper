@@ -767,14 +767,14 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
    if ( lldf.bExteriorGirder )
    {
       // Distribution factor for exterior girder
-      if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM1.ControllingMethod & WBFL::LRFD::LEVER_RULE || gM1.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS))
+      if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LeverRule) || gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams)))
       {
-         std::_tstring msg(!(gM1.ControllingMethod & WBFL::LRFD::SPECIAL_OVERRIDE)?_T("Spec Equation, same as for interior single lane."):_T("Controlled by S/10.0"));
+         std::_tstring msg(!(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SpecialOverride))?_T("Spec Equation, same as for interior single lane."):_T("Controlled by S/10.0"));
 
          (*pPara) << Bold(_T("1 Loaded Lane: "))<< Bold(msg) << rptNewLine;
-         if(!(gM1.ControllingMethod & WBFL::LRFD::SPECIAL_OVERRIDE))
+         if(!(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SpecialOverride)))
          {
-            ATLASSERT(gM1.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD);
+            ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
             (*pPara)<< _T("K = ")<< gM1.EqnData.K << rptNewLine;
             (*pPara)<< _T("C = ")<< gM1.EqnData.C << rptNewLine;
             (*pPara)<< _T("D = ")<< xdim.SetValue(gM1.EqnData.D) << rptNewLine<< rptNewLine;
@@ -863,7 +863,7 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
 
          if (lldf.connectedAsUnit)
          {
-            if ( gM1.ControllingMethod & WBFL::LRFD::MOMENT_SKEW_CORRECTION_APPLIED )
+            if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentSkewCorrection) )
             {
                (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
                Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
@@ -895,12 +895,12 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
    else
    {
       // Distribution factor for interior girder
-      if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM1.ControllingMethod & WBFL::LRFD::LEVER_RULE || gM1.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS))
+      if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LeverRule) || gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams)))
       {
-         std::_tstring msg(!(gM1.ControllingMethod & WBFL::LRFD::SPECIAL_OVERRIDE)?_T("Spec Equation"):_T("Controlled by S/10.0"));
+         std::_tstring msg(!(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SpecialOverride))?_T("Spec Equation"):_T("Controlled by S/10.0"));
 
          (*pPara) << Bold(_T("1 Loaded Lane: "))<< Bold(msg) << rptNewLine;
-         if (gM1.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD)
+         if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod))
          {
             (*pPara)<< _T("K = ")<< gM1.EqnData.K << rptNewLine;
             (*pPara)<< _T("C = ")<< gM1.EqnData.C << rptNewLine;
@@ -1007,7 +1007,7 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
                (*pPara) << Bold(_T("Regardless of the Number of Loaded Lanes:")) << rptNewLine;
                (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("LLDF_Type_HIJ_SI.png") : _T("LLDF_Type_HIJ_US.png"))) << rptNewLine;
 
-               if (gM1.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD)
+               if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod))
                {
                   (*pPara) << rptNewLine;
                   (*pPara)<< _T("K = ")<< gM1.EqnData.K << rptNewLine;
@@ -1038,7 +1038,7 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
 
          if (lldf.connectedAsUnit)
          {
-            if ( gM1.ControllingMethod & WBFL::LRFD::MOMENT_SKEW_CORRECTION_APPLIED )
+            if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentSkewCorrection) )
             {
                (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
                Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
@@ -1083,9 +1083,9 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
 
    if ( lldf.bExteriorGirder )
    {
-      if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gV1.ControllingMethod & WBFL::LRFD::LEVER_RULE || gV1.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS))
+      if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LeverRule) || gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams)))
       {
-         std::_tstring msg(!(gV1.ControllingMethod & WBFL::LRFD::SPECIAL_OVERRIDE)?_T("Spec Equation, same as for interior single lane moment."):_T("Controlled by S/10.0"));
+         std::_tstring msg(!(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SpecialOverride))?_T("Spec Equation, same as for interior single lane moment."):_T("Controlled by S/10.0"));
 
          (*pPara) << Bold(_T("1 Loaded Lane: "))<< Bold(msg) << rptNewLine;
          (*pPara) << _T("mg") << Super(_T("VE")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.mg) << rptNewLine;
@@ -1112,7 +1112,7 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
 
          if ( gV1.EqnData.bWasUsed )
          {
-            ATLASSERT(gV1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE); // should always be the case since equation data not normally used on exterior beam
+            ATLASSERT(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride)); // should always be the case since equation data not normally used on exterior beam
             (*pPara) << Bold(_T("1 Loaded Lane: Spec Equations")) << rptNewLine;
             REPORT_LLDF_INTOVERRIDE(gV1);
             (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_VI_Type_K_SI.png") : _T("mg_1_VI_Type_K_US.png"))) << rptNewLine;
@@ -1183,7 +1183,7 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
          (*pPara) << rptNewLine;
          if (lldf.connectedAsUnit)
          {
-            if ( gV1.ControllingMethod & WBFL::LRFD::SHEAR_SKEW_CORRECTION_APPLIED )
+            if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
             {
                (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
                (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_SI.png") : _T("SkewCorrection_Shear_US.png"))) << rptNewLine;
@@ -1208,9 +1208,9 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
    else
    {
       // Distribution factor for interior girder
-      if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gV1.ControllingMethod & WBFL::LRFD::LEVER_RULE || gV1.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS))
+      if (lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && !(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LeverRule) || gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams)))
       {
-         std::_tstring msg(!(gV1.ControllingMethod & WBFL::LRFD::SPECIAL_OVERRIDE)?_T("Spec Equation, same as for interior single lane moment."):_T("Controlled by S/10.0"));
+         std::_tstring msg(!(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SpecialOverride))?_T("Spec Equation, same as for interior single lane moment."):_T("Controlled by S/10.0"));
 
          (*pPara) << Bold(_T("1 Loaded Lane: "))<< Bold(msg) << rptNewLine;
          (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.mg) << rptNewLine;
@@ -1284,7 +1284,7 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
 
          if (lldf.connectedAsUnit)
          {
-            if ( gV1.ControllingMethod & WBFL::LRFD::SHEAR_SKEW_CORRECTION_APPLIED )
+            if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
             {
                (*pPara) << Bold(_T("Skew Correction")) << rptNewLine << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_SI.png") : _T("SkewCorrection_Shear_US.png"))) << rptNewLine;
                (*pPara) << _T("Skew Correction Factor: = ") << scalar.SetValue(gV1.SkewCorrectionFactor) << rptNewLine;

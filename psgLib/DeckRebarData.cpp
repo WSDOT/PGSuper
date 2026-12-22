@@ -22,6 +22,8 @@
 
 #include "StdAfx.h"
 #include <PsgLib\DeckRebarData.h>
+#include <LRFD\RebarPool.h>
+#include <WBFLTools\StructuredStorageComAdapter.h>
 
 
 CDeckRebarData::CDeckRebarData()
@@ -132,10 +134,11 @@ HRESULT CDeckRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgr
 
    if ( version < 3 )
    {
-      var.vt = VT_I4;
-      pStrLoad->get_Property(_T("TopRebarKey"),&var);
-      BarSizeType TopRebarKey = BarSizeType(var.lVal);
-      WBFL::LRFD::RebarPool::MapOldRebarKey(TopRebarKey,TopRebarGrade,TopRebarType,TopRebarSize);
+      CStructuredLoad load(pStrLoad);
+      auto bar = WBFL::LRFD::RebarPool::ReadOldRebar(&load, _T("TopRebarKey"));
+      TopRebarGrade = bar.Grade;
+      TopRebarType = bar.Type;
+      TopRebarSize = bar.Size;
    }
    else
    {
@@ -163,10 +166,11 @@ HRESULT CDeckRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgr
 
    if ( version < 3 )
    {
-      var.vt = VT_I4;
-      pStrLoad->get_Property(_T("BottomRebarKey"),&var);
-      BarSizeType BottomRebarKey = BarSizeType(var.lVal);
-      WBFL::LRFD::RebarPool::MapOldRebarKey(BottomRebarKey,BottomRebarGrade,BottomRebarType,BottomRebarSize);
+      CStructuredLoad load(pStrLoad);
+      auto bar = WBFL::LRFD::RebarPool::ReadOldRebar(&load, _T("BottomRebarKey"));
+      BottomRebarGrade = bar.Grade;
+      BottomRebarType = bar.Type;
+      BottomRebarSize = bar.Size;
    }
    else
    {
@@ -208,10 +212,11 @@ HRESULT CDeckRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgr
 
       if ( version < 3 )
       {
-         var.vt = VT_I4;
-         pStrLoad->get_Property(_T("RebarKey"),&var);
-         BarSizeType RebarKey = BarSizeType(var.lVal);
-         WBFL::LRFD::RebarPool::MapOldRebarKey(RebarKey,rebar.RebarGrade,rebar.RebarType,rebar.RebarSize);
+         CStructuredLoad load(pStrLoad);
+         auto bar = WBFL::LRFD::RebarPool::ReadOldRebar(&load, _T("RebarKey"));
+         rebar.RebarGrade = bar.Grade;
+         rebar.RebarType = bar.Type;
+         rebar.RebarSize = bar.Size;
       }
       else
       {

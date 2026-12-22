@@ -36,6 +36,7 @@
 #include <IFace\BeamFactory.h>
 
 #include <psgLib/LibraryManager.h>
+#include <System\Flags.h>
 
 /****************************************************************************/
 // free functions
@@ -272,7 +273,7 @@ HRESULT CTxDOTOptionalDesignGirderData::Load(IStructuredLoad* pStrLoad,std::shar
       {
          // prior to version 3, strand key did not contain a coating type bit.
          // the assumption was the strand was uncoated. Add the bit for uncoated strand here.
-         key |= +WBFL::Materials::PsStrand::Coating::None;
+         WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None);
       }
 
       const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();

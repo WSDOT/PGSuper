@@ -29,6 +29,7 @@
 
 #include <LRFD\StrandPool.h>
 #include <IFace\Project.h>
+#include <System\Flags.h>
 
 
 Float64 gs_DefaultOffset2 = WBFL::Units::ConvertToSysUnits(6.0,WBFL::Units::Measure::Inch);
@@ -1616,7 +1617,7 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
       Int64 key = var.lVal;
       if ( version < 4 )
       {
-         key |= +WBFL::Materials::PsStrand::Coating::None; // add default encoding for stand coating type... added in version 4
+         WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None); // add default encoding for stand coating type... added in version 4
       }
       pStrand = pPool->FindStrand(key);
    }

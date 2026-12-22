@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include <PsgLib\Keys.h>
+#include <System\Flags.h>
 
 #define EVT_PROJECTPROPERTIES    0x0001
 //#define EVT_UNITS                0x0002
@@ -57,7 +58,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_PROJECTPROPERTIES);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_PROJECTPROPERTIES);
          return S_OK;
       }
 
@@ -88,7 +89,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_EXPOSURECONDITION);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_EXPOSURECONDITION);
          return S_OK;
       }
 
@@ -109,7 +110,7 @@ public:
 
 		if (0 < pT->m_EventHoldCount)
 		{
-			WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents, EVT_CLIMATECONDITION);
+			WBFL::System::SetFlags(pT->m_PendingEvents, EVT_CLIMATECONDITION);
 			return S_OK;
 		}
 
@@ -130,7 +131,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_RELHUMIDITY);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_RELHUMIDITY);
          return S_OK;
       }
 
@@ -161,7 +162,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_BRIDGE);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_BRIDGE);
          pT->m_PendingBridgeChangedHints.push_back(pHint);
          return S_OK;
       }
@@ -196,7 +197,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_GIRDERFAMILY);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_GIRDERFAMILY);
          return S_OK;
       }
 
@@ -222,7 +223,7 @@ public:
          {
             // there is already an event pending for this girder... add the new hints to it
             std::pair<CGirderKey,Uint32> value = *found;
-            value.second |= lHint;
+            WBFL::System::SetFlags(value.second, lHint);
             pT->m_PendingEventsHash.erase(found);
             pT->m_PendingEventsHash.insert( std::make_pair( value.first, value.second ) );
          }
@@ -250,7 +251,7 @@ public:
       
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_CONSTRUCTIONLOAD);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_CONSTRUCTIONLOAD);
          return S_OK;
       }
 
@@ -271,7 +272,7 @@ public:
       
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_LIVELOAD);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_LIVELOAD);
          return S_OK;
       }
 
@@ -293,7 +294,7 @@ public:
       
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_LIVELOADNAME);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_LIVELOADNAME);
          return S_OK;
       }
 
@@ -325,7 +326,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_SPECIFICATION);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_SPECIFICATION);
          return S_OK;
       }
 
@@ -346,7 +347,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_ANALYSISTYPE);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_ANALYSISTYPE);
          return S_OK;
       }
 
@@ -379,7 +380,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_RATING_SPECIFICATION);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_RATING_SPECIFICATION);
          return S_OK;
       }
 
@@ -410,7 +411,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_LIBRARYCONFLICT);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_LIBRARYCONFLICT);
          return S_OK;
       }
 
@@ -441,7 +442,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_LOADMODIFIER);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_LOADMODIFIER);
          return S_OK;
       }
 
@@ -528,7 +529,7 @@ public:
 
       if ( 0 < pT->m_EventHoldCount )
       {
-         WBFL::System::Flags<Uint32>::Set(&pT->m_PendingEvents,EVT_LOSSPARAMETERS);
+         WBFL::System::SetFlags(pT->m_PendingEvents,EVT_LOSSPARAMETERS);
          return S_OK;
       }
 

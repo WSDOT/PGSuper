@@ -112,14 +112,9 @@ void SpecificationCriteria::Load(WBFL::System::IStructuredLoad* pLoad)
    std::_tstring tmp;
    if (pLoad->Property(_T("Edition"), &tmp))
    {
-      try
-      {
-         Edition = WBFL::LRFD::BDSManager::GetEdition(tmp.c_str());
-      }
-      catch (...)
-      {
-         THROW_LOAD(InvalidFileFormat, pLoad);
-      }
+      const auto edition = WBFL::LRFD::BDSManager::FindEdition(tmp.c_str());
+      if (!edition) THROW_LOAD(InvalidFileFormat, pLoad);
+      Edition = *edition;
    }
    else
    {

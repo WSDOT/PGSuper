@@ -42,6 +42,7 @@
 
 #include <WBFLGenericBridgeTools.h>
 #include <WBFLGeometry/GeomHelpers.h>
+#include <System\Flags.h>
 
 
 
@@ -185,16 +186,16 @@ void CTogaGirderModelSectionView::UpdateDisplayObjects()
 
       BuildSectionDisplayObjects(pDoc, pBroker, segmentKey);
 
-      if ( settings & IDG_SV_SHOW_STRANDS )
+      if ( WBFL::System::IsAnySet(settings, IDG_SV_SHOW_STRANDS) )
          BuildStrandDisplayObjects(pDoc, pBroker, segmentKey);
 
-      if ( settings & IDG_SV_SHOW_LONG_REINF )
+      if ( WBFL::System::IsAnySet(settings, IDG_SV_SHOW_LONG_REINF) )
          BuildLongReinfDisplayObjects(pDoc, pBroker, segmentKey);
 
-      if (settings & IDG_SV_SHOW_PS_CG)
+      if (WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG))
          BuildCGDisplayObjects(pDoc, pBroker, segmentKey);
 
-      if ( settings & IDG_SV_SHOW_DIMENSIONS )
+      if ( WBFL::System::IsAnySet(settings, IDG_SV_SHOW_DIMENSIONS) )
          BuildDimensionDisplayObjects(pDoc, pBroker, segmentKey);
 
       SetMappingMode(WBFL::DManip::MapMode::Isotropic);
@@ -488,7 +489,7 @@ void CTogaGirderModelSectionView::BuildDimensionDisplayObjects(CTxDOTOptionalDes
    UINT settings = pDoc->GetGirderEditorSettings();
 
    std::shared_ptr<WBFL::DManip::iSocket> socketCGPS;
-   if (settings & IDG_SV_SHOW_PS_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG))
    {
       auto pCGList = m_pDispMgr->FindDisplayList(CG_LIST);
 
@@ -523,7 +524,7 @@ void CTogaGirderModelSectionView::BuildDimensionDisplayObjects(CTxDOTOptionalDes
    socketHT->Connect(endPlug);
 
    // connect cg ps dimension line (bottom center to cg symbol)
-   if (settings & IDG_SV_SHOW_PS_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG))
    {
       startPlug = connectorCGPS->GetStartPlug();
       endPlug = connectorCGPS->GetEndPlug();
@@ -568,7 +569,7 @@ void CTogaGirderModelSectionView::BuildDimensionDisplayObjects(CTxDOTOptionalDes
    textBlock->SetBkMode(TRANSPARENT);
    doDimLineHeight->SetTextBlock(textBlock);
 
-   if (settings & IDG_SV_SHOW_PS_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG))
    {
       textBlock = WBFL::DManip::TextBlock::Create();
       strDim = FormatDimension(yps,length_unit);
@@ -590,7 +591,7 @@ void CTogaGirderModelSectionView::BuildDimensionDisplayObjects(CTxDOTOptionalDes
    pDL->AddDisplayObject(doDimLineBottomFlangeWidth);
    pDL->AddDisplayObject(doDimLineHeight);
 
-   if (settings & IDG_SV_SHOW_PS_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG))
       pDL->AddDisplayObject(doDimLineCGPS);
 }
 

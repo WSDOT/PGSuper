@@ -71,6 +71,7 @@
 #include <system\tokenizer.h>
 
 #include <limits>
+#include <System\Flags.h>
 
 
 #define TOGA_PLUGIN_COMMAND_COUNT 256
@@ -173,7 +174,7 @@ void CTxDOTOptionalDesignDoc::OnTxDotDataChanged(int change)
       this->SetModifiedFlag(TRUE);
    }
 
-   if ( (change & ITxDataObserver::ctTemplateFile) == ITxDataObserver::ctTemplateFile)
+   if ( WBFL::System::AreAllSet(change, ITxDataObserver::ctTemplateFile))
    {
       // Need to reparse our template file
       BOOL st = ParseTemplateFile(false);
@@ -183,7 +184,7 @@ void CTxDOTOptionalDesignDoc::OnTxDotDataChanged(int change)
       m_ProjectData.ResetStrandNoData();
    }
 
-   m_ChangeStatus |= change; // save changes
+   WBFL::System::SetFlags(m_ChangeStatus, change); // save changes
 }
 
 WBFL::EAF::Broker::LoadResult CTxDOTOptionalDesignDoc::LoadThePGSuperDocument(WBFL::System::IStructuredLoad* pStrLoad)
@@ -749,7 +750,7 @@ std::shared_ptr<WBFL::EAF::Broker> CTxDOTOptionalDesignDoc::GetUpdatedBroker()
    {
       // Data has changed, we have work to do
 
-      if ((m_ChangeStatus & ITxDataObserver::ctTemplateFile) == ITxDataObserver::ctTemplateFile)
+      if (WBFL::System::AreAllSet(m_ChangeStatus, ITxDataObserver::ctTemplateFile))
       {
          // Our template file has changed (could also be first run)
          CString new_pgsuper_file, old_pgsuper_file;
@@ -804,7 +805,7 @@ std::shared_ptr<WBFL::EAF::Broker> CTxDOTOptionalDesignDoc::GetUpdatedBroker()
          PreprocessTemplateData();
       }
 
-      if ((m_ChangeStatus & ITxDataObserver::ctGirder) == ITxDataObserver::ctGirder)
+      if (WBFL::System::AreAllSet(m_ChangeStatus, ITxDataObserver::ctGirder))
       {
          // Use input data to modify pgsuper template data
          UpdatePgsuperModelWithData();

@@ -28,6 +28,7 @@
 #include "ProjectAgentImp.h"
 #include <EAF\EAFUIIntegration.h>
 #include <algorithm>
+#include <System\Flags.h>
 
 #if defined _USE_MULTITHREADING
 #include <future>
@@ -63,7 +64,7 @@ void pgsLibraryEntryObserver::Update(ConcreteLibraryEntry& subject, Int32 hint)
 void pgsLibraryEntryObserver::Update(GirderLibraryEntry& subject, Int32 hint)
 {
    m_pAgent->HoldEvents();
-   if (hint & WBFL::Library::Hint_EntryRenamed)
+   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed))
    {
       if (m_pAgent->m_BridgeDescription.GetGirderLibraryEntry() == &subject)
       {
@@ -111,7 +112,7 @@ void pgsLibraryEntryObserver::Update(GirderLibraryEntry& subject, Int32 hint)
                                       // are updated to display the correct name
    }
 
-   if (hint & WBFL::Library::Hint_EntryEdited)
+   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited))
    {
       ClearStatusItems();
 
@@ -129,13 +130,13 @@ void pgsLibraryEntryObserver::Update(GirderLibraryEntry& subject, Int32 hint)
 void pgsLibraryEntryObserver::Update(SpecLibraryEntry& subject, Int32 hint)
 {
    m_pAgent->HoldEvents();
-   if (hint & WBFL::Library::Hint_EntryRenamed)
+   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed))
    {
       m_pAgent->m_Spec = subject.GetName();
       m_pAgent->SpecificationRenamed();
    }
 
-   if (hint & WBFL::Library::Hint_EntryEdited)
+   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited))
    {
       ClearStatusItems();
       m_pAgent->SpecificationChanged(true);
@@ -149,10 +150,10 @@ void pgsLibraryEntryObserver::Update(SpecLibraryEntry& subject, Int32 hint)
 void pgsLibraryEntryObserver::Update(RatingLibraryEntry& subject, Int32 hint)
 {
    m_pAgent->HoldEvents();
-   if (hint & WBFL::Library::Hint_EntryRenamed)
+   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed))
       m_pAgent->m_RatingSpec = subject.GetName();
 
-   if (hint & WBFL::Library::Hint_EntryEdited)
+   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited))
    {
       ClearStatusItems();
       m_pAgent->RatingSpecificationChanged(true);
@@ -166,7 +167,7 @@ void pgsLibraryEntryObserver::Update(RatingLibraryEntry& subject, Int32 hint)
 void pgsLibraryEntryObserver::Update(TrafficBarrierEntry& subject, Int32 hint)
 {
    m_pAgent->HoldEvents();
-   if (hint & WBFL::Library::Hint_EntryRenamed)
+   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed))
    {
       if ( m_pAgent->m_BridgeDescription.GetLeftRailingSystem()->GetExteriorRailing() == &subject )
          m_pAgent->m_BridgeDescription.GetLeftRailingSystem()->strExteriorRailing = subject.GetName();
@@ -181,7 +182,7 @@ void pgsLibraryEntryObserver::Update(TrafficBarrierEntry& subject, Int32 hint)
          m_pAgent->m_BridgeDescription.GetRightRailingSystem()->strInteriorRailing = subject.GetName();
    }
 
-   if (hint & WBFL::Library::Hint_EntryEdited)
+   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited))
    {
       ClearStatusItems();
       m_pAgent->Fire_BridgeChanged();
@@ -195,7 +196,7 @@ void pgsLibraryEntryObserver::Update(TrafficBarrierEntry& subject, Int32 hint)
 void pgsLibraryEntryObserver::Update(LiveLoadLibraryEntry& subject, Int32 hint)
 {
    m_pAgent->HoldEvents();
-   if ( hint & WBFL::Library::Hint_EntryRenamed )
+   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed) )
    {
       bool bWasEntryUsed = false;
       std::_tstring strOldName;
@@ -233,7 +234,7 @@ void pgsLibraryEntryObserver::Update(LiveLoadLibraryEntry& subject, Int32 hint)
       }
    }
 
-   if ( hint & WBFL::Library::Hint_EntryEdited )
+   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited) )
    {
       ClearStatusItems();
       m_pAgent->Fire_LiveLoadChanged();
@@ -247,7 +248,7 @@ void pgsLibraryEntryObserver::Update(LiveLoadLibraryEntry& subject, Int32 hint)
 void pgsLibraryEntryObserver::Update(DuctLibraryEntry& subject,Int32 hint)
 {
    m_pAgent->HoldEvents();
-   if ( hint & WBFL::Library::Hint_EntryRenamed )
+   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed) )
    {
       GroupIndexType nGroups = m_pAgent->m_BridgeDescription.GetGirderGroupCount();
       for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
@@ -271,7 +272,7 @@ void pgsLibraryEntryObserver::Update(DuctLibraryEntry& subject,Int32 hint)
       }
    }
 
-   if ( hint & WBFL::Library::Hint_EntryEdited )
+   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited) )
    {
       ClearStatusItems();
       m_pAgent->Fire_BridgeChanged();
@@ -285,7 +286,7 @@ void pgsLibraryEntryObserver::Update(DuctLibraryEntry& subject,Int32 hint)
 void pgsLibraryEntryObserver::Update(HaulTruckLibraryEntry& subject,Int32 hint)
 {
    m_pAgent->HoldEvents();
-   if ( hint & WBFL::Library::Hint_EntryRenamed )
+   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed) )
    {
 #if defined _USE_MULTITHREADING
       std::vector<std::future<void>> vFutures;
@@ -340,7 +341,7 @@ void pgsLibraryEntryObserver::Update(HaulTruckLibraryEntry& subject,Int32 hint)
 #endif
    }
 
-   if ( hint & WBFL::Library::Hint_EntryEdited )
+   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited) )
    {
       ClearStatusItems();
       m_pAgent->Fire_BridgeChanged();

@@ -1354,20 +1354,21 @@ bool pgsShearCapacityEngineer::ComputeVuhpc(const pgsPointOfInterest& poi, SHEAR
    Float64 dv = data.dv_per_1_7_2_8();; // dv is limited for UHPC. GS 1.7.2.8
    pscd->controlling_uhpc_dv = dv;
 
-   if (WBFL::LRFD::UHPCShear::ComputeShearResistanceParameters(&data))
+   pscd->Vuhpc = 0.0; // unless the shear resistance parameters can be computed
+   try
    {
-      // compute nominal capacity
-      GET_IFACE2(GetBroker(),IConcreteStressLimits, pLimits);
-      Float64 gamma_u = pLimits->GetUHPCTensionStressLimitCoefficient(poi.GetSegmentKey());
-      Float64 theta = WBFL::Units::ConvertFromSysUnits(data.Theta, WBFL::Units::Measure::Radian); // need angle in radians
-      Float64 cot_theta = 1 / tan(theta);
+      if (WBFL::LRFD::UHPCShear::ComputeShearResistanceParameters(&data) == WBFL::LRFD::UHPCShear::Result::Solved)
+      {
+         // compute nominal capacity
+         Float64 theta = WBFL::Units::ConvertFromSysUnits(data.Theta, WBFL::Units::Measure::Radian); // need angle in radians
+         Float64 cot_theta = 1 / tan(theta);
 
-      pscd->Vuhpc = data.gamma_u * data.ftloc * data.bv * dv * cot_theta;
+         pscd->Vuhpc = data.gamma_u * data.ftloc * data.bv * dv * cot_theta;
+      }
    }
-   else
+   catch (const WBFL::LRFD::XShear&)
    {
-      // could not compute shear resistance parameters. take capacity to be zero
-      pscd->Vuhpc = 0.0;
+      // the solution didn't converge. take capacity to be zero
    }
 
    // copy the intermediate values into the capacity details object

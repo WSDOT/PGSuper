@@ -49,6 +49,7 @@
 
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\DeckDescription2.h>
+#include <System\Flags.h>
 
 #define SOCKET_TL   0 // top left (top left of girder or slab)
 #define SOCKET_TC   1 // top center (on CL of non-composite girder)
@@ -265,7 +266,7 @@ void CGirderModelSectionView::UpdateDisplayObjects()
    CPGSDocBase* pDoc = (CPGSDocBase*)GetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
 
-   if (settings & IDG_SV_PROPERTIES)
+   if (WBFL::System::IsAnySet(settings, IDG_SV_PROPERTIES))
    {
       BuildPropertiesDisplayObjects(pDoc, pBroker, poi);
    }
@@ -273,28 +274,28 @@ void CGirderModelSectionView::UpdateDisplayObjects()
    BuildSectionDisplayObjects(pDoc, pBroker, poi);
    BuildLongitudinalJointDisplayObject(pDoc, pBroker, poi);
 
-   if (settings & IDG_SV_GIRDER_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_SV_GIRDER_CG))
    {
       BuildCGDisplayObjects(pDoc, pBroker, poi);
    }
 
-   if ( settings & IDG_SV_SHOW_STRANDS )
+   if ( WBFL::System::IsAnySet(settings, IDG_SV_SHOW_STRANDS) )
    {
       BuildStrandDisplayObjects(pDoc, pBroker, poi);
       BuildDuctDisplayObjects(pDoc, pBroker, poi);
    }
 
-   if ( settings & IDG_SV_SHOW_LONG_REINF )
+   if ( WBFL::System::IsAnySet(settings, IDG_SV_SHOW_LONG_REINF) )
    {
       BuildLongReinfDisplayObjects(pDoc, pBroker, poi);
    }
 
-   if (settings & IDG_SV_SHOW_PS_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG))
    {
       BuildStrandCGDisplayObjects(pDoc, pBroker, poi);
    }
 
-   if ( settings & IDG_SV_SHOW_DIMENSIONS )
+   if ( WBFL::System::IsAnySet(settings, IDG_SV_SHOW_DIMENSIONS) )
    {
       BuildDimensionDisplayObjects(pDoc, pBroker, poi);
    }
@@ -1189,7 +1190,7 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
    UINT settings = pDoc->GetGirderEditorSettings();
 
    std::shared_ptr<WBFL::DManip::iSocket> socketCG, socketCG_Top, socketCG_Bottom, socketCGX_Top, socketCGX_Bottom, socketCGX_TopLeft, socketCGX_TopRight, socketCGX_BottomLeft, socketCGX_BottomRight;
-   if (settings & IDG_SV_GIRDER_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_SV_GIRDER_CG))
    {
       auto pCGList = m_pDispMgr->FindDisplayList(CG_LIST);
 
@@ -1210,7 +1211,7 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
    }
 
    std::shared_ptr<WBFL::DManip::iSocket> socketCGPS, socketCGPS_TC, socketCGPS_BC;
-   if (settings & IDG_SV_SHOW_PS_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG))
    {
       auto pStrandCGList = m_pDispMgr->FindDisplayList(STRAND_CG_LIST);
 
@@ -1273,7 +1274,7 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
    socketTC->Connect(endPlug);
 
    // connect the CG dimension line (right side)
-   if ((settings & IDG_SV_GIRDER_CG) && socketCG)
+   if ((WBFL::System::IsAnySet(settings, IDG_SV_GIRDER_CG)) && socketCG)
    {
       startPlug = connectorTopCG->GetStartPlug();
       endPlug = connectorTopCG->GetEndPlug();
@@ -1375,7 +1376,7 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
 
 
    // connect cg ps dimension line (bottom center to cg symbol)
-   if ((settings & IDG_SV_SHOW_PS_CG) && socketCGPS)
+   if ((WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG)) && socketCGPS)
    {
       startPlug = connectorTopCGPS->GetStartPlug();
       endPlug = connectorTopCGPS->GetEndPlug();
@@ -1520,7 +1521,7 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
    m_pCoordinateMap->WPtoTP(twLeft - X, 0, &tx1, &ty1);
    doDimLineHeight->SetWitnessLength(tx1 - tx0 + twip_offset);
 
-   if ((settings & IDG_SV_GIRDER_CG) && socketCG)
+   if ((WBFL::System::IsAnySet(settings, IDG_SV_GIRDER_CG)) && socketCG)
    {
       textBlock = WBFL::DManip::TextBlock::Create();
       textBlock->SetPointSize(FONT_POINT_SIZE);
@@ -1571,7 +1572,7 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
       doDimLineBottomCG->SetWitnessLength(-tx1 + tx0 - twip_offset);
    }
 
-   if ( (settings & IDG_SV_SHOW_PS_CG) && socketCGPS )
+   if ( (WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG)) && socketCGPS )
    {
       GET_IFACE2(pBroker,IStrandGeometry,pStrandGeometry);
 
@@ -1611,7 +1612,7 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
    pDL->AddDisplayObject(doDimLineBottomFlangeWidth);
    pDL->AddDisplayObject(doDimLineHeight);
 
-   if ((settings & IDG_SV_GIRDER_CG) && socketCG)
+   if ((WBFL::System::IsAnySet(settings, IDG_SV_GIRDER_CG)) && socketCG)
    {
       pDL->AddDisplayObject(doDimLineTopCG);
       pDL->AddDisplayObject(doDimLineBottomCG);
@@ -1625,7 +1626,7 @@ void CGirderModelSectionView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, st
       }
    }
 
-   if ( (settings & IDG_SV_SHOW_PS_CG) && socketCGPS )
+   if ( (WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG)) && socketCGPS )
    {
       pDL->AddDisplayObject(doDimLineTopCGPS);
       pDL->AddDisplayObject(doDimLineBottomCGPS);
@@ -1765,7 +1766,7 @@ void CGirderModelSectionView::OnSize(UINT nType, int cx, int cy)
       auto pBroker = EAFGetBroker();
 
       // build the dimension lines
-      if ( settings & IDG_SV_SHOW_DIMENSIONS )
+      if ( WBFL::System::IsAnySet(settings, IDG_SV_SHOW_DIMENSIONS) )
       {
          BuildDimensionDisplayObjects(pDoc, pBroker, poi);
       }

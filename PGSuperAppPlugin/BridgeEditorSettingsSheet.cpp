@@ -27,6 +27,7 @@
 #include "PGSuperApp.h"
 #include "BridgeEditorSettingsSheet.h"
 #include "IFace\DrawBridgeSettings.h"
+#include <System\Flags.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -94,15 +95,15 @@ void CBridgeEditorSettingsSheet::Init()
 void CBridgeEditorSettingsSheet::SetBridgeEditorSettings(UINT set)
 {
    // plan view
-   m_BridgeEditorPlanSettingsPage.m_LabelPiers     = (set&IDB_PV_LABEL_PIERS)!=0;
-   m_BridgeEditorPlanSettingsPage.m_LabelGirders   = (set&IDB_PV_LABEL_GIRDERS)!=0;
-   m_BridgeEditorPlanSettingsPage.m_LabelBearings  = (set&IDB_PV_LABEL_BEARINGS)!=0;
-   m_BridgeEditorPlanSettingsPage.m_NorthUp        = (set&IDB_PV_NORTH_UP)!=0;
+   m_BridgeEditorPlanSettingsPage.m_LabelPiers     = WBFL::System::IsAnySet(set, IDB_PV_LABEL_PIERS);
+   m_BridgeEditorPlanSettingsPage.m_LabelGirders   = WBFL::System::IsAnySet(set, IDB_PV_LABEL_GIRDERS);
+   m_BridgeEditorPlanSettingsPage.m_LabelBearings  = WBFL::System::IsAnySet(set, IDB_PV_LABEL_BEARINGS);
+   m_BridgeEditorPlanSettingsPage.m_NorthUp        = WBFL::System::IsAnySet(set, IDB_PV_NORTH_UP);
 
    // section view
-   m_BridgeEditorSectionPage.m_LabelGirders       = (set&IDB_CS_LABEL_GIRDERS)!=0;
-   m_BridgeEditorSectionPage.m_ShowDimensions     = (set&IDB_CS_SHOW_DIMENSIONS)!=0;
-   m_BridgeEditorSectionPage.m_ShowRwCrossSection = (set&IDB_CS_DRAW_RW_CS)!=0;
+   m_BridgeEditorSectionPage.m_LabelGirders       = WBFL::System::IsAnySet(set, IDB_CS_LABEL_GIRDERS);
+   m_BridgeEditorSectionPage.m_ShowDimensions     = WBFL::System::IsAnySet(set, IDB_CS_SHOW_DIMENSIONS);
+   m_BridgeEditorSectionPage.m_ShowRwCrossSection = WBFL::System::IsAnySet(set, IDB_CS_DRAW_RW_CS);
 }
 
 UINT CBridgeEditorSettingsSheet::GetBridgeEditorSettings()const 
@@ -110,33 +111,33 @@ UINT CBridgeEditorSettingsSheet::GetBridgeEditorSettings()const
    UINT set=0;
 
    // draw both views isotropic and not to scale by default
-   set |= IDB_PV_DRAW_ISOTROPIC;
-   set |= IDB_CS_DRAW_ISOTROPIC;
+   WBFL::System::SetFlags(set, IDB_PV_DRAW_ISOTROPIC);
+   WBFL::System::SetFlags(set, IDB_CS_DRAW_ISOTROPIC);
 
    if (m_BridgeEditorPlanSettingsPage.m_LabelPiers)
-      set |= IDB_PV_LABEL_PIERS;
+      WBFL::System::SetFlags(set, IDB_PV_LABEL_PIERS);
 
    // turn off alignment labeling
    set ^= IDB_PV_LABEL_ALIGNMENT;
 
    if(m_BridgeEditorPlanSettingsPage.m_LabelGirders)
-      set |= IDB_PV_LABEL_GIRDERS;
+      WBFL::System::SetFlags(set, IDB_PV_LABEL_GIRDERS);
 
    if(m_BridgeEditorPlanSettingsPage.m_LabelBearings)
-      set |= IDB_PV_LABEL_BEARINGS;
+      WBFL::System::SetFlags(set, IDB_PV_LABEL_BEARINGS);
 
    if(m_BridgeEditorPlanSettingsPage.m_NorthUp)
-      set |= IDB_PV_NORTH_UP;
+      WBFL::System::SetFlags(set, IDB_PV_NORTH_UP);
 
    // section view
    if(m_BridgeEditorSectionPage.m_LabelGirders)
-      set |= IDB_CS_LABEL_GIRDERS;
+      WBFL::System::SetFlags(set, IDB_CS_LABEL_GIRDERS);
 
    if(m_BridgeEditorSectionPage.m_ShowDimensions)
-      set |= IDB_CS_SHOW_DIMENSIONS;
+      WBFL::System::SetFlags(set, IDB_CS_SHOW_DIMENSIONS);
 
    if(m_BridgeEditorSectionPage.m_ShowRwCrossSection)
-      set |= IDB_CS_DRAW_RW_CS;
+      WBFL::System::SetFlags(set, IDB_CS_DRAW_RW_CS);
 
    return set;
 }
@@ -144,12 +145,12 @@ UINT CBridgeEditorSettingsSheet::GetBridgeEditorSettings()const
 void CBridgeEditorSettingsSheet::SetAlignmentEditorSettings(UINT set)
 {
    // Alignment
-   m_BridgeEditorAlignmentPage.m_DrawBridge = (set&IDA_AP_DRAW_BRIDGE)!=0;
-   m_BridgeEditorAlignmentPage.m_NorthUp = (set&IDA_AP_NORTH_UP)!=0;
+   m_BridgeEditorAlignmentPage.m_DrawBridge = WBFL::System::IsAnySet(set, IDA_AP_DRAW_BRIDGE);
+   m_BridgeEditorAlignmentPage.m_NorthUp = WBFL::System::IsAnySet(set, IDA_AP_NORTH_UP);
 
    // Profile
-   m_BridgeEditorProfilePage.m_DrawBridge = (set&IDP_AP_DRAW_BRIDGE)!=0;
-   m_BridgeEditorProfilePage.m_ShowSchematic  = (set&IDP_AP_DRAW_ISOTROPIC)==0;
+   m_BridgeEditorProfilePage.m_DrawBridge = WBFL::System::IsAnySet(set, IDP_AP_DRAW_BRIDGE);
+   m_BridgeEditorProfilePage.m_ShowSchematic  = WBFL::System::IsNoneSet(set, IDP_AP_DRAW_ISOTROPIC);
 }
 
 UINT CBridgeEditorSettingsSheet::GetAlignmentEditorSettings()const
@@ -159,23 +160,23 @@ UINT CBridgeEditorSettingsSheet::GetAlignmentEditorSettings()const
    // Alignment
    if (m_BridgeEditorAlignmentPage.m_DrawBridge)
    {
-      set |= IDA_AP_DRAW_BRIDGE;
+      WBFL::System::SetFlags(set, IDA_AP_DRAW_BRIDGE);
    }
 
    if(m_BridgeEditorAlignmentPage.m_NorthUp)
    {
-      set |= IDA_AP_NORTH_UP;
+      WBFL::System::SetFlags(set, IDA_AP_NORTH_UP);
    }
 
    // Profile
    if (m_BridgeEditorProfilePage.m_DrawBridge)
    {
-      set |= IDP_AP_DRAW_BRIDGE;
+      WBFL::System::SetFlags(set, IDP_AP_DRAW_BRIDGE);
    }
 
    if (!m_BridgeEditorProfilePage.m_ShowSchematic) 
    {
-      set |= IDP_AP_DRAW_ISOTROPIC;
+      WBFL::System::SetFlags(set, IDP_AP_DRAW_ISOTROPIC);
    }
 
    return set;

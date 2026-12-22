@@ -528,7 +528,7 @@ void UBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx, rptParagraph
 
    if ( lldf.bExteriorGirder )
    {
-      if ( gM1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE )
+      if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride) )
       {
          (*pPara) << Bold(_T("1 Loaded Lane: Exterior factor may not be less than that for interior")) << rptNewLine;
          (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("1")) << _T(" = ") << _T("mg") << Super(_T("MI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gM1.mg) << rptNewLine;
@@ -574,7 +574,7 @@ void UBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx, rptParagraph
 
       if ( lldf.Nl >= 2 )
       {
-         if ( gM2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE )
+         if ( gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride) )
          {
             (*pPara) << Bold(_T("2+ Loaded Lanes: Exterior factor may not be less than that for interior")) << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("2")) << _T(" = ") << _T("mg") << Super(_T("MI")) << Sub(_T("2")) << _T(" = ") << scalar.SetValue(gM2.mg) << rptNewLine;
@@ -630,7 +630,7 @@ void UBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx, rptParagraph
          (*pPara) << rptNewLine;
       }
 
-      if (gM1.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS &&  gM2.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS ) 
+      if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) &&  gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) ) 
       {
          (*pPara) << _T("Skew Correction not applied to N")<<Sub(_T("l"))<<_T("/N")<<Sub(_T("b"))<<_T(" method")<< rptNewLine;
          if ( lldf.Nl >= 2 )
@@ -644,7 +644,7 @@ void UBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx, rptParagraph
       }
       else
       {
-         if ( gM1.ControllingMethod & WBFL::LRFD::MOMENT_SKEW_CORRECTION_APPLIED )
+         if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentSkewCorrection) )
          {
             (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
             Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
@@ -655,7 +655,7 @@ void UBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx, rptParagraph
             (*pPara) << rptNewLine;
             (*pPara) << _T("Skew Corrected Factor: mg") << Super(_T("ME")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gM1.mg);
 
-            bool singleControlled = !(gM1.ControllingMethod & WBFL::LRFD::OVERRIDE_USING_MULTILANE_FACTOR) && (lldf.Nl == 1 || gM1.mg >= gM2.mg);
+            bool singleControlled = !(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MultilaneFactorOverride)) && (lldf.Nl == 1 || gM1.mg >= gM2.mg);
 
             (singleControlled) ? (*pPara) << Bold(_T(" < Controls")) << rptNewLine: (*pPara) << rptNewLine;
 
@@ -666,7 +666,7 @@ void UBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx, rptParagraph
             }
          }
 
-         if (lldf.Method== pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && gM1.ControllingMethod & WBFL::LRFD::OVERRIDE_USING_MULTILANE_FACTOR)
+         if (lldf.Method== pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MultilaneFactorOverride))
          {
             (*pPara) << Italic(_T("TxDOT method, and roadway width is >= 20.0 ft: ")<<Bold(_T("multi-lane factor controls."))) << rptNewLine << rptNewLine;
          }
@@ -723,7 +723,7 @@ void UBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx, rptParagraph
          (*pPara) << rptNewLine;
       }
 
-      if (gM1.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS &&  gM2.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS ) 
+      if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) &&  gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) ) 
       {
          (*pPara) << _T("Skew Correction not applied to N")<<Sub(_T("l"))<<_T("/N")<<Sub(_T("b"))<<_T(" method")<< rptNewLine;
          if ( lldf.Nl >= 2 )
@@ -737,7 +737,7 @@ void UBeamDistFactorEngineer::ReportMoment(IndexType spanOrPierIdx, rptParagraph
       }
       else
       {
-         if ( gM1.ControllingMethod & WBFL::LRFD::MOMENT_SKEW_CORRECTION_APPLIED )
+         if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentSkewCorrection) )
          {
             (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
             Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
@@ -771,7 +771,7 @@ void UBeamDistFactorEngineer::ReportShear(IndexType spanOrPierIdx,rptParagraph* 
 
    if ( lldf.bExteriorGirder )
    {
-      if ( gV1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE )
+      if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride) )
       {
          (*pPara) << Bold(_T("1 Loaded Lane: Exterior factor may not be less than that for interior")) << rptNewLine;
          (*pPara) << _T("mg") << Super(_T("VE")) << Sub(_T("1")) << _T(" = ") << _T("mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.mg) << rptNewLine;
@@ -817,7 +817,7 @@ void UBeamDistFactorEngineer::ReportShear(IndexType spanOrPierIdx,rptParagraph* 
 
       if ( lldf.Nl >= 2 )
       {
-         if ( gV2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE )
+         if ( gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride) )
          {
             (*pPara) << Bold(_T("2+ Loaded Lanes: Exterior factor may not be less than that for interior")) << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("VE")) << Sub(_T("2")) << _T(" = ") << _T("mg") << Super(_T("VI")) << Sub(_T("2")) << _T(" = ") << scalar.SetValue(gV2.mg) << rptNewLine;
@@ -873,7 +873,7 @@ void UBeamDistFactorEngineer::ReportShear(IndexType spanOrPierIdx,rptParagraph* 
       }
       (*pPara) << rptNewLine;
 
-      if ( gV1.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS &&  gV2.ControllingMethod & WBFL::LRFD::LANES_DIV_BEAMS )
+      if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) &&  gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::LanesDivBeams) )
       {
          (*pPara) << _T("Skew Correction not applied to N")<<Sub(_T("l"))<<_T("/N")<<Sub(_T("b"))<<_T(" method")<< rptNewLine;
          if ( lldf.Nl >= 2 )
@@ -887,14 +887,14 @@ void UBeamDistFactorEngineer::ReportShear(IndexType spanOrPierIdx,rptParagraph* 
       }
       else
       {
-         if ( gV1.ControllingMethod & WBFL::LRFD::SHEAR_SKEW_CORRECTION_APPLIED )
+         if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
          {
             (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
             (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_TypeC_SI.png") : _T("SkewCorrection_Shear_TypeC_US.png"))) << rptNewLine;
             (*pPara) << _T("Skew Correction Factor: = ") << scalar.SetValue(gV1.SkewCorrectionFactor) << rptNewLine;
             (*pPara) << rptNewLine;
 
-            bool singleControlled = !(gV1.ControllingMethod & WBFL::LRFD::OVERRIDE_USING_MULTILANE_FACTOR) && (lldf.Nl == 1 || gV1.mg >= gV2.mg);
+            bool singleControlled = !(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MultilaneFactorOverride)) && (lldf.Nl == 1 || gV1.mg >= gV2.mg);
 
             (*pPara) << _T("Skew Corrected Factor: mg") << Super(_T("VE")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.mg);
             (singleControlled) ? (*pPara) << Bold(_T(" < Controls")) << rptNewLine: (*pPara) << rptNewLine;
@@ -905,7 +905,7 @@ void UBeamDistFactorEngineer::ReportShear(IndexType spanOrPierIdx,rptParagraph* 
             }
          }
 
-         if (lldf.Method== pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && gV1.ControllingMethod & WBFL::LRFD::OVERRIDE_USING_MULTILANE_FACTOR)
+         if (lldf.Method== pgsTypes::LiveLoadDistributionFactorMethod::TxDOT && gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MultilaneFactorOverride))
          {
             (*pPara) << Italic(_T("TxDOT method, and roadway width is >= 20.0 ft: ")<<Bold(_T("multi-lane factor controls."))) << rptNewLine << rptNewLine;
          }
@@ -975,7 +975,7 @@ void UBeamDistFactorEngineer::ReportShear(IndexType spanOrPierIdx,rptParagraph* 
       }
       else
       {
-         if ( gV1.ControllingMethod & WBFL::LRFD::SHEAR_SKEW_CORRECTION_APPLIED )
+         if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
          {
             (*pPara) << Bold(_T("Skew Correction")) << rptNewLine << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_TypeC_SI.png") : _T("SkewCorrection_Shear_TypeC_US.png"))) << rptNewLine;
             (*pPara) << _T("Skew Correction Factor: = ") << scalar.SetValue(gV1.SkewCorrectionFactor) << rptNewLine;

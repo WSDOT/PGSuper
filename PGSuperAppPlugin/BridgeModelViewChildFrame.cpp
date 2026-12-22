@@ -54,6 +54,7 @@
 #include "BridgeModelViewControllerImp.h"
 
 #include "InsertSpanDlg.h"
+#include <System\Flags.h>
 
 
 
@@ -313,22 +314,22 @@ void CBridgeModelViewChildFrame::NorthUp(bool bNorthUp)
    UINT bridge_settings = pDoc->GetBridgeEditorSettings();
    if (bNorthUp)
    {
-      WBFL::System::Flags<UINT>::Set(&bridge_settings, IDB_PV_NORTH_UP);
+      WBFL::System::SetFlags(bridge_settings, IDB_PV_NORTH_UP);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&bridge_settings, IDB_PV_NORTH_UP);
+      WBFL::System::ClearFlags(bridge_settings, IDB_PV_NORTH_UP);
    }
    pDoc->SetBridgeEditorSettings(bridge_settings);
 
    UINT alignment_settings = pDoc->GetAlignmentEditorSettings();
-   if (WBFL::System::Flags<UINT>::IsSet(bridge_settings, IDB_PV_NORTH_UP))
+   if (WBFL::System::IsAnySet(bridge_settings, IDB_PV_NORTH_UP))
    {
-      WBFL::System::Flags<UINT>::Set(&alignment_settings, IDA_AP_NORTH_UP);
+      WBFL::System::SetFlags(alignment_settings, IDA_AP_NORTH_UP);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&alignment_settings, IDA_AP_NORTH_UP);
+      WBFL::System::ClearFlags(alignment_settings, IDA_AP_NORTH_UP);
    }
    pDoc->SetAlignmentEditorSettings(alignment_settings);
 }
@@ -344,17 +345,17 @@ void CBridgeModelViewChildFrame::ShowLabels(bool bShowLabels)
    UINT settings = pDoc->GetBridgeEditorSettings();
    if (bShowLabels)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDB_PV_LABEL_PIERS);
-      WBFL::System::Flags<UINT>::Set(&settings, IDB_PV_LABEL_GIRDERS);
-      WBFL::System::Flags<UINT>::Set(&settings, IDB_PV_LABEL_BEARINGS);
-      WBFL::System::Flags<UINT>::Set(&settings, IDB_CS_LABEL_GIRDERS);
+      WBFL::System::SetFlags(settings, IDB_PV_LABEL_PIERS);
+      WBFL::System::SetFlags(settings, IDB_PV_LABEL_GIRDERS);
+      WBFL::System::SetFlags(settings, IDB_PV_LABEL_BEARINGS);
+      WBFL::System::SetFlags(settings, IDB_CS_LABEL_GIRDERS);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDB_PV_LABEL_PIERS);
-      WBFL::System::Flags<UINT>::Clear(&settings, IDB_PV_LABEL_GIRDERS);
-      WBFL::System::Flags<UINT>::Clear(&settings, IDB_PV_LABEL_BEARINGS);
-      WBFL::System::Flags<UINT>::Clear(&settings, IDB_CS_LABEL_GIRDERS);
+      WBFL::System::ClearFlags(settings, IDB_PV_LABEL_PIERS);
+      WBFL::System::ClearFlags(settings, IDB_PV_LABEL_GIRDERS);
+      WBFL::System::ClearFlags(settings, IDB_PV_LABEL_BEARINGS);
+      WBFL::System::ClearFlags(settings, IDB_CS_LABEL_GIRDERS);
    }
 
    pDoc->SetBridgeEditorSettings(settings);
@@ -372,11 +373,11 @@ void CBridgeModelViewChildFrame::ShowDimensions(bool bShowDimensions)
    UINT settings = pDoc->GetBridgeEditorSettings();
    if (bShowDimensions)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDB_CS_SHOW_DIMENSIONS);
+      WBFL::System::SetFlags(settings, IDB_CS_SHOW_DIMENSIONS);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDB_CS_SHOW_DIMENSIONS);
+      WBFL::System::ClearFlags(settings, IDB_CS_SHOW_DIMENSIONS);
    }
    pDoc->SetBridgeEditorSettings(settings);
 }
@@ -392,13 +393,13 @@ void CBridgeModelViewChildFrame::ShowBridge(bool bShowBridge)
    UINT settings = pDoc->GetAlignmentEditorSettings();
    if (bShowBridge)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDA_AP_DRAW_BRIDGE);
-      WBFL::System::Flags<UINT>::Set(&settings, IDP_AP_DRAW_BRIDGE);
+      WBFL::System::SetFlags(settings, IDA_AP_DRAW_BRIDGE);
+      WBFL::System::SetFlags(settings, IDP_AP_DRAW_BRIDGE);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDA_AP_DRAW_BRIDGE);
-      WBFL::System::Flags<UINT>::Clear(&settings, IDP_AP_DRAW_BRIDGE);
+      WBFL::System::ClearFlags(settings, IDA_AP_DRAW_BRIDGE);
+      WBFL::System::ClearFlags(settings, IDP_AP_DRAW_BRIDGE);
    }
 
    pDoc->SetAlignmentEditorSettings(settings);
@@ -415,11 +416,11 @@ void CBridgeModelViewChildFrame::Schematic(bool bSchematic)
    UINT settings = pDoc->GetAlignmentEditorSettings();
    if (bSchematic)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDP_AP_DRAW_ISOTROPIC);
+      WBFL::System::SetFlags(settings, IDP_AP_DRAW_ISOTROPIC);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDP_AP_DRAW_ISOTROPIC);
+      WBFL::System::ClearFlags(settings, IDP_AP_DRAW_ISOTROPIC);
    }
    pDoc->SetAlignmentEditorSettings(settings);
 }
@@ -435,11 +436,11 @@ void CBridgeModelViewChildFrame::ShowRwCrossSection(bool bShow)
    UINT settings = pDoc->GetBridgeEditorSettings();
    if (bShow)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDB_CS_DRAW_RW_CS);
+      WBFL::System::SetFlags(settings, IDB_CS_DRAW_RW_CS);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDB_CS_DRAW_RW_CS);
+      WBFL::System::ClearFlags(settings, IDB_CS_DRAW_RW_CS);
    }
    pDoc->SetBridgeEditorSettings(settings);
 }
@@ -1393,24 +1394,24 @@ void CBridgeModelViewChildFrame::OnUpdateNorth(CCmdUI* pCmdUI)
  
    UINT bridge_settings = pDoc->GetBridgeEditorSettings();
    UINT alignment_settings = pDoc->GetAlignmentEditorSettings();
-   pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(bridge_settings,IDB_PV_NORTH_UP) || WBFL::System::Flags<UINT>::IsSet(alignment_settings, IDA_AP_NORTH_UP)  ? BST_CHECKED : BST_UNCHECKED);
+   pCmdUI->SetCheck(WBFL::System::IsAnySet(bridge_settings,IDB_PV_NORTH_UP) || WBFL::System::IsAnySet(alignment_settings, IDA_AP_NORTH_UP)  ? BST_CHECKED : BST_UNCHECKED);
 }
 
 void CBridgeModelViewChildFrame::OnNorth()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT bridge_settings = pDoc->GetBridgeEditorSettings();
-   WBFL::System::Flags<UINT>::Toggle(&bridge_settings, IDB_PV_NORTH_UP);
+   WBFL::System::ToggleFlags(bridge_settings, IDB_PV_NORTH_UP);
    pDoc->SetBridgeEditorSettings(bridge_settings);
 
    UINT alignment_settings = pDoc->GetAlignmentEditorSettings();
-   if (WBFL::System::Flags<UINT>::IsSet(bridge_settings, IDB_PV_NORTH_UP))
+   if (WBFL::System::IsAnySet(bridge_settings, IDB_PV_NORTH_UP))
    {
-      WBFL::System::Flags<UINT>::Set(&alignment_settings, IDA_AP_NORTH_UP);
+      WBFL::System::SetFlags(alignment_settings, IDA_AP_NORTH_UP);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&alignment_settings, IDA_AP_NORTH_UP);
+      WBFL::System::ClearFlags(alignment_settings, IDA_AP_NORTH_UP);
    }
    pDoc->SetAlignmentEditorSettings(alignment_settings);
 }
@@ -1422,7 +1423,7 @@ void CBridgeModelViewChildFrame::OnUpdateShowLabels(CCmdUI* pCmdUI)
    if (m_SettingsBar.GetCheckedRadioButton(IDC_BRIDGE, IDC_ALIGNMENT) == IDC_BRIDGE)
    {
       UINT settings = pDoc->GetBridgeEditorSettings();
-      pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDB_PV_LABEL_PIERS) || WBFL::System::Flags<UINT>::IsSet(settings, IDB_PV_LABEL_GIRDERS) || WBFL::System::Flags<UINT>::IsSet(settings, IDB_PV_LABEL_BEARINGS) || WBFL::System::Flags<UINT>::IsSet(settings, IDB_CS_LABEL_GIRDERS) ? BST_CHECKED : BST_UNCHECKED);
+      pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDB_PV_LABEL_PIERS) || WBFL::System::IsAnySet(settings, IDB_PV_LABEL_GIRDERS) || WBFL::System::IsAnySet(settings, IDB_PV_LABEL_BEARINGS) || WBFL::System::IsAnySet(settings, IDB_CS_LABEL_GIRDERS) ? BST_CHECKED : BST_UNCHECKED);
       pCmdUI->Enable(TRUE);
    }
    else
@@ -1437,10 +1438,10 @@ void CBridgeModelViewChildFrame::OnShowLabels()
    if (m_SettingsBar.GetCheckedRadioButton(IDC_BRIDGE, IDC_ALIGNMENT) == IDC_BRIDGE)
    {
       UINT settings = pDoc->GetBridgeEditorSettings();
-      WBFL::System::Flags<UINT>::Toggle(&settings, IDB_PV_LABEL_PIERS);
-      WBFL::System::Flags<UINT>::Toggle(&settings, IDB_PV_LABEL_GIRDERS);
-      WBFL::System::Flags<UINT>::Toggle(&settings, IDB_PV_LABEL_BEARINGS);
-      WBFL::System::Flags<UINT>::Toggle(&settings, IDB_CS_LABEL_GIRDERS);
+      WBFL::System::ToggleFlags(settings, IDB_PV_LABEL_PIERS);
+      WBFL::System::ToggleFlags(settings, IDB_PV_LABEL_GIRDERS);
+      WBFL::System::ToggleFlags(settings, IDB_PV_LABEL_BEARINGS);
+      WBFL::System::ToggleFlags(settings, IDB_CS_LABEL_GIRDERS);
       pDoc->SetBridgeEditorSettings(settings);
    }
 }
@@ -1452,7 +1453,7 @@ void CBridgeModelViewChildFrame::OnUpdateDimensions(CCmdUI* pCmdUI)
    if (m_SettingsBar.GetCheckedRadioButton(IDC_BRIDGE, IDC_ALIGNMENT) == IDC_BRIDGE)
    {
       UINT settings = pDoc->GetBridgeEditorSettings();
-      pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDB_CS_SHOW_DIMENSIONS) ? BST_CHECKED : BST_UNCHECKED);
+      pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDB_CS_SHOW_DIMENSIONS) ? BST_CHECKED : BST_UNCHECKED);
       pCmdUI->Enable(TRUE);
    }
    else
@@ -1467,7 +1468,7 @@ void CBridgeModelViewChildFrame::OnDimensions()
    if (m_SettingsBar.GetCheckedRadioButton(IDC_BRIDGE, IDC_ALIGNMENT) == IDC_BRIDGE)
    {
       UINT settings = pDoc->GetBridgeEditorSettings();
-      WBFL::System::Flags<UINT>::Toggle(&settings, IDB_CS_SHOW_DIMENSIONS);
+      WBFL::System::ToggleFlags(settings, IDB_CS_SHOW_DIMENSIONS);
       pDoc->SetBridgeEditorSettings(settings);
    }
 }
@@ -1483,7 +1484,7 @@ void CBridgeModelViewChildFrame::OnUpdateBridge(CCmdUI* pCmdUI)
    else
    {
       UINT settings = pDoc->GetAlignmentEditorSettings();
-      pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDA_AP_DRAW_BRIDGE) || WBFL::System::Flags<UINT>::IsSet(settings, IDP_AP_DRAW_BRIDGE) ? BST_CHECKED : BST_UNCHECKED);
+      pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDA_AP_DRAW_BRIDGE) || WBFL::System::IsAnySet(settings, IDP_AP_DRAW_BRIDGE) ? BST_CHECKED : BST_UNCHECKED);
       pCmdUI->Enable(TRUE);
    }
 }
@@ -1494,8 +1495,8 @@ void CBridgeModelViewChildFrame::OnBridge()
    if (m_SettingsBar.GetCheckedRadioButton(IDC_BRIDGE, IDC_ALIGNMENT) == IDC_ALIGNMENT)
    {
       UINT settings = pDoc->GetAlignmentEditorSettings();
-      WBFL::System::Flags<UINT>::Toggle(&settings, IDA_AP_DRAW_BRIDGE);
-      WBFL::System::Flags<UINT>::Toggle(&settings, IDP_AP_DRAW_BRIDGE);
+      WBFL::System::ToggleFlags(settings, IDA_AP_DRAW_BRIDGE);
+      WBFL::System::ToggleFlags(settings, IDP_AP_DRAW_BRIDGE);
       pDoc->SetAlignmentEditorSettings(settings);
    }
 }
@@ -1506,7 +1507,7 @@ void CBridgeModelViewChildFrame::OnRwCrossSection()
    if (m_SettingsBar.GetCheckedRadioButton(IDC_BRIDGE, IDC_ALIGNMENT) == IDC_BRIDGE)
    {
       UINT settings = pDoc->GetBridgeEditorSettings();
-      WBFL::System::Flags<UINT>::Toggle(&settings, IDB_CS_DRAW_RW_CS);
+      WBFL::System::ToggleFlags(settings, IDB_CS_DRAW_RW_CS);
       pDoc->SetBridgeEditorSettings(settings);
    }
 }
@@ -1518,7 +1519,7 @@ void CBridgeModelViewChildFrame::OnUpdateRwCrossSection(CCmdUI* pCmdUI)
    if (m_SettingsBar.GetCheckedRadioButton(IDC_BRIDGE, IDC_ALIGNMENT) == IDC_BRIDGE)
    {
       UINT settings = pDoc->GetBridgeEditorSettings();
-      pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDB_CS_DRAW_RW_CS) ? BST_CHECKED : BST_UNCHECKED);
+      pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDB_CS_DRAW_RW_CS) ? BST_CHECKED : BST_UNCHECKED);
       pCmdUI->Enable(TRUE);
    }
    else
@@ -1538,7 +1539,7 @@ void CBridgeModelViewChildFrame::OnUpdateSchematic(CCmdUI* pCmdUI)
    else
    {
       UINT settings = pDoc->GetAlignmentEditorSettings();
-      pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDP_AP_DRAW_ISOTROPIC) ? BST_UNCHECKED : BST_CHECKED);
+      pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDP_AP_DRAW_ISOTROPIC) ? BST_UNCHECKED : BST_CHECKED);
       pCmdUI->Enable(TRUE);
    }
 }
@@ -1549,7 +1550,7 @@ void CBridgeModelViewChildFrame::OnSchematic()
    if (m_SettingsBar.GetCheckedRadioButton(IDC_BRIDGE, IDC_ALIGNMENT) == IDC_ALIGNMENT)
    {
       UINT settings = pDoc->GetAlignmentEditorSettings();
-      WBFL::System::Flags<UINT>::Toggle(&settings, IDP_AP_DRAW_ISOTROPIC);
+      WBFL::System::ToggleFlags(settings, IDP_AP_DRAW_ISOTROPIC);
       pDoc->SetAlignmentEditorSettings(settings);
    }
 }

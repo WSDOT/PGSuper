@@ -94,6 +94,7 @@
 #include <psgLib/BearingCriteria.h>
 #include <psgLib/PrincipalTensionStressCriteria.h>
 #include <psgLib/MomentCapacityCriteria.h>
+#include <System\Flags.h>
 
 
 // set a tolerance for IsEqual's in this class. Main reason for having the 
@@ -3507,7 +3508,7 @@ HRESULT CProjectAgentImp::PrestressingDataProc2(IStructuredSave* pSave,IStructur
          }
 
          Int64 key = var.lVal;
-         key |= +WBFL::Materials::PsStrand::Coating::None;
+         WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None);
 
          const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
          pStrandMaterial = pPool->GetStrand( key );
@@ -11049,40 +11050,40 @@ void CProjectAgentImp::FirePendingEvents()
          m_bFiringEvents = true;
 
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_PROJECTPROPERTIES))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_PROJECTPROPERTIES))
          {
             Fire_ProjectPropertiesChanged();
          }
 
-         //if ( WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents,EVT_UNITS) )
+         //if ( WBFL::System::IsAnySet(m_PendingEvents,EVT_UNITS) )
          //   Fire_UnitsChanged(m_Units);
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_ANALYSISTYPE))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_ANALYSISTYPE))
          {
             Fire_AnalysisTypeChanged();
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_EXPOSURECONDITION))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_EXPOSURECONDITION))
          {
             Fire_ExposureConditionChanged();
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_CLIMATECONDITION))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_CLIMATECONDITION))
          {
              Fire_ClimateConditionChanged();
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_RELHUMIDITY))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_RELHUMIDITY))
          {
             Fire_RelHumidityChanged();
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_GIRDERFAMILY))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_GIRDERFAMILY))
          {
             Fire_BridgeChanged(nullptr);
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_BRIDGE))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_BRIDGE))
          {
             // eliminate duplicates
             m_PendingBridgeChangedHints.erase(std::unique(m_PendingBridgeChangedHints.begin(), m_PendingBridgeChangedHints.end()), m_PendingBridgeChangedHints.end());
@@ -11099,41 +11100,41 @@ void CProjectAgentImp::FirePendingEvents()
          //
          // pretty much all the event handers do the same thing when the bridge or girder family changes
          // no sence firing two events
-         //   if ( WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents,EVT_GIRDERFAMILY) )
+         //   if ( WBFL::System::IsAnySet(m_PendingEvents,EVT_GIRDERFAMILY) )
          //      Fire_GirderFamilyChanged();
 
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_SPECIFICATION))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_SPECIFICATION))
          {
             SpecificationChanged(true);
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_RATING_SPECIFICATION))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_RATING_SPECIFICATION))
          {
             RatingSpecificationChanged(true);
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_LIBRARYCONFLICT))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_LIBRARYCONFLICT))
          {
             Fire_OnLibraryConflictResolved();
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_LOADMODIFIER))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_LOADMODIFIER))
          {
             Fire_LoadModifiersChanged();
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_CONSTRUCTIONLOAD))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_CONSTRUCTIONLOAD))
          {
             Fire_ConstructionLoadChanged();
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_LIVELOAD))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_LIVELOAD))
          {
             Fire_LiveLoadChanged();
          }
 
-         if (WBFL::System::Flags<Uint32>::IsSet(m_PendingEvents, EVT_LOSSPARAMETERS))
+         if (WBFL::System::IsAnySet(m_PendingEvents, EVT_LOSSPARAMETERS))
          {
             Fire_OnLossParametersChanged();
          }

@@ -34,6 +34,7 @@
 
 #include <IFace\Tools.h>
 #include <EAF/AutoProgress.h>
+#include <System\Flags.h>
 
 
 // CTxDOTOptionalDesignReportPage dialog
@@ -233,7 +234,7 @@ std::shared_ptr<WBFL::ReportMgr::ReportSpecification> CTxDOTOptionalDesignReport
 void CTxDOTOptionalDesignReportPage::OnTxDotDataChanged(int change)
 {
    // save change information
-   m_ChangeStatus |= change;
+   WBFL::System::SetFlags(m_ChangeStatus, change);
 }
 
 void CTxDOTOptionalDesignReportPage::OnSize(UINT nType, int cx, int cy)

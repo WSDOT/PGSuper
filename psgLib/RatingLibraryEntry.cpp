@@ -2537,14 +2537,9 @@ bool RatingLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
       THROW_LOAD(InvalidFileFormat,pLoad);
    }
 
-   try
-   {
-      m_SpecificationVersion = WBFL::LRFD::MBEManager::GetEdition(strSpecVersion.c_str());
-   }
-   catch(...)
-   {
-      THROW_LOAD(InvalidFileFormat,pLoad);
-   }
+   const auto edition = WBFL::LRFD::MBEManager::FindEdition(strSpecVersion.c_str());
+   if (!edition) THROW_LOAD(InvalidFileFormat,pLoad);
+   m_SpecificationVersion = *edition;
 
    // option to always rate after a design was removed in version 4
    bool doRate;

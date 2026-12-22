@@ -609,7 +609,7 @@ void IBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,IBEAM_LLDFDETAILS
          {
             (*pPara) << _T("Note: Using distribution factor for interior girder per TxDOT Bridge Design Manual - LRFD") << rptNewLine;
          }
-         else if (gM1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+         else if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
          {
             (*pPara) <<  LLDF_INTOVERRIDE_STR << rptNewLine;
          }
@@ -621,7 +621,7 @@ void IBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,IBEAM_LLDFDETAILS
       if ( gM1.LeverRuleData.bWasUsed )
       {
          (*pPara) << Bold(_T("1 Loaded Lane: Lever Rule")) << rptNewLine;
-         if (gM1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+         if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
          {
             if (df_method == pgsTypes::LiveLoadDistributionFactorMethod::WSDOT)
             {
@@ -655,7 +655,7 @@ void IBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,IBEAM_LLDFDETAILS
 
          if (gM2.EqnData.bWasUsed)
          {
-            if ( gM2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE )
+            if ( gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride) )
             {
                (*pPara) << Bold(_T("2+ Loaded Lanes: Spec Equations")) << rptNewLine;
                if (df_method == pgsTypes::LiveLoadDistributionFactorMethod::WSDOT)
@@ -704,7 +704,7 @@ void IBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,IBEAM_LLDFDETAILS
          {
             (*pPara) << Bold(_T("2+ Loaded Lanes: Lever Rule")) << rptNewLine;
 
-            if (gM2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+            if (gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
             {
                if (df_method == pgsTypes::LiveLoadDistributionFactorMethod::WSDOT)
                {
@@ -735,7 +735,7 @@ void IBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,IBEAM_LLDFDETAILS
 
       (*pPara) << rptNewLine;
 
-      if ( gM1.ControllingMethod & WBFL::LRFD::MOMENT_SKEW_CORRECTION_APPLIED )
+      if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
          Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
@@ -811,7 +811,7 @@ void IBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,IBEAM_LLDFDETAILS
          (*pPara) << rptNewLine;
       }
 
-      if ( gM1.ControllingMethod & WBFL::LRFD::MOMENT_SKEW_CORRECTION_APPLIED )
+      if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
          Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
@@ -863,7 +863,7 @@ void IBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,IBEAM_LLDFDETAILS&
       if ( gV1.LeverRuleData.bWasUsed )
       {
          (*pPara) << Bold(_T("1 Loaded Lane: Lever Rule")) << rptNewLine;
-         if (gV1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+         if (gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
          {
             if (df_method == pgsTypes::LiveLoadDistributionFactorMethod::WSDOT)
             {
@@ -896,9 +896,9 @@ void IBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,IBEAM_LLDFDETAILS&
 
       if ( 2 <= lldf.Nl )
       {
-         if (gV2.ControllingMethod & WBFL::LRFD::E_OVERRIDE)
+         if (gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::EOverride))
          {
-            ATLASSERT(gV2.ControllingMethod & WBFL::LRFD::SPEC_EQN);
+            ATLASSERT(gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SpecEqn));
             (*pPara) << Bold(_T("2+ Loaded Lanes: Spec Equation")) << rptNewLine;
             if (df_method == pgsTypes::LiveLoadDistributionFactorMethod::WSDOT)
             {
@@ -908,7 +908,7 @@ void IBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,IBEAM_LLDFDETAILS&
             {
                (*pPara) << _T("Note: Using distribution factor for interior girder per TxDOT Bridge Design Manual - LRFD") << rptNewLine;
             }
-            else if (gV2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+            else if (gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
             {
                (*pPara) << LLDF_INTOVERRIDE_STR << rptNewLine;
             }
@@ -929,7 +929,7 @@ void IBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,IBEAM_LLDFDETAILS&
          {
             if ( gV2.EqnData.bWasUsed )
             {
-               ATLASSERT( gV2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE);
+               ATLASSERT( gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride));
                (*pPara) << Bold(_T("2+ Loaded Lanes: Spec Equation")) << rptNewLine;
                if (df_method == pgsTypes::LiveLoadDistributionFactorMethod::WSDOT)
                {
@@ -961,7 +961,7 @@ void IBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,IBEAM_LLDFDETAILS&
             {
                (*pPara) << Bold(_T("2+ Loaded Lanes: Lever Rule")) << rptNewLine;
 
-               if (gV2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+               if (gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
                {
                   if (df_method == pgsTypes::LiveLoadDistributionFactorMethod::WSDOT)
                   {
@@ -992,7 +992,7 @@ void IBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,IBEAM_LLDFDETAILS&
          }
       }
 
-      if ( gV1.ControllingMethod & WBFL::LRFD::SHEAR_SKEW_CORRECTION_APPLIED )
+      if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
       {
          (*pPara) << rptNewLine;
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
@@ -1059,7 +1059,7 @@ void IBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,IBEAM_LLDFDETAILS&
          (*pPara) << rptNewLine;
       }
 
-      if ( gV1.ControllingMethod & WBFL::LRFD::SHEAR_SKEW_CORRECTION_APPLIED )
+      if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_SI.png") : _T("SkewCorrection_Shear_US.png"))) << rptNewLine;
          (*pPara) << _T("Skew Correction Factor: = ") << scalar.SetValue(gV1.SkewCorrectionFactor) << rptNewLine;

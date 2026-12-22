@@ -61,6 +61,7 @@
 #include <Materials/Materials.h>
 
 #include <WBFLGeometry/GeomHelpers.h>
+#include <System\Flags.h>
 
 // Display List Identifiers
 #define TITLE_DISPLAY_LIST             0
@@ -999,7 +1000,7 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
       girder_list->AddDisplayObject(dispObj);
 
       // Display object for the girder label
-      if ( settings & IDB_CS_LABEL_GIRDERS )
+      if ( WBFL::System::IsAnySet(settings, IDB_CS_LABEL_GIRDERS) )
       {
          auto doText = WBFL::DManip::TextBlock::Create();
          // label goes below the bottom of the girder, centered on the work point
@@ -1536,7 +1537,7 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
 
    UINT settings = pDoc->GetBridgeEditorSettings();
 
-   if ( !(settings & IDB_CS_SHOW_DIMENSIONS ) )
+   if ( !(WBFL::System::IsAnySet(settings, IDB_CS_SHOW_DIMENSIONS) ) )
    {
       return;
    }
@@ -2407,7 +2408,7 @@ void CBridgeSectionView::BuildRoadwayCrossSectionDisplayObjects()
 
    UINT settings = pDoc->GetBridgeEditorSettings();
 
-   if (!(settings & IDB_CS_DRAW_RW_CS))
+   if (!(WBFL::System::IsAnySet(settings, IDB_CS_DRAW_RW_CS)))
    {
       return;
    }

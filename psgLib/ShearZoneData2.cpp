@@ -120,15 +120,7 @@ HRESULT CShearZoneData2::Load(WBFL::System::IStructuredLoad* pStrLoad, bool bCon
             return STRLOAD_E_INVALIDFORMAT;
          }
 
-         BarSizeType key;
-         if ( FAILED(pStrLoad->Property(_T("BarSize"),&key)) )
-         {
-            return STRLOAD_E_INVALIDFORMAT;
-         }
-
-         WBFL::Materials::Rebar::Grade grade;
-         WBFL::Materials::Rebar::Type type;
-         WBFL::LRFD::RebarPool::MapOldRebarKey(key,grade,type,VertBarSize);
+         VertBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("BarSize")).Size;
 
          if ( FAILED(pStrLoad->Property(_T("BarSpacing"),&BarSpacing)) )
          {
@@ -177,15 +169,7 @@ HRESULT CShearZoneData2::Load(WBFL::System::IStructuredLoad* pStrLoad, bool bCon
 
          if ( version < 3 )
          {
-            BarSizeType key;
-            if ( FAILED(pStrLoad->Property(_T("VertBarSize"),&key)) )
-            {
-               return STRLOAD_E_INVALIDFORMAT;
-            }
-         
-            WBFL::Materials::Rebar::Grade grade;
-            WBFL::Materials::Rebar::Type type;
-            WBFL::LRFD::RebarPool::MapOldRebarKey(key,grade,type,VertBarSize);
+            VertBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("VertBarSize")).Size;
          }
          else
          {
@@ -210,15 +194,7 @@ HRESULT CShearZoneData2::Load(WBFL::System::IStructuredLoad* pStrLoad, bool bCon
 
          if ( version < 3 )
          {
-            Int16 key;
-            if ( FAILED(pStrLoad->Property(_T("HorzBarSize"),&key)) )
-            {
-               return STRLOAD_E_INVALIDFORMAT;
-            }
-         
-            WBFL::Materials::Rebar::Grade grade;
-            WBFL::Materials::Rebar::Type type;
-            WBFL::LRFD::RebarPool::MapOldRebarKey(key,grade,type,legacy_HorzBarSize);
+            legacy_HorzBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("HorzBarSize")).Size;
          }
          else if (version < 4)
          {

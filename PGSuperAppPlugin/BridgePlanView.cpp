@@ -73,6 +73,7 @@
 #include <PsgLib\Helpers.h>
 
 #include <WBFLGeometry/GeomHelpers.h>
+#include <System\Flags.h>
 
 
 #define TITLE_DISPLAY_LIST       0
@@ -1210,7 +1211,7 @@ void CBridgePlanView::SetModelToWorldSpacingMapping()
 
    CPGSDocBase* pDoc = (CPGSDocBase*)GetDocument();
    UINT settings = pDoc->GetBridgeEditorSettings();
-   if (settings & IDB_PV_NORTH_UP)
+   if (WBFL::System::IsAnySet(settings, IDB_PV_NORTH_UP))
    {
       m_pMapping->SetRotation((x1 + x2) / 2, (y1 + y2) / 2, 0);
    }
@@ -1530,7 +1531,7 @@ void CBridgePlanView::BuildSegmentDisplayObjects()
 
    // drawing the bearings
    std::shared_ptr<WBFL::DManip::SimpleDrawLineStrategy> strategy_brg;
-   if ( settings & IDB_PV_LABEL_BEARINGS )
+   if ( WBFL::System::IsAnySet(settings, IDB_PV_LABEL_BEARINGS) )
    {
       strategy_brg = WBFL::DManip::SimpleDrawLineStrategy::Create();
       strategy_brg->SetColor(RGB(0,0,255));
@@ -1619,7 +1620,7 @@ void CBridgePlanView::BuildSegmentDisplayObjects()
             long angle = long(1800.*dir/M_PI);
             angle = (900 < angle && angle < 2700 ) ? angle-1800 : angle;
 
-            if ( settings & IDB_PV_LABEL_BEARINGS )
+            if ( WBFL::System::IsAnySet(settings, IDB_PV_LABEL_BEARINGS) )
             {
                // Labels the girder bearings            
                CComPtr<IDirectionDisplayUnitFormatter> direction_formatter;
@@ -1789,7 +1790,7 @@ void CBridgePlanView::BuildGirderDisplayObjects()
             auto doSegment = segment_display_list->FindDisplayObject(ID);
             ASSERT(doSegment);
 
-            if ( settings & IDB_PV_LABEL_GIRDERS )
+            if ( WBFL::System::IsAnySet(settings, IDB_PV_LABEL_GIRDERS) )
             {
                // direction to output text
                CComPtr<IDirection> direction;
@@ -2140,7 +2141,7 @@ void CBridgePlanView::BuildPierDisplayObjects()
          CComPtr<IPoint2d> back_point;
          pAlignment->GetPoint(station, -alignmentOffset, direction, pgsTypes::pcGlobal, &back_point);
 
-         if (settings & IDB_PV_LABEL_PIERS)
+         if (WBFL::System::IsAnySet(settings, IDB_PV_LABEL_PIERS))
          {
             // pier label
             auto doPierName = WBFL::DManip::TextBlock::Create();
@@ -2793,7 +2794,7 @@ void CBridgePlanView::BuildTemporarySupportDisplayObjects()
       CComPtr<IPoint2d> back_point;
       pAlignment->GetPoint(station,-alignmentOffset,direction,pgsTypes::pcGlobal,&back_point);
 
-      if ( settings & IDB_PV_LABEL_PIERS )
+      if ( WBFL::System::IsAnySet(settings, IDB_PV_LABEL_PIERS) )
       {
          // label
          auto doPierName = WBFL::DManip::TextBlock::Create();

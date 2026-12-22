@@ -66,6 +66,7 @@
 
 #include <WBFLGenericBridgeTools.h>
 #include <WBFLGeometry/GeomHelpers.h>
+#include <System\Flags.h>
 
 // NOTE: See GirderModelChildFrame.cpp for information about the coordinate systems used in this view
 
@@ -358,41 +359,41 @@ void CGirderModelElevationView::UpdateDisplayObjects()
    BuildSegmentDisplayObjects(     pDoc, pBroker, girderKey, eventIdx);
    BuildClosureJointDisplayObjects( pDoc, pBroker, girderKey, eventIdx);
 
-   if (settings & IDG_EV_GIRDER_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_GIRDER_CG))
    {
       BuildSegmentCGDisplayObjects(pDoc, pBroker, girderKey, eventIdx);
    }
 
-   if (settings & IDG_EV_SHOW_STRANDS)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_STRANDS))
    {
       BuildStrandDisplayObjects(pDoc, pBroker, girderKey, eventIdx);
       BuildTendonDisplayObjects(pDoc, pBroker, girderKey, eventIdx);
    }
 
-   if (settings & IDG_EV_SHOW_PS_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_PS_CG))
    {
       BuildStrandCGDisplayObjects(pDoc, pBroker, girderKey, eventIdx);
    }
 
-   if (settings & IDG_EV_SHOW_LONG_REINF)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_LONG_REINF))
    {
       BuildRebarDisplayObjects(pDoc, pBroker, girderKey, eventIdx);
    }
 
-   if (settings & IDG_EV_SHOW_STIRRUPS)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_STIRRUPS))
    {
       BuildStirrupDisplayObjects(pDoc, pBroker, girderKey, eventIdx);
    }
 
    bool cases_exist[3] = {false,false,false};
-   if (settings & IDG_EV_SHOW_LOADS)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_LOADS))
    {
       BuildPointLoadDisplayObjects(      pDoc, pBroker, girderKey, eventIdx, cases_exist);
       BuildDistributedLoadDisplayObjects(pDoc, pBroker, girderKey, eventIdx, cases_exist);
       BuildMomentLoadDisplayObjects(pDoc, pBroker, girderKey, eventIdx, cases_exist);
    }
 
-   if (settings & IDG_EV_SHOW_DIMENSIONS)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_DIMENSIONS))
    {
       BuildDimensionDisplayObjects(pDoc, pBroker, girderKey, eventIdx);
    }
@@ -400,7 +401,7 @@ void CGirderModelElevationView::UpdateDisplayObjects()
    BuildSectionCutDisplayObjects(pDoc, pBroker, girderKey, eventIdx);
 
    // Legend must be displayed last so we can place it relative to bounding box
-   if (settings & IDG_EV_SHOW_LEGEND && settings & IDG_EV_SHOW_LOADS)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_LEGEND) && WBFL::System::IsAnySet(settings, IDG_EV_SHOW_LOADS))
    {
       BuildLegendDisplayObjects(pDoc, pBroker, girderKey, eventIdx, cases_exist);
    }
@@ -408,7 +409,7 @@ void CGirderModelElevationView::UpdateDisplayObjects()
    BuildPropertiesDisplayObjects(pDoc, pBroker, girderKey, eventIdx);
 
 
-   auto mode = (settings & IDG_EV_DRAW_ISOTROPIC) ? WBFL::DManip::MapMode::Isotropic : WBFL::DManip::MapMode::Anisotropic;
+   auto mode = WBFL::System::IsAnySet(settings, IDG_EV_DRAW_ISOTROPIC) ? WBFL::DManip::MapMode::Isotropic : WBFL::DManip::MapMode::Anisotropic;
    CDisplayView::SetMappingMode(mode);
 }
 

@@ -23,19 +23,20 @@
 #include "StdAfx.h"
 #include <PsgLib\TimelineEvent.h>
 #include <PsgLib\TimelineManager.h>
+#include <System\Flags.h>
 
 
-#define AS_APPLY_LOADS                  0x0000
-#define AS_ERECT_PIERS                  0x0001
-#define AS_CONSTRUCT_SEGMENTS           0x0002
-#define AS_ERECT_SEGMENTS               0x0004
-#define AS_CAST_CLOSURE_JOINTS          0x0005
-#define AS_CAST_LONGIUTIDINAL_JOINTS    0x0010
-#define AS_CAST_DIAPHRAGMS              0x0020
-#define AS_CAST_DECK                    0x0040
-#define AS_STRESS_TENDONS_AND_REMOVE_TEMP_SUPPORTS 0x0080
-#define AS_STRESS_TENDONS               0x0100
-#define AS_REMOVE_TEMP_SUPPORTS         0x0200
+constexpr Uint16 AS_APPLY_LOADS                  = 0x0000;
+constexpr Uint16 AS_ERECT_PIERS                  = 0x0001;
+constexpr Uint16 AS_CONSTRUCT_SEGMENTS           = 0x0002;
+constexpr Uint16 AS_ERECT_SEGMENTS               = 0x0004;
+constexpr Uint16 AS_CAST_CLOSURE_JOINTS          = 0x0005;
+constexpr Uint16 AS_CAST_LONGIUTIDINAL_JOINTS    = 0x0010;
+constexpr Uint16 AS_CAST_DIAPHRAGMS              = 0x0020;
+constexpr Uint16 AS_CAST_DECK                    = 0x0040;
+constexpr Uint16 AS_STRESS_TENDONS_AND_REMOVE_TEMP_SUPPORTS = 0x0080;
+constexpr Uint16 AS_STRESS_TENDONS               = 0x0100;
+constexpr Uint16 AS_REMOVE_TEMP_SUPPORTS         = 0x0200;
 
 CTimelineEvent::CTimelineEvent() :
 m_ConstructSegments(this),
@@ -663,58 +664,58 @@ Uint16 CTimelineEvent::GetActivityScore() const
    {
       if (m_ApplyLoads.IsIntermediateDiaphragmLoadApplied())
       {
-         activityScore |= AS_CAST_DIAPHRAGMS;
+         WBFL::System::SetFlags(activityScore, AS_CAST_DIAPHRAGMS);
       }
       else
       {
-         activityScore |= AS_APPLY_LOADS;
+         WBFL::System::SetFlags(activityScore, AS_APPLY_LOADS);
       }
    }
 
    if ( m_ErectPiers.IsEnabled() )
    {
-      activityScore |= AS_ERECT_PIERS;
+      WBFL::System::SetFlags(activityScore, AS_ERECT_PIERS);
    }
 
    if ( m_ConstructSegments.IsEnabled() )
    {
-      activityScore |= AS_CONSTRUCT_SEGMENTS;
+      WBFL::System::SetFlags(activityScore, AS_CONSTRUCT_SEGMENTS);
    }
 
    if ( m_ErectSegments.IsEnabled() )
    {
-      activityScore |= AS_ERECT_SEGMENTS;
+      WBFL::System::SetFlags(activityScore, AS_ERECT_SEGMENTS);
    }
 
    if ( m_CastClosureJoints.IsEnabled() )
    {
-      activityScore |= AS_CAST_CLOSURE_JOINTS;
+      WBFL::System::SetFlags(activityScore, AS_CAST_CLOSURE_JOINTS);
    }
 
    if (m_CastLongitudinalJoints.IsEnabled())
    {
-      activityScore |= AS_CAST_LONGIUTIDINAL_JOINTS;
+      WBFL::System::SetFlags(activityScore, AS_CAST_LONGIUTIDINAL_JOINTS);
    }
 
    if ( m_CastDeck.IsEnabled() )
    {
-      activityScore |= AS_CAST_DECK;
+      WBFL::System::SetFlags(activityScore, AS_CAST_DECK);
    }
 
    if (m_StressTendons.IsEnabled() && m_RemoveTempSupports.IsEnabled())
    {
-      activityScore |= AS_STRESS_TENDONS_AND_REMOVE_TEMP_SUPPORTS;
+      WBFL::System::SetFlags(activityScore, AS_STRESS_TENDONS_AND_REMOVE_TEMP_SUPPORTS);
    }
    else
    {
       if (m_StressTendons.IsEnabled())
       {
-         activityScore |= AS_STRESS_TENDONS;
+         WBFL::System::SetFlags(activityScore, AS_STRESS_TENDONS);
       }
 
       if (m_RemoveTempSupports.IsEnabled())
       {
-         activityScore |= AS_REMOVE_TEMP_SUPPORTS;
+         WBFL::System::SetFlags(activityScore, AS_REMOVE_TEMP_SUPPORTS);
       }
    }
 

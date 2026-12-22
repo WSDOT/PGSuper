@@ -22,6 +22,7 @@
 
 #include "stdafx.h"
 #include "AnalysisResultsGraphDefinition.h"
+#include <System\Flags.h>
 
 
 CAnalysisResultsGraphDefinition::CAnalysisResultsGraphDefinition()
@@ -264,40 +265,40 @@ std::vector< std::pair<std::_tstring,IDType> > CAnalysisResultsGraphDefinitions:
       switch(action)
       {
          case actionAxial:
-            bApplicableAction = def.m_ApplicableActions & ACTIONS_AXIAL ? true : false;
+            bApplicableAction = WBFL::System::IsAnySet(def.m_ApplicableActions, ACTIONS_AXIAL);
             break;
 
          case actionShear:
-            bApplicableAction = def.m_ApplicableActions & ACTIONS_SHEAR ? true : false;
+            bApplicableAction = WBFL::System::IsAnySet(def.m_ApplicableActions, ACTIONS_SHEAR);
             break;
 
          case actionReaction:
-            bApplicableAction = def.m_ApplicableActions & ACTIONS_REACTION ? true : false;
+            bApplicableAction = WBFL::System::IsAnySet(def.m_ApplicableActions, ACTIONS_REACTION);
             break;
 
          case actionMoment:
-            bApplicableAction = def.m_ApplicableActions & ACTIONS_MOMENT ? true : false;
+            bApplicableAction = WBFL::System::IsAnySet(def.m_ApplicableActions, ACTIONS_MOMENT);
             break;
 
          case actionDeflection:
          case actionRotation:
-            bApplicableAction = def.m_ApplicableActions & ACTIONS_DEFLECTION ? true : false;
+            bApplicableAction = WBFL::System::IsAnySet(def.m_ApplicableActions, ACTIONS_DEFLECTION);
             break;
 
          case actionXDeflection:
-            bApplicableAction = def.m_ApplicableActions & ACTIONS_X_DEFLECTION ? true : false;
+            bApplicableAction = WBFL::System::IsAnySet(def.m_ApplicableActions, ACTIONS_X_DEFLECTION);
             break;
 
          case actionStress:
-            bApplicableAction = def.m_ApplicableActions & ACTIONS_STRESS ? true : false;
+            bApplicableAction = WBFL::System::IsAnySet(def.m_ApplicableActions, ACTIONS_STRESS);
             break;
 
          case actionLoadRating:
-            bApplicableAction = def.m_ApplicableActions & ACTIONS_LOAD_RATING ? true : false;
+            bApplicableAction = WBFL::System::IsAnySet(def.m_ApplicableActions, ACTIONS_LOAD_RATING);
             break;
 
          case actionPrincipalWebStress:
-            bApplicableAction = def.m_ApplicableActions & ACTIONS_WEB_STRESS ? true : false;
+            bApplicableAction = WBFL::System::IsAnySet(def.m_ApplicableActions, ACTIONS_WEB_STRESS);
             break;
 
          default:

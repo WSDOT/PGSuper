@@ -27,6 +27,7 @@
 #include "PGSuperApp.h"
 #include "GirderEditorSettingsSheet.h"
 #include "IFace\DrawBridgeSettings.h"
+#include <System\Flags.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -92,23 +93,23 @@ void CGirderEditorSettingsSheet::Init()
 void CGirderEditorSettingsSheet::SetSettings(UINT set)
 {
    // elevation view
-   m_GirderEditorElevationSettingsPage.m_ShowDimensions = (set&IDG_EV_SHOW_DIMENSIONS)!=0;
-   m_GirderEditorElevationSettingsPage.m_ShowPsCg       = (set&IDG_EV_SHOW_PS_CG)!=0;
-   m_GirderEditorElevationSettingsPage.m_ShowStirrups   = (set&IDG_EV_SHOW_STIRRUPS)!=0;
-   m_GirderEditorElevationSettingsPage.m_ShowStrands    = (set&IDG_EV_SHOW_STRANDS)!=0;
-   m_GirderEditorElevationSettingsPage.m_ShowSchematic  = (set&IDG_EV_DRAW_ISOTROPIC)==0;
-   m_GirderEditorElevationSettingsPage.m_ShowLongReinf  = (set&IDG_EV_SHOW_LONG_REINF)!=0;
-   m_GirderEditorElevationSettingsPage.m_ShowLoads      = (set&IDG_EV_SHOW_LOADS)!=0;
-   m_GirderEditorElevationSettingsPage.m_ShowLegend      = (set&IDG_EV_SHOW_LEGEND)!=0;
-   m_GirderEditorElevationSettingsPage.m_ShowSectionCG = (set&IDG_EV_GIRDER_CG) != 0;
+   m_GirderEditorElevationSettingsPage.m_ShowDimensions = WBFL::System::IsAnySet(set, IDG_EV_SHOW_DIMENSIONS);
+   m_GirderEditorElevationSettingsPage.m_ShowPsCg       = WBFL::System::IsAnySet(set, IDG_EV_SHOW_PS_CG);
+   m_GirderEditorElevationSettingsPage.m_ShowStirrups   = WBFL::System::IsAnySet(set, IDG_EV_SHOW_STIRRUPS);
+   m_GirderEditorElevationSettingsPage.m_ShowStrands    = WBFL::System::IsAnySet(set, IDG_EV_SHOW_STRANDS);
+   m_GirderEditorElevationSettingsPage.m_ShowSchematic  = WBFL::System::IsNoneSet(set, IDG_EV_DRAW_ISOTROPIC);
+   m_GirderEditorElevationSettingsPage.m_ShowLongReinf  = WBFL::System::IsAnySet(set, IDG_EV_SHOW_LONG_REINF);
+   m_GirderEditorElevationSettingsPage.m_ShowLoads      = WBFL::System::IsAnySet(set, IDG_EV_SHOW_LOADS);
+   m_GirderEditorElevationSettingsPage.m_ShowLegend      = WBFL::System::IsAnySet(set, IDG_EV_SHOW_LEGEND);
+   m_GirderEditorElevationSettingsPage.m_ShowSectionCG = WBFL::System::IsAnySet(set, IDG_EV_GIRDER_CG);
 
    // section view
-   m_GirderEditorSectionSettingsPage.m_ShowPsCg       = (set&IDG_SV_SHOW_PS_CG)!=0;
-   m_GirderEditorSectionSettingsPage.m_ShowDimensions = (set&IDG_SV_SHOW_DIMENSIONS)!=0;
-   m_GirderEditorSectionSettingsPage.m_ShowStrands    = (set&IDG_SV_SHOW_STRANDS)!=0;
-   m_GirderEditorSectionSettingsPage.m_ShowLongReinf  = (set&IDG_SV_SHOW_LONG_REINF)!=0;
-   m_GirderEditorSectionSettingsPage.m_ShowSectionCG = (set&IDG_SV_GIRDER_CG) != 0;
-   m_GirderEditorSectionSettingsPage.m_ShowGirderProperties = (set&IDG_SV_PROPERTIES) != 0;
+   m_GirderEditorSectionSettingsPage.m_ShowPsCg       = WBFL::System::IsAnySet(set, IDG_SV_SHOW_PS_CG);
+   m_GirderEditorSectionSettingsPage.m_ShowDimensions = WBFL::System::IsAnySet(set, IDG_SV_SHOW_DIMENSIONS);
+   m_GirderEditorSectionSettingsPage.m_ShowStrands    = WBFL::System::IsAnySet(set, IDG_SV_SHOW_STRANDS);
+   m_GirderEditorSectionSettingsPage.m_ShowLongReinf  = WBFL::System::IsAnySet(set, IDG_SV_SHOW_LONG_REINF);
+   m_GirderEditorSectionSettingsPage.m_ShowSectionCG = WBFL::System::IsAnySet(set, IDG_SV_GIRDER_CG);
+   m_GirderEditorSectionSettingsPage.m_ShowGirderProperties = WBFL::System::IsAnySet(set, IDG_SV_PROPERTIES);
 }
 
 UINT CGirderEditorSettingsSheet::GetSettings()const 
@@ -116,54 +117,54 @@ UINT CGirderEditorSettingsSheet::GetSettings()const
    UINT set=0;
 
    // draw both views isotropic and not to scale by default
-   set |= IDG_SV_DRAW_ISOTROPIC;
+   WBFL::System::SetFlags(set, IDG_SV_DRAW_ISOTROPIC);
 
    // elevation view
    if (m_GirderEditorElevationSettingsPage.m_ShowDimensions)
-      set |= IDG_EV_SHOW_DIMENSIONS;
+      WBFL::System::SetFlags(set, IDG_EV_SHOW_DIMENSIONS);
 
    if (m_GirderEditorElevationSettingsPage.m_ShowPsCg)
-      set |= IDG_EV_SHOW_PS_CG;
+      WBFL::System::SetFlags(set, IDG_EV_SHOW_PS_CG);
 
    if (m_GirderEditorElevationSettingsPage.m_ShowStirrups)
-      set |= IDG_EV_SHOW_STIRRUPS;
+      WBFL::System::SetFlags(set, IDG_EV_SHOW_STIRRUPS);
 
    if (m_GirderEditorElevationSettingsPage.m_ShowStrands) 
-      set |= IDG_EV_SHOW_STRANDS;
+      WBFL::System::SetFlags(set, IDG_EV_SHOW_STRANDS);
 
    if (m_GirderEditorElevationSettingsPage.m_ShowLongReinf) 
-      set |= IDG_EV_SHOW_LONG_REINF;
+      WBFL::System::SetFlags(set, IDG_EV_SHOW_LONG_REINF);
 
    if (!m_GirderEditorElevationSettingsPage.m_ShowSchematic) 
-      set |= IDG_EV_DRAW_ISOTROPIC;
+      WBFL::System::SetFlags(set, IDG_EV_DRAW_ISOTROPIC);
 
    if (m_GirderEditorElevationSettingsPage.m_ShowLoads)
-      set |= IDG_EV_SHOW_LOADS;
+      WBFL::System::SetFlags(set, IDG_EV_SHOW_LOADS);
 
    if (m_GirderEditorElevationSettingsPage.m_ShowLegend)
-      set |= IDG_EV_SHOW_LEGEND;
+      WBFL::System::SetFlags(set, IDG_EV_SHOW_LEGEND);
 
    if (m_GirderEditorElevationSettingsPage.m_ShowSectionCG)
-      set |= IDG_EV_GIRDER_CG;
+      WBFL::System::SetFlags(set, IDG_EV_GIRDER_CG);
 
    // section view
    if (m_GirderEditorSectionSettingsPage.m_ShowPsCg)
-      set |= IDG_SV_SHOW_PS_CG;
+      WBFL::System::SetFlags(set, IDG_SV_SHOW_PS_CG);
 
    if (m_GirderEditorSectionSettingsPage.m_ShowDimensions)
-      set |= IDG_SV_SHOW_DIMENSIONS;
+      WBFL::System::SetFlags(set, IDG_SV_SHOW_DIMENSIONS);
 
    if (m_GirderEditorSectionSettingsPage.m_ShowStrands)
-      set |= IDG_SV_SHOW_STRANDS;
+      WBFL::System::SetFlags(set, IDG_SV_SHOW_STRANDS);
 
    if (m_GirderEditorSectionSettingsPage.m_ShowLongReinf)
-      set |= IDG_SV_SHOW_LONG_REINF;
+      WBFL::System::SetFlags(set, IDG_SV_SHOW_LONG_REINF);
 
    if (m_GirderEditorSectionSettingsPage.m_ShowSectionCG)
-      set |= IDG_SV_GIRDER_CG;
+      WBFL::System::SetFlags(set, IDG_SV_GIRDER_CG);
 
    if (m_GirderEditorSectionSettingsPage.m_ShowGirderProperties)
-      set |= IDG_SV_PROPERTIES;
+      WBFL::System::SetFlags(set, IDG_SV_PROPERTIES);
 
    return set;
 }

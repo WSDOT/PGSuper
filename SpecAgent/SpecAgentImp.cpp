@@ -64,6 +64,7 @@
 #include <psgLib/MomentCapacityCriteria.h>
 #include <psgLib/InterfaceShearCriteria.h>
 #include <psgLib/DuctSizeCriteria.h>
+#include <System\Flags.h>
 
 
 bool CSpecAgentImp::RegisterInterfaces()
@@ -3203,11 +3204,11 @@ Float64 CSpecAgentImp::GetMinimumLiftingPointLocation(const CSegmentKey& segment
       PoiAttributeType searchAttribute = POI_RELEASED_SEGMENT;
       if ( end == pgsTypes::metStart )
       {
-         searchAttribute |= POI_0L;
+         WBFL::System::SetFlags(searchAttribute, POI_0L);
       }
       else
       {
-         searchAttribute |= POI_10L;
+         WBFL::System::SetFlags(searchAttribute, POI_10L);
       }
 
       PoiList vPoi;
@@ -3632,11 +3633,11 @@ Float64 CSpecAgentImp::GetMinimumHaulingSupportLocation(const CSegmentKey& segme
       PoiAttributeType searchAttribute = POI_RELEASED_SEGMENT;
       if ( end == pgsTypes::metStart )
       {
-         searchAttribute |= POI_0L;
+         WBFL::System::SetFlags(searchAttribute, POI_0L);
       }
       else
       {
-         searchAttribute |= POI_10L;
+         WBFL::System::SetFlags(searchAttribute, POI_10L);
       }
 
       PoiList vPoi;

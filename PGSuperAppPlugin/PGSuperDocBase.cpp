@@ -188,6 +188,7 @@
 
 #include <PgsExt\StatusItem.h>
 #include <PgsExt\MacroTxn.h>
+#include <System\Flags.h>
 
 
 // cause the resource control values to be defined
@@ -1161,9 +1162,9 @@ void CPGSDocBase::DeleteMomentLoadByID(LoadIDType loadID)
 void CPGSDocBase::UIHint(const CString& strText, UINT hint)
 {
    Uint32 hintSettings = GetUIHintSettings();
-   if (WBFL::System::Flags<Uint32>::IsClear(hintSettings, hint) && EAFShowUIHints(strText))
+   if (WBFL::System::IsNoneSet(hintSettings, hint) && EAFShowUIHints(strText))
    {
-      WBFL::System::Flags<Uint32>::Set(&hintSettings, hint);
+      WBFL::System::SetFlags(hintSettings, hint);
       SetUIHintSettings(hintSettings);
    }
 }
@@ -1348,11 +1349,11 @@ void CPGSDocBase::EditBridgeViewSettings(int nPage)
    if (st==IDOK)
    {
       bridgeViewSettings = dlg.GetBridgeEditorSettings();
-      bridgeViewSettings |= IDB_PV_DRAW_ISOTROPIC;
+      WBFL::System::SetFlags(bridgeViewSettings, IDB_PV_DRAW_ISOTROPIC);
       SetBridgeEditorSettings(bridgeViewSettings,FALSE/* don't notify*/);
 
       alignmentViewSettings = dlg.GetAlignmentEditorSettings();
-      alignmentViewSettings |= IDB_PV_DRAW_ISOTROPIC;
+      WBFL::System::SetFlags(alignmentViewSettings, IDB_PV_DRAW_ISOTROPIC);
       SetAlignmentEditorSettings(alignmentViewSettings, FALSE/* don't notify*/);
    }
 
@@ -2388,7 +2389,7 @@ WBFL::EAF::Broker::LoadResult CPGSDocBase::LoadTheDocument(WBFL::System::IStruct
       CString strAppVersion = m_FileCompatibilityState.GetApplicationVersion();
       CString strAppVersionFromFile = m_FileCompatibilityState.GetApplicationVersionFromFile();
 
-      if (WBFL::System::Flags<Uint32>::IsClear(hintSettings, UIHINT_FILESAVEWARNING))
+      if (WBFL::System::IsNoneSet(hintSettings, UIHINT_FILESAVEWARNING))
       {
          // if the hint flag is clear, that means we want to warn if appropriate
          if (m_FileCompatibilityState.PromptToMakeCopy(strFileName, strAppVersion))
@@ -2402,7 +2403,7 @@ WBFL::EAF::Broker::LoadResult CPGSDocBase::LoadTheDocument(WBFL::System::IStruct
                   // the don't warn me again flag was set...
 
                   // update the hint settings
-                  WBFL::System::Flags<Uint32>::Set(&hintSettings, UIHINT_FILESAVEWARNING);
+                  WBFL::System::SetFlags(hintSettings, UIHINT_FILESAVEWARNING);
                   SetUIHintSettings(hintSettings);
 
                   // Save the default option to the registry
@@ -4751,7 +4752,7 @@ void CPGSDocBase::LoadDocumentSettings()
    }
 
    // lambda express that checks the if the independent flag (indFlag) is set and sets or clears the dependent flag (depFlag) accordingly
-   auto sync_flags = [](UINT& settings, UINT indFlag, UINT depFlag) { WBFL::System::Flags<UINT>::IsSet(settings, indFlag) ? WBFL::System::Flags<UINT>::Set(&settings, depFlag) : WBFL::System::Flags<UINT>::Clear(&settings, depFlag); };
+   auto sync_flags = [](UINT& settings, UINT indFlag, UINT depFlag) { WBFL::System::IsAnySet(settings, indFlag) ? WBFL::System::SetFlags(settings, depFlag) : WBFL::System::ClearFlags(settings, depFlag); };
 
    // bridge model editor settings
    // turn on all settings for default
@@ -4771,7 +4772,7 @@ void CPGSDocBase::LoadDocumentSettings()
 
    // the default north up setting for the alignment is whatever the user has for the bridge plan view
    UINT def_ap = IDA_AP_DRAW_BRIDGE | IDP_AP_DRAW_BRIDGE;
-   m_AlignmentEditorSettings   = pApp->GetProfileInt(_T("Settings"),_T("AlignmentEditor"), def_ap | ((m_BridgeModelEditorSettings&IDB_PV_NORTH_UP)!=0 ? IDA_AP_NORTH_UP : 0));
+   m_AlignmentEditorSettings   = pApp->GetProfileInt(_T("Settings"),_T("AlignmentEditor"), def_ap | (WBFL::System::IsAnySet(m_BridgeModelEditorSettings, IDB_PV_NORTH_UP) ? IDA_AP_NORTH_UP : 0));
    sync_flags(m_AlignmentEditorSettings, IDA_AP_DRAW_BRIDGE, IDP_AP_DRAW_BRIDGE);
 
    // The Elevation and Section View settings were independent at one time. Now that the view window has view setting toggle buttons on the toolbar

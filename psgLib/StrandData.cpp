@@ -25,6 +25,7 @@
 #include <psgLib/GirderLibraryEntry.h>
 #include <LRFD\StrandPool.h>
 #include <GenericBridge\Helpers.h>
+#include <System\Flags.h>
 
 HRESULT CDirectStrandFillInfo::Load(IStructuredLoad* pStrLoad)
 {
@@ -1167,7 +1168,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          Int64 key = var.lVal;
          if ( version < 15 )
          {
-            key |= +WBFL::Materials::PsStrand::Coating::None; // add default encoding for stand coating type... added in version 15
+            WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None); // add default encoding for stand coating type... added in version 15
          }
          m_StrandMaterial[pgsTypes::Straight] = pPool->FindStrand(key);
          ATLASSERT(m_StrandMaterial[pgsTypes::Straight] != 0);
@@ -1184,7 +1185,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          Int64 key = var.lVal;
          if ( version < 15 )
          {
-            key |= +WBFL::Materials::PsStrand::Coating::None; // add default encoding for stand coating type... added in version 15
+            WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None); // add default encoding for stand coating type... added in version 15
          }
          m_StrandMaterial[pgsTypes::Straight] = pPool->FindStrand(key);
 
@@ -1192,7 +1193,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          key = var.lVal;
          if ( version < 15 )
          {
-            key |= +WBFL::Materials::PsStrand::Coating::None; // add default encoding for stand coating type... added in version 15
+            WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None); // add default encoding for stand coating type... added in version 15
          }
          m_StrandMaterial[pgsTypes::Harped] = pPool->FindStrand(key);
 
@@ -1200,7 +1201,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          key = var.lVal;
          if ( version < 15 )
          {
-            key |= +WBFL::Materials::PsStrand::Coating::None; // add default encoding for stand coating type... added in version 15
+            WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None); // add default encoding for stand coating type... added in version 15
          }
          m_StrandMaterial[pgsTypes::Temporary] = pPool->FindStrand(key);
       }

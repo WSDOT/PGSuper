@@ -55,6 +55,7 @@
 #include "EditMomentLoadDlg.h"
 
 #include <PgsExt\InsertDeleteLoad.h>
+#include <System\Flags.h>
 
 //#include <WBFLDManip.h>
 
@@ -260,12 +261,12 @@ void CGirderModelChildFrame::DoSyncWithBridgeModelView(bool bSync)
 
    if (bSync)
    {
-      settings |= IDG_SV_SYNC_GIRDER;
+      WBFL::System::SetFlags(settings, IDG_SV_SYNC_GIRDER);
       pDoc->SelectGirder(m_GirderKey);
    }
    else
    {
-      settings &= ~IDG_SV_SYNC_GIRDER;
+      WBFL::System::ClearFlags(settings, IDG_SV_SYNC_GIRDER);
    }
 
    pDoc->SetGirderEditorSettings(settings);
@@ -292,13 +293,13 @@ void CGirderModelChildFrame::ShowStrands(bool bShow)
    UINT settings = pDoc->GetGirderEditorSettings();
    if (bShow)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_EV_SHOW_STRANDS);
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_SV_SHOW_STRANDS);
+      WBFL::System::SetFlags(settings, IDG_EV_SHOW_STRANDS);
+      WBFL::System::SetFlags(settings, IDG_SV_SHOW_STRANDS);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_EV_SHOW_STRANDS);
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_SV_SHOW_STRANDS);
+      WBFL::System::ClearFlags(settings, IDG_EV_SHOW_STRANDS);
+      WBFL::System::ClearFlags(settings, IDG_SV_SHOW_STRANDS);
    }
    pDoc->SetGirderEditorSettings(settings);
 }
@@ -314,13 +315,13 @@ void CGirderModelChildFrame::ShowStrandCG(bool bShow)
    UINT settings = pDoc->GetGirderEditorSettings();
    if (bShow)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_EV_SHOW_PS_CG);
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_SV_SHOW_PS_CG);
+      WBFL::System::SetFlags(settings, IDG_EV_SHOW_PS_CG);
+      WBFL::System::SetFlags(settings, IDG_SV_SHOW_PS_CG);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_EV_SHOW_PS_CG);
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_SV_SHOW_PS_CG);
+      WBFL::System::ClearFlags(settings, IDG_EV_SHOW_PS_CG);
+      WBFL::System::ClearFlags(settings, IDG_SV_SHOW_PS_CG);
    }
    pDoc->SetGirderEditorSettings(settings);
 }
@@ -336,13 +337,13 @@ void CGirderModelChildFrame::ShowCG(bool bShow)
    UINT settings = pDoc->GetGirderEditorSettings();
    if (bShow)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_SV_GIRDER_CG);
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_EV_GIRDER_CG);
+      WBFL::System::SetFlags(settings, IDG_SV_GIRDER_CG);
+      WBFL::System::SetFlags(settings, IDG_EV_GIRDER_CG);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_SV_GIRDER_CG);
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_EV_GIRDER_CG);
+      WBFL::System::ClearFlags(settings, IDG_SV_GIRDER_CG);
+      WBFL::System::ClearFlags(settings, IDG_EV_GIRDER_CG);
    }
    pDoc->SetGirderEditorSettings(settings);
 }
@@ -358,11 +359,11 @@ void CGirderModelChildFrame::ShowSectionProperties(bool bShow)
    UINT settings = pDoc->GetGirderEditorSettings();
    if (bShow)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_SV_PROPERTIES);
+      WBFL::System::SetFlags(settings, IDG_SV_PROPERTIES);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_SV_PROPERTIES);
+      WBFL::System::ClearFlags(settings, IDG_SV_PROPERTIES);
    }
    pDoc->SetGirderEditorSettings(settings);
 }
@@ -378,13 +379,13 @@ void CGirderModelChildFrame::ShowDimensions(bool bShow)
    UINT settings = pDoc->GetGirderEditorSettings();
    if (bShow)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_EV_SHOW_DIMENSIONS);
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_SV_SHOW_DIMENSIONS);
+      WBFL::System::SetFlags(settings, IDG_EV_SHOW_DIMENSIONS);
+      WBFL::System::SetFlags(settings, IDG_SV_SHOW_DIMENSIONS);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_EV_SHOW_DIMENSIONS);
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_SV_SHOW_DIMENSIONS);
+      WBFL::System::ClearFlags(settings, IDG_EV_SHOW_DIMENSIONS);
+      WBFL::System::ClearFlags(settings, IDG_SV_SHOW_DIMENSIONS);
    }
    pDoc->SetGirderEditorSettings(settings);
 }
@@ -400,13 +401,13 @@ void CGirderModelChildFrame::ShowLongitudinalReinforcement(bool bShow)
    UINT settings = pDoc->GetGirderEditorSettings();
    if (bShow)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_EV_SHOW_LONG_REINF);
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_SV_SHOW_LONG_REINF);
+      WBFL::System::SetFlags(settings, IDG_EV_SHOW_LONG_REINF);
+      WBFL::System::SetFlags(settings, IDG_SV_SHOW_LONG_REINF);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_EV_SHOW_LONG_REINF);
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_SV_SHOW_LONG_REINF);
+      WBFL::System::ClearFlags(settings, IDG_EV_SHOW_LONG_REINF);
+      WBFL::System::ClearFlags(settings, IDG_SV_SHOW_LONG_REINF);
    }
    pDoc->SetGirderEditorSettings(settings);
 }
@@ -422,11 +423,11 @@ void CGirderModelChildFrame::ShowTransverseReinforcement(bool bShow)
    UINT settings = pDoc->GetGirderEditorSettings();
    if (bShow)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_EV_SHOW_STIRRUPS);
+      WBFL::System::SetFlags(settings, IDG_EV_SHOW_STIRRUPS);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_EV_SHOW_STIRRUPS);
+      WBFL::System::ClearFlags(settings, IDG_EV_SHOW_STIRRUPS);
    }
    pDoc->SetGirderEditorSettings(settings);
 }
@@ -442,13 +443,13 @@ void CGirderModelChildFrame::ShowLoads(bool bShow)
    UINT settings = pDoc->GetGirderEditorSettings();
    if (bShow)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_EV_SHOW_LOADS);
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_EV_SHOW_LEGEND);
+      WBFL::System::SetFlags(settings, IDG_EV_SHOW_LOADS);
+      WBFL::System::SetFlags(settings, IDG_EV_SHOW_LEGEND);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_EV_SHOW_LOADS);
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_EV_SHOW_LEGEND);
+      WBFL::System::ClearFlags(settings, IDG_EV_SHOW_LOADS);
+      WBFL::System::ClearFlags(settings, IDG_EV_SHOW_LEGEND);
    }
    pDoc->SetGirderEditorSettings(settings);
 }
@@ -464,11 +465,11 @@ void CGirderModelChildFrame::Schematic(bool bSchematic)
    UINT settings = pDoc->GetGirderEditorSettings();
    if (bSchematic)
    {
-      WBFL::System::Flags<UINT>::Set(&settings, IDG_EV_DRAW_ISOTROPIC);
+      WBFL::System::SetFlags(settings, IDG_EV_DRAW_ISOTROPIC);
    }
    else
    {
-      WBFL::System::Flags<UINT>::Clear(&settings, IDG_EV_DRAW_ISOTROPIC);
+      WBFL::System::ClearFlags(settings, IDG_EV_DRAW_ISOTROPIC);
    }
    pDoc->SetGirderEditorSettings(settings);
 }
@@ -616,7 +617,7 @@ int CGirderModelChildFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
       CPGSDocBase* pDoc = (CPGSDocBase*)GetActiveDocument();
       UINT settings = pDoc->GetGirderEditorSettings();
       pBtn = (CButton*)m_SettingsBar.GetDlgItem(IDC_SYNC);
-      pBtn->SetCheck( settings & IDG_SV_SYNC_GIRDER ? TRUE : FALSE);
+      pBtn->SetCheck( WBFL::System::IsAnySet(settings, IDG_SV_SYNC_GIRDER) ? TRUE : FALSE);
 
       if ( SyncWithBridgeModelView() ) 
       {
@@ -1309,15 +1310,15 @@ void CGirderModelChildFrame::OnUpdateStrandsButton(CCmdUI* pCmdUI)
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDG_EV_SHOW_STRANDS) || WBFL::System::Flags<UINT>::IsSet(settings, IDG_SV_SHOW_STRANDS) ? BST_CHECKED : BST_UNCHECKED);
+   pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDG_EV_SHOW_STRANDS) || WBFL::System::IsAnySet(settings, IDG_SV_SHOW_STRANDS) ? BST_CHECKED : BST_UNCHECKED);
 }
 
 void CGirderModelChildFrame::OnStrandsButton()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_EV_SHOW_STRANDS);
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_SV_SHOW_STRANDS);
+   WBFL::System::ToggleFlags(settings, IDG_EV_SHOW_STRANDS);
+   WBFL::System::ToggleFlags(settings, IDG_SV_SHOW_STRANDS);
    pDoc->SetGirderEditorSettings(settings);
 }
 
@@ -1325,15 +1326,15 @@ void CGirderModelChildFrame::OnUpdateStrandsCGButton(CCmdUI* pCmdUI)
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDG_EV_SHOW_PS_CG) || WBFL::System::Flags<UINT>::IsSet(settings, IDG_SV_SHOW_PS_CG) ? BST_CHECKED : BST_UNCHECKED);
+   pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDG_EV_SHOW_PS_CG) || WBFL::System::IsAnySet(settings, IDG_SV_SHOW_PS_CG) ? BST_CHECKED : BST_UNCHECKED);
 }
 
 void CGirderModelChildFrame::OnStrandsCGButton()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_EV_SHOW_PS_CG);
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_SV_SHOW_PS_CG);
+   WBFL::System::ToggleFlags(settings, IDG_EV_SHOW_PS_CG);
+   WBFL::System::ToggleFlags(settings, IDG_SV_SHOW_PS_CG);
    pDoc->SetGirderEditorSettings(settings);
 }
 
@@ -1341,15 +1342,15 @@ void CGirderModelChildFrame::OnUpdateDimensionsButton(CCmdUI* pCmdUI)
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDG_EV_SHOW_DIMENSIONS) || WBFL::System::Flags<UINT>::IsSet(settings, IDG_SV_SHOW_DIMENSIONS)  ? BST_CHECKED : BST_UNCHECKED);
+   pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDG_EV_SHOW_DIMENSIONS) || WBFL::System::IsAnySet(settings, IDG_SV_SHOW_DIMENSIONS)  ? BST_CHECKED : BST_UNCHECKED);
 }
 
 void CGirderModelChildFrame::OnDimensionsButton()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_EV_SHOW_DIMENSIONS);
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_SV_SHOW_DIMENSIONS);
+   WBFL::System::ToggleFlags(settings, IDG_EV_SHOW_DIMENSIONS);
+   WBFL::System::ToggleFlags(settings, IDG_SV_SHOW_DIMENSIONS);
    pDoc->SetGirderEditorSettings(settings);
 }
 
@@ -1357,14 +1358,14 @@ void CGirderModelChildFrame::OnUpdatePropertiesButton(CCmdUI* pCmdUI)
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDG_SV_PROPERTIES) ? BST_CHECKED : BST_UNCHECKED);
+   pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDG_SV_PROPERTIES) ? BST_CHECKED : BST_UNCHECKED);
 }
 
 void CGirderModelChildFrame::OnPropertiesButton()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_SV_PROPERTIES);
+   WBFL::System::ToggleFlags(settings, IDG_SV_PROPERTIES);
    pDoc->SetGirderEditorSettings(settings);
 }
 
@@ -1372,15 +1373,15 @@ void CGirderModelChildFrame::OnUpdateLongitudinalReinforcementButton(CCmdUI* pCm
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDG_EV_SHOW_LONG_REINF) || WBFL::System::Flags<UINT>::IsSet(settings, IDG_SV_SHOW_LONG_REINF) ? BST_CHECKED : BST_UNCHECKED);
+   pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDG_EV_SHOW_LONG_REINF) || WBFL::System::IsAnySet(settings, IDG_SV_SHOW_LONG_REINF) ? BST_CHECKED : BST_UNCHECKED);
 }
 
 void CGirderModelChildFrame::OnLongitudinalReinforcementButton()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_EV_SHOW_LONG_REINF);
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_SV_SHOW_LONG_REINF);
+   WBFL::System::ToggleFlags(settings, IDG_EV_SHOW_LONG_REINF);
+   WBFL::System::ToggleFlags(settings, IDG_SV_SHOW_LONG_REINF);
    pDoc->SetGirderEditorSettings(settings);
 }
 
@@ -1388,14 +1389,14 @@ void CGirderModelChildFrame::OnUpdateStirrupsButton(CCmdUI* pCmdUI)
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDG_EV_SHOW_STIRRUPS) ? BST_CHECKED : BST_UNCHECKED);
+   pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDG_EV_SHOW_STIRRUPS) ? BST_CHECKED : BST_UNCHECKED);
 }
 
 void CGirderModelChildFrame::OnStirrupsButton()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_EV_SHOW_STIRRUPS);
+   WBFL::System::ToggleFlags(settings, IDG_EV_SHOW_STIRRUPS);
    pDoc->SetGirderEditorSettings(settings);
 }
 
@@ -1403,15 +1404,15 @@ void CGirderModelChildFrame::OnUpdateUserLoadsButton(CCmdUI* pCmdUI)
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDG_EV_SHOW_LOADS) || WBFL::System::Flags<UINT>::IsSet(settings, IDG_EV_SHOW_LEGEND) ? BST_CHECKED : BST_UNCHECKED);
+   pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDG_EV_SHOW_LOADS) || WBFL::System::IsAnySet(settings, IDG_EV_SHOW_LEGEND) ? BST_CHECKED : BST_UNCHECKED);
 }
 
 void CGirderModelChildFrame::OnUserLoadsButton()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_EV_SHOW_LOADS);
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_EV_SHOW_LEGEND);
+   WBFL::System::ToggleFlags(settings, IDG_EV_SHOW_LOADS);
+   WBFL::System::ToggleFlags(settings, IDG_EV_SHOW_LEGEND);
    pDoc->SetGirderEditorSettings(settings);
 }
 
@@ -1419,14 +1420,14 @@ void CGirderModelChildFrame::OnUpdateSchematicButton(CCmdUI* pCmdUI)
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDG_EV_DRAW_ISOTROPIC) ? BST_UNCHECKED : BST_CHECKED);
+   pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDG_EV_DRAW_ISOTROPIC) ? BST_UNCHECKED : BST_CHECKED);
 }
 
 void CGirderModelChildFrame::OnSchematicButton()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_EV_DRAW_ISOTROPIC);
+   WBFL::System::ToggleFlags(settings, IDG_EV_DRAW_ISOTROPIC);
    pDoc->SetGirderEditorSettings(settings);
 }
 
@@ -1434,14 +1435,14 @@ void CGirderModelChildFrame::OnUpdateSectionCGButton(CCmdUI* pCmdUI)
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   pCmdUI->SetCheck(WBFL::System::Flags<UINT>::IsSet(settings, IDG_SV_GIRDER_CG) || WBFL::System::Flags<UINT>::IsSet(settings, IDG_EV_GIRDER_CG) ? BST_CHECKED : BST_UNCHECKED);
+   pCmdUI->SetCheck(WBFL::System::IsAnySet(settings, IDG_SV_GIRDER_CG) || WBFL::System::IsAnySet(settings, IDG_EV_GIRDER_CG) ? BST_CHECKED : BST_UNCHECKED);
 }
 
 void CGirderModelChildFrame::OnSectionCGButton()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)EAFGetDocument();
    UINT settings = pDoc->GetGirderEditorSettings();
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_SV_GIRDER_CG);
-   WBFL::System::Flags<UINT>::Toggle(&settings, IDG_EV_GIRDER_CG);
+   WBFL::System::ToggleFlags(settings, IDG_SV_GIRDER_CG);
+   WBFL::System::ToggleFlags(settings, IDG_EV_GIRDER_CG);
    pDoc->SetGirderEditorSettings(settings);
 }

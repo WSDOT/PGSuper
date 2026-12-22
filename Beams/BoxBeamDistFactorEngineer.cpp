@@ -377,7 +377,7 @@ void BoxBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,BOXBEAM_LLDFDET
          else
          {
             (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
-            ATLASSERT(gM1.ControllingMethod & WBFL::LRFD::S_OVER_D_METHOD);
+            ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
             (*pPara)<< _T("K = ")<< gM1.EqnData.K << rptNewLine;
             (*pPara)<< _T("C = ")<< gM1.EqnData.C << rptNewLine;
             (*pPara)<< _T("D = ")<< xdim.SetValue(gM1.EqnData.D) << rptNewLine;
@@ -388,7 +388,7 @@ void BoxBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,BOXBEAM_LLDFDET
          (*pPara) << _T("e = ") << scalar.SetValue(gM1.EqnData.e) << rptNewLine;
          (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gM1.EqnData.mg*gM1.EqnData.e) << rptNewLine;
 
-         if (gM1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+         if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
          {
             (*pPara) << LLDF_INTOVERRIDE_STR << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gM1.mg/gM1.SkewCorrectionFactor) << rptNewLine;
@@ -426,7 +426,7 @@ void BoxBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,BOXBEAM_LLDFDET
             else
             {
                (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_G_SI.png") : _T("mg_2_MI_Type_G_US.png"))) << rptNewLine;
-               ATLASSERT(gM2.ControllingMethod&WBFL::LRFD::S_OVER_D_METHOD);
+               ATLASSERT(gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                (*pPara)<< _T("K = ")<< gM2.EqnData.K << rptNewLine;
                (*pPara)<< _T("C = ")<< gM2.EqnData.C << rptNewLine;
                (*pPara)<< _T("D = ")<< xdim.SetValue(gM2.EqnData.D) << rptNewLine;
@@ -437,7 +437,7 @@ void BoxBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,BOXBEAM_LLDFDET
             (*pPara) << _T("e = ") << scalar.SetValue(gM2.EqnData.e) << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("2+")) << _T(" = ") << scalar.SetValue(gM2.EqnData.mg*gM2.EqnData.e) << rptNewLine;
 
-            if (gM2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+            if (gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
             {
                (*pPara) << LLDF_INTOVERRIDE_STR << rptNewLine;
                (*pPara) << _T("mg") << Super(_T("ME")) << Sub(_T("2+")) << _T(" = ") << scalar.SetValue(gM2.mg/gM2.SkewCorrectionFactor) << rptNewLine;
@@ -466,7 +466,7 @@ void BoxBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,BOXBEAM_LLDFDET
 
       (*pPara) << rptNewLine;
 
-      if ( gM1.ControllingMethod & WBFL::LRFD::MOMENT_SKEW_CORRECTION_APPLIED )
+      if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
          if (lldf.Method== pgsTypes::LiveLoadDistributionFactorMethod::TxDOT)
@@ -503,7 +503,7 @@ void BoxBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,BOXBEAM_LLDFDET
          else
          {
             (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
-            ATLASSERT(gM1.ControllingMethod&WBFL::LRFD::S_OVER_D_METHOD);
+            ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
             (*pPara)<< _T("K = ")<< gM1.EqnData.K << rptNewLine;
             (*pPara)<< _T("C = ")<< gM1.EqnData.C << rptNewLine;
             (*pPara)<< _T("D = ")<< xdim.SetValue(gM1.EqnData.D) << rptNewLine;
@@ -541,7 +541,7 @@ void BoxBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,BOXBEAM_LLDFDET
             else
             {
                (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_G_SI.png") : _T("mg_2_MI_Type_G_US.png"))) << rptNewLine;
-               ATLASSERT(gM2.ControllingMethod&WBFL::LRFD::S_OVER_D_METHOD);
+               ATLASSERT(gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                (*pPara)<< _T("K = ")<< gM2.EqnData.K << rptNewLine;
                (*pPara)<< _T("C = ")<< gM2.EqnData.C << rptNewLine;
                (*pPara)<< _T("D = ")<< xdim.SetValue(gM2.EqnData.D) << rptNewLine;
@@ -567,7 +567,7 @@ void BoxBeamDistFactorEngineer::ReportMoment(rptParagraph* pPara,BOXBEAM_LLDFDET
 
       (*pPara) << rptNewLine;
 
-      if ( gM1.ControllingMethod & WBFL::LRFD::MOMENT_SKEW_CORRECTION_APPLIED )
+      if ( gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
          if (lldf.Method== pgsTypes::LiveLoadDistributionFactorMethod::TxDOT)
@@ -617,7 +617,7 @@ void BoxBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,BOXBEAM_LLDFDETA
       if ( gV1.EqnData.bWasUsed  )
       {
          (*pPara) << Bold(_T("1 Loaded Lane: Equation")) << rptNewLine;
-         if (!(gV1.ControllingMethod & WBFL::LRFD::MOMENT_OVERRIDE))
+         if (!(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentOverride)))
          {
             (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_VE_Type_G_SI.png") : _T("mg_1_VE_Type_G_US.png"))) << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.EqnData.mg) << rptNewLine;
@@ -631,7 +631,7 @@ void BoxBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,BOXBEAM_LLDFDETA
          }
       }
 
-      if (gV1.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+      if (gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
       {
          (*pPara)<< rptNewLine << LLDF_INTOVERRIDE_STR << rptNewLine;
          (*pPara) << _T("mg") << Super(_T("VE")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.mg/gV1.SkewCorrectionFactor) << rptNewLine;
@@ -658,7 +658,7 @@ void BoxBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,BOXBEAM_LLDFDETA
          {
             (*pPara) << Bold(_T("2+ Loaded Lanes: Equation")) << rptNewLine;
 
-            if (!(gV2.ControllingMethod & WBFL::LRFD::MOMENT_OVERRIDE))
+            if (!(gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentOverride)))
             {
                (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_VE_Type_G_SI.png") : _T("mg_2_VE_Type_G_US.png"))) << rptNewLine;
                (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("2+")) << _T(" = ") << scalar.SetValue(gV2.EqnData.mg) << rptNewLine;
@@ -681,7 +681,7 @@ void BoxBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,BOXBEAM_LLDFDETA
             }
          }
 
-         if (gV2.ControllingMethod & WBFL::LRFD::INTERIOR_OVERRIDE)
+         if (gV2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride))
          {
             (*pPara) << rptNewLine << LLDF_INTOVERRIDE_STR << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("VE")) << Sub(_T("2")) << _T(" = ") << scalar.SetValue(gV2.mg/gV2.SkewCorrectionFactor) << rptNewLine;
@@ -697,7 +697,7 @@ void BoxBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,BOXBEAM_LLDFDETA
 
       (*pPara) << rptNewLine;
 
-      if ( gV1.ControllingMethod & WBFL::LRFD::SHEAR_SKEW_CORRECTION_APPLIED )
+      if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
          (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_TypeF_SI.png") : _T("SkewCorrection_Shear_TypeF_US.png"))) << rptNewLine;
@@ -719,7 +719,7 @@ void BoxBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,BOXBEAM_LLDFDETA
       //
       // Shear
       //
-      if ( gV1.ControllingMethod &  WBFL::LRFD::MOMENT_OVERRIDE  )
+      if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MomentOverride)  )
       {
          (*pPara) << _T("I or J do not comply with the limitations in LRFD Table 4.6.2.2.3a-1. The shear distribution factor is taken as that for moment. [LRFD 4.6.2.2.3a]") << rptNewLine;
          (*pPara) << Bold(_T("1 Loaded Lane:")) << rptNewLine;
@@ -776,7 +776,7 @@ void BoxBeamDistFactorEngineer::ReportShear(rptParagraph* pPara,BOXBEAM_LLDFDETA
 
       (*pPara) << rptNewLine;
 
-      if ( gV1.ControllingMethod & WBFL::LRFD::SHEAR_SKEW_CORRECTION_APPLIED )
+      if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
          (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_TypeF_SI.png") : _T("SkewCorrection_Shear_TypeF_US.png"))) << rptNewLine;  

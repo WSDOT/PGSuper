@@ -50,6 +50,7 @@
 
 #include <WBFLGenericBridgeTools.h>
 #include <WBFLGeometry/GeomHelpers.h>
+#include <System\Flags.h>
 
 // display list constants
 #define GDR_LIST          1
@@ -248,24 +249,24 @@ void CTogaGirderModelElevationView::UpdateDisplayObjects()
    BuildGirderDisplayObjects(pDoc, pBroker, segmentKey);
    BuildSupportDisplayObjects(pDoc, pBroker, segmentKey);
 
-   if (settings & IDG_EV_SHOW_STRANDS)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_STRANDS))
       BuildStrandDisplayObjects(pDoc, pBroker, segmentKey);
 
-   if (settings & IDG_EV_SHOW_PS_CG)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_PS_CG))
       BuildStrandCGDisplayObjects(pDoc, pBroker, segmentKey);
 
-   if (settings & IDG_EV_SHOW_LONG_REINF)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_LONG_REINF))
       BuildRebarDisplayObjects(pDoc, pBroker, segmentKey);
 
-   if (settings & IDG_EV_SHOW_STIRRUPS)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_STIRRUPS))
       BuildStirrupDisplayObjects(pDoc, pBroker, segmentKey);
 
-   if (settings & IDG_EV_SHOW_DIMENSIONS)
+   if (WBFL::System::IsAnySet(settings, IDG_EV_SHOW_DIMENSIONS))
       BuildDimensionDisplayObjects(pDoc, pBroker, segmentKey);
 
    BuildSectionCutDisplayObjects(pDoc, pBroker, segmentKey);
 
-   auto mode = (settings & IDG_EV_DRAW_ISOTROPIC) ? WBFL::DManip::MapMode::Isotropic : WBFL::DManip::MapMode::Anisotropic;
+   auto mode = WBFL::System::IsAnySet(settings, IDG_EV_DRAW_ISOTROPIC) ? WBFL::DManip::MapMode::Isotropic : WBFL::DManip::MapMode::Anisotropic;
    CDisplayView::SetMappingMode(mode);
 }
 

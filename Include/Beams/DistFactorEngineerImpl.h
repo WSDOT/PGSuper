@@ -213,9 +213,9 @@ namespace PGS
             {
                lldf.gM = adjdet.gM;
                lldf.gM1 = adjdet.gM1;
-               lldf.gM1.ControllingMethod |= WBFL::LRFD::INTERIOR_OVERRIDE;
+               lldf.gM1.ControllingMethod.Set(WBFL::LRFD::DFMethod::InteriorOverride);
                lldf.gM2 = adjdet.gM2;
-               lldf.gM2.ControllingMethod |= WBFL::LRFD::INTERIOR_OVERRIDE;
+               lldf.gM2.ControllingMethod.Set(WBFL::LRFD::DFMethod::InteriorOverride);
             }
          }
 
@@ -305,7 +305,7 @@ namespace PGS
                if (lldf.gM1.mg < glb1.mg)
                {
                   lldf.gM1.mg = glb1.mg;
-                  lldf.gM1.ControllingMethod = WBFL::LRFD::LANES_DIV_BEAMS | WBFL::LRFD::LANES_BEAMS_OVERRIDE;
+                  lldf.gM1.ControllingMethod = { WBFL::LRFD::DFMethod::LanesDivBeams, WBFL::LRFD::DFMethod::LanesBeamsOverride };
                   lldf.gM1.LanesBeamsData = glb1.LanesBeamsData;
                }
 
@@ -314,7 +314,7 @@ namespace PGS
                   if (lldf.gM2.mg < glb2.mg)
                   {
                      lldf.gM2.mg = glb2.mg;
-                     lldf.gM2.ControllingMethod = WBFL::LRFD::LANES_DIV_BEAMS | WBFL::LRFD::LANES_BEAMS_OVERRIDE;
+                     lldf.gM2.ControllingMethod = { WBFL::LRFD::DFMethod::LanesDivBeams, WBFL::LRFD::DFMethod::LanesBeamsOverride };
                      lldf.gM2.LanesBeamsData = glb2.LanesBeamsData;
                   }
                }
@@ -323,7 +323,7 @@ namespace PGS
             // controlling
             if ( 2 <= lldf.Nl  && ls != pgsTypes::FatigueI )
             {
-               if (lldf.gM1.ControllingMethod & WBFL::LRFD::OVERRIDE_USING_MULTILANE_FACTOR)
+               if (lldf.gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MultilaneFactorOverride))
                {
                   // Case where multi-lane factor is always used (e.g., TxDOT U Beams)
                   lldf.gM = lldf.gM2.mg;
@@ -387,9 +387,9 @@ namespace PGS
             {
                lldf.gM = adjdet.gM;
                lldf.gM1 = adjdet.gM1;
-               lldf.gM1.ControllingMethod |= WBFL::LRFD::INTERIOR_OVERRIDE;
+               lldf.gM1.ControllingMethod.Set(WBFL::LRFD::DFMethod::InteriorOverride);
                lldf.gM2 = adjdet.gM2;
-               lldf.gM2.ControllingMethod |= WBFL::LRFD::INTERIOR_OVERRIDE;
+               lldf.gM2.ControllingMethod.Set(WBFL::LRFD::DFMethod::InteriorOverride);
                lldf.gMSkewCorrection = adjdet.gMSkewCorrection;
             }
 
@@ -397,9 +397,9 @@ namespace PGS
             {
                lldf.gV = adjdet.gV;
                lldf.gV1 = adjdet.gV1;
-               lldf.gV1.ControllingMethod |= WBFL::LRFD::INTERIOR_OVERRIDE;
+               lldf.gV1.ControllingMethod.Set(WBFL::LRFD::DFMethod::InteriorOverride);
                lldf.gV2 = adjdet.gV2;
-               lldf.gV2.ControllingMethod |= WBFL::LRFD::INTERIOR_OVERRIDE;
+               lldf.gV2.ControllingMethod.Set(WBFL::LRFD::DFMethod::InteriorOverride);
                lldf.gVSkewCorrection = adjdet.gVSkewCorrection;
             }
          }
@@ -511,7 +511,7 @@ namespace PGS
                if (lldf.gM1.mg < glb1.mg)
                {
                   lldf.gM1.mg = glb1.mg;
-                  lldf.gM1.ControllingMethod = WBFL::LRFD::LANES_DIV_BEAMS | WBFL::LRFD::LANES_BEAMS_OVERRIDE;
+                  lldf.gM1.ControllingMethod = { WBFL::LRFD::DFMethod::LanesDivBeams, WBFL::LRFD::DFMethod::LanesBeamsOverride };
                   lldf.gM1.LanesBeamsData = glb1.LanesBeamsData;
                }
 
@@ -520,7 +520,7 @@ namespace PGS
                   if (lldf.gM2.mg < glb2.mg)
                   {
                      lldf.gM2.mg = glb2.mg;
-                     lldf.gM2.ControllingMethod = WBFL::LRFD::LANES_DIV_BEAMS | WBFL::LRFD::LANES_BEAMS_OVERRIDE;
+                     lldf.gM2.ControllingMethod = { WBFL::LRFD::DFMethod::LanesDivBeams, WBFL::LRFD::DFMethod::LanesBeamsOverride };
                      lldf.gM2.LanesBeamsData = glb2.LanesBeamsData;
                   }
                }
@@ -529,7 +529,7 @@ namespace PGS
                if (lldf.gV1.mg < glb1.mg)
                {
                   lldf.gV1.mg = glb1.mg;
-                  lldf.gV1.ControllingMethod = WBFL::LRFD::LANES_DIV_BEAMS | WBFL::LRFD::LANES_BEAMS_OVERRIDE;
+                  lldf.gV1.ControllingMethod = { WBFL::LRFD::DFMethod::LanesDivBeams, WBFL::LRFD::DFMethod::LanesBeamsOverride };
                   lldf.gV1.LanesBeamsData = glb1.LanesBeamsData;
                }
 
@@ -538,7 +538,7 @@ namespace PGS
                   if (lldf.gV2.mg < glb2.mg)
                   {
                      lldf.gV2.mg = glb2.mg;
-                     lldf.gV2.ControllingMethod = WBFL::LRFD::LANES_DIV_BEAMS | WBFL::LRFD::LANES_BEAMS_OVERRIDE;
+                     lldf.gV2.ControllingMethod = { WBFL::LRFD::DFMethod::LanesDivBeams, WBFL::LRFD::DFMethod::LanesBeamsOverride };
                      lldf.gV2.LanesBeamsData = glb2.LanesBeamsData;
                   }
                }
@@ -547,7 +547,7 @@ namespace PGS
             // controlling
             if ( 2 <= lldf.Nl  && ls != pgsTypes::FatigueI )
             {
-               if (lldf.gM1.ControllingMethod & WBFL::LRFD::OVERRIDE_USING_MULTILANE_FACTOR)
+               if (lldf.gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::MultilaneFactorOverride))
                {
                   // Case where multi-lane factor is always used (e.g., TxDOT U Beams)
                   lldf.gM = lldf.gM2.mg;
@@ -586,7 +586,7 @@ namespace PGS
          pStatusCenter->Add(std::make_shared<pgsRefinedAnalysisStatusItem>(m_StatusGroupID, m_scidRefinedAnalysis, msg));
 
          std::_tostringstream os;
-         std::_tstring errmsg = e.GetErrorMessage();
+         std::_tstring errmsg = e.GetReasonText();
          os << _T("Live Load Distribution Factors could not be calculated for the following reason") << std::endl;
          os << errmsg << std::endl;
          os << _T("A refined method of analysis is required for this bridge") << std::endl;

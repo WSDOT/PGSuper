@@ -49,6 +49,7 @@
 #include <PgsExt\DesignConfigUtil.h>
 
 #include "GirderDescDlg.h" // for ReconcileDebonding
+#include <System\Flags.h>
 
 
 
@@ -229,11 +230,11 @@ void CGirderSegmentTendonsPage::UpdateStrandList(UINT nIDC)
    int cur_sel = pList->GetCurSel();
    Int64 cur_key = (Int64)pList->GetItemData( cur_sel );
    // remove the coating flag from the current key
-   WBFL::System::Flags<Int64>::Clear(&cur_key,+WBFL::Materials::PsStrand::Coating::None);
-   WBFL::System::Flags<Int64>::Clear(&cur_key,+WBFL::Materials::PsStrand::Coating::GritEpoxy);
+   WBFL::System::ClearFlags(cur_key,+WBFL::Materials::PsStrand::Coating::None);
+   WBFL::System::ClearFlags(cur_key,+WBFL::Materials::PsStrand::Coating::GritEpoxy);
 
    WBFL::Materials::PsStrand::Coating coating = WBFL::Materials::PsStrand::Coating::None;
-   WBFL::System::Flags<Int64>::Set(&cur_key,+coating); // add the coating flag for the strand type we are changing to
+   WBFL::System::SetFlags(cur_key,+coating); // add the coating flag for the strand type we are changing to
 
    pList->ResetContent();
 

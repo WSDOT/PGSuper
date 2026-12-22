@@ -22,6 +22,7 @@
 
 #include "StdAfx.h"
 #include <PsgLib\ShearData.h>
+#include <LRFD\RebarPool.h>
 #include <PsgLib/GirderLibraryEntry.h>
 #include <Units\Convert.h>
 #include <StdIo.h>
@@ -167,11 +168,7 @@ HRESULT CShearData::Load(WBFL::System::IStructuredLoad* pStrLoad)
    {
       if ( version < 7 )
       {
-         Uint32 key;
-         pStrLoad->Property(_T("ConfinementBarSize"), &key );
-         WBFL::Materials::Rebar::Grade grade;
-         WBFL::Materials::Rebar::Type type;
-         WBFL::LRFD::RebarPool::MapOldRebarKey(key,grade,type,legacy_ConfinementBarSize);
+         legacy_ConfinementBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("ConfinementBarSize")).Size;
       }
       else
       {
@@ -197,12 +194,10 @@ HRESULT CShearData::Load(WBFL::System::IStructuredLoad* pStrLoad)
    {
       if ( version < 7 )
       {
-         Uint32 bkey;
-         pStrLoad->Property(_T("TopFlangeBarSize"), &bkey );
-         BarSizeType key = bkey;
-         WBFL::Materials::Rebar::Grade grade;
-         WBFL::Materials::Rebar::Type type;
-         WBFL::LRFD::RebarPool::MapOldRebarKey(key,grade,type,TopFlangeBarSize);
+         if ( 2 < version ) // added in version 3
+         {
+            TopFlangeBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("TopFlangeBarSize")).Size;
+         }
       }
       else
       {
@@ -599,11 +594,7 @@ HRESULT CShearData2::Load(WBFL::System::IStructuredLoad* pStrLoad)
    {
       if (version < 7)
       {
-         Uint32 key;
-         pStrLoad->Property(_T("ConfinementBarSize"), &key);
-         WBFL::Materials::Rebar::Grade grade;
-         WBFL::Materials::Rebar::Type type;
-         WBFL::LRFD::RebarPool::MapOldRebarKey(key, grade, type, legacy_ConfinementBarSize);
+         legacy_ConfinementBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("ConfinementBarSize")).Size;
       }
       else
       {
@@ -629,12 +620,10 @@ HRESULT CShearData2::Load(WBFL::System::IStructuredLoad* pStrLoad)
    {
       if (version < 7)
       {
-         Uint32 bkey;
-         pStrLoad->Property(_T("TopFlangeBarSize"), &bkey);
-         BarSizeType key = bkey;
-         WBFL::Materials::Rebar::Grade grade;
-         WBFL::Materials::Rebar::Type type;
-         WBFL::LRFD::RebarPool::MapOldRebarKey(key, grade, type, TopFlangeBarSize);
+         if ( 2 < version ) // added in version 3
+         {
+            TopFlangeBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("TopFlangeBarSize")).Size;
+         }
       }
       else
       {

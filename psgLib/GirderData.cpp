@@ -29,6 +29,7 @@
 #include <WBFLTools\StructuredStorageComAdapter.h>
 
 #include <LRFD\StrandPool.h>
+#include <System\Flags.h>
 
 
 CGirderData::CGirderData()
@@ -96,7 +97,7 @@ int CGirderData::GetChangeType(const CGirderData& rOther) const
 
    if (Strands != rOther.Strands)
    {
-         ct |= ctPrestress;
+         WBFL::System::SetFlags(ct, ctPrestress);
    }
 
    for ( Uint16 i = 0; i < 3; i++ )
@@ -104,31 +105,31 @@ int CGirderData::GetChangeType(const CGirderData& rOther) const
       pgsTypes::StrandType strandType = (pgsTypes::StrandType)(i);
       if ( Strands.GetStrandMaterial(strandType) != rOther.Strands.GetStrandMaterial(strandType) )
       {
-            ct |= ctStrand;
+            WBFL::System::SetFlags(ct, ctStrand);
       }
    }
 
    if ( Material.Concrete != rOther.Material.Concrete )
    {
-      ct |= ctConcrete;
+      WBFL::System::SetFlags(ct, ctConcrete);
    }
 
    if ( !IsEqual(HandlingData.LeftLiftPoint,  rOther.HandlingData.LeftLiftPoint) ||
         !IsEqual(HandlingData.RightLiftPoint, rOther.HandlingData.RightLiftPoint) )
    {
-      ct |= ctLifting;
+      WBFL::System::SetFlags(ct, ctLifting);
    }
 
 
    if ( !IsEqual(HandlingData.LeadingSupportPoint,  rOther.HandlingData.LeadingSupportPoint) ||
         !IsEqual(HandlingData.TrailingSupportPoint, rOther.HandlingData.TrailingSupportPoint) )
    {
-      ct |= ctShipping;
+      WBFL::System::SetFlags(ct, ctShipping);
    }
 
    if ( Condition != rOther.Condition || !IsEqual(ConditionFactor,rOther.ConditionFactor) )
    {
-      ct |= ctCondition;
+      WBFL::System::SetFlags(ct, ctCondition);
    }
 
    return ct;

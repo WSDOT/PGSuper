@@ -41,6 +41,7 @@
 
 #include <DManip/PolyLineDisplayObjectImpl.h>
 #include <WBFLGeometry/GeomHelpers.h>
+#include <System\Flags.h>
 
 
 #define TITLE_DISPLAY_LIST       0
@@ -351,7 +352,7 @@ void CAlignmentPlanView::BuildAlignmentDisplayObjects()
 
    CPGSDocBase* pDoc = (CPGSDocBase*)GetDocument();
    UINT settings = pDoc->GetAlignmentEditorSettings();
-   if ( settings & IDA_AP_NORTH_UP )
+   if ( WBFL::System::IsAnySet(settings, IDA_AP_NORTH_UP) )
    {
       m_pMapping->SetRotation((x1+x2)/2,(y1+y2)/2,0);
    }
@@ -366,7 +367,7 @@ void CAlignmentPlanView::BuildBridgeDisplayObjects()
 {
    CPGSDocBase* pDoc = (CPGSDocBase*)GetDocument();
    UINT settings = pDoc->GetAlignmentEditorSettings();
-   if ( (settings & IDA_AP_DRAW_BRIDGE) == 0 )
+   if ( WBFL::System::IsNoneSet(settings, IDA_AP_DRAW_BRIDGE) )
    {
       return;
    }
@@ -502,7 +503,7 @@ void CAlignmentPlanView::BuildLabelDisplayObjects()
    // Label Start and End of Bridge
    CPGSDocBase* pDoc = (CPGSDocBase*)GetDocument();
    UINT settings = pDoc->GetAlignmentEditorSettings();
-   if ( (settings & IDA_AP_DRAW_BRIDGE) != 0 )
+   if ( WBFL::System::IsAnySet(settings, IDA_AP_DRAW_BRIDGE) )
    {
       GET_IFACE2(pBroker,IBridge,pBridge);
       Float64 start_station = pBridge->GetPierStation(0);
