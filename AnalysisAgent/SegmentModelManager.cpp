@@ -1545,15 +1545,7 @@ bool CSegmentModelManager::CreateLoading(GirderIndexType girderLineIdx,LPCTSTR s
 
             LoadCaseIDType lcid = GetFirstExternalLoadCaseID() + pModelData->ExternalLoadMap.size();
 
-            try
-            {
-               pModelData->Model->CreateLoading(lcid);
-            }
-            catch (WBFL::FEA2D::XFEA2D&)
-            {
-               ATLASSERT(false);
-               return false;
-            }
+            pModelData->Model->CreateLoading(lcid);
 
             pModelData->ExternalLoadMap.insert(std::make_pair(std::_tstring(strLoadingName),lcid));
          }
@@ -3269,15 +3261,7 @@ bool CSegmentModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,
    // each load gets its own individual identifier... just use it's index
    LoadIDType loadID = (LoadIDType)(loading->GetPointLoadCount());
 
-   try
-   {
-      loading->CreatePointLoad(loadID,mbrID,location,Fx,Fy,Mz,WBFL::FEA2D::LoadOrientation::Global);
-   }
-   catch (WBFL::FEA2D::XFEA2D&)
-   {
-      ATLASSERT(false);
-      return false;
-   }
+   loading->CreatePointLoad(loadID,mbrID,location,Fx,Fy,Mz,WBFL::FEA2D::LoadOrientation::Global);
 
    return true;
 }
