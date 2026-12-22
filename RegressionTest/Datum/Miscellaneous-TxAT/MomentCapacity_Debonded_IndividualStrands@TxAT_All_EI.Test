@@ -9,7 +9,7 @@ The Specification Check was Successful
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend  AECmbr                                             Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 51.62    6   9.42                     1     2    I-BEA    *     36  0.6  270  25.31  17.41  10.00  10.00   1.82                                               4  60.0  6.0  7.500  9.000   4.089    -4.243     9003   0.746  0.912   4.092 -2.195 -0.051 -0.082 -2.328 111.44  275.51    4.00   14.00   14.00    1.67    1.52    2.16    2.02    1.02 
+ 51.62    6   9.42                     1     2    I-BEA    *     36  0.6  270  25.31  17.41  10.00  10.00   1.82                                               4  60.0  6.0  7.500  9.000   4.089    -4.243     9003   0.746  0.912   4.092 -2.195 -0.051 -0.082 -2.327 111.44  275.51    4.00   14.00   14.00    1.67    1.52    2.16    2.02    1.02 
 Warning: Beam 2 in span 1 has mixed harped and debonded strands. This is an invalid strand configuration for TxDOT, and is not supported by the TxDOT CAD Data Export feature. Strand data may not be reported correctly.
 
 
@@ -18,7 +18,7 @@ The Specification Check was Successful
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend  AECmbr                                             Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 51.62    6   9.42                     1     4    I-BEA    *     36  0.6  270  25.31  17.41  10.00  10.00   1.82                                               4  60.0  6.0  7.500  9.000   4.089    -4.243     9003   0.746  0.912   4.092 -2.195 -0.051 -0.082 -2.328 111.44  275.51    4.00   14.00   14.00    1.67    1.52    2.16    2.02    1.02 
+ 51.62    6   9.42                     1     4    I-BEA    *     36  0.6  270  25.31  17.41  10.00  10.00   1.82                                               4  60.0  6.0  7.500  9.000   4.089    -4.243     9003   0.746  0.912   4.092 -2.195 -0.051 -0.082 -2.327 111.44  275.51    4.00   14.00   14.00    1.67    1.52    2.16    2.02    1.02 
 Warning: Beam 4 in span 1 has mixed harped and debonded strands. This is an invalid strand configuration for TxDOT, and is not supported by the TxDOT CAD Data Export feature. Strand data may not be reported correctly.
 
 
