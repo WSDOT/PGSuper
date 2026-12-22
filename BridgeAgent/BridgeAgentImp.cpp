@@ -2505,9 +2505,8 @@ bool CBridgeAgentImp::BuildBridgeGeometryModel()
    m_DeltaX = alignment_data.xRefPoint - dx;
    m_DeltaY = alignment_data.yRefPoint - dy;
 
-   // associated alignment with the bridge geometry
-   bridgeGeometry->AddAlignment(CBridgeGeometryModelBuilder::AlignmentID,alignment);
-   bridgeGeometry->put_BridgeAlignmentID(CBridgeGeometryModelBuilder::AlignmentID);
+   // The model builder, below, adds the alignment to the geometry model (AddAlignment) and then makes it
+   // the one that the bridge is associated with (put_BridgeAlignmentID)
    bridgeGeometry->put_ProfileID(CBridgeGeometryModelBuilder::ProfileID);
    bridgeGeometry->put_SurfaceID(CBridgeGeometryModelBuilder::SurfaceID);
 
