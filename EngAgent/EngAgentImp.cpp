@@ -1421,6 +1421,11 @@ Float64 CEngAgentImp::GetVertHarpedStrandForce(const pgsPointOfInterest& poi,Int
    Float64 P = GetPrestressForce(poi,pgsTypes::Harped,intervalIdx,intervalTime,pgsTypes::TransferLengthType::Maximum,pConfig);
    Float64 Vp = sin*P;
 
+   return GetSignedVp(poi, intervalIdx, Vp);
+}
+
+Float64 CEngAgentImp::GetSignedVp(const pgsPointOfInterest& poi, IntervalIndexType intervalIdx, Float64 Vp) const
+{
    // determine sign of Vp. If Vp has the opposite sign as the shear due to the externally applied
    // loads, it resists shear and it is taken as a positive value (See LRFD 5.2 and 5.7.3.3 (pre2017: 5.8.3.3))
    GET_IFACE(IProductForces,pProductForces);
@@ -2136,32 +2141,6 @@ Float64 CEngAgentImp::GetGirderTendonVerticalForce(const pgsPointOfInterest& poi
    DuctIndexType firstTendonIdx = (ductIdx == ALL_DUCTS ? 0 : ductIdx);
    DuctIndexType lastTendonIdx  = (ductIdx == ALL_DUCTS ? nTendons-1 : firstTendonIdx);
 
-   GET_IFACE(IProductForces,pProductForces);
-   pgsTypes::BridgeAnalysisType batMax = pProductForces->GetBridgeAnalysisType(pgsTypes::Maximize);
-   pgsTypes::BridgeAnalysisType batMin = pProductForces->GetBridgeAnalysisType(pgsTypes::Minimize);
-
-   GET_IFACE(ILimitStateForces,pLsForces);
-   WBFL::System::SectionValue Vmin, Vmax, dummy;
-   pLsForces->GetShear(intervalIdx,pgsTypes::StrengthI,poi,batMax,&dummy,&Vmax);
-   pLsForces->GetShear(intervalIdx,pgsTypes::StrengthI,poi,batMin,&Vmin,&dummy);
-
-   Float64 max = Max(Vmax.Left(),Vmax.Right());
-   Float64 min = Min(Vmin.Left(),Vmin.Right());
-   max = IsZero(max) ? 0 : max;
-   min = IsZero(min) ? 0 : min;
-
-   Float64 sign;
-   if ( fabs(min) < fabs(max) )
-   {
-      sign = ::Sign(max);
-   }
-   else
-   {
-      sign = ::Sign(min);
-   }
-
-   sign *= -1;
-
    Float64 Vp = 0;
    for ( DuctIndexType tendonIdx = firstTendonIdx; tendonIdx <= lastTendonIdx; tendonIdx++ )
    {
@@ -2176,19 +2155,11 @@ Float64 CEngAgentImp::GetGirderTendonVerticalForce(const pgsPointOfInterest& poi
          slope->get_Y(&Y);
          slope->get_Z(&Z);
 
-         // for the case of zero shear due to external loads,
-         // we want Vp to always be positive. 
-         if (IsZero(sign))
-         {
-            Y = fabs(Y);
-            sign = 1;
-         }
-
-         Vp += sign*Fpt*Y / sqrt(Y*Y + Z*Z);
+         Vp += Fpt*Y / sqrt(Y*Y + Z*Z);
       }
    }
 
-   return Vp;
+   return GetSignedVp(poi, intervalIdx, Vp);
 }
 
 Float64 CEngAgentImp::GetSegmentTendonVerticalForce(const pgsPointOfInterest& poi, IntervalIndexType intervalIdx, pgsTypes::IntervalTimeType intervalTime, DuctIndexType ductIdx) const
@@ -2210,32 +2181,6 @@ Float64 CEngAgentImp::GetSegmentTendonVerticalForce(const pgsPointOfInterest& po
    DuctIndexType firstTendonIdx = (ductIdx == ALL_DUCTS ? 0 : ductIdx);
    DuctIndexType lastTendonIdx = (ductIdx == ALL_DUCTS ? nTendons - 1 : firstTendonIdx);
 
-   GET_IFACE(IProductForces, pProductForces);
-   pgsTypes::BridgeAnalysisType batMax = pProductForces->GetBridgeAnalysisType(pgsTypes::Maximize);
-   pgsTypes::BridgeAnalysisType batMin = pProductForces->GetBridgeAnalysisType(pgsTypes::Minimize);
-
-   GET_IFACE(ILimitStateForces, pLsForces);
-   WBFL::System::SectionValue Vmin, Vmax, dummy;
-   pLsForces->GetShear(intervalIdx, pgsTypes::StrengthI, poi, batMax, &dummy, &Vmax);
-   pLsForces->GetShear(intervalIdx, pgsTypes::StrengthI, poi, batMin, &Vmin, &dummy);
-
-   Float64 max = Max(Vmax.Left(), Vmax.Right());
-   Float64 min = Min(Vmin.Left(), Vmin.Right());
-   max = IsZero(max) ? 0 : max;
-   min = IsZero(min) ? 0 : min;
-
-   Float64 sign;
-   if (fabs(min) < fabs(max))
-   {
-      sign = ::Sign(max);
-   }
-   else
-   {
-      sign = ::Sign(min);
-   }
-
-   sign *= -1;
-
    Float64 Vp = 0;
    for (DuctIndexType tendonIdx = firstTendonIdx; tendonIdx <= lastTendonIdx; tendonIdx++)
    {
@@ -2250,19 +2195,11 @@ Float64 CEngAgentImp::GetSegmentTendonVerticalForce(const pgsPointOfInterest& po
          slope->get_Y(&Y);
          slope->get_Z(&Z);
 
-         // for the case of zero shear due to external loads,
-         // we want Vp to always be positive. 
-         if (IsZero(sign))
-         {
-            Y = fabs(Y);
-            sign = 1;
-         }
-
-         Vp += sign*Fpt*Y / sqrt(Y*Y + Z*Z);
+         Vp += Fpt*Y / sqrt(Y*Y + Z*Z);
       }
    }
 
-   return Vp;
+   return GetSignedVp(poi, intervalIdx, Vp);
 }
 
 /////////////////////////////////////////////////////////////////////////////

@@ -438,6 +438,10 @@ public:
 private:
    EAF_DECLARE_AGENT_DATA;
 
+   // Applies the sign convention of LRFD 5.2 to the vertical component of a prestress force: Vp is positive if it
+   // resists the shear due to external loads. Vp is positive if there isn't any shear.
+   Float64 GetSignedVp(const pgsPointOfInterest& poi, IntervalIndexType intervalIdx, Float64 Vp) const;
+
    mutable std::map<CGirderKey,pgsGirderDesignArtifact> m_DesignArtifacts;
 
    struct RatingArtifactKey
