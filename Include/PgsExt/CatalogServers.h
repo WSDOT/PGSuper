@@ -67,6 +67,11 @@ private:
    // While a server is unchanged, the stored string is saved again, so earlier program versions
    // that share these settings keep working. The move is repeated each time the servers are loaded.
    std::map<CString, std::pair<CString, CString>> m_MovedServers;
+
+   // Names of the servers this list has read from or written to the registry. When the list is saved,
+   // the ones that are no longer in the list are deleted from the registry.
+   mutable std::set<CString> m_RegistryNames;
+
    CString m_strExt;
    CString m_AppName;
 };

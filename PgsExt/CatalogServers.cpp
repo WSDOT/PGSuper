@@ -113,6 +113,7 @@ void CCatalogServers::LoadFromRegistry(CWinApp* theApp)
 {
    m_Servers.clear();
    m_MovedServers.clear();
+   m_RegistryNames.clear();
 
    HKEY hAppKey = theApp->GetAppRegistryKey();
    HKEY hSecKey;
@@ -155,12 +156,15 @@ void CCatalogServers::LoadFromRegistry(CWinApp* theApp)
          DWORD serverNameSize = _countof(serverName); // characters
          DWORD serverStringSize = sizeof(serverString); // bytes
          DWORD type;
-         while ( ::RegEnumValue(hSecKey,dwIndex++,&serverName[0],&serverNameSize,nullptr,&type,(LPBYTE)&serverString[0],&serverStringSize) != ERROR_NO_MORE_ITEMS )
+         // Stop on any error, not only ERROR_NO_MORE_ITEMS. If another instance of the program saves its servers while
+         // this one is reading, the key is deleted and every call after that fails (ERROR_KEY_DELETED)
+         while ( ::RegEnumValue(hSecKey,dwIndex++,&serverName[0],&serverNameSize,nullptr,&type,(LPBYTE)&serverString[0],&serverStringSize) == ERROR_SUCCESS )
          {
             CCatalogServer* pServer = CreateCatalogServer(m_AppName,serverName,serverString,m_strExt );
             if ( pServer )
             {
                m_Servers.insert( ServerPtr(pServer) );
+               m_RegistryNames.insert(serverName); // a setting that can't be read is left alone when the servers are saved
             }
 
             serverNameSize = _countof(serverName);
@@ -210,12 +214,23 @@ void CCatalogServers::LoadFromRegistry(CWinApp* theApp)
 
 void CCatalogServers::SaveToRegistry(CWinApp* theApp) const
 {
-   // first delete any keys
-   HKEY hAppKey = theApp->GetAppRegistryKey();
-   theApp->DelRegTree(hAppKey,_T("CatalogServers"));
+   // The servers are updated in place. Another instance of the program can read them at any time, so they can't be
+   // deleted and written again. Only the servers that were removed from this list are deleted. Servers that
+   // another instance added since this list was loaded are left alone.
+   if (HKEY hSecKey = theApp->GetSectionKey(_T("CatalogServers")))
+   {
+      for (const auto& name : m_RegistryNames)
+      {
+         if (!IsServerDefined(name))
+         {
+            ::RegDeleteValue(hSecKey, name);
+         }
+      }
+      ::RegCloseKey(hSecKey);
+   }
+   m_RegistryNames.clear();
 
    // Save current servers
-   theApp->WriteProfileString(_T("CatalogServers"), nullptr, nullptr);
    Servers::const_iterator iter;
    for ( iter = m_Servers.begin(); iter != m_Servers.end(); iter++ )
    {
@@ -232,5 +247,6 @@ void CCatalogServers::SaveToRegistry(CWinApp* theApp) const
       }
 
       theApp->WriteProfileString(_T("CatalogServers"), key, server_creation_string);
+      m_RegistryNames.insert(key);
    }
 }
