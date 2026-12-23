@@ -311,6 +311,9 @@ bool CLibEditorListView::EditEntry(WBFL::Library::ILibrary* plib, LPCTSTR entryN
       return true;
 
    case WBFL::Library::ILibrary::EntryEditOutcome::RenameFailed:
+      // the name was rejected, but the other edits were kept so the document was changed
+      pDoc->SetModifiedFlag(true);
+      this->RedrawAllEntries();
       AfxMessageBox(_T("The new name for the entry was invalid - Keeping the original name"));
       break;
 
