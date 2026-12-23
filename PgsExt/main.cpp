@@ -21,7 +21,6 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include <PgsExt\PgsExtLib.h>
-#include <System\dllTest.h>
 
 #include <initguid.h>
 

@@ -27,6 +27,7 @@
 
 #include <FEA2D/XFEA2D.h>
 #include <System\FileStream.h>
+#include <System\Logger.h>
 #include <System\StructuredSaveXml.h>
 
 #include <EAF/AutoProgress.h>
@@ -106,13 +107,25 @@ void CSegmentModelManager::DumpAnalysisModels(GirderIndexType gdrIdx,const Segme
          strFilename.Format(_T("Group_%d_Girder_%s_Segment_%d_%s_Fem2d.xml"), LABEL_GROUP(segmentKey.groupIndex), LABEL_GIRDER(segmentKey.girderIndex), LABEL_SEGMENT(segmentKey.segmentIndex), name);
 
          WBFL::System::FileStream file;
-         file.open(strFilename, /*read=*/false);
-         WBFL::System::StructuredSaveXml save;
-         save.BeginSave(&file);
+         if (!file.open(strFilename, /*read=*/false))
+         {
+            WBFL_LOG(_T("PGS.AnalysisAgent"), Warning, _T("The analysis model wasn't dumped: {} couldn't be opened"), strFilename.GetString());
+            continue;
+         }
 
-         segmentModelData.Model->Save(&save);
+         try
+         {
+            WBFL::System::StructuredSaveXml save;
+            save.BeginSave(&file);
 
-         save.EndSave();
+            segmentModelData.Model->Save(&save);
+
+            save.EndSave();
+         }
+         catch (const WBFL::System::XStructuredSave& e)
+         {
+            WBFL_LOG(_T("PGS.AnalysisAgent"), Warning, _T("The analysis model wasn't dumped to {}: {}"), strFilename.GetString(), e.GetErrorMessage());
+         }
       }
    }
 }
