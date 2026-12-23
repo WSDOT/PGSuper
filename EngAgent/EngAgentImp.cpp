@@ -3732,9 +3732,30 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
    Float64 smallInc = location_accuracy;
    Float64 inc = bigInc;
    Float64 L = haulConfig.RightOverhang;
+   const Float64 max_location = pBridge->GetSegmentLength(segmentKey)/2; // the supports meet at the middle of the girder
    while ( !bDone )
    {
       L += inc;
+
+      if ( IsGE(max_location,L) )
+      {
+         // went too far... the supports have met or passed each other, there isn't anything to analyze
+         L -= inc; // back up
+
+         if ( bUsingBigInc )
+         {
+            // jump to smaller increment and keep going
+            bUsingBigInc = false;
+            inc = smallInc;
+         }
+         else
+         {
+            // using the small increment... done
+            bDone = true;
+         }
+
+         continue;
+      }
 
       HANDLINGCONFIG hauling_config;
       hauling_config.bIgnoreGirderConfig = false;
@@ -3797,6 +3818,15 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
    {
       trailing_overhang = overhang_sum - leading_overhang;
 
+      if ( trailing_overhang < 0 )
+      {
+         // the trailing support is off the end of the girder so there isn't an unequal combination that is going to work
+         // set the results to match the min overhang case and quit
+         leading_overhang  = pDetails->Lmin;
+         trailing_overhang = pDetails->Lmin;
+         break;
+      }
+
       HANDLINGCONFIG hauling_config;
       hauling_config.bIgnoreGirderConfig = false;
       hauling_config.GdrConfig = config;
@@ -3842,8 +3872,9 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
          if ( bUsingBigInc )
          {
             // the big increment is being used, so back up and
-            // then keep going with the smaller increment
-            leading_overhang -= inc;
+            // then keep going with the smaller increment.
+            // don't back up past the minimum support location, that could be off the end of the girder
+            leading_overhang = Max(leading_overhang - inc, min_location);
             bUsingBigInc = false;
             inc = smallInc;
          }
