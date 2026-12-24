@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include <System\DateTime.h>
 #include <Reporting\LibraryUsageParagraph.h>
 #include <Reporting\LibraryUsageTable.h>
 
@@ -46,8 +47,7 @@ rptParagraph* CLibraryUsageParagraph::Build(std::shared_ptr<WBFL::EAF::Broker> p
    rptParagraph* pParagraph = new rptParagraph;
 
    GET_IFACE2(pBroker,ILibrary,pLibrary);
-   WBFL::System::Time time;
-   bool bPrintDate = WBFL::System::Time::PrintDate(true);
+   std::chrono::system_clock::time_point time;
    
    std::_tstring strServer;
    std::_tstring strConfiguration;
@@ -57,15 +57,13 @@ rptParagraph* CLibraryUsageParagraph::Build(std::shared_ptr<WBFL::EAF::Broker> p
    *pParagraph << _T("Configuration Server: ") << strServer << rptNewLine;
    *pParagraph << _T("Configuration Name: ") << strConfiguration << rptNewLine;
    *pParagraph << _T("Configuration Source: ") << strMasterLibFile << rptNewLine;
-   *pParagraph << _T("Configuration Date Stamp: ") << time.AsString() << rptNewLine;
+   *pParagraph << _T("Configuration Date Stamp: ") << WBFL::System::FormatDateTime(time) << rptNewLine;
 
    if (doPrintTable)
    {
       rptRcTable* table = CLibraryUsageTable().Build(pBroker);
       *pParagraph << table << rptNewLine;
    }
-
-   WBFL::System::Time::PrintDate(bPrintDate);
 
    return pParagraph;
 }

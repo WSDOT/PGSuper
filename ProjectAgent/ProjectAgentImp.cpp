@@ -22,6 +22,7 @@
 
 // ProjectAgentImp.cpp : Implementation of CProjectAgentImp
 #include "stdafx.h"
+#include <System\DateTime.h>
 #include <System\Logger.h>
 #include "ProjectAgent.h"
 #include "ProjectAgentImp.h"
@@ -30,7 +31,6 @@
 #include <typeinfo>
 #include <map>
 #include <MathEx.h>
-#include <System\Time.h>
 #include <Units\Convert.h>
 #include <StrData.cpp>
 
@@ -51,7 +51,6 @@
 #include <IFace\Intervals.h>
 #include <IFace\Bridge.h>
 #include <IFace\Transactions.h>
-#include <EAF/EAFStatusCenter.h>
 #include <EAF\EAFDisplayUnits.h>
 #include <IFace\DocumentType.h>
 #include <IFace\BeamFactory.h>
@@ -77,7 +76,6 @@
 #include <checks.h>
 #include <comdef.h>
 
-#include "PGSuperCatCom.h"
 #include "XSectionData.h"
 
 
@@ -10572,7 +10570,7 @@ std::vector<WBFL::Library::EntryUsageRecord> CProjectAgentImp::GetLibraryUsageRe
    return m_pLibMgr->GetInUseLibraryEntries();
 }
 
-void CProjectAgentImp::GetMasterLibraryInfo(std::_tstring& strServer, std::_tstring& strConfiguration, std::_tstring& strMasterLib,WBFL::System::Time& time) const
+void CProjectAgentImp::GetMasterLibraryInfo(std::_tstring& strServer, std::_tstring& strConfiguration, std::_tstring& strMasterLib,std::chrono::system_clock::time_point& time) const
 {
    m_pLibMgr->GetMasterLibraryInfo(strServer,strConfiguration,strMasterLib);
    time = m_pLibMgr->GetTimeStamp();

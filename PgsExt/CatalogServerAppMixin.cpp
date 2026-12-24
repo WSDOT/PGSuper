@@ -20,6 +20,7 @@
 // Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 #include "PgsExt\PgsExtLib.h"
+#include <System\DateTime.h>
 
 #include "PgsExt\CatalogServerAppMixin.h"
 #include "PgsExt\CatalogServers.h"
@@ -27,7 +28,6 @@
 #include "ConfigurePGSuperDlg.h"
 #include <MFCTools\AutoRegistry.h>
 #include <EAF\EAFApp.h>
-#include <EAF\EAFDocManager.h>
 
 #include <BridgeLink.h>
 
@@ -387,8 +387,7 @@ void CCatalogServerAppMixin::UpdateCache()
          {
             // There aren't any update pending... set the last update date to now, otherwise
             // PGSuper will check for updates every day until there are some
-            WBFL::System::Date now;
-            SetLastCacheUpdateDate(now);
+            SetLastCacheUpdateDate(WBFL::System::GetLocalDate());
          }
       }
    }
@@ -488,8 +487,8 @@ bool CCatalogServerAppMixin::IsTimeToUpdateCache() const
    }
    else 
    {
-      WBFL::System::Date now;
-      WBFL::System::Date last_update = GetLastCacheUpdateDate();
+      std::chrono::sys_days now = WBFL::System::GetLocalDate();
+      std::chrono::sys_days last_update = GetLastCacheUpdateDate();
 
       Int16 update_frequency = 0; // in days
       if ( m_CacheUpdateFrequency == Daily )
@@ -508,8 +507,7 @@ bool CCatalogServerAppMixin::IsTimeToUpdateCache() const
          update_frequency = 30;
       }
 
-      WBFL::System::Date next_update = last_update;
-      next_update += update_frequency;
+      auto next_update = last_update + std::chrono::days(update_frequency);
 
       if ( next_update <= now )
       {
@@ -668,8 +666,7 @@ bool CCatalogServerAppMixin::DoCacheUpdate()
    if ( bSuccessful )
    {
       DeleteCache(strSaveCache);
-      WBFL::System::Date now;
-      SetLastCacheUpdateDate(now);
+      SetLastCacheUpdateDate(WBFL::System::GetLocalDate());
    }
    else
    {
@@ -696,23 +693,23 @@ bool CCatalogServerAppMixin::DoCacheUpdate()
    return bSuccessful;
 }
 
-WBFL::System::Date CCatalogServerAppMixin::GetLastCacheUpdateDate() const
+std::chrono::year_month_day CCatalogServerAppMixin::GetLastCacheUpdateDate() const
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
    CEAFApp* pApp = EAFGetApp();
    CAutoRegistry autoReg(GetAppName(),pApp);
 
-   WBFL::System::JulTy last_update = pApp->GetProfileInt(_T("Settings"),_T("LastCacheUpdate"),0);
-   return WBFL::System::Date(last_update);
+   Uint32 last_update = pApp->GetProfileInt(_T("Settings"),_T("LastCacheUpdate"),0);
+   return WBFL::System::FromJulianDay(last_update);
 }
 
-void CCatalogServerAppMixin::SetLastCacheUpdateDate(const WBFL::System::Date& date)
+void CCatalogServerAppMixin::SetLastCacheUpdateDate(const std::chrono::year_month_day& date)
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
    CEAFApp* pApp = EAFGetApp();
    CAutoRegistry autoReg(GetAppName(),pApp);
 
-   pApp->WriteProfileInt(_T("Settings"),_T("LastCacheUpdate"),date.Hash());
+   pApp->WriteProfileInt(_T("Settings"),_T("LastCacheUpdate"),WBFL::System::ToJulianDay(date));
 }
 
 CString CCatalogServerAppMixin::GetDefaultMasterLibraryFile() const

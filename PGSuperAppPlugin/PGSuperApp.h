@@ -24,7 +24,7 @@
 
 #include "PGSuperCommandLineInfo.h"
 
-#include <System\Date.h>
+#include <chrono>
 
 class CPGSuperPluginAppApp : public CWinApp
 {

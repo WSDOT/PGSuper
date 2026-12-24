@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <chrono>
+
 #include <BridgeLinkConfiguration.h>
 
 #include <PgsExt\CatalogServers.h>
@@ -112,8 +114,8 @@ protected:
 
    void UpdateCache(); // only updates if needed
    bool DoCacheUpdate(); // always does the update
-   WBFL::System::Date GetLastCacheUpdateDate() const;
-   void SetLastCacheUpdateDate(const WBFL::System::Date& date);
+   std::chrono::year_month_day GetLastCacheUpdateDate() const;
+   void SetLastCacheUpdateDate(const std::chrono::year_month_day& date);
    void RestoreLibraryAndTemplatesToDefault();
    void DeleteCache(LPCTSTR pstrCache);
    void RecursiveDelete(LPCTSTR pstr);

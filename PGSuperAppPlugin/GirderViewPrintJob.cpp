@@ -25,6 +25,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include <System\DateTime.h>
 #include "resource.h"
 #include "PGSuperDoc.h"
 #include "GirderViewPrintJob.h"
@@ -100,16 +101,16 @@ void CGirderViewPrintJob::OnPrint(CDC* pDC, CPrintInfo* pInfo)
    if ( pDocType->IsPGSuperDocument() )
    {
       if ( girderKey.groupIndex == ALL_GROUPS )
-         title.Format(_T("Girder %s - PGSuper™ Version %s, Copyright © %4d, WSDOT, All rights reserved"), LABEL_GIRDER(girderKey.girderIndex), pVerInfo->GetVersion(), WBFL::System::Date().Year());  
+         title.Format(_T("Girder %s - PGSuper™ Version %s, Copyright © %4d, WSDOT, All rights reserved"), LABEL_GIRDER(girderKey.girderIndex), pVerInfo->GetVersion(), WBFL::System::GetCurrentYear());  
       else
-         title.Format(_T("Span %s Girder %s - PGSuper™ Version %s, Copyright © %4d, WSDOT, All rights reserved"), LABEL_SPAN(girderKey.groupIndex), LABEL_GIRDER(girderKey.girderIndex), pVerInfo->GetVersion(), WBFL::System::Date().Year());
+         title.Format(_T("Span %s Girder %s - PGSuper™ Version %s, Copyright © %4d, WSDOT, All rights reserved"), LABEL_SPAN(girderKey.groupIndex), LABEL_GIRDER(girderKey.girderIndex), pVerInfo->GetVersion(), WBFL::System::GetCurrentYear());
    }
    else
    {
       if ( girderKey.groupIndex == ALL_GROUPS )
-         title.Format(_T("Girder %s - PGSplice™ Version %s, Copyright © %4d, WSDOT, All rights reserved"), LABEL_GIRDER(girderKey.girderIndex), pVerInfo->GetVersion(), WBFL::System::Date().Year());
+         title.Format(_T("Girder %s - PGSplice™ Version %s, Copyright © %4d, WSDOT, All rights reserved"), LABEL_GIRDER(girderKey.girderIndex), pVerInfo->GetVersion(), WBFL::System::GetCurrentYear());
       else
-         title.Format(_T("Group %d Girder %s - PGSplice™ Version %s, Copyright © %4d, WSDOT, All rights reserved"), LABEL_GROUP(girderKey.groupIndex), LABEL_GIRDER(girderKey.girderIndex), pVerInfo->GetVersion(), WBFL::System::Date().Year());
+         title.Format(_T("Group %d Girder %s - PGSplice™ Version %s, Copyright © %4d, WSDOT, All rights reserved"), LABEL_GROUP(girderKey.groupIndex), LABEL_GIRDER(girderKey.girderIndex), pVerInfo->GetVersion(), WBFL::System::GetCurrentYear());
    }
 
    border.SetTitle(title);

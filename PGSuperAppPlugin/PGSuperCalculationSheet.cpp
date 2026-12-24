@@ -26,12 +26,12 @@ CLASS
 ****************************************************************************/
 
 #include "stdafx.h"
+#include <System\DateTime.h>
 #include "PGSuperCalculationSheet.h"
 
 #include <IFace/Tools.h>
 #include <IFace\Project.h>
 #include <IFace\VersionInfo.h>
-#include <IFace\DocumentType.h>
 
 #include <EAF\EAFDocument.h>
 
@@ -60,7 +60,7 @@ WsdotCalculationSheet()
    CEAFDocTemplate* pDocTemplate = (CEAFDocTemplate*)pDoc->GetDocTemplate();
    auto pluginApp = pDocTemplate->GetPluginApp();
    CString strBottomTitle;
-   strBottomTitle.Format(_T("%s™ Version %s, Copyright © %4d, WSDOT, All rights reserved"),pluginApp->GetName(),pVerInfo->GetVersion(true),WBFL::System::Date().Year());
+   strBottomTitle.Format(_T("%s™ Version %s, Copyright © %4d, WSDOT, All rights reserved"),pluginApp->GetName(),pVerInfo->GetVersion(true),WBFL::System::GetCurrentYear());
 
    SetTitle(strBottomTitle);
 

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System\DateTime.h>
 #include "LoadRatingSummaryChapterBuilder.h"
 
 #include <Reporting\SpanGirderReportSpecification.h>
@@ -362,7 +363,6 @@ rptChapter* CLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(),   true );
 
-   WBFL::System::Date date;
    GET_IFACE2(pBroker,IProjectProperties,pProjectProperties);
 
    (*pPara) << _T("Bridge Name: ") << pProjectProperties->GetBridgeName() << rptNewLine;
@@ -370,7 +370,7 @@ rptChapter* CLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const 
    (*pPara) << _T("Span Types : PCG") << rptNewLine;
    (*pPara) << _T("Bridge Length : ") << length.SetValue(pBridge->GetLength()) << rptNewLine;
    (*pPara) << _T("Rated By: ") << pProjectProperties->GetEngineer() << rptNewLine;
-   (*pPara) << _T("Date : ") << date.AsString() << rptNewLine;
+   (*pPara) << _T("Date : ") << WBFL::System::FormatDate(WBFL::System::GetLocalDate()) << rptNewLine;
 
    pPara = new rptParagraph;
    *pChapter << pPara;

@@ -512,7 +512,7 @@ public:
    DuctLibrary*            GetDuctLibrary() override;
    HaulTruckLibrary*       GetHaulTruckLibrary() override;
    std::vector<WBFL::Library::EntryUsageRecord> GetLibraryUsageRecords() const override;
-   void GetMasterLibraryInfo(std::_tstring& strServer, std::_tstring& strConfiguration, std::_tstring& strMasterLib, WBFL::System::Time& time) const override;
+   void GetMasterLibraryInfo(std::_tstring& strServer, std::_tstring& strConfiguration, std::_tstring& strMasterLib, std::chrono::system_clock::time_point& time) const override;
    RatingLibrary* GetRatingLibrary() override;
    const RatingLibrary* GetRatingLibrary() const override;
    const RatingLibraryEntry* GetRatingEntry( LPCTSTR lpszName ) const override;

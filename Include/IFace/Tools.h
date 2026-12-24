@@ -87,10 +87,10 @@ mutable LogContext m_Log;
 #define LOGX(x) m_Log << _T(__FILE__) << _T(" ") << _T("(") << __LINE__ << _T(") ") << x << WBFL::Debug::endl
 
 #define LOG_EXECUTION_TIME(_x_) \
-   { WBFL::System::Time startTime; \
+   { auto startTime = std::chrono::steady_clock::now(); \
    _x_; \
-   WBFL::System::Time endTime; \
-   LOG((endTime.Seconds() - startTime.Seconds()) << _T(" sec : ") << _T(#_x_)); }
+   auto endTime = std::chrono::steady_clock::now(); \
+   LOG(std::chrono::duration_cast<std::chrono::seconds>(endTime - startTime).count() << _T(" sec : ") << _T(#_x_)); }
 
 #define CLOSE_LOGFILE m_Log.SetLog(nullptr,0)
 

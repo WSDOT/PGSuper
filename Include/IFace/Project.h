@@ -33,6 +33,7 @@
 #include <PsgLib/PrestressLossCriteria.h>
 
 #include <Materials/Materials.h>
+#include <chrono>
 
 #include <EAF\EAFProjectLog.h> // IEAFProjectLog was moved... do the include here so other files don't have to change
 
@@ -715,7 +716,7 @@ public:
    virtual HaulTruckLibrary*       GetHaulTruckLibrary() = 0;
 
    virtual std::vector<WBFL::Library::EntryUsageRecord> GetLibraryUsageRecords() const = 0;
-   virtual void GetMasterLibraryInfo(std::_tstring& strServer, std::_tstring& strConfiguration, std::_tstring& strMasterLib,WBFL::System::Time& time) const = 0;
+   virtual void GetMasterLibraryInfo(std::_tstring& strServer, std::_tstring& strConfiguration, std::_tstring& strMasterLib,std::chrono::system_clock::time_point& time) const = 0;
 
    virtual const RatingLibrary* GetRatingLibrary() const = 0;
    virtual RatingLibrary* GetRatingLibrary() = 0;
