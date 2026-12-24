@@ -27,7 +27,8 @@ var RunLabel = "PGSUPER";        // names the run in the RegTiming file: PGSUPER
 var PoolSize = 1;                // programs running at once: 1 without /M; /M = physical cores, at most DefaultMaxPoolSize; /M:n = n
 var DefaultMaxPoolSize = 12;     // the most /M runs at once: 24 at once on a 24-core i9-13900 took longer than 4 (2026-12-15)
 var PoolSizeRequested = 0;       // n from /M:n (0 = not given)
-var MemoryBudgetMB = 0;          // 85% of the memory available when the run starts (0 = unknown: no limit)
+var MemoryBudgetMB = 0;          // /L:n = n; otherwise 85% of the memory available when the run starts (0 = unknown: no limit)
+var MemoryLimitRequestedMB = 0;  // n from /L:n (0 = not given)
 var DefaultPeakMB = 600;         // assumed for a model with no recorded peak (about the 95th percentile on 2026-12-11)
 var CpuName = "";                // from WMI, for the RegTiming header
 var PhysicalCores = 0;
@@ -35,6 +36,13 @@ var MemoryGB = "";
 var AvailableMB = 0;
 var TotalMB = 0;                 // total physical memory: the limit while a model over the budget runs
 
+
+// Continuing an interrupted run (/C): the models that finished in it are skipped and their results are kept
+var ContinueRun = false;
+var ContinuedFrom = "";          // name of the RegTiming file of the interrupted run
+var FinishedModels = new Object(); // ModelBase of every model that finished in the interrupted run
+var SavedCatalogServer = "";     // library setting the interrupted run would have restored at its end
+var SavedCatalogPublisher = "";
 
 var startDate = new Date();
 
@@ -117,7 +125,6 @@ var RunsPGSuper = (RunApps[0].name == "PGSUPER");
 if (!FSO.FileExists(Application))
 {
    DisplayMessage("Error - Program File: "+Application+" does not exist - Script Terminated");
-   CleanUpTest();
    WScript.Quit(1);
 }
 
@@ -128,6 +135,17 @@ SetPoolSize();
 var Jobs = new Array();      // PGSuper and PGSplice models
 var TogaJobs = new Array();  // TOGA models, run after all the others
 CollectJobs(StartFolderSpec, "TestR");
+if (ContinueRun)
+{
+   if (!LoadInterruptedRun())
+   {
+      WScript.Quit(1); // nothing was changed yet
+   }
+   var nModels = Jobs.length + TogaJobs.length;
+   Jobs = RemoveFinished(Jobs);
+   TogaJobs = RemoveFinished(TogaJobs);
+   DisplayMessage("Continuing " + ContinuedFrom + ": " + (nModels - Jobs.length - TogaJobs.length) + " of " + nModels + " models are finished");
+}
 LoadHistory(Jobs);
 
 // Timing data for every model (Part 1, step 1.0 of the COM migration plan): RegTiming_<computer>_<date>_<run>.csv
@@ -318,8 +336,122 @@ function JobMB(job)
 
 function IsOversize(job)
 {
-   // too big to share the memory budget with any other model
-   return 0 < MemoryBudgetMB && MemoryBudgetMB < JobMB(job);
+   // too big to share the memory budget with any other model. With /L the limit holds for these models, too: they
+   // run alone, after the smaller ones that fit.
+   return MemoryLimitRequestedMB == 0 && 0 < MemoryBudgetMB && MemoryBudgetMB < JobMB(job);
+}
+
+function ModelBase(file)
+{
+   // the model's path without extension, in lower case; its results start with it
+   var f = new String(file).toLowerCase();
+   return f.substring(0, f.lastIndexOf("."));
+}
+
+function RemoveFinished(jobs)
+{
+   var remaining = new Array();
+   for (var i = 0; i < jobs.length; i++)
+   {
+      if (FinishedModels[ModelBase(jobs[i].file)] !== true) { remaining.push(jobs[i]); }
+   }
+   return remaining;
+}
+
+function ReadRun(path)
+{
+   // the header values and the finished models (exit code 0) of a RegTiming file
+   var run = { header: new Object(), models: new Array() };
+   var file = FSO.OpenTextFile(path, 1);
+   var columns = null;
+   while (!file.AtEndOfStream)
+   {
+      var line = file.ReadLine();
+      if (line.charAt(0) == "#")
+      {
+         var m = /^#\s*(\w+)=(.*)$/.exec(line);
+         if (m != null) { run.header[m[1]] = m[2]; }
+         continue;
+      }
+      var fields = SplitCsvLine(line);
+      if (columns == null)
+      {
+         columns = new Object();
+         for (var k = 0; k < fields.length; k++) { columns[fields[k]] = k; }
+      }
+      // a line that was cut off when the run stopped doesn't have all of the fields
+      else if (columns["peak_mb"] < fields.length && fields[columns["kind"]] == "model" && fields[columns["exit_code"]] == "0")
+      {
+         run.models.push(fields[columns["file"]]);
+      }
+   }
+   file.Close();
+   return run;
+}
+
+function LoadInterruptedRun()
+{
+   // Finds the newest run of the same applications and collects the models that finished in it, and in the runs it
+   // continued. Returns false if it can't be continued: it ended normally, was made with another configuration, or
+   // the programs are newer than the run, which would mix the results of two programs.
+   var newest = null;
+   var pattern = new RegExp("^RegTiming_.*_(\\d{8}_\\d{6})_" + RunLabel + "\\.csv$", "i");
+   var files = new Enumerator(FSO.GetFolder(StartFolderSpec).Files);
+   for (; !files.atEnd(); files.moveNext())
+   {
+      var m = pattern.exec(files.item().Name);
+      if (m != null && (newest == null || newest.stamp < m[1])) { newest = { name: new String(files.item().Name), stamp: m[1] }; }
+   }
+   if (newest == null)
+   {
+      DisplayMessage("Error - /C: there is no earlier run to continue");
+      return false;
+   }
+
+   ContinuedFrom = newest.name;
+   var name = newest.name;
+   var stamp = newest.stamp;
+   for (var first = true; name != ""; first = false)
+   {
+      if (!FSO.FileExists(StartFolderSpec + "\\" + name))
+      {
+         DisplayMessage("Error - /C: " + name + " is missing");
+         return false;
+      }
+      var run = ReadRun(StartFolderSpec + "\\" + name);
+      if (first && run.header["run_end"] !== undefined)
+      {
+         DisplayMessage("Error - /C: the last run is complete, there is nothing to continue: " + name);
+         return false;
+      }
+      if (run.header["configuration"] != PGSuperVersion || run.header["platform"] != PGSuperPlatform)
+      {
+         DisplayMessage("Error - /C: the last run used another configuration (" + run.header["configuration"] + " " + run.header["platform"] + "): " + name);
+         return false;
+      }
+      for (var i = 0; i < run.models.length; i++) { FinishedModels[ModelBase(run.models[i])] = true; }
+      if (run.header["library_server"] !== undefined)
+      {
+         SavedCatalogServer = run.header["library_server"]; // the oldest run has the setting from before any of them
+         SavedCatalogPublisher = run.header["library_publisher"];
+      }
+      stamp = pattern.exec(name)[1];
+      name = (run.header["continues"] === undefined ? "" : run.header["continues"]);
+   }
+
+   var started = new Date(Number(stamp.substring(0, 4)), Number(stamp.substring(4, 6)) - 1, Number(stamp.substring(6, 8)),
+                          Number(stamp.substring(9, 11)), Number(stamp.substring(11, 13)), Number(stamp.substring(13, 15)));
+   var programs = new Enumerator(FSO.GetFile(Application.replace(/\s+$/, "")).ParentFolder.Files);
+   for (; !programs.atEnd(); programs.moveNext())
+   {
+      var program = programs.item();
+      if (/\.(exe|dll)$/i.test(program.Name) && started.getTime() < new Date(program.DateLastModified).getTime())
+      {
+         DisplayMessage("Error - /C: " + program.Name + " is newer than the interrupted run. Start a new run without /C.");
+         return false;
+      }
+   }
+   return true;
 }
 
 function LoadHistory(jobs)
@@ -584,6 +716,17 @@ function InitTest(currFolder)
    // Save initial server and publisher
    OldCatalogServer = wsShell.RegRead("HKEY_CURRENT_USER\\Software\\Washington State Department of Transportation\\PGSuper\\Options\\CatalogServer2");
    OldCatalogPublisher = wsShell.RegRead("HKEY_CURRENT_USER\\Software\\Washington State Department of Transportation\\PGSuper\\Options\\Publisher2");
+   if (SavedCatalogServer != "")
+   {
+      // the interrupted run couldn't restore the setting, so what is in the registry now is the regression library
+      OldCatalogServer = SavedCatalogServer;
+      OldCatalogPublisher = SavedCatalogPublisher;
+   }
+   if (TimingFile != null)
+   {
+      TimingFile.WriteLine("# library_server=" + OldCatalogServer); // for /C
+      TimingFile.WriteLine("# library_publisher=" + OldCatalogPublisher);
+   }
 
    // Run each application to set new server and publisher
    for (var a = 0; a < RunApps.length; a++)
@@ -679,6 +822,10 @@ function CleanFolder(currFolder)
         if (models[resultBase] !== true)
         {
            continue; // not a result of one of this run's models
+        }
+        if (FinishedModels[(folderName + "\\" + resultBase).toLowerCase()] === true)
+        {
+           continue; // /C: a result of the interrupted run
         }
         if ( -1!=s.indexOf(".err") || -1!=s.indexOf(".test") || -1!=s.indexOf(".dbr") || -1!=s.indexOf(".dbp") || -1!=s.indexOf(".log") || -1!=s.indexOf(".timing") )
         {
@@ -956,6 +1103,10 @@ function ParseCommandLine()
          DisplayMessage("                     doesn't start if the recorded peak memory of the running models plus its own");
          DisplayMessage("                     would pass 85% of the memory available when the run started. A model whose own");
          DisplayMessage("                     peak is over that starts first, and while it runs the limit is total physical memory.");
+         DisplayMessage("    /L:<MB>        - Memory limit for the models running at once with /M, instead of the 85%, to leave");
+         DisplayMessage("                     memory for other programs. A model whose own peak is over it runs alone.");
+         DisplayMessage("    /C             - Continue the last run if it was interrupted. Finished models are skipped and their");
+         DisplayMessage("                     results kept. Use the same /A, /V and /P. Not possible if the programs have changed.");
          DisplayMessage("    /A<app>        - PGSuper (with TOGA), PGSplice, or All (both, in one pool; TOGA runs after the");
          DisplayMessage("                     others because it changes the shared library configuration). RunRegression.BAT uses All.");
          DisplayMessage("    /K             - Keep the library configuration at the end");
@@ -1053,6 +1204,21 @@ function ParseCommandLine()
        {
           // Keep the library configuration at the end (used for the PGSplice runner that /AAll starts)
           KeepConfiguration=true;
+       }
+       else if (s.charAt(1)=="L" || s.charAt(1)=="l")
+       {
+          var mb = (s.charAt(2) == ":" && 3 < s.length ? Number(s.substring(3)) : NaN);
+          if (isNaN(mb) || mb < 1 || Math.floor(mb) != mb)
+          {
+             DisplayMessage("Invalid /L option - must be /L:n with n a whole number of megabytes");
+             DisplayMessage("String was: \""+s+"\"");
+             return 1;
+          }
+          MemoryLimitRequestedMB = mb;
+       }
+       else if (s.toUpperCase()=="/C" || s.toUpperCase()=="-C")
+       {
+          ContinueRun=true;
        }
        else if (s.charAt(1)=="M" || s.charAt(1)=="m")
        {
@@ -1252,9 +1418,16 @@ function SetPoolSize()
       // no WMI: assume two logical processors per core
       PoolSize = Math.min(Math.max(1, Math.floor(Number(wsShell.ExpandEnvironmentStrings("%NUMBER_OF_PROCESSORS%")) / 2)), DefaultMaxPoolSize);
    }
-   MemoryBudgetMB = (0 < AvailableMB ? Math.floor(0.85 * AvailableMB) : 0);
+   if (0 < MemoryLimitRequestedMB)
+   {
+      MemoryBudgetMB = MemoryLimitRequestedMB;
+   }
+   else
+   {
+      MemoryBudgetMB = (0 < AvailableMB ? Math.floor(0.85 * AvailableMB) : 0);
+   }
    DisplayMessage("Running " + PoolSize + " model" + (PoolSize == 1 ? "" : "s") + " at once" +
-                  (1 < PoolSize ? (0 < MemoryBudgetMB ? ", memory budget " + MemoryBudgetMB + " MB (85% of " + AvailableMB.toFixed(0) + " MB available)" : ", no memory budget (available memory unknown)") : ""));
+                  (1 < PoolSize ? (0 < MemoryBudgetMB ? ", memory budget " + MemoryBudgetMB + " MB (" + (0 < MemoryLimitRequestedMB ? "from /L; " : "85% of ") + AvailableMB.toFixed(0) + " MB available)" : ", no memory budget (available memory unknown)") : ""));
 }
 
 function OpenTimingFile()
@@ -1283,6 +1456,10 @@ function OpenTimingFile()
    TimingFile.WriteLine("# logical_processors=" + wsShell.ExpandEnvironmentStrings("%NUMBER_OF_PROCESSORS%"));
    TimingFile.WriteLine("# memory_gb=" + MemoryGB);
    TimingFile.WriteLine("# memory_available_mb=" + (0 < AvailableMB ? AvailableMB.toFixed(0) : ""));
+   if (ContinuedFrom != "")
+   {
+      TimingFile.WriteLine("# continues=" + ContinuedFrom);
+   }
    TimingFile.WriteLine("# application=" + RunLabel);
    TimingFile.WriteLine("# configuration=" + PGSuperVersion);
    TimingFile.WriteLine("# platform=" + PGSuperPlatform);
