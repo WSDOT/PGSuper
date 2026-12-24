@@ -36,6 +36,7 @@
 #include <DManip/DisplayMgr.h>
 #include <DManip/TaskFactory.h>
 #include <DManip/DisplayView.h>
+#include <algorithm>
 
 // height of section cut above/below girder
 static const Uint32 SSIZE = 1440 * 3/8; // (twips)
@@ -148,7 +149,7 @@ void CTogaSectionCutDisplayImpl::GetBoundingBox(std::shared_ptr<const WBFL::DMan
 void CTogaSectionCutDisplayImpl::Draw(std::shared_ptr<const WBFL::DManip::iPointDisplayObject> pDO, CDC* pDC, COLORREF color, const WBFL::Geometry::Point2d& userLoc) const
 {
    auto x = userLoc.X();
-   x = ::ForceIntoRange(0.0,x,m_gdrLength);
+   x = std::clamp(x, 0.0, m_gdrLength);
 
    Float64 wtop, wleft, wright, wbottom;
    GetBoundingBox(pDO, x, &wtop, &wleft, &wright, &wbottom);

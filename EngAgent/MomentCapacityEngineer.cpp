@@ -1431,7 +1431,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          GET_IFACE(IResistanceFactors, pResistanceFactors);
          Float64 ul = pResistanceFactors->GetDuctilityCurvatureRatioLimit();
          Float64 phi = 0.75 + 0.15 * (u - 1.0) / (ul - 1.0);
-         phi = ForceIntoRange(0.75, phi, 0.90);
+         phi = std::clamp(phi, 0.75, 0.90);
          mcd.Phi = phi;
       }
       else
@@ -1544,11 +1544,12 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
 
          if (bIsSplicedGirder)
          {
-            mcd.Phi = ForceIntoRange(PhiC, mcd.Phi, PhiSP);
+            mcd.Phi = std::clamp(mcd.Phi, Min(PhiC, PhiSP), Max(PhiC, PhiSP));
          }
          else
          {
-            mcd.Phi = ForceIntoRange(PhiC, mcd.Phi, PhiRC + (PhiPS - PhiRC) * mcd.PPR);
+            Float64 PhiMax = PhiRC + (PhiPS - PhiRC) * mcd.PPR;
+            mcd.Phi = std::clamp(mcd.Phi, Min(PhiC, PhiMax), Max(PhiC, PhiMax));
          }
       }
    }

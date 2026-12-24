@@ -40,6 +40,7 @@
 #include <DManip/DisplayMgr.h>
 #include <DManip/TaskFactory.h>
 #include <DManip/DisplayView.h>
+#include <algorithm>
 
 // height of section cut above/below girder
 static const Uint32 SSIZE = 1440 * 3/8; // (twips)
@@ -173,7 +174,7 @@ void CSectionCutDisplayImpl::GetBoundingBox(std::shared_ptr<const WBFL::DManip::
 void CSectionCutDisplayImpl::Draw(std::shared_ptr<const WBFL::DManip::iPointDisplayObject> pDO,CDC* pDC,COLORREF color,const WBFL::Geometry::Point2d& userLoc) const
 {
    Float64 Xgl = userLoc.X(); // userLoc is in view coordinates... this has something to do with why we can't draw a section cut in the start cantilever
-   Xgl = ::ForceIntoRange(m_MinCutLocation,Xgl,m_MaxCutLocation);
+   Xgl = std::clamp(Xgl, m_MinCutLocation, m_MaxCutLocation);
 
    Float64 wtop, wleft, wright, wbottom;
    GetBoundingBox(pDO, Xgl, &wtop, &wleft, &wright, &wbottom);

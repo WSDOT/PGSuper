@@ -50,6 +50,7 @@
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\DeckDescription2.h>
 #include <System\Flags.h>
+#include <algorithm>
 
 #define SOCKET_TL   0 // top left (top left of girder or slab)
 #define SOCKET_TC   1 // top center (on CL of non-composite girder)
@@ -248,7 +249,7 @@ void CGirderModelSectionView::UpdateDisplayObjects()
       const CSegmentKey& segmentKey = poi.GetSegmentKey();
       Float64 Ls = pBridge->GetSegmentLength(segmentKey);
       Float64 Xs = poi.GetDistFromStart();
-      Xs = ::ForceIntoRange(0.0, Xs, Ls);
+      Xs = std::clamp(Xs, 0.0, Ls);
       poi = pPoi->GetPointOfInterest(segmentKey, Xs);
       ATLASSERT(pPoi->IsOnSegment(poi));
    }

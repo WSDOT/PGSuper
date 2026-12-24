@@ -55,6 +55,7 @@
 
 #include "InsertSpanDlg.h"
 #include <System\Flags.h>
+#include <algorithm>
 
 
 
@@ -629,7 +630,7 @@ void CBridgeModelViewChildFrame::UpdateCutLocation(Float64 cut)
 {
    Float64 startStation, endStation;
    GetCutRange(&startStation, &endStation);
-   m_CurrentCutLocation = ForceIntoRange(startStation, cut, endStation);
+   m_CurrentCutLocation = std::clamp(cut, startStation, endStation);
 
    GetUpperView()->OnUpdate(nullptr, HINT_BRIDGEVIEWSECTIONCUTCHANGED, nullptr);
    GetLowerView()->OnUpdate(nullptr, HINT_BRIDGEVIEWSECTIONCUTCHANGED, nullptr);

@@ -36,6 +36,7 @@
 #include <PgsExt/ReportPointOfInterest.h>
 
 #include <Reporting\ReportNotes.h>
+#include <algorithm>
 
 using namespace WBFL::Reporter;
 
@@ -207,7 +208,7 @@ Float64 pgsDevelopmentLengthEngineer::GetDevelopmentLengthAdjustment(const pgsPo
       }
 
       adjust = IsZero(adjust) ? 0 : adjust;
-      adjust = ::ForceIntoRange(0.0, adjust, 1.0);
+      adjust = std::clamp(adjust, 0.0, 1.0);
       return adjust;
    }
 }

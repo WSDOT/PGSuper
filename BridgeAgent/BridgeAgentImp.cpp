@@ -1252,7 +1252,7 @@ void CBridgeAgentImp::ValidatePointLoads()
             ConvertSpanPointToSegmentCoordiante(thisSpanKey,upl.m_bLoadOnStartCantilever ? upl.m_Location - start_cantilever_length : upl.m_Location,&segmentKey,&Xs);
 
             Float64 segLength = GetSegmentLength(segmentKey);
-            Xs = ::ForceIntoRange(0.0,Xs,segLength);
+            Xs = std::clamp(Xs, 0.0, segLength);
 
             pgsPointOfInterest poi(segmentKey,Xs,POI_CONCLOAD);
             VERIFY(m_pPoiMgr->AddPointOfInterest( poi ) != INVALID_ID);
@@ -1497,7 +1497,7 @@ void CBridgeAgentImp::ValidateDistributedLoads()
             ConvertSpanPointToSegmentCoordiante(thisSpanKey,upl.m_StartLocation,&segmentKey,&Xs);
 
             Float64 segLength = GetSegmentLength(segmentKey);
-            Xs = ::ForceIntoRange(0.0,Xs,segLength);
+            Xs = std::clamp(Xs, 0.0, segLength);
 
             pgsPointOfInterest poiStart(segmentKey,Xs);
             VERIFY(m_pPoiMgr->AddPointOfInterest(poiStart) != INVALID_ID);
@@ -1505,7 +1505,7 @@ void CBridgeAgentImp::ValidateDistributedLoads()
             ConvertSpanPointToSegmentCoordiante(thisSpanKey,upl.m_EndLocation,&segmentKey,&Xs);
 
             segLength = GetSegmentLength(segmentKey);
-            Xs = ::ForceIntoRange(0.0,Xs,segLength);
+            Xs = std::clamp(Xs, 0.0, segLength);
 
             pgsPointOfInterest poiEnd(segmentKey,Xs);
             VERIFY(m_pPoiMgr->AddPointOfInterest(poiEnd) != INVALID_ID);
@@ -1707,7 +1707,7 @@ void CBridgeAgentImp::ValidateMomentLoads()
             Float64 startEndDist, endEndDist;
             GetSegmentEndDistance(segmentKey, &startEndDist, &endEndDist);
             Float64 segLength = GetSegmentLength(segmentKey);
-            Xs = ::ForceIntoRange(startEndDist,Xs,segLength-endEndDist);
+            Xs = std::clamp(Xs, startEndDist, Max(startEndDist, segLength - endEndDist));
             ConvertSegmentCoordinateToSpanPoint(segmentKey, Xs, &thisSpanKey, &upl.m_Location);
 
             pgsPointOfInterest poi(segmentKey,Xs,POI_CONCLOAD);
@@ -21181,7 +21181,7 @@ void CBridgeAgentImp::GetStrandPositions(const pgsPointOfInterest& poi, pgsTypes
 
    Float64 Xpoi = poi.GetDistFromStart();
    Float64 Ls = GetSegmentLength(poi.GetSegmentKey());
-   Float64 Xg = ::ForceIntoRange(0.0,Xpoi,Ls);
+   Float64 Xg = std::clamp(Xpoi, 0.0, Ls);
 
    CComPtr<IStrandModel> strandModel;
    girder->get_StrandModel(&strandModel);
@@ -21201,7 +21201,7 @@ void CBridgeAgentImp::GetStrandPositionsEx(const pgsPointOfInterest& poi,const P
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
    Float64 Xpoi = poi.GetDistFromStart();
    Float64 Ls = GetSegmentLength(segmentKey);
-   Float64 Xg = ::ForceIntoRange(0.0,Xpoi,Ls);
+   Float64 Xg = std::clamp(Xpoi, 0.0, Ls);
 
    CComPtr<IStrandModel> strandModel;
    girder->get_StrandModel(&strandModel);
@@ -22297,10 +22297,10 @@ void CBridgeAgentImp::ResolveHarpPointLocations(const CPrecastSegmentData* pSegm
       Xend = Ls;
    }
 
-   Xhp[ZoneBreakType::Start] = ::ForceIntoRange(0.0, Xstart, Ls);
-   Xhp[ZoneBreakType::LeftBreak] = ::ForceIntoRange(0.0, Xlhp, Ls);
-   Xhp[ZoneBreakType::RightBreak] = ::ForceIntoRange(0.0, Xrhp, Ls);
-   Xhp[ZoneBreakType::End] = ::ForceIntoRange(0.0, Xend, Ls);
+   Xhp[ZoneBreakType::Start] = std::clamp(Xstart, 0.0, Ls);
+   Xhp[ZoneBreakType::LeftBreak] = std::clamp(Xlhp, 0.0, Ls);
+   Xhp[ZoneBreakType::RightBreak] = std::clamp(Xrhp, 0.0, Ls);
+   Xhp[ZoneBreakType::End] = std::clamp(Xend, 0.0, Ls);
 }
 
 void CBridgeAgentImp::ResolveStrandRowElevations(const CPrecastSegmentData* pSegment, const CStrandData* pStrands, const CStrandRow& strandRow, std::array<Float64, 4>& Xhp, std::array<Float64, 4>& Y) const
@@ -34299,7 +34299,7 @@ HRESULT CBridgeAgentImp::GetGirderSection(const pgsPointOfInterest& poi,IGirderS
 
       Float64 Xs = poi.GetDistFromStart();
       Float64 Ls = GetSegmentLength(segmentKey);
-      Xs = ::ForceIntoRange(0.0, Xs, Ls);
+      Xs = std::clamp(Xs, 0.0, Ls);
 
       CComPtr<IShape> girder_shape;
       segment->get_GirderShape(Xs, sectionBias, cstGirder, &girder_shape);
@@ -34315,7 +34315,7 @@ HRESULT CBridgeAgentImp::GetGirderSection(const pgsPointOfInterest& poi,IGirderS
       {
          Float64 Xs = poi.GetDistFromStart();
          Float64 Ls = GetSegmentLength(segmentKey);
-         Xs = ::ForceIntoRange(0.0, Xs, Ls);
+         Xs = std::clamp(Xs, 0.0, Ls);
          thePoi = GetPointOfInterest(segmentKey, Xs);
          ATLASSERT(IsOnSegment(thePoi) && thePoi.GetSegmentKey() == segmentKey);
       }

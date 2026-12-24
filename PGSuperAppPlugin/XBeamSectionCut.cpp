@@ -29,6 +29,7 @@
 
 #include <DManip/DisplayMgr.h>
 #include <DManip/TaskFactory.h>
+#include <algorithm>
 
 // height of section cut above/below x-beam
 static const Uint32 SSIZE = 1440 * 3/8; // (twips)
@@ -149,7 +150,7 @@ void CXBeamSectionCutDisplayImpl::GetBoundingBox(std::shared_ptr<const WBFL::DMa
 void CXBeamSectionCutDisplayImpl::Draw(std::shared_ptr<const WBFL::DManip::iPointDisplayObject> pDO,CDC* pDC,COLORREF color,const WBFL::Geometry::Point2d& userLoc) const
 {
    Float64 Xp = userLoc.X();// in Pier Coordinates
-   Xp = ::ForceIntoRange(m_MinCutLocation,Xp,m_MaxCutLocation);
+   Xp = std::clamp(Xp, m_MinCutLocation, m_MaxCutLocation);
 
    Float64 wtop, wleft, wright, wbottom;
    GetBoundingBox(pDO, Xp, &wtop, &wleft, &wright, &wbottom);
@@ -326,7 +327,7 @@ bool CXBeamSectionCutDisplayImpl::OnContextMenu(std::shared_ptr<WBFL::DManip::iD
 
 void CXBeamSectionCutDisplayImpl::PutPosition(Float64 Xp)
 {
-   Xp = ::ForceIntoRange(m_MinCutLocation,Xp,m_MaxCutLocation);
+   Xp = std::clamp(Xp, m_MinCutLocation, m_MaxCutLocation);
    //m_pCutLocation->CutAt(Xp);
 }
 

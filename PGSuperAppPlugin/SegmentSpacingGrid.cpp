@@ -38,6 +38,7 @@
 #include <IFace\BeamFactory.h>
 
 #include <PsgLib\BridgeDescription2.h>
+#include <algorithm>
 
 
 GRID_IMPLEMENT_REGISTER(CSegmentSpacingGrid, CS_DBLCLKS, 0, 0, 0);
@@ -288,7 +289,7 @@ void CSegmentSpacingGrid::UpdateGrid()
 
       ATLASSERT( minGirderSpacing <= maxGirderSpacing );
 
-      spacing = ForceIntoRange(minGirderSpacing,spacing,maxGirderSpacing);
+      spacing = std::clamp(spacing, minGirderSpacing, Max(minGirderSpacing, maxGirderSpacing));
       m_pSpacing->SetGirderSpacing(spacingGrpIdx,spacing);
 
       CString strSpacing;
