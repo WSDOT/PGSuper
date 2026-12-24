@@ -180,6 +180,8 @@
       <CompileAsManaged Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</CompileAsManaged>
     </ClCompile>
     <ClCompile Include="GirderScheduleChapterBuilder.cpp" />
+    <ClCompile Include="GirderScheduleData.cpp" />
+    <ClCompile Include="GirderScheduleDimensions.cpp" />
     <ClCompile Include="GirderScheduleExporter.cpp" />
     <ClCompile Include="LoadRatingSummaryChapterBuilder.cpp" />
     <ClCompile Include="PGSpliceComponentInfo.cpp" />
@@ -202,6 +204,8 @@
     <ClInclude Include="DebondResults.h" />
     <ClInclude Include="dllmain.h" />
     <ClInclude Include="GirderScheduleChapterBuilder.h" />
+    <ClInclude Include="GirderScheduleData.h" />
+    <ClInclude Include="GirderScheduleDimensions.h" />
     <ClInclude Include="GirderScheduleExporter.h" />
     <ClInclude Include="LoadRatingSummaryChapterBuilder.h" />
     <ClInclude Include="PGSpliceComponentInfo.h" />

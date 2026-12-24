@@ -38,10 +38,10 @@
 #include <psgLib\SpecLibraryEntry.h>
 #include <psgLib/CreepCriteria.h>
 #include <psgLib/LimitsCriteria.h>
+#include <psgLib/SlabOffsetCriteria.h>
 #include <psgLib/GirderLibraryEntry.h>
 #include <Plugins/BeamFamilyCLSID.h>
-#include "WSDOTReinforcement.h"
-#include "DebondResults.h"
+#include "GirderScheduleDimensions.h"
 
 
 
@@ -111,55 +111,16 @@ bool CGirderScheduleExporter::DoesFileExist(const CString& filename)
     }
 }
 
-std::string CGirderScheduleExporter::FormatFeetInchesFromDecimalInches(double totalInches, int denom = 8)
+// Values that don't apply to a girder are the same as each other, and as zero
+static bool IsSame(const std::optional<Float64>& a, const std::optional<Float64>& b, Float64 tol = 1.0e-5)
 {
-    {
-        bool isNeg = totalInches < 0;
-        if (isNeg) totalInches = -totalInches;
-
-        // Break into feet and inches
-        int feet = static_cast<int>(std::floor(totalInches / 12.0));
-        double inchValue = totalInches - feet * 12.0;
-
-        int inches = static_cast<int>(std::floor(inchValue));
-        double frac = inchValue - inches;
-
-        int num = static_cast<int>(std::round(frac * denom));
-
-        // Carry handling (e.g. 11.99" → 12")
-        if (num == denom) { num = 0; ++inches; }
-        if (inches == 12) { inches = 0; ++feet; }
-
-        // Simplify fraction
-        if (num != 0) {
-            int g = std::gcd(num, denom);
-            num /= g;
-            denom /= g;
-        }
-
-        // Build the formatted string
-        std::ostringstream oss;
-        if (isNeg) oss << "-";
-
-        if (feet > 0)
-            oss << feet << "'-";
-
-        oss << inches;
-
-        if (num != 0)
-            oss << " " << num << "/" << denom;
-
-        oss << "\"";
-
-        return oss.str();
-    }
-
+    return IsEqual(a.value_or(0.0), b.value_or(0.0), tol);
 }
 
-bool CGirderScheduleExporter::IsSameGeometry(const ScheduleRowData& a, const ScheduleRowData& b)
+bool CGirderScheduleExporter::IsSameGeometry(const CGirderScheduleData& a, const CGirderScheduleData& b)
     {
         // Same series
-        if (a.girderSeries.CompareNoCase(b.girderSeries) != 0)
+        if (_tcsicmp(a.girderSeries.c_str(), b.girderSeries.c_str()) != 0)
             return false;
 
         const auto& tol = WBFL::Units::ConvertToSysUnits(0.125, WBFL::Units::Measure::Inch);
@@ -167,15 +128,16 @@ bool CGirderScheduleExporter::IsSameGeometry(const ScheduleRowData& a, const Sch
         if (!IsEqual(a.planLength, b.planLength, tol)) return false;
 
         // Basic geometric properties
-        if (!IsEqual(a.topWidth, b.topWidth, tol)) return false;
-        if (!IsEqual(a.Hg, b.Hg, tol)) return false;
+        if (!IsSame(a.topWidth, b.topWidth, tol)) return false;
+        if (!IsSame(a.Hg, b.Hg, tol)) return false;
         if (!IsEqual(a.nVoids, b.nVoids)) return false;
-        if (!IsEqual(a.ExtVoidDiameter, b.ExtVoidDiameter, tol)) return false;
-        if (!IsEqual(a.IntVoidDiameter, b.IntVoidDiameter, tol)) return false;
-        if (!IsEqual(a.P1, b.P1, tol)) return false;
-        if (!IsEqual(a.P2, b.P2, tol)) return false;
-        if (!IsEqual(a.t1, b.t1, tol)) return false;
-        if (!IsEqual(a.t2, b.t2, tol)) return false;
+        if (!IsEqual(a.extVoidDiameter, b.extVoidDiameter, tol)) return false;
+        if (!IsEqual(a.intVoidDiameter, b.intVoidDiameter, tol)) return false;
+        for (auto end : { pgsTypes::metStart, pgsTypes::metEnd })
+        {
+            if (!IsSame(a.bearingDistance[end], b.bearingDistance[end], tol)) return false;
+            if (!IsEqual(a.skewAngle[end], b.skewAngle[end], tol)) return false;
+        }
 
         return true;
     };
@@ -185,48 +147,24 @@ void CGirderScheduleExporter::AddDesignerNudges()
 
 
     auto same_rebar =
-        [&](const ScheduleRowData& a, const ScheduleRowData& b) -> bool
+        [&](const CGirderScheduleData& a, const CGirderScheduleData& b) -> bool
         {
             // stirrup height (H1)
-            if (!IsEqual(a.H1, b.H1)) return false;
-            if (!IsEqual(a.H1end1, b.H1end1)) return false;
-            if (!IsEqual(a.H1end2, b.H1end2)) return false;
+            if (!IsSame(a.stirrupHeight[pgsTypes::metStart], b.stirrupHeight[pgsTypes::metStart])) return false;
+            if (!IsSame(a.stirrupHeight[pgsTypes::metEnd], b.stirrupHeight[pgsTypes::metEnd])) return false;
 
             //shear reinforcement
-            if (!IsEqual(a.z1Length, b.z1Length)) return false;
-            if (!IsEqual(a.z2Length, b.z2Length)) return false;
-            if (!IsEqual(a.z3Length, b.z3Length)) return false;
-
-            if (!IsEqual(a.z1Spacing, b.z1Spacing)) return false;
-            if (!IsEqual(a.z2Spacing, b.z2Spacing)) return false;
-            if (!IsEqual(a.z3Spacing, b.z3Spacing)) return false;
-
-            if (a.z1Size != b.z1Size) return false;
-            if (a.z2Size != b.z2Size) return false;
-            if (a.z3Size != b.z3Size) return false;
+            for (std::size_t i = 0; i < a.stirrupZones.size(); i++)
+            {
+                const auto& zone_a = a.stirrupZones[i];
+                const auto& zone_b = b.stirrupZones[i];
+                if (!IsEqual(zone_a.length, zone_b.length) || !IsEqual(zone_a.spacing, zone_b.spacing) || zone_a.barSize != zone_b.barSize) return false;
+            }
 
             //longitudinal reinforcement
-            if (a.vG1LongBarSize.size() > 0 && b.vG1LongBarSize.size() > 0)
+            if (!a.topBars.empty() && !b.topBars.empty())
             {
-                // G1 (top flange)
-                if (a.vG1LongBarSize.size() != b.vG1LongBarSize.size()) return false;
-                if (a.vG1NumLongBars.size() != b.vG1NumLongBars.size()) return false;
-
-                for (int i = 0; i < a.vG1LongBarSize.size(); ++i)
-                {
-                    if (a.vG1LongBarSize[i] != b.vG1LongBarSize[i]) return false;
-                    if (a.vG1NumLongBars[i] != b.vG1NumLongBars[i]) return false;
-                }
-
-                // G2 (bottom flange)
-                if (a.vG2LongBarSize.size() != b.vG2LongBarSize.size()) return false;
-                if (a.vG2NumLongBars.size() != b.vG2NumLongBars.size()) return false;
-
-                for (int i = 0; i < a.vG2LongBarSize.size(); ++i)
-                {
-                    if (a.vG2LongBarSize[i] != b.vG2LongBarSize[i]) return false;
-                    if (a.vG2NumLongBars[i] != b.vG2NumLongBars[i]) return false;
-                }
+                if (a.topBars != b.topBars || a.bottomBars != b.bottomBars) return false;
             }
 
             return true;
@@ -234,13 +172,13 @@ void CGirderScheduleExporter::AddDesignerNudges()
 
 
     auto same_shipping =
-        [&](const ScheduleRowData& a, const ScheduleRowData& b) -> bool
+        [&](const CGirderScheduleData& a, const CGirderScheduleData& b) -> bool
         {
-            if (!IsEqual(a.liftingLoopLocation, b.liftingLoopLocation)) return false;
-            if (!IsEqual(a.trailingOverhang, b.trailingOverhang)) return false;
-            if (!IsEqual(a.leadingOverhang, b.leadingOverhang)) return false;
-            if (!IsEqual(a.rollStiffness, b.rollStiffness)) return false;
-            if (!IsEqual(a.wheelSpacing, b.wheelSpacing)) return false;
+            if (!IsSame(a.liftingLoopLocation, b.liftingLoopLocation)) return false;
+            if (!IsSame(a.trailingOverhang, b.trailingOverhang)) return false;
+            if (!IsSame(a.leadingOverhang, b.leadingOverhang)) return false;
+            if (!IsSame(a.rollStiffness, b.rollStiffness)) return false;
+            if (!IsSame(a.wheelSpacing, b.wheelSpacing)) return false;
             return true;
         };
 
@@ -306,14 +244,14 @@ void CGirderScheduleExporter::AddDesignerNudges()
 
             // extended strand count differs by <= 2
             StrandIndexType l_diff = static_cast<StrandIndexType>(
-                std::abs(static_cast<long>(girder_i.nExtendedL) -
-                    static_cast<long>(girder_j.nExtendedL)));
+                std::abs(static_cast<long>(girder_i.extendedStrands[pgsTypes::metStart].size()) -
+                    static_cast<long>(girder_j.extendedStrands[pgsTypes::metStart].size())));
 
             StrandIndexType r_diff = static_cast<StrandIndexType>(
-                std::abs(static_cast<long>(girder_i.nExtendedR) -
-                    static_cast<long>(girder_j.nExtendedR)));
+                std::abs(static_cast<long>(girder_i.extendedStrands[pgsTypes::metEnd].size()) -
+                    static_cast<long>(girder_j.extendedStrands[pgsTypes::metEnd].size())));
 
-            if (diff == 0 && t_diff == 0 && l_diff > 0 && l_diff <= 2 && r_diff > 0 && r_diff <= 2)
+            if (!girder_i.bIsSlab && diff == 0 && t_diff == 0 && l_diff > 0 && l_diff <= 2 && r_diff > 0 && r_diff <= 2)
             {
                 CString msg;
                 msg.Format(
@@ -383,14 +321,14 @@ void CGirderScheduleExporter::NormalizeCamber(std::shared_ptr<WBFL::EAF::Broker>
             // only chain if they are the same basic girder
             if (!IsSameGeometry(a, b)) return false;
 
-			Float64 Ci = RoundOff(a.C, tol);
-			Float64 Cj = RoundOff(b.C, tol);
+			Float64 Ci = RoundOff(a.screedCamber.value_or(0.0), tol);
+			Float64 Cj = RoundOff(b.screedCamber.value_or(0.0), tol);
             if (!IsLE(abs(Ci - Cj), tol)) return false;
-            Float64 D40i = RoundOff(a.DminLowerBound, tol);
-            Float64 D40j = RoundOff(b.DminLowerBound, tol);
+            Float64 D40i = RoundOff(a.lowerBoundCamber, tol);
+            Float64 D40j = RoundOff(b.lowerBoundCamber, tol);
             if (!IsLE(abs(D40i - D40j), tol)) return false;
-            Float64 D120i = RoundOff(a.DmaxUpperBound, tol);
-            Float64 D120j = RoundOff(b.DmaxUpperBound, tol);
+            Float64 D120i = RoundOff(a.upperBoundCamber, tol);
+            Float64 D120j = RoundOff(b.upperBoundCamber, tol);
             if (!IsLE(abs(D120i - D120j), tol)) return false;
 
             GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
@@ -402,27 +340,27 @@ void CGirderScheduleExporter::NormalizeCamber(std::shared_ptr<WBFL::EAF::Broker>
             var.lVal = RGB(0, 0, 0);
             CString strValue;
 
-            if (!IsEqual(a.C, b.C, 0.00001))
+            if (!IsEqual(a.screedCamber.value_or(0.0), b.screedCamber.value_or(0.0), 0.00001))
             {
-                gdim.SetValue(abs(a.C - b.C));
+                gdim.SetValue(abs(a.screedCamber.value_or(0.0) - b.screedCamber.value_or(0.0)));
                 const auto& val = gdim.GetValue(true);
                 strValue.Format(_T("%s and %s are nearly identical except that the Screed Camber (C) differs by %f %s. The maximum C is used so girders can be normalized."),
                     GIRDER_LABEL(a.girderKey), GIRDER_LABEL(b.girderKey), val, gdim.GetUnitTag().c_str());
                 m_warnings.emplace_back(strValue, _T("Color"), var);
             }
 
-            if (!IsEqual(a.DminLowerBound, b.DminLowerBound, 0.00001))
+            if (!IsEqual(a.lowerBoundCamber, b.lowerBoundCamber, 0.00001))
             {
-				gdim.SetValue(abs(a.DminLowerBound - b.DminLowerBound));
+				gdim.SetValue(abs(a.lowerBoundCamber - b.lowerBoundCamber));
 				const auto& val = gdim.GetValue(true);
                 strValue.Format(_T("%s and %s are nearly identical except that the Lower Bound Camber (D40) differs by %f %s. The maximum D40 is used so girders can be normalized."),
                     GIRDER_LABEL(a.girderKey), GIRDER_LABEL(b.girderKey), val, gdim.GetUnitTag().c_str());
                 m_warnings.emplace_back(strValue, _T("Color"), var);
             }
 
-            if (!IsEqual(a.DmaxUpperBound, b.DmaxUpperBound, 0.00001))
+            if (!IsEqual(a.upperBoundCamber, b.upperBoundCamber, 0.00001))
             {
-				gdim.SetValue(abs(a.DmaxUpperBound - b.DmaxUpperBound));
+				gdim.SetValue(abs(a.upperBoundCamber - b.upperBoundCamber));
                 const auto& val = gdim.GetValue(true);
                 strValue.Format(_T("%s and %s are nearly identical except that the Upper Bound Camber (D120) differs by %f %s. The maximum D120 is used so girders can be normalized."),
                     GIRDER_LABEL(a.girderKey), GIRDER_LABEL(b.girderKey), val, gdim.GetUnitTag().c_str());
@@ -450,23 +388,23 @@ void CGirderScheduleExporter::NormalizeCamber(std::shared_ptr<WBFL::EAF::Broker>
         if (chainContinues)
         {
             // finalize [chainStart, i)
-            Float64 C = m_schedule_data[chainStart].C;
-            Float64 D40 = m_schedule_data[chainStart].DminLowerBound;
-            Float64 D120 = m_schedule_data[chainStart].DmaxUpperBound;
+            Float64 C = m_schedule_data[chainStart].screedCamber.value_or(0.0);
+            Float64 D40 = m_schedule_data[chainStart].lowerBoundCamber;
+            Float64 D120 = m_schedule_data[chainStart].upperBoundCamber;
 
             for (int k = chainStart + 1; k <= i; ++k)
             {
-                C = max(C, m_schedule_data[k].C);
-                D40 = max(D40, m_schedule_data[k].DminLowerBound);
-                D120 = max(D120, m_schedule_data[k].DmaxUpperBound);
+                C = max(C, m_schedule_data[k].screedCamber.value_or(0.0));
+                D40 = max(D40, m_schedule_data[k].lowerBoundCamber);
+                D120 = max(D120, m_schedule_data[k].upperBoundCamber);
             }
 
             // push the max back onto everyone in the chain
             for (int k = chainStart; k <= i; ++k)
             {
-                m_schedule_data[k].C = C;
-                m_schedule_data[k].DminLowerBound = D40;
-                m_schedule_data[k].DmaxUpperBound = D120;
+                if (m_schedule_data[k].screedCamber.has_value()) m_schedule_data[k].screedCamber = C;
+                m_schedule_data[k].lowerBoundCamber = D40;
+                m_schedule_data[k].upperBoundCamber = D120;
             }
         }
         else
@@ -610,13 +548,17 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
     bool bSlab = (familyCLSID == CLSID_SlabBeamFamily);
     bool bUbeam = (familyCLSID == CLSID_UBeamFamily);
     bool bWFDG = (familyCLSID == CLSID_DeckBulbTeeBeamFamily);
-    bool bWFTDG = (familyCLSID == CLSID_DeckBulbTeeBeamFamily);
+
+    // The WFDG template is for deck girders without a structural deck. It is the only one without columns for the "A" dimension and the screed camber.
+    const bool bStructuralDeck = !IsNonstructuralDeck(deckType);
+    const bool bOneSlabOffset = (pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBridge);
+    const bool bSlabOffsetColumns = !bWFDG || bStructuralDeck || !bOneSlabOffset || girder_name.find(_T("TDG")) != std::_tstring::npos;
 
     CString strTemplateName;
 
-    if (bWFDG && girder_name.find(L"TDG") != std::wstring::npos)
+    if (bWFDG && bSlabOffsetColumns)
         strTemplateName = strExcelTemplateFolder + _T("WFTDG_Girder_Schedule.xltx");
-    else if (bWFDG && girder_name.find(L"DG") != std::wstring::npos)
+    else if (bWFDG)
         strTemplateName = strExcelTemplateFolder + _T("WFDG_Girder_Schedule.xltx");
     else if (bSlab)
         strTemplateName = strExcelTemplateFolder + _T("Slab_Girder_Schedule.xltx");
@@ -654,7 +596,33 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
     INIT_UV_PROTOTYPE(rptMomentPerAngleUnitValue, spring, pDisplayUnits->GetMomentPerAngleUnit(), true);
 
     INIT_FRACTIONAL_LENGTH_PROTOTYPE(gdim, IS_US_UNITS(pDisplayUnits), 8, RoundUp, pDisplayUnits->GetComponentDimUnit(), true, true);
-    INIT_FRACTIONAL_LENGTH_PROTOTYPE(glength, IS_US_UNITS(pDisplayUnits), 8, RoundOff, pDisplayUnits->GetSpanLengthUnit(), true, true);
+
+    // rounding and text of the dimensions are the same as in the girder schedule report
+    GET_IFACE2(pBroker, ISpecification, pSlabOffsetSpec);
+    const auto& slab_offset_criteria = pSlabOffsetSpec->GetSlabOffsetCriteria();
+    using Dimension = CGirderScheduleDimensions::Dimension;
+    const CGirderScheduleDimensions dimensions(IS_US_UNITS(pDisplayUnits), pDisplayUnits->GetComponentDimUnit(), pDisplayUnits->GetSpanLengthUnit(),
+        [&slab_offset_criteria](Float64 slabOffset) { return slab_offset_criteria.RoundSlabOffset(slabOffset); }, slab_offset_criteria.SlabOffsetTolerance);
+
+    auto dimension_text = [&](Dimension dimension, Float64 value)
+        {
+            CString text;
+            if (IS_US_UNITS(pDisplayUnits))
+            {
+                text = dimensions.GetText(dimension, value).c_str();
+            }
+            else if (dimension == Dimension::PlanLength)
+            {
+                text = dimensions.GetReportContent(dimension, value).AsString().c_str();
+                text.Trim();
+            }
+            else
+            {
+                gdim.SetValue(value);
+                text.Format(_T("%0.0f %s"), gdim.GetValue(true), gdim.GetUnitTag().c_str());
+            }
+            return text;
+        };
 
 
 
@@ -669,8 +637,6 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
     pADUF.CoCreateInstance(CLSID_AnnotatedDisplayUnitFormatter);
     
     GroupIndexType nGroups = pBridgeDesc->GetGirderGroupCount();
-    CGirderKey girderKey;
-
     std::vector<CString> vStrandPatterns;
     ConfigStrandFillVector vDebond;
 
@@ -682,6 +648,10 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
     m_schedule_data.clear();
     m_debond_schedule.clear();
 
+    const RowIndexType firstTableRow = (bSlab ? 5 : 4); // after the headings of the template
+    IndexType nPrevGirders = 0; // number of girders in all previous spans
+    ColumnIndexType lowerBoundCamberColumn = 0;
+
     for (GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++)
     {
         m_previous_row_data.clear();
@@ -689,711 +659,86 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
         GirderIndexType gdrIdx = m_last_same_gdrID = 0;
         const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
         GirderIndexType nGirders = pGroup->GetGirderCount();
-        const CGirderGroupData* pPrevGroup = pBridgeDesc->GetGirderGroup((grpIdx == 0? 0: grpIdx - 1));
-        GirderIndexType nPrevGirders = pPrevGroup->GetGirderCount();
+        const RowIndexType firstSpanRow = firstTableRow + nPrevGirders;
 
         // write data
         for (gdrIdx; gdrIdx < nGirders; gdrIdx++)
         {
-            ScheduleRowData rowData;
-
-            girderKey = CGirderKey(grpIdx, gdrIdx);
-            rowData.girderKey = girderKey;
-
+            const CGirderKey girderKey(grpIdx, gdrIdx);
             const CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
+            const auto rowData = CGirderScheduleData::Create(pBroker, girderKey, familyCLSID, dimensions);
 
-            const CPrecastSegmentData* pSegment = pGirder->GetSegment(0);
-            CSegmentKey segmentKey(pSegment->GetSegmentKey());
-            pgsPointOfInterest poiStart(segmentKey, 0.0);
-
-            GET_IFACE2(pBroker, ISectionProperties, pSectProp);
-
-            GET_IFACE2(pBroker, IIntervals, pIntervals);
-            IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
-            IntervalIndexType finalIntervalIdx = pIntervals->GetIntervalCount() - 1;
-
-            GET_IFACE2(pBroker, IPointOfInterest, pPointOfInterest);
-            PoiList pmid;
-            pPointOfInterest->GetPointsOfInterest(segmentKey, POI_5L | POI_ERECTED_SEGMENT, &pmid);
-            ATLASSERT(pmid.size() == 1);
-            const pgsPointOfInterest& poiMidSpan(pmid.front());
-
-            PoiList php;
-            pPointOfInterest->GetPointsOfInterest(segmentKey, POI_HARPINGPOINT, &php);
-            ATLASSERT(php.size() <= 2);
-            const pgsPointOfInterest& poiHarpPoint(php.front());
-
-            CString strValue;
-
-            //Set Girder Series or Height and Width
-            if (!bSlab)
+            for (const auto& strandRow : rowData.strandRows)
             {
-                CString strSeries = pGirder->GetGirderName();
-                rowData.girderSeries = strSeries;
-
-                if (bWFDG)
+                if (!strandRow.debondedStrands.empty() &&
+                    std::find(m_debond_schedule.begin(), m_debond_schedule.end(), strandRow.debondedStrands) == m_debond_schedule.end())
                 {
-                    Float64 W = pIGirder->GetTopWidth(poiMidSpan);
-                    rowData.topWidth = W;
+                    m_debond_schedule.emplace_back(strandRow.debondedStrands);
                 }
-            }
-            else
-            {
-                Float64 Hg = pSectProp->GetHg(releaseIntervalIdx, poiMidSpan);
-                rowData.Hg = Hg;
-
-                GET_IFACE2(pBroker, IGirder, pIGirder);
-                Float64 W = pIGirder->GetTopWidth(poiMidSpan);
-                rowData.topWidth = W;
-            }
-
-            //Set Plan Length
-            rowData.planLength = pBridge->GetSegmentPlanLength(segmentKey);
-
-            //int. diaphragm type or voids
-            if (bSlab)
-            {
-                const GirderLibraryEntry* pGdrEntry = pGroup->GetGirder(girderKey.girderIndex)->GetGirderLibraryEntry();
-                Float64 nVoids = pGdrEntry->GetDimension(_T("Number_of_Voids"));
-                rowData.nVoids = nVoids;
-                Float64 ExtVoidDiameter = pGdrEntry->GetDimension(_T("D1"));
-                rowData.ExtVoidDiameter = ExtVoidDiameter;
-                Float64 IntVoidDiameter = pGdrEntry->GetDimension(_T("D2"));
-                rowData.IntVoidDiameter = IntVoidDiameter;
-            }
-
-            CComPtr<IAngle> objAngle1, objAngle2;
-            pBridge->GetSegmentSkewAngle(segmentKey, pgsTypes::metStart, &objAngle1);
-            pBridge->GetSegmentSkewAngle(segmentKey, pgsTypes::metEnd, &objAngle2);
-            Float64 t1, t2;
-            objAngle1->get_Value(&t1);
-            objAngle2->get_Value(&t2);
-            rowData.t1 = t1;
-            rowData.t2 = t2;
-
-            if (!bSlab)
-            {
-                // P1 & P2...
-                // does not apply to slabs
-                PierIndexType prevPierIdx = (PierIndexType)grpIdx;
-                PierIndexType nextPierIdx = prevPierIdx + 1;
-                bool bContinuousLeft, bContinuousRight, bIntegralLeft, bIntegralRight;
-
-                pBridge->IsContinuousAtPier(prevPierIdx, &bContinuousLeft, &bContinuousRight);
-                pBridge->IsIntegralAtPier(prevPierIdx, &bIntegralLeft, &bIntegralRight);
-
-                if (!(bContinuousLeft || bIntegralLeft))
-                {
-                    // start end distance is a plan view dimension that needs to
-                    // be adjusted for the installed girder slope and the height of the girder
-                    Float64 D = pBridge->GetSegmentStartEndDistance(segmentKey);
-                    Float64 slope = pBridge->GetSegmentSlope(segmentKey);
-                    Float64 Hg = pSectProp->GetHg(releaseIntervalIdx, poiMidSpan);
-                    Float64 P1 = D * sqrt(1 + slope * slope) - slope * Hg;
-
-                    rowData.P1 = P1;
-                }
-
-                pBridge->IsContinuousAtPier(nextPierIdx, &bContinuousLeft, &bContinuousRight);
-                pBridge->IsIntegralAtPier(nextPierIdx, &bIntegralLeft, &bIntegralRight);
-
-                if (!(bContinuousRight || bIntegralRight))
-                {
-                    // start end distance is a plan view dimension that needs to
-                    // be adjusted for the installed girder slope and the height of the girder
-                    Float64 D = pBridge->GetSegmentEndEndDistance(segmentKey);
-                    Float64 Hg = pSectProp->GetHg(releaseIntervalIdx, poiMidSpan);
-                    Float64 slope = pBridge->GetSegmentSlope(segmentKey);
-                    Float64 P2 = D * sqrt(1 + slope * slope) + slope * Hg;
-
-                    rowData.P2 = P2;
-                }
-            }
-
-            GET_IFACE2(pBroker, IMaterials, pMaterial);
-
-            rowData.fc = pMaterial->GetSegmentDesignFc(segmentKey, finalIntervalIdx);
-            rowData.fci = pMaterial->GetSegmentDesignFc(segmentKey, releaseIntervalIdx);
-
-
-            //set number of strands
-            GET_IFACE2(pBroker, IArtifact, pIArtifact);
-            const pgsGirderArtifact* pArtifact = pIArtifact->GetGirderArtifact(girderKey);
-            const pgsSegmentArtifact* pSegmentArtifact = pIArtifact->GetSegmentArtifact(segmentKey);
-
-            bool bCanReportPrestressInformation = true;
-
-            GET_IFACE2(pBroker, IStrandGeometry, pStrandGeometry);
-
-            // WsDOT reports don't support Straight-Web strand option (except for slab beams)
-            if (pStrandGeometry->GetAreHarpedStrandsForcedStraight(segmentKey) && !bSlab)
-            {
-                bCanReportPrestressInformation = false;
-            }
-
-            if (pSegment->Strands.GetStrandDefinitionType() == pgsTypes::sdtDirectSelection)
-            {
-                bCanReportPrestressInformation = false;
-            }
-
-            rowData.bCanReportPrestressInformation = bCanReportPrestressInformation;
-
-            StrandIndexType Ns = pStrandGeometry->GetStrandCount(segmentKey, pgsTypes::Straight);
-            StrandIndexType Nh = pStrandGeometry->GetStrandCount(segmentKey, pgsTypes::Harped);
-
-            rowData.Ns = Ns;
-            rowData.Nh = Nh;
-
-            std::vector<CDebondResults::DebondInformation> debondInfo;
-            CDebondResults results;
-            int debondResults = results.GetDebondDetails(pBroker, segmentKey, debondInfo);
-
-            if (bCanReportPrestressInformation)
-            {
-
-                if (!bSlab)
-                {
-                    StrandIndexType nDebonded = pStrandGeometry->GetNumDebondedStrands(segmentKey, pgsTypes::Straight, pgsTypes::dbetEither);
-                    rowData.nDebonded = nDebonded;
-
-                    StrandIndexType Nt = pStrandGeometry->GetStrandCount(segmentKey, pgsTypes::Temporary);
-                    rowData.Nt = Nt;
-                }
-                else
-                {
-
-                    RowIndexType nRows = 3;
-
-                    for (RowIndexType rowIdx = 0; rowIdx < nRows; rowIdx++)
-                    {
-
-                        StrandIndexType nStrandsInRow = pStrandGeometry->GetNumStrandInRow(poiStart, rowIdx, pgsTypes::Straight);
-
-                        rowData.nStrandsInRows[rowIdx] = nStrandsInRow;
-
-                        ConfigStrandFillVector vStrandsInRow = pStrandGeometry->GetStrandsInRow(poiStart, rowIdx, pgsTypes::Straight);
-
-                        rowData.vStrandsInRow[rowIdx] = vStrandsInRow;
-
-                        StrandIndexType nDebonded = 0;
-
-                        if (rowIdx <= 1)
-                        {
-                            std::map<Float64, StrandIndexType> mCountPerDebondLength;
-                            std::map<Float64, ConfigStrandFillVector> mStrandIdsPerDebondLength;
-
-                            ConfigStrandFillVector vStrandsInRow = pStrandGeometry->GetStrandsInRow(poiStart, rowIdx, pgsTypes::Straight);
-                            ConfigStrandFillVector vDebondStrandsInRow;
-
-                            if (Ns > 0)
-                            {
-
-                                for (const auto& strandIdx : vStrandsInRow)
-                                {
-                                    bool bExtended = pStrandGeometry->IsExtendedStrand(poiStart, strandIdx, pgsTypes::Straight);
-                                    if (bExtended)
-                                    {
-                                        rowData.vExtStrandsInRow[rowIdx].emplace_back(strandIdx);
-                                    }
-
-                                    bool bDebonded = pStrandGeometry->IsStrandDebonded(poiStart, strandIdx, pgsTypes::Straight);
-
-                                    if (bDebonded)
-                                    {
-                                        nDebonded++;
-
-                                        rowData.vDebStrandsInRow[rowIdx].emplace_back(strandIdx);
-
-                                        std::vector<CDebondResults::DebondInformation>::iterator iter(debondInfo.begin());
-                                        std::vector<CDebondResults::DebondInformation>::iterator end(debondInfo.end());
-
-                                        for (; iter != end; iter++)
-                                        {
-                                            CDebondResults::DebondInformation& dbInfo = *iter;
-
-                                            if (std::find(dbInfo.Strands.begin(), dbInfo.Strands.end(), (strandIdx)) != dbInfo.Strands.end())
-                                            {
-                                                mCountPerDebondLength[dbInfo.Length]++;
-                                                mStrandIdsPerDebondLength[dbInfo.Length].emplace_back(strandIdx);
-                                            }
-                                        }
-
-                                    }
-
-                                }
-
-                                rowData.nDebondedPerLength[rowIdx] = mCountPerDebondLength;
-                                rowData.strandIdsPerLength[rowIdx] = mStrandIdsPerDebondLength;
-
-                                if (nDebonded > 0 && mStrandIdsPerDebondLength.size() > 0)
-                                {
-                                    if (std::find(m_debond_schedule.begin(), m_debond_schedule.end(), 
-                                        mStrandIdsPerDebondLength) == m_debond_schedule.end())
-                                    {
-                                        m_debond_schedule.emplace_back(mStrandIdsPerDebondLength);
-                                    }
-
-                                }
-
-                            }
-
-                        }
-                        else
-                        {
-                            StrandIndexType Nt = pStrandGeometry->GetStrandCount(segmentKey, pgsTypes::Temporary);
-                            rowData.Nt = Nt;
-                        }
-
-                    }
-
-                }
-
-            }
-
-            if (CLSID_SlabBeamFamily != familyCLSID)
-            {
-
-                Float64 ybg = pSectProp->GetY(releaseIntervalIdx, poiMidSpan, pgsTypes::BottomGirder);
-                Float64 sse = pStrandGeometry->GetEccentricity(releaseIntervalIdx, poiMidSpan, pgsTypes::Straight).Y();
-                if (0 < Ns)
-                {
-                    rowData.E = ybg - sse;
-                }
-
-                ybg = pSectProp->GetY(releaseIntervalIdx, poiHarpPoint, pgsTypes::BottomGirder);
-                Float64 hse = pStrandGeometry->GetEccentricity(releaseIntervalIdx, poiHarpPoint, pgsTypes::Harped).Y();
-                if (0 < Nh)
-                {
-                    rowData.Fcl = ybg - hse;
-                }
-
-                Float64 ytg = pSectProp->GetY(releaseIntervalIdx, poiStart, pgsTypes::TopGirder);
-                Float64 hss = pStrandGeometry->GetEccentricity(releaseIntervalIdx, poiStart, pgsTypes::Harped).Y();
-                if (0 < Nh)
-                {
-                    rowData.Fo = ytg + hss;
-                }
-
-                //strand extensions
-                StrandIndexType nExtendedL = 0;
-				rowData.vExtendedL.clear();
-
-                for (StrandIndexType strandIdx = 0; strandIdx < Ns; strandIdx++)
-                {
-                    if (pStrandGeometry->IsExtendedStrand(segmentKey, pgsTypes::metStart, strandIdx, pgsTypes::Straight))
-                    {
-                        rowData.vExtendedL.emplace_back(strandIdx);
-                        nExtendedL++;
-                    }
-                }
-
-                rowData.nExtendedL = nExtendedL;
-
-
-                StrandIndexType nExtendedR = 0;
-                rowData.vExtendedR.clear();
-
-                for (StrandIndexType strandIdx = 0; strandIdx < Ns; strandIdx++)
-                {
-                    if (pStrandGeometry->IsExtendedStrand(segmentKey, pgsTypes::metEnd, strandIdx, pgsTypes::Straight))
-                    {
-                        rowData.vExtendedR.emplace_back(strandIdx);
-                        nExtendedR++;
-                    }
-                }
-
-                rowData.nExtendedR = nExtendedR;
-
-            }
-
-
-            GET_IFACE2(pBroker, ICamber, pCamber);
-
-            Float64 C;
-            if (IsNonstructuralDeck(deckType))
-            {
-                C = pCamber->GetExcessCamber(poiMidSpan, pgsTypes::CreepTime::Max);
-            }
-            else
-            {
-                if (pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBridge)
-                {
-                    rowData.A = pBridgeDesc->GetSlabOffset();
-                }
-                else
-                {
-                    rowData.Aend1 = pSegment->GetSlabOffset(pgsTypes::metStart);
-                    rowData.Aend2 = pSegment->GetSlabOffset(pgsTypes::metEnd);
-                }
-
-                C = pCamber->GetScreedCamber(poiMidSpan, pgsTypes::CreepTime::Max);
-                rowData.C = C;
-            }
-
-            // get # of days for creep
-            Float64 Dmax_UpperBound, Dmax_Average, Dmax_LowerBound;
-            Float64 Dmin_UpperBound, Dmin_Average, Dmin_LowerBound;
-            pCamber->GetDCamberForGirderScheduleEx(poiMidSpan, pgsTypes::CreepTime::Max, &Dmax_UpperBound, &Dmax_Average, &Dmax_LowerBound);
-            pCamber->GetDCamberForGirderScheduleEx(poiMidSpan, pgsTypes::CreepTime::Min, &Dmin_UpperBound, &Dmin_Average, &Dmin_LowerBound);
-
-            rowData.DminLowerBound = Dmin_LowerBound;
-            rowData.DmaxUpperBound = Dmax_UpperBound;
-
-            // Stirrups
-            Float64 z1Spacing, z1Length, z2Spacing, z2Length, z3Spacing, z3Length;
-            WBFL::Materials::Rebar::Size z1Size, z2Size, z3Size;
-            CWSDOTReinforcement details;
-            rowData.reinfDetailsResult = details.GetWSDOTReinforcementDetails(pBroker, segmentKey, familyCLSID,
-                &z1Size, &z1Spacing, &z1Length, &z2Size, &z2Spacing, &z2Length, &z3Size, &z3Spacing, &z3Length);
-            if (rowData.reinfDetailsResult >= 0)
-            {
-                if (bUbeam)
-                {
-                    rowData.z1Length = z1Length;
-                    rowData.z1Spacing = z1Spacing;
-                    rowData.z2Length = z2Length;
-                    rowData.z2Spacing = z2Spacing;
-                    rowData.z3Length = z3Length;
-                    rowData.z3Spacing = z3Spacing;
-                }
-                else
-                {
-                    if (bSlab)
-                    {
-                        rowData.z1Size = z1Size;
-                    }
-                    rowData.z1Spacing = z1Spacing;
-                    rowData.z1Length = z1Length;
-                    if (bSlab)
-                    {
-                        rowData.z2Size = z2Size;
-                    }
-                    rowData.z2Spacing = z2Spacing;
-                    rowData.z2Length = z2Length;
-                    if (bSlab)
-                    {
-                        rowData.z3Size = z3Size;
-                    }
-                    rowData.z3Spacing = z3Spacing;
-                    rowData.z3Length = z3Length;
-                }
-            }
-
-            // Stirrup Height
-
-            if (familyCLSID == CLSID_WFBeamFamily || bUbeam)
-            {
-                // H1 (Hg + "A" + 3")
-                if (pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBridge)
-                {
-                    Float64 Hg = pSectProp->GetHg(releaseIntervalIdx, poiStart);
-                    Float64 H1 = pBridgeDesc->GetSlabOffset() + Hg + WBFL::Units::ConvertToSysUnits(3.0, WBFL::Units::Measure::Inch);
-                    rowData.H1 = H1;
-                }
-                else
-                {
-                    Float64 Hg = pSectProp->GetHg(releaseIntervalIdx, poiStart);
-                    Float64 H1 = pSegment->GetSlabOffset(pgsTypes::metStart) + Hg +
-                        WBFL::Units::ConvertToSysUnits(3.0, WBFL::Units::Measure::Inch);
-                    rowData.H1end1 = H1;
-
-                    pgsPointOfInterest poiEnd(poiStart);
-                    poiEnd.SetDistFromStart(pBridge->GetSegmentLength(segmentKey));
-                    Hg = pSectProp->GetHg(releaseIntervalIdx, poiEnd);
-                    H1 = pSegment->GetSlabOffset(pgsTypes::metEnd) + Hg + 
-                        WBFL::Units::ConvertToSysUnits(3.0, WBFL::Units::Measure::Inch);
-                    rowData.H1end2 = H1;
-                }
-            }
-
-            //longitudinal rebar
-            if (familyCLSID == CLSID_SlabBeamFamily)
-            {
-                GET_IFACE2(pBroker, ILongitudinalRebar, pLongRebar);
-                const CLongitudinalRebarData* pLRD = pLongRebar->GetSegmentLongitudinalRebarData(segmentKey);
-
-                ATLASSERT(pLRD->RebarRows.size() <= 2);
-
-                for (const auto& row : pLRD->RebarRows)
-                {
-                    if (row.Face == pgsTypes::FaceType::TopFace)
-                    {
-                        rowData.vG1LongBarSize.emplace_back(row.BarSize);
-                        rowData.vG1NumLongBars.emplace_back(row.NumberOfBars);
-                    }
-                }
-
-                for (const auto& row : pLRD->RebarRows)
-                {
-                    if (row.Face == pgsTypes::FaceType::BottomFace)
-                    {
-                        rowData.vG2LongBarSize.emplace_back(row.BarSize);
-                        rowData.vG2NumLongBars.emplace_back(row.NumberOfBars);
-                    }
-                }
-
-            }
-
-            auto pHaulingArtifact = pSegmentArtifact->GetHaulingAnalysisArtifact();
-            if (pHaulingArtifact != nullptr)
-            {
-                GET_IFACE2(pBroker, IGirder, pIGirder);
-                const WBFL::Stability::HaulingStabilityProblem* pHaulProblem = pIGirder->GetSegmentHaulingStabilityProblem(segmentKey);
-                Float64 camber = pHaulProblem->GetCamber();
-                Float64 precamber = pIGirder->GetPrecamber(segmentKey);
-                rowData.midspanDeflection = camber + precamber;
-            }
-
-            auto pLiftArtifact = pSegmentArtifact->GetLiftingCheckArtifact();
-            if (pLiftArtifact != nullptr)
-            {
-                GET_IFACE2(pBroker, ISegmentLifting, pSegmentLifting);
-                Float64 L = pSegmentLifting->GetLeftLiftingLoopLocation(segmentKey);
-                rowData.liftingLoopLocation = L;
-            }
-
-            if (pHaulingArtifact != nullptr)
-            {
-                GET_IFACE2(pBroker, IIntervals, pIntervals);
-                IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
-                IntervalIndexType storageIntervalIdx = pIntervals->GetStorageInterval(segmentKey);
-
-                GET_IFACE2(pBroker, IProductForces, pProduct);
-                pgsTypes::BridgeAnalysisType bat = pProduct->GetBridgeAnalysisType(pgsTypes::Minimize);
-
-                GET_IFACE2(pBroker, ISegmentHauling, pSegmentHauling);
-                Float64 trailingOverhang = pSegmentHauling->GetTrailingOverhang(segmentKey);
-                Float64 leadingOverhang = pSegmentHauling->GetLeadingOverhang(segmentKey);
-                rowData.trailingOverhang = trailingOverhang;
-                rowData.leadingOverhang = leadingOverhang;
-
-                if (pSegment->HandlingData.pHaulTruckLibraryEntry)
-                {
-                    rowData.rollStiffness = pSegment->HandlingData.pHaulTruckLibraryEntry->GetRollStiffness();
-                }
-
-                if (pSegment->HandlingData.pHaulTruckLibraryEntry)
-                {
-                    rowData.wheelSpacing = pSegment->HandlingData.pHaulTruckLibraryEntry->GetAxleWidth();
-                }
-
             }
 
             m_schedule_data.emplace_back(rowData);
 
-            GET_IFACE2(pBroker, ILibrary, pLib);
-            GET_IFACE2(pBroker, ISpecification, pSpec);
-            std::_tstring spec_name = pSpec->GetSpecification();
-            const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(spec_name.c_str());
-            const auto& creep_criteria = pSpecEntry->GetCreepCriteria();
-            const auto& limits_criteria = pSpecEntry->GetLimitsCriteria();
-
-            Float64 min_days = WBFL::Units::ConvertFromSysUnits(creep_criteria.CreepDuration2Min, WBFL::Units::Measure::Day);
+            const COLORREF noteRed = RGB(255, 0, 0);
+            const COLORREF noteBlack = RGB(0, 0, 0);
+            auto add_note = [&](COLORREF color, const CString& note) { m_warnings.emplace_back(note, _T("Color"), (long)color); };
 
             CString msg;
-            VARIANT var;
 
-            if (limits_criteria.bCheckSag)
+            using SagWarning = CGirderScheduleData::SagWarning;
+            switch (rowData.sagWarning)
             {
-                if (IsNonstructuralDeck(deckType))
-                {
-                    if (C < 0)
-                    {
-                        VariantInit(&var);
-                        var.vt = VT_I4;
-                        var.lVal = RGB(255, 0, 0);
-                        CString msg;
-                        msg.Format(_T("%s WARNING: Final camber is downward. The girder may end up with a sag."), GIRDER_LABEL(girderKey));
-                        m_warnings.emplace_back(msg, _T("Color"), var);
-                    }
-                }
-                else
-                {
-                    std::_tstring camberType;
-                    Float64 D = 0;
+            case SagWarning::None:
+                break;
 
-                    switch (limits_criteria.SagCamber)
-                    {
-                    case pgsTypes::SagCamber::LowerBoundCamber:
-                        D = Dmin_LowerBound;
-                        camberType = _T("lower bound");
-                        break;
-                    case pgsTypes::SagCamber::AverageCamber:
-                        D = Dmin_Average;
-                        camberType = _T("average");
-                        break;
-                    case pgsTypes::SagCamber::UpperBoundCamber:
-                        D = Dmin_UpperBound;
-                        camberType = _T("upper bound");
-                        break;
-                    }
+            case SagWarning::FinalCamberDownward:
+                msg.Format(_T("%s WARNING: Final camber is downward. The girder may end up with a sag."), GIRDER_LABEL(girderKey));
+                add_note(noteRed, msg);
+                break;
 
-                    if (D < C)
-                    {
-                        VariantInit(&var);
-                        var.vt = VT_I4;
-                        var.lVal = RGB(255, 0, 0);
-                        msg.Format(_T("%s WARNING: Screed camber (C) is greater than the %s camber at time of deck casting, D. The girder may end up with a sag."),
-                            GIRDER_LABEL(girderKey), camberType.c_str());
-                        m_warnings.emplace_back(msg, _T("Color"), var);
-                    }
-                    else if (IsEqual(C, D, WBFL::Units::ConvertToSysUnits(0.25, WBFL::Units::Measure::Inch)))
-                    {
-                        VariantInit(&var);
-                        var.vt = VT_I4;
-                        var.lVal = RGB(255, 0, 0);
-                        msg.Format(_T("%s WARNING: Screed camber (C) is nearly equal to the %s camber at time of deck casting, D. The girder may end up with a sag."),
-                            GIRDER_LABEL(girderKey), camberType.c_str());
-                        m_warnings.emplace_back(msg, _T("Color"), var);
-                    }
+            case SagWarning::ScreedCamberGreater:
+                msg.Format(_T("%s WARNING: Screed camber (C) is greater than the %s camber at time of deck casting, D. The girder may end up with a sag."),
+                    GIRDER_LABEL(girderKey), rowData.sagCamberType.c_str());
+                add_note(noteRed, msg);
+                break;
 
-                    if (Dmin_LowerBound < C && limits_criteria.SagCamber != pgsTypes::SagCamber::LowerBoundCamber)
-                    {
-                        Float64 Cfactor = pCamber->GetLowerBoundCamberVariabilityFactor();
-                        VariantInit(&var);
-                        var.vt = VT_I4;
-                        var.lVal = RGB(0, 0, 0);
-                        msg.Format(_T("%s Screed camber (C) is greater than the lower bound camber at time of deck casting (%0.0f%% of D%0.0f). The girder may end up with a sag if the deck is placed at day %0.0f and the actual camber is a lower bound value."),
-                            GIRDER_LABEL(girderKey), Cfactor * 100, min_days, min_days);
-                        m_warnings.emplace_back(msg, _T("Color"), var);
-                    }
-                }
+            case SagWarning::ScreedCamberNearlyEqual:
+                msg.Format(_T("%s WARNING: Screed camber (C) is nearly equal to the %s camber at time of deck casting, D. The girder may end up with a sag."),
+                    GIRDER_LABEL(girderKey), rowData.sagCamberType.c_str());
+                add_note(noteRed, msg);
+                break;
             }
 
-
-            if (!bCanReportPrestressInformation)
+            if (rowData.bMightSagAtLowerBoundCamber)
             {
-                VARIANT var;
-                VariantInit(&var);
-                var.vt = VT_I4;
-                var.lVal = RGB(0, 0, 0);
+                msg.Format(_T("%s Screed camber (C) is greater than the lower bound camber at time of deck casting (%0.0f%% of D%0.0f). The girder may end up with a sag if the deck is placed at day %0.0f and the actual camber is a lower bound value."),
+                    GIRDER_LABEL(girderKey), rowData.lowerBoundCamberFactor * 100, rowData.minDays, rowData.minDays);
+                add_note(noteBlack, msg);
+            }
+
+            if (!rowData.bCanReportPrestressInformation)
+            {
                 msg.Format(_T("-Girder %s Prestressing information could not be included in the girder schedule because strand input is not consistent with the standard WSDOT details."),
                     GIRDER_LABEL(girderKey));
-                m_warnings.emplace_back(
-                    msg,
-                    _T("Color"), var);
+                add_note(noteBlack, msg);
             }
 
-            if (debondResults == DEBOND_ERROR_SYMMETRIC)
+            if (rowData.debondResult == DEBOND_ERROR_SYMMETRIC)
             {
-                VARIANT var;
-                VariantInit(&var);
-                var.vt = VT_I4;
-                var.lVal = RGB(0, 0, 0);
-                msg.Format(_T("-Girder %s Debonding must be symmetric for this girder schedule."),
-                    GIRDER_LABEL(girderKey));
-                m_warnings.emplace_back(
-                    msg,
-                    _T("Color"), var);
+                msg.Format(_T("-Girder %s Debonding must be symmetric for this girder schedule."), GIRDER_LABEL(girderKey));
+                add_note(noteBlack, msg);
             }
 
-            if (rowData.reinfDetailsResult == STIRRUP_ERROR_ZONES)
+            if (rowData.stirrupResult < 0)
             {
-                VARIANT var;
-                VariantInit(&var);
-                var.vt = VT_I4;
-                var.lVal = RGB(0, 0, 0);
-                msg.Format(_T("-Girder %s Reinforcement details could not be listed because the number of transverse reinforcement zones is not consistent with the girder schedule."),
-                    GIRDER_LABEL(girderKey));
-                m_warnings.emplace_back(
-                    msg,
-                    _T("Color"), var);
-            }
-            else if (rowData.reinfDetailsResult == STIRRUP_ERROR_SYMMETRIC)
-            {
-                VARIANT var;
-                VariantInit(&var);
-                var.vt = VT_I4;
-                var.lVal = RGB(0, 0, 0);
-                msg.Format(_T("-Girder %s Reinforcement details could not be listed because the girder schedule is for symmetric transverse reinforcement layouts."),
-                    GIRDER_LABEL(girderKey));
-                m_warnings.emplace_back(
-                    msg,
-                    _T("Color"), var);
-            }
-            else if (rowData.reinfDetailsResult == STIRRUP_ERROR_STARTZONE)
-            {
-                VARIANT var;
-                VariantInit(&var);
-                var.vt = VT_I4;
-                var.lVal = RGB(0, 0, 0);
-                msg.Format(_T("-Girder %s Reinforcement details could not be listed because first zone of transverse reinforcement is not consistent with standard WSDOT details."),
-                    GIRDER_LABEL(girderKey));
-                m_warnings.emplace_back(
-                    msg,
-                    _T("Color"), var);
-            }
-            else if (rowData.reinfDetailsResult == STIRRUP_ERROR_LASTZONE)
-            {
-                VARIANT var;
-                VariantInit(&var);
-                var.vt = VT_I4;
-                var.lVal = RGB(0, 0, 0);
-                if (familyCLSID == CLSID_SlabBeamFamily)
-                {
-                    msg.Format(_T("-Girder %s Reinforcement details could not be listed because spacing in the last zone is not equal to the smaller of H-3\" or 1'-6\" per the standard WSDOT details."),
-                        GIRDER_LABEL(girderKey));
-                    m_warnings.emplace_back(
-                        msg,
-                        _T("Color"), var);
-                }
-                else
-                {
-                    msg.Format(_T("-Girder %s Reinforcement details could not be listed because spacing in the last zone is not 1'-6\" per the standard WSDOT details."),
-                        GIRDER_LABEL(girderKey));
-                    m_warnings.emplace_back(
-                        msg,
-                        _T("Color"), var);
-                }
-            }
-            else if (rowData.reinfDetailsResult == STIRRUP_ERROR_BARSIZE)
-            {
-                VARIANT var;
-                VariantInit(&var);
-                var.vt = VT_I4;
-                var.lVal = RGB(0, 0, 0);
-                msg.Format(_T("-Girder %s Reinforcement details could not be listed because the bar size is not #5 in one or more zones."),
-                    GIRDER_LABEL(girderKey));
-                m_warnings.emplace_back(
-                    msg,
-                    _T("Color"), var);
-            }
-            else if (rowData.reinfDetailsResult == STIRRUP_ERROR_V6)
-            {
-                VARIANT var;
-                VariantInit(&var);
-                var.vt = VT_I4;
-                var.lVal = RGB(0, 0, 0);
-                msg.Format(_T("-Girder %s Reinforcement details could not be listed because two different values are needed for V6."),
-                    GIRDER_LABEL(girderKey));
-                m_warnings.emplace_back(
-                    msg,
-                    _T("Color"), var);
-            }
-            else if (rowData.reinfDetailsResult < 0)
-            {
-                VARIANT var;
-                VariantInit(&var);
-                var.vt = VT_I4;
-                var.lVal = RGB(0, 0, 0);
-                msg.Format(_T("-Girder %s Reinforcement details could not be listed."),
-                    GIRDER_LABEL(girderKey));
-                m_warnings.emplace_back(
-                    msg,
-                    _T("Color"), var);
+                msg.Format(_T("-Girder %s %s"), GIRDER_LABEL(girderKey), rowData.GetStirrupMessage().c_str());
+                add_note(noteBlack, msg);
             }
 
-            if (pSegment->HandlingData.pHaulTruckLibraryEntry == nullptr)
+            if (!rowData.bHasHaulTruck)
             {
-                VARIANT var;
-                VariantInit(&var);
-                var.vt = VT_I4;
-                var.lVal = RGB(0, 0, 0);
-                msg.Format(_T("-Girder %s Shipping analysis not performed."),
-                    GIRDER_LABEL(girderKey));
-                m_warnings.emplace_back(
-                    msg,
-                    _T("Color"), var);
+                msg.Format(_T("-Girder %s Shipping analysis not performed."), GIRDER_LABEL(girderKey));
+                add_note(noteBlack, msg);
             }
 
             SegmentIndexType segIdx = 0;
@@ -1404,21 +749,9 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
             {
                 const auto& segmentKey = CSegmentKey(girderKey, segIdx);
 
-                Float64 tft = pIGirder->GetTopFlangeThickening(segmentKey);
-
-                FlangeIndexType nFlanges = pIGirder->GetTopFlangeCount(girderKey);
-
-                if (pIGirder->CanTopFlangeBeLongitudinallyThickened(segmentKey) && !IsZero(tft))
+                const auto topFlangeThicknesses = CGirderScheduleData::GetTopFlangeThicknesses(pBroker, segmentKey);
+                if (!topFlangeThicknesses.empty())
                 {
-
-                    // The table currently in the WSDOT girder standard drawing 5.6-A6-10 lists top flange thickness at 10th points
-                    // with the first and last point being at the CL Bearing. This implies an erected segment. However, this is girder
-                    // fabrication data so it makes more sence to list based on 10th points of the actual segment. For this reason,
-                    // the reference_type variable is introduced. The reporting can be easily changed by changing this variable.
-                    PoiAttributeType reference_type = POI_ERECTED_SEGMENT; // POI_RELEASED_SEGMENT;
-                    PoiList tfPoi;
-                    GET_IFACE2(pBroker, IPointOfInterest, pPoi);
-                    pPoi->GetPointsOfInterest(segmentKey, POI_TENTH_POINTS | reference_type, &tfPoi);
                     IndexType cdx = 1;
 
                     tf_rows++;
@@ -1473,36 +806,25 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
 
                         }
 
-                        for (const pgsPointOfInterest& poi : tfPoi)
+                        for (const auto& tf : topFlangeThicknesses)
                         {
-                            auto tenth_point = poi.IsTenthPoint(reference_type);
-                            CHECK(tenth_point != 0); // expecting only 10th Points
-                            if (tenth_point == 1 || tenth_point == 11)
+                            if (tf.IsBearing())
                                 SetColumnData(&ws2, cdx++, 2, _T("\u2104 Brg."));
                             else
-                                SetColumnData(&ws2, cdx++, 2, (tenth_point - 1) / 10.);
+                                SetColumnData(&ws2, cdx++, 2, tf.GetLocation());
                         }
 
                     }
 
                     SetColumnData(&ws2, 0, 2 + tf_rows, SEGMENT_LABEL(segmentKey));
 
-                    INIT_UV_PROTOTYPE(rptLengthUnitValue, thickness, pDisplayUnits->GetComponentDimUnit(), true);
-
                     cdx = 1;
-                    for (const pgsPointOfInterest& poi : tfPoi)
+                    for (const auto& tf : topFlangeThicknesses)
                     {
-
-                        for (FlangeIndexType i = 0; i < nFlanges; i++)
+                        for (auto thickness : tf.thickness)
                         {
-                            thickness.SetValue(pIGirder->GetTopFlangeThickness(poi, i));
-                            const auto& val = thickness.GetValue(true);
-                            strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                            if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                                strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                            SetColumnData(&ws2, cdx++, 2 + tf_rows, strValue);
+                            SetColumnData(&ws2, cdx++, 2 + tf_rows, dimension_text(Dimension::TopFlangeThickness, thickness));
                         }
-
                     }
 
                 }
@@ -1517,8 +839,8 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
         {
             m_current_row_data.clear();
 
-            auto last_group_cnt = (grpIdx > 0? pBridge->GetGirderCount(grpIdx - 1) : 0);
-            const auto& rowData = m_schedule_data[grpIdx * (last_group_cnt) + gdrIdx];
+            const auto& rowData = m_schedule_data[nPrevGirders + gdrIdx];
+            const RowIndexType tableRow = firstSpanRow + gdrIdx;
 
             ColumnIndexType col = 0;
 
@@ -1526,158 +848,110 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
 
             CString strValue;
 
+            auto set_dimension = [&](Dimension dimension, const std::optional<Float64>& value, LPCTSTR strNone = _T("-"))
+                {
+                    SetColumnData(&ws, ++col, tableRow, value.has_value() ? dimension_text(dimension, value.value()) : CString(strNone));
+                };
+
             //Set Girder Series or Height and Width
             if (!bSlab)
             {
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, rowData.girderSeries);
+                SetColumnData(&ws, ++col, tableRow, rowData.girderSeries.c_str());
 
                 if (bWFDG)
                 {
-                    gdim.SetValue(rowData.topWidth);
-                    const auto& val = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, strValue);
+                    set_dimension(Dimension::TopFlangeWidth, rowData.topWidth);
                 }
             }
             else
             {
-                gdim.SetValue(rowData.Hg);
-                const auto& val = gdim.GetValue(true);
-                strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                    strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, strValue);
-
-                gdim.SetValue(rowData.topWidth);
-                const auto& val1 = gdim.GetValue(true);
-                strValue.Format(_T("%0.0f %s"), val1, gdim.GetUnitTag().c_str());
-                if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                    strValue = FormatFeetInchesFromDecimalInches(RoundOff(val1, 0.125)).c_str();
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, strValue);
+                set_dimension(Dimension::GirderHeight, rowData.Hg);
+                set_dimension(Dimension::GirderWidth, rowData.topWidth);
             }
 
             //Set Plan Length
-            const auto& rptPlanLength = gdim.SetValue(rowData.planLength);
-            const auto& planLength = gdim.GetValue(true);
-            if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-            {
-                strValue = FormatFeetInchesFromDecimalInches(RoundOff(planLength, 0.125)).c_str();
-            }
-            else
-            {
-                strValue.Format(_T("%0.1f %s"), planLength, glength.GetUnitTag().c_str());
-            }
-
-            SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
+            set_dimension(Dimension::PlanLength, rowData.planLength);
 
             //int. diaphragm type or voids
             if (!bSlab)
             {
                 if (!bWFDG && !bUbeam)
                 {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("-"));
+                    SetColumnData(&ws, ++col, tableRow, _T("-"));
                 }
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("-"));
+                SetColumnData(&ws, ++col, tableRow, _T("-"));
             }
             else
             {
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, rowData.nVoids);
-                gdim.SetValue(rowData.ExtVoidDiameter);
-                const auto& extVoidDiameter = gdim.GetValue(true);
-                gdim.SetValue(rowData.IntVoidDiameter);
-                const auto& intVoidDiameter = gdim.GetValue(true);
-                if (intVoidDiameter != 0)
+                SetColumnData(&ws, ++col, tableRow, rowData.nVoids);
+                strValue = (rowData.extVoidDiameter == 0 ? CString(_T("-")) : dimension_text(Dimension::VoidDiameter, rowData.extVoidDiameter));
+                if (rowData.intVoidDiameter != 0)
                 {
-                    strValue.Format(_T("Ext: %0.0f %s Int: %0.0f %s"), extVoidDiameter, gdim.GetUnitTag().c_str(),
-                        intVoidDiameter, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                    {
-                        CString strExt;
-                        strExt = FormatFeetInchesFromDecimalInches(RoundOff(extVoidDiameter, 0.125)).c_str();
-                        CString strInt;
-                        strInt = FormatFeetInchesFromDecimalInches(RoundOff(intVoidDiameter, 0.125)).c_str();
-                        strValue.Format(_T("Ext: %s Int: %s"), strExt, strInt);
-                    }
-                }
-                else
-                {
-                    strValue.Format(_T("%0.0f %s"), extVoidDiameter, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(extVoidDiameter, 0.125)).c_str();
+                    const CString strExt = strValue;
+                    const CString strInt = dimension_text(Dimension::VoidDiameter, rowData.intVoidDiameter);
+                    strValue.Format(_T("Ext: %s Int: %s"), strExt.GetString(), strInt.GetString());
                 }
 
-
-
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, strValue);
+                SetColumnData(&ws, ++col, tableRow, strValue);
             }
 
-            SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-            SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
+            SetColumnData(&ws, ++col, tableRow, _T("-"));
+            SetColumnData(&ws, ++col, tableRow, _T("-"));
 
-            angle.SetValue(rowData.t1);
+            angle.SetValue(rowData.skewAngle[pgsTypes::metStart]);
             const auto& ft1 = angle.GetValue(true);
             strValue.Format(_T("%0.0f"), ft1);
-            SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-            angle.SetValue(rowData.t2);
+            SetColumnData(&ws, ++col, tableRow, strValue);
+            angle.SetValue(rowData.skewAngle[pgsTypes::metEnd]);
             const auto& ft2 = angle.GetValue(true);
             strValue.Format(_T("%0.0f"), ft2);
-            SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
+            SetColumnData(&ws, ++col, tableRow, strValue);
 
             if (!bSlab)
             {
-                // P1 & P2...
-                // does not apply to slabs
-                PierIndexType prevPierIdx = (PierIndexType)grpIdx;
-                PierIndexType nextPierIdx = prevPierIdx + 1;
-                bool bContinuousLeft, bContinuousRight, bIntegralLeft, bIntegralRight;
-
-                pBridge->IsContinuousAtPier(prevPierIdx, &bContinuousLeft, &bContinuousRight);
-                pBridge->IsIntegralAtPier(prevPierIdx, &bIntegralLeft, &bIntegralRight);
-
-                if (bContinuousLeft || bIntegralLeft)
-                {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("-"));
-                }
-                else
-                {
-                    gdim.SetValue(rowData.P1);
-                    const auto& val = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, strValue);
-                }
-
-                pBridge->IsContinuousAtPier(nextPierIdx, &bContinuousLeft, &bContinuousRight);
-                pBridge->IsIntegralAtPier(nextPierIdx, &bIntegralLeft, &bIntegralRight);
-
-                if (bContinuousRight || bIntegralRight)
-                {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("-"));
-                }
-                else
-                {
-                    gdim.SetValue(rowData.P2);
-                    const auto& val = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, strValue);
-                }
+                // P1 & P2, "-" at continuous and integral piers
+                set_dimension(Dimension::BearingDistance, rowData.bearingDistance[pgsTypes::metStart]);
+                set_dimension(Dimension::BearingDistance, rowData.bearingDistance[pgsTypes::metEnd]);
             }
 
             stress.SetValue(rowData.fc);
             const auto& fc = stress.GetValue(true);
             strValue.Format(_T("%0.1f"), fc);
-            SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
+            SetColumnData(&ws, ++col, tableRow, strValue);
 
             stress.SetValue(rowData.fci);
             const auto& fci = stress.GetValue(true);
             strValue.Format(_T("%0.1f"), fci);
-            SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
+            SetColumnData(&ws, ++col, tableRow, strValue);
 
+
+            // the pattern of extended strands, and the column after it
+            auto set_extended_strands = [&](const ConfigStrandFillVector& strands)
+                {
+                    if (strands.empty())
+                    {
+                        SetColumnData(&ws, ++col, tableRow, _T("-"));
+                    }
+                    else
+                    {
+                        CString pattern;
+                        for (auto strandIdx : strands)
+                        {
+                            CString strand;
+                            strand.Format(_T("%s%d"), pattern.IsEmpty() ? _T("") : _T(", "), (int)(strandIdx + 1));
+                            pattern += strand;
+                        }
+
+                        auto it = std::find(vStrandPatterns.begin(), vStrandPatterns.end(), pattern);
+                        const auto idx = std::distance(vStrandPatterns.begin(), it);
+                        if (it == vStrandPatterns.end())
+                        {
+                            vStrandPatterns.emplace_back(pattern);
+                        }
+                        SetColumnData(&ws, ++col, tableRow, GetColumnLabel(idx));
+                    }
+                    SetColumnData(&ws, ++col, tableRow, _T("-"));
+                };
 
             //set number of strands
 
@@ -1703,109 +977,43 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
                             strAsterisks += _T('*');
                         }
                         strValue.Format(_T("%d%s"), rowData.Ns, strAsterisks);
-                        SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, strValue);
+                        SetColumnData(&ws, ++col, tableRow, strValue);
                     }
                     else
                     {
-                        SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, rowData.Ns);
+                        SetColumnData(&ws, ++col, tableRow, rowData.Ns);
                     }
 
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, rowData.Nh);
+                    SetColumnData(&ws, ++col, tableRow, rowData.Nh);
 
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, rowData.Nt);
+                    SetColumnData(&ws, ++col, tableRow, rowData.Nt);
 
                 }
                 else
                 {
 
-                    RowIndexType nRows = 3;
-
-                    for (RowIndexType rowIdx = 0; rowIdx < nRows; rowIdx++)
+                    for (RowIndexType rowIdx = 0; rowIdx < rowData.strandRows.size(); rowIdx++)
                     {
-                        CString strExt;
-
-                        SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, rowData.nStrandsInRows[rowIdx]);
-
-                        StrandIndexType nExtended = 0;
-                        StrandIndexType nDebonded = 0;
+                        const auto& strandRow = rowData.strandRows[rowIdx];
+                        SetColumnData(&ws, ++col, tableRow, strandRow.nStrands);
 
                         if (rowIdx <= 1)
                         {
+                            set_extended_strands(strandRow.extendedStrands);
 
-                            ConfigStrandFillVector vDebondStrandsInRow;
-
-                            if (rowData.Ns > 0)
+                            if (strandRow.debondedStrands.empty())
                             {
-                                for (const auto& strandIdx : rowData.vStrandsInRow[rowIdx])
-                                {
-                                    bool bExtended = std::find(rowData.vExtStrandsInRow[rowIdx].begin(),
-                                        rowData.vExtStrandsInRow[rowIdx].end(), strandIdx) != rowData.vExtStrandsInRow[rowIdx].end();
-
-                                    if (bExtended)
-                                    {
-                                        nExtended++;
-                                        CString val;
-                                        val.Format(_T("%d, "), strandIdx + 1);
-                                        strExt.Append(val);
-                                    }
-
-                                    bool bDebonded = std::find(rowData.vDebStrandsInRow[rowIdx].begin(),
-                                        rowData.vDebStrandsInRow[rowIdx].end(), strandIdx) != rowData.vDebStrandsInRow[rowIdx].end();
-
-                                    if (bDebonded)
-                                    {
-                                        nDebonded++;
-                                    }
-
-                                }
-
-                                if (nExtended > 0)
-                                {
-                                    int pos = strExt.ReverseFind(_T(','));
-                                    if (pos != -1)
-                                    {
-                                        strExt.Delete(pos, 1);
-                                        strExt.TrimRight();
-                                    }
-
-                                    if (std::find(vStrandPatterns.begin(), vStrandPatterns.end(), strExt) == vStrandPatterns.end())
-                                    {
-                                        vStrandPatterns.emplace_back(strExt);
-                                    }
-
-                                    auto it = std::find(vStrandPatterns.begin(), vStrandPatterns.end(), strExt);
-                                    IndexType idx = std::distance(vStrandPatterns.begin(), it);
-
-                                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, GetColumnLabel(idx));
-                                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, _T("-"));
-
-                                }
-                                else
-                                {
-                                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, _T("-"));
-                                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, _T("-"));
-                                }
-
-                                strValue.Empty();
-
-                                if (nDebonded > 0 && rowData.strandIdsPerLength[rowIdx].size() > 0)
-                                {
-                                    auto it = std::find(m_debond_schedule.begin(), m_debond_schedule.end(), rowData.strandIdsPerLength[rowIdx]);
-                                    IndexType idx = std::distance(m_debond_schedule.begin(), it);
-
-                                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, GetColumnLabel(idx));
-                                }
-                                else
-                                {
-                                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, _T("-"));
-                                }
-
+                                SetColumnData(&ws, ++col, tableRow, _T("-"));
                             }
-
+                            else
+                            {
+                                auto it = std::find(m_debond_schedule.begin(), m_debond_schedule.end(), strandRow.debondedStrands);
+                                SetColumnData(&ws, ++col, tableRow, GetColumnLabel(std::distance(m_debond_schedule.begin(), it)));
+                            }
                         }
                         else
                         {
-                            SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, rowData.Nt);
+                            SetColumnData(&ws, ++col, tableRow, rowData.Nt);
                         }
 
                     }
@@ -1815,451 +1023,116 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
             }
             else
             {
-
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-
-                if (!bSlab)
+                // number of straight, harped and temporary strands, or for slabs the columns of the strand rows
+                const int nStrandColumns = (bSlab ? 10 : 3);
+                for (int i = 0; i < nStrandColumns; i++)
                 {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
+                    SetColumnData(&ws, ++col, tableRow, _T("-"));
                 }
-
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
             }
 
-            if (CLSID_SlabBeamFamily != familyCLSID)
+            if (!bSlab)
             {
-                if (0 < rowData.Ns)
-                {
-                    gdim.SetValue(rowData.E);
-                    const auto& val = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, strValue);
-                }
-                else
-                {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("N/A"));
-                }
-
-                if (0 < rowData.Nh)
-                {
-                    gdim.SetValue(rowData.Fcl);
-                    const auto& val = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, strValue);
-                }
-                else
-                {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("N/A"));
-                }
-
-                if (0 < rowData.Nh)
-                {
-                    gdim.SetValue(rowData.Fo);
-                    const auto& val = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, strValue);
-                }
-                else
-                {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("N/A"));
-                }
-
+                set_dimension(Dimension::StrandLocation, rowData.E, _T("N/A"));
+                set_dimension(Dimension::StrandLocation, rowData.Fcl, _T("N/A"));
+                set_dimension(Dimension::StrandLocation, rowData.Fo, _T("N/A"));
 
                 //strand extensions
-                StrandIndexType nExtendedL = 0;
-                CString strExt1;
-                for (StrandIndexType strandIdx : rowData.vExtendedL)
-                {
-                    nExtendedL++;
-                    CString val;
-                    val.Format(_T("%d, "), strandIdx + 1);
-                    strExt1.Append(val);
-                }
-
-                int pos = strExt1.ReverseFind(_T(','));
-                if (pos != -1)
-                {
-                    strExt1.Delete(pos, 1);
-                    strExt1.TrimRight();
-                }
-
-                if (nExtendedL == 0)
-                {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("-"));
-
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("-"));
-
-                }
-                else
-                {
-                    if (std::find(vStrandPatterns.begin(), vStrandPatterns.end(), strExt1) == vStrandPatterns.end())
-                    {
-                        vStrandPatterns.emplace_back(strExt1);
-                    }
-
-                    auto it = std::find(vStrandPatterns.begin(), vStrandPatterns.end(), strExt1);
-                    IndexType idx = std::distance(vStrandPatterns.begin(), it);
-
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, GetColumnLabel(idx));
-
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("-"));
-                }
-
-                StrandIndexType nExtendedR = 0;
-                CString strExt2;
-                for (StrandIndexType strandIdx : rowData.vExtendedR)
-                {
-                    nExtendedR++;
-                    CString val;
-                    val.Format(_T("%d, "), strandIdx + 1);
-                    strExt2.Append(val);
-                }
-
-                pos = strExt2.ReverseFind(_T(','));
-                if (pos != -1)
-                {
-                    strExt2.Delete(pos, 1);
-                    strExt2.TrimRight();
-                }
-
-                if (nExtendedR == 0)
-                {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("-"));
-
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("-"));
-
-                }
-                else
-                {
-                    if (std::find(vStrandPatterns.begin(), vStrandPatterns.end(), strExt2) == vStrandPatterns.end())
-                    {
-                        vStrandPatterns.emplace_back(strExt2);
-                    }
-
-                    auto it = std::find(vStrandPatterns.begin(), vStrandPatterns.end(), strExt2);
-                    IndexType idx = std::distance(vStrandPatterns.begin(), it);
-
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, GetColumnLabel(idx));
-
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, _T("-"));
-
-                }
-
+                set_extended_strands(rowData.extendedStrands[pgsTypes::metStart]);
+                set_extended_strands(rowData.extendedStrands[pgsTypes::metEnd]);
             }
 
-
-
-            if (!IsNonstructuralDeck(deckType))
+            if (bSlabOffsetColumns)
             {
-                if (pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBridge)
+                set_dimension(Dimension::SlabOffset, rowData.slabOffset[pgsTypes::metStart]);
+                if (!bOneSlabOffset)
                 {
-                    gdim.SetValue(rowData.A);
-                    const auto& val = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-                }
-                else
-                {
-                    CString strVal1, strVal2;
-                    gdim.SetValue(rowData.Aend1);
-                    const auto& val = gdim.GetValue(true);
-                    strVal1.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    gdim.SetValue(rowData.Aend2);
-                    const auto& val1 = gdim.GetValue(true);
-                    strVal2.Format(_T("%0.0f %s"), val1, gdim.GetUnitTag().c_str());
-
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                    {
-                        strVal1 = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                        strVal2 = FormatFeetInchesFromDecimalInches(RoundOff(val1, 0.125)).c_str();
-                    }
-
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strVal1);
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strVal2);
+                    set_dimension(Dimension::SlabOffset, rowData.slabOffset[pgsTypes::metEnd]);
                 }
 
-                gdim.SetValue(rowData.C);
-                const auto& val = gdim.GetValue(true);
-                strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                    strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
+                set_dimension(Dimension::Camber, rowData.screedCamber);
             }
 
-            gdim.SetValue(rowData.DminLowerBound);
-            const auto& val = gdim.GetValue(true);
-            strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-            if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-            SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-
-            gdim.SetValue(rowData.DmaxUpperBound);
-            const auto& val1 = gdim.GetValue(true);
-            strValue.Format(_T("%0.0f %s"), val1, gdim.GetUnitTag().c_str());
-            if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                strValue = FormatFeetInchesFromDecimalInches(RoundOff(val1, 0.125)).c_str();
-            SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
+            lowerBoundCamberColumn = col + 1;
+            set_dimension(Dimension::Camber, rowData.lowerBoundCamber);
+            set_dimension(Dimension::Camber, rowData.upperBoundCamber);
 
             // Stirrups
-            if (rowData.reinfDetailsResult < 0)
+            for (const auto& zone : rowData.stirrupZones)
             {
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
+                std::optional<Float64> spacing, length;
+                if (0 <= rowData.stirrupResult)
+                {
+                    spacing = zone.spacing;
+                    length = zone.length;
+                }
+
                 if (bSlab)
                 {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
+                    SetColumnData(&ws, ++col, tableRow, rowData.stirrupResult < 0 ? _T("-") : WBFL::LRFD::RebarPool::GetBarSize(zone.barSize).c_str());
                 }
-            }
-            else
-            {
+
                 if (bUbeam)
                 {
-                    gdim.SetValue(rowData.z1Length);
-                    const auto& z1Length = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z1Length, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z1Length, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-
-                    gdim.SetValue(rowData.z1Spacing);
-                    const auto& z1Spacing = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z1Spacing, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z1Spacing, 0.25), 4).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-
-                    gdim.SetValue(rowData.z2Length);
-                    const auto& z2Length = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z2Length, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z2Length, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-
-                    gdim.SetValue(rowData.z2Spacing);
-                    const auto& z2Spacing = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z2Spacing, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z2Spacing, 0.25), 4).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-
-                    gdim.SetValue(rowData.z3Length);
-                    const auto& z3Length = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z3Length, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z3Length, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-
-                    gdim.SetValue(rowData.z3Spacing);
-                    const auto& z3Spacing = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z3Spacing, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z3Spacing, 0.25), 4).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
+                    set_dimension(Dimension::StirrupZoneLength, length);
+                    set_dimension(Dimension::StirrupSpacing, spacing);
                 }
                 else
                 {
-                    if (bSlab)
-                    {
-                        SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, WBFL::LRFD::RebarPool::GetBarSize(rowData.z1Size).c_str());
-                    }
-                    gdim.SetValue(rowData.z1Spacing);
-                    const auto& z1Spacing = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z1Spacing, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z1Spacing, 0.25), 4).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-
-                    gdim.SetValue(rowData.z1Length);
-                    const auto& z1Length = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z1Length, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z1Length, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-                    if (bSlab)
-                    {
-                        SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, WBFL::LRFD::RebarPool::GetBarSize(rowData.z2Size).c_str());
-                    }
-                    gdim.SetValue(rowData.z2Spacing);
-                    const auto& z2Spacing = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z2Spacing, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z2Spacing, 0.25), 4).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-
-                    gdim.SetValue(rowData.z2Length);
-                    const auto& z2Length = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z2Length, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z2Length, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-                    if (bSlab)
-                    {
-                        SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, WBFL::LRFD::RebarPool::GetBarSize(rowData.z3Size).c_str());
-                    }
-                    gdim.SetValue(rowData.z3Spacing);
-                    const auto& z3Spacing = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z3Spacing, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z3Spacing, 0.25), 4).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-                    gdim.SetValue(rowData.z3Length);
-                    const auto& z3Length = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), z3Length, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(z3Length, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
+                    set_dimension(Dimension::StirrupSpacing, spacing);
+                    set_dimension(Dimension::StirrupZoneLength, length);
                 }
             }
 
-            // Stirrup Height
-
-            if (familyCLSID == CLSID_WFBeamFamily || bUbeam)
+            // Stirrup Height, H1 (Hg + "A" + 3")
+            if (bIbeam || bUbeam)
             {
-                // H1 (Hg + "A" + 3")
-                if (pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBridge)
+                set_dimension(Dimension::StirrupHeight, rowData.stirrupHeight[pgsTypes::metStart]);
+                if (!bOneSlabOffset)
                 {
-                    gdim.SetValue(rowData.H1);
-                    const auto& val = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 4, strValue);
-                }
-                else
-                {
-                    gdim.SetValue(rowData.H1end1);
-                    const auto& val = gdim.GetValue(true);
-                    gdim.SetValue(rowData.H1end2);
-                    const auto& val1 = gdim.GetValue(true);
-                    CString strVal1, strVal2;
-
-                    strVal1.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    strVal2.Format(_T("%0.0f %s"), val1, gdim.GetUnitTag().c_str());
-
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                    {
-                        strVal1 = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                        strVal2 = FormatFeetInchesFromDecimalInches(RoundOff(val1, 0.125)).c_str();
-                    }
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strVal1);
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strVal2);
+                    set_dimension(Dimension::StirrupHeight, rowData.stirrupHeight[pgsTypes::metEnd]);
                 }
             }
 
             //longitudinal rebar
-            if (familyCLSID == CLSID_SlabBeamFamily)
+            if (bSlab)
             {
-
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, _T("-"));
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, _T("-"));
-
-                for (int i = 0; i < rowData.vG1LongBarSize.size(); i++)
+                for (const auto& bars : { rowData.topBars, rowData.bottomBars })
                 {
-                    SetColumnData(&ws, --col, nPrevGirders * grpIdx + gdrIdx + 5, WBFL::LRFD::RebarPool::GetBarSize(rowData.vG1LongBarSize[i]).c_str());
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, rowData.vG1NumLongBars[i]);
+                    if (bars.empty())
+                    {
+                        SetColumnData(&ws, ++col, tableRow, _T("-"));
+                        SetColumnData(&ws, ++col, tableRow, _T("-"));
+                    }
+                    else
+                    {
+                        // the schedule has room for one row of bars
+                        SetColumnData(&ws, ++col, tableRow, WBFL::LRFD::RebarPool::GetBarSize(bars.back().barSize).c_str());
+                        SetColumnData(&ws, ++col, tableRow, bars.back().nBars);
+                    }
                 }
-
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, _T("-"));
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, _T("-"));
-
-                for (int i = 0 ; i < rowData.vG2LongBarSize.size() ; i++)
-                {
-                    SetColumnData(&ws, --col, nPrevGirders * grpIdx + gdrIdx + 5, WBFL::LRFD::RebarPool::GetBarSize(rowData.vG2LongBarSize[i]).c_str());
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + 5, rowData.vG2NumLongBars[i]);
-                }
-
             }
 
-            if (rowData.midspanDeflection)
-            { 
-                gdim.SetValue(rowData.midspanDeflection);
-                const auto& val = gdim.GetValue(true);
-                strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                    strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-            }
+            // lifting and shipping, "-" if not analyzed
+            set_dimension(Dimension::Camber, rowData.shippingDeflection);
+            set_dimension(Dimension::LiftingLoopLocation, rowData.liftingLoopLocation);
+            set_dimension(Dimension::ShippingSupport, rowData.leadingOverhang);
+            set_dimension(Dimension::ShippingSupport, rowData.trailingOverhang);
 
-            if (rowData.liftingLoopLocation)
+            strValue = _T("-");
+            if (rowData.rollStiffness.has_value())
             {
-                gdim.SetValue(rowData.liftingLoopLocation);
-                const auto& val = gdim.GetValue(true);
-                strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                    strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
+                spring.SetValue(rowData.rollStiffness.value());
+                strValue.Format(_T("%0.0f"), spring.GetValue(true));
+
+                // thousands separators
+                const int start = (strValue[0] == _T('-')) ? 1 : 0;
+                for (int i = strValue.GetLength() - 3; i > start; i -= 3)
+                    strValue.Insert(i, _T(','));
             }
+            SetColumnData(&ws, ++col, tableRow, strValue);
 
-            if (rowData.leadingOverhang && rowData.trailingOverhang)
-            {
-                gdim.SetValue(rowData.leadingOverhang);
-                const auto& val = gdim.GetValue(true);
-                strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                    strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-                gdim.SetValue(rowData.trailingOverhang);
-                const auto& val1 = gdim.GetValue(true);
-                strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                    strValue = FormatFeetInchesFromDecimalInches(RoundOff(val1, 0.125)).c_str();
-                SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-
-                if (rowData.rollStiffness)
-                {
-                    spring.SetValue(rowData.rollStiffness);
-                    const auto& val2 = spring.GetValue(true);
-                    strValue.Format(_T("%0.0f"), val2);
-                    // Where to stop inserting (skip leading minus, if any)
-                    const int start = (!strValue.IsEmpty() && strValue[0] == _T('-')) ? 1 : 0;
-
-                    // Position of decimal point (or end if none)
-                    int dot = strValue.Find(_T('.'));
-                    if (dot < 0) dot = strValue.GetLength();
-
-                    // Insert commas every 3 to the left of the decimal
-                    for (int i = dot - 3; i > start; i -= 3)
-                        strValue.Insert(i, _T(','));
-
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-                }
-                else
-                {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-                }
-
-                if (rowData.wheelSpacing)
-                {
-                    gdim.SetValue(rowData.wheelSpacing);
-                    const auto& val = gdim.GetValue(true);
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), strValue);
-                }
-                else
-                {
-                    SetColumnData(&ws, ++col, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), _T("-"));
-                }
-            }
-
+            set_dimension(Dimension::WheelSpacing, rowData.wheelSpacing);
 
             //set girder range
             CString strGirder;
@@ -2270,7 +1143,7 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
                 bSame = false;
             else
             {
-                for (int i = 1; i < m_previous_row_data.size(); ++i)
+                for (std::size_t i = 0; i < m_previous_row_data.size(); ++i)
                 {
                     if (m_previous_row_data[i].CompareNoCase(m_current_row_data[i]) != 0)
                         bSame = false;
@@ -2282,12 +1155,12 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
             if (bSame)
             {
                 strGirder.Format(_T("%s-%s"), GetColumnLabel(m_last_same_gdrID), GetColumnLabel(gdrIdx));
-                SetColumnData(&ws, 1, nPrevGirders * grpIdx + m_last_same_gdrID + (bSlab ? 5 : 4), strGirder);
+                SetColumnData(&ws, 1, firstSpanRow + m_last_same_gdrID, strGirder);
 
                 CString strCell;
 
-                strCell.Format(_T("C%d:%s%d"), nPrevGirders * grpIdx + m_last_same_gdrID + (bSlab ? 6 : 5),
-                    GetColumnLabel(m_current_row_data.size()), nPrevGirders * grpIdx + gdrIdx - 1 + (bSlab ? 6 : 5));
+                strCell.Format(_T("C%d:%s%d"), firstSpanRow + m_last_same_gdrID + 1,
+                    GetColumnLabel(m_current_row_data.size()), tableRow);
                 Range cell = ws.GetRange(COleVariant(strCell), COleVariant(strCell));
                 cell.ClearContents();
 
@@ -2296,8 +1169,8 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
                 {
                     CString strCol = GetColumnLabel(i);
                     CString strCell;
-                    strCell.Format(_T("%s%d:%s%d"), strCol, nPrevGirders * grpIdx + m_last_same_gdrID + (bSlab ? 6 : 5),
-                        strCol, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 6 : 5));
+                    strCell.Format(_T("%s%d:%s%d"), strCol, firstSpanRow + m_last_same_gdrID + 1,
+                        strCol, tableRow + 1);
                     Range cell = ws.GetRange(COleVariant(strCell), COleVariant(strCell));
                     cell.Merge(COleVariant((short)VARIANT_FALSE, VT_BOOL));
                     cell.BorderAround(
@@ -2306,8 +1179,8 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
                         (long)-4105,
                         COleVariant((long)0)
                     );
-                    strCell.Format(_T("%s%d:%s%d"), strCol, nPrevGirders * grpIdx + m_last_same_gdrID + (bSlab ? 6 : 5),
-                        strCol, nPrevGirders * grpIdx + gdrIdx - 1 + (bSlab ? 6 : 5));
+                    strCell.Format(_T("%s%d:%s%d"), strCol, firstSpanRow + m_last_same_gdrID + 1,
+                        strCol, tableRow);
                     cell = ws.GetRange(COleVariant(strCell), COleVariant(strCell));
                     cell.SetRowHeight(COleVariant((long)0));
                 }
@@ -2315,19 +1188,19 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
             else
             {
                 m_last_same_gdrID = gdrIdx;
-                SetColumnData(&ws, 1, nPrevGirders * grpIdx + gdrIdx + (bSlab ? 5 : 4), GetColumnLabel(gdrIdx));
+                SetColumnData(&ws, 1, tableRow, GetColumnLabel(gdrIdx));
             }
         }
 
         //set span
-        SpanIndexType spanIdx = girderKey.groupIndex;
+        SpanIndexType spanIdx = grpIdx;
         CString strSpan;
         strSpan.Format(_T("%s"), LABEL_SPAN(spanIdx));
-        SetColumnData(&ws, 0, (bSlab ? 5 : 4) + grpIdx * (nPrevGirders + 1), strSpan);
+        SetColumnData(&ws, 0, firstSpanRow, strSpan);
 
         //merge and format span cells
         CString strCell;
-        strCell.Format(_T("A%d:A%d"), (grpIdx* nPrevGirders) + (bSlab ? 6 : 5), (grpIdx* nPrevGirders) + ((bSlab ? 5 : 4) + nGirders));
+        strCell.Format(_T("A%d:A%d"), firstSpanRow + 1, firstSpanRow + nGirders);
         Range cell = ws.GetRange(COleVariant(strCell), COleVariant(strCell));
         cell.Merge(COleVariant((short)VARIANT_FALSE, VT_BOOL));
         cell.BorderAround(
@@ -2337,8 +1210,31 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
             COleVariant((long)0)
         );
 
+        nPrevGirders += nGirders;
     }
 
+
+    // the headings of the templates are for the camber at 40 and 120 days
+    auto set_days = [&](ColumnIndexType col, LPCTSTR strBound, Float64 days, Float64 templateDays)
+        {
+            if (!IsEqual(days, templateDays))
+            {
+                CString strHeading;
+                strHeading.Format(_T("%s BOUND @ %0.0f DAYS"), strBound, days);
+                SetColumnData(&ws, col, firstTableRow - 1, strHeading);
+            }
+        };
+    if (!m_schedule_data.empty())
+    {
+        set_days(lowerBoundCamberColumn, _T("LOWER"), m_schedule_data.front().minDays, CGirderScheduleData::BDM_MIN_DAYS);
+        set_days(lowerBoundCamberColumn + 1, _T("UPPER"), m_schedule_data.front().maxDays, CGirderScheduleData::BDM_MAX_DAYS);
+
+        const auto strCamberTiming = m_schedule_data.front().GetCamberTimingMessage();
+        if (!strCamberTiming.empty())
+        {
+            m_warnings.emplace_back(CString(_T("-")) + strCamberTiming.c_str(), _T("Color"), (long)RGB(0, 0, 0));
+        }
+    }
 
     RowIndexType tableOffset = (bSlab ? 6 : 5);
 
@@ -2645,15 +1541,7 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
                     cell.Merge(COleVariant((short)VARIANT_FALSE, VT_BOOL));
 
 
-                    gdim.SetValue(map.first);
-                    const auto& val = gdim.GetValue(true);
-
-                    strValue.Format(_T("%0.0f %s"), val, gdim.GetUnitTag().c_str());
-                    CString debondLength;
-                    debondLength = FormatFeetInchesFromDecimalInches(RoundOff(val, 0.125)).c_str();
-                    if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
-                        strValue.Format(_T("%s"), debondLength);
-
+                    strValue = dimension_text(Dimension::DebondLength, map.first);
                     cell.SetValue2(COleVariant(strValue));
                     cell.BorderAround(
                         COleVariant((long)1),

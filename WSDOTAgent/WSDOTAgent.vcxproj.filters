@@ -25,6 +25,12 @@
     <ClCompile Include="WSDOTAgentImp.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="GirderScheduleData.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GirderScheduleDimensions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="GirderScheduleExporter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -61,6 +67,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="CLSID.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GirderScheduleData.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GirderScheduleDimensions.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="GirderScheduleExporter.h">
