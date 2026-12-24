@@ -35,10 +35,6 @@
 
 #include <psgLib/MomentCapacityCriteria.h>
 
-#if defined _USE_MULTITHREADING
-#include <future>
-#endif
-
 void special_transform(std::shared_ptr<IBridge> pBridge,std::shared_ptr<IPointOfInterest> pPoi,std::shared_ptr<IIntervals> pIntervals,
                        PoiList::const_iterator poiBeginIter,
                        PoiList::const_iterator poiEndIter,
@@ -1717,32 +1713,8 @@ void pgsLoadRater::GetMoments(const CGirderKey& girderKey, pgsTypes::LoadRatingT
       special_transform(pBridge,pPoi,pIntervals,vPoi.cbegin(),vPoi.cend(),vDiaphragm.cbegin(), pMinMoments->vDC.begin(), pMinMoments->vDC.begin());
       special_transform(pBridge,pPoi,pIntervals,vPoi.cbegin(),vPoi.cend(),vShearKey.cbegin(), pMinMoments->vDC.begin(), pMinMoments->vDC.begin());
 
-#if defined _USE_MULTITHREADING
-      // we are doing a bunch of summing on independent data structures... why not do it in parallel?
-      // spawn a bunch of async method calls and wait for them to complete
-      std::vector<std::future<void>> vFutures;
-      vFutures.emplace_back(std::async([&] {std::transform(vUserDC1.cbegin(), vUserDC1.cend(), pMinMoments->vDC.cbegin(), pMinMoments->vDC.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-      vFutures.emplace_back(std::async([&] {std::transform(vUserDW1.cbegin(), vUserDW1.cend(), pMinMoments->vDW.cbegin(), pMinMoments->vDW.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-      vFutures.emplace_back(std::async([&] {std::transform(vUserDC2.cbegin(), vUserDC2.cend(), pMinMoments->vDC.cbegin(), pMinMoments->vDC.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-      vFutures.emplace_back(std::async([&] {std::transform(vUserDW2.cbegin(), vUserDW2.cend(), pMinMoments->vDW.cbegin(), pMinMoments->vDW.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-      vFutures.emplace_back(std::async([&] {std::transform(vTrafficBarrier.cbegin(), vTrafficBarrier.cend(), pMinMoments->vDC.cbegin(), pMinMoments->vDC.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-      vFutures.emplace_back(std::async([&] {std::transform(vSidewalk.cbegin(), vSidewalk.cend(), pMinMoments->vDC.cbegin(), pMinMoments->vDC.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-      vFutures.emplace_back(std::async([&] {std::transform(vOverlay.cbegin(), vOverlay.cend(), pMinMoments->vDW.cbegin(), pMinMoments->vDW.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-
-      if (bTimeStep)
-      {
-         vFutures.emplace_back(std::async([&] {std::transform(vCreep.cbegin(), vCreep.cend(), pMinMoments->vCR.cbegin(), pMinMoments->vCR.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-         vFutures.emplace_back(std::async([&] {std::transform(vShrinkage.cbegin(), vShrinkage.cend(), pMinMoments->vSH.cbegin(), pMinMoments->vSH.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-         vFutures.emplace_back(std::async([&] {std::transform(vRelaxation.cbegin(), vRelaxation.cend(), pMinMoments->vRE.cbegin(), pMinMoments->vRE.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-         vFutures.emplace_back(std::async([&] {std::transform(vSecondary.cbegin(), vSecondary.cend(), pMinMoments->vPS.cbegin(), pMinMoments->vPS.begin(), [](const auto& a, const auto& b) {return a + b;});}));
-      }
-
-      // wait for async calls to complete
-      for (auto& f : vFutures)
-      {
-         f.wait();
-      }
-#else
+      // These sums must be done one after the other. Several loads are added to the same vector (vDC and vDW),
+      // so adding them in parallel is a data race that can lose part of a load
       std::transform(vUserDC1.cbegin(),vUserDC1.cend(), pMinMoments->vDC.cbegin(), pMinMoments->vDC.begin(),[](const auto& a, const auto& b) {return a + b;});
       std::transform(vUserDW1.cbegin(),vUserDW1.cend(), pMinMoments->vDW.cbegin(), pMinMoments->vDW.begin(),[](const auto& a, const auto& b) {return a + b;});
       std::transform(vUserDC2.cbegin(),vUserDC2.cend(), pMinMoments->vDC.cbegin(), pMinMoments->vDC.begin(),[](const auto& a, const auto& b) {return a + b;});
@@ -1758,7 +1730,6 @@ void pgsLoadRater::GetMoments(const CGirderKey& girderKey, pgsTypes::LoadRatingT
          std::transform(vRelaxation.cbegin(),vRelaxation.cend(), pMinMoments->vRE.cbegin(), pMinMoments->vRE.begin(),[](const auto& a, const auto& b) {return a + b;});
          std::transform(vSecondary.cbegin(),vSecondary.cend(), pMinMoments->vPS.cbegin(), pMinMoments->vPS.begin(),[](const auto& a, const auto& b) {return a + b;});
       }
-#endif
    }
 
    ATLASSERT(vPoi.size() == pMaxMoments->vDC.size());
