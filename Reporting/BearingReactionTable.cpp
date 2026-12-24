@@ -978,8 +978,10 @@ rptRcTable* CBearingReactionTable::BuildBearingReactionTable(std::shared_ptr<WBF
                 else
                 {
                     (*p_table)(row, col++) << RPT_NA;
-                    (*p_table)(row, col++) << RPT_NA;
-
+                    if (bDetail) // the summary has a single live load column
+                    {
+                        (*p_table)(row, col++) << RPT_NA;
+                    }
                 }
 
             }
@@ -1078,7 +1080,10 @@ rptRcTable* CBearingReactionTable::BuildBearingReactionTable(std::shared_ptr<WBF
                 else
                 {
                     (*p_table)(row, col++) << RPT_NA;
-                    (*p_table)(row, col++) << RPT_NA;
+                    if (bDetail) // the summary has a single live load column
+                    {
+                        (*p_table)(row, col++) << RPT_NA;
+                    }
                 }
 
             }

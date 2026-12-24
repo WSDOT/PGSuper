@@ -1030,11 +1030,10 @@ rptRcTable* CBearingRotationTable::BuildBearingRotationTable(std::shared_ptr<WBF
 
 
                 }
-                else
+                else if (bDetail) // the summary has no live load column
                 {
                     (*p_table)(row, col++) << RPT_NA;
                     (*p_table)(row, col++) << RPT_NA;
-
                 }
 
             }
@@ -1127,7 +1126,7 @@ rptRcTable* CBearingRotationTable::BuildBearingRotationTable(std::shared_ptr<WBF
                             (*p_table)(row, col++) << rptNewLine << _T("(") << LiveLoadPrefix(pgsTypes::lltDesign) << details.minConfigRotation << _T(")");
                         }
                     }
-                else
+                else if (bDetail) // the summary has no live load column
                 {
                     (*p_table)(row, col++) << RPT_NA;
                     (*p_table)(row, col++) << RPT_NA;
