@@ -37,6 +37,8 @@
 #include <psgLib/PrincipalTensionStressCriteria.h>
 #include <psgLib/SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 CPrincipalTensionStressDetailsChapterBuilder::CPrincipalTensionStressDetailsChapterBuilder(bool bSelect) :
    CPGSuperChapterBuilder(bSelect)
@@ -48,7 +50,7 @@ LPCTSTR CPrincipalTensionStressDetailsChapterBuilder::GetName() const
    return TEXT("Principal Tension Stresses in Webs Details");
 }
 
-rptChapter* CPrincipalTensionStressDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
+Chapter* CPrincipalTensionStressDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -67,9 +69,9 @@ rptChapter* CPrincipalTensionStressDetailsChapterBuilder::Build(const std::share
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker,ISpecification,pSpec);
@@ -137,7 +139,7 @@ rptChapter* CPrincipalTensionStressDetailsChapterBuilder::Build(const std::share
          }
          else if (pArtifact->GetApplicability() == pgsPrincipalTensionStressArtifact::ConcreteStrength)
          {
-            INIT_UV_PROTOTYPE(rptStressUnitValue, stress_u, pDisplayUnits->GetStressUnit(), true);
+            INIT_UV_PROTOTYPE(StressUnitValue, stress_u, pDisplayUnits->GetStressUnit(), true);
             *pPara << _T("Concrete strength does not exceed the ") << stress_u.SetValue(threshold) << _T(" threshold") << rptNewLine;
          }
          else
@@ -152,14 +154,14 @@ rptChapter* CPrincipalTensionStressDetailsChapterBuilder::Build(const std::share
       return pChapter;
    }
 
-   std::_tstring strImagePath = rptStyleManager::GetImagePath();
+   std::_tstring strImagePath = StyleManager::GetImagePath();
 
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, l, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptLength3UnitValue, l3, pDisplayUnits->GetSectModulusUnit(), false);
-   INIT_UV_PROTOTYPE(rptLength4UnitValue, l4, pDisplayUnits->GetMomentOfInertiaUnit(), false);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, l, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(Length3UnitValue, l3, pDisplayUnits->GetSectModulusUnit(), false);
+   INIT_UV_PROTOTYPE(Length4UnitValue, l4, pDisplayUnits->GetMomentOfInertiaUnit(), false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -175,16 +177,16 @@ rptChapter* CPrincipalTensionStressDetailsChapterBuilder::Build(const std::share
 
    *pPara << _T("Y = elevation in web where principal stress is computed, measured downwards from top centerline of non-composite girder.") << rptNewLine;
    *pPara << RPT_STRESS(_T("top")) << _T(" and ") << RPT_STRESS(_T("bot")) << _T(" Service III stress including effective prestress.") << rptNewLine;
-   *pPara << rptRcImage(strImagePath + _T("fpcx.png")) << rptNewLine;
+   *pPara << Image(strImagePath + _T("fpcx.png")) << rptNewLine;
    if (principal_tension_stress_criteria.Method == pgsTypes::ptsmLRFD)
    {
-      *pPara << rptRcImage(strImagePath + _T("ShearStress_LRFD.png")) << rptNewLine;
+      *pPara << Image(strImagePath + _T("ShearStress_LRFD.png")) << rptNewLine;
    }
    else
    {
-      *pPara << rptRcImage(strImagePath + _T("ShearStress_NCHRP.png")) << rptNewLine;
+      *pPara << Image(strImagePath + _T("ShearStress_NCHRP.png")) << rptNewLine;
    }
-   *pPara << _T("Principal Tension Stress: ") << rptNewLine << rptRcImage(strImagePath + _T("PrincipalTensionStress.png")) << rptNewLine;
+   *pPara << _T("Principal Tension Stress: ") << rptNewLine << Image(strImagePath + _T("PrincipalTensionStress.png")) << rptNewLine;
 
    // set up the table
    ColumnIndexType nCols = 14;
@@ -192,44 +194,44 @@ rptChapter* CPrincipalTensionStressDetailsChapterBuilder::Build(const std::share
    {
       nCols += 3;
    }
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols, _T("Principal Stress Details"));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols, _T("Principal Stress Details"));
    *pPara << pTable << rptNewLine;
 
    ColumnIndexType col = 0;
 
-   (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("V"), _T("p")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("V"), _T("p")), ForceUnitTag, pDisplayUnits->GetShearUnit());
 
    if (principal_tension_stress_criteria.Method == pgsTypes::ptsmLRFD)
    {
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
    }
    else
    {
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("I"), _T("nc")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("I"), _T("cmp")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("I"), _T("nc")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("I"), _T("cmp")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
    }
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("H"), _T("g")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("H"), _T("g")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    (*pTable)(0, col++) << _T("Web") << rptNewLine << _T("Location");
-   (*pTable)(0, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("top")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("bot")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("top")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("bot")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
    if (principal_tension_stress_criteria.Method == pgsTypes::ptsmLRFD)
    {
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("V"), _T("u")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("Q"), _T("g")), rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("V"), _T("u")), ForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("Q"), _T("g")), Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
    }
    else
    {
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("V"), _T("nc")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("V"), _T("cmp")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("Q"), _T("nc")), rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("Q"), _T("cmp")), rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("V"), _T("nc")), ForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("V"), _T("cmp")), ForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("Q"), _T("nc")), Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("Q"), _T("cmp")), Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
    }
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("b"), _T("w")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0, col++) << COLHDR(symbol(tau), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("max")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("b"), _T("w")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(symbol(tau), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("max")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
    // fill the table
    GET_IFACE2(pBroker, IPrincipalWebStress, pPrincipalWebStress);
@@ -307,7 +309,7 @@ rptChapter* CPrincipalTensionStressDetailsChapterBuilder::Build(const std::share
    if (0 < (nGirderDucts + nSegmentDucts))
    {
       // there is at least one duct so add the footnote
-      pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pPara = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pPara;
       *pPara << _T("* indicates web width has been reduced because an internal tendon crosses near the depth at which the maximum principal tension is being checked [LRFD 5.7.2.1, 5.9.2.3.3]");
    }

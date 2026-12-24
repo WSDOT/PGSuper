@@ -50,6 +50,8 @@ CLASS
 #include <EngTools\BearingReporter.h>
 #include <AgentTools.h>
 
+using namespace WBFL::Reporter;
+
 
 CBearingSpecCheckSummaryChapterBuilder::CBearingSpecCheckSummaryChapterBuilder(bool referToDetailsReport,bool bSelect):
 CPGSuperChapterBuilder(bSelect),
@@ -64,17 +66,17 @@ LPCTSTR CBearingSpecCheckSummaryChapterBuilder::GetName() const
    return TEXT("Bearing Specification Check Summary");
 }
 
-rptChapter* CBearingSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
+Chapter* CBearingSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
 {
 
     auto pBrgRptSpec = std::dynamic_pointer_cast<const CBearingReportSpecification>(pRptSpec);
 
-    rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+    Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
     if (pBrgRptSpec != nullptr)
     {
 
-        rptParagraph* pPara = new rptParagraph;
+        Paragraph* pPara = new Paragraph;
         *pChapter << pPara;
 
 
@@ -184,7 +186,7 @@ rptChapter* CBearingSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<
 
         const BearingCriteria pgs_criteria = pSpecEntry->GetBearingCriteria();
 
-        rptParagraph* pParagraph = new rptParagraph;
+        Paragraph* pParagraph = new Paragraph;
         *pChapter << pParagraph;
 
         if (pgs_criteria.bCheck)

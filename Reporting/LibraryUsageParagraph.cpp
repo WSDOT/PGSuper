@@ -28,6 +28,8 @@
 #include <IFace/Tools.h>
 #include <IFace\Project.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -42,9 +44,9 @@ CLibraryUsageParagraph::~CLibraryUsageParagraph()
 {
 }
 
-rptParagraph* CLibraryUsageParagraph::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, bool doPrintTable) const
+Paragraph* CLibraryUsageParagraph::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, bool doPrintTable) const
 {
-   rptParagraph* pParagraph = new rptParagraph;
+   Paragraph* pParagraph = new Paragraph;
 
    GET_IFACE2(pBroker,ILibrary,pLibrary);
    std::chrono::system_clock::time_point time;
@@ -61,7 +63,7 @@ rptParagraph* CLibraryUsageParagraph::Build(std::shared_ptr<WBFL::EAF::Broker> p
 
    if (doPrintTable)
    {
-      rptRcTable* table = CLibraryUsageTable().Build(pBroker);
+      Table* table = CLibraryUsageTable().Build(pBroker);
       *pParagraph << table << rptNewLine;
    }
 

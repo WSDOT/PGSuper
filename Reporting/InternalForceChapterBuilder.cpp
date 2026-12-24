@@ -30,6 +30,8 @@
 #include <IFace\PrestressForce.h>
 #include <IFace\ReportOptions.h>
 
+using namespace WBFL::Reporter;
+
 
 CInternalForceChapterBuilder::CInternalForceChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -41,7 +43,7 @@ LPCTSTR CInternalForceChapterBuilder::GetName() const
    return TEXT("Internal Time-Dependent Forces");
 }
 
-rptChapter* CInternalForceChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CInternalForceChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -73,14 +75,14 @@ rptChapter* CInternalForceChapterBuilder::Build(const std::shared_ptr<const WBFL
    IntervalIndexType nIntervals = pIntervals->GetIntervalCount();
    IntervalIndexType firstReleaseIntervalIdx = pIntervals->GetFirstPrestressReleaseInterval(girderKey);
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false);
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
+   INIT_UV_PROTOTYPE( ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false);
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    (*pPara) << _T("Use net section properties to compute girder and deck stresses") << rptNewLine;
 
@@ -91,19 +93,19 @@ rptChapter* CInternalForceChapterBuilder::Build(const std::shared_ptr<const WBFL
          continue; // skip all zero duration intervals
       }
 
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       CString strName;
       strName.Format(_T("Interval %d: %s"),LABEL_INTERVAL(intervalIdx),pIntervals->GetDescription(intervalIdx).c_str());
       pPara->SetName(strName);
       *pPara << pPara->GetName() << rptNewLine;
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(13);
+      Table* pTable = StyleManager::CreateDefaultTable(13);
       *pPara << pTable << rptNewLine;
 
       pTable->SetNumberOfHeaderRows(3);
       pTable->SetRowSpan(0,0,3);
-      (*pTable)(0,0) << COLHDR(RPT_LFT_SUPPORT_LOCATION,   rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(0,0) << COLHDR(RPT_LFT_SUPPORT_LOCATION,   LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       pTable->SetColumnSpan(0,1,6);
       (*pTable)(0,1) << _T("Girder");
@@ -130,18 +132,18 @@ rptChapter* CInternalForceChapterBuilder::Build(const std::shared_ptr<const WBFL
       (*pTable)(1,11) << _T("Relaxation");
 
       ColumnIndexType colIdx = 1;
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("g")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("g")),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("g")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("g")),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("g")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("g")),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("d")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("d")),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("d")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("d")),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("d")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
-      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("d")),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("g")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("g")),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("g")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("g")),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("g")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("g")),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("d")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("d")),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("d")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("d")),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("P"),_T("d")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+      (*pTable)(2,colIdx++) << COLHDR(Sub2(symbol(DELTA) << _T("M"),_T("d")),MomentUnitTag,pDisplayUnits->GetMomentUnit());
 
       PoiList vPoi;
       PoiAttributeType refAttribute;

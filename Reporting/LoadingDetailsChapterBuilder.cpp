@@ -38,6 +38,8 @@
 
 #include <algorithm>
 
+using namespace WBFL::Reporter;
+
 
 // free functions
 static bool IsSlabLoadUniform(const std::vector<SlabLoad>& slabLoads, pgsTypes::SupportedDeckType deckType);
@@ -72,7 +74,7 @@ LPCTSTR CLoadingDetailsChapterBuilder::GetName() const
    return TEXT("Loading Details");
 }
 
-rptChapter* CLoadingDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CLoadingDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -112,15 +114,15 @@ rptChapter* CLoadingDetailsChapterBuilder::Build(const std::shared_ptr<const WBF
    GET_IFACE2(pBroker,IDocumentType, pDocType);
    bool bIsSplicedGirder = (pDocType->IsPGSpliceDocument() ? true : false);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,         moment, pDisplayUnits->GetMomentUnit(),         false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,          force,  pDisplayUnits->GetGeneralForceUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         dim,    pDisplayUnits->GetComponentDimUnit(),   false );
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   INIT_UV_PROTOTYPE( LengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue,         moment, pDisplayUnits->GetMomentUnit(),         false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,          force,  pDisplayUnits->GetGeneralForceUnit(),   false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         dim,    pDisplayUnits->GetComponentDimUnit(),   false );
 
-   rptParagraph* pPara;
-   rptRcTable* p_table;
+   Paragraph* pPara;
+   Table* p_table;
 
    // See if any user defined loads
    GET_IFACE2(pBroker,IUserDefinedLoadData,pUserDefinedLoads);
@@ -135,7 +137,7 @@ rptChapter* CLoadingDetailsChapterBuilder::Build(const std::shared_ptr<const WBF
    GET_IFACE2(pBroker,IBridge,pBridge);
    for (const auto& girderKey : girderKeys)
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara << pgsGirderLabel::GetGirderLabel(girderKey);
 
@@ -146,27 +148,27 @@ rptChapter* CLoadingDetailsChapterBuilder::Build(const std::shared_ptr<const WBF
 
          if ( 1 < nSegments /* && !m_bSimplifiedVersion*/ )
          {
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             *pChapter << pPara;
             *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
          }
 
          // uniform loads
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara << _T("Uniform Loads Applied Along the Entire Girder") << rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
-         p_table = rptStyleManager::CreateDefaultTable(2);
+         p_table = StyleManager::CreateDefaultTable(2);
          *pPara << p_table << rptNewLine;
 
-         p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-         p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+         p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+         p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
          (*p_table)(0,0) << _T("Load Type");
-         (*p_table)(0,1) << COLHDR(_T("w"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,1) << COLHDR(_T("w"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
          RowIndexType row = p_table->GetNumberOfHeaderRows();
 
@@ -217,13 +219,13 @@ rptChapter* CLoadingDetailsChapterBuilder::Build(const std::shared_ptr<const WBF
 
          if ( !bUniformGirderDeadLoad )
          {
-            p_table = rptStyleManager::CreateDefaultTable(4,_T("Girder Self-Weight"));
+            p_table = StyleManager::CreateDefaultTable(4,_T("Girder Self-Weight"));
             *pPara << rptNewLine << p_table << rptNewLine;
 
-            (*p_table)(0,0) << COLHDR(_T("Load Start,")<<rptNewLine<<_T("From Left End of Girder"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-            (*p_table)(0,1) << COLHDR(_T("Load End,")<<rptNewLine<<_T("From Left End of Girder"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-            (*p_table)(0,2) << COLHDR(_T("Start Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
-            (*p_table)(0,3) << COLHDR(_T("End Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0,0) << COLHDR(_T("Load Start,")<<rptNewLine<<_T("From Left End of Girder"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,1) << COLHDR(_T("Load End,")<<rptNewLine<<_T("From Left End of Girder"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,2) << COLHDR(_T("Start Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0,3) << COLHDR(_T("End Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
             row = p_table->GetNumberOfHeaderRows();
             std::vector<SegmentLoad>::iterator iter;
@@ -242,13 +244,13 @@ rptChapter* CLoadingDetailsChapterBuilder::Build(const std::shared_ptr<const WBF
 
          if ( bCJLoad && !bUniformCJDeadLoad )
          {
-            p_table = rptStyleManager::CreateDefaultTable(4,_T("Closure Joint Self-Weight"));
+            p_table = StyleManager::CreateDefaultTable(4,_T("Closure Joint Self-Weight"));
             *pPara << rptNewLine << p_table << rptNewLine;
 
-            (*p_table)(0,0) << COLHDR(_T("Load Start,")<<rptNewLine<<_T("From Left End of CJ"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-            (*p_table)(0,1) << COLHDR(_T("Load End,")<<rptNewLine<<_T("From Left End of CJ"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-            (*p_table)(0,2) << COLHDR(_T("Start Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
-            (*p_table)(0,3) << COLHDR(_T("End Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0,0) << COLHDR(_T("Load Start,")<<rptNewLine<<_T("From Left End of CJ"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,1) << COLHDR(_T("Load End,")<<rptNewLine<<_T("From Left End of CJ"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,2) << COLHDR(_T("Start Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0,3) << COLHDR(_T("End Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
             row = p_table->GetNumberOfHeaderRows();
             std::vector<ClosureJointLoad>::iterator iter;
@@ -282,7 +284,7 @@ rptChapter* CLoadingDetailsChapterBuilder::Build(const std::shared_ptr<const WBF
 
          if (bIsSplicedGirder)
          {
-            pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            pPara = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << pPara;
             *pPara << _T("Span ") << LABEL_SPAN(spanIdx) << rptNewLine;
          }
@@ -292,7 +294,7 @@ rptChapter* CLoadingDetailsChapterBuilder::Build(const std::shared_ptr<const WBF
          // User Defined Loads
          if ( bHasUserLoads )
          {
-            pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            pPara = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << pPara;
             *pPara<< _T("User Defined Loads")<<rptNewLine;
             pPara = CreatePointLoadTable(pBroker, spanKey, pDisplayUnits, level);
@@ -318,37 +320,37 @@ rptChapter* CLoadingDetailsChapterBuilder::Build(const std::shared_ptr<const WBF
 }
 
 
-void CLoadingDetailsChapterBuilder::ReportPedestrianLoad(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSegmentKey& thisSegmentKey) const
+void CLoadingDetailsChapterBuilder::ReportPedestrianLoad(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSegmentKey& thisSegmentKey) const
 {
    GET_IFACE2(pBroker,IBarriers,pBarriers);
-   rptParagraph* pPara = nullptr;
+   Paragraph* pPara = nullptr;
 
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Fixed );
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
    scalar.SetTolerance(1.0e-6);
 
    // Details for sidewalks and barriers
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Distribution of Uniform Barrier, Sidewalk, and Pedestrian Loads to Girder") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(4,_T(""));
+   Table* p_table = StyleManager::CreateDefaultTable(4,_T(""));
    *pPara << p_table << rptNewLine;
 
-   p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
    (*p_table)(0,0) << _T("Load Type");
-   (*p_table)(0,1) << COLHDR(_T("Total Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+   (*p_table)(0,1) << COLHDR(_T("Total Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
    (*p_table)(0,2) << _T("Fraction")<<rptNewLine<<_T("to Girder");
-   (*p_table)(0,3) << COLHDR(_T("Girder Load"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+   (*p_table)(0,3) << COLHDR(_T("Girder Load"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
    RowIndexType row = p_table->GetNumberOfHeaderRows();
 
@@ -430,16 +432,16 @@ void CLoadingDetailsChapterBuilder::ReportPedestrianLoad(rptChapter* pChapter,st
    }
 }
 
-void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSegmentKey& thisSegmentKey) const
+void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSegmentKey& thisSegmentKey) const
 {
    // slab loads between supports
-   rptParagraph* pPara = nullptr;
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,         moment, pDisplayUnits->GetMomentUnit(),         false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,          force,  pDisplayUnits->GetGeneralForceUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         comp, pDisplayUnits->GetComponentDimUnit(),     false );
-   INIT_UV_PROTOTYPE( rptDensityUnitValue,        density, pDisplayUnits->GetDensityUnit(),       true );
+   Paragraph* pPara = nullptr;
+   INIT_UV_PROTOTYPE( LengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue,         moment, pDisplayUnits->GetMomentUnit(),         false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,          force,  pDisplayUnits->GetGeneralForceUnit(),   false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         comp, pDisplayUnits->GetComponentDimUnit(),     false );
+   INIT_UV_PROTOTYPE( DensityUnitValue,        density, pDisplayUnits->GetDensityUnit(),       true );
 
    Float64 end_size = pBridge->GetSegmentStartEndDistance(thisSegmentKey);
 
@@ -452,7 +454,7 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
 
       bool isSlabOffsetInput = pBridge->GetHaunchInputDepthType() == pgsTypes::hidACamber;
 
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
 
       *pPara<< strDeckName << _T(" Load Applied Along Girder")<<rptNewLine;
@@ -466,7 +468,7 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
 
       // Don't eject haunch note unless we have a haunch
       bool do_report_haunch = true;
-      rptParagraph* pNotePara = new rptParagraph;
+      Paragraph* pNotePara = new Paragraph;
       *pChapter << pNotePara;
 
       *pNotePara << _T("Tributary width used to compute slab load is measured from top CL girder") << rptNewLine;
@@ -486,19 +488,19 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
       Float64 deck_unit_weight = deck_density; // *WBFL::Units::System::GetGravitationalAcceleration();
       *pNotePara << strDeckName << _T(" unit weight with reinforcement = ") << density.SetValue(deck_unit_weight);
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       if ( deck_type == pgsTypes::sdtCompositeSIP )
       {
          if (is_uniform)
          {
-            rptRcTable* p_table = rptStyleManager::CreateDefaultTable(2,_T(""));
+            Table* p_table = StyleManager::CreateDefaultTable(2,_T(""));
             *pPara << p_table << rptNewLine;
-            p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-            p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+            p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+            p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
             (*p_table)(0,0) << _T("Load Type");
-            (*p_table)(0,1) << COLHDR(_T("w"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0,1) << COLHDR(_T("w"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
             RowIndexType row = p_table->GetNumberOfHeaderRows();
 
             const SlabLoad& slab_load = *(slab_loads.begin());
@@ -514,15 +516,15 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
          }
          else
          {
-            rptRcTable* p_table = rptStyleManager::CreateDefaultTable(6,_T(""));
+            Table* p_table = StyleManager::CreateDefaultTable(6,_T(""));
             *pPara << p_table;
 
-            (*p_table)(0,0) << COLHDR(_T("Location")<<rptNewLine<<_T("From Left Bearing"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-            (*p_table)(0,1) << COLHDR(_T("Panel Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0,0) << COLHDR(_T("Location")<<rptNewLine<<_T("From Left Bearing"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,1) << COLHDR(_T("Panel Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
             (*p_table)(0,2) << _T("Cast ") << strDeckName << _T(" Weight");
-            (*p_table)(0,3) << COLHDR(_T("Haunch Depth"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-            (*p_table)(0,4) << COLHDR(_T("Haunch Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
-            (*p_table)(0,5) << COLHDR(_T("Total ") << strDeckName << _T(" Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0,3) << COLHDR(_T("Haunch Depth"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+            (*p_table)(0,4) << COLHDR(_T("Haunch Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0,5) << COLHDR(_T("Total ") << strDeckName << _T(" Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
             RowIndexType row = p_table->GetNumberOfHeaderRows();
             for( const auto& slab_load : slab_loads)
@@ -567,13 +569,13 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
             *pPara << rptNewLine;
 
 
-            rptRcTable* p_table = rptStyleManager::CreateDefaultTable(2,_T(""));
+            Table* p_table = StyleManager::CreateDefaultTable(2,_T(""));
             *pPara << p_table << rptNewLine;
-            p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-            p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+            p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+            p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
             (*p_table)(0,0) << _T("Load Type");
-            (*p_table)(0,1) << COLHDR(_T("w"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0,1) << COLHDR(_T("w"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
             RowIndexType row = p_table->GetNumberOfHeaderRows();
 
             const SlabLoad& slab_load = *(slab_loads.begin());
@@ -593,16 +595,16 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
          }
          else
          {
-            rptRcTable* p_table = rptStyleManager::CreateDefaultTable(6,_T(""));
+            Table* p_table = StyleManager::CreateDefaultTable(6,_T(""));
             *pPara << p_table;
 
             ColumnIndexType col = 0;
-            (*p_table)(0, col++) << COLHDR(_T("Location")<<rptNewLine<<_T("From Left Bearing"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0, col++) << COLHDR(_T("Location")<<rptNewLine<<_T("From Left Bearing"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
             (*p_table)(0, col++) << _T("Casting") << rptNewLine << _T("Region");
-            (*p_table)(0, col++) << COLHDR(_T("Main ") << strDeckName << _T(" Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
-            (*p_table)(0, col++) << COLHDR(_T("Haunch Depth"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-            (*p_table)(0, col++) << COLHDR(_T("Haunch Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
-            (*p_table)(0, col++) << COLHDR(_T("Total ") << strDeckName << _T(" Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0, col++) << COLHDR(_T("Main ") << strDeckName << _T(" Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0, col++) << COLHDR(_T("Haunch Depth"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+            (*p_table)(0, col++) << COLHDR(_T("Haunch Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+            (*p_table)(0, col++) << COLHDR(_T("Total ") << strDeckName << _T(" Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
             RowIndexType row = p_table->GetNumberOfHeaderRows();
             for( const auto& slab_load : slab_loads)
@@ -650,14 +652,14 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
       if (!m_bSimplifiedVersion)
       {
          // slab cantilever loads
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara<< strDeckName << _T(" Cantilever Loads")<<rptNewLine;
       
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(5,_T(""));
+         Table* p_table = StyleManager::CreateDefaultTable(5,_T(""));
          *pPara << p_table;
 
          p_table->SetNumberOfHeaderRows(2);
@@ -666,13 +668,13 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
 
          p_table->SetColumnSpan(0,1,2);
          (*p_table)(0,1) << _T("Main ") << strDeckName;
-         (*p_table)(1,1) << COLHDR(_T("Point Load"),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
-         (*p_table)(1,2) << COLHDR(_T("Point Moment"),rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+         (*p_table)(1,1) << COLHDR(_T("Point Load"),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+         (*p_table)(1,2) << COLHDR(_T("Point Moment"),MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
          p_table->SetColumnSpan(0,3,2);
          (*p_table)(0,3) << _T("Haunch");
-         (*p_table)(1,3) << COLHDR(_T("Point Load"),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
-         (*p_table)(1,4) << COLHDR(_T("Point Moment"),rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+         (*p_table)(1,3) << COLHDR(_T("Point Load"),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+         (*p_table)(1,4) << COLHDR(_T("Point Moment"),MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
          (*p_table)(2,0) << _T("Back Bearing");
          (*p_table)(3,0) << _T("Ahead Bearing");
@@ -692,8 +694,8 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
          (*p_table)(3,3) << force.SetValue(-P2);
          (*p_table)(3,4) << moment.SetValue(M2);
 
-         p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
       }
 
       GET_IFACE2_NOCHECK(pBroker,ISpecification,pSpec);
@@ -706,28 +708,28 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
 
          bool report_camber = isSlabOffsetInput &&  pSpec->GetHaunchLoadComputationType() == pgsTypes::hlcDetailedAnalysis;
 
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara << strDeckName << _T(" Haunch Load Details") << rptNewLine;
 
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(report_camber ? 11:10,_T(""));
+         Table* p_table = StyleManager::CreateDefaultTable(report_camber ? 11:10,_T(""));
          *pPara << p_table;
 
          ColumnIndexType col = 0;
-         (*p_table)(0, col++) << COLHDR(_T("Location")<<rptNewLine<<_T("From Left Bearing"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*p_table)(0, col++) << COLHDR(_T("Location")<<rptNewLine<<_T("From Left Bearing"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
          (*p_table)(0, col++) << _T("Station");
-         (*p_table)(0, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*p_table)(0, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
          (*p_table)(0, col++) << _T("Casting") << rptNewLine << _T("Region");
-         (*p_table)(0, col++) << COLHDR(_T("Top") << rptNewLine << _T("Slab") << rptNewLine << _T("Elevation"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-         (*p_table)(0, col++) << COLHDR(_T("Girder") << rptNewLine << _T("Chord") << rptNewLine << _T("Elevation"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-         (*p_table)(0, col++) << COLHDR(_T("Top") << rptNewLine << _T("Girder") << rptNewLine << _T("Elevation"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-         (*p_table)(0, col++) << COLHDR(strDeckName<<rptNewLine<<_T("Thickness"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*p_table)(0, col++) << COLHDR(_T("Top") << rptNewLine << _T("Slab") << rptNewLine << _T("Elevation"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*p_table)(0, col++) << COLHDR(_T("Girder") << rptNewLine << _T("Chord") << rptNewLine << _T("Elevation"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*p_table)(0, col++) << COLHDR(_T("Top") << rptNewLine << _T("Girder") << rptNewLine << _T("Elevation"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*p_table)(0, col++) << COLHDR(strDeckName<<rptNewLine<<_T("Thickness"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
          if (report_camber)
          {
-            (*p_table)(0, col++) << COLHDR(_T("*Assumed") << rptNewLine << _T("Excess") << rptNewLine << _T("Camber"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(0, col++) << COLHDR(_T("*Assumed") << rptNewLine << _T("Excess") << rptNewLine << _T("Camber"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
-         (*p_table)(0,col++) << COLHDR(_T("Haunch")<<rptNewLine<<_T("Depth"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-         (*p_table)(0,col++) << COLHDR(_T("Haunch")<<rptNewLine<<_T("Load"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,col++) << COLHDR(_T("Haunch")<<rptNewLine<<_T("Depth"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*p_table)(0,col++) << COLHDR(_T("Haunch")<<rptNewLine<<_T("Load"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
          RowIndexType row = p_table->GetNumberOfHeaderRows();
          for ( const auto& slab_load : slab_loads)
@@ -736,7 +738,7 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
 
             col = 0;
             (*p_table)(row, col++) << loc.SetValue(location);
-            (*p_table)(row, col++) << rptRcStation(slab_load.Station, &pDisplayUnits->GetStationFormat());
+            (*p_table)(row, col++) << WBFL::Reporter::Station(slab_load.Station, &pDisplayUnits->GetStationFormat());
             (*p_table)(row, col++) << RPT_OFFSET(slab_load.Offset, loc);
             (*p_table)(row, col++) << LABEL_INDEX(slab_load.DeckCastingRegionIdx);
             (*p_table)(row, col++) << loc.SetValue(slab_load.TopSlabElevation);
@@ -756,7 +758,7 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
          {
             Float64 factor = pSpec->GetHaunchLoadCamberFactor();
 
-            pNotePara = new rptParagraph;
+            pNotePara = new Paragraph;
             *pChapter << pNotePara;
             *pNotePara << _T("Haunch load calculation based on haunch depth at CL girder.") << rptNewLine;
             *pNotePara << _T("* Factor of ") << factor*100.0 << _T("% applied to assumed excess camber per project criteria.");
@@ -765,14 +767,14 @@ void CLoadingDetailsChapterBuilder::ReportSlabLoad(std::shared_ptr<WBFL::EAF::Br
    } // end if ( pBridge->GetDeckType() != pgsTypes::sdtNone )
 }
 
-void CLoadingDetailsChapterBuilder::ReportOverlayLoad(rptChapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bRating,const CSegmentKey& thisSegmentKey) const
+void CLoadingDetailsChapterBuilder::ReportOverlayLoad(Chapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bRating,const CSegmentKey& thisSegmentKey) const
 {
    // slab loads between supports
-   rptParagraph* pPara = nullptr;
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,         moment, pDisplayUnits->GetMomentUnit(),         false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,          force,  pDisplayUnits->GetGeneralForceUnit(),   false );
+   Paragraph* pPara = nullptr;
+   INIT_UV_PROTOTYPE( LengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue,         moment, pDisplayUnits->GetMomentUnit(),         false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,          force,  pDisplayUnits->GetGeneralForceUnit(),   false );
 
    Float64 end_size = pBridge->GetSegmentStartEndDistance(thisSegmentKey);
 
@@ -787,10 +789,10 @@ void CLoadingDetailsChapterBuilder::ReportOverlayLoad(rptChapter* pChapter,std::
 
    if ( bReportOverlay )
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara << _T("Overlay") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       GET_IFACE2(pBroker, ISpecification, pSpec );
@@ -805,20 +807,20 @@ void CLoadingDetailsChapterBuilder::ReportOverlayLoad(rptChapter* pChapter,std::
       {
          *pPara<<_T("Overlay load is uniform along entire girder length.")<<rptNewLine;
 
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(3,_T(""));
+         Table* p_table = StyleManager::CreateDefaultTable(3,_T(""));
          *pPara << p_table << rptNewLine;
-         p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-         p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+         p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+         p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
          (*p_table)(0,0) << _T("Load Type");
          if (olayd==pgsTypes::olDistributeTributaryWidth)
          {
-            (*p_table)(0,1) << COLHDR(Sub2(_T("W"),_T("trib")),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,1) << COLHDR(Sub2(_T("W"),_T("trib")),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
          }
          else
          {
-            (*p_table)(0,1) << COLHDR(Sub2(_T("W"),_T("cc")),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,1) << COLHDR(Sub2(_T("W"),_T("cc")),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
          }
-         (*p_table)(0,2) << COLHDR(_T("w"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,2) << COLHDR(_T("w"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
          RowIndexType row = p_table->GetNumberOfHeaderRows();
 
          const OverlayLoad& ovl_load = *(overlay_loads.begin());
@@ -829,25 +831,25 @@ void CLoadingDetailsChapterBuilder::ReportOverlayLoad(rptChapter* pChapter,std::
       }
       else
       {
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(6,_T(""));
+         Table* p_table = StyleManager::CreateDefaultTable(6,_T(""));
          *pPara << p_table;
 
-         (*p_table)(0,0) << COLHDR(_T("Load Start,")<<rptNewLine<<_T("From Left Bearing"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-         (*p_table)(0,1) << COLHDR(_T("Load End,")  <<rptNewLine<<_T("From Left Bearing"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*p_table)(0,0) << COLHDR(_T("Load Start,")<<rptNewLine<<_T("From Left Bearing"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*p_table)(0,1) << COLHDR(_T("Load End,")  <<rptNewLine<<_T("From Left Bearing"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
          if (olayd==pgsTypes::olDistributeTributaryWidth)
          {
-            (*p_table)(0,2) << COLHDR(_T("Start ") << Sub2(_T("W"),_T("trib")),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-            (*p_table)(0,3) << COLHDR(_T("End ")   << Sub2(_T("W"),_T("trib")),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,2) << COLHDR(_T("Start ") << Sub2(_T("W"),_T("trib")),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,3) << COLHDR(_T("End ")   << Sub2(_T("W"),_T("trib")),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
          }
          else
          {
-            (*p_table)(0,2) << COLHDR(_T("Start ") << Sub2(_T("W"),_T("cc")),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-            (*p_table)(0,3) << COLHDR(_T("End ")   << Sub2(_T("W"),_T("cc")),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,2) << COLHDR(_T("Start ") << Sub2(_T("W"),_T("cc")),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,3) << COLHDR(_T("End ")   << Sub2(_T("W"),_T("cc")),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
          }
 
-         (*p_table)(0,4) << COLHDR(_T("Start Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
-         (*p_table)(0,5) << COLHDR(_T("End Weight"),  rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,4) << COLHDR(_T("Start Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,5) << COLHDR(_T("End Weight"),  ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
          RowIndexType row = p_table->GetNumberOfHeaderRows();
          for (std::vector<OverlayLoad>::iterator i = overlay_loads.begin(); i != overlay_loads.end(); i++)
@@ -871,7 +873,7 @@ void CLoadingDetailsChapterBuilder::ReportOverlayLoad(rptChapter* pChapter,std::
          }
       }
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       if (olayd==pgsTypes::olDistributeTributaryWidth)
       {
@@ -885,14 +887,14 @@ void CLoadingDetailsChapterBuilder::ReportOverlayLoad(rptChapter* pChapter,std::
    } // end if overlay
 }
 
-void CLoadingDetailsChapterBuilder::ReportConstructionLoad(rptChapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSegmentKey& thisSegmentKey) const
+void CLoadingDetailsChapterBuilder::ReportConstructionLoad(Chapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSegmentKey& thisSegmentKey) const
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
 
    Float64 end_size = pBridge->GetSegmentStartEndDistance(thisSegmentKey);
 
-   rptParagraph* pPara = nullptr;
+   Paragraph* pPara = nullptr;
 
    auto pBroker = EAFGetBroker();
 
@@ -900,10 +902,10 @@ void CLoadingDetailsChapterBuilder::ReportConstructionLoad(rptChapter* pChapter,
    GET_IFACE2(pBroker,IUserDefinedLoadData,pUserLoads);
    if ( !IsZero(pUserLoads->GetConstructionLoad()) )
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara << _T("Construction") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       std::vector<ConstructionLoad> construction_loads;
@@ -915,12 +917,12 @@ void CLoadingDetailsChapterBuilder::ReportConstructionLoad(rptChapter* pChapter,
       {
          *pPara<<_T("Construction load is uniform along entire girder length.")<<rptNewLine;
 
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(2,_T(""));
+         Table* p_table = StyleManager::CreateDefaultTable(2,_T(""));
          *pPara << p_table << rptNewLine;
-         p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-         p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+         p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+         p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
          (*p_table)(0,0) << _T("Load Type");
-         (*p_table)(0,1) << COLHDR(_T("w"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,1) << COLHDR(_T("w"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
          RowIndexType row = p_table->GetNumberOfHeaderRows();
 
          const ConstructionLoad& cnst_load = *(construction_loads.begin());
@@ -930,17 +932,17 @@ void CLoadingDetailsChapterBuilder::ReportConstructionLoad(rptChapter* pChapter,
       }
       else
       {
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(6,_T(""));
+         Table* p_table = StyleManager::CreateDefaultTable(6,_T(""));
          *pPara << p_table;
 
-         (*p_table)(0,0) << COLHDR(_T("Load Start,")<<rptNewLine<<_T("From Left Bearing"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-         (*p_table)(0,1) << COLHDR(_T("Load End,")<<rptNewLine<<_T("From Left Bearing"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*p_table)(0,0) << COLHDR(_T("Load Start,")<<rptNewLine<<_T("From Left Bearing"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*p_table)(0,1) << COLHDR(_T("Load End,")<<rptNewLine<<_T("From Left Bearing"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
-         (*p_table)(0,2) << COLHDR(_T("Start ") << Sub2(_T("W"),_T("cc")),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-         (*p_table)(0,3) << COLHDR(_T("End ") << Sub2(_T("W"),_T("cc")),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*p_table)(0,2) << COLHDR(_T("Start ") << Sub2(_T("W"),_T("cc")),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*p_table)(0,3) << COLHDR(_T("End ") << Sub2(_T("W"),_T("cc")),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
-         (*p_table)(0,4) << COLHDR(_T("Start Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
-         (*p_table)(0,5) << COLHDR(_T("End Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,4) << COLHDR(_T("Start Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,5) << COLHDR(_T("End Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
 
          RowIndexType row = p_table->GetNumberOfHeaderRows();
@@ -967,14 +969,14 @@ void CLoadingDetailsChapterBuilder::ReportConstructionLoad(rptChapter* pChapter,
    }
 }
 
-void CLoadingDetailsChapterBuilder::ReportLongitudinalJointLoad(rptChapter* pChapter, std::shared_ptr<IBridge> pBridge, std::shared_ptr<IProductLoads> pProdLoads, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CSegmentKey& thisSegmentKey) const
+void CLoadingDetailsChapterBuilder::ReportLongitudinalJointLoad(Chapter* pChapter, std::shared_ptr<IBridge> pBridge, std::shared_ptr<IProductLoads> pProdLoads, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CSegmentKey& thisSegmentKey) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, loc, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptForcePerLengthUnitValue, fpl, pDisplayUnits->GetForcePerLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, loc, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(ForcePerLengthUnitValue, fpl, pDisplayUnits->GetForcePerLengthUnit(), false);
 
    Float64 end_size = pBridge->GetSegmentStartEndDistance(thisSegmentKey);
 
-   rptParagraph* pPara = nullptr;
+   Paragraph* pPara = nullptr;
 
    auto pBroker = EAFGetBroker();
 
@@ -982,10 +984,10 @@ void CLoadingDetailsChapterBuilder::ReportLongitudinalJointLoad(rptChapter* pCha
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    if (pBridgeDesc->HasStructuralLongitudinalJoints())
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara << _T("Longitudinal Joints") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       std::vector<LongitudinalJointLoad> loads;
@@ -997,12 +999,12 @@ void CLoadingDetailsChapterBuilder::ReportLongitudinalJointLoad(rptChapter* pCha
       {
          *pPara << _T("Longitudinal Joint load is uniform along entire girder length.") << rptNewLine;
 
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(2, _T(""));
+         Table* p_table = StyleManager::CreateDefaultTable(2, _T(""));
          *pPara << p_table << rptNewLine;
-         p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
          (*p_table)(0, 0) << _T("Load Type");
-         (*p_table)(0, 1) << COLHDR(_T("w"), rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
+         (*p_table)(0, 1) << COLHDR(_T("w"), ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
          RowIndexType row = p_table->GetNumberOfHeaderRows();
 
          const LongitudinalJointLoad& load = loads.front();
@@ -1012,13 +1014,13 @@ void CLoadingDetailsChapterBuilder::ReportLongitudinalJointLoad(rptChapter* pCha
       }
       else
       {
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(4, _T(""));
+         Table* p_table = StyleManager::CreateDefaultTable(4, _T(""));
          *pPara << p_table;
 
-         (*p_table)(0, 0) << COLHDR(_T("Load Start,") << rptNewLine << _T("From Left Bearing"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-         (*p_table)(0, 1) << COLHDR(_T("Load End,") << rptNewLine << _T("From Left Bearing"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-         (*p_table)(0, 2) << COLHDR(_T("Start Weight"), rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
-         (*p_table)(0, 3) << COLHDR(_T("End Weight"), rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
+         (*p_table)(0, 0) << COLHDR(_T("Load Start,") << rptNewLine << _T("From Left Bearing"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*p_table)(0, 1) << COLHDR(_T("Load End,") << rptNewLine << _T("From Left Bearing"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*p_table)(0, 2) << COLHDR(_T("Start Weight"), ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
+         (*p_table)(0, 3) << COLHDR(_T("End Weight"), ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
 
 
          RowIndexType row = p_table->GetNumberOfHeaderRows();
@@ -1040,16 +1042,16 @@ void CLoadingDetailsChapterBuilder::ReportLongitudinalJointLoad(rptChapter* pCha
    }
 }
 
-void CLoadingDetailsChapterBuilder::ReportShearKeyLoad(rptChapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSegmentKey& thisSegmentKey,bool& one_girder_has_shear_key) const
+void CLoadingDetailsChapterBuilder::ReportShearKeyLoad(Chapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSegmentKey& thisSegmentKey,bool& one_girder_has_shear_key) const
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
 
    Float64 end_size = pBridge->GetSegmentStartEndDistance(thisSegmentKey);
 
    auto pBroker = EAFGetBroker();
 
-   rptParagraph* pPara = nullptr;
+   Paragraph* pPara = nullptr;
 
    // Shear key loads
    GET_IFACE2(pBroker,IGirder,pGirder);
@@ -1061,11 +1063,11 @@ void CLoadingDetailsChapterBuilder::ReportShearKeyLoad(rptChapter* pChapter,std:
    if ( has_shear_key )
    {
       one_girder_has_shear_key = true;
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara<< _T("Shear Key Load")<<rptNewLine;
       
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       std::vector<ShearKeyLoad> loads;
@@ -1076,12 +1078,12 @@ void CLoadingDetailsChapterBuilder::ReportShearKeyLoad(rptChapter* pChapter,std:
       {
          *pPara << _T("Shear Key Load is uniform along entire girder length") << rptNewLine;
 
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(2,_T(""));
+         Table* p_table = StyleManager::CreateDefaultTable(2,_T(""));
          *pPara << p_table << rptNewLine;
-         p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-         p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+         p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+         p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
          (*p_table)(0,0) << _T("Load Type");
-         (*p_table)(0,1) << COLHDR(_T("w"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,1) << COLHDR(_T("w"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
          RowIndexType row = p_table->GetNumberOfHeaderRows();
 
@@ -1100,13 +1102,13 @@ void CLoadingDetailsChapterBuilder::ReportShearKeyLoad(rptChapter* pChapter,std:
       {
          *pPara << _T("Shear Key Load is approximated with Linear Load Segments applied along the length of the girder") << rptNewLine;
 
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(4,_T(""));
+         Table* p_table = StyleManager::CreateDefaultTable(4,_T(""));
          *pPara << p_table;
 
-         (*p_table)(0,0) << COLHDR(_T("Location")<<rptNewLine<<_T("From Left Bearing"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-         (*p_table)(0,1) << COLHDR(_T("Load Within")<<rptNewLine<<_T("Girder Envelope"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
-         (*p_table)(0,2) << COLHDR(_T("Load Within")<<rptNewLine<<_T("Joint"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
-         (*p_table)(0,3) << COLHDR(_T("Total Shear")<<rptNewLine<<_T("Key Weight"),rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,0) << COLHDR(_T("Location")<<rptNewLine<<_T("From Left Bearing"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*p_table)(0,1) << COLHDR(_T("Load Within")<<rptNewLine<<_T("Girder Envelope"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,2) << COLHDR(_T("Load Within")<<rptNewLine<<_T("Joint"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+         (*p_table)(0,3) << COLHDR(_T("Total Shear")<<rptNewLine<<_T("Key Weight"),ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
 
          RowIndexType row = p_table->GetNumberOfHeaderRows();
          for ( std::vector<ShearKeyLoad>::iterator i = loads.begin(); i != loads.end(); i++ )
@@ -1141,17 +1143,17 @@ void CLoadingDetailsChapterBuilder::ReportShearKeyLoad(rptChapter* pChapter,std:
    }
 }
 
-void CLoadingDetailsChapterBuilder::ReportPrecastDiaphragmLoad(rptChapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSegmentKey& thisSegmentKey) const
+void CLoadingDetailsChapterBuilder::ReportPrecastDiaphragmLoad(Chapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSegmentKey& thisSegmentKey) const
 {
    if ( m_bSimplifiedVersion )
    {
       return;
    }
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,          force,  pDisplayUnits->GetGeneralForceUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         dim,    pDisplayUnits->GetComponentDimUnit(),   false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     false );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl,    pDisplayUnits->GetForcePerLengthUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,          force,  pDisplayUnits->GetGeneralForceUnit(),   false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         dim,    pDisplayUnits->GetComponentDimUnit(),   false );
 
    Float64 end_size = pBridge->GetSegmentStartEndDistance(thisSegmentKey);
 
@@ -1160,22 +1162,22 @@ void CLoadingDetailsChapterBuilder::ReportPrecastDiaphragmLoad(rptChapter* pChap
 
    if ( 0 < diaphragm_loads.size() )
    {
-      rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara<< _T("Precast Diaphragms Constructed as part of the Girder")<<rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
-      rptRcTable* p_table = rptStyleManager::CreateDefaultTable(5,_T(""));
+      Table* p_table = StyleManager::CreateDefaultTable(5,_T(""));
       *pPara << p_table;
 
 #pragma Reminder("UPDATE: girder/segment label") // should be segment for spliced girders
-      (*p_table)(0,0) << COLHDR(_T("Load Location,")<<rptNewLine<<_T("From Left End of Girder"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-      (*p_table)(0,1) << COLHDR(_T("H"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-      (*p_table)(0,2) << COLHDR(_T("W"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-      (*p_table)(0,3) << COLHDR(_T("T"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-      (*p_table)(0,4) << COLHDR(_T("Load"),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+      (*p_table)(0,0) << COLHDR(_T("Load Location,")<<rptNewLine<<_T("From Left End of Girder"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,1) << COLHDR(_T("H"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(0,2) << COLHDR(_T("W"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(0,3) << COLHDR(_T("T"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(0,4) << COLHDR(_T("Load"),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
 
       RowIndexType row = p_table->GetNumberOfHeaderRows();
 
@@ -1208,15 +1210,15 @@ void CLoadingDetailsChapterBuilder::ReportPrecastDiaphragmLoad(rptChapter* pChap
    }
 }
 
-void CLoadingDetailsChapterBuilder::ReportCastInPlaceDiaphragmLoad(rptChapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSpanKey& spanKey) const
+void CLoadingDetailsChapterBuilder::ReportCastInPlaceDiaphragmLoad(Chapter* pChapter,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IProductLoads> pProdLoads,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CSpanKey& spanKey) const
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, loc,    pDisplayUnits->GetSpanLengthUnit(),   false);
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), false);
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(),       false);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dist,   pDisplayUnits->GetSpanLengthUnit(),   false);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,    pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
-   INIT_UV_PROTOTYPE(rptDensityUnitValue, density, pDisplayUnits->GetDensityUnit(), false);
+   INIT_UV_PROTOTYPE( LengthUnitValue, loc,    pDisplayUnits->GetSpanLengthUnit(),   false);
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), false);
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(),       false);
+   INIT_UV_PROTOTYPE( LengthUnitValue, dist,   pDisplayUnits->GetSpanLengthUnit(),   false);
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,    pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
+   INIT_UV_PROTOTYPE(DensityUnitValue, density, pDisplayUnits->GetDensityUnit(), false);
 
    std::vector<DiaphragmLoad> diap_loads; // these are the actual loads that have been generated from the user input/diaphragm rules
    pProdLoads->GetIntermediateDiaphragmLoads(spanKey, &diap_loads);
@@ -1224,21 +1226,21 @@ void CLoadingDetailsChapterBuilder::ReportCastInPlaceDiaphragmLoad(rptChapter* p
 
    if (0 < diap_loads.size() )
    {
-      rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara<< _T("Intermediate Diaphragms Constructed at Bridge Site")<<rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
-      rptRcTable* p_table = rptStyleManager::CreateDefaultTable(5,_T(""));
+      Table* p_table = StyleManager::CreateDefaultTable(5,_T(""));
       *pPara << p_table;
 
-      (*p_table)(0,0) << COLHDR(_T("Load Location,")<<rptNewLine<<_T("from Start of Span"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-      (*p_table)(0,1) << COLHDR(_T("H"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-      (*p_table)(0,2) << COLHDR(_T("W"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-      (*p_table)(0,3) << COLHDR(_T("T"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-      (*p_table)(0,4) << COLHDR(_T("Load"),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+      (*p_table)(0,0) << COLHDR(_T("Load Location,")<<rptNewLine<<_T("from Start of Span"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,1) << COLHDR(_T("H"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(0,2) << COLHDR(_T("W"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(0,3) << COLHDR(_T("T"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(0,4) << COLHDR(_T("Load"),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
 
       // this is the raw input from the bridge model
       std::vector<IntermediateDiaphragm> diaphragms = pBridge->GetCastInPlaceDiaphragms(spanKey);
@@ -1274,31 +1276,31 @@ void CLoadingDetailsChapterBuilder::ReportCastInPlaceDiaphragmLoad(rptChapter* p
    }
 
    // pier diaphragm loads
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara<< _T("Pier Diaphragm Loads")<<rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(10,_T(""));
+   Table* p_table = StyleManager::CreateDefaultTable(10,_T(""));
    *pPara << p_table << rptNewLine;
    *pPara << _T("Diaphragm weight, P = (Unit Weight)(H)(W)(Trib Width)/cos(Skew)") << rptNewLine;
 
-   p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType colIdx = 0;
    (*p_table)(0, colIdx++) << _T("Pier");
    (*p_table)(0, colIdx++) << _T("Location");
-   (*p_table)(0, colIdx++) << COLHDR(_T("Unit Weight"), rptDensityUnitTag, pDisplayUnits->GetDensityUnit());
-   (*p_table)(0, colIdx++) << COLHDR(_T("H"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*p_table)(0, colIdx++) << COLHDR(_T("W"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*p_table)(0, colIdx++) << COLHDR(_T("Trib. Width"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*p_table)(0, colIdx++) << COLHDR(_T("Skew"), rptAngleUnitTag, pDisplayUnits->GetAngleUnit());
-   (*p_table)(0, colIdx++) << COLHDR(_T("P"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*p_table)(0, colIdx++) << COLHDR(_T("Moment") << rptNewLine << _T("Arm"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*p_table)(0, colIdx++) << COLHDR(_T("M"),rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*p_table)(0, colIdx++) << COLHDR(_T("Unit Weight"), DensityUnitTag, pDisplayUnits->GetDensityUnit());
+   (*p_table)(0, colIdx++) << COLHDR(_T("H"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*p_table)(0, colIdx++) << COLHDR(_T("W"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*p_table)(0, colIdx++) << COLHDR(_T("Trib. Width"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*p_table)(0, colIdx++) << COLHDR(_T("Skew"), AngleUnitTag, pDisplayUnits->GetAngleUnit());
+   (*p_table)(0, colIdx++) << COLHDR(_T("P"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*p_table)(0, colIdx++) << COLHDR(_T("Moment") << rptNewLine << _T("Arm"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*p_table)(0, colIdx++) << COLHDR(_T("M"),MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
    RowIndexType row = p_table->GetNumberOfHeaderRows();
 
@@ -1355,7 +1357,7 @@ void CLoadingDetailsChapterBuilder::ReportCastInPlaceDiaphragmLoad(rptChapter* p
    }
 }
 
-void CLoadingDetailsChapterBuilder::ReportLiveLoad(rptChapter* pChapter,bool bDesign,bool bRating,std::shared_ptr<IRatingSpecification> pRatingSpec,bool& bPermit) const
+void CLoadingDetailsChapterBuilder::ReportLiveLoad(Chapter* pChapter,bool bDesign,bool bRating,std::shared_ptr<IRatingSpecification> pRatingSpec,bool& bPermit) const
 {
    if ( m_bSimplifiedVersion )
    {
@@ -1369,11 +1371,11 @@ void CLoadingDetailsChapterBuilder::ReportLiveLoad(rptChapter* pChapter,bool bDe
 
    bPermit = pLiveLoads->IsLiveLoadDefined(pgsTypes::lltPermit);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara<< _T("Live Loads")<<rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    if ( bDesign )
@@ -1570,7 +1572,7 @@ void CLoadingDetailsChapterBuilder::ReportLiveLoad(rptChapter* pChapter,bool bDe
    }
 }
 
-void CLoadingDetailsChapterBuilder::ReportLimitStates(rptChapter* pChapter,bool bDesign,bool bRating,bool bPermit,bool one_girder_has_shear_key,std::shared_ptr<IRatingSpecification> pRatingSpec) const
+void CLoadingDetailsChapterBuilder::ReportLimitStates(Chapter* pChapter,bool bDesign,bool bRating,bool bPermit,bool one_girder_has_shear_key,std::shared_ptr<IRatingSpecification> pRatingSpec) const
 {
    if ( m_bSimplifiedVersion)
    {
@@ -1579,7 +1581,7 @@ void CLoadingDetailsChapterBuilder::ReportLimitStates(rptChapter* pChapter,bool 
 
    auto pBroker = EAFGetBroker();
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Fixed );
    scalar.SetWidth(6);
    scalar.SetPrecision(2);
@@ -1593,11 +1595,11 @@ void CLoadingDetailsChapterBuilder::ReportLimitStates(rptChapter* pChapter,bool 
    PrestressLossCriteria::LossMethodType loss_method = pLossParameters->GetLossMethod();
 
    // LRFD Limit States Load Factors
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara<< _T("Limit State Load Factors")<<rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    ColumnIndexType nColumns = 4;
@@ -1606,9 +1608,9 @@ void CLoadingDetailsChapterBuilder::ReportLimitStates(rptChapter* pChapter,bool 
       nColumns = 7;
    }
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nColumns);
-   p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   Table* p_table = StyleManager::CreateDefaultTable(nColumns);
+   p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
    *pPara << p_table;
 
 
@@ -2117,7 +2119,7 @@ void CLoadingDetailsChapterBuilder::ReportLimitStates(rptChapter* pChapter,bool 
 
       if ( bFootNote )
       {
-         pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+         pPara = new Paragraph(StyleManager::GetFootnoteStyle());
          *pChapter << pPara;
          *pPara << Super(_T("*")) << _T("Live Load Factor depends on the weight of the axles on the bridge") << rptNewLine;
       }
@@ -2142,7 +2144,7 @@ std::_tstring GetImageName(LPCTSTR lpszBase, bool bAsymmetric, bool bPrecamber, 
    return strName;
 }
 
-void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(rptChapter* pChapter,bool bRating,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CGirderKey& girderKey) const
+void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(Chapter* pChapter,bool bRating,std::shared_ptr<IBridge> pBridge,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const CGirderKey& girderKey) const
 {
    if ( m_bSimplifiedVersion || bRating )
    {
@@ -2157,18 +2159,18 @@ void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(rptChapter* pChap
 
    bool bHasAsymmetricGirders = pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing();
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     true );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,         moment, pDisplayUnits->GetMomentUnit(),         true );
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, ecc, pDisplayUnits->GetComponentDimUnit(), true);
-   INIT_UV_PROTOTYPE(rptForcePerLengthUnitValue, distributed, pDisplayUnits->GetForcePerLengthUnit(), true);
+   INIT_UV_PROTOTYPE( LengthUnitValue,         loc,    pDisplayUnits->GetSpanLengthUnit(),     true );
+   INIT_UV_PROTOTYPE( MomentUnitValue,         moment, pDisplayUnits->GetMomentUnit(),         true );
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, ecc, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(ForcePerLengthUnitValue, distributed, pDisplayUnits->GetForcePerLengthUnit(), true);
 
    // Equivalent prestress loading for camber
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara<< _T("Equivalent Pretension Loading")<<rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
@@ -2222,12 +2224,12 @@ void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(rptChapter* pChap
 
             if ( 1 < nSegments )
             {
-               pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+               pPara = new Paragraph(StyleManager::GetSubheadingStyle());
                *pChapter << pPara;
                *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
             }
 
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             std::vector<EquivPretensionLoad> vEquivLoad = pProductLoads->GetEquivPretensionLoads(thisSegmentKey,pgsTypes::Straight);
@@ -2240,7 +2242,7 @@ void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(rptChapter* pChap
                std::_tstring strImage = GetImageName(_T("StraightStrandEquivPSLoading"),bHasAsymmetricGirders,bPrecamber,bTopFlangeThickening);
 
                *pPara << Bold(_T("Straight Strands")) << rptNewLine;
-               *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strImage) << rptNewLine;
+               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + strImage) << rptNewLine;
                for ( const auto& equivLoad : vEquivLoad)
                {
                   ATLASSERT(IsZero(equivLoad.N));
@@ -2285,7 +2287,7 @@ void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(rptChapter* pChap
                bool bPrecamber = !IsZero(pSegment->Precamber);
                bool bTopFlangeThickening = pSegment->TopFlangeThickeningType != pgsTypes::tftNone;
                std::_tstring strImage = GetImageName(_T("HarpedStrandEquivPSLoading"), bHasAsymmetricGirders, bPrecamber, bTopFlangeThickening);
-               *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strImage) << rptNewLine;
+               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + strImage) << rptNewLine;
 
                for(const auto& equivLoad : vEquivLoad)
                {
@@ -2337,7 +2339,7 @@ void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(rptChapter* pChap
                std::_tstring strImage = GetImageName(_T("TemporaryStrandEquivPSLoading"), bHasAsymmetricGirders, bPrecamber, bTopFlangeThickening);
 
                *pPara << Bold(_T("Temporary Strands")) << rptNewLine;
-               *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strImage) << rptNewLine;
+               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + strImage) << rptNewLine;
                for (int i = 0; i < 2; i++)
                {
                   if (i == 0)
@@ -2378,7 +2380,7 @@ void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(rptChapter* pChap
    } // groupIdx
 }
 
-void CLoadingDetailsChapterBuilder::ReportEquivSegmentPostTensioningLoads(rptChapter* pChapter, bool bRating, std::shared_ptr<IBridge> pBridge, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& girderKey) const
+void CLoadingDetailsChapterBuilder::ReportEquivSegmentPostTensioningLoads(Chapter* pChapter, bool bRating, std::shared_ptr<IBridge> pBridge, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& girderKey) const
 {
    if (m_bSimplifiedVersion || bRating)
    {
@@ -2391,11 +2393,11 @@ void CLoadingDetailsChapterBuilder::ReportEquivSegmentPostTensioningLoads(rptCha
    GET_IFACE2_NOCHECK(pBroker, IBridgeDescription, pIBridgeDesc);
    GET_IFACE2_NOCHECK(pBroker, ISegmentTendonGeometry, pSegmentTendonGeometry);
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, loc, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, ecc, pDisplayUnits->GetComponentDimUnit(), true);
-   INIT_UV_PROTOTYPE(rptForcePerLengthUnitValue, distributed, pDisplayUnits->GetForcePerLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, loc, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, ecc, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(ForcePerLengthUnitValue, distributed, pDisplayUnits->GetForcePerLengthUnit(), true);
 
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
    GroupIndexType firstGroupIdx = (girderKey.groupIndex == ALL_GROUPS ? 0 : girderKey.groupIndex);
@@ -2430,17 +2432,17 @@ void CLoadingDetailsChapterBuilder::ReportEquivSegmentPostTensioningLoads(rptCha
    }
 
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Equivalent Segment Post-Tension Loading") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("These loads are used to determine girder deflections due to segment post-tension forces") << rptNewLine;
    *pPara << _T("Loads and eccentricities shown in positive directions") << rptNewLine;
 
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("EquivSegmentPTLoading.png")) << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("EquivSegmentPTLoading.png")) << rptNewLine;
 
    for (GroupIndexType grpIdx = firstGroupIdx; grpIdx <= lastGroupIdx; grpIdx++)
    {
@@ -2456,12 +2458,12 @@ void CLoadingDetailsChapterBuilder::ReportEquivSegmentPostTensioningLoads(rptCha
 
             if (1 < nSegments)
             {
-               pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+               pPara = new Paragraph(StyleManager::GetSubheadingStyle());
                *pChapter << pPara;
                *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
             }
 
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             const CPrecastSegmentData* pSegment = pIBridgeDesc->GetPrecastSegmentData(thisSegmentKey);
@@ -2499,13 +2501,13 @@ void CLoadingDetailsChapterBuilder::ReportEquivSegmentPostTensioningLoads(rptCha
    } // groupIdx
 }
 
-rptParagraph* CLoadingDetailsChapterBuilder::CreatePointLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSpanKey& spanKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level) const
+Paragraph* CLoadingDetailsChapterBuilder::CreatePointLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSpanKey& spanKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level) const
 {
    USES_CONVERSION;
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
 
    ASSERT_SPAN_KEY(spanKey);
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -2515,20 +2517,20 @@ rptParagraph* CLoadingDetailsChapterBuilder::CreatePointLoadTable(std::shared_pt
 
    GET_IFACE2(pBroker, IIntervals, pIntervals);
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(5, _T("Point Loads"));
+   Table* table = StyleManager::CreateDefaultTable(5, _T("Point Loads"));
 
-   table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-   table->SetColumnStyle(4, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(4, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(4, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(4, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
 
    (*table)(0, col++) << _T("Interval");
    (*table)(0, col++) << _T("Load") << rptNewLine << _T("Case");
-   (*table)(0, col++) << COLHDR(_T("Location"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(_T("Magnitude"), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*table)(0, col++) << COLHDR(_T("Location"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(_T("Magnitude"), ForceUnitTag, pDisplayUnits->GetShearUnit());
    (*table)(0, col++) << _T("Description");
 
    GET_IFACE2(pBroker, IUserDefinedLoads, pUdl);
@@ -2581,12 +2583,12 @@ rptParagraph* CLoadingDetailsChapterBuilder::CreatePointLoadTable(std::shared_pt
    return pParagraph;
 }
 
-rptParagraph* CLoadingDetailsChapterBuilder::CreateDistributedLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSpanKey& spanKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level) const
+Paragraph* CLoadingDetailsChapterBuilder::CreateDistributedLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSpanKey& spanKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level) const
 {
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptForcePerLengthUnitValue, fplu, pDisplayUnits->GetForcePerLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(ForcePerLengthUnitValue, fplu, pDisplayUnits->GetForcePerLengthUnit(), false);
 
    ASSERT_SPAN_KEY(spanKey);
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -2596,22 +2598,22 @@ rptParagraph* CLoadingDetailsChapterBuilder::CreateDistributedLoadTable(std::sha
 
    GET_IFACE2(pBroker, IIntervals, pIntervals);
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(7, _T("Distributed Loads"));
+   Table* table = StyleManager::CreateDefaultTable(7, _T("Distributed Loads"));
 
-   table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-   table->SetColumnStyle(6, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(6, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(6, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(6, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
 
    (*table)(0, col++) << _T("Interval");
    (*table)(0, col++) << _T("Load") << rptNewLine << _T("Case");
-   (*table)(0, col++) << COLHDR(_T("Start") << rptNewLine << _T("Location"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(_T("End") << rptNewLine << _T("Location"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(_T("Start") << rptNewLine << _T("Magnitude"), rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
-   (*table)(0, col++) << COLHDR(_T("End") << rptNewLine << _T("Magnitude"), rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
+   (*table)(0, col++) << COLHDR(_T("Start") << rptNewLine << _T("Location"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(_T("End") << rptNewLine << _T("Location"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(_T("Start") << rptNewLine << _T("Magnitude"), ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
+   (*table)(0, col++) << COLHDR(_T("End") << rptNewLine << _T("Magnitude"), ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
    (*table)(0, col++) << _T("Description");
 
    GET_IFACE2(pBroker, IUserDefinedLoads, pUdl);
@@ -2665,12 +2667,12 @@ rptParagraph* CLoadingDetailsChapterBuilder::CreateDistributedLoadTable(std::sha
    return pParagraph;
 }
 
-rptParagraph* CLoadingDetailsChapterBuilder::CreateMomentLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSpanKey& spanKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level) const
+Paragraph* CLoadingDetailsChapterBuilder::CreateMomentLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSpanKey& spanKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level) const
 {
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
 
    ASSERT_SPAN_KEY(spanKey);
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -2680,20 +2682,20 @@ rptParagraph* CLoadingDetailsChapterBuilder::CreateMomentLoadTable(std::shared_p
 
    GET_IFACE2(pBroker, IIntervals, pIntervals);
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(5, _T("End Moments"));
+   Table* table = StyleManager::CreateDefaultTable(5, _T("End Moments"));
 
-   table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-   table->SetColumnStyle(4, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(4, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(4, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(4, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
 
    (*table)(0, col++) << _T("Event");
    (*table)(0, col++) << _T("Load") << rptNewLine << _T("Case");
    (*table)(0, col++) << _T("Location");
-   (*table)(0, col++) << COLHDR(_T("Magnitude"), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+   (*table)(0, col++) << COLHDR(_T("Magnitude"), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    (*table)(0, col++) << _T("Description");
 
    GET_IFACE2(pBroker, IUserDefinedLoads, pUdl);

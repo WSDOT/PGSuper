@@ -35,6 +35,8 @@
 #include <IFace\Bridge.h>
 #include <EAF\EAFUIIntegration.h>
 
+using namespace WBFL::Reporter;
+
 CPGSpliceTitlePageBuilder::CPGSpliceTitlePageBuilder(std::weak_ptr<WBFL::EAF::Broker> pBroker,LPCTSTR strTitle,bool bFullVersion) :
 WBFL::ReportMgr::TitlePageBuilder(strTitle),
 m_pBroker(pBroker),
@@ -60,19 +62,19 @@ bool CPGSpliceTitlePageBuilder::NeedsUpdate(const std::shared_ptr<const WBFL::Re
    return false;
 }
 
-rptChapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec) const
+Chapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec) const
 {
    // Create a title page for the report
-   rptChapter* pTitlePage = new rptChapter;
+   Chapter* pTitlePage = new Chapter;
 
-   rptParagraph* pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportTitleStyle());
+   Paragraph* pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportTitleStyle());
    *pTitlePage << pPara;
 
    *pPara << GetReportTitle();
 
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportSubtitleStyle());
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportSubtitleStyle());
    *pTitlePage << pPara;
 
    // write location 
@@ -86,18 +88,18 @@ rptChapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::R
       *pPara << rptNewLine;
    }
 
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportSubtitleStyle());
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportSubtitleStyle());
    *pTitlePage << pPara;
-   *pPara << rptRcDateTime() << rptNewLine;
+   *pPara << DateTime() << rptNewLine;
 
    if (m_bFullVersion)
    {
       *pPara << rptNewLine << rptNewLine;
    }
 
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportTitleStyle());
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportTitleStyle());
    *pTitlePage << pPara;
 #if defined _WIN64
    *pPara << _T("PGSplice") << Super(symbol(TRADEMARK)) << _T(" (x64)") << rptNewLine;
@@ -105,23 +107,23 @@ rptChapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::R
    *pPara << _T("PGSplice") << Super(symbol(TRADEMARK)) << _T(" (x86)") << rptNewLine;
 #endif
 
-   pPara = new rptParagraph(rptStyleManager::GetCopyrightStyle());
+   pPara = new Paragraph(StyleManager::GetCopyrightStyle());
    *pTitlePage << pPara;
    *pPara << _T("Copyright ") << symbol(COPYRIGHT) << _T(" ") << WBFL::System::GetCurrentYear() << _T(", WSDOT, All Rights Reserved") << rptNewLine;
 
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportSubtitleStyle());
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportSubtitleStyle());
    *pTitlePage << pPara;
    GET_IFACE2(GetBroker(),IVersionInfo,pVerInfo);
    *pPara << pVerInfo->GetVersionString() << rptNewLine;
 
-   const std::_tstring& strImage = rptStyleManager::GetReportCoverImage();
+   const std::_tstring& strImage = StyleManager::GetReportCoverImage();
    WIN32_FIND_DATA file_find_data;
    HANDLE hFind;
    hFind = FindFirstFile(strImage.c_str(),&file_find_data);
    if ( hFind != INVALID_HANDLE_VALUE )
    {
-      *pPara << rptRcImage(strImage) << rptNewLine;
+      *pPara << Image(strImage) << rptNewLine;
    }
 
    if (m_bFullVersion)
@@ -132,15 +134,15 @@ rptChapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::R
    GET_IFACE2(GetBroker(),IProjectProperties,pProps);
    GET_IFACE2(GetBroker(),IEAFDocument,pDocument);
 
-   rptParagraph* pPara3 = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pPara3 = new Paragraph( StyleManager::GetHeadingStyle() );
    *pTitlePage << pPara3;
 
-   rptRcTable* pTbl = rptStyleManager::CreateTableNoHeading(2,_T("Project Properties"));
+   Table* pTbl = StyleManager::CreateTableNoHeading(2,_T("Project Properties"));
 
-   pTbl->SetColumnStyle(0,rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
-   pTbl->SetColumnStyle(1,rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
-   pTbl->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
-   pTbl->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetColumnStyle(0,StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetColumnStyle(1,StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
 
    if (m_bFullVersion)
    {
@@ -164,7 +166,7 @@ rptChapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::R
    (*pTbl)(6,1) << pDocument->GetFilePath();
 
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pTitlePage << p;
 
    // Throw in a page break
@@ -174,7 +176,7 @@ rptChapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::R
    }
 
    // report library usage information
-   p = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   p = new Paragraph( StyleManager::GetHeadingStyle() );
    *pTitlePage << p;
 
    if (m_bFullVersion)
@@ -213,30 +215,30 @@ rptChapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::R
    //}
 
 
-   p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   p = new Paragraph(StyleManager::GetHeadingStyle());
    *pTitlePage << p;
    *p << _T("Analysis Controls") << rptNewLine;
 
-   p = new rptParagraph();
+   p = new Paragraph();
    *pTitlePage << p;
 
    GET_IFACE2(GetBroker(),ILossParameters, pLossParams);
    *p << _T("Losses: ") << pLossParams->GetLossMethodDescription() << rptNewLine;
 
-   rptRcTable* pTable;
+   Table* pTable;
    int row = 0;
 
    if (m_bFullVersion)
    {      
-      rptParagraph* pPara = new rptParagraph;
-      pPara->SetStyleName(rptStyleManager::GetHeadingStyle());
+      Paragraph* pPara = new Paragraph;
+      pPara->SetStyleName(StyleManager::GetHeadingStyle());
       *pTitlePage << pPara;
 
-      pTable = rptStyleManager::CreateDefaultTable(2, _T("Notes"));
-      pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable = StyleManager::CreateDefaultTable(2, _T("Notes"));
+      pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       *pPara << pTable << rptNewLine;
 
@@ -349,15 +351,15 @@ rptChapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::R
 
    if ( nItems != 0 )
    {
-      pPara = new rptParagraph;
-      pPara->SetStyleName(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph;
+      pPara->SetStyleName(StyleManager::GetHeadingStyle());
       *pTitlePage << pPara;
 
-      pTable = rptStyleManager::CreateDefaultTable(2, _T("Status Items"));
-      pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable = StyleManager::CreateDefaultTable(2, _T("Status Items"));
+      pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       *pPara << pTable << rptNewLine;
 
@@ -373,9 +375,9 @@ rptChapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::R
          WBFL::EAF::StatusSeverityType severity = pStatusCenter->GetSeverity(pItem);
 
          // Set text and cell background
-         rptRiStyle::FontColor colors[] = {rptRiStyle::LightGreen, rptRiStyle::Yellow, rptRiStyle::Red };
-         rptRiStyle::FontColor color = colors[+severity];
-         (*pTable)(row, 0) << new rptRcBgColor(color);
+         Style::FontColor colors[] = {Style::LightGreen, Style::Yellow, Style::Red };
+         Style::FontColor color = colors[+severity];
+         (*pTable)(row, 0) << new BackgroundColor(color);
          (*pTable)(row, 0).SetFillBackGroundColor(color);
 
          (*pTable)(row,0) << strSeverityType[+severity];
@@ -384,7 +386,7 @@ rptChapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::R
    }
 
    // Throw in a page break
-   p = new rptParagraph;
+   p = new Paragraph;
    *pTitlePage << p;
    *p << rptNewPage;
 

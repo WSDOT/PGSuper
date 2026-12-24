@@ -30,6 +30,8 @@
 
 #include <Reporting\ProductMomentsTable.h>
 
+using namespace WBFL::Reporter;
+
 CTemporarySupportReactionChapterBuilder::CTemporarySupportReactionChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -40,7 +42,7 @@ LPCTSTR CTemporarySupportReactionChapterBuilder::GetName() const
    return TEXT("Temporary Support Reactions");
 }
 
-rptChapter* CTemporarySupportReactionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTemporarySupportReactionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
 
@@ -49,11 +51,11 @@ rptChapter* CTemporarySupportReactionChapterBuilder::Build(const std::shared_ptr
    auto pBroker = pGdrLineRptSpec->GetBroker();
    girderKey = pGdrLineRptSpec->GetGirderKey();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
    GET_IFACE2(pBroker,IBridge,pBridge);
    if ( pBridge->GetTemporarySupportCount() == 0 )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("No temporary supports in this bridge") << rptNewLine;
       return pChapter;
@@ -93,7 +95,7 @@ rptChapter* CTemporarySupportReactionChapterBuilder::Build(const std::shared_ptr
 
    if ( nTS == 0 )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("No erection towers in this bridge") << rptNewLine;
       return pChapter;
@@ -103,8 +105,8 @@ rptChapter* CTemporarySupportReactionChapterBuilder::Build(const std::shared_ptr
    bool bFutureOverlay = pBridge->IsFutureOverlay();
 
    // Setup some unit-value prototypes
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), false);
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), false);
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
 
    bool bDesign = false;
    bool bRating = false;
@@ -137,7 +139,7 @@ rptChapter* CTemporarySupportReactionChapterBuilder::Build(const std::shared_ptr
 
    for (IntervalIndexType intervalIdx = firstErectionIntervalIdx; intervalIdx < lastRemovalIntervalIdx; intervalIdx++)
    {
-      rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
 
       std::_tostringstream os;
@@ -145,21 +147,21 @@ rptChapter* CTemporarySupportReactionChapterBuilder::Build(const std::shared_ptr
       pPara->SetName(os.str().c_str());
       *pPara << pPara->GetName() << rptNewLine;
 
-      rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, _T(""));
+      Table* p_table = StyleManager::CreateDefaultTable(nCols, _T(""));
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << p_table << rptNewLine;
       *pPara << _T("NOTE: Reactions are for a single girder line.") << rptNewLine;
 
-      p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      p_table->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      p_table->SetColumnStyle(2, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(2, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(2, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(2, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       ColumnIndexType col = 0;
       (*p_table)(0, col++) << _T("Temporary") << rptNewLine << _T("Support");

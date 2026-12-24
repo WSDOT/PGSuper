@@ -43,6 +43,8 @@
 
 #include <Lrfd/BDSManager.h>
 
+using namespace WBFL::Reporter;
+
 
 
 CSpecCheckSummaryChapterBuilder::CSpecCheckSummaryChapterBuilder(bool referToDetailsReport,bool bSelect):
@@ -56,13 +58,13 @@ LPCTSTR CSpecCheckSummaryChapterBuilder::GetName() const
    return TEXT("Specification Check Summary");
 }
 
-rptChapter* CSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    // Report for a single girder
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    if (pGirderRptSpec != nullptr)
    {
-      rptChapter* pChapter = CPGSuperChapterBuilder::Build(pGirderRptSpec,level);
+      Chapter* pChapter = CPGSuperChapterBuilder::Build(pGirderRptSpec,level);
 
       auto pBroker = pGirderRptSpec->GetBroker();
       const CGirderKey& girderKey( pGirderRptSpec->GetGirderKey() );
@@ -99,7 +101,7 @@ rptChapter* CSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<const W
       }
 
       // Build chapter and fill it
-      rptChapter* pChapter = CPGSuperChapterBuilder::Build(pMultiGirderRptSpec,level);
+      Chapter* pChapter = CPGSuperChapterBuilder::Build(pMultiGirderRptSpec,level);
 
       GET_IFACE2(pBroker,IArtifact,pIArtifact);
 
@@ -109,7 +111,7 @@ rptChapter* CSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<const W
 
          const pgsGirderArtifact* pGirderArtifact = pIArtifact->GetGirderArtifact(girderKey);
 
-         rptParagraph* pParagraph = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+         Paragraph* pParagraph = new Paragraph( StyleManager::GetHeadingStyle() );
          *pChapter << pParagraph;
          *pParagraph << _T("Results for ") << GIRDER_LABEL(girderKey);
 
@@ -129,21 +131,21 @@ rptChapter* CSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<const W
    return nullptr;
 }
 
-rptChapter* CSpecCheckSummaryChapterBuilder::BuildEx(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level, const pgsGirderArtifact* pGirderArtifact) const
+Chapter* CSpecCheckSummaryChapterBuilder::BuildEx(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level, const pgsGirderArtifact* pGirderArtifact) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
    const CGirderKey& girderKey(pGirderRptSpec->GetGirderKey());
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
    CreateContent(pChapter, pBroker, pGirderArtifact);
 
    return pChapter;
 }
 
-void CSpecCheckSummaryChapterBuilder::CreateContent(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact) const
+void CSpecCheckSummaryChapterBuilder::CreateContent(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact) const
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    CGirderKey girderKey(pGirderArtifact->GetGirderKey());
@@ -203,7 +205,7 @@ void CSpecCheckSummaryChapterBuilder::CreateContent(rptChapter* pChapter, std::s
       // Put failures into report
       for ( const auto& failure : failures)
       {
-         rptParagraph* pPara = new rptParagraph;
+         Paragraph* pPara = new Paragraph;
          *pChapter << pPara;
          *pPara << failure << rptNewLine;
       }
@@ -213,7 +215,7 @@ void CSpecCheckSummaryChapterBuilder::CreateContent(rptChapter* pChapter, std::s
    const pgsConstructabilityArtifact* pConstrArtifact = pGirderArtifact->GetConstructabilityArtifact();
    if ( pConstrArtifact->CheckStirrupLength() )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << color(Red) << Bold(_T("WARNING: The length of stirrups that engage the bridge deck may need special attention. Refer to the Specification Check Details for more information.")) << color(Black) << rptNewLine;
    }
@@ -228,7 +230,7 @@ void CSpecCheckSummaryChapterBuilder::CreateContent(rptChapter* pChapter, std::s
    GET_IFACE2_NOCHECK(pBroker,IStirrupGeometry,pStirrupGeom);
    if ( limits_criteria.bCheckStirrupSpacingCompatibility && !pStirrupGeom->AreStirrupZoneLengthsCompatible(girderKey) )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << color(Red) << Bold(_T("WARNING: Stirrup zone lengths are not compatible with stirrup spacings. Refer to the Stirrup Layout Geometry Check for more information.")) << color(Black) << rptNewLine;
    }
@@ -281,14 +283,14 @@ void CSpecCheckSummaryChapterBuilder::CreateContent(rptChapter* pChapter, std::s
 
          if ( D < C )
          {
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             *pPara << color(Red) << _T("WARNING: Screed Camber is greater than the ") << camberType.c_str() << _T(" camber at time of deck casting. The girder may end up with a sag.") << color(Black) << rptNewLine;
          }
          else if ( IsEqual(C,D,WBFL::Units::ConvertToSysUnits(0.25,WBFL::Units::Measure::Inch)) )
          {
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             *pPara << color(Red) << _T("WARNING: Screed Camber is nearly equal to the ") << camberType.c_str() << _T(" camber at time of deck casting. The girder may end up with a sag.") << color(Black) << rptNewLine;
@@ -297,7 +299,7 @@ void CSpecCheckSummaryChapterBuilder::CreateContent(rptChapter* pChapter, std::s
          Float64 excess_camber = pCamber->GetExcessCamber(poiMidSpan,pgsTypes::CreepTime::Max);
          if ( excess_camber < 0.0 )
          {
-            rptParagraph* pPara = new rptParagraph;
+            Paragraph* pPara = new Paragraph;
             *pChapter << pPara;
             *pPara << color(Red) << Bold(_T("WARNING:  Excess camber is negative, indicating a potential sag in the beam. Refer to the Details Report for more information.")) << color(Black) << rptNewLine;
          }

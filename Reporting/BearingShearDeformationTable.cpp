@@ -33,8 +33,10 @@
 #include <IFace\Project.h>
 #include <IFace\RatingSpecification.h>
 
+using namespace WBFL::Reporter;
 
-RowIndexType ConfigureThermalDeformationTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptRcTable* p_table,
+
+RowIndexType ConfigureThermalDeformationTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, Table* p_table,
     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, SHEARDEFORMATIONDETAILS* pDetails)
 
 {
@@ -52,17 +54,17 @@ RowIndexType ConfigureThermalDeformationTableHeading(std::shared_ptr<WBFL::EAF::
     (*p_table)(0, col) << _T("Thermal Deformation Parameters");
     (*p_table)(rowSpan - 1, col++) << Sub2(symbol(DELTA), _T("0"));
     (*p_table)(rowSpan - 1, col++) << symbol(alpha) << rptNewLine << _T("(") << pDisplayUnits->GetTemperatureUnit().UnitOfMeasure.UnitTag() << _T(")") << Super(_T("-1"));
-    (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("L"), _T("pf")), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-    (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("T"), _T("max")), rptTemperatureUnitTag, pDisplayUnits->GetTemperatureUnit());
-    (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("T"), _T("min")), rptTemperatureUnitTag, pDisplayUnits->GetTemperatureUnit());
+    (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("L"), _T("pf")), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+    (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("T"), _T("max")), TemperatureUnitTag, pDisplayUnits->GetTemperatureUnit());
+    (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("T"), _T("min")), TemperatureUnitTag, pDisplayUnits->GetTemperatureUnit());
 
     p_table->SetRowSpan(0, col, rowSpan);
-    (*p_table)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("thermal")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+    (*p_table)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("thermal")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
     return p_table->GetNumberOfHeaderRows();
 }
 
-rptRcTable* CBearingShearDeformationTable::BuildThermalDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,
+Table* CBearingShearDeformationTable::BuildThermalDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,
     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bCold, SHEARDEFORMATIONDETAILS* details) const
 {
     GET_IFACE2(pBroker, IIntervals, pIntervals);
@@ -70,15 +72,15 @@ rptRcTable* CBearingShearDeformationTable::BuildThermalDeformationTable(std::sha
     IntervalIndexType lastIntervalIdx = pIntervals->GetIntervalCount() - 1;
 
     // Build table
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
+    INIT_UV_PROTOTYPE(ForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
 
-    INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptLength4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
-    INIT_UV_PROTOTYPE(rptLength2UnitValue, A, pDisplayUnits->GetAreaUnit(), false);
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
-    INIT_UV_PROTOTYPE(rptTemperatureUnitValue, temperature, pDisplayUnits->GetTemperatureUnit(), false);
+    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), false);
+    INIT_UV_PROTOTYPE(Length4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
+    INIT_UV_PROTOTYPE(Length2UnitValue, A, pDisplayUnits->GetAreaUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
+    INIT_UV_PROTOTYPE(TemperatureUnitValue, temperature, pDisplayUnits->GetTemperatureUnit(), false);
 
     ColumnIndexType nCols = 7;
 
@@ -95,11 +97,11 @@ rptRcTable* CBearingShearDeformationTable::BuildThermalDeformationTable(std::sha
 
 
 
-    rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, label);
+    Table* p_table = StyleManager::CreateDefaultTable(nCols, label);
     RowIndexType row = ConfigureThermalDeformationTableHeading(pBroker, p_table, pDisplayUnits, details);
 
-    p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-    p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
     GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
 
@@ -143,12 +145,12 @@ rptRcTable* CBearingShearDeformationTable::BuildThermalDeformationTable(std::sha
 
 
 
-        INIT_UV_PROTOTYPE(rptLengthUnitValue, Deflection, pDisplayUnits->GetDeflectionUnit(), false);
-        INIT_UV_PROTOTYPE(rptLengthUnitValue, Span, pDisplayUnits->GetSpanLengthUnit(), false);
-        INIT_UV_PROTOTYPE(rptTemperatureUnitValue, Temp, pDisplayUnits->GetTemperatureUnit(), false);
-        INIT_UV_PROTOTYPE(rptStressUnitValue, Stress, pDisplayUnits->GetStressUnit(), false);
-        INIT_UV_PROTOTYPE(rptLength4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
-        INIT_UV_PROTOTYPE(rptAreaUnitValue, A, pDisplayUnits->GetAreaUnit(), false);
+        INIT_UV_PROTOTYPE(LengthUnitValue, Deflection, pDisplayUnits->GetDeflectionUnit(), false);
+        INIT_UV_PROTOTYPE(LengthUnitValue, Span, pDisplayUnits->GetSpanLengthUnit(), false);
+        INIT_UV_PROTOTYPE(TemperatureUnitValue, Temp, pDisplayUnits->GetTemperatureUnit(), false);
+        INIT_UV_PROTOTYPE(StressUnitValue, Stress, pDisplayUnits->GetStressUnit(), false);
+        INIT_UV_PROTOTYPE(Length4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
+        INIT_UV_PROTOTYPE(AreaUnitValue, A, pDisplayUnits->GetAreaUnit(), false);
 
         (*p_table)(row, col++) << bearing.percentExpansion;
         if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
@@ -181,7 +183,7 @@ rptRcTable* CBearingShearDeformationTable::BuildThermalDeformationTable(std::sha
 
 }
 
-RowIndexType ConfigureTendonDeformationTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptRcTable* p_table,
+RowIndexType ConfigureTendonDeformationTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, Table* p_table,
     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, SHEARDEFORMATIONDETAILS* pDetails)
 
 {
@@ -199,7 +201,7 @@ RowIndexType ConfigureTendonDeformationTableHeading(std::shared_ptr<WBFL::EAF::B
     if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::GENERAL_LUMPSUM)
     {
         (*p_table)(0, col) << _T("Time-Dependent Deformations");
-        (*p_table)(1, col++) << COLHDR(symbol(SUM) << Sub2(symbol(DELTA) << _T("L"), _T("ten")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+        (*p_table)(1, col++) << COLHDR(symbol(SUM) << Sub2(symbol(DELTA) << _T("L"), _T("ten")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
     }
     else
     {
@@ -207,24 +209,24 @@ RowIndexType ConfigureTendonDeformationTableHeading(std::shared_ptr<WBFL::EAF::B
         {
             p_table->SetColumnSpan(0, col, 3);
             (*p_table)(0, col) << Sub2(symbol(DELTA) << _T("L"), _T("ten"));
-            (*p_table)(1, col++) << COLHDR(_T("Creep"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-            (*p_table)(1, col++) << COLHDR(_T("Shrinkage"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-            (*p_table)(1, col++) << COLHDR(_T("Relaxation"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Creep"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Shrinkage"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Relaxation"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
         }
     }
 
     return p_table->GetNumberOfHeaderRows();
 }
 
-rptRcTable* CBearingShearDeformationTable::BuildTendonDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,
+Table* CBearingShearDeformationTable::BuildTendonDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,
     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, SHEARDEFORMATIONDETAILS* details) const
 {
     GET_IFACE2(pBroker, IIntervals, pIntervals);
     IntervalIndexType lastIntervalIdx = pIntervals->GetIntervalCount() - 1;
 
     // Build table
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
+    INIT_UV_PROTOTYPE(ForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
 
     GET_IFACE2(pBroker, ILossParameters, pLossParams);
 
@@ -236,11 +238,11 @@ rptRcTable* CBearingShearDeformationTable::BuildTendonDeformationTable(std::shar
 
     CString label{ _T("Deformation at Tendon Centroid due to Time-Dependent Losses") };
 
-    rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, label);
+    Table* p_table = StyleManager::CreateDefaultTable(nCols, label);
     RowIndexType row = ConfigureTendonDeformationTableHeading(pBroker, p_table, pDisplayUnits, details);
 
-    p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-    p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
     GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
 
@@ -282,7 +284,7 @@ rptRcTable* CBearingShearDeformationTable::BuildTendonDeformationTable(std::shar
             (*p_table)(row, col++) << strBrg;
         }
 
-        INIT_UV_PROTOTYPE(rptLengthUnitValue, Deflection, pDisplayUnits->GetDeflectionUnit(), false);
+        INIT_UV_PROTOTYPE(LengthUnitValue, Deflection, pDisplayUnits->GetDeflectionUnit(), false);
 
         if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::GENERAL_LUMPSUM)
         {
@@ -305,7 +307,7 @@ rptRcTable* CBearingShearDeformationTable::BuildTendonDeformationTable(std::shar
 
 }
 
-RowIndexType ConfigureShearDeformationTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptRcTable* p_table,
+RowIndexType ConfigureShearDeformationTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, Table* p_table,
     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, SHEARDEFORMATIONDETAILS* pDetails)
 
 {
@@ -324,17 +326,17 @@ RowIndexType ConfigureShearDeformationTableHeading(std::shared_ptr<WBFL::EAF::Br
     {
         p_table->SetRowColumnSpan(0, col, rowSpan - 1, 5);
         (*p_table)(0, col) << _T("Girder Properties");
-        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("y"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("e"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("I"), _T("xx")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-        (*p_table)(rowSpan - 1, col++) << COLHDR(_T("r"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("y"), _T("b")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("e"), _T("p")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("I"), _T("xx")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+        (*p_table)(rowSpan - 1, col++) << COLHDR(_T("r"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
     }
 
     if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::GENERAL_LUMPSUM)
     {
         p_table->SetRowSpan(0, col, 2);
-        (*p_table)(0, col++) << COLHDR(symbol(SUM) << Sub2(symbol(DELTA), _T("s")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+        (*p_table)(0, col++) << COLHDR(symbol(SUM) << Sub2(symbol(DELTA), _T("s")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
     }
     else
     {
@@ -342,20 +344,20 @@ RowIndexType ConfigureShearDeformationTableHeading(std::shared_ptr<WBFL::EAF::Br
         {
             p_table->SetColumnSpan(0, col, 3);
             (*p_table)(0, col) << Sub2(symbol(DELTA), _T("s"));
-            (*p_table)(1, col++) << COLHDR(_T("Creep"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-            (*p_table)(1, col++) << COLHDR(_T("Shrinkage"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-            (*p_table)(1, col++) << COLHDR(_T("Relaxation"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Creep"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Shrinkage"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Relaxation"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
         }
         else
         {
             p_table->SetColumnSpan(0, col, 3);
             (*p_table)(0, col) << _T("Time-Dependent Deformations");
             p_table->SetRowSpan(1, col, 2);
-            (*p_table)(1, col++) << COLHDR(_T("Creep"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Creep"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
             p_table->SetRowSpan(1, col, 2);
-            (*p_table)(1, col++) << COLHDR(_T("Shrinkage"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Shrinkage"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
             p_table->SetRowSpan(1, col, 2);
-            (*p_table)(1, col++) << COLHDR(_T("Relaxation"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Relaxation"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
         }
     }
 
@@ -363,7 +365,7 @@ RowIndexType ConfigureShearDeformationTableHeading(std::shared_ptr<WBFL::EAF::Br
     return p_table->GetNumberOfHeaderRows();
 }
 
-rptRcTable* CBearingShearDeformationTable::BuildShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,
+Table* CBearingShearDeformationTable::BuildShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,
     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, SHEARDEFORMATIONDETAILS* details) const
 {
 
@@ -371,15 +373,15 @@ rptRcTable* CBearingShearDeformationTable::BuildShearDeformationTable(std::share
     IntervalIndexType lastIntervalIdx = pIntervals->GetIntervalCount() - 1;
 
     // Build table
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
+    INIT_UV_PROTOTYPE(ForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
 
-    INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptLength4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
-    INIT_UV_PROTOTYPE(rptLength2UnitValue, A, pDisplayUnits->GetAreaUnit(), false);
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
-    INIT_UV_PROTOTYPE(rptTemperatureUnitValue, temperature, pDisplayUnits->GetTemperatureUnit(), false);
+    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), false);
+    INIT_UV_PROTOTYPE(Length4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
+    INIT_UV_PROTOTYPE(Length2UnitValue, A, pDisplayUnits->GetAreaUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
+    INIT_UV_PROTOTYPE(TemperatureUnitValue, temperature, pDisplayUnits->GetTemperatureUnit(), false);
 
 
     ColumnIndexType nCols = 9;
@@ -393,11 +395,11 @@ rptRcTable* CBearingShearDeformationTable::BuildShearDeformationTable(std::share
 
     label = _T("Bearing Design Time-Dependent Shear Deformations");
 
-    rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, label);
+    Table* p_table = StyleManager::CreateDefaultTable(nCols, label);
     RowIndexType row = ConfigureShearDeformationTableHeading(pBroker, p_table, pDisplayUnits, details);
 
-    p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-    p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
     GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
 
@@ -441,11 +443,11 @@ rptRcTable* CBearingShearDeformationTable::BuildShearDeformationTable(std::share
 
 
 
-        INIT_UV_PROTOTYPE(rptLengthUnitValue, Deflection, pDisplayUnits->GetDeflectionUnit(), false);
-        INIT_UV_PROTOTYPE(rptLengthUnitValue, Span, pDisplayUnits->GetSpanLengthUnit(), false);
-        INIT_UV_PROTOTYPE(rptStressUnitValue, Stress, pDisplayUnits->GetStressUnit(), false);
-        INIT_UV_PROTOTYPE(rptLength4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
-        INIT_UV_PROTOTYPE(rptAreaUnitValue, A, pDisplayUnits->GetAreaUnit(), false);
+        INIT_UV_PROTOTYPE(LengthUnitValue, Deflection, pDisplayUnits->GetDeflectionUnit(), false);
+        INIT_UV_PROTOTYPE(LengthUnitValue, Span, pDisplayUnits->GetSpanLengthUnit(), false);
+        INIT_UV_PROTOTYPE(StressUnitValue, Stress, pDisplayUnits->GetStressUnit(), false);
+        INIT_UV_PROTOTYPE(Length4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
+        INIT_UV_PROTOTYPE(AreaUnitValue, A, pDisplayUnits->GetAreaUnit(), false);
 
         if (pLossParams->GetLossMethod() != PrestressLossCriteria::LossMethodType::TIME_STEP)
         {
@@ -512,7 +514,7 @@ ColumnIndexType CBearingShearDeformationTable::GetBearingTableColumnCount(std::s
     return nCols;
 }
 
-RowIndexType ConfigureBearingShearDeformationTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptRcTable* p_table, 
+RowIndexType ConfigureBearingShearDeformationTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, Table* p_table, 
     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, SHEARDEFORMATIONDETAILS* pDetails, bool bDetail)
 
 {
@@ -552,31 +554,31 @@ RowIndexType ConfigureBearingShearDeformationTableHeading(std::shared_ptr<WBFL::
         (*p_table)(0, col) << _T("Thermal Deformation Parameters");
         (*p_table)(rowSpan - 1, col++) << Sub2(symbol(DELTA), _T("0"));
         (*p_table)(rowSpan - 1, col++) << symbol(alpha) << rptNewLine << _T("(") << pDisplayUnits->GetTemperatureUnit().UnitOfMeasure.UnitTag() << _T(")") << Super(_T("-1"));
-        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("L"), _T("pf")), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("T"), _T("max")), rptTemperatureUnitTag, pDisplayUnits->GetTemperatureUnit());
-        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("T"), _T("min")), rptTemperatureUnitTag, pDisplayUnits->GetTemperatureUnit());
+        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("L"), _T("pf")), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("T"), _T("max")), TemperatureUnitTag, pDisplayUnits->GetTemperatureUnit());
+        (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("T"), _T("min")), TemperatureUnitTag, pDisplayUnits->GetTemperatureUnit());
 
         p_table->SetRowSpan(0, col, rowSpan);
-        (*p_table)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("thermal")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+        (*p_table)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("thermal")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
 
         if (pLossParams->GetLossMethod() != PrestressLossCriteria::LossMethodType::TIME_STEP)
         {
             p_table->SetRowColumnSpan(0, col, rowSpan - 1, 5);
             (*p_table)(0, col) << _T("Girder Properties");
-            (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("y"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-            (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("e"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-            (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("I"), _T("xx")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-            (*p_table)(rowSpan - 1, col++) << COLHDR(_T("r"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("y"), _T("b")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("e"), _T("p")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("I"), _T("xx")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*p_table)(rowSpan - 1, col++) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+            (*p_table)(rowSpan - 1, col++) << COLHDR(_T("r"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
         }
 
         if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::GENERAL_LUMPSUM)
         {
             p_table->SetColumnSpan(0, col, 2);
             (*p_table)(0, col) << _T("Time-Dependent Deformations");
-            (*p_table)(1, col++) << COLHDR(symbol(SUM) << Sub2(symbol(DELTA) << _T("L"), _T("ten")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-            (*p_table)(1, col++) << COLHDR(symbol(SUM) << Sub2(symbol(DELTA), _T("s")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(symbol(SUM) << Sub2(symbol(DELTA) << _T("L"), _T("ten")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+            (*p_table)(1, col++) << COLHDR(symbol(SUM) << Sub2(symbol(DELTA), _T("s")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
         }
         else
         {
@@ -586,38 +588,38 @@ RowIndexType ConfigureBearingShearDeformationTableHeading(std::shared_ptr<WBFL::
                 (*p_table)(0, col) << _T("Time-Dependent Deformations");
                 p_table->SetColumnSpan(1, col, 3);
                 (*p_table)(1, col) << Sub2(symbol(DELTA) << _T("L"), _T("ten"));
-                (*p_table)(2, col++) << COLHDR(_T("Creep"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-                (*p_table)(2, col++) << COLHDR(_T("Shrinkage"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-                (*p_table)(2, col++) << COLHDR(_T("Relaxation"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+                (*p_table)(2, col++) << COLHDR(_T("Creep"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+                (*p_table)(2, col++) << COLHDR(_T("Shrinkage"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+                (*p_table)(2, col++) << COLHDR(_T("Relaxation"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
                 p_table->SetColumnSpan(1, col, 3);
                 (*p_table)(1, col) << Sub2(symbol(DELTA), _T("s"));
-                (*p_table)(2, col++) << COLHDR(_T("Creep"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-                (*p_table)(2, col++) << COLHDR(_T("Shrinkage"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-                (*p_table)(2, col++) << COLHDR(_T("Relaxation"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+                (*p_table)(2, col++) << COLHDR(_T("Creep"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+                (*p_table)(2, col++) << COLHDR(_T("Shrinkage"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+                (*p_table)(2, col++) << COLHDR(_T("Relaxation"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
             }
             else
             {
                 p_table->SetColumnSpan(0, col, 3);
                 (*p_table)(0, col) << _T("Time-Dependent Deformations");
                 p_table->SetRowSpan(1, col, 2);
-                (*p_table)(1, col++) << COLHDR(_T("Creep"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+                (*p_table)(1, col++) << COLHDR(_T("Creep"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
                 p_table->SetRowSpan(1, col, 2);
-                (*p_table)(1, col++) << COLHDR(_T("Shrinkage"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+                (*p_table)(1, col++) << COLHDR(_T("Shrinkage"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
                 p_table->SetRowSpan(1, col, 2);
-                (*p_table)(1, col++) << COLHDR(_T("Relaxation"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+                (*p_table)(1, col++) << COLHDR(_T("Relaxation"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
             }
         }
     }
     else
     {
-        (*p_table)(0, col) << COLHDR(Sub2(symbol(DELTA), _T("total")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+        (*p_table)(0, col) << COLHDR(Sub2(symbol(DELTA), _T("total")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
     }
 
 
     return p_table->GetNumberOfHeaderRows();
 }
 
-rptRcTable* CBearingShearDeformationTable::BuildBearingShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,
+Table* CBearingShearDeformationTable::BuildBearingShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,
     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bDetail, bool bCold, SHEARDEFORMATIONDETAILS* details) const
 {
     
@@ -625,15 +627,15 @@ rptRcTable* CBearingShearDeformationTable::BuildBearingShearDeformationTable(std
     IntervalIndexType lastIntervalIdx = pIntervals->GetIntervalCount() - 1;
 
     // Build table
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
+    INIT_UV_PROTOTYPE(ForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
 
-    INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptLength4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
-    INIT_UV_PROTOTYPE(rptLength2UnitValue, A, pDisplayUnits->GetAreaUnit(), false);
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
-    INIT_UV_PROTOTYPE(rptTemperatureUnitValue, temperature, pDisplayUnits->GetTemperatureUnit(), false);
+    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), false);
+    INIT_UV_PROTOTYPE(Length4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
+    INIT_UV_PROTOTYPE(Length2UnitValue, A, pDisplayUnits->GetAreaUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
+    INIT_UV_PROTOTYPE(TemperatureUnitValue, temperature, pDisplayUnits->GetTemperatureUnit(), false);
 
 
     ColumnIndexType nCols = GetBearingTableColumnCount(pBroker, girderKey, details, bDetail);
@@ -652,11 +654,11 @@ rptRcTable* CBearingShearDeformationTable::BuildBearingShearDeformationTable(std
 
     
     
-    rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, label);
+    Table* p_table = StyleManager::CreateDefaultTable(nCols, label);
     RowIndexType row = ConfigureBearingShearDeformationTableHeading(pBroker, p_table, pDisplayUnits, details, bDetail);
 
-    p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-    p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
     GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
 
@@ -700,12 +702,12 @@ rptRcTable* CBearingShearDeformationTable::BuildBearingShearDeformationTable(std
 
         
 
-        INIT_UV_PROTOTYPE(rptLengthUnitValue, Deflection, pDisplayUnits->GetDeflectionUnit(), false);
-        INIT_UV_PROTOTYPE(rptLengthUnitValue, Span, pDisplayUnits->GetSpanLengthUnit(), false);
-        INIT_UV_PROTOTYPE(rptTemperatureUnitValue, Temp, pDisplayUnits->GetTemperatureUnit(), false);
-        INIT_UV_PROTOTYPE(rptStressUnitValue, Stress, pDisplayUnits->GetStressUnit(), false);
-        INIT_UV_PROTOTYPE(rptLength4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
-        INIT_UV_PROTOTYPE(rptAreaUnitValue, A, pDisplayUnits->GetAreaUnit(), false);
+        INIT_UV_PROTOTYPE(LengthUnitValue, Deflection, pDisplayUnits->GetDeflectionUnit(), false);
+        INIT_UV_PROTOTYPE(LengthUnitValue, Span, pDisplayUnits->GetSpanLengthUnit(), false);
+        INIT_UV_PROTOTYPE(TemperatureUnitValue, Temp, pDisplayUnits->GetTemperatureUnit(), false);
+        INIT_UV_PROTOTYPE(StressUnitValue, Stress, pDisplayUnits->GetStressUnit(), false);
+        INIT_UV_PROTOTYPE(Length4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
+        INIT_UV_PROTOTYPE(AreaUnitValue, A, pDisplayUnits->GetAreaUnit(), false);
 
         if (bDetail)
         {

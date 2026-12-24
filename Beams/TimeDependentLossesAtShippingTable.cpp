@@ -31,9 +31,11 @@
 #include <PsgLib\GirderMaterial.h>
 #include <psgLib/StrandData.h>
 
+using namespace WBFL::Reporter;
+
 
 CTimeDependentLossesAtShippingTable::CTimeDependentLossesAtShippingTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -51,7 +53,7 @@ rptRcTable(NumColumns,0)
    scalar.SetPrecision(2);
 }
 
-CTimeDependentLossesAtShippingTable* CTimeDependentLossesAtShippingTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,bool bTemporaryStrands,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CTimeDependentLossesAtShippingTable* CTimeDependentLossesAtShippingTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,bool bTemporaryStrands,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    GET_IFACE2(pBroker,ILossParameters,pLossParameters);
    PrestressLossCriteria::LossMethodType loss_method = pLossParameters->GetLossMethod();
@@ -63,7 +65,7 @@ CTimeDependentLossesAtShippingTable* CTimeDependentLossesAtShippingTable::Prepar
    GET_IFACE2(pBroker,ISectionProperties,pSectProp);
    pgsTypes::SectionPropertyMode spMode = pSectProp->GetSectionPropertiesMode();
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    bool bIgnoreInitialRelaxation = ( loss_method == PrestressLossCriteria::LossMethodType::WSDOT_REFINED || loss_method == PrestressLossCriteria::LossMethodType::WSDOT_LUMPSUM ) ? false : true;
 
@@ -93,13 +95,13 @@ CTimeDependentLossesAtShippingTable* CTimeDependentLossesAtShippingTable::Prepar
    }
 
    CTimeDependentLossesAtShippingTable* table = new CTimeDependentLossesAtShippingTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
    table->m_bPCIUHPC = bPCIUHPC;
    table->m_bTemporaryStrands = bTemporaryStrands;
    table->m_pStrands = pStrands;
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Losses at Hauling") << rptNewLine;
 
@@ -108,13 +110,13 @@ CTimeDependentLossesAtShippingTable* CTimeDependentLossesAtShippingTable::Prepar
       *pParagraph << _T("Prestressed Permanent Strands") << rptNewLine;
    }
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    // first equation
    if ( loss_method == PrestressLossCriteria::LossMethodType::WSDOT_REFINED || loss_method == PrestressLossCriteria::LossMethodType::AASHTO_REFINED || loss_method == PrestressLossCriteria::LossMethodType::TXDOT_REFINED_2004 )
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("LossEq_FpLTH.png"), _T("\\Delta f_{pLTH} = \\Delta f_{pSRH} + \\Delta f_{pCRH} + \\Delta f_{pR1H}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("LossEq_FpLTH.png"), _T("\\Delta f_{pLTH} = \\Delta f_{pSRH} + \\Delta f_{pCRH} + \\Delta f_{pR1H}"), Equation::DisplayType::Block) << rptNewLine;
    }
 
    // second equation. The image names and LaTeX are built the same way as the generator that renders the PNG backups
@@ -142,13 +144,13 @@ CTimeDependentLossesAtShippingTable* CTimeDependentLossesAtShippingTable::Prepar
    }
 
    strLaTeX += _T("\\Delta f_{pLTH}");
-   *pParagraph << rptRcEquation(strImagePath + strName + _T(".png"), strLaTeX, rptRcEquation::DisplayType::Block) << rptNewLine;
+   *pParagraph << Equation(strImagePath + strName + _T(".png"), strLaTeX, Equation::DisplayType::Block) << rptNewLine;
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("End of Girder"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("End of Girder"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
 
    if ( bTemporaryStrands )
    {
@@ -167,72 +169,72 @@ CTimeDependentLossesAtShippingTable* CTimeDependentLossesAtShippingTable::Prepar
       (*table)(0,col) << _T("Permanent Strands");
       if ( !bIgnoreInitialRelaxation )
       {
-         (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), StressUnitTag, pDisplayUnits->GetStressUnit() );
       }
 
-      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       if (bPCIUHPC)
       {
-         (*table)(1, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pAS")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(1, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pAS")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
 
-      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLTH")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLTH")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       if ( pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned ) 
       {
-         (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
       }
 
-      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pH")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pH")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
 
       table->SetColumnSpan(0, col, colspan);
       (*table)(0, col) << _T("Temporary Strands");
       if (!bIgnoreInitialRelaxation)
       {
-         (*table)(1, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(1, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
 
-      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       if (bPCIUHPC)
       {
-         (*table)(1, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pAS")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(1, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pAS")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
 
-      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLTH")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pH")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLTH")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pH")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
    else
    {
       if (!bIgnoreInitialRelaxation)
       {
-         (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
 
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       if (bPCIUHPC)
       {
-         (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pAS")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pAS")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
 
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLTH")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLTH")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       if ( pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned ) 
       {
-         (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
       }
 
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pH")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pH")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
 
    return table;
 }
 
-void CTimeDependentLossesAtShippingTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CTimeDependentLossesAtShippingTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    ColumnIndexType col = 2;
    RowIndexType rowOffset = GetNumberOfHeaderRows() - 1;

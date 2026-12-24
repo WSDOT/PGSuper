@@ -43,6 +43,8 @@
 
 #include <PsgLib\PierData2.h>
 
+using namespace WBFL::Reporter;
+
 
 CBearingDesignParametersChapterBuilder::CBearingDesignParametersChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -54,7 +56,7 @@ LPCTSTR CBearingDesignParametersChapterBuilder::GetName() const
    return TEXT("Bearing Design Parameters (Obsolete)");
 }
 
-rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -64,7 +66,7 @@ rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    IntervalIndexType intervalIdx = pIntervals->GetIntervalCount()-1;
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
@@ -88,7 +90,7 @@ rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<
    GET_IFACE2(pBroker,ISpecification,pSpec);
 
    // Product Reactions
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
    *p << CProductReactionTable().Build(pBroker,girderKey,pSpec->GetAnalysisType(),BearingReactionsTable, bIncludeImpact,true,false,true,pDisplayUnits) << rptNewLine;
 
@@ -110,7 +112,7 @@ rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<
    }
    else
    {
-      rptParagraph* p = new rptParagraph;
+      Paragraph* p = new Paragraph;
       *p << _T("Final Bearing Reactions are not available if neither end of girder is simply supported") << rptNewLine;
       *pChapter << p;
       return pChapter;
@@ -156,7 +158,7 @@ rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<
    CCombinedReactionTable().BuildForBearingDesign(pBroker,pChapter,girderKey,pDisplayUnits,intervalIdx,pSpec->GetAnalysisType(),bIncludeImpact);
 
    // Product Rotations
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
    *p << CProductRotationTable().Build(pBroker,girderKey,pSpec->GetAnalysisType(), bIncludeImpact,true,true,true,true,pDisplayUnits) << rptNewLine;
    if (1 < nSegments)
@@ -209,7 +211,7 @@ rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<
    *p << rptNewLine;
    *p << CPrestressRotationTable().Build(pBroker, girderKey, pSpec->GetAnalysisType(), intervalIdx, pDisplayUnits) << rptNewLine;
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    PierIndexType nPiers = pBridge->GetPierCount();
    PierIndexType startPierIdx,endPierIdx;
@@ -226,13 +228,13 @@ rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<
    
    pgsTypes::AnalysisType analysisType = pSpec->GetAnalysisType();
 
-   INIT_UV_PROTOTYPE( rptForceSectionValue, reaction, pDisplayUnits->GetShearUnit(),    false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,    rotation, pDisplayUnits->GetRadAngleUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue, reaction, pDisplayUnits->GetShearUnit(),    false );
+   INIT_UV_PROTOTYPE( AngleUnitValue,    rotation, pDisplayUnits->GetRadAngleUnit(), false );
 
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(9,_T("Corresponding Live Load Bearing Reactions and Rotations"));
+   Table* pTable = StyleManager::CreateDefaultTable(9,_T("Corresponding Live Load Bearing Reactions and Rotations"));
    *p << pTable << rptNewLine;
    *p << (bIncludeImpact ? LIVELOAD_PER_GIRDER : LIVELOAD_PER_GIRDER_NO_IMPACT) << rptNewLine;
 
@@ -245,17 +247,17 @@ rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<
 
    pTable->SetColumnSpan(0,col,4);
    (*pTable)(0, col) << _T("* Reactions");
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("R"), _T("Max")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
-   (*pTable)(1, col++) << COLHDR(symbol(theta), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("R"), _T("Min")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
-   (*pTable)(1, col++) << COLHDR(symbol(theta), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("R"), _T("Max")), ForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*pTable)(1, col++) << COLHDR(symbol(theta), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("R"), _T("Min")), ForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*pTable)(1, col++) << COLHDR(symbol(theta), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
 
    pTable->SetColumnSpan(0,col,4);
    (*pTable)(0, col) << _T("* Rotations");
-   (*pTable)(1, col++) << COLHDR(Sub2(symbol(theta),_T("Max")),rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
-   (*pTable)(1, col++) << COLHDR(_T("R"),rptForceUnitTag, pDisplayUnits->GetShearUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(symbol(theta),_T("Min")),rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
-   (*pTable)(1, col++) << COLHDR(_T("R"),rptForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(symbol(theta),_T("Max")),AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+   (*pTable)(1, col++) << COLHDR(_T("R"),ForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(symbol(theta),_T("Min")),AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+   (*pTable)(1, col++) << COLHDR(_T("R"),ForceUnitTag, pDisplayUnits->GetShearUnit());
 
 
    // First get primary reaction with corresp rotations and primary rotations with corresp reactions
@@ -369,10 +371,10 @@ rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
    GET_IFACE2(pBroker, IGirder, pGirder);
 
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
 
-   pTable = rptStyleManager::CreateDefaultTable(9,_T("Bearing Recess Geometry"));
+   pTable = StyleManager::CreateDefaultTable(9,_T("Bearing Recess Geometry"));
 
    std::_tstring strSlopeTag = pDisplayUnits->GetAlignmentLengthUnit().UnitOfMeasure.UnitTag();
 
@@ -469,7 +471,7 @@ rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<
 
    if (bCheckTaperedSolePlate && (bNeedTaperedSolePlateLongitudinal || bNeedTaperedSolePlateTransverse))
    {
-      *p << bgcolor(rptRiStyle::Yellow);
+      *p << bgcolor(Style::Yellow);
       *p << _T("The inclination of the underside of the girder to the horizontal exceeds ") << taperedSolePlateThreshold << _T(" rad.");
       if (bNeedTaperedSolePlateLongitudinal && !bNeedTaperedSolePlateTransverse)
       {
@@ -485,9 +487,9 @@ rptChapter* CBearingDesignParametersChapterBuilder::Build(const std::shared_ptr<
          *p << _T(" in the longitudinal and transverse directions.");
       }
       *p << _T(" Per LRFD 14.8.2 a tapered sole plate shall be used in order to provide a level surface.") << rptNewLine;
-      *p << bgcolor(rptRiStyle::White);
+      *p << bgcolor(Style::White);
    }
-   *p << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("BearingRecessSlope.png")) << rptNewLine;
+   *p << Image(std::_tstring(StyleManager::GetImagePath()) + _T("BearingRecessSlope.png")) << rptNewLine;
 
    return pChapter;
 }

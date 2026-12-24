@@ -34,6 +34,8 @@
 #include <IFace\ReportOptions.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
+
 /****************************************************************************
 CLASS
    CConcurrentShearTable
@@ -68,24 +70,24 @@ CConcurrentShearTable& CConcurrentShearTable::operator= (const CConcurrentShearT
 }
 
 //======================== OPERATIONS =======================================
-void CConcurrentShearTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,
+void CConcurrentShearTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,
                                        const CGirderKey& girderKey,
                                        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                        IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType) const
 {
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, shear, pDisplayUnits->GetGeneralForceUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentSectionValue, moment, pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, shear, pDisplayUnits->GetGeneralForceUnit(), false );
+   INIT_UV_PROTOTYPE( MomentSectionValue, moment, pDisplayUnits->GetMomentUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
    GET_IFACE2(pBroker,IBridge,pBridge);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table = 0;
+   Table* p_table = 0;
 
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
    GroupIndexType startGroupIdx = (girderKey.groupIndex == ALL_GROUPS ? 0 : girderKey.groupIndex);
@@ -93,17 +95,17 @@ void CConcurrentShearTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,rpt
  
    ColumnIndexType col = 0;
 
-   p_table = rptStyleManager::CreateDefaultTable(3,_T("Concurrent Shears"));
+   p_table = StyleManager::CreateDefaultTable(3,_T("Concurrent Shears"));
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
-   (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*p_table)(0,col++) << COLHDR(Sub2(_T("M"),_T("max")) << rptNewLine << _T("Strength I"), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
-   (*p_table)(0,col++) << COLHDR(Sub2(_T("V"),_T("i")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+   (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,col++) << COLHDR(Sub2(_T("M"),_T("max")) << rptNewLine << _T("Strength I"), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*p_table)(0,col++) << COLHDR(Sub2(_T("V"),_T("i")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
 
    *p << p_table;
 

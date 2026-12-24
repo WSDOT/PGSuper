@@ -46,8 +46,10 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
 
-static void girder_line_geometry(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+
+static void girder_line_geometry(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
 CTexasGirderSummaryChapterBuilder::CTexasGirderSummaryChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -59,7 +61,7 @@ LPCTSTR CTexasGirderSummaryChapterBuilder::GetName() const
    return TEXT("Girder Summary");
 }
 
-rptChapter* CTexasGirderSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTexasGirderSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -70,7 +72,7 @@ rptChapter* CTexasGirderSummaryChapterBuilder::Build(const std::shared_ptr<const
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    // eject a page break before this chapter
    pChapter->SetEjectPageBreakBefore(true);
@@ -80,7 +82,7 @@ rptChapter* CTexasGirderSummaryChapterBuilder::Build(const std::shared_ptr<const
    CTexasIBNSParagraphBuilder parabuilder;
    std::vector<CSegmentKey> segmentKeys;
    segmentKeys.push_back(segmentKey);
-   rptParagraph* pcontent = parabuilder.Build(pBroker,segmentKeys,pDisplayUnits,level,doEjectPage);
+   Paragraph* pcontent = parabuilder.Build(pBroker,segmentKeys,pDisplayUnits,level,doEjectPage);
 
    *pChapter << pcontent;
 
@@ -91,7 +93,7 @@ rptChapter* CTexasGirderSummaryChapterBuilder::Build(const std::shared_ptr<const
    //// put a page break at bottom of table
    //if (doEjectPage)
    //{
-   //   rptParagraph* p = new rptParagraph;
+   //   Paragraph* p = new Paragraph;
    //   *pChapter << p;
    //   *p << rptNewPage;
    //}
@@ -100,19 +102,19 @@ rptChapter* CTexasGirderSummaryChapterBuilder::Build(const std::shared_ptr<const
 }
 
 
-void girder_line_geometry(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void girder_line_geometry(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(2,_T("Girder Line Geometry"));
+   Table* pTable = StyleManager::CreateTableNoHeading(2,_T("Girder Line Geometry"));
    *p << pTable << rptNewLine;
 
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, component, pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl, pDisplayUnits->GetForcePerLengthUnit(), true );
-   INIT_UV_PROTOTYPE( rptPressureUnitValue, olay,      pDisplayUnits->GetOverlayWeightUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, component, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl, pDisplayUnits->GetForcePerLengthUnit(), true );
+   INIT_UV_PROTOTYPE( PressureUnitValue, olay,      pDisplayUnits->GetOverlayWeightUnit(), true );
 
    // Get the interfaces we need
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
@@ -125,7 +127,7 @@ void girder_line_geometry(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
    const CPierData2* pPrevPier = pGroup->GetPier(pgsTypes::metStart);
    const CPierData2* pNextPier = pGroup->GetPier(pgsTypes::metEnd);
 
-   rptLengthUnitValue* pUnitValue = (IsGirderSpacing(pBridgeDesc->GetGirderSpacingType()) ? &length : &component);
+   LengthUnitValue* pUnitValue = (IsGirderSpacing(pBridgeDesc->GetGirderSpacingType()) ? &length : &component);
 
 
    GET_IFACE2(pBroker,IBridge,pBridge);

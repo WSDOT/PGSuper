@@ -36,6 +36,8 @@
 
 #include <numeric>
 
+using namespace WBFL::Reporter;
+
 pgsPsForceEng::pgsPsForceEng(std::weak_ptr<WBFL::EAF::Broker> broker, StatusGroupIDType statusGroupID) :
    m_pBroker(broker), m_StatusGroupID(statusGroupID)
 {
@@ -72,13 +74,13 @@ void pgsPsForceEng::ClearDesignLosses()
    }
 }
 
-void pgsPsForceEng::ReportLosses(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void pgsPsForceEng::ReportLosses(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    CreateLossEngineer(girderKey);
    m_LossEngineer->BuildReport(girderKey,pChapter,pDisplayUnits);
 }
 
-void pgsPsForceEng::ReportFinalLosses(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void pgsPsForceEng::ReportFinalLosses(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    CreateLossEngineer(girderKey);
    m_LossEngineer->ReportFinalLosses(girderKey,pChapter,pDisplayUnits);

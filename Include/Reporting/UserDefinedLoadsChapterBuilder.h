@@ -33,19 +33,19 @@ public:
    CUserDefinedLoadsChapterBuilder(bool bSelect = true, bool SimplifiedVersion=false);
 
    virtual LPCTSTR GetName() const override;
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
-   static rptParagraph* CreatePointLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
+   static WBFL::Reporter::Paragraph* CreatePointLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            const CSpanKey& spanKey,
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level, bool bSimplifiedVersion);
 
-   static rptParagraph* CreateDistributedLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
+   static WBFL::Reporter::Paragraph* CreateDistributedLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            const CSpanKey& spanKey,
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level, bool bSimplifiedVersion);
 
-   static rptParagraph* CreateMomentLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
+   static WBFL::Reporter::Paragraph* CreateMomentLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            const CSpanKey& spanKey,
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level, bool bSimplifiedVersion);

@@ -27,6 +27,8 @@
 #include <EAF/EAFDisplayUnits.h>
 #include <IFace\Bridge.h>
 
+using namespace WBFL::Reporter;
+
 CSpanDataChapterBuilder::CSpanDataChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -37,7 +39,7 @@ LPCTSTR CSpanDataChapterBuilder::GetName() const
    return TEXT("Span Lengths");
 }
 
-rptChapter* CSpanDataChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CSpanDataChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
 
@@ -46,7 +48,7 @@ rptChapter* CSpanDataChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    USES_CONVERSION;
 
@@ -54,7 +56,7 @@ rptChapter* CSpanDataChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
    SpanIndexType nSpans = pBridge->GetSpanCount();
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
 
    if ( nSpans == nGroups )
@@ -62,20 +64,20 @@ rptChapter* CSpanDataChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
       *pPara << _T("C-C Pier = Abutment/Pier Line to Abutment/Pier Line length measured along the girder") << rptNewLine;
       *pPara << _T("C-C Bearing = Centerline bearing to centerline bearing length measured along the girder centerline") << rptNewLine;
       *pPara << _T("Girder Length, Plan = End to end length of the girder projected into a horizontal plane") << rptNewLine;
-      *pPara << _T("Girder Length, Along Grade = End to end length of girder measured along grade of the girder (slope adjusted) = ") << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("SlopeAdjustedGirderLength.png"),rptRcImage::Middle) << rptNewLine;
+      *pPara << _T("Girder Length, Along Grade = End to end length of girder measured along grade of the girder (slope adjusted) = ") << Image(std::_tstring(StyleManager::GetImagePath()) + _T("SlopeAdjustedGirderLength.png"),Image::Middle) << rptNewLine;
    }
    else
    {
       *pPara << _T("C-C Pier = Abutment/Pier/Temp Support Line to Abutment/Pier/Temp Support Line length measured along the segment") << rptNewLine;
       *pPara << _T("C-C Bearing = Centerline bearing to centerline bearing length measured along the segment") << rptNewLine;
       *pPara << _T("Segment Length, Plan = End to end length of the segment projected into a horizontal plane") << rptNewLine;
-      *pPara << _T("Segment Length, Along Grade = End to end length of segment measured along grade of the segment (slope adjusted) = ") << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("SlopeAdjustedGirderLength.png"),rptRcImage::Middle) << rptNewLine;
+      *pPara << _T("Segment Length, Along Grade = End to end length of segment measured along grade of the segment (slope adjusted) = ") << Image(std::_tstring(StyleManager::GetImagePath()) + _T("SlopeAdjustedGirderLength.png"),Image::Middle) << rptNewLine;
    }
    *pPara << rptNewLine;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length,  pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length,  pDisplayUnits->GetSpanLengthUnit(), false );
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Fixed );
    scalar.SetWidth(7);
    scalar.SetPrecision(4);
@@ -100,7 +102,7 @@ rptChapter* CSpanDataChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
          nColumns = 8;
       }
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns);
+      Table* pTable = StyleManager::CreateDefaultTable(nColumns);
       pTable->SetNumberOfHeaderRows(2);
 
       (*pPara) << pTable << rptNewLine;
@@ -114,23 +116,23 @@ rptChapter* CSpanDataChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
       }
 
       pTable->SetRowSpan(0,col,2);
-      (*pTable)(0,col++) << COLHDR(_T("C-C Pier"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(0,col++) << COLHDR(_T("C-C Pier"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       pTable->SetRowSpan(0,col,2);
-      (*pTable)(0,col++) << COLHDR(_T("C-C Bearing"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(0,col++) << COLHDR(_T("C-C Bearing"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       pTable->SetColumnSpan(0,col,2);
       (*pTable)(0,col) << strSegmentLabel << _T(" Length");
-      (*pTable)(1,col++) << COLHDR(_T("Plan"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-      (*pTable)(1,col++) << COLHDR(_T("Along") << rptNewLine << _T("Grade"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(1,col++) << COLHDR(_T("Plan"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(1,col++) << COLHDR(_T("Along") << rptNewLine << _T("Grade"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       pTable->SetRowSpan(0,col,2);
       (*pTable)(0,col++) << _T("Grade") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
 
       pTable->SetColumnSpan(0,col,2);
       (*pTable)(0,col) << _T("End Distance");
-      (*pTable)(1,col++) << COLHDR(_T("Start"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-      (*pTable)(1,col++) << COLHDR(_T("End"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(1,col++) << COLHDR(_T("Start"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(1,col++) << COLHDR(_T("End"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       RowIndexType row = pTable->GetNumberOfHeaderRows();
 

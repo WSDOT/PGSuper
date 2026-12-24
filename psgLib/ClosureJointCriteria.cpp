@@ -24,6 +24,8 @@
 #include <PsgLib/DifferenceItem.h>
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 bool ClosureJointCriteria::Compare(const ClosureJointCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
 {
    bool bSame = true;
@@ -78,17 +80,17 @@ bool ClosureJointCriteria::Compare(const ClosureJointCriteria& other, const Spec
    return bSame;
 }
 
-void ClosureJointCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void ClosureJointCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Closure Joint Criteria") << rptNewLine;
 
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Stress Limits for Temporary Stresses (LRFD 5.9.4.1, 5.14.1.3.2d)") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("Compressive stress") << rptNewLine;
@@ -107,10 +109,10 @@ void ClosureJointCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisp
    *pPara << _T("  * In areas with bonded reinforcement (reinforcing bars or prestressing steel) sufficient to resist the tensile force in the concrete computed assuming an uncracked section, where reinforcement is proportioned using a stress of 0.5") << RPT_FY << _T(", not to exceed 30.0 ksi : ");
    TensionStressLimit_OtherAreas_WithReinforcement_BeforeLosses.Report(pPara, pDisplayUnits, TensionStressLimit::ConcreteSymbol::fci); *pPara << rptNewLine;
 
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Stress Limits at Service Limit State") << WBFL::LRFD::LrfdLosses10th(WBFL::LRFD::ltService) << _T("(LRFD 5.9.4.2, 5.14.1.3.2d)") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("Compressive stress") << rptNewLine;
    *pPara << _T("- Due to the sum of effective prestress and permanent loads : ") << CompressionStressCoefficient_PermanentLoadsOnly_AfterLosses << RPT_FC << rptNewLine;
@@ -133,10 +135,10 @@ void ClosureJointCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisp
    *pPara << _T("  * In areas with bonded reinforcement (reinforcing bars or prestressing steel) sufficient to resist the tensile force in the concrete computed assuming an uncracked section, where reinforcement is proportioned using a stress of 0.5") << RPT_FY << _T(", not to exceed 30.0 ksi : ");
    TensionStressLimit_OtherAreas_WithReinforcement_AfterLosses.Report(pPara, pDisplayUnits, TensionStressLimit::ConcreteSymbol::fc); *pPara << rptNewLine;
 
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Stress Limits for Fatigue Limit State (LRFD 5.5.3.1)") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("Fatigue I (live load plus one-half of permanent loads) : ") << CompressionStressCoefficient_Fatigue << RPT_FC << rptNewLine;
 }

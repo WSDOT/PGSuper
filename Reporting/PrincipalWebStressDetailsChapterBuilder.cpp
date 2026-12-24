@@ -40,6 +40,8 @@
 #include <psgLib/PrincipalTensionStressCriteria.h>
 #include <psgLib/SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 #define IFNFIRSTNEWLINE(bFirst, pTable, RowIdx, ColIdx) if (!bFirst) { (*pTable)(RowIdx, ColIdx) << rptNewLine; }
 
@@ -53,10 +55,10 @@ LPCTSTR CPrincipalWebStressDetailsChapterBuilder::GetName() const
    return TEXT("Principal Web Stress Details");
 }
 
-rptChapter* CPrincipalWebStressDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CPrincipalWebStressDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    auto pTSDRptSpec = std::dynamic_pointer_cast<const CPrincipalWebStressDetailsReportSpecification>(pRptSpec);
@@ -113,11 +115,11 @@ rptChapter* CPrincipalWebStressDetailsChapterBuilder::Build(const std::shared_pt
    // reporting for a specific poi... list poi at top of report
    if ( !pTSDRptSpec->ReportAtAllLocations() )
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
 
       CString strLocation;
-      rptReportContent& rcLocation = location.SetValue(POI_SPAN,rptPoi);
+      ReportContent& rcLocation = location.SetValue(POI_SPAN,rptPoi);
 #if defined _DEBUG || defined _BETA_VERSION
       strLocation.Format(_T("Point Of Interest: ID = %d %s"),rptPoi.GetID(),location.AsString().c_str());
 #else
@@ -134,7 +136,7 @@ rptChapter* CPrincipalWebStressDetailsChapterBuilder::Build(const std::shared_pt
    // reporting for a specific interval... list interval name at top of report
    if ( rptIntervalIdx != INVALID_INDEX )
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
 
       CString str;
@@ -155,7 +157,7 @@ rptChapter* CPrincipalWebStressDetailsChapterBuilder::Build(const std::shared_pt
       // Heading
       if ( rptIntervalIdx == INVALID_INDEX )
       {
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
 
          CString str;
@@ -180,7 +182,7 @@ rptChapter* CPrincipalWebStressDetailsChapterBuilder::Build(const std::shared_pt
       // Heading
       if ( rptIntervalIdx == INVALID_INDEX )
       {
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
 
          CString str;
@@ -198,7 +200,7 @@ rptChapter* CPrincipalWebStressDetailsChapterBuilder::Build(const std::shared_pt
    return pChapter;
 }
 
-void CPrincipalWebStressDetailsChapterBuilder::BuildIncrementalStressTables(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, IntervalIndexType intervalIdx, PoiList vPoi, const std::vector<pgsTypes::ProductForceType>& vLoads, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CPrincipalWebStressDetailsChapterBuilder::BuildIncrementalStressTables(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, IntervalIndexType intervalIdx, PoiList vPoi, const std::vector<pgsTypes::ProductForceType>& vLoads, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    if (!m_bReportShear && !m_bReportAxial)
    {
@@ -208,17 +210,17 @@ void CPrincipalWebStressDetailsChapterBuilder::BuildIncrementalStressTables(rptC
    GET_IFACE2(pBroker,ILosses,pLosses);
    GET_IFACE2(pBroker,IProductLoads,pProductLoads);
    
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
-   INIT_UV_PROTOTYPE(rptForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
+   INIT_UV_PROTOTYPE(ForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
    INIT_UV_PROTOTYPE(rptPointOfInterest,    location,   pDisplayUnits->GetSpanLengthUnit(),      false);
-   INIT_UV_PROTOTYPE(rptLength4UnitValue,   inertia,    pDisplayUnits->GetMomentOfInertiaUnit(),  false );
-   INIT_UV_PROTOTYPE(rptLength3UnitValue,   l3,         pDisplayUnits->GetSectModulusUnit(),      false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,    ecc,        pDisplayUnits->GetComponentDimUnit(),    false );
+   INIT_UV_PROTOTYPE(Length4UnitValue,   inertia,    pDisplayUnits->GetMomentOfInertiaUnit(),  false );
+   INIT_UV_PROTOTYPE(Length3UnitValue,   l3,         pDisplayUnits->GetSectModulusUnit(),      false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,    ecc,        pDisplayUnits->GetComponentDimUnit(),    false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(CGirderKey()));
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    // Fit up to five product loads per table
    const IndexType nLoadsPerTable = 5;
@@ -235,36 +237,36 @@ void CPrincipalWebStressDetailsChapterBuilder::BuildIncrementalStressTables(rptC
    if (m_bReportShear)
    {
       bool bWasDuctReduced = false;
-      rptParagraph* pShearPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      Paragraph* pShearPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pShearPara;
       (*pShearPara) << _T("Incremental Shear Stresses") << rptNewLine;
-      pShearPara = new rptParagraph;
+      pShearPara = new Paragraph;
       (*pChapter) << pShearPara;
-      (*pShearPara) << rptRcImage(strImagePath + _T("PrincipalShearStress.png")) << rptNewLine;
+      (*pShearPara) << Image(strImagePath + _T("PrincipalShearStress.png")) << rptNewLine;
 
       for (IndexType iTable = 0; iTable < nTables; iTable++)
       {
          IndexType nTableLoads = (iTable == nTables-1 &&  modTableLoads!=0) ? modTableLoads : nLoadsPerTable;
 
          // Shear Stress table header
-         rptRcTable* pShearStressTable = rptStyleManager::CreateDefaultTable(6 + nTableLoads * 3);
+         Table* pShearStressTable = StyleManager::CreateDefaultTable(6 + nTableLoads * 3);
          *pShearPara << pShearStressTable << rptNewLine;
          RowIndexType shearStressRowIdx = 0;
          ColumnIndexType shearStressColIdx = 0;
 
          pShearStressTable->SetNumberOfHeaderRows(2);
          pShearStressTable->SetRowSpan(shearStressRowIdx, shearStressColIdx, 2);
-         (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Support"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Support"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
          pShearStressTable->SetRowSpan(shearStressRowIdx, shearStressColIdx, 2);
-         (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(Sub2(_T("I"), _T("tr")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(Sub2(_T("I"), _T("tr")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          pShearStressTable->SetRowSpan(shearStressRowIdx, shearStressColIdx, 2);
          (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << _T("Web Location");
          pShearStressTable->SetRowSpan(shearStressRowIdx, shearStressColIdx, 2);
-         (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          pShearStressTable->SetRowSpan(shearStressRowIdx, shearStressColIdx, 2);
-         (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(_T("Q"), rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
+         (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(_T("Q"), Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
          pShearStressTable->SetRowSpan(shearStressRowIdx, shearStressColIdx, 2);
-         (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(Sub2(_T("b"), _T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(Sub2(_T("b"), _T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
          std::vector<pgsTypes::ProductForceType>::const_iterator itLoadHdr = itLoad;
          for (IndexType itableLoad = 0; itableLoad < nTableLoads; itableLoad++)
@@ -275,9 +277,9 @@ void CPrincipalWebStressDetailsChapterBuilder::BuildIncrementalStressTables(rptC
             (*pShearStressTable)(shearStressRowIdx, shearStressColIdx) << pProductLoads->GetProductLoadName(pfType);
 
             shearStressRowIdx++;
-            (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(symbol(DELTA) << _T("V"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-            (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(symbol(DELTA) << symbol(tau), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-            (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(symbol(SIGMA) << symbol(tau), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(symbol(DELTA) << _T("V"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+            (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(symbol(DELTA) << symbol(tau), StressUnitTag, pDisplayUnits->GetStressUnit());
+            (*pShearStressTable)(shearStressRowIdx, shearStressColIdx++) << COLHDR(symbol(SIGMA) << symbol(tau), StressUnitTag, pDisplayUnits->GetStressUnit());
 
             shearStressRowIdx = 0;
          }
@@ -368,12 +370,12 @@ void CPrincipalWebStressDetailsChapterBuilder::BuildIncrementalStressTables(rptC
    if (m_bReportAxial)
    {
       // Axial Tables
-      rptParagraph* pAxialPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      Paragraph* pAxialPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pAxialPara;
       (*pAxialPara) << _T("Incremental Axial Stresses") << rptNewLine;
-      pAxialPara = new rptParagraph;
+      pAxialPara = new Paragraph;
       (*pChapter) << pAxialPara;
-      (*pAxialPara) << rptRcImage(strImagePath + _T("PrincipalAxialStress.png")) << rptNewLine;
+      (*pAxialPara) << Image(strImagePath + _T("PrincipalAxialStress.png")) << rptNewLine;
 
       itLoad = vLoads.begin();
       for (IndexType iTable = 0; iTable < nTables; iTable++)
@@ -381,20 +383,20 @@ void CPrincipalWebStressDetailsChapterBuilder::BuildIncrementalStressTables(rptC
          IndexType nTableLoads = (iTable == nTables-1 &&  modTableLoads!=0) ? modTableLoads : nLoadsPerTable;
 
          // Axial Stress table header
-         rptRcTable* pAxialStressTable = rptStyleManager::CreateDefaultTable(4 + nTableLoads * 4);
+         Table* pAxialStressTable = StyleManager::CreateDefaultTable(4 + nTableLoads * 4);
          *pAxialPara << pAxialStressTable << rptNewLine;
          RowIndexType axialStressRowIdx = 0;
          ColumnIndexType axialStressColIdx = 0;
 
          pAxialStressTable->SetNumberOfHeaderRows(2);
          pAxialStressTable->SetRowSpan(axialStressRowIdx, axialStressColIdx, 2);
-         (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Support"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Support"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
          pAxialStressTable->SetRowSpan(axialStressRowIdx, axialStressColIdx, 2);
-         (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(Sub2(_T("H"), _T("g")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(Sub2(_T("H"), _T("g")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          pAxialStressTable->SetRowSpan(axialStressRowIdx, axialStressColIdx, 2);
          (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << _T("Web Location");
          pAxialStressTable->SetRowSpan(axialStressRowIdx, axialStressColIdx, 2);
-         (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
          std::vector<pgsTypes::ProductForceType>::const_iterator itLoadHdr = itLoad;
          for (IndexType itableLoad = 0; itableLoad < nTableLoads; itableLoad++)
@@ -412,10 +414,10 @@ void CPrincipalWebStressDetailsChapterBuilder::BuildIncrementalStressTables(rptC
             }
 
             axialStressRowIdx++;
-            (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("top")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-            (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("bot")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-            (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-            (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(symbol(SIGMA) << Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("top")), StressUnitTag, pDisplayUnits->GetStressUnit());
+            (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("bot")), StressUnitTag, pDisplayUnits->GetStressUnit());
+            (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+            (*pAxialStressTable)(axialStressRowIdx, axialStressColIdx++) << COLHDR(symbol(SIGMA) << Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
             axialStressRowIdx = 0;
          }
@@ -492,32 +494,32 @@ void CPrincipalWebStressDetailsChapterBuilder::BuildIncrementalStressTables(rptC
    }
 }
 
-void CPrincipalWebStressDetailsChapterBuilder::BuildLiveLoadStressTable(rptChapter * pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, IntervalIndexType intervalIdx, PoiList vPoi, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CPrincipalWebStressDetailsChapterBuilder::BuildLiveLoadStressTable(Chapter * pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, IntervalIndexType intervalIdx, PoiList vPoi, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
    INIT_UV_PROTOTYPE(rptPointOfInterest,    location,   pDisplayUnits->GetSpanLengthUnit(),      false);
-   INIT_UV_PROTOTYPE(rptForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
+   INIT_UV_PROTOTYPE(ForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
    location.IncludeSpanAndGirder(true);
 
    // Create different paragraphs for shear stress and axial stress tables
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    (*pChapter) << pPara;
    (*pPara) << _T("Live Load Stresses") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(7);
+   Table* pTable = StyleManager::CreateDefaultTable(7);
    *pPara << pTable << rptNewLine;
    ColumnIndexType ColIdx = 0;
 
-   (*pTable)(0, ColIdx++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*pTable)(0, ColIdx++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
    (*pTable)(0, ColIdx++) << _T("Web Location");
-   (*pTable)(0, ColIdx++) << COLHDR(Sub2(_T("f"), _T("top")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(0, ColIdx++) << COLHDR(Sub2(_T("f"), _T("bot")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(0, ColIdx++) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(0, ColIdx++) << COLHDR(_T("V"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(0, ColIdx++) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, ColIdx++) << COLHDR(Sub2(_T("f"), _T("top")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, ColIdx++) << COLHDR(Sub2(_T("f"), _T("bot")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, ColIdx++) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, ColIdx++) << COLHDR(_T("V"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(0, ColIdx++) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
 
    RowIndexType RowIdx = 1;
    IndexType startColIdx = 1;
@@ -557,35 +559,35 @@ void CPrincipalWebStressDetailsChapterBuilder::BuildLiveLoadStressTable(rptChapt
 }
 
 
-void CPrincipalWebStressDetailsChapterBuilder::BuildCombinedStressTables(rptChapter * pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, IntervalIndexType intervalIdx, PoiList vPoi, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CPrincipalWebStressDetailsChapterBuilder::BuildCombinedStressTables(Chapter * pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, IntervalIndexType intervalIdx, PoiList vPoi, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
    INIT_UV_PROTOTYPE(rptPointOfInterest,    location,   pDisplayUnits->GetSpanLengthUnit(),      false);
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(CGirderKey()));
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    CString strInterval;
    strInterval.Format(_T("Interval %d"), LABEL_INTERVAL(intervalIdx));
 
    // Create different paragraphs for shear stress and axial stress tables
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    (*pChapter) << pPara;
    (*pPara) << _T("Cumulative Combined Principal Web Stresses ") << strInterval << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
-   (*pPara) << rptRcImage(strImagePath + _T("PrincipalTensionStress.png")) << rptNewLine;
+   (*pPara) << Image(strImagePath + _T("PrincipalTensionStress.png")) << rptNewLine;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable( 23 );
+   Table* pTable = StyleManager::CreateDefaultTable( 23 );
    *pPara << pTable << rptNewLine;
    RowIndexType RowIdx = 0;
    ColumnIndexType ColIdx = 0;
 
    pTable->SetNumberOfHeaderRows(2);
    pTable->SetRowSpan(RowIdx, ColIdx, 2);
-   (*pTable)(RowIdx, ColIdx++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*pTable)(RowIdx, ColIdx++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
    pTable->SetRowSpan(RowIdx, ColIdx, 2);
    (*pTable)(RowIdx, ColIdx++) << _T("Web Location");
 
@@ -593,45 +595,45 @@ void CPrincipalWebStressDetailsChapterBuilder::BuildCombinedStressTables(rptChap
 
    pTable->SetColumnSpan(0, ColIdx, 2);
    (*pTable)(0, ColIdx) << pProductLoads->GetLoadCombinationName(lcDC);
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
    pTable->SetColumnSpan(0, ColIdx, 2);
    (*pTable)(0, ColIdx) << pProductLoads->GetLoadCombinationName(lcDW);
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
    pTable->SetColumnSpan(0, ColIdx, 2);
    (*pTable)(0, ColIdx) << pProductLoads->GetLoadCombinationName(lcCR);
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
    pTable->SetColumnSpan(0, ColIdx, 2);
    (*pTable)(0, ColIdx) << pProductLoads->GetLoadCombinationName(lcSH);
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
    pTable->SetColumnSpan(0, ColIdx, 2);
    (*pTable)(0, ColIdx) << pProductLoads->GetLoadCombinationName(lcRE);
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
    pTable->SetColumnSpan(0, ColIdx, 2);
    (*pTable)(0, ColIdx) << pProductLoads->GetLoadCombinationName(lcPS);
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
    pTable->SetColumnSpan(0, ColIdx, 2);
    (*pTable)(0, ColIdx) << pProductLoads->GetProductLoadName(pgsTypes::pftPretension);
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
    pTable->SetColumnSpan(0, ColIdx, 2);
    (*pTable)(0, ColIdx) << pProductLoads->GetProductLoadName(pgsTypes::pftPostTensioning);
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << symbol(SIGMA) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
    pTable->SetColumnSpan(0, ColIdx, 2);
    (*pTable)(0, ColIdx) << _T("LL+IM Design");
-   (*pTable)(1, ColIdx++) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
    pTable->SetColumnSpan(0, ColIdx, 3);
    (*pTable)(0, ColIdx) << GetLimitStateString(pgsTypes::ServiceIII);
-   (*pTable)(1, ColIdx++) << COLHDR(Sub2(_T("f"), _T("pcx")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << COLHDR(symbol(tau) , rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, ColIdx++) << COLHDR(Sub2(_T("f"), _T("max")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << COLHDR(Sub2(_T("f"), _T("pcx")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << COLHDR(symbol(tau) , StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, ColIdx++) << COLHDR(Sub2(_T("f"), _T("max")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
    RowIdx = 2;
    IndexType startColIdx = 1;

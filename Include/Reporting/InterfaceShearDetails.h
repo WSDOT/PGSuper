@@ -55,11 +55,11 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the table.
-   void Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter, const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, IntervalIndexType intervalIdx, pgsTypes::LimitState ls);
+   void Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter, const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, IntervalIndexType intervalIdx, pgsTypes::LimitState ls);
 
 protected:
-   void BuildDesign(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter, const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, IntervalIndexType intervalIdx, pgsTypes::LimitState ls);
-   void BuildRating(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter, const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, IntervalIndexType intervalIdx, pgsTypes::LimitState ls);
+   void BuildDesign(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter, const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, IntervalIndexType intervalIdx, pgsTypes::LimitState ls);
+   void BuildRating(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter, const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, IntervalIndexType intervalIdx, pgsTypes::LimitState ls);
 
 private:
    //------------------------------------------------------------------------
@@ -67,30 +67,30 @@ private:
    CInterfaceShearDetails(const CInterfaceShearDetails& rOther) = delete;
 
    DECLARE_UV_PROTOTYPE(rptPointOfInterest, location);
-   DECLARE_UV_PROTOTYPE(rptForceUnitValue, shear);
-   DECLARE_UV_PROTOTYPE(rptForcePerLengthUnitValue, shear_per_length);
-   DECLARE_UV_PROTOTYPE(rptStressUnitValue, fy);
-   DECLARE_UV_PROTOTYPE(rptStressUnitValue, stress);
-   DECLARE_UV_PROTOTYPE(rptStressUnitValue, stress_with_tag);
-   DECLARE_UV_PROTOTYPE(rptAreaPerLengthValue, AvS);
-   DECLARE_UV_PROTOTYPE(rptLengthUnitValue, dim);
-   DECLARE_UV_PROTOTYPE(rptAreaUnitValue, area);
-   DECLARE_UV_PROTOTYPE(rptLength3UnitValue, l3);
-   DECLARE_UV_PROTOTYPE(rptLength4UnitValue, l4);
+   DECLARE_UV_PROTOTYPE(WBFL::Reporter::ForceUnitValue, shear);
+   DECLARE_UV_PROTOTYPE(WBFL::Reporter::ForcePerLengthUnitValue, shear_per_length);
+   DECLARE_UV_PROTOTYPE(WBFL::Reporter::StressUnitValue, fy);
+   DECLARE_UV_PROTOTYPE(WBFL::Reporter::StressUnitValue, stress);
+   DECLARE_UV_PROTOTYPE(WBFL::Reporter::StressUnitValue, stress_with_tag);
+   DECLARE_UV_PROTOTYPE(WBFL::Reporter::AreaPerLengthUnitValue, AvS);
+   DECLARE_UV_PROTOTYPE(WBFL::Reporter::LengthUnitValue, dim);
+   DECLARE_UV_PROTOTYPE(WBFL::Reporter::AreaUnitValue, area);
+   DECLARE_UV_PROTOTYPE(WBFL::Reporter::Length3UnitValue, l3);
+   DECLARE_UV_PROTOTYPE(WBFL::Reporter::Length4UnitValue, l4);
 
    bool m_bIsSpec2007orNewer;
    pgsTypes::ShearFlowMethod m_ShearFlowMethod;
    bool m_bDeckPanels;
 
-   rptRcTable* CreateVuiTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void FillVuiTable(rptRcTable* pTable, RowIndexType row, const pgsPointOfInterest& poi, const pgsHorizontalShearArtifact* pArtifact);
+   WBFL::Reporter::Table* CreateVuiTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void FillVuiTable(WBFL::Reporter::Table* pTable, RowIndexType row, const pgsPointOfInterest& poi, const pgsHorizontalShearArtifact* pArtifact);
    
-   rptRcTable* CreateAvfTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void FillAvfTable(rptRcTable* pTable, RowIndexType row, const pgsPointOfInterest& poi, const pgsHorizontalShearArtifact* pArtifact);
+   WBFL::Reporter::Table* CreateAvfTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void FillAvfTable(WBFL::Reporter::Table* pTable, RowIndexType row, const pgsPointOfInterest& poi, const pgsHorizontalShearArtifact* pArtifact);
    
-   rptRcTable* CreateVniTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& girderKey,bool bIsUHPC, const std::vector<std::pair<SegmentIndexType, const pgsHorizontalShearArtifact*>>& vSegmentArtifacts, std::vector<std::pair<SegmentIndexType, const pgsHorizontalShearArtifact*>>& vClosureArtifacts);
-   void FillVniTable(rptRcTable* pTable, RowIndexType row, const pgsPointOfInterest& poi, bool bIsUHPC, const pgsHorizontalShearArtifact* pArtifact);
+   WBFL::Reporter::Table* CreateVniTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& girderKey,bool bIsUHPC, const std::vector<std::pair<SegmentIndexType, const pgsHorizontalShearArtifact*>>& vSegmentArtifacts, std::vector<std::pair<SegmentIndexType, const pgsHorizontalShearArtifact*>>& vClosureArtifacts);
+   void FillVniTable(WBFL::Reporter::Table* pTable, RowIndexType row, const pgsPointOfInterest& poi, bool bIsUHPC, const pgsHorizontalShearArtifact* pArtifact);
    
-   rptRcTable* CreateMinAvfTable(rptChapter* pChapter, std::shared_ptr<IBridge> pBridge, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bIsRoughened, bool doAllStirrupsEngageDeck,bool bIsUHPC);
-   void FillMinAvfTable(rptRcTable* pTable, RowIndexType row, const pgsPointOfInterest& poi, const pgsHorizontalShearArtifact* pArtifact, Float64 llss, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bIsUHPC);
+   WBFL::Reporter::Table* CreateMinAvfTable(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IBridge> pBridge, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bIsRoughened, bool doAllStirrupsEngageDeck,bool bIsUHPC);
+   void FillMinAvfTable(WBFL::Reporter::Table* pTable, RowIndexType row, const pgsPointOfInterest& poi, const pgsHorizontalShearArtifact* pArtifact, Float64 llss, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bIsUHPC);
 };

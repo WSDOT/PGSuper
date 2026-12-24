@@ -42,6 +42,8 @@
 
 #include <MathEx.h>
 
+using namespace WBFL::Reporter;
+
 pgsHorizTieForceEng::pgsHorizTieForceEng(std::weak_ptr<WBFL::EAF::Broker> broker, StatusGroupIDType statusGroupID) :
    m_pBroker(broker), m_StatusGroupID(statusGroupID)
 {
@@ -273,23 +275,23 @@ void pgsHorizTieForceEng::Check(const CGirderKey& girderKey, pgsGirderArtifact* 
    }
 }
 
-void pgsHorizTieForceEng::ReportHorizontalTensionTieForceChecks(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const
+void pgsHorizTieForceEng::ReportHorizontalTensionTieForceChecks(const pgsGirderArtifact* pGirderArtifact, Chapter* pChapter) const
 {
    GET_IFACE2(GetBroker(), IEAFDisplayUnits, pDisplayUnits);
 
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
    rptCapacityToDemand cdRatio;
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    pPara->SetName(_T("Horizontal Transverse Tension Tie Reinforcement Check"));
    *pChapter << pPara;
    (*pPara) << pPara->GetName() << _T(" [5.9.4.4.3]") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(GetBroker(), ILibrary, pLib);
@@ -301,16 +303,16 @@ void pgsHorizTieForceEng::ReportHorizontalTensionTieForceChecks(const pgsGirderA
       *pPara << _T("Checking of the horizontal transverse tension tie reinforcement is disabled in the Project Criteria") << rptNewLine;
    }
 
-   auto pTable = rptStyleManager::CreateDefaultTable(5);
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   auto pTable = StyleManager::CreateDefaultTable(5);
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    *pPara << pTable << rptNewLine;
 
    ColumnIndexType col = 0;
    (*pTable)(0, col++) << _T("Location");
    (*pTable)(0, col++) << _T("Limit State");
-   (*pTable)(0, col++) << COLHDR(RPT_AS << RPT_FY << rptNewLine << _T("(Demand)"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(0, col++) << COLHDR(RPT_AS << RPT_FY << rptNewLine << _T("(Capacity)"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_AS << RPT_FY << rptNewLine << _T("(Demand)"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_AS << RPT_FY << rptNewLine << _T("(Capacity)"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
    (*pTable)(0, col++) << _T("Status") << rptNewLine << _T("(C/D)") << rptNewLine;
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
@@ -351,21 +353,21 @@ void pgsHorizTieForceEng::ReportHorizontalTensionTieForceChecks(const pgsGirderA
    } // next artifact
 }
 
-void pgsHorizTieForceEng::ReportHorizontalTensionTieForceCheckDetails(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const
+void pgsHorizTieForceEng::ReportHorizontalTensionTieForceCheckDetails(const pgsGirderArtifact* pGirderArtifact, Chapter* pChapter) const
 {
    GET_IFACE2(GetBroker(), IEAFDisplayUnits, pDisplayUnits);
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, span, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false);
-   INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, span, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false);
+   INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
 
-   auto pPara = new rptParagraph;
+   auto pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("AASHTO LRFD BDS 5.9.4.4.3") << rptNewLine;
-   *pPara << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("horiz_tension_tie_force.png"), _T("A_s f_y=\\left(\\frac{n_f}{N_w}\\right)\\left[\\frac{x_p}{(h_b-y_p )}+\\frac{(x_p-c_b)}{y_p}\\right] \\frac{V_u}{\\phi}")) << rptNewLine;
-   *pPara << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("horiz_tension_tie_cb.png"), _T("c_b = \\left(\\frac{b_b}{2}\\right)\\left(1 - \\frac{n_f}{N_w}\\right) "));
+   *pPara << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("horiz_tension_tie_force.png"), _T("A_s f_y=\\left(\\frac{n_f}{N_w}\\right)\\left[\\frac{x_p}{(h_b-y_p )}+\\frac{(x_p-c_b)}{y_p}\\right] \\frac{V_u}{\\phi}")) << rptNewLine;
+   *pPara << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("horiz_tension_tie_cb.png"), _T("c_b = \\left(\\frac{b_b}{2}\\right)\\left(1 - \\frac{n_f}{N_w}\\right) "));
 
    auto nArtifacts = pGirderArtifact->GetHorizontalTensionTieArtifactCount();
 
@@ -384,12 +386,12 @@ void pgsHorizTieForceEng::ReportHorizontalTensionTieForceCheckDetails(const pgsG
    if (1 < nSegments)
       nColumns++; // add a column for segment number
 
-   auto pTable = rptStyleManager::CreateDefaultTable(nColumns);
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));   
+   auto pTable = StyleManager::CreateDefaultTable(nColumns);
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));   
    *pPara << pTable << rptNewLine;
 
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    auto strGirder = 1 < nSegments ? _T("segment") : _T("girder");
    *pPara << _T("*") << _T(" = Distance from the left end of the ") << strGirder << _T(" to the start and end of the transverse tie reinforcement") << rptNewLine;
@@ -397,7 +399,7 @@ void pgsHorizTieForceEng::ReportHorizontalTensionTieForceCheckDetails(const pgsG
    if (!bIsSymmetric)
    {
       pTable->SetNumberOfHeaderRows(2);
-      pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pPara = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pPara;
       *pPara << _T("** AASHTO Equation 5.9.4.4.3-1 assumes strands are place symmetrically about the centerline of the web. The strands are unsymmetric for this girder. The ") << RPT_AS << RPT_FY << _T(" demand is computed using the left and right side values and the average value used.") << rptNewLine;
    }
@@ -410,10 +412,10 @@ void pgsHorizTieForceEng::ReportHorizontalTensionTieForceCheckDetails(const pgsG
    (*pTable)(0, col++) << _T("Limit") << rptNewLine << _T("State");
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("b"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("b"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("h"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("h"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
    (*pTable)(0, col++) << Sub2(_T("N"), _T("w"));
@@ -424,39 +426,39 @@ void pgsHorizTieForceEng::ReportHorizontalTensionTieForceCheckDetails(const pgsG
       (*pTable)(0, col++) << Sub2(_T("n"), _T("f"));
 
       if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("x"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("x"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
       if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("y"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("y"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
       if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("c"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("c"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
    else
    {
       pTable->SetColumnSpan(0, col, 4);
       (*pTable)(0, col) << _T("Left Side");
       (*pTable)(1, col++) << Sub2(_T("n"), _T("f"));
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("c"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("c"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
       pTable->SetColumnSpan(0, col, 4);
       (*pTable)(0, col) << _T("Right Side");
       (*pTable)(1, col++) << Sub2(_T("n"), _T("f"));
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("c"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("c"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
    (*pTable)(0, col++) << symbol(phi);
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(RPT_Vu, rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_Vu, ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(RPT_AS << RPT_FY << rptNewLine << _T("(Demand)"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_AS << RPT_FY << rptNewLine << _T("(Demand)"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
    if (1 < nSegments)
    {
@@ -465,19 +467,19 @@ void pgsHorizTieForceEng::ReportHorizontalTensionTieForceCheckDetails(const pgsG
    }
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(Super2(_T("Start"),_T("*")), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(Super2(_T("Start"),_T("*")), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(Super2(_T("End"),_T("*")), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(Super2(_T("End"),_T("*")), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(RPT_AS, rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_AS, AreaUnitTag, pDisplayUnits->GetAreaUnit());
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(RPT_FY, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_FY, StressUnitTag, pDisplayUnits->GetStressUnit());
 
    if (!bIsSymmetric) pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(RPT_AS << RPT_FY << rptNewLine << _T("(Capacity)"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_AS << RPT_FY << rptNewLine << _T("(Capacity)"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
 
    auto row = pTable->GetNumberOfHeaderRows();

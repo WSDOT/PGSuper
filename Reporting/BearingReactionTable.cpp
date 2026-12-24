@@ -34,6 +34,8 @@
 
 #include <PsgLib\PierData2.h>
 
+using namespace WBFL::Reporter;
+
 
 CBearingReactionTable::CBearingReactionTable()
 {
@@ -203,7 +205,7 @@ ColumnIndexType CBearingReactionTable::GetBearingTableColumnCount(std::shared_pt
 
 
 template <class M, class T>
-RowIndexType ConfigureBearingReactionTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptRcTable* p_table,
+RowIndexType ConfigureBearingReactionTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, Table* p_table,
     bool bDesign, bool bUserLoads, pgsTypes::AnalysisType analysisType, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const T& unitT, bool bDetail, REACTIONDETAILS* pDetails)
 {
    
@@ -539,7 +541,7 @@ RowIndexType ConfigureBearingReactionTableHeading(std::shared_ptr<WBFL::EAF::Bro
         GET_IFACE2(pBroker, IProductLoads, pProductLoads);
 
 
-        (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPretension), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+        (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPretension), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
     }
 
     
@@ -553,7 +555,7 @@ RowIndexType ConfigureBearingReactionTableHeading(std::shared_ptr<WBFL::EAF::Bro
 
             GET_IFACE2(pBroker, IProductLoads, pProductLoads);
 
-            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPostTensioning), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPostTensioning), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
         }
     }
 
@@ -569,11 +571,11 @@ RowIndexType ConfigureBearingReactionTableHeading(std::shared_ptr<WBFL::EAF::Bro
 
 
             p_table->SetRowSpan(0, col, 2);
-            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
             p_table->SetRowSpan(0, col, 2);
-            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftShrinkage), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftShrinkage), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
             p_table->SetRowSpan(0, col, 2);
-            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftRelaxation), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftRelaxation), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
         }
     }
     else
@@ -584,7 +586,7 @@ RowIndexType ConfigureBearingReactionTableHeading(std::shared_ptr<WBFL::EAF::Bro
             GET_IFACE2(pBroker, IProductLoads, pProductLoads);
 
 
-            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
         }
 
     }
@@ -595,12 +597,12 @@ RowIndexType ConfigureBearingReactionTableHeading(std::shared_ptr<WBFL::EAF::Bro
 }
 
 
-rptRcTable* CBearingReactionTable::BuildBearingReactionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, pgsTypes::AnalysisType analysisType,
+Table* CBearingReactionTable::BuildBearingReactionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, pgsTypes::AnalysisType analysisType,
     bool bIncludeImpact, bool bIncludeLLDF, bool bDesign, bool bUserLoads, bool bIndicateControllingLoad, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bDetail) const
 {
     // Build table
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
+    INIT_UV_PROTOTYPE(ForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
 
     // Tricky: the reaction tool below will dump out two lines per cell for bearing reactions with more than one bearing
     ReactionUnitValueTool Reaction(BearingReactionsTable, reactu);
@@ -630,13 +632,13 @@ rptRcTable* CBearingReactionTable::BuildBearingReactionTable(std::shared_ptr<WBF
     ColumnIndexType nCols = GetBearingTableColumnCount(pBroker, girderKey, analysisType, bDesign, bUserLoads, &details, bDetail);
 
     CString label = _T("Bearing Design Reactions");
-    rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, label);
+    Table* p_table = StyleManager::CreateDefaultTable(nCols, label);
 
-    RowIndexType row = ConfigureBearingReactionTableHeading<rptForceUnitTag, WBFL::Units::ForceData>(
+    RowIndexType row = ConfigureBearingReactionTableHeading<ForceUnitTag, WBFL::Units::ForceData>(
         pBroker, p_table, bDesign, bUserLoads, analysisType, pDisplayUnits, pDisplayUnits->GetGeneralForceUnit(), bDetail, &details);
 
-    p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
-    p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
+    p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
+    p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
 
     // TRICKY: use adapter class to get correct reaction interfaces
     std::unique_ptr<IProductReactionAdapter> pForces;

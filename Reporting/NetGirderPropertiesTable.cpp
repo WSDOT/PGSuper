@@ -37,6 +37,8 @@
 
 #include <sstream>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -51,7 +53,7 @@ CNetGirderPropertiesTable::~CNetGirderPropertiesTable()
 {
 }
 
-rptRcTable* CNetGirderPropertiesTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,
+Table* CNetGirderPropertiesTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                             const CSegmentKey& segmentKey,
                                             IntervalIndexType intervalIdx,
                                             std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
@@ -64,41 +66,41 @@ rptRcTable* CNetGirderPropertiesTable::Build(std::shared_ptr<WBFL::EAF::Broker> 
    std::_tostringstream os;
    os << "Interval " << LABEL_INTERVAL(intervalIdx) << _T(" : ") << pIntervals->GetDescription(intervalIdx) << _T("; for ") << pgsGirderLabel::GetSegmentLabel(segmentKey);
 
-   rptRcTable* xs_table = rptStyleManager::CreateDefaultTable(9,os.str().c_str());
+   Table* xs_table = StyleManager::CreateDefaultTable(9,os.str().c_str());
    xs_table->SetNumberOfHeaderRows(2);
 
    if ( segmentKey.groupIndex == ALL_GROUPS )
    {
-      xs_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      xs_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      xs_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      xs_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      xs_table->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      xs_table->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      xs_table->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      xs_table->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Setup column headers
    ColumnIndexType col = 0;
    xs_table->SetRowSpan(0,col,2);
-   (*xs_table)(0,col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*xs_table)(0,col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
 
    xs_table->SetColumnSpan(0,col,4);
    (*xs_table)(0,col) << _T("Girder");
-   (*xs_table)(1,col++) << COLHDR(_T("Area"),           rptAreaUnitTag,    pDisplayUnits->GetAreaUnit() );
-   (*xs_table)(1,col++) << COLHDR(RPT_IX,               rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
-   (*xs_table)(1,col++) << COLHDR(RPT_YTOP_GIRDER,             rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
-   (*xs_table)(1,col++) << COLHDR(RPT_YBOT_GIRDER, rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+   (*xs_table)(1,col++) << COLHDR(_T("Area"),           AreaUnitTag,    pDisplayUnits->GetAreaUnit() );
+   (*xs_table)(1,col++) << COLHDR(RPT_IX,               Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
+   (*xs_table)(1,col++) << COLHDR(RPT_YTOP_GIRDER,             LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+   (*xs_table)(1,col++) << COLHDR(RPT_YBOT_GIRDER, LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
 
    xs_table->SetColumnSpan(0,col,4);
    (*xs_table)(0,col) << _T("Deck");
-   (*xs_table)(1,col++) << COLHDR(_T("Area"),           rptAreaUnitTag,    pDisplayUnits->GetAreaUnit() );
-   (*xs_table)(1,col++) << COLHDR(RPT_IX,               rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
-   (*xs_table)(1,col++) << COLHDR(RPT_YTOP_DECK,             rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
-   (*xs_table)(1,col++) << COLHDR(RPT_YBOT_DECK, rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+   (*xs_table)(1,col++) << COLHDR(_T("Area"),           AreaUnitTag,    pDisplayUnits->GetAreaUnit() );
+   (*xs_table)(1,col++) << COLHDR(RPT_IX,               Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
+   (*xs_table)(1,col++) << COLHDR(RPT_YTOP_DECK,             LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+   (*xs_table)(1,col++) << COLHDR(RPT_YBOT_DECK, LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),      false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,        l1,       pDisplayUnits->GetComponentDimUnit(),    false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,          l2,       pDisplayUnits->GetAreaUnit(),            false );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue,       l4,       pDisplayUnits->GetMomentOfInertiaUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,        l1,       pDisplayUnits->GetComponentDimUnit(),    false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,          l2,       pDisplayUnits->GetAreaUnit(),            false );
+   INIT_UV_PROTOTYPE( Length4UnitValue,       l4,       pDisplayUnits->GetMomentOfInertiaUnit(), false );
 
    // Get the interface pointers we need
    GET_IFACE2(pBroker,IPointOfInterest,pIPoi);

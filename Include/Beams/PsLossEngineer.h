@@ -55,8 +55,8 @@ namespace PGS
 
          virtual LOSSDETAILS ComputeLosses(BeamType beamType,const pgsPointOfInterest& poi);
          virtual LOSSDETAILS ComputeLossesForDesign(BeamType beamType,const pgsPointOfInterest& poi,const GDRCONFIG& config);
-         virtual void BuildReport(BeamType beamType,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-         virtual void ReportFinalLosses(BeamType beamType,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+         virtual void BuildReport(BeamType beamType,const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+         virtual void ReportFinalLosses(BeamType beamType,const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
       private:
          std::shared_ptr<WBFL::EAF::Broker> GetBroker() { return m_pBroker.lock(); }
@@ -78,23 +78,23 @@ namespace PGS
          void LossesByRefinedEstimateTxDOT2013(BeamType beamType,const pgsPointOfInterest& poi,const GDRCONFIG* pConfig,LOSSDETAILS* pLosses);
          WBFL::LRFD::ElasticShortening::FcgpComputationMethod LossesByRefinedEstimateTxDOT2013_Compute(BeamType beamType,const pgsPointOfInterest& poi,const GDRCONFIG* pConfig,LOSSDETAILS* pLosses);
 
-         void ReportRefinedMethod(BeamType beamType,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,LossAgency lossAgency);
-         void ReportApproxLumpSumMethod(BeamType beamType,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,bool isWsdot);
-         void ReportGeneralLumpSumMethod(BeamType beamType,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bDesign,Uint16 level);
-         void ReportLumpSumMethod(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bDesign,Uint16 level);
+         void ReportRefinedMethod(BeamType beamType,const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,LossAgency lossAgency);
+         void ReportApproxLumpSumMethod(BeamType beamType,const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,bool isWsdot);
+         void ReportGeneralLumpSumMethod(BeamType beamType,const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bDesign,Uint16 level);
+         void ReportLumpSumMethod(WBFL::Reporter::Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bDesign,Uint16 level);
 
-         void ReportRefinedMethodBefore2005(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-         void ReportRefinedMethod2005(rptChapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-         void ReportApproxMethod(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,bool isWsdot);
-         void ReportApproxMethod2005(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-         void ReportRefinedMethodTxDOT2013(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+         void ReportRefinedMethodBefore2005(WBFL::Reporter::Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+         void ReportRefinedMethod2005(WBFL::Reporter::Chapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+         void ReportApproxMethod(WBFL::Reporter::Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,bool isWsdot);
+         void ReportApproxMethod2005(WBFL::Reporter::Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+         void ReportRefinedMethodTxDOT2013(WBFL::Reporter::Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
 
-         void ReportLocation( rptRcTable* pTable,RowIndexType row,const pgsPointOfInterest& poi,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-         void ReportLocation2(rptRcTable* pTable,RowIndexType row,const pgsPointOfInterest& poi,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+         void ReportLocation( WBFL::Reporter::Table* pTable,RowIndexType row,const pgsPointOfInterest& poi,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+         void ReportLocation2(WBFL::Reporter::Table* pTable,RowIndexType row,const pgsPointOfInterest& poi,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
-         void ReportInitialRelaxation(rptChapter* pChapter,bool bTemporaryStrands,const WBFL::LRFD::Losses* pLosses,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-         void ReportLumpSumTimeDependentLossesAtShipping(rptChapter* pChapter,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-         void ReportLumpSumTimeDependentLosses(rptChapter* pChapter,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+         void ReportInitialRelaxation(WBFL::Reporter::Chapter* pChapter,bool bTemporaryStrands,const WBFL::LRFD::Losses* pLosses,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+         void ReportLumpSumTimeDependentLossesAtShipping(WBFL::Reporter::Chapter* pChapter,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+         void ReportLumpSumTimeDependentLosses(WBFL::Reporter::Chapter* pChapter,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
 
          void GetLossParameters(const pgsPointOfInterest& poi,const GDRCONFIG* pConfig,
                                  WBFL::LRFD::Losses::SectionPropertiesType* pSectionProperties,
@@ -166,9 +166,9 @@ namespace PGS
                                  Float64* pAngleChange
                                  );
 
-         void ReportFinalLossesRefinedMethod(rptChapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,LossAgency lossAgency);
-         void ReportFinalLossesRefinedMethod(rptChapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-         void ReportFinalLossesRefinedMethodBefore2005(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+         void ReportFinalLossesRefinedMethod(WBFL::Reporter::Chapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,LossAgency lossAgency);
+         void ReportFinalLossesRefinedMethod(WBFL::Reporter::Chapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+         void ReportFinalLossesRefinedMethodBefore2005(WBFL::Reporter::Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
          void GetPointsOfInterest(const CGirderKey& girderKey,PoiList* pPoiList);
 

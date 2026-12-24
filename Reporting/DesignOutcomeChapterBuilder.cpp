@@ -43,18 +43,20 @@
 #include <PsgLib\GirderLabel.h>
 #include <PsgLib\Helpers.h>
 
+using namespace WBFL::Reporter;
 
-void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact);
-void failed_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact);
-void successful_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact);
-void multiple_girder_table(ColumnIndexType startIdx, ColumnIndexType endIdx,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,std::shared_ptr<IArtifact> pIArtifact);
+
+void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact);
+void failed_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact);
+void successful_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact);
+void multiple_girder_table(ColumnIndexType startIdx, ColumnIndexType endIdx,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,std::shared_ptr<IArtifact> pIArtifact);
 void process_artifacts(std::shared_ptr<WBFL::EAF::Broker> pBroker,ColumnIndexType startIdx, ColumnIndexType endIdx, const std::vector<CGirderKey>& girderKeys, std::shared_ptr<IArtifact> pIArtifact,
                        const pgsGirderDesignArtifact** pArtifacts, bool& didFlexure, bool& didShear, bool& didLifting, bool& didHauling, bool& didSlabOffset, bool& didAssumedExcessCamber, bool& isHarped, bool& isTemporary);
-void write_primary_shear_data(rptParagraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Float64 girderLength, ZoneIndexType nz,const CShearData2* pShearData);
-void write_horiz_shear_data(rptParagraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Float64 girderLength, const CShearData2* pShearData);
-void write_additional_shear_data(rptParagraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Float64 girderLength, const CShearData2* pShearData);
-void write_design_notes(rptParagraph* pParagraph, const std::vector<pgsSegmentDesignArtifact::DesignNote>& notes);
-void write_design_failures(rptParagraph* pParagraph, const pgsSegmentDesignArtifact* pArtifact);
+void write_primary_shear_data(Paragraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Float64 girderLength, ZoneIndexType nz,const CShearData2* pShearData);
+void write_horiz_shear_data(Paragraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Float64 girderLength, const CShearData2* pShearData);
+void write_additional_shear_data(Paragraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Float64 girderLength, const CShearData2* pShearData);
+void write_design_notes(Paragraph* pParagraph, const std::vector<pgsSegmentDesignArtifact::DesignNote>& notes);
+void write_design_failures(Paragraph* pParagraph, const pgsSegmentDesignArtifact* pArtifact);
 
 // Function to compute columns in table that attempts to group all girders in a span per table
 static const int MIN_TBL_COLS=3; // Minimum columns in multi-girder table
@@ -176,7 +178,7 @@ LPCTSTR CDesignOutcomeChapterBuilder::GetName() const
    return TEXT("Design Outcome");
 }
 
-rptChapter* CDesignOutcomeChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CDesignOutcomeChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pReportSpec = std::dynamic_pointer_cast<const CMultiGirderReportSpecification>(pRptSpec);
    ATLASSERT( pReportSpec != nullptr );
@@ -185,7 +187,7 @@ rptChapter* CDesignOutcomeChapterBuilder::Build(const std::shared_ptr<const WBFL
 
    auto pBroker = pReportSpec->GetBroker();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2( pBroker, IEAFDisplayUnits, pDisplayUnits );
    GET_IFACE2( pBroker, IArtifact, pIArtifact );
@@ -220,7 +222,7 @@ rptChapter* CDesignOutcomeChapterBuilder::Build(const std::shared_ptr<const WBFL
 
    if (1 < girderKeys.size())
    {
-      rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
       (*pChapter) << pPara;
       (*pPara) << rptNewLine <<_T("Design Outcomes for Individual Girders");
    }
@@ -236,7 +238,7 @@ rptChapter* CDesignOutcomeChapterBuilder::Build(const std::shared_ptr<const WBFL
 
       if ( pArtifact == nullptr )
       {
-         rptParagraph* pPara = new rptParagraph;
+         Paragraph* pPara = new Paragraph;
          (*pChapter) << pPara;
          (*pPara) << _T("This girder has not been designed") << rptNewLine;
          return pChapter;
@@ -261,14 +263,14 @@ rptChapter* CDesignOutcomeChapterBuilder::Build(const std::shared_ptr<const WBFL
    return pChapter;
 }
 
-void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact)
+void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact)
 {
    const CSegmentKey& segmentKey = pArtifact->GetSegmentKey();
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, distance, pDisplayUnits->GetXSectionDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(),       true );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, distance, pDisplayUnits->GetXSectionDimUnit(), true );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(),       true );
 
    GET_IFACE2(pBroker,IPointOfInterest,pPoi);
    PoiList vPoi;
@@ -286,10 +288,10 @@ void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* 
                   pArtifact->DoPreviouslyFailedDesignsExist() ||
                   pArtifact->DoDesignNotesExist();
 
-   rptParagraph* pNotesParagraph = doNotes ? new rptParagraph() : nullptr;
+   Paragraph* pNotesParagraph = doNotes ? new Paragraph() : nullptr;
    if ( doNotes )
    {
-      rptParagraph* pParagraph = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* pParagraph = new Paragraph( StyleManager::GetHeadingStyle() );
       *pChapter << pParagraph;
       *pParagraph << _T("Design Notes:");
       *pChapter << pNotesParagraph;
@@ -303,11 +305,11 @@ void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* 
       const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
       const CGirderMaterial* pMaterial = pSegmentData->GetSegmentMaterial(segmentKey);
 
-      rptParagraph* pParagraph = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* pParagraph = new Paragraph( StyleManager::GetHeadingStyle() );
       *pChapter << pParagraph;
       *pParagraph << _T("Flexure Design:");
 
-      pParagraph = new rptParagraph();
+      pParagraph = new Paragraph();
       *pChapter << pParagraph;
 
       // Design strategy
@@ -338,14 +340,14 @@ void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* 
          }
       }
 
-      pParagraph = new rptParagraph();
+      pParagraph = new Paragraph();
       *pChapter << pParagraph;
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(3);
+      Table* pTable = StyleManager::CreateDefaultTable(3);
       *pParagraph << pTable;
 
-      pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       RowIndexType row = 0;
 
@@ -673,7 +675,7 @@ void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* 
    }
    else
    {
-      rptParagraph* pParagraph = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* pParagraph = new Paragraph( StyleManager::GetHeadingStyle() );
       *pChapter << pParagraph;
       *pParagraph << _T("Flexure Design Not Requested")<<rptNewLine;
    }
@@ -684,11 +686,11 @@ void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* 
    if (pArtifact->GetDoDesignShear())
    {
 
-      rptParagraph* pParagraph = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* pParagraph = new Paragraph( StyleManager::GetHeadingStyle() );
       *pChapter << pParagraph;
       *pParagraph << rptNewLine << _T("Shear Design:");
 
-      pParagraph = new rptParagraph();
+      pParagraph = new Paragraph();
       *pChapter << pParagraph;
 
       // Check if existing stirrup layout passed. Don't report design if it did
@@ -849,12 +851,12 @@ void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* 
    }
 }
 
-void successful_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact)
+void successful_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact)
 {
    const CSegmentKey& segmentKey = pArtifact->GetSegmentKey();
    ATLASSERT(segmentKey.segmentIndex == 0); // design is only for precast girders which only have one segment
 
-   rptParagraph* pParagraph = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pParagraph = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pParagraph;
 
    pgsSegmentDesignArtifact::Outcome outcome = pArtifact->GetOutcome();
@@ -878,7 +880,7 @@ void successful_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pC
                   << _T(" failed.")
                   << color(Black);
 
-      rptParagraph* pParagraph = new rptParagraph( );
+      Paragraph* pParagraph = new Paragraph( );
       *pChapter << pParagraph;
       *pParagraph << color(OrangeRed) 
                   << _T("You may be able to create a successful design by adding longitudinal reinforcement to increase temporary tension stress limits");
@@ -907,12 +909,12 @@ void successful_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pC
    write_artifact_data(pBroker,pChapter,pDisplayUnits,pArtifact);
 }
 
-void failed_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact)
+void failed_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const pgsSegmentDesignArtifact* pArtifact)
 {
    const CSegmentKey& segmentKey = pArtifact->GetSegmentKey();
 
-   rptParagraph* pParagraph;
-   pParagraph = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pParagraph;
+   pParagraph = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pParagraph;
 
    *pParagraph << rptNewLine << color(Red)
@@ -923,7 +925,7 @@ void failed_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapt
                << rptNewLine;
 
    bool bContinue = true;
-   pParagraph = new rptParagraph( rptStyleManager::GetSubheadingStyle() );
+   pParagraph = new Paragraph( StyleManager::GetSubheadingStyle() );
    *pChapter << pParagraph;
    switch( pArtifact->GetOutcome() )
    {
@@ -1065,7 +1067,7 @@ void failed_design(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapt
 
    if (bContinue)
    {
-      pParagraph = new rptParagraph();
+      pParagraph = new Paragraph();
       *pParagraph << Bold(_T("Results from last trial:")) << rptNewLine;
       *pChapter << pParagraph;
       write_artifact_data(pBroker, pChapter, pDisplayUnits, pArtifact);
@@ -1122,7 +1124,7 @@ std::_tstring GetDesignNoteString(pgsSegmentDesignArtifact::DesignNote note)
    return std::_tstring();
 }
 
-void write_design_notes(rptParagraph* pParagraph, const std::vector<pgsSegmentDesignArtifact::DesignNote>& notes)
+void write_design_notes(Paragraph* pParagraph, const std::vector<pgsSegmentDesignArtifact::DesignNote>& notes)
 {
    for(std::vector<pgsSegmentDesignArtifact::DesignNote>::const_iterator it = notes.begin(); it!=notes.end(); it++)
    {
@@ -1133,7 +1135,7 @@ void write_design_notes(rptParagraph* pParagraph, const std::vector<pgsSegmentDe
    }
 }
 
-void write_design_failures(rptParagraph* pParagraph, const pgsSegmentDesignArtifact* pArtifact)
+void write_design_failures(Paragraph* pParagraph, const pgsSegmentDesignArtifact* pArtifact)
 {
    std::vector<arFlexuralDesignType> failures = pArtifact->GetPreviouslyFailedFlexuralDesigns();
    for(std::vector<arFlexuralDesignType>::iterator itf=failures.begin(); itf!=failures.end(); itf++)
@@ -1146,13 +1148,13 @@ void write_design_failures(rptParagraph* pParagraph, const pgsSegmentDesignArtif
 }
 
 void multiple_girder_table(ColumnIndexType startIdx, ColumnIndexType endIdx,
-                     std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,rptChapter* pChapter,
+                     std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,Chapter* pChapter,
                      std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,std::shared_ptr<IArtifact> pIArtifact)
 {
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, distance, pDisplayUnits->GetXSectionDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(),       true );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, distance, pDisplayUnits->GetXSectionDimUnit(), true );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(),       true );
 
    GET_IFACE2(pBroker,IStrandGeometry, pStrandGeometry );
    GET_IFACE2(pBroker,IPointOfInterest,pPoi);
@@ -1179,14 +1181,14 @@ void multiple_girder_table(ColumnIndexType startIdx, ColumnIndexType endIdx,
       return;
    }
 
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
    *pChapter << pParagraph;
 
    // Our table has a column for each girder
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(endIdx-startIdx+2,_T("Multiple Girder Design Summary"));
-   pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
+   Table* pTable = StyleManager::CreateDefaultTable(endIdx-startIdx+2,_T("Multiple Girder Design Summary"));
+   pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
    *pParagraph << pTable << rptNewLine;
 
    // Start by writing first column
@@ -1472,12 +1474,12 @@ void process_artifacts(std::shared_ptr<WBFL::EAF::Broker> pBroker,ColumnIndexTyp
    }
 }
 
-void write_primary_shear_data(rptParagraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Float64 girderLength, ZoneIndexType nz, const CShearData2* pShearData)
+void write_primary_shear_data(Paragraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Float64 girderLength, ZoneIndexType nz, const CShearData2* pShearData)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Fixed );
    scalar.SetWidth(6);
    scalar.SetPrecision(2);
@@ -1505,14 +1507,14 @@ void write_primary_shear_data(rptParagraph* pParagraph, std::shared_ptr<IEAFDisp
    ColumnIndexType col = 0;
    if (is_stirrups)
    {
-      rptRcTable* pTables = rptStyleManager::CreateTableNoHeading(8);
+      Table* pTables = StyleManager::CreateTableNoHeading(8);
       *pParagraph << pTables << rptNewLine;
 
       (*pTables)(0,col++) << _T("Zone #");
-      (*pTables)(0,col++) << COLHDR(_T("Zone End"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-      (*pTables)(0,col++) << COLHDR(_T("Zone Length"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTables)(0,col++) << COLHDR(_T("Zone End"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTables)(0,col++) << COLHDR(_T("Zone Length"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       (*pTables)(0,col++) << _T("Bar Size");
-      (*pTables)(0,col++) << COLHDR(_T("Spacing"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*pTables)(0,col++) << COLHDR(_T("Spacing"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       (*pTables)(0,col++) << _T("# Legs")<<rptNewLine<<_T("Vertical");
       (*pTables)(0,col++) << _T("# Legs")<<rptNewLine<<_T("Into Deck");
       (*pTables)(0,col++) << _T("Confinement")<<rptNewLine<<_T("Bar Size");
@@ -1580,12 +1582,12 @@ void write_primary_shear_data(rptParagraph* pParagraph, std::shared_ptr<IEAFDisp
    }
 }
 
-void write_horiz_shear_data(rptParagraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Float64 girderLength,const CShearData2* pShearData)
+void write_horiz_shear_data(Paragraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Float64 girderLength,const CShearData2* pShearData)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), true );
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Fixed );
    scalar.SetWidth(6);
    scalar.SetPrecision(2);
@@ -1610,15 +1612,15 @@ void write_horiz_shear_data(rptParagraph* pParagraph, std::shared_ptr<IEAFDispla
 
    if(is_hstirrups)
    {
-      rptRcTable* pTables = rptStyleManager::CreateTableNoHeading(6);
+      Table* pTables = StyleManager::CreateTableNoHeading(6);
       *pParagraph << pTables << rptNewLine;
 
       ColumnIndexType col = 0;
       (*pTables)(0,col++) << _T("Zone #");
-      (*pTables)(0,col++) << COLHDR(_T("Zone End"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-      (*pTables)(0,col++) << COLHDR(_T("Zone Length"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTables)(0,col++) << COLHDR(_T("Zone End"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTables)(0,col++) << COLHDR(_T("Zone Length"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       (*pTables)(0,col++) << _T("Bar Size");
-      (*pTables)(0,col++) << COLHDR(_T("Spacing"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*pTables)(0,col++) << COLHDR(_T("Spacing"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       (*pTables)(0,col++) << _T("# Legs");
 
       Float64 max_zoneloc = is_symm ? girderLength/2.0 : girderLength;
@@ -1680,12 +1682,12 @@ void write_horiz_shear_data(rptParagraph* pParagraph, std::shared_ptr<IEAFDispla
    }
 }
 
-void write_additional_shear_data(rptParagraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Float64 girderLength, const CShearData2* pShearData)
+void write_additional_shear_data(Paragraph* pParagraph, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Float64 girderLength, const CShearData2* pShearData)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), true );
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Fixed );
    scalar.SetWidth(6);
    scalar.SetPrecision(2);

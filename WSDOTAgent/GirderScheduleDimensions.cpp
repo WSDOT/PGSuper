@@ -25,6 +25,8 @@
 #include <Units\Convert.h>
 #include <MathEx.h>
 
+using namespace WBFL::Reporter;
+
 static constexpr Uint16 QUARTERS = 4;
 static constexpr Uint16 EIGHTHS = 8;
 
@@ -34,10 +36,10 @@ CGirderScheduleDimensions::CGirderScheduleDimensions(bool bUSUnits, const WBFL::
 {
 }
 
-rptFormattedLengthUnitValue CGirderScheduleDimensions::GetReportContent(Dimension dimension, Float64 value) const
+FormattedLengthUnitValue CGirderScheduleDimensions::GetReportContent(Dimension dimension, Float64 value) const
 {
    const WBFL::Units::LengthData* pUnit = &m_ComponentDim;
-   auto rounding = rptFormattedLengthUnitValue::RoundUp;
+   auto rounding = FormattedLengthUnitValue::RoundUp;
    Uint16 denominator = EIGHTHS;
 
    switch (dimension)
@@ -49,23 +51,23 @@ rptFormattedLengthUnitValue CGirderScheduleDimensions::GetReportContent(Dimensio
    case Dimension::LiftingLoopLocation:
    case Dimension::ShippingSupport:
       pUnit = &m_SpanLength;
-      rounding = rptFormattedLengthUnitValue::RoundOff;
+      rounding = FormattedLengthUnitValue::RoundOff;
       break;
 
    case Dimension::TopFlangeThickness:
    case Dimension::VoidDiameter:
-      rounding = rptFormattedLengthUnitValue::RoundOff;
+      rounding = FormattedLengthUnitValue::RoundOff;
       break;
 
    case Dimension::StirrupSpacing:
-      rounding = rptFormattedLengthUnitValue::RoundOff;
+      rounding = FormattedLengthUnitValue::RoundOff;
       denominator = QUARTERS;
       break;
 
    case Dimension::SlabOffset:
       // rounded by the project criteria
       value = RoundSlabOffset(value);
-      rounding = rptFormattedLengthUnitValue::RoundOff;
+      rounding = FormattedLengthUnitValue::RoundOff;
       denominator = GetSlabOffsetDenominator();
       break;
 
@@ -73,7 +75,7 @@ rptFormattedLengthUnitValue CGirderScheduleDimensions::GetReportContent(Dimensio
       break;
    }
 
-   rptFormattedLengthUnitValue content(&pUnit->UnitOfMeasure, pUnit->Tol, true, m_bUSUnits, denominator, true, rounding);
+   FormattedLengthUnitValue content(&pUnit->UnitOfMeasure, pUnit->Tol, true, m_bUSUnits, denominator, true, rounding);
    content.SetFormat(pUnit->Format);
    content.SetWidth(pUnit->Width);
    content.SetPrecision(pUnit->Precision);

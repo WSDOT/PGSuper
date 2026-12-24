@@ -34,10 +34,12 @@
 #include <PsgLib\PrecastSegmentData.h>
 #include <PsgLib\GirderLabel.h>
 
+using namespace WBFL::Reporter;
+
 
 
 CEffectivePrestressForceTable::CEffectivePrestressForceTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( force,       pDisplayUnits->GetGeneralForceUnit(),    false );
    DEFINE_UV_PROTOTYPE( area,        pDisplayUnits->GetAreaUnit(),            false );
@@ -49,26 +51,26 @@ rptRcTable(NumColumns,0)
    scalar.SetTolerance(1.0e-6);
 }
 
-CEffectivePrestressForceTable* CEffectivePrestressForceTable::PrepareTable(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level)
+CEffectivePrestressForceTable* CEffectivePrestressForceTable::PrepareTable(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level)
 {
    // Create and configure the table
    ColumnIndexType numColumns = 13; // location, (xfer, Aps)*2, fpe, Ppe, fpe_ServiceI, Ppe_ServiceI, fpe_ServiceIII, Ppe_ServiceIII, fpe_FatigueI, Ppe_FatigueI
 
    CEffectivePrestressForceTable* table = new CEffectivePrestressForceTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
    table->SetNumberOfHeaderRows(2);
    
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    pParagraph->SetName(_T("Effective Prestress Force"));
    *pParagraph << pParagraph->GetName() << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
    *pParagraph << _T("In determining the resistance of pretensioned concrete components in their end zones, the gradual buildup of the strand force in the transfer and development lengths shall be taken into account. (5.9.4.3.1)") << rptNewLine;
-   *pParagraph << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("LossEq_Ppe.png"), _T("P_{pe} = f_{pe}\\left[\\sum\\left(K_{dt}A_{ps}\\right)\\right]"), rptRcEquation::DisplayType::Block) << rptNewLine;
+   *pParagraph << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("LossEq_Ppe.png"), _T("P_{pe} = f_{pe}\\left[\\sum\\left(K_{dt}A_{ps}\\right)\\right]"), Equation::DisplayType::Block) << rptNewLine;
    *pParagraph << Sub2(_T("K"), _T("dt")) << _T(" = Prestress Transfer Length Reduction Factor");
    GET_IFACE2(pBroker, IMaterials, pMaterials);
    if (pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::UHPC)
@@ -83,12 +85,12 @@ CEffectivePrestressForceTable* CEffectivePrestressForceTable::PrepareTable(rptCh
    ColumnIndexType col = 0;
    *pParagraph << table << rptNewLine;
    table->SetRowSpan(0, col, 2);
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
 
    table->SetColumnSpan(0, col, 2);
    (*table)(0, col) << _T("Straight") << rptNewLine << _T("Strands");
    (*table)(1, col++) << Sub2(_T("K"), _T("dt"));
-   (*table)(1, col++) << COLHDR(RPT_APS, rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
+   (*table)(1, col++) << COLHDR(RPT_APS, AreaUnitTag, pDisplayUnits->GetAreaUnit());
 
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
    const CPrecastSegmentData* pSegment = pIBridgeDesc->GetPrecastSegmentData(segmentKey);
@@ -97,27 +99,27 @@ CEffectivePrestressForceTable* CEffectivePrestressForceTable::PrepareTable(rptCh
    table->SetColumnSpan(0, col, 2);
    (*table)(0, col) << strAdj << rptNewLine << _T("Strands");
    (*table)(1, col++) << Sub2(_T("K"), _T("dt"));
-   (*table)(1, col++) << COLHDR(RPT_APS, rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
+   (*table)(1, col++) << COLHDR(RPT_APS, AreaUnitTag, pDisplayUnits->GetAreaUnit());
 
    table->SetColumnSpan(0, col, 2);
    (*table)(0, col) << _T("Without Live load");
-   (*table)(1, col++) << COLHDR(RPT_FPE, rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*table)(1, col++) << COLHDR(Sub2(_T("P"), _T("pe")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*table)(1, col++) << COLHDR(RPT_FPE, StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(1, col++) << COLHDR(Sub2(_T("P"), _T("pe")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
    table->SetColumnSpan(0, col, 2);
    (*table)(0, col) << GetLimitStateString(pgsTypes::ServiceI) << rptNewLine << _T("with Live load");
-   (*table)(1, col++) << COLHDR(RPT_FPE, rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*table)(1, col++) << COLHDR(Sub2(_T("P"), _T("pe")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*table)(1, col++) << COLHDR(RPT_FPE, StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(1, col++) << COLHDR(Sub2(_T("P"), _T("pe")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
    table->SetColumnSpan(0, col, 2);
    (*table)(0, col) << GetLimitStateString(pgsTypes::ServiceIII) << rptNewLine << _T("with Live load");
-   (*table)(1, col++) << COLHDR(RPT_FPE, rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*table)(1, col++) << COLHDR(Sub2(_T("P"), _T("pe")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*table)(1, col++) << COLHDR(RPT_FPE, StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(1, col++) << COLHDR(Sub2(_T("P"), _T("pe")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
    table->SetColumnSpan(0, col, 2);
    (*table)(0, col) << GetLimitStateString(WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims ? pgsTypes::ServiceIA : pgsTypes::FatigueI) << rptNewLine << _T("with Live load");
-   (*table)(1, col++) << COLHDR(RPT_FPE, rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*table)(1, col++) << COLHDR(Sub2(_T("P"), _T("pe")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*table)(1, col++) << COLHDR(RPT_FPE, StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(1, col++) << COLHDR(Sub2(_T("P"), _T("pe")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
    GET_IFACE2(pBroker, IIntervals, pIntervals);
    table->m_LiveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
@@ -125,7 +127,7 @@ CEffectivePrestressForceTable* CEffectivePrestressForceTable::PrepareTable(rptCh
    return table;
 }
 
-void CEffectivePrestressForceTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CEffectivePrestressForceTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    ColumnIndexType col = 1;
    RowIndexType rowOffset = GetNumberOfHeaderRows() - 1;

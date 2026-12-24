@@ -35,6 +35,8 @@
 
 #include <PgsExt\CapacityToDemand.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -57,19 +59,19 @@ CShearCheckTable::~CShearCheckTable()
 //======================== OPERATORS  =======================================
 
 //======================== OPERATIONS =======================================
-rptRcTable* CShearCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
+Table* CShearCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                                                std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                                IntervalIndexType intervalIdx,
                                                pgsTypes::LimitState ls,bool& bStrutAndTieRequired) const
 {
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(6,_T(" "));
+   Table* table = StyleManager::CreateDefaultTable(6,_T(" "));
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    if (ls == pgsTypes::StrengthI)
@@ -81,16 +83,16 @@ rptRcTable* CShearCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,c
       table->TableLabel() << _T("Ultimate Shears for Strength II Limit State ") << WBFL::LRFD::LrfdCw8th(_T("[5.7]"),_T("[5.8]"));
    }
   
-   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    (*table)(0,1) << _T("Stirrups") << rptNewLine << _T("Required");
    (*table)(0,2) << _T("Stirrups") << rptNewLine << _T("Provided");
-   (*table)(0,3)  << COLHDR(_T("|V") << Sub(_T("u")) << _T("|"), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0,4) << COLHDR(symbol(phi) << _T("V") << Sub(_T("n")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,3)  << COLHDR(_T("|V") << Sub(_T("u")) << _T("|"), ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,4) << COLHDR(symbol(phi) << _T("V") << Sub(_T("n")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
    (*table)(0,5) << _T("Status") << rptNewLine << _T("(") << symbol(phi) << Sub2(_T("V"),_T("n")) << _T("/") << Sub2(_T("V"),_T("u")) << _T(")");
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,  pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue,  shear,  pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( ForceSectionValue,  shear,  pDisplayUnits->GetShearUnit(),        false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -172,7 +174,7 @@ rptRcTable* CShearCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,c
    return table;
 }
 
-void CShearCheckTable::BuildNotes(rptChapter* pChapter, 
+void CShearCheckTable::BuildNotes(Chapter* pChapter, 
                            std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            IntervalIndexType intervalIdx, pgsTypes::LimitState ls, bool bStrutAndTieRequired) const
@@ -181,13 +183,13 @@ void CShearCheckTable::BuildNotes(rptChapter* pChapter,
 
    if ( bStrutAndTieRequired )
    {
-      rptParagraph* p = new rptParagraph();
+      Paragraph* p = new Paragraph();
       *pChapter << p;
       *p << STRUT_AND_TIE_REQUIRED << rptNewLine << rptNewLine;
    }
    else
    {
-      rptParagraph* p = new rptParagraph();
+      Paragraph* p = new Paragraph();
       *pChapter << p;
 
       GET_IFACE2(pBroker,IBridge,pBridge);

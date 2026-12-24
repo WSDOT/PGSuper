@@ -32,6 +32,8 @@
 #include <IFace\ReportOptions.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -67,12 +69,12 @@ CUserDeflectionsTable& CUserDeflectionsTable::operator= (const CUserDeflectionsT
 }
 
 //======================== OPERATIONS =======================================
-rptRcTable* CUserDeflectionsTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,IntervalIndexType intervalIdx,
+Table* CUserDeflectionsTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,IntervalIndexType intervalIdx,
                                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -80,12 +82,12 @@ rptRcTable* CUserDeflectionsTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBro
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    CString strTitle;
    strTitle.Format(_T("Deflections due to User Defined Loads in Interval %d: %s"),LABEL_INTERVAL(intervalIdx),pIntervals->GetDescription(intervalIdx).c_str());
-   rptRcTable* p_table = CreateUserLoadHeading<rptLengthUnitTag,WBFL::Units::LengthData>(strTitle.GetBuffer(),false,analysisType,intervalIdx,pDisplayUnits,pDisplayUnits->GetDeflectionUnit());
+   Table* p_table = CreateUserLoadHeading<LengthUnitTag,WBFL::Units::LengthData>(strTitle.GetBuffer(),false,analysisType,intervalIdx,pDisplayUnits,pDisplayUnits->GetDeflectionUnit());
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Get the interface pointers we need

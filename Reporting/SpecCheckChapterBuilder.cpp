@@ -68,20 +68,22 @@
 #include <psgLib/EndZoneCriteria.h>
 #include <psgLib/SlabOffsetCriteria.h>
 
+using namespace WBFL::Reporter;
+
 
 void write_splitting_zone_check(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                const pgsGirderArtifact* pGirderArtifact,
-                               rptChapter* pChapter);
+                               Chapter* pChapter);
 
 static void write_confinement_check(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                     const pgsGirderArtifact* pGirderArtifact,
-                                    rptChapter* pChapter);
+                                    Chapter* pChapter);
 
 void write_horizontal_transverse_tension_tie_reinforcement_check(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const pgsGirderArtifact* pGirderArtifact,
-   rptChapter* pChapter);
+   Chapter* pChapter);
 
 
 CSpecCheckChapterBuilder::CSpecCheckChapterBuilder(bool bSelect) :
@@ -94,10 +96,10 @@ LPCTSTR CSpecCheckChapterBuilder::GetName() const
    return TEXT("Specification Checks");
 }
 
-rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
 
@@ -128,7 +130,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
 
    bool bPermit = pLimitStateForces->IsStrengthIIApplicable(girderKey);
 
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Stress Limitations on Prestressing Tendons [") << WBFL::LRFD::LrfdCw8th(_T("5.9.3"),_T("5.9.2.2")) << _T("]");
    *pChapter << pPara;
 
@@ -139,11 +141,11 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
    CTendonStressCheckTable().Build(pChapter,pBroker,pGirderArtifact,pDisplayUnits);
 
    // report the required concrete strengths for the current bridge configuration
-   rptParagraph* p = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* p = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << p;
    *p << _T("Required Minimum Concrete Strengths") << rptNewLine;
 
-   p = new rptParagraph;
+   p = new Paragraph;
    if ( pDocType->IsPGSuperDocument() )
    {
       p->SetName(_T("Girder Stresses"));
@@ -154,10 +156,10 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
    }
    *pChapter << p;
 
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
 
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
 
    Float64 fci_reqd = pGirderArtifact->GetRequiredReleaseStrength();
    Float64 fc_reqd  = pGirderArtifact->GetRequiredGirderConcreteStrength();
@@ -225,12 +227,12 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
         lastCompositeDeckIntervalIdx <= lastTendonStressingIntervalIdx // if they are stressed after the deck is composite
       )
    {
-      rptParagraph* p = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* p = new Paragraph( StyleManager::GetHeadingStyle() );
       p->SetName(_T("Deck Stresses"));
       *p << p->GetName() << rptNewLine;
       *pChapter << p;
 
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
 
       Float64 fc_reqd = pGirderArtifact->GetRequiredDeckConcreteStrength();
@@ -264,7 +266,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
    CReinforcementFatigueCheck().Build(pChapter, pBroker, pGirderArtifact, pDisplayUnits);
 
    // Flexural Capacity
-   p = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   p = new Paragraph( StyleManager::GetHeadingStyle() );
    p->SetName(_T("Ultimate Moment Capacity"));
    *p << p->GetName() << rptNewLine;
    *pChapter << p;
@@ -272,11 +274,11 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
    // NOTE
    // No longer designing/checking for ultimate moment in temporary construction state
    // per e-mail from Bijan Khaleghi, dated 4/28/1999.  See project log.
-   //   p = new rptParagraph;
+   //   p = new Paragraph;
    //   *p << CFlexuralCapacityCheckTable().Build(pBroker,segmentKey,pDisplayUnits,pgsTypes::BridgeSite1,pgsTypes::StrengthI) << rptNewLine;
    //   *pChapter << p;
 
-   p = new rptParagraph;
+   p = new Paragraph;
    bool bOverReinforced;
    *p << CFlexuralCapacityCheckTable().Build(pBroker,pGirderArtifact,pDisplayUnits,lastIntervalIdx,pgsTypes::StrengthI,true,&bOverReinforced) << rptNewLine;
    if ( bOverReinforced )
@@ -290,7 +292,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
    // Strength II if permit load exists
    if (bPermit)
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *p << CFlexuralCapacityCheckTable().Build(pBroker,pGirderArtifact,pDisplayUnits,lastIntervalIdx,pgsTypes::StrengthII,true,&bOverReinforced) << rptNewLine;
       if ( bOverReinforced )
       {
@@ -317,7 +319,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
 
    if ( bProcessNegativeMoments )
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *p << CFlexuralCapacityCheckTable().Build(pBroker,pGirderArtifact,pDisplayUnits,lastIntervalIdx,pgsTypes::StrengthI,false,&bOverReinforced) << rptNewLine;
       if ( bOverReinforced )
       {
@@ -330,7 +332,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
       // Strength II if permit load exists
       if (bPermit)
       {
-         p = new rptParagraph;
+         p = new Paragraph;
          *p << CFlexuralCapacityCheckTable().Build(pBroker,pGirderArtifact,pDisplayUnits,lastIntervalIdx,pgsTypes::StrengthII,false,&bOverReinforced) << rptNewLine;
          if ( bOverReinforced )
          {
@@ -343,12 +345,12 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
    }
 
    // Vertical Shear check
-   p = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   p = new Paragraph( StyleManager::GetHeadingStyle() );
    p->SetName(_T("Ultimate Shear Capacity"));
    *p << p->GetName() << rptNewLine;
    *pChapter << p;
 
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
 
    bool bStrutAndTieRequired;
@@ -358,7 +360,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
 
    if ( bPermit )
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
       *p << CShearCheckTable().Build(pBroker,pGirderArtifact,pDisplayUnits,lastIntervalIdx,pgsTypes::StrengthII,bStrutAndTieRequired) << rptNewLine;
 
@@ -412,7 +414,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
    if (pSegmentLiftingSpecCriteria->IsLiftingAnalysisEnabled() || WBFL::LRFD::BDSManager::Edition::NinthEdition2020 <= WBFL::LRFD::BDSManager::GetEdition())
    {
       // starting with 9th edition, stability checks are mandatory so always report the outcome
-      p = new rptParagraph;
+      p = new Paragraph;
       p->SetName(_T("Lifting"));
       *pChapter << p;
 
@@ -424,7 +426,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
    if (pSegmentHaulingSpecCriteria->IsHaulingAnalysisEnabled() || WBFL::LRFD::BDSManager::Edition::NinthEdition2020 <= WBFL::LRFD::BDSManager::GetEdition())
    {
       // starting with 9th edition, stability checks are mandatory so always report the outcome
-      p = new rptParagraph;
+      p = new Paragraph;
       p->SetName(_T("Hauling"));
       *pChapter << p;
 
@@ -432,7 +434,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
    }
 
    // Constructability Checks
-   p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   p = new Paragraph(StyleManager::GetHeadingStyle());
    p->SetName(_T("Constructability"));
    *pChapter << p;
    *p << rptNewLine << _T("Constructability Checks") << rptNewLine;
@@ -468,7 +470,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
    const auto& slab_offset_criteria = pSpecEntry->GetSlabOffsetCriteria();
    if (pBridge->GetDeckType() == pgsTypes::sdtNone)
    {
-      p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      p = new Paragraph(StyleManager::GetHeadingStyle());
       p->SetName(_T("Finished Elevation Checks"));
       *p << rptNewLine << _T("Finished Elevation Checks") << rptNewLine;
       *pChapter << p;
@@ -480,14 +482,14 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
       }
       else
       {
-         p = new rptParagraph;
+         p = new Paragraph;
          *p << color(Red) << Bold(_T("Note: Finished elevations specification Checks are Disabled in the Project Criteria.")) << color(Black) << rptNewLine;
          *pChapter << p;
       }
    }
    else if (pBridge->GetHaunchInputDepthType() != pgsTypes::hidACamber) // direct haunch input
    {
-      p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      p = new Paragraph(StyleManager::GetHeadingStyle());
       p->SetName(_T("Finished Elevation and Haunch Checks"));
       *p << rptNewLine << _T("Finished Elevation and Haunch Checks") << rptNewLine;
       *pChapter << p;
@@ -508,21 +510,21 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
       }
       else
       {
-         p = new rptParagraph;
+         p = new Paragraph;
          *p << color(Red) << Bold(_T("Note: Finished elevations specification Checks are Disabled in the Project Criteria.")) << color(Black) << rptNewLine;
          *pChapter << p;
       }
    }
    else
    {
-      p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      p = new Paragraph(StyleManager::GetHeadingStyle());
       p->SetName(_T("Haunch Geometry"));
       *p << rptNewLine << _T("Haunch Geometry Checks") << rptNewLine;
       *pChapter << p;
 
       if (!slab_offset_criteria.bCheck)
       {
-         p = new rptParagraph;
+         p = new Paragraph;
          *p << color(Red) << Bold(_T("Note: Specification Checks for Haunch Geometry are Disabled in the Project Criteria. All Status values will be reported as N/A.")) << color(Black) << rptNewLine;
          *pChapter << p;
       }
@@ -553,7 +555,7 @@ rptChapter* CSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
 
 void write_splitting_zone_check(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                const pgsGirderArtifact* pGirderArtifact,
-                               rptChapter* pChapter)
+                               Chapter* pChapter)
 {
    GET_IFACE2(pBroker, ISplittingChecks, pSplittingChecks);
    pSplittingChecks->ReportSplittingChecks(pGirderArtifact, pChapter);
@@ -562,16 +564,16 @@ void write_splitting_zone_check(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_confinement_check(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const pgsGirderArtifact* pGirderArtifact,
-                             rptChapter* pChapter)
+                             Chapter* pChapter)
 {
    GET_IFACE2(pBroker,IBridge,pBridge);
 
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    length, pDisplayUnits->GetSpanLengthUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    dim,    pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    length, pDisplayUnits->GetSpanLengthUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    dim,    pDisplayUnits->GetComponentDimUnit(), true );
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    pPara->SetName(_T("Confinement Stirrup Check"));
    *pChapter << pPara;
    (*pPara) << pPara->GetName() << _T(" [") << WBFL::LRFD::LrfdCw8th(_T("5.10.10.2"), _T("5.9.4.4.2")) << _T("]") << rptNewLine;
@@ -581,7 +583,7 @@ void write_confinement_check(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    {
       if ( 1 < nSegments )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
@@ -590,7 +592,7 @@ void write_confinement_check(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       const pgsStirrupCheckArtifact *pStirrups   = pSegmentArtifact->GetStirrupCheckArtifact();
       const pgsConfinementCheckArtifact& rConfine     = pStirrups->GetConfinementArtifact();
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       (*pPara) << _T("  Minimum Required Bar Size in Confinement Zone: ")<< WBFL::LRFD::RebarPool::GetBarSize(rConfine.GetMinBar()->GetSize()) << rptNewLine;
@@ -640,7 +642,7 @@ void write_confinement_check(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_horizontal_transverse_tension_tie_reinforcement_check(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const pgsGirderArtifact* pGirderArtifact,
-   rptChapter* pChapter)
+   Chapter* pChapter)
 {
    GET_IFACE2(pBroker, IHorizontalTensionTieChecks, pChecks);
    pChecks->ReportHorizontalTensionTieForceChecks(pGirderArtifact, pChapter);

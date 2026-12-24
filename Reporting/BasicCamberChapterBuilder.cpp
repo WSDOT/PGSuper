@@ -37,6 +37,8 @@
 
 #include <PsgLib\StrandData.h>
 
+using namespace WBFL::Reporter;
+
 
 
 
@@ -54,7 +56,7 @@ LPCTSTR CBasicCamberChapterBuilder::GetName() const
    return TEXT("Camber Details");
 }
 
-rptChapter* CBasicCamberChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CBasicCamberChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -63,11 +65,11 @@ rptChapter* CBasicCamberChapterBuilder::Build(const std::shared_ptr<const WBFL::
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,ISegmentData,pSegmentData);
    GET_IFACE2(pBroker,IBridge,pBridge);
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    pgsTypes::SupportedDeckType deckType = pBridge->GetDeckType();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    SegmentIndexType nSegments = pBridge->GetSegmentCount(girderKey);
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
@@ -98,7 +100,7 @@ rptChapter* CBasicCamberChapterBuilder::Build(const std::shared_ptr<const WBFL::
    return pChapter;
 }
 
-void CBasicCamberChapterBuilder::Build_Deck(rptChapter* pChapter, const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey, bool bTempStrands, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level) const
+void CBasicCamberChapterBuilder::Build_Deck(Chapter* pChapter, const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey, bool bTempStrands, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level) const
 {
    GET_IFACE2(pBroker,ICamber,pCamber);
 
@@ -113,10 +115,10 @@ void CBasicCamberChapterBuilder::Build_Deck(rptChapter* pChapter, const std::sha
    bool bConstruction = pProductLoads->HasConstructionLoad(segmentKey);
    bool bOverlay  = pBridge->HasOverlay() && !pBridge->IsFutureOverlay();
 
-   INIT_UV_PROTOTYPE( rptTimeUnitValue, time1, pDisplayUnits->GetWholeDaysUnit(), false );
-   INIT_UV_PROTOTYPE( rptTimeUnitValue, time2, pDisplayUnits->GetWholeDaysUnit(), false );
+   INIT_UV_PROTOTYPE( TimeUnitValue, time1, pDisplayUnits->GetWholeDaysUnit(), false );
+   INIT_UV_PROTOTYPE( TimeUnitValue, time2, pDisplayUnits->GetWholeDaysUnit(), false );
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    if (bDeckPanels)
@@ -126,22 +128,22 @@ void CBasicCamberChapterBuilder::Build_Deck(rptChapter* pChapter, const std::sha
       {
          if ( pBridge->IsFutureOverlay() )
          {
-            *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_SIP_TempStrands_FutureOverlay.gif")) << rptNewLine;
+            *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_SIP_TempStrands_FutureOverlay.gif")) << rptNewLine;
          }
          else
          {
-            *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_SIP_TempStrands.gif")) << rptNewLine;
+            *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_SIP_TempStrands.gif")) << rptNewLine;
          }
       }
       else
       {
          if (pBridge->IsFutureOverlay() )
          {
-            *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_SIP_FutureOverlay.gif")) << rptNewLine;
+            *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_SIP_FutureOverlay.gif")) << rptNewLine;
          }
          else
          {
-            *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_SIP.gif")) << rptNewLine;
+            *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_SIP.gif")) << rptNewLine;
          }
       }
    }
@@ -152,22 +154,22 @@ void CBasicCamberChapterBuilder::Build_Deck(rptChapter* pChapter, const std::sha
       {
          if ( pBridge->IsFutureOverlay() )
          {
-            *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_CIP_TempStrands_FutureOverlay.gif")) << rptNewLine;
+            *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_CIP_TempStrands_FutureOverlay.gif")) << rptNewLine;
          }
          else
          {
-            *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_CIP_TempStrands.gif")) << rptNewLine;
+            *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_CIP_TempStrands.gif")) << rptNewLine;
          }
       }
       else
       {
          if ( pBridge->IsFutureOverlay() )
          {
-            *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_CIP_FutureOverlay.gif")) << rptNewLine;
+            *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_CIP_FutureOverlay.gif")) << rptNewLine;
          }
          else
          {
-            *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_CIP.gif")) << rptNewLine;
+            *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_CIP.gif")) << rptNewLine;
          }
       }
    }
@@ -178,12 +180,12 @@ void CBasicCamberChapterBuilder::Build_Deck(rptChapter* pChapter, const std::sha
    Float64 precamber = pCamber->GetPrecamber(segmentKey);
    for (const auto i : pgsTypes::enum_range<pgsTypes::CreepTime>(pgsTypes::CreepTime::Min,pgsTypes::CreepTime::Max))
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
 
       *pPara << (i == pgsTypes::CreepTime::Min ? _T("Minimum Timing") : _T("Maximum Timing")) << rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       std::array<CREEPCOEFFICIENTDETAILS, 3> details;
@@ -192,7 +194,7 @@ void CBasicCamberChapterBuilder::Build_Deck(rptChapter* pChapter, const std::sha
       details[2] = pCamber->GetCreepCoefficientDetails(segmentKey,ICamber::cpReleaseToDeck,i);
 
       CCamberTable tbl;
-      rptRcTable* pTable1, *pTable2, *pTable3;
+      Table* pTable1, *pTable2, *pTable3;
       tbl.Build_Deck(pBroker,segmentKey,bTempStrands,bSidewalk,bShearKey,bLongitudinalJoint,bConstruction,bOverlay,bDeckPanels,pDisplayUnits,i,cm,&pTable1,&pTable2,&pTable3);
       *pPara << pTable1 << rptNewLine;
 
@@ -222,11 +224,11 @@ void CBasicCamberChapterBuilder::Build_Deck(rptChapter* pChapter, const std::sha
       Float64 end = start + duration;
       (*pTable1)(0, 1) << _T("Storage Duration: Start ") << start << _T(" day, End ") << end << _T(" day, Duration ") << duration << _T(" days") << rptNewLine;;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << pTable2 << rptNewLine;
 
-      pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pPara = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pPara;
       *pPara << DEFL(_T("creep1")) << _T(" = ") << YCR(details[0]) << _T("[(") << DEFL(_T("girder Storage")) << _T(" + ") << DEFL(_T("ps Storage")) << _T(") - (") << DEFL(_T("girder Storage")) << _T(" + ") << DEFL(_T("ps Storage")) << _T(" at location of erected segment supports)] ") << rptNewLine;
       *pPara << DEFL(_T("creep2")) << _T(" = ") << _T("[") << YCR(details[2]) << _T(" - ") << YCR(details[0]) << _T("][(") << DEFL(_T("girder Storage")) << _T(" + ") << DEFL(_T("ps Storage")) << _T(") - ") << _T("(") << DEFL(_T("girder Storage")) << _T(" + ") << DEFL(_T("ps Storage")) << _T(" at location of erected segment supports)] + ")
@@ -256,11 +258,11 @@ void CBasicCamberChapterBuilder::Build_Deck(rptChapter* pChapter, const std::sha
 
       *pPara << Sub2(symbol(delta),_T("girder")) << _T(" = girder deflection associated with change in dead load moment due to support location change between storage and erection") << rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << pTable3 << rptNewLine;
 
-      pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pPara = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pPara;
 
       // build table 3 footnotes
@@ -328,7 +330,7 @@ void CBasicCamberChapterBuilder::Build_Deck(rptChapter* pChapter, const std::sha
    }
 }
 
-void CBasicCamberChapterBuilder::Build_NoDeck(rptChapter* pChapter, const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,bool bTempStrands,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level) const
+void CBasicCamberChapterBuilder::Build_NoDeck(Chapter* pChapter, const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,bool bTempStrands,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level) const
 {
    GET_IFACE2(pBroker,ICamber,pCamber);
 
@@ -342,32 +344,32 @@ void CBasicCamberChapterBuilder::Build_NoDeck(rptChapter* pChapter, const std::s
    bool bConstruction = pProductLoads->HasConstructionLoad(segmentKey);
    bool bOverlay  = pBridge->HasOverlay() && !pBridge->IsFutureOverlay();
 
-   INIT_UV_PROTOTYPE( rptTimeUnitValue, time1, pDisplayUnits->GetWholeDaysUnit(), false );
-   INIT_UV_PROTOTYPE( rptTimeUnitValue, time2, pDisplayUnits->GetWholeDaysUnit(), false );
+   INIT_UV_PROTOTYPE( TimeUnitValue, time1, pDisplayUnits->GetWholeDaysUnit(), false );
+   INIT_UV_PROTOTYPE( TimeUnitValue, time2, pDisplayUnits->GetWholeDaysUnit(), false );
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    if (bTempStrands)
    {
       if ( pBridge->IsFutureOverlay() )
       {
-         *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_NoDeck_TempStrands_FutureOverlay.gif")) << rptNewLine;
+         *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_NoDeck_TempStrands_FutureOverlay.gif")) << rptNewLine;
       }
       else
       {
-         *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_NoDeck_TempStrands.gif")) << rptNewLine;
+         *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_NoDeck_TempStrands.gif")) << rptNewLine;
       }
    }
    else
    {
       if ( pBridge->IsFutureOverlay() )
       {
-         *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_NoDeck_FutureOverlay.gif")) << rptNewLine;
+         *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_NoDeck_FutureOverlay.gif")) << rptNewLine;
       }
       else
       {
-         *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Camber_NoDeck.gif")) << rptNewLine;
+         *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Camber_NoDeck.gif")) << rptNewLine;
       }
    }
 
@@ -378,12 +380,12 @@ void CBasicCamberChapterBuilder::Build_NoDeck(rptChapter* pChapter, const std::s
 
    for (auto creep_time : pgsTypes::enum_range<pgsTypes::CreepTime>(pgsTypes::CreepTime::Min,pgsTypes::CreepTime::Max))
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
 
       *pPara << (creep_time == pgsTypes::CreepTime::Min ? _T("Minimum Timing") : _T("Maximum Timing")) << rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       std::array<CREEPCOEFFICIENTDETAILS, 6> details;
@@ -395,7 +397,7 @@ void CBasicCamberChapterBuilder::Build_NoDeck(rptChapter* pChapter, const std::s
       details[5] = pCamber->GetCreepCoefficientDetails(segmentKey, ICamber::cpDeckToFinal, creep_time);
 
       CCamberTable tbl;
-      rptRcTable* pTable1, * pTable2, * pTable3;
+      Table* pTable1, * pTable2, * pTable3;
       tbl.Build_NoDeck(pBroker, segmentKey, bTempStrands, bSidewalk, bShearKey, bLongitudinalJoint, bConstruction, bOverlay, pDisplayUnits, creep_time, cm, &pTable1, &pTable2, &pTable3);
       *pPara << pTable1 << rptNewLine;
 
@@ -425,11 +427,11 @@ void CBasicCamberChapterBuilder::Build_NoDeck(rptChapter* pChapter, const std::s
       Float64 end = start + duration;
       (*pTable1)(0, 1) << _T("Storage Duration: Start ") << start << _T(" day, End ") << end << _T(" day, Duration ") << duration << _T(" days") << rptNewLine;;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << pTable2 << rptNewLine;
 
-      pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pPara = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pPara;
       *pPara << DEFL(_T("creep1")) << _T(" = ") << YCR(details[0]) << _T("[(") << DEFL(_T("girder Storage")) << _T(" + ") << DEFL(_T("ps Storage")) << _T(") - (") << DEFL(_T("girder Storage")) << _T(" + ") << DEFL(_T("ps Storage")) << _T(" at location of erected segment supports)]") << rptNewLine;
 
@@ -499,11 +501,11 @@ void CBasicCamberChapterBuilder::Build_NoDeck(rptChapter* pChapter, const std::s
 
       *pPara << Sub2(symbol(delta), _T("girder")) << _T(" = girder deflection associated with change in dead load moment due to support location change between storage and erection") << rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << pTable3 << rptNewLine;
 
-      pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pPara = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pPara;
 
       // build table 3 footnotes

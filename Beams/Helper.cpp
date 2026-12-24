@@ -30,18 +30,20 @@
 
 #include "AgeAdjustedMaterial.h"
 
+using namespace WBFL::Reporter;
+
 using namespace PGS::Beams;
 
-void PGS::Beams::ReportLeverRule(rptParagraph* pPara,bool isMoment, Float64 specialFactor, WBFL::LRFD::ILiveLoadDistributionFactor::LeverRuleMethod& lrd,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PGS::Beams::ReportLeverRule(Paragraph* pPara,bool isMoment, Float64 specialFactor, WBFL::LRFD::ILiveLoadDistributionFactor::LeverRuleMethod& lrd,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    if (lrd.Nb>1)
    {
-      INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim,    pDisplayUnits->GetSpanLengthUnit(),    true );
-      INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+      INIT_UV_PROTOTYPE( LengthUnitValue,    xdim,    pDisplayUnits->GetSpanLengthUnit(),    true );
+      INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
       std::vector<Float64>::iterator iter;
       std::_tstring strImageName(lrd.bWasExterior ? _T("LeverRuleExterior.gif") : _T("LeverRuleInterior.gif"));
-      (*pPara) << rptRcImage(std::_tstring(std::_tstring(rptStyleManager::GetImagePath())) + strImageName) << rptNewLine;
+      (*pPara) << Image(std::_tstring(std::_tstring(StyleManager::GetImagePath())) + strImageName) << rptNewLine;
       (*pPara) << _T("Multiple Presence Factor: m = ") << lrd.m << rptNewLine;
       (*pPara) << _T("    Number of Lanes used to compute Multiple Presence Factor = ") << lrd.nLanesUsed << rptNewLine;
       if (isMoment)
@@ -164,13 +166,13 @@ void PGS::Beams::ReportLeverRule(rptParagraph* pPara,bool isMoment, Float64 spec
    }
 }
 
-void PGS::Beams::ReportRigidMethod(rptParagraph* pPara,WBFL::LRFD::ILiveLoadDistributionFactor::RigidMethod& rd,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PGS::Beams::ReportRigidMethod(Paragraph* pPara,WBFL::LRFD::ILiveLoadDistributionFactor::RigidMethod& rd,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim,    pDisplayUnits->GetSpanLengthUnit(),    true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim,    pDisplayUnits->GetSpanLengthUnit(),    true );
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
-   (*pPara) << rptRcImage(std::_tstring(std::_tstring(rptStyleManager::GetImagePath())) + _T("RigidMethod.gif")) << rptNewLine;
+   (*pPara) << Image(std::_tstring(std::_tstring(StyleManager::GetImagePath())) + _T("RigidMethod.gif")) << rptNewLine;
    (*pPara) << _T("Multiple Presence Factor: m = ") << rd.m << rptNewLine;
    (*pPara) << _T("g = ") << _T("(") << rd.Nl << _T("/") << rd.Nb << _T(") + (") << xdim.SetValue(rd.Xext) << _T(")[");
    std::vector<Float64>::iterator iter;
@@ -196,9 +198,9 @@ void PGS::Beams::ReportRigidMethod(rptParagraph* pPara,WBFL::LRFD::ILiveLoadDist
    (*pPara) << _T("mg") << Super(_T("ME")) << Sub((rd.e.size() > 1 ? _T("2+") : _T("1"))) << _T(" = ") << scalar.SetValue(rd.mg) << rptNewLine;
 }
 
-void PGS::Beams::ReportLanesBeamsMethod(rptParagraph* pPara,WBFL::LRFD::ILiveLoadDistributionFactor::LanesBeamsMethod& rd,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PGS::Beams::ReportLanesBeamsMethod(Paragraph* pPara,WBFL::LRFD::ILiveLoadDistributionFactor::LanesBeamsMethod& rd,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    (*pPara) << _T("Multiple Presence Factor: m = ") << rd.m << rptNewLine;
    (*pPara) << _T("g = ") << _T("(") << rd.m <<_T(")(")<< rd.Nl << _T("/") << rd.Nb << _T(") = ") << scalar.SetValue(rd.mg) << rptNewLine;

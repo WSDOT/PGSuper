@@ -31,6 +31,8 @@
 #include <IFace\Project.h>
 #endif
 
+using namespace WBFL::Reporter;
+
 using namespace PGS::Beams;
 
 DesignLosses::DesignLosses()
@@ -138,12 +140,12 @@ void PsBeamLossEngineer::ClearDesignLosses()
    m_DesignLosses.Invalidate();
 }
 
-void PsBeamLossEngineer::BuildReport(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PsBeamLossEngineer::BuildReport(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    m_Engineer.BuildReport((PsLossEngineer::BeamType)m_BeamType,girderKey,pChapter,pDisplayUnits);
 }
 
-void PsBeamLossEngineer::ReportFinalLosses(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PsBeamLossEngineer::ReportFinalLosses(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    m_Engineer.ReportFinalLosses((PsLossEngineer::BeamType)m_BeamType,girderKey,pChapter,pDisplayUnits);
 }

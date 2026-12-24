@@ -25,6 +25,8 @@
 #include <PsgLib/DifferenceItem.h>
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 bool KDOTHaulingCriteria::Compare(const KDOTHaulingCriteria& other, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
 {
    bool bSame = true;
@@ -80,13 +82,13 @@ void KDOTHaulingCriteria::Load(WBFL::System::IStructuredLoad* pLoad)
    if (!pLoad->EndUnit()) THROW_LOAD(InvalidFileFormat, pLoad);
 }
 
-void KDOTHaulingCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void KDOTHaulingCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Hauling Criteria - KDOT Method") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("Dynamic 'G' Factors") << rptNewLine;
@@ -192,24 +194,24 @@ void WSDOTHaulingCriteria::Load(WBFL::System::IStructuredLoad* pLoad)
    if (!pLoad->EndUnit()) THROW_LOAD(InvalidFileFormat, pLoad);
 }
 
-void WSDOTHaulingCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void WSDOTHaulingCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Hauling Criteria - WSDOT Method") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim2, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
-   INIT_UV_PROTOTYPE(rptMomentPerAngleUnitValue, spring, pDisplayUnits->GetMomentPerAngleUnit(), true);
-   INIT_UV_PROTOTYPE(rptVelocityUnitValue, speed, pDisplayUnits->GetVelocityUnit(), true);
-   INIT_UV_PROTOTYPE(rptPressureUnitValue, pressure, pDisplayUnits->GetWindPressureUnit(), true);
-   INIT_SCALAR_PROTOTYPE(rptRcPercentage, percentage, pDisplayUnits->GetPercentageFormat());
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coefficient, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim2, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(MomentPerAngleUnitValue, spring, pDisplayUnits->GetMomentPerAngleUnit(), true);
+   INIT_UV_PROTOTYPE(VelocityUnitValue, speed, pDisplayUnits->GetVelocityUnit(), true);
+   INIT_UV_PROTOTYPE(PressureUnitValue, pressure, pDisplayUnits->GetWindPressureUnit(), true);
+   INIT_SCALAR_PROTOTYPE(Percentage, percentage, pDisplayUnits->GetPercentageFormat());
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coefficient, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
    *pPara << _T("Factors of Safety") << rptNewLine;
    *pPara << _T("- Cracking F.S. = ") << FsCracking << rptNewLine;
@@ -372,11 +374,11 @@ bool HaulingCriteria::Compare(const HaulingCriteria& other, WBFL::LRFD::BDSManag
    return bSame;
 }
 
-void HaulingCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void HaulingCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim2, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim2, pDisplayUnits->GetSpanLengthUnit(), true);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("Minimum support location = ");

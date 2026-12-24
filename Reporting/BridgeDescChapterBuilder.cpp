@@ -53,6 +53,8 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
+
 
 inline CString GetHaunchIncrementString(IndexType inc,IndexType numVals)
 {
@@ -73,34 +75,34 @@ inline CString GetHaunchIncrementString(IndexType inc,IndexType numVals)
    return strLabel;
 }
 
-void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
-void write_profile_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
-void write_crown_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
-void write_bridge_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
-void write_connection_abbrevation_footnotes(rptChapter* pChapter);
-void write_tempsupport_connection_abbrevation_footnotes(rptChapter* pChapter);
-void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
-void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
-void write_framing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
-void write_span_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
-void write_girder_spacing(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptRcTable* pTable,const CGirderSpacing2* pGirderSpacing,RowIndexType row,ColumnIndexType col);
-void write_bearing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level,const std::vector<CGirderKey>& girderKeys);
-void write_ps_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level,const std::vector<CGirderKey>& girderKeys);
-void write_pt_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptChapter* pChapter, Uint16 level, const std::vector<CGirderKey>& girderKeys);
-void write_segment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,GroupIndexType grpIdx,GirderIndexType gdrIdx,Uint16 level);
-void write_slab_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
-void write_haunch_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level);
-void write_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level);
-void write_lrfd_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level);
-void write_lrfd_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptRcTable* pTable, Float64 fci, Float64 fc, Float64 Eci, Float64 Ec, bool bHas90dayStrengthColumns, Float64 lambda, const CConcreteMaterial& concrete, RowIndexType row);
-void write_lrfd_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptRcTable* pTable, Float64 fci, Float64 fc, Float64 Eci, Float64 Ec, bool bHas90dayStrengthColumns, bool bUse90dayStrength, Float64 fc90, Float64 Ec90, Float64 lambda, const CConcreteMaterial& concrete, RowIndexType row);
-void write_aci209_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level,bool bAASHTOParameters);
-void write_aci209_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptRcTable* pTable,Float64 fc28,Float64 Ec28,const CConcreteMaterial& concrete,RowIndexType row,bool bAASHTOParameters,Float64 lambda);
-void write_cebfip_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level);
-void write_cebfip_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptRcTable* pTable,Float64 fc28,Float64 Ec28,const CConcreteMaterial& concrete,RowIndexType row);
-void write_uhpc_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, std::unique_ptr<rptRcTable>& pUHPCTable, const CConcreteMaterial& concrete, RowIndexType row);
-void write_deck_reinforcing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
-void write_friction_loss_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level);
+void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
+void write_profile_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
+void write_crown_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
+void write_bridge_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
+void write_connection_abbrevation_footnotes(Chapter* pChapter);
+void write_tempsupport_connection_abbrevation_footnotes(Chapter* pChapter);
+void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
+void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
+void write_framing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
+void write_span_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
+void write_girder_spacing(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Table* pTable,const CGirderSpacing2* pGirderSpacing,RowIndexType row,ColumnIndexType col);
+void write_bearing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level,const std::vector<CGirderKey>& girderKeys);
+void write_ps_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level,const std::vector<CGirderKey>& girderKeys);
+void write_pt_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Chapter* pChapter, Uint16 level, const std::vector<CGirderKey>& girderKeys);
+void write_segment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,GroupIndexType grpIdx,GirderIndexType gdrIdx,Uint16 level);
+void write_slab_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
+void write_haunch_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level);
+void write_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level);
+void write_lrfd_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level);
+void write_lrfd_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Table* pTable, Float64 fci, Float64 fc, Float64 Eci, Float64 Ec, bool bHas90dayStrengthColumns, Float64 lambda, const CConcreteMaterial& concrete, RowIndexType row);
+void write_lrfd_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Table* pTable, Float64 fci, Float64 fc, Float64 Eci, Float64 Ec, bool bHas90dayStrengthColumns, bool bUse90dayStrength, Float64 fc90, Float64 Ec90, Float64 lambda, const CConcreteMaterial& concrete, RowIndexType row);
+void write_aci209_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level,bool bAASHTOParameters);
+void write_aci209_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Table* pTable,Float64 fc28,Float64 Ec28,const CConcreteMaterial& concrete,RowIndexType row,bool bAASHTOParameters,Float64 lambda);
+void write_cebfip_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level);
+void write_cebfip_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Table* pTable,Float64 fc28,Float64 Ec28,const CConcreteMaterial& concrete,RowIndexType row);
+void write_uhpc_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, std::unique_ptr<Table>& pUHPCTable, const CConcreteMaterial& concrete, RowIndexType row);
+void write_deck_reinforcing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
+void write_friction_loss_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level);
 
 
 
@@ -114,7 +116,7 @@ LPCTSTR CBridgeDescChapterBuilder::GetName() const
    return TEXT("Bridge Description");
 }
 
-rptChapter* CBridgeDescChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CBridgeDescChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -146,7 +148,7 @@ rptChapter* CBridgeDescChapterBuilder::Build(const std::shared_ptr<const WBFL::R
       ATLASSERT(false); // not expecting a different kind of report spec
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    SupportIndexType nTS = pBridge->GetTemporarySupportCount();
@@ -183,17 +185,17 @@ rptChapter* CBridgeDescChapterBuilder::Build(const std::shared_ptr<const WBFL::R
    return pChapter;
 }
 
-void CBridgeDescChapterBuilder::WriteAlignmentData(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptChapter* pChapter,Uint16 level)
+void CBridgeDescChapterBuilder::WriteAlignmentData(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Chapter* pChapter,Uint16 level)
 {
    write_alignment_data( pBroker, pDisplayUnits, pChapter, level);
 }
 
-void CBridgeDescChapterBuilder::WriteProfileData(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptChapter* pChapter,Uint16 level)
+void CBridgeDescChapterBuilder::WriteProfileData(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Chapter* pChapter,Uint16 level)
 {
    write_profile_data( pBroker, pDisplayUnits, pChapter, level);
 }
 
-void CBridgeDescChapterBuilder::WriteCrownData(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptChapter* pChapter,Uint16 level)
+void CBridgeDescChapterBuilder::WriteCrownData(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Chapter* pChapter,Uint16 level)
 {
    write_crown_data( pBroker, pDisplayUnits, pChapter, level);
 }
@@ -201,14 +203,14 @@ void CBridgeDescChapterBuilder::WriteCrownData(std::shared_ptr<WBFL::EAF::Broker
 /////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////
 
-void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptChapter* pChapter, Uint16 level)
+void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Chapter* pChapter, Uint16 level)
 {
    USES_CONVERSION;
 
    GET_IFACE2(pBroker, IRoadwayData, pAlignment);
-   rptParagraph* pPara;
+   Paragraph* pPara;
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetAlignmentLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetAlignmentLengthUnit(), false);
 
    CComPtr<IDirectionDisplayUnitFormatter> direction_formatter;
    direction_formatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
@@ -217,11 +219,11 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
    CComPtr<IAngleDisplayUnitFormatter> angle_formatter;
    angle_formatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
 
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Alignment Details") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    const AlignmentData2& alignment = pAlignment->GetAlignmentData2();
@@ -232,7 +234,7 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
    direction_formatter->Format(alignment.Direction, CComBSTR("&deg;,\',\""), &bstrBearing);
    *pPara << _T("Direction: ") << RPT_BEARING(OLE2T(bstrBearing)) << rptNewLine;
 
-   *pPara << _T("Ref. Point: ") << rptRcStation(alignment.RefStation, &pDisplayUnits->GetStationFormat())
+   *pPara << _T("Ref. Point: ") << WBFL::Reporter::Station(alignment.RefStation, &pDisplayUnits->GetStationFormat())
       << _T(" ")
       << _T("(E (X) ") << length.SetValue(alignment.xRefPoint);
    *pPara << _T(", ")
@@ -266,15 +268,15 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
 
    GET_IFACE2(pBroker, IRoadway, pRoadway);
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    ColumnIndexType nColumns = alignment.CompoundCurves.size() + 1;
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns, _T("Horizontal Curve Data"));
+   Table* pTable = StyleManager::CreateDefaultTable(nColumns, _T("Horizontal Curve Data"));
    *pPara << pTable << rptNewLine;
 
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    RowIndexType row = 0;
 
@@ -508,16 +510,16 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
 
             if (bHasCircularCurves)
             {
-               (*pTable)(row++, col) << rptRcStation(stations.TSStation, &pDisplayUnits->GetStationFormat());
+               (*pTable)(row++, col) << WBFL::Reporter::Station(stations.TSStation, &pDisplayUnits->GetStationFormat());
             }
          }
          else
          {
             if (bHasEntrySpirals)
             {
-               (*pTable)(row++, col) << rptRcStation(stations.TSStation, &pDisplayUnits->GetStationFormat());
-               (*pTable)(row++, col) << rptRcStation(stations.SPI1Station, &pDisplayUnits->GetStationFormat());
-               (*pTable)(row++, col) << rptRcStation(stations.SCStation, &pDisplayUnits->GetStationFormat());
+               (*pTable)(row++, col) << WBFL::Reporter::Station(stations.TSStation, &pDisplayUnits->GetStationFormat());
+               (*pTable)(row++, col) << WBFL::Reporter::Station(stations.SPI1Station, &pDisplayUnits->GetStationFormat());
+               (*pTable)(row++, col) << WBFL::Reporter::Station(stations.SCStation, &pDisplayUnits->GetStationFormat());
             }
 
             if (bHasCircularCurves)
@@ -527,7 +529,7 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
          }
       }
 
-      (*pTable)(row++, col) << rptRcStation(hc_data.PIStation, &pDisplayUnits->GetStationFormat());
+      (*pTable)(row++, col) << WBFL::Reporter::Station(hc_data.PIStation, &pDisplayUnits->GetStationFormat());
 
       if (IsZero(hc_data.Radius))
       {
@@ -549,7 +551,7 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
          {
             if (bHasCircularCurves)
             {
-               (*pTable)(row++, col) << rptRcStation(stations.CSStation, &pDisplayUnits->GetStationFormat());
+               (*pTable)(row++, col) << WBFL::Reporter::Station(stations.CSStation, &pDisplayUnits->GetStationFormat());
             }
 
             if (bHasExitSpirals)
@@ -568,9 +570,9 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
 
             if (bHasExitSpirals)
             {
-               (*pTable)(row++, col) << rptRcStation(stations.CSStation, &pDisplayUnits->GetStationFormat());
-               (*pTable)(row++, col) << rptRcStation(stations.SPI2Station, &pDisplayUnits->GetStationFormat());
-               (*pTable)(row++, col) << rptRcStation(stations.STStation, &pDisplayUnits->GetStationFormat());
+               (*pTable)(row++, col) << WBFL::Reporter::Station(stations.CSStation, &pDisplayUnits->GetStationFormat());
+               (*pTable)(row++, col) << WBFL::Reporter::Station(stations.SPI2Station, &pDisplayUnits->GetStationFormat());
+               (*pTable)(row++, col) << WBFL::Reporter::Station(stations.STStation, &pDisplayUnits->GetStationFormat());
             }
          }
       }
@@ -980,22 +982,22 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
    }
 }
 
-void write_profile_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level)
+void write_profile_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level)
 {
    GET_IFACE2(pBroker, IRoadwayData, pRoadwayData ); 
-   rptParagraph* pPara;
+   Paragraph* pPara;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetAlignmentLengthUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetAlignmentLengthUnit(), true );
 
-   pPara = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   pPara = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pPara;
    *pPara << _T("Profile Details") << rptNewLine;
 
    const ProfileData2& profile = pRoadwayData->GetProfileData2();
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
-   *pPara << _T("Station: ") << rptRcStation(profile.Station, &pDisplayUnits->GetStationFormat()) << rptNewLine;
+   *pPara << _T("Station: ") << WBFL::Reporter::Station(profile.Station, &pDisplayUnits->GetStationFormat()) << rptNewLine;
    *pPara << _T("Elevation: ") << length.SetValue(profile.Elevation) << rptNewLine;
    *pPara << _T("Grade: ") << profile.Grade*100 << _T("%") << rptNewLine;
 
@@ -1007,10 +1009,10 @@ void write_profile_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
    GET_IFACE2(pBroker, IRoadway, pRoadway);
 
    // Setup the table
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(profile.VertCurves.size()+1,_T("Vertical Curve Data"));
+   Table* pTable = StyleManager::CreateDefaultTable(profile.VertCurves.size()+1,_T("Vertical Curve Data"));
 
-   pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    *pPara << pTable << rptNewLine;
 
@@ -1069,7 +1071,7 @@ void write_profile_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
 
          (*pTable)(row++,col) << _T("");
          (*pTable)(row++,col) << _T("");
-         (*pTable)(row++,col) << rptRcStation(vcd.PVIStation, &pDisplayUnits->GetStationFormat());
+         (*pTable)(row++,col) << WBFL::Reporter::Station(vcd.PVIStation, &pDisplayUnits->GetStationFormat());
          (*pTable)(row++,col) << length.SetValue(pvi_elevation);
          (*pTable)(row++,col) << _T("");
          (*pTable)(row++,col) << _T("");
@@ -1160,20 +1162,20 @@ void write_profile_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
          Float64 low_elevation;
          low->get_Elevation(&low_elevation);
 
-         (*pTable)(row++,col) << rptRcStation(bvc_station_value, &pDisplayUnits->GetStationFormat());
+         (*pTable)(row++,col) << WBFL::Reporter::Station(bvc_station_value, &pDisplayUnits->GetStationFormat());
          (*pTable)(row++,col) << length.SetValue(bvc_elevation);
-         (*pTable)(row++,col) << rptRcStation(pvi_station_value, &pDisplayUnits->GetStationFormat());
+         (*pTable)(row++,col) << WBFL::Reporter::Station(pvi_station_value, &pDisplayUnits->GetStationFormat());
          (*pTable)(row++,col) << length.SetValue(pvi_elevation);
-         (*pTable)(row++,col) << rptRcStation(evc_station_value, &pDisplayUnits->GetStationFormat());
+         (*pTable)(row++,col) << WBFL::Reporter::Station(evc_station_value, &pDisplayUnits->GetStationFormat());
          (*pTable)(row++,col) << length.SetValue(evc_elevation);
          (*pTable)(row++,col) << g1*100 << _T("%");
          (*pTable)(row++,col) << g2*100 << _T("%");
          (*pTable)(row++,col) << length.SetValue(L1);
          (*pTable)(row++,col) << length.SetValue(L2);
          (*pTable)(row++,col) << length.SetValue(Length);
-         (*pTable)(row++,col) << rptRcStation(high_station_value, &pDisplayUnits->GetStationFormat());
+         (*pTable)(row++,col) << WBFL::Reporter::Station(high_station_value, &pDisplayUnits->GetStationFormat());
          (*pTable)(row++,col) << length.SetValue(high_elevation);
-         (*pTable)(row++,col) << rptRcStation(low_station_value, &pDisplayUnits->GetStationFormat());
+         (*pTable)(row++,col) << WBFL::Reporter::Station(low_station_value, &pDisplayUnits->GetStationFormat());
          (*pTable)(row++,col) << length.SetValue(low_elevation);
       }
 
@@ -1181,14 +1183,14 @@ void write_profile_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
    }
 }
 
-void write_crown_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level)
+void write_crown_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level)
 {
    GET_IFACE2(pBroker, IRoadwayData, pAlignment ); 
-   rptParagraph* pPara;
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara;
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Roadway Cross Sections") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    const RoadwaySectionData& section = pAlignment->GetRoadwaySectionData();
@@ -1207,11 +1209,11 @@ void write_crown_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr
       ColumnIndexType numcols = 2 + section.NumberOfSegmentsPerSection * 2 - 2;
 
       // Setup the table
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(numcols, _T(""));
+      Table* pTable = StyleManager::CreateDefaultTable(numcols, _T(""));
       *pPara << pTable << rptNewLine;
 
-      pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       pTable->SetNumberOfHeaderRows(2);
 
@@ -1230,7 +1232,7 @@ void write_crown_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr
       {
          pTable->SetColumnSpan(0, col, 2);
          (*pTable)(0, col) << _T("Segment ") << ns;
-         (*pTable)(1, col++) << COLHDR(_T("Length"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+         (*pTable)(1, col++) << COLHDR(_T("Length"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
          (*pTable)(1, col++) << _T("Slope") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
       }
 
@@ -1238,7 +1240,7 @@ void write_crown_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr
       (*pTable)(1, col) << _T("Slope") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
 
 
-      INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetAlignmentLengthUnit(), false);
+      INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetAlignmentLengthUnit(), false);
 
       RowIndexType row = pTable->GetNumberOfHeaderRows() + 1;
       IndexType ntempl = 1;
@@ -1246,7 +1248,7 @@ void write_crown_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr
       {
          col = 0;
          (*pTable)(row, col++) << ntempl++;
-         (*pTable)(row, col++) << rptRcStation(crown.Station, &pDisplayUnits->GetStationFormat());
+         (*pTable)(row, col++) << WBFL::Reporter::Station(crown.Station, &pDisplayUnits->GetStationFormat());
          (*pTable)(row, col++) << crown.LeftSlope;
          for (const auto& segm : crown.SegmentDataVec)
          {
@@ -1261,16 +1263,16 @@ void write_crown_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr
    }
 }
 
-void write_bridge_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level)
+void write_bridge_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level)
 {
-   rptParagraph* pPara;
-   pPara = new rptParagraph;
+   Paragraph* pPara;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
 
 
    // Setup the table
-   rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(2,_T("General Bridge Information"));
+   Table* pTable = StyleManager::CreateTableNoHeading(2,_T("General Bridge Information"));
    *pPara << pTable << rptNewLine;
 
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
@@ -1318,7 +1320,7 @@ void write_bridge_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_pt
    row++;
 }
 
-void write_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level)
+void write_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level)
 {
    GET_IFACE2(pBroker,ILibrary, pLib );
    GET_IFACE2(pBroker,ISpecification, pSpec );
@@ -1347,9 +1349,9 @@ void write_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shar
    }
 }
 
-void write_lrfd_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level)
+void write_lrfd_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    bool bK1 = (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition());
@@ -1378,15 +1380,15 @@ void write_lrfd_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std:
 
 
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns,_T("Concrete Properties"));
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   Table* pTable = StyleManager::CreateDefaultTable(nColumns,_T("Concrete Properties"));
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetColumnStyle(1, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
    *pPara << pTable << rptNewLine;
 
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    *pPara << _T("* = Modulus of elasticity was input") << rptNewLine;
    *pPara << Sub2(_T("w"), _T("c")) << _T(" = unit weight of plain concrete") << rptNewLine;
@@ -1400,24 +1402,24 @@ void write_lrfd_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std:
    if (WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims)
    {
       // Ec with square root, no K values
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + (WBFL::LRFD::BDSManager::GetUnits() == WBFL::LRFD::BDSManager::Units::SI ? _T("Ec_2004_SI.png") : _T("Ec_2004_US.png"))) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (WBFL::LRFD::BDSManager::GetUnits() == WBFL::LRFD::BDSManager::Units::SI ? _T("Ec_2004_SI.png") : _T("Ec_2004_US.png"))) << rptNewLine;
    }
    else if (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition() && WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims)
    {
       // Ec with square root, with K values
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + (WBFL::LRFD::BDSManager::GetUnits() == WBFL::LRFD::BDSManager::Units::SI ? _T("Ec_2005_SI.png") : _T("Ec_2005_US.png"))) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (WBFL::LRFD::BDSManager::GetUnits() == WBFL::LRFD::BDSManager::Units::SI ? _T("Ec_2005_SI.png") : _T("Ec_2005_US.png"))) << rptNewLine;
    }
    else
    {
       // Ec with 0.33 exponent and K values
       ATLASSERT(WBFL::LRFD::BDSManager::GetUnits() == WBFL::LRFD::BDSManager::Units::US);
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Ec_2016.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Ec_2016.png")) << rptNewLine;
    }
 
    GET_IFACE2(pBroker, IMaterials, pMaterials);
    if (pMaterials->HasUHPC())
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Ec_PCI_UHPC.png")) << _T(" for PCI-UHPC and AASHTO UHPC GS") << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Ec_PCI_UHPC.png")) << _T(" for PCI-UHPC and AASHTO UHPC GS") << rptNewLine;
    }
 
 
@@ -1425,19 +1427,19 @@ void write_lrfd_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std:
    RowIndexType row = 0;
    (*pTable)(row, col++) << _T("Element");
    (*pTable)(row, col++) << _T("Type");
-   (*pTable)(row, col++) << COLHDR(RPT_FCI, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*pTable)(row, col++) << COLHDR(RPT_ECI, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*pTable)(row, col++) << COLHDR(RPT_FC,  rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*pTable)(row, col++) << COLHDR(RPT_EC,  rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(row, col++) << COLHDR(RPT_FCI, StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(row, col++) << COLHDR(RPT_ECI, StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(row, col++) << COLHDR(RPT_FC,  StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(row, col++) << COLHDR(RPT_EC,  StressUnitTag, pDisplayUnits->GetStressUnit() );
    if (limit_state_concrete_strength_criteria.bUse90DayConcreteStrength)
    {
-      (*pTable)(row, col++) << COLHDR(RPT_FC << Sub(_T("90")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable)(row, col++) << COLHDR(RPT_EC << Sub(_T("90")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(row, col++) << COLHDR(RPT_FC << Sub(_T("90")), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(row, col++) << COLHDR(RPT_EC << Sub(_T("90")), StressUnitTag, pDisplayUnits->GetStressUnit());
    }
-   (*pTable)(row, col++) << COLHDR(Sub2(_T("w"),_T("c")), rptDensityUnitTag, pDisplayUnits->GetDensityUnit() );
-   (*pTable)(row, col++) << COLHDR(Sub2(_T("w"), _T("w")), rptDensityUnitTag, pDisplayUnits->GetDensityUnit());
-   (*pTable)(row, col++) << COLHDR(Sub2(_T("D"),_T("agg")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(row, col++) << COLHDR(RPT_STRESS(_T("ct")),  rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(row, col++) << COLHDR(Sub2(_T("w"),_T("c")), DensityUnitTag, pDisplayUnits->GetDensityUnit() );
+   (*pTable)(row, col++) << COLHDR(Sub2(_T("w"), _T("w")), DensityUnitTag, pDisplayUnits->GetDensityUnit());
+   (*pTable)(row, col++) << COLHDR(Sub2(_T("D"),_T("agg")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(row, col++) << COLHDR(RPT_STRESS(_T("ct")),  StressUnitTag, pDisplayUnits->GetStressUnit() );
    if ( bK1 )
    {
       pTable->SetNumberOfHeaderRows(2);
@@ -1553,27 +1555,27 @@ void write_lrfd_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std:
    }
 
    // UHPC Concrete Properties
-   std::unique_ptr<rptRcTable> pUHPCTable;
-   pUHPCTable.reset(rptStyleManager::CreateDefaultTable(9, _T("UHPC Concrete Properties")));
+   std::unique_ptr<Table> pUHPCTable;
+   pUHPCTable.reset(StyleManager::CreateDefaultTable(9, _T("UHPC Concrete Properties")));
    // don't add to paragraph here. if we don't have UHPC, then this table will just get tossed out
 
 
-   pUHPCTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pUHPCTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   pUHPCTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pUHPCTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pUHPCTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pUHPCTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pUHPCTable->SetColumnStyle(1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pUHPCTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
 
    col = 0;
    (*pUHPCTable)(0, col++) << _T("Element");
-   (*pUHPCTable)(0, col++) << COLHDR(RPT_STRESS(_T("t,cri")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pUHPCTable)(0, col++) << COLHDR(RPT_STRESS(_T("t,cr")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pUHPCTable)(0, col++) << COLHDR(RPT_STRESS(_T("t,loc")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pUHPCTable)(0, col++) << COLHDR(RPT_STRESS(_T("t,cri")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pUHPCTable)(0, col++) << COLHDR(RPT_STRESS(_T("t,cr")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pUHPCTable)(0, col++) << COLHDR(RPT_STRESS(_T("t,loc")), StressUnitTag, pDisplayUnits->GetStressUnit());
    (*pUHPCTable)(0, col++) << Sub2(symbol(epsilon),_T("t,loc")) << _T(" x 1000");
    (*pUHPCTable)(0, col++) << Sub2(symbol(alpha), _T("u"));
    (*pUHPCTable)(0, col++) << Sub2(symbol(epsilon), _T("cu")) << _T(" x 1000");
    (*pUHPCTable)(0, col++) << Sub2(symbol(gamma), _T("u"));
-   (*pUHPCTable)(0, col++) << COLHDR(_T("Fiber Length"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pUHPCTable)(0, col++) << COLHDR(_T("Fiber Length"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
 
    IndexType nUHPC = 0; // keep track of number of UHPC elements reported. Add table to paragraph if 1 or more
@@ -1607,10 +1609,10 @@ void write_lrfd_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std:
    }
 }
 
-void write_uhpc_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, std::unique_ptr<rptRcTable>& pUHPCTable, const CConcreteMaterial& concrete, RowIndexType row)
+void write_uhpc_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, std::unique_ptr<Table>& pUHPCTable, const CConcreteMaterial& concrete, RowIndexType row)
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
    ColumnIndexType col = 1;
    (*pUHPCTable)(row, col++) << stress.SetValue(concrete.ftcri);
    (*pUHPCTable)(row, col++) << stress.SetValue(concrete.ftcr);
@@ -1626,17 +1628,17 @@ void write_uhpc_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, st
    (*pUHPCTable)(row, col++) << cmpdim.SetValue(concrete.FiberLength);
 }
 
-void write_lrfd_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptRcTable* pTable, Float64 fci, Float64 fc, Float64 Eci, Float64 Ec, bool bHas90dayStrengthColumns, Float64 lambda, const CConcreteMaterial& concrete, RowIndexType row)
+void write_lrfd_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Table* pTable, Float64 fci, Float64 fc, Float64 Eci, Float64 Ec, bool bHas90dayStrengthColumns, Float64 lambda, const CConcreteMaterial& concrete, RowIndexType row)
 {
    write_lrfd_concrete_row(pDisplayUnits, pTable, fci, fc, Eci, Ec, bHas90dayStrengthColumns, false, -1, -1, lambda, concrete, row);
 }
 
-void write_lrfd_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptRcTable* pTable, Float64 fci, Float64 fc, Float64 Eci, Float64 Ec, bool bHas90dayStrengthColumns, bool bUse90dayStrength, Float64 fc90, Float64 Ec90, Float64 lambda, const CConcreteMaterial& concrete, RowIndexType row)
+void write_lrfd_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Table* pTable, Float64 fci, Float64 fc, Float64 Eci, Float64 Ec, bool bHas90dayStrengthColumns, bool bUse90dayStrength, Float64 fc90, Float64 Ec90, Float64 lambda, const CConcreteMaterial& concrete, RowIndexType row)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  cmpdim,  pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,  pDisplayUnits->GetStressUnit(),       false );
-   INIT_UV_PROTOTYPE( rptDensityUnitValue, density, pDisplayUnits->GetDensityUnit(),      false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  modE,    pDisplayUnits->GetModEUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  cmpdim,  pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,  pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( DensityUnitValue, density, pDisplayUnits->GetDensityUnit(),      false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  modE,    pDisplayUnits->GetModEUnit(),         false );
 
    bool bK1 = (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition());
    bool bLambda = (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition());
@@ -1721,36 +1723,36 @@ void write_lrfd_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rp
    }
 }
 
-void write_aci209_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level,bool bAASHTOParameters)
+void write_aci209_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level,bool bAASHTOParameters)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    bool bLambda = bAASHTOParameters && (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition());
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(11 + (bAASHTOParameters ? (bLambda ? 7 : 6) : 0),_T("Concrete Properties"));
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   Table* pTable = StyleManager::CreateDefaultTable(11 + (bAASHTOParameters ? (bLambda ? 7 : 6) : 0),_T("Concrete Properties"));
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetColumnStyle(1, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
    *pPara << pTable << rptNewLine;
 
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ACI209_TimeDependentProperties.png")) << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ACI209_TimeDependentProperties.png")) << rptNewLine;
 
    ColumnIndexType col = 0;
    RowIndexType row = 0;
    (*pTable)(row,col++) << _T("Element");
    (*pTable)(row,col++) << _T("Type");
-   (*pTable)(row,col++) << COLHDR(_T("(") << RPT_FC << _T(")") << Sub(_T("28")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*pTable)(row,col++) << COLHDR(_T("(") << RPT_EC << _T(")") << Sub(_T("28")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(row,col++) << COLHDR(_T("(") << RPT_FC << _T(")") << Sub(_T("28")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(row,col++) << COLHDR(_T("(") << RPT_EC << _T(")") << Sub(_T("28")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    (*pTable)(row,col++) << _T("Cure Method");
    (*pTable)(row,col++) << _T("Cement Type");
-   (*pTable)(row,col++) << COLHDR(_T("a"), rptTimeUnitTag, pDisplayUnits->GetWholeDaysUnit() );
+   (*pTable)(row,col++) << COLHDR(_T("a"), TimeUnitTag, pDisplayUnits->GetWholeDaysUnit() );
    (*pTable)(row,col++) << symbol(beta);
-   (*pTable)(row,col++) << COLHDR(Sub2(symbol(gamma),_T("w")), rptDensityUnitTag, pDisplayUnits->GetDensityUnit() );
-   (*pTable)(row,col++) << COLHDR(Sub2(symbol(gamma),_T("s")), rptDensityUnitTag, pDisplayUnits->GetDensityUnit() );
-   (*pTable)(row,col++) << COLHDR(Sub2(_T("D"),_T("agg")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(row,col++) << COLHDR(Sub2(symbol(gamma),_T("w")), DensityUnitTag, pDisplayUnits->GetDensityUnit() );
+   (*pTable)(row,col++) << COLHDR(Sub2(symbol(gamma),_T("s")), DensityUnitTag, pDisplayUnits->GetDensityUnit() );
+   (*pTable)(row,col++) << COLHDR(Sub2(_T("D"),_T("agg")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    if ( bAASHTOParameters )
    {
@@ -1837,13 +1839,13 @@ void write_aci209_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,st
    (*pPara) << Sub2(_T("D"),_T("agg")) << _T(" =  Maximum aggregate size") << rptNewLine;
 }
 
-void write_aci209_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptRcTable* pTable,Float64 fc28,Float64 Ec28,const CConcreteMaterial& concrete,RowIndexType row,bool bAASHTOParameters,Float64 lambda)
+void write_aci209_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Table* pTable,Float64 fc28,Float64 Ec28,const CConcreteMaterial& concrete,RowIndexType row,bool bAASHTOParameters,Float64 lambda)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  cmpdim,  pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,  pDisplayUnits->GetStressUnit(),       false );
-   INIT_UV_PROTOTYPE( rptDensityUnitValue, density, pDisplayUnits->GetDensityUnit(),      false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  modE,    pDisplayUnits->GetModEUnit(),         false );
-   INIT_UV_PROTOTYPE( rptTimeUnitValue,    time,    pDisplayUnits->GetFractionalDaysUnit(),     false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  cmpdim,  pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,  pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( DensityUnitValue, density, pDisplayUnits->GetDensityUnit(),      false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  modE,    pDisplayUnits->GetModEUnit(),         false );
+   INIT_UV_PROTOTYPE( TimeUnitValue,    time,    pDisplayUnits->GetFractionalDaysUnit(),     false );
 
    bool bLambda = bAASHTOParameters && (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition());
 
@@ -1896,33 +1898,33 @@ void write_aci209_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,r
    }
 }
 
-void write_cebfip_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level)
+void write_cebfip_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(10,_T("Concrete Properties"));
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   Table* pTable = StyleManager::CreateDefaultTable(10,_T("Concrete Properties"));
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetColumnStyle(1, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
    *pPara << pTable << rptNewLine;
 
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("CEBFIP_TimeDependentProperties.png")) << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("CEBFIP_TimeDependentProperties.png")) << rptNewLine;
 
    ColumnIndexType col = 0;
    RowIndexType row = 0;
    (*pTable)(row,col++) << _T("Element");
    (*pTable)(row,col++) << _T("Type");
-   (*pTable)(row,col++) << COLHDR(_T("(") << RPT_FC << _T(")") << Sub(_T("28")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*pTable)(row,col++) << COLHDR(_T("(") << RPT_EC << _T(")") << Sub(_T("28")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(row,col++) << COLHDR(_T("(") << RPT_FC << _T(")") << Sub(_T("28")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(row,col++) << COLHDR(_T("(") << RPT_EC << _T(")") << Sub(_T("28")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    (*pTable)(row,col++) << _T("Cement Type");
    (*pTable)(row,col++) << _T("s");
    (*pTable)(row,col++) << Sub2(symbol(beta),_T("SC"));
-   (*pTable)(row,col++) << COLHDR(Sub2(symbol(gamma),_T("w")), rptDensityUnitTag, pDisplayUnits->GetDensityUnit() );
-   (*pTable)(row,col++) << COLHDR(Sub2(symbol(gamma),_T("s")), rptDensityUnitTag, pDisplayUnits->GetDensityUnit() );
-   (*pTable)(row,col++) << COLHDR(Sub2(_T("D"),_T("agg")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(row,col++) << COLHDR(Sub2(symbol(gamma),_T("w")), DensityUnitTag, pDisplayUnits->GetDensityUnit() );
+   (*pTable)(row,col++) << COLHDR(Sub2(symbol(gamma),_T("s")), DensityUnitTag, pDisplayUnits->GetDensityUnit() );
+   (*pTable)(row,col++) << COLHDR(Sub2(_T("D"),_T("agg")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    row = pTable->GetNumberOfHeaderRows();
 
@@ -1980,12 +1982,12 @@ void write_cebfip_concrete_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,st
    (*pPara) << Sub2(_T("D"),_T("agg")) << _T(" =  Maximum aggregate size") << rptNewLine;
 }
 
-void write_cebfip_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptRcTable* pTable,Float64 fc28,Float64 Ec28,const CConcreteMaterial& concrete,RowIndexType row)
+void write_cebfip_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Table* pTable,Float64 fc28,Float64 Ec28,const CConcreteMaterial& concrete,RowIndexType row)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  cmpdim,  pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,  pDisplayUnits->GetStressUnit(),       false );
-   INIT_UV_PROTOTYPE( rptDensityUnitValue, density, pDisplayUnits->GetDensityUnit(),      false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  modE,    pDisplayUnits->GetModEUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  cmpdim,  pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,  pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( DensityUnitValue, density, pDisplayUnits->GetDensityUnit(),      false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  modE,    pDisplayUnits->GetModEUnit(),         false );
 
    ColumnIndexType col = 1;
    (*pTable)(row,col++) << WBFL::LRFD::ConcreteUtil::GetTypeName( (WBFL::Materials::ConcreteType)concrete.Type, true );
@@ -2018,7 +2020,7 @@ void write_cebfip_concrete_row(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,r
    (*pTable)(row,col++) << cmpdim.SetValue( concrete.MaxAggregateSize );
 }
 
-void write_friction_loss_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level)
+void write_friction_loss_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level)
 {
    // Only write for spliced girders
    GET_IFACE2(pBroker, IDocumentType, pDocType);
@@ -2027,22 +2029,22 @@ void write_friction_loss_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::sh
       return;
    }
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptPerLengthUnitValue, pldim, pDisplayUnits->GetPerLengthUnit(), false );
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE( LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( PerLengthUnitValue, pldim, pDisplayUnits->GetPerLengthUnit(), false );
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
-   rptParagraph* pPara;
-   pPara = new rptParagraph;
+   Paragraph* pPara;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    // Setup the table
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(4,_T("Post-Tensioning Anchor Set and Friction Loss Parameters"));
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   Table* pTable = StyleManager::CreateDefaultTable(4,_T("Post-Tensioning Anchor Set and Friction Loss Parameters"));
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
    *pPara << pTable << rptNewLine;
 
-   (*pTable)(0,1) << COLHDR(symbol(DELTA) << Sub(_T("set")) << rptNewLine << _T("Anchor Set"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0,2) << COLHDR(Sub(_T("K")) << rptNewLine << _T("Wobble Friction Coefficient"),rptPerLengthUnitTag,pDisplayUnits->GetPerLengthUnit());
+   (*pTable)(0,1) << COLHDR(symbol(DELTA) << Sub(_T("set")) << rptNewLine << _T("Anchor Set"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0,2) << COLHDR(Sub(_T("K")) << rptNewLine << _T("Wobble Friction Coefficient"),PerLengthUnitTag,pDisplayUnits->GetPerLengthUnit());
    (*pTable)(0,3) << symbol(mu) << rptNewLine <<_T("Coefficient of Friction");
    (*pTable)(1, 0) << _T("Temporary Strands");
    (*pTable)(2, 0) << _T("Tendons");
@@ -2059,12 +2061,12 @@ void write_friction_loss_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::sh
    (*pTable)(2, 2) << pldim.SetValue(wobble);
    (*pTable)(2, 3) << scalar.SetValue(friction);
 
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetHeadingStyle());
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Time Step Analysis - Time Dependent Effects");
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("Creep Effects are ") << (pLossParams->IgnoreCreepEffects()         ? _T("Ignored") : _T("Considered")) << rptNewLine;
@@ -2072,9 +2074,9 @@ void write_friction_loss_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::sh
    *pPara << _T("Relaxation Effects are ") << (pLossParams->IgnoreRelaxationEffects()         ? _T("ignored") : _T("Considered")) << rptNewLine;
 }
 
-void write_connection_abbrevation_footnotes(rptChapter* pChapter)
+void write_connection_abbrevation_footnotes(Chapter* pChapter)
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    *pPara << _T("Bearing Offset Measure") << rptNewLine;
    *pPara << GetBearingOffsetMeasureString(ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder, true, true) << _T(" = ") << GetBearingOffsetMeasureString(ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder, true, false) << rptNewLine;
@@ -2093,9 +2095,9 @@ void write_connection_abbrevation_footnotes(rptChapter* pChapter)
    *pPara << GetEndDistanceMeasureString(ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier, false, true) << _T(" = ") << GetEndDistanceMeasureString(ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier, false, false) << rptNewLine;
 }
 
-void write_tempsupport_connection_abbrevation_footnotes(rptChapter* pChapter)
+void write_tempsupport_connection_abbrevation_footnotes(Chapter* pChapter)
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    *pPara << _T("Bearing Offset Measure") << rptNewLine;
    *pPara << GetTempSupportBearingOffsetMeasureString(ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder, true) << _T(" = ") << GetTempSupportBearingOffsetMeasureString(ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder, false) << rptNewLine;
@@ -2107,7 +2109,7 @@ void write_tempsupport_connection_abbrevation_footnotes(rptChapter* pChapter)
    *pPara << GetTempSupportEndDistanceMeasureString(ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier, true) << _T(" = ") << GetTempSupportEndDistanceMeasureString(ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier, false) << rptNewLine;
 }
 
-void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level)
+void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level)
 {
    USES_CONVERSION;
 
@@ -2116,7 +2118,7 @@ void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
 
    CComPtr<IAngleDisplayUnitFormatter> angle_formatter;
    angle_formatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
@@ -2126,19 +2128,19 @@ void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
    direction_formatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
    direction_formatter->put_BearingFormat(VARIANT_TRUE);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    // Table for pier layout
-   rptRcTable* pLayoutTable = rptStyleManager::CreateDefaultTable(5,_T("Pier Layout"));
+   Table* pLayoutTable = StyleManager::CreateDefaultTable(5,_T("Pier Layout"));
    *pPara << pLayoutTable << rptNewLine;
 
    pLayoutTable->SetNumberOfHeaderRows(2);
 
-   pLayoutTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pLayoutTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   pLayoutTable->SetColumnStyle(4, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pLayoutTable->SetStripeRowColumnStyle(4, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetColumnStyle(4, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetStripeRowColumnStyle(4, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    pLayoutTable->SetRowSpan(0,0,2);
    (*pLayoutTable)(0,0) << _T("");
@@ -2156,62 +2158,62 @@ void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
    (*pLayoutTable)(0,4) << _T("Boundary Condition");
 
    // Table for pier diaphragms
-   rptRcTable* pDiaphragmTable = rptStyleManager::CreateDefaultTable(9,_T("Pier Diaphragms"));
+   Table* pDiaphragmTable = StyleManager::CreateDefaultTable(9,_T("Pier Diaphragms"));
    *pPara << pDiaphragmTable << rptNewLine;
 
    pDiaphragmTable->SetNumberOfHeaderRows(2);
 
-   pDiaphragmTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pDiaphragmTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pDiaphragmTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pDiaphragmTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    pDiaphragmTable->SetRowSpan(0,0,2);
    (*pDiaphragmTable)(0,0) << _T("");
 
    pDiaphragmTable->SetColumnSpan(0,1,4);
    (*pDiaphragmTable)(0,1) << _T("Diaphragm - Back");
-   (*pDiaphragmTable)(1,1) << COLHDR(_T("Height"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*pDiaphragmTable)(1,2) << COLHDR(_T("Width"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pDiaphragmTable)(1,1) << COLHDR(_T("Height"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pDiaphragmTable)(1,2) << COLHDR(_T("Width"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*pDiaphragmTable)(1,3) << _T("Loading");
-   (*pDiaphragmTable)(1,4) << COLHDR(_T("Location(*)"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pDiaphragmTable)(1,4) << COLHDR(_T("Location(*)"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
 
    pDiaphragmTable->SetColumnSpan(0,5,4);
    (*pDiaphragmTable)(0,5) << _T("Diaphragm - Ahead");
-   (*pDiaphragmTable)(1,5) << COLHDR(_T("Height"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*pDiaphragmTable)(1,6) << COLHDR(_T("Width"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pDiaphragmTable)(1,5) << COLHDR(_T("Height"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pDiaphragmTable)(1,6) << COLHDR(_T("Width"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*pDiaphragmTable)(1,7) << _T("Loading");
-   (*pDiaphragmTable)(1,8) << COLHDR(_T("Location(*)"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pDiaphragmTable)(1,8) << COLHDR(_T("Location(*)"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
 
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    (*pPara) << _T("(*) Distance from Abutment/Pier Line to Centroid of Diaphragm") << rptNewLine;
 
    // table for connection data
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pConnectionTable = rptStyleManager::CreateDefaultTable(9,_T("Pier Connections"));
+   Table* pConnectionTable = StyleManager::CreateDefaultTable(9,_T("Pier Connections"));
    *pPara << pConnectionTable << rptNewLine;
 
    pConnectionTable->SetNumberOfHeaderRows(2);
 
-   pConnectionTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pConnectionTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pConnectionTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pConnectionTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    pConnectionTable->SetRowSpan(0,0,2);
    (*pConnectionTable)(0,0) << _T("");
 
    pConnectionTable->SetColumnSpan(0,1,4);
    (*pConnectionTable)(0,1) << _T("Back");
-   (*pConnectionTable)(1,1) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pConnectionTable)(1,1) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*pConnectionTable)(1,2) << _T("Bearing") << rptNewLine << _T("Offset") << rptNewLine << _T("Measure");
-   (*pConnectionTable)(1,3) << COLHDR(_T("End") << rptNewLine << _T("Distance"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pConnectionTable)(1,3) << COLHDR(_T("End") << rptNewLine << _T("Distance"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*pConnectionTable)(1,4) << _T("End") << rptNewLine << _T("Distance") << rptNewLine << _T("Measure");
 
    pConnectionTable->SetColumnSpan(0,5,4);
    (*pConnectionTable)(0,5) << _T("Ahead");
-   (*pConnectionTable)(1,5) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pConnectionTable)(1,5) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*pConnectionTable)(1,6) << _T("Bearing") << rptNewLine << _T("Offset") << rptNewLine << _T("Measure");
-   (*pConnectionTable)(1,7) << COLHDR(_T("End") << rptNewLine << _T("Distance"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pConnectionTable)(1,7) << COLHDR(_T("End") << rptNewLine << _T("Distance"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*pConnectionTable)(1,8) << _T("End") << rptNewLine << _T("Distance") << rptNewLine << _T("Measure");
 
    write_connection_abbrevation_footnotes(pChapter);
@@ -2249,7 +2251,7 @@ void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
       (*pDiaphragmTable)(row2,0)  <<  LABEL_PIER_EX(bAbutment,pierIdx);
       (*pConnectionTable)(row3,0) <<  LABEL_PIER_EX(bAbutment, pierIdx);
 
-      (*pLayoutTable)(row1,1) << rptRcStation(pPier->GetStation(), &pDisplayUnits->GetStationFormat() );
+      (*pLayoutTable)(row1,1) << WBFL::Reporter::Station(pPier->GetStation(), &pDisplayUnits->GetStationFormat() );
       (*pLayoutTable)(row1,2) << RPT_BEARING(OLE2T(bstrBearing));
       (*pLayoutTable)(row1,3) << RPT_ANGLE(OLE2T(bstrAngle));
 
@@ -2415,20 +2417,20 @@ void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
    }
 }
 
-void write_bearing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptChapter* pChapter, Uint16 level, const std::vector<CGirderKey>& girderKeys)
+void write_bearing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Chapter* pChapter, Uint16 level, const std::vector<CGirderKey>& girderKeys)
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false);
 
-   rptParagraph* pPara1 = new rptParagraph;
-   pPara1->SetStyleName(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara1 = new Paragraph;
+   pPara1->SetStyleName(StyleManager::GetHeadingStyle());
    *pChapter << pPara1;
    *pPara1 << _T("Bearing Details");
 
-   rptParagraph* pPara;
-   pPara = new rptParagraph;
+   Paragraph* pPara;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("BearingDetails.png")) << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("BearingDetails.png")) << rptNewLine;
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    GET_IFACE2_NOCHECK(pBroker, IBridgeDescription, pIBridgeDesc);
@@ -2439,21 +2441,21 @@ void write_bearing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    IntervalIndexType lastIntervalIdx = pIntervals->GetIntervalCount()-1;
 
-   rptRcTable* ptable = rptStyleManager::CreateDefaultTable(10, _T(""));
+   Table* ptable = StyleManager::CreateDefaultTable(10, _T(""));
    *pPara << ptable;
    (*ptable)(0,0) << _T("Location");
    (*ptable)(0,1) << _T("Shape");
    (*ptable)(0,2) << _T("# of") << rptNewLine << _T("Bearings");
-   (*ptable)(0,3) << COLHDR(_T("Spacing"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*ptable)(0,4) << COLHDR(_T("Length or")<<rptNewLine<<_T("Diameter"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*ptable)(0,5) << COLHDR(_T("Width"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*ptable)(0,6) << COLHDR(_T("Height"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*ptable)(0,7) << COLHDR(_T("Recess")<<rptNewLine<<_T("Height"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*ptable)(0,8) << COLHDR(_T("Recess")<<rptNewLine<<_T("Length"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*ptable)(0,9) << COLHDR(_T("Sole Plate")<<rptNewLine<<_T("Height"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*ptable)(0,3) << COLHDR(_T("Spacing"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*ptable)(0,4) << COLHDR(_T("Length or")<<rptNewLine<<_T("Diameter"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*ptable)(0,5) << COLHDR(_T("Width"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*ptable)(0,6) << COLHDR(_T("Height"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*ptable)(0,7) << COLHDR(_T("Recess")<<rptNewLine<<_T("Height"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*ptable)(0,8) << COLHDR(_T("Recess")<<rptNewLine<<_T("Length"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*ptable)(0,9) << COLHDR(_T("Sole Plate")<<rptNewLine<<_T("Height"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
 
-   ptable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   ptable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   ptable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   ptable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    RowIndexType row = 1;
    for (const auto& girderKey : girderKeys)
@@ -2544,7 +2546,7 @@ void write_bearing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
    }
 }
 
-void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level)
+void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level)
 {
    USES_CONVERSION;
 
@@ -2554,9 +2556,9 @@ void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    const CTimelineManager* pTimelineMgr = pBridgeDesc->GetTimelineManager();
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, xdim,   pDisplayUnits->GetXSectionDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, offset, pDisplayUnits->GetAlignmentLengthUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, xdim,   pDisplayUnits->GetXSectionDimUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, offset, pDisplayUnits->GetAlignmentLengthUnit(), true );
 
    CComPtr<IAngleDisplayUnitFormatter> angle_formatter;
    angle_formatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
@@ -2566,20 +2568,20 @@ void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
    direction_formatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
    direction_formatter->put_BearingFormat(VARIANT_TRUE);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pLayoutTable = rptStyleManager::CreateDefaultTable(7,_T("Temporary Supports"));
+   Table* pLayoutTable = StyleManager::CreateDefaultTable(7,_T("Temporary Supports"));
    *pPara << pLayoutTable << rptNewLine;
 
-   pLayoutTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pLayoutTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   pLayoutTable->SetColumnStyle(4, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pLayoutTable->SetStripeRowColumnStyle(4, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   pLayoutTable->SetColumnStyle(5, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pLayoutTable->SetStripeRowColumnStyle(5, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   pLayoutTable->SetColumnStyle(6, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pLayoutTable->SetStripeRowColumnStyle(6, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetColumnStyle(4, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetStripeRowColumnStyle(4, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetColumnStyle(5, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetStripeRowColumnStyle(5, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetColumnStyle(6, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pLayoutTable->SetStripeRowColumnStyle(6, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType layout_col = 0;
    (*pLayoutTable)(0, layout_col++) << _T("");
@@ -2591,28 +2593,28 @@ void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
    (*pLayoutTable)(0, layout_col++) << _T("Removal Event");
 
    // connections
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pConnectionsTable = rptStyleManager::CreateDefaultTable(7,_T("Temporary Support Connections"));
+   Table* pConnectionsTable = StyleManager::CreateDefaultTable(7,_T("Temporary Support Connections"));
    *pPara << pConnectionsTable << rptNewLine;
    write_tempsupport_connection_abbrevation_footnotes(pChapter);
 
    pConnectionsTable->SetNumberOfHeaderRows(1);
 
-   pConnectionsTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pConnectionsTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   pConnectionsTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pConnectionsTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   pConnectionsTable->SetColumnStyle(6, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pConnectionsTable->SetStripeRowColumnStyle(6, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pConnectionsTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pConnectionsTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pConnectionsTable->SetColumnStyle(1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pConnectionsTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pConnectionsTable->SetColumnStyle(6, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pConnectionsTable->SetStripeRowColumnStyle(6, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType connections_col = 0;
    (*pConnectionsTable)(0, connections_col++) << _T("");
    (*pConnectionsTable)(0, connections_col++) << _T("Boundary") << rptNewLine << _T("Condition");
-   (*pConnectionsTable)(0, connections_col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pConnectionsTable)(0, connections_col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*pConnectionsTable)(0, connections_col++) << _T("Bearing") << rptNewLine << _T("Offset") << rptNewLine << _T("Measure");
-   (*pConnectionsTable)(0, connections_col++) << COLHDR(_T("End") << rptNewLine << _T("Distance"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pConnectionsTable)(0, connections_col++) << COLHDR(_T("End") << rptNewLine << _T("Distance"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*pConnectionsTable)(0, connections_col++) << _T("End") << rptNewLine << _T("Distance") << rptNewLine << _T("Measure");
    (*pConnectionsTable)(0, connections_col++) << _T("Cast Closure Event");
 
@@ -2647,7 +2649,7 @@ void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
 
       (*pLayoutTable)(layout_row, layout_col++) << _T("TS ") << LABEL_TEMPORARY_SUPPORT(tsIdx);
 
-      (*pLayoutTable)(layout_row, layout_col++) << rptRcStation(pTS->GetStation(), &pDisplayUnits->GetStationFormat() );
+      (*pLayoutTable)(layout_row, layout_col++) << WBFL::Reporter::Station(pTS->GetStation(), &pDisplayUnits->GetStationFormat() );
       (*pLayoutTable)(layout_row, layout_col++) << RPT_BEARING(OLE2T(bstrBearing));
       (*pLayoutTable)(layout_row, layout_col++) << RPT_ANGLE(OLE2T(bstrAngle));
       (*pLayoutTable)(layout_row, layout_col++) << CTemporarySupportData::AsString(pTS->GetSupportType());
@@ -2695,7 +2697,7 @@ void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
    }
 }
 
-void write_framing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level)
+void write_framing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level)
 {
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -2703,16 +2705,16 @@ void write_framing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
    if (pBridgeDesc->GetGirderCount() == 1)
       return;
 
-   rptParagraph* pPara;
-   pPara = new rptParagraph;
+   Paragraph* pPara;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    // Setup the table
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(3,_T("Framing"));
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   Table* pTable = StyleManager::CreateDefaultTable(3,_T("Framing"));
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    *pPara << pTable << rptNewLine;
 
@@ -2795,7 +2797,7 @@ void write_framing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
 
          row++;
       }
-      pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pPara = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pPara;
       
       if (IsGirderSpacing(pBridgeDesc->GetGirderSpacingType()) )
@@ -2814,17 +2816,17 @@ void write_framing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
    } // next group
 }
 
-void write_span_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level)
+void write_span_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level)
 {
-   rptParagraph* pPara;
-   pPara = new rptParagraph;
+   Paragraph* pPara;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
    // Setup the table
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(6,_T("Spans"));
+   Table* pTable = StyleManager::CreateDefaultTable(6,_T("Spans"));
    *pPara << pTable << rptNewLine;
 
    pTable->SetNumberOfHeaderRows(2);
@@ -2893,7 +2895,7 @@ void write_span_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
       row++;
    }
 
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    
    if (IsGirderSpacing(pBridgeDesc->GetGirderSpacingType()) )
@@ -2910,7 +2912,7 @@ void write_span_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
    *pPara << _T("(3) Measured at and along the abutment/pier line") << rptNewLine;
    *pPara << _T("(4) Measured at and along the centerline of bearing") << rptNewLine << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    pgsTypes::WorkPointLocation wploc = pBridgeDesc->GetWorkPointLocation();
    *pPara << _T("Girder spacing is measured at the work point elevation, which is at ") << (wploc == pgsTypes::wplBottomGirder ? _T("bottom centerline of girder.") : _T("top centerline of girder.")) << rptNewLine;
@@ -2947,14 +2949,14 @@ void write_span_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
    }
 }
 
-void write_girder_spacing(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptRcTable* pTable,const CGirderSpacing2* pGirderSpacing,RowIndexType row,ColumnIndexType col)
+void write_girder_spacing(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Table* pTable,const CGirderSpacing2* pGirderSpacing,RowIndexType row,ColumnIndexType col)
 {
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
    bool bIsGirderSpacing = IsGirderSpacing( pBridgeDesc->GetGirderSpacingType() );
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  xdim, (bIsGirderSpacing ? pDisplayUnits->GetXSectionDimUnit() :  pDisplayUnits->GetComponentDimUnit()),  true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  xdim, (bIsGirderSpacing ? pDisplayUnits->GetXSectionDimUnit() :  pDisplayUnits->GetComponentDimUnit()),  true );
 
    GroupIndexType nSpacingGroups = pGirderSpacing->GetSpacingGroupCount();
    for ( GroupIndexType grpIdx = 0; grpIdx < nSpacingGroups; grpIdx++ )
@@ -2996,17 +2998,17 @@ void write_girder_spacing(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
    }
 }
 
-void write_ps_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level,const std::vector<CGirderKey>& girderKeys)
+void write_ps_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level,const std::vector<CGirderKey>& girderKeys)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  xdim,    pDisplayUnits->GetXSectionDimUnit(),  true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  cmpdim,  pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,   force,   pDisplayUnits->GetGeneralForceUnit(), true );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,  pDisplayUnits->GetStressUnit(),       true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  dia,     pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptLength2UnitValue, area,    pDisplayUnits->GetAreaUnit(),         true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  xdim,    pDisplayUnits->GetXSectionDimUnit(),  true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  cmpdim,  pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( ForceUnitValue,   force,   pDisplayUnits->GetGeneralForceUnit(), true );
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,  pDisplayUnits->GetStressUnit(),       true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  dia,     pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( Length2UnitValue, area,    pDisplayUnits->GetAreaUnit(),         true );
 
-   rptParagraph* pPara;
-   pPara = new rptParagraph;
+   Paragraph* pPara;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker, ISegmentData,      pSegmentData);
@@ -3038,11 +3040,11 @@ void write_ps_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
          // Setup the table
          CSegmentKey thisSegmentKey(thisGirderKey,segIdx);
 
-         rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(2,SEGMENT_LABEL(thisSegmentKey));
-         pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-         pTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
-         pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
+         Table* pTable = StyleManager::CreateTableNoHeading(2,SEGMENT_LABEL(thisSegmentKey));
+         pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         pTable->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
+         pTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
          *pPara << pTable << rptNewLine;
 
          RowIndexType row = 0;
@@ -3594,17 +3596,17 @@ void write_ps_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
    } // gdrIdx
 }
 
-void write_segment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,GroupIndexType grpIdx,GirderIndexType gdrIdx,Uint16 level)
+void write_segment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,GroupIndexType grpIdx,GirderIndexType gdrIdx,Uint16 level)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  xdim,    pDisplayUnits->GetXSectionDimUnit(),  true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  cmpdim,  pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,   force,   pDisplayUnits->GetGeneralForceUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  xdim,    pDisplayUnits->GetXSectionDimUnit(),  true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  cmpdim,  pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( ForceUnitValue,   force,   pDisplayUnits->GetGeneralForceUnit(), true );
 
    GET_IFACE2(pBroker, IBridgeDescription,pIBridgeDesc);
    GET_IFACE2(pBroker, IBridge,           pBridge);
 
-   rptParagraph* pPara;
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara;
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    (*pPara) << _T("Spliced Girder") << rptNewLine;
 
@@ -3618,7 +3620,7 @@ void write_segment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
    {
       CGirderKey girderKey(grpIdx,gdrIdx);
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       (*pPara) << _T("Group ") << LABEL_GROUP(grpIdx) << _T(" Girder ") << LABEL_GIRDER(gdrIdx) << rptNewLine;
       (*pPara) << _T("Layout Length: ") << xdim.SetValue(pBridge->GetGirderLayoutLength(girderKey)) << rptNewLine;
@@ -3638,11 +3640,11 @@ void write_segment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
          // Setup the table
          std::_tostringstream os;
          os << _T("Girder ") << LABEL_GIRDER(segmentKey.girderIndex) << _T(" Segment ") << LABEL_SEGMENT(segmentKey.segmentIndex) <<std::endl;
-         rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(2,os.str().c_str());
-         pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-         pTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
-         pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
+         Table* pTable = StyleManager::CreateTableNoHeading(2,os.str().c_str());
+         pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         pTable->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
+         pTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
          *pPara << pTable << rptNewLine;
 
 
@@ -3801,11 +3803,11 @@ void write_segment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
 
             std::_tostringstream os;
             os << _T("Girder ") << LABEL_GIRDER(gdrIdx) << _T(" Closure Joint ") << LABEL_SEGMENT(closureIdx) <<std::endl;
-            rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(2,os.str().c_str());
-            pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-            pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-            pTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
-            pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
+            Table* pTable = StyleManager::CreateTableNoHeading(2,os.str().c_str());
+            pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+            pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+            pTable->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
+            pTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
             *pPara << pTable << rptNewLine;
 
             RowIndexType row = 0;
@@ -3827,24 +3829,24 @@ void write_segment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
    } // grpIdx
 }
 
-void write_slab_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level)
+void write_slab_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level)
 {
-   rptParagraph* pPara1 = new rptParagraph;
-   pPara1->SetStyleName(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara1 = new Paragraph;
+   pPara1->SetStyleName(StyleManager::GetHeadingStyle());
    *pChapter << pPara1;
 
    *pPara1 << _T("Deck Geometry");
 
 
-   rptParagraph* pPara2 = new rptParagraph;
+   Paragraph* pPara2 = new Paragraph;
    *pChapter << pPara2;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(),  true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, overhang, pDisplayUnits->GetXSectionDimUnit(),   true );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, olay,     pDisplayUnits->GetOverlayWeightUnit(), true );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,   pDisplayUnits->GetStressUnit(),        true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(),  true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, overhang, pDisplayUnits->GetXSectionDimUnit(),   true );
+   INIT_UV_PROTOTYPE( StressUnitValue, olay,     pDisplayUnits->GetOverlayWeightUnit(), true );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,   pDisplayUnits->GetStressUnit(),        true );
 
-   rptRcTable* table = rptStyleManager::CreateTableNoHeading(1);
+   Table* table = StyleManager::CreateTableNoHeading(1);
    table->EnableRowStriping(false);
    *pPara2 << table;
 
@@ -3917,11 +3919,11 @@ void write_slab_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
    {
       (*table)(0,0) << Bold(_T("Plan (Edge of Deck)")) << rptNewLine;
 
-      rptRcTable* deckTable = rptStyleManager::CreateDefaultTable(4,_T(""));
+      Table* deckTable = StyleManager::CreateDefaultTable(4,_T(""));
       (*deckTable)(0,0) << _T("Station");
       (*deckTable)(0,1) << _T("Measured") << rptNewLine << _T("From");
-      (*deckTable)(0,2) << COLHDR(_T("Left Offset"), rptLengthUnitTag, pDisplayUnits->GetXSectionDimUnit() );
-      (*deckTable)(0,3) << COLHDR(_T("Right Offset"), rptLengthUnitTag, pDisplayUnits->GetXSectionDimUnit() );
+      (*deckTable)(0,2) << COLHDR(_T("Left Offset"), LengthUnitTag, pDisplayUnits->GetXSectionDimUnit() );
+      (*deckTable)(0,3) << COLHDR(_T("Right Offset"), LengthUnitTag, pDisplayUnits->GetXSectionDimUnit() );
 
       overhang.ShowUnitTag(false);
       (*table)(0,0) << deckTable << rptNewLine;
@@ -3930,7 +3932,7 @@ void write_slab_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
       for ( iter = pDeck->DeckEdgePoints.begin(); iter != pDeck->DeckEdgePoints.end(); iter++ )
       {
          const CDeckPoint& dp = *iter;
-         (*deckTable)(row,0) << rptRcStation(dp.Station, &pDisplayUnits->GetStationFormat());
+         (*deckTable)(row,0) << WBFL::Reporter::Station(dp.Station, &pDisplayUnits->GetStationFormat());
 
          if ( dp.MeasurementType == pgsTypes::omtAlignment )
          {
@@ -4020,20 +4022,20 @@ void write_slab_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
    (*table)(0,0) << rptNewLine;
 
    // Picture
-   (*table)(1,0) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strPicture );
+   (*table)(1,0) << Image(std::_tstring(StyleManager::GetImagePath()) + strPicture );
 }
 
-void write_haunch_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level)
+void write_haunch_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,const std::vector<CGirderKey>& girderKeys,Uint16 level)
 {
    GET_IFACE2(pBroker,IDocumentType,pDocType);
    bool isPGSuper = pDocType->IsPGSuperDocument();
 
-   rptParagraph* pPara1 = new rptParagraph;
-   pPara1->SetStyleName(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara1 = new Paragraph;
+   pPara1->SetStyleName(StyleManager::GetHeadingStyle());
    *pChapter << pPara1;
    *pPara1 << _T("Haunch Depth Input");
 
-   rptParagraph* pPara2 = new rptParagraph;
+   Paragraph* pPara2 = new Paragraph;
    *pChapter << pPara2;
 
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
@@ -4092,7 +4094,7 @@ void write_haunch_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_pt
    if (haunchInputLocationType == pgsTypes::hilSame4Bridge && haunchInputDistributionType == pgsTypes::hidUniform)
    {
       // No table needed for this one
-      INIT_UV_PROTOTYPE(rptLengthUnitValue,dimtit,pDisplayUnits->GetComponentDimUnit(),true);
+      INIT_UV_PROTOTYPE(LengthUnitValue,dimtit,pDisplayUnits->GetComponentDimUnit(),true);
       std::vector<Float64> haunches = pBridgeDesc->GetDirectHaunchDepths();
       *pPara2 << rptNewLine << _T("Uniform haunch depth for all locations: ") << dimtit.SetValue(haunches.front());
    }
@@ -4101,14 +4103,14 @@ void write_haunch_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_pt
       *pPara2 << rptNewLine;
       *pPara2 << _T("Locations are fractional distance along ") << strLayout << _T("s.") << _T("Tables contain Haunch Depth Values in (") << pDisplayUnits->GetComponentDimUnit().UnitOfMeasure.UnitTag() << _T(")");
 
-      INIT_UV_PROTOTYPE(rptLengthUnitValue,dim,pDisplayUnits->GetComponentDimUnit(),false);
+      INIT_UV_PROTOTYPE(LengthUnitValue,dim,pDisplayUnits->GetComponentDimUnit(),false);
 
       if (haunchInputLocationType == pgsTypes::hilSame4Bridge)
       {
          std::vector<Float64> haunches = pBridgeDesc->GetDirectHaunchDepths();
 
          IndexType numHaunches = haunches.size();
-         rptRcTable* pTable = rptStyleManager::CreateDefaultTable(numHaunches + 1,_T(""));
+         Table* pTable = StyleManager::CreateDefaultTable(numHaunches + 1,_T(""));
          *pPara2 << pTable;
 
          pTable->SetNumberOfHeaderRows(2);
@@ -4131,7 +4133,7 @@ void write_haunch_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_pt
          for (SpanIndexType iSpan = 0; iSpan < numSpans; iSpan++)
          {
             IndexType numHaunches = (IndexType)haunchInputDistributionType;
-            rptRcTable* pTable = rptStyleManager::CreateDefaultTable(numHaunches + 1,_T(""));
+            Table* pTable = StyleManager::CreateDefaultTable(numHaunches + 1,_T(""));
             *pPara2 << pTable << rptNewLine;
 
             pTable->SetNumberOfHeaderRows(2);
@@ -4194,7 +4196,7 @@ void write_haunch_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_pt
          for (auto iSeg = 0; iSeg < nSegments; iSeg++)
          {
             IndexType numHaunches = (IndexType)haunchInputDistributionType;
-            rptRcTable* pTable = rptStyleManager::CreateDefaultTable(numHaunches + 1,_T(""));
+            Table* pTable = StyleManager::CreateDefaultTable(numHaunches + 1,_T(""));
             *pPara2 << pTable << rptNewLine;
 
             pTable->SetNumberOfHeaderRows(2);
@@ -4242,7 +4244,7 @@ void write_haunch_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_pt
    }
 }
 
-void write_pt_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, rptChapter* pChapter, Uint16 level, const std::vector<CGirderKey>& girderKeys)
+void write_pt_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Chapter* pChapter, Uint16 level, const std::vector<CGirderKey>& girderKeys)
 {
    GET_IFACE2(pBroker, IGirderTendonGeometry, pTendonGeom);
 
@@ -4266,11 +4268,11 @@ void write_pt_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
 
    const CTimelineManager* pTimelineMgr = pBridgeDesc->GetTimelineManager();
 
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
 
-   rptParagraph* pPara;
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara;
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetHeadingStyle());
    *pPara << _T("Field installed tendons") << rptNewLine;
    *pChapter << pPara;
 
@@ -4281,11 +4283,11 @@ void write_pt_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
 
    for (const auto& thisGirderKey : girderKeys)
    {
-      rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(2, GIRDER_LABEL(thisGirderKey));
-      pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
-      pTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
+      Table* pTable = StyleManager::CreateTableNoHeading(2, GIRDER_LABEL(thisGirderKey));
+      pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(1, StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
+      pTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
       *pPara << pTable << rptNewLine;
 
       WebIndexType nWebs = pIGirder->GetWebCount(thisGirderKey);
@@ -4352,7 +4354,7 @@ void write_pt_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
    }
 }
 
-void write_deck_reinforcing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter,Uint16 level)
+void write_deck_reinforcing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter,Uint16 level)
 {
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -4363,38 +4365,38 @@ void write_deck_reinforcing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std:
       return; // if there is no deck, there is no deck reinforcement
    }
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cover, pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, spacing, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cutoff, pDisplayUnits->GetXSectionDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptAreaPerLengthValue, As, pDisplayUnits->GetAvOverSUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cover, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, spacing, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cutoff, pDisplayUnits->GetXSectionDimUnit(), false );
+   INIT_UV_PROTOTYPE( AreaPerLengthUnitValue, As, pDisplayUnits->GetAvOverSUnit(), false );
 
    const CDeckRebarData& deckRebar = pDeck->DeckRebarData;
 
-   rptParagraph* pPara;
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara;
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    *pPara << _T("Deck Reinforcement");
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("Reinforcement: ") << WBFL::LRFD::RebarPool::GetMaterialName(deckRebar.TopRebarType,deckRebar.TopRebarGrade).c_str() << rptNewLine;
    *pPara << _T("Top Mat Cover: ") << cover.SetValue(deckRebar.TopCover) << rptNewLine;
    *pPara << _T("Bottom Mat Cover: ") << cover.SetValue(deckRebar.BottomCover) << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("Primary Reinforcement - Longitudinal reinforcement running the full length of the bridge") << rptNewLine;
    
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(4,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(4,_T(""));
    *pPara << pTable << rptNewLine;
 
    (*pTable)(0,0) << _T("Mat");
    (*pTable)(0,1) << _T("Bars");
    (*pTable)(0,2) << _T("");
-   (*pTable)(0,3) << COLHDR(_T("Lump Sum"), rptAreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+   (*pTable)(0,3) << COLHDR(_T("Lump Sum"), AreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
 
    (*pTable)(1,0) << _T("Top");
    (*pTable)(1,1) << WBFL::LRFD::RebarPool::GetBarSize(deckRebar.TopRebarSize) << _T(" @ ") << spacing.SetValue( deckRebar.TopSpacing );
@@ -4408,7 +4410,7 @@ void write_deck_reinforcing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std:
    (*pTable)(2,2) << _T("AND");
    (*pTable)(2,3) << As.SetValue( deckRebar.BottomLumpSum );
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("Supplemental Reinforcement - Negative moment reinforcement at continuous piers") << rptNewLine;
 
@@ -4420,15 +4422,15 @@ void write_deck_reinforcing_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std:
    }
    else
    {
-      pTable = rptStyleManager::CreateDefaultTable(7,_T(""));
+      pTable = StyleManager::CreateDefaultTable(7,_T(""));
       *pPara << pTable << rptNewLine;
       (*pTable)(0,0) << _T("Pier");
       (*pTable)(0,1) << _T("Mat");
-      (*pTable)(0,2) << COLHDR(Sub2(_T("A"),_T("s")), rptAreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+      (*pTable)(0,2) << COLHDR(Sub2(_T("A"),_T("s")), AreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
       (*pTable)(0,3) << _T("Bar");
-      (*pTable)(0,4) << COLHDR(_T("Spacing"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-      (*pTable)(0,5) << COLHDR(_T("Left") << rptNewLine << _T("Cutoff"),rptLengthUnitTag, pDisplayUnits->GetXSectionDimUnit() );
-      (*pTable)(0,6) << COLHDR(_T("Right") << rptNewLine << _T("Cutoff"),rptLengthUnitTag, pDisplayUnits->GetXSectionDimUnit() );
+      (*pTable)(0,4) << COLHDR(_T("Spacing"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*pTable)(0,5) << COLHDR(_T("Left") << rptNewLine << _T("Cutoff"),LengthUnitTag, pDisplayUnits->GetXSectionDimUnit() );
+      (*pTable)(0,6) << COLHDR(_T("Right") << rptNewLine << _T("Cutoff"),LengthUnitTag, pDisplayUnits->GetXSectionDimUnit() );
 
       RowIndexType row = pTable->GetNumberOfHeaderRows();
       std::vector<CDeckRebarData::NegMomentRebarData>::const_iterator iter;

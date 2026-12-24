@@ -59,6 +59,8 @@
 #include <IFace\DocumentType.h>
 #endif
 
+using namespace WBFL::Reporter;
+
 
 CGirderScheduleChapterBuilder::CGirderScheduleChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -70,14 +72,14 @@ LPCTSTR CGirderScheduleChapterBuilder::GetName() const
    return TEXT("Girder Schedule");
 }
 
-rptChapter* CGirderScheduleChapterBuilder::Build(
+Chapter* CGirderScheduleChapterBuilder::Build(
     const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGdrRptSpec->GetBroker();
    const CGirderKey& girderKey( pGdrRptSpec->GetGirderKey() );
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
 #if defined _DEBUG
    GET_IFACE2(pBroker,IDocumentType,pDocType);
@@ -98,7 +100,7 @@ rptChapter* CGirderScheduleChapterBuilder::Build(
    CLSID familyCLSID = factory->GetFamilyCLSID();
    if ( CLSID_WFBeamFamily != familyCLSID && CLSID_UBeamFamily != familyCLSID && CLSID_DeckBulbTeeBeamFamily != familyCLSID && CLSID_SlabBeamFamily != familyCLSID )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pPara << _T("WSDOT girder schedules can only be created for WF, U, Slab, and Deck Bulb Tee sections") << rptNewLine;
       *pChapter << pPara;
       return pChapter;
@@ -106,7 +108,7 @@ rptChapter* CGirderScheduleChapterBuilder::Build(
 
    if ( !factory->IsSymmetric(segmentKey) )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pPara << _T("WSDOT girder schedules can only be created for constant depth sections.") << rptNewLine;
       *pChapter << pPara;
       return pChapter;
@@ -115,7 +117,7 @@ rptChapter* CGirderScheduleChapterBuilder::Build(
    GET_IFACE2( pBroker, IStrandGeometry, pStrandGeometry );
    if ( CLSID_SlabBeamFamily == familyCLSID && 0 < pStrandGeometry->GetStrandCount(segmentKey,pgsTypes::Harped) )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pPara << _T("Cannot create girder schedule. WSDOT Slab Beams do not use harped strands and this girder has harped strands") << rptNewLine;
       *pChapter << pPara;
       return pChapter;
@@ -127,23 +129,23 @@ rptChapter* CGirderScheduleChapterBuilder::Build(
 
    if( pArtifact->Passed() )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << color(Green) << _T("The Specification Check was Successful") << color(Black) << rptNewLine;
    }
    else
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << color(Red) << _T("The Specification Check Was Not Successful") << color(Black) << rptNewLine;
    }
 
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        true );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,  angle,          pDisplayUnits->GetAngleUnit(),         true );
-   INIT_UV_PROTOTYPE( rptMomentPerAngleUnitValue, spring,   pDisplayUnits->GetMomentPerAngleUnit(), true );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        true );
+   INIT_UV_PROTOTYPE( AngleUnitValue,  angle,          pDisplayUnits->GetAngleUnit(),         true );
+   INIT_UV_PROTOTYPE( MomentPerAngleUnitValue, spring,   pDisplayUnits->GetMomentPerAngleUnit(), true );
 
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    GET_IFACE2( pBroker, ISpecification, pSpec );
@@ -155,7 +157,7 @@ rptChapter* CGirderScheduleChapterBuilder::Build(
 
    const auto data = CGirderScheduleData::Create(pBroker, girderKey, familyCLSID, dimensions);
 
-   auto report_dimension = [&](rptRcTable& table, RowIndexType row, Dimension dimension, const std::optional<Float64>& value, LPCTSTR strNone)
+   auto report_dimension = [&](Table& table, RowIndexType row, Dimension dimension, const std::optional<Float64>& value, LPCTSTR strNone)
       {
          if (value.has_value())
             table(row, 1) << dimensions.GetReportContent(dimension, value.value());
@@ -163,7 +165,7 @@ rptChapter* CGirderScheduleChapterBuilder::Build(
             table(row, 1) << strNone;
       };
 
-   rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(2);
+   Table* pTable = StyleManager::CreateTableNoHeading(2);
    *p << pTable;
 
    RowIndexType row = 0;
@@ -484,7 +486,7 @@ rptChapter* CGirderScheduleChapterBuilder::Build(
    using SagWarning = CGirderScheduleData::SagWarning;
    if (data.sagWarning != SagWarning::None)
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
       *p << color(Red);
       switch (data.sagWarning)
@@ -504,7 +506,7 @@ rptChapter* CGirderScheduleChapterBuilder::Build(
 
    if (data.bMightSagAtLowerBoundCamber)
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
       *p << _T("Screed camber (C) is greater than the lower bound camber at time of deck casting (") << data.lowerBoundCamberFactor * 100 << _T("% of D") << Sub(data.minDays) << _T("). The girder may end up with a sag if the deck is placed at day ") << data.minDays << _T(" and the actual camber is a lower bound value.") << rptNewLine;
    }
@@ -512,12 +514,12 @@ rptChapter* CGirderScheduleChapterBuilder::Build(
    const auto strCamberTiming = data.GetCamberTimingMessage();
    if (!strCamberTiming.empty())
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
       *p << _T("NOTE: ") << strCamberTiming << rptNewLine;
    }
 
-   p = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   p = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << p;
    *p << _T("* End Types to be determined by the Designer.") << rptNewLine;
    *p << _T("** Intermediate Diaphragm Type to be determined by the Designer.") << rptNewLine;
@@ -551,9 +553,9 @@ rptChapter* CGirderScheduleChapterBuilder::Build(
    const auto topFlangeThicknesses = CGirderScheduleData::GetTopFlangeThicknesses(pBroker, segmentKey);
    if (!topFlangeThicknesses.empty())
    {
-      INIT_UV_PROTOTYPE(rptLengthUnitValue, thickness, pDisplayUnits->GetComponentDimUnit(), true);
+      INIT_UV_PROTOTYPE(LengthUnitValue, thickness, pDisplayUnits->GetComponentDimUnit(), true);
 
-      rptRcTable* ptfTable = rptStyleManager::CreateDefaultTable(2, _T("Top Flange Thickness"));
+      Table* ptfTable = StyleManager::CreateDefaultTable(2, _T("Top Flange Thickness"));
       ptfTable->SetNumberOfHeaderRows(1);
 
       *p << rptNewLine << ptfTable;

@@ -39,10 +39,10 @@ public:
    ~CCrackedSectionChapterBuilder(void);
 
    virtual LPCTSTR GetName() const override;
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
-   rptRcImage* CreateImage(ICrackedSectionSolution* pSolution,bool bPositiveMoment) const;
+   WBFL::Reporter::Image* CreateImage(ICrackedSectionSolution* pSolution,bool bPositiveMoment) const;
    void DrawSection(CImage& image,ICrackedSectionSolution* pSolution,bool bPositiveMoment) const;
    void DrawSlice(IShape* pShape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const;
 

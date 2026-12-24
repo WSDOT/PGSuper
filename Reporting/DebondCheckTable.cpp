@@ -33,6 +33,8 @@
 #include <IFace\Artifact.h>
 #include <IFace/Limits.h>
 
+using namespace WBFL::Reporter;
+
 
 
 CDebondCheckTable::CDebondCheckTable()
@@ -43,7 +45,7 @@ CDebondCheckTable::~CDebondCheckTable()
 {
 }
 
-void CDebondCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CDebondCheckTable::Build(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, IBridge, pBridge);
    GET_IFACE2(pBroker, IStrandGeometry, pStrandGeometry);
@@ -71,11 +73,11 @@ void CDebondCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::B
    bool bAfter8thEdition = WBFL::LRFD::BDSManager::Edition::NinthEdition2020 <= WBFL::LRFD::BDSManager::GetEdition() ? true : false;
 
    // report debonding checks
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, loc, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, loc2, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_SCALAR_PROTOTYPE(rptRcPercentage, percentage, pDisplayUnits->GetPercentageFormat());
+   INIT_UV_PROTOTYPE(LengthUnitValue, loc, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, loc2, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_SCALAR_PROTOTYPE(Percentage, percentage, pDisplayUnits->GetPercentageFormat());
 
-   rptParagraph* p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* p = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << p;
    *p <<_T("Debonded Strands [5.9.4.3.3]");
 
@@ -88,12 +90,12 @@ void CDebondCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::B
 
       if ( 1 < nSegments )
       {
-         p = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         p = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << p;
          *p << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
 
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
 
       if (pDebondArtifact->GetNumDebondedStrands() == 0)
@@ -473,16 +475,16 @@ void CDebondCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::B
    } // next Segment
 }
 
-rptRcTable* CDebondCheckTable::Build1(const pgsDebondArtifact* pDebondArtifact, bool bAfter8thEdition, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CDebondCheckTable::Build1(const pgsDebondArtifact* pDebondArtifact, bool bAfter8thEdition, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_SCALAR_PROTOTYPE(rptRcPercentage, percentage, pDisplayUnits->GetPercentageFormat());
+   INIT_SCALAR_PROTOTYPE(Percentage, percentage, pDisplayUnits->GetPercentageFormat());
 
    ColumnIndexType nCols = 7;
    if (bAfter8thEdition && pDebondArtifact->GetSection() == pgsDebondArtifact::I)
    {
       nCols++;
    }
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nCols, _T(""));
+   Table* table = StyleManager::CreateDefaultTable(nCols, _T(""));
 
    ColumnIndexType col = 0;
    (*table)(0, col++) << _T("Row");
@@ -498,7 +500,7 @@ rptRcTable* CDebondCheckTable::Build1(const pgsDebondArtifact* pDebondArtifact, 
    (*table)(0, col++) << _T("Status");
 
    // Fill up the table
-   table->TableLabel().SetStyleName(rptStyleManager::GetFootnoteStyle());
+   table->TableLabel().SetStyleName(StyleManager::GetFootnoteStyle());
    RowIndexType table_row = table->GetNumberOfHeaderRows();
 
 
@@ -580,18 +582,18 @@ rptRcTable* CDebondCheckTable::Build1(const pgsDebondArtifact* pDebondArtifact, 
    return table;
 }
 
-rptRcTable* CDebondCheckTable::Build2(const pgsDebondArtifact* pDebondArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CDebondCheckTable::Build2(const pgsDebondArtifact* pDebondArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(5, _T("Number of strands terminating debonding at each section"));
+   Table* table = StyleManager::CreateDefaultTable(5, _T("Number of strands terminating debonding at each section"));
 
    ColumnIndexType col = 0;
    (*table)(0, col++) << _T("Debond") << rptNewLine << _T("Termination") << rptNewLine << _T("Section");
-   (*table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    (*table)(0, col++) << _T("Number") << rptNewLine << _T("Strands") << rptNewLine << _T("Terminating") << rptNewLine << _T("Debonding");
    (*table)(0, col++) << _T("Strand") << rptNewLine << _T("Debond") << rptNewLine << _T("Termination") << rptNewLine << _T("Limit");
    (*table)(0, col++) << _T("Status");
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
 
    StrandIndexType nMaxStrands1;
    bool bCheck;

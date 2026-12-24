@@ -58,7 +58,7 @@ void PGSEXTFUNC DetermineControllingTensileStress(Float64 fUp, Float64 fNone, Fl
                                                   Float64 capUp, Float64 capNone, Float64 capDown,
                                                   Float64* pfCtrl, Float64 * pCapCtrl);
 
-class PGSEXTCLASS rptCapacityToDemand : public rptRcString
+class PGSEXTCLASS rptCapacityToDemand : public WBFL::Reporter::Text
 {
 public:
    //------------------------------------------------------------------------
@@ -74,11 +74,11 @@ public:
    rptCapacityToDemand& operator = (const rptCapacityToDemand& rOther);
 
    //------------------------------------------------------------------------
-   virtual rptReportContent* CreateClone() const override;
+   virtual WBFL::Reporter::ReportContent* CreateClone() const override;
 
    //------------------------------------------------------------------------
-   virtual rptReportContent& SetValue(Float64 cdr);
-   virtual rptReportContent& SetValue(Float64 capacity, Float64 demand, bool passed);
+   virtual WBFL::Reporter::ReportContent& SetValue(Float64 cdr);
+   virtual WBFL::Reporter::ReportContent& SetValue(Float64 capacity, Float64 demand, bool passed);
 
    //------------------------------------------------------------------------
    virtual std::_tstring AsString() const;
@@ -98,7 +98,7 @@ private:
    Float64 m_CDR;
 
    WBFL::System::NumericFormatTool m_FormatTool;
-   rptRcSymbol m_RcSymbolInfinity;
+   WBFL::Reporter::Symbol m_RcSymbolInfinity;
 };
 
 #define RF_PASS(_cd_,_rf_) _cd_.SetValue(_rf_,1.0,true)

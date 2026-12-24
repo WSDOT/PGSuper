@@ -99,7 +99,7 @@ public:
 // each dialog's core transaction into one piece per built-in page, which is a larger change.
 
 class CPierData2;
-class rptParagraph;
+namespace WBFL::Reporter { class Paragraph; }
 
 struct EditBridgeExtension
 {
@@ -192,7 +192,7 @@ public:
    virtual LPCTSTR GetPierEditorPageName() = 0;
 
    /// @brief Returns new paragraph to be inserted into Pier comparison report
-   virtual rptParagraph* BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) = 0;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) = 0;
 };
 
 /// @brief Callback interface for copying TempSupport properties. If you are extending the TempSupport dialog with
@@ -218,7 +218,7 @@ public:
    virtual LPCTSTR GetTempSupportEditorPageName() = 0;
 
    /// @brief Returns new paragraph to be inserted into TempSupport comparison report
-   virtual rptParagraph* BuildComparisonReportParagraph(PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports) = 0;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports) = 0;
 };
 
 
@@ -450,7 +450,7 @@ public:
    virtual LPCTSTR GetGirderEditorPageName() = 0;
 
    /// @brief Returns new paragraph to be inserted into girder comparison report
-   virtual rptParagraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) = 0;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) = 0;
 };
 
 /// @brief Interface the provides information to the IEditLoadRatingOptionsCallback::CreatePropertyPage method

@@ -33,9 +33,11 @@
 #include <psgLib/SpecificationCriteria.h>
 #include <PsgLib\GirderMaterial.h>
 
+using namespace WBFL::Reporter;
+
 
 CCreepAtFinalTable::CCreepAtFinalTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -54,7 +56,7 @@ rptRcTable(NumColumns,0)
    scalar.SetPrecision(3);
 }
 
-CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    GET_IFACE2(pBroker,ISegmentData,pSegmentData);
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
@@ -119,7 +121,7 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
    }
 
    CCreepAtFinalTable* table = new CCreepAtFinalTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
    
    table->m_pStrands = pStrands;
@@ -127,37 +129,37 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
    table->m_bIsPrismatic = bIsPrismatic;
    table->m_bIsAsymmetric = bIsAsymmetric;
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
    
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << _T("[") << WBFL::LRFD::LrfdCw8th(_T("5.9.5.4.3b"),_T("5.9.3.4.3b")) << _T("] Creep of Girder Concrete : ") << symbol(DELTA) << RPT_STRESS(_T("pCD")) << rptNewLine;
 
    
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    if ( spMode == pgsTypes::spmGross )
    {
       if (bIsAsymmetric)
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpcd_Gross_Asymmetric.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_g}\\right)\\left(1 + A_g\\dfrac{\\left(e_{psy}I_{yy} + e_{psx}I_{xy}\\right)e_{psy} + \\left(e_{psx}I_{xx} + e_{psy}I_{xy}\\right)e_{psx}}{I_{xx}I_{yy} - I_{xy}^2}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_fpcd_Gross_Asymmetric.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_g}\\right)\\left(1 + A_g\\dfrac{\\left(e_{psy}I_{yy} + e_{psx}I_{xy}\\right)e_{psy} + \\left(e_{psx}I_{xx} + e_{psy}I_{xy}\\right)e_{psx}}{I_{xx}I_{yy} - I_{xy}^2}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpcd_Gross.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_g}\\right)\\left(1 + \\dfrac{A_g e_p^2}{I_g}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_fpcd_Gross.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_g}\\right)\\left(1 + \\dfrac{A_g e_p^2}{I_g}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if (bIsAsymmetric)
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpcd_Transformed_Asymmetric.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_{gt}}\\right)\\left(1 + A_{gt}\\dfrac{\\left(e_{psyt}I_{yyt} + e_{psxt}I_{xyt}\\right)e_{psyt} + \\left(e_{psxt}I_{xxt} + e_{psyt}I_{xyt}\\right)e_{psxt}}{I_{xxt}I_{yyt} - I_{xyt}^2}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_fpcd_Transformed_Asymmetric.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_{gt}}\\right)\\left(1 + A_{gt}\\dfrac{\\left(e_{psyt}I_{yyt} + e_{psxt}I_{xyt}\\right)e_{psyt} + \\left(e_{psxt}I_{xxt} + e_{psyt}I_{xyt}\\right)e_{psxt}}{I_{xxt}I_{yyt} - I_{xyt}^2}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_fpcd_Transformed.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_{gt}}\\right)\\left(1 + \\dfrac{A_{gt}e_{pt}^2}{I_{gt}}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_fpcd_Transformed.png"), _T("\\Delta f_{cd} = -\\left(\\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR1}\\right)\\left(\\dfrac{A_{ps}}{A_{gt}}\\right)\\left(1 + \\dfrac{A_{gt}e_{pt}^2}{I_{gt}}\\right) - \\left(\\Delta f'_{cd} + \\Delta f''_{cd}\\right)"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
 
@@ -168,22 +170,22 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
       {
          if (pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEdition2007)
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD_PT.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}\\left(f_{cgp} + f_{pp}\\right)\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df} \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_FpCD_PT.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}\\left(f_{cgp} + f_{pp}\\right)\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df} \\ge 0.0"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD_PT_2007.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}\\left(f_{cgp} + f_{pp}\\right)\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_FpCD_PT_2007.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}\\left(f_{cgp} + f_{pp}\\right)\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df}"), Equation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEdition2007)
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD_PS.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df} \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_FpCD_PS.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df} \\ge 0.0"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD_PS_2007.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_FpCD_PS_2007.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\left(\\Delta f_{cd} + \\Delta f_{ptr}\\right)\\psi_b(t_f,t_d)K_{df}"), Equation::DisplayType::Block) << rptNewLine;
          }
       }
    }
@@ -191,28 +193,28 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
    {
       if (pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEdition2007)
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\Delta f_{cd}\\psi_b(t_f,t_d)K_{df} \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_FpCD.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\Delta f_{cd}\\psi_b(t_f,t_d)K_{df} \\ge 0.0"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCD_2007.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\Delta f_{cd}\\psi_b(t_f,t_d)K_{df}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_FpCD_2007.png"), _T("\\Delta f_{pCD} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\left[\\psi_b(t_f,t_i) - \\psi_b(t_d,t_i)\\right]K_{df} + \\dfrac{E_p}{E_c}\\Delta f_{cd}\\psi_b(t_f,t_d)K_{df}"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
 
 
    // DELTA Fcd Table
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
-   rptRcTable* pParamTable = rptStyleManager::CreateDefaultTable(5,_T(""));
+   Table* pParamTable = StyleManager::CreateDefaultTable(5,_T(""));
    *pParagraph << pParamTable << rptNewLine;
-   (*pParamTable)(0,0) << COLHDR(Sub2(_T("E"),_T("p")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pParamTable)(0,1) << COLHDR(Sub2(_T("E"),_T("c")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pParamTable)(0,2) << COLHDR(Sub2(_T("E"),_T("ci")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pParamTable)(0,3) << COLHDR(RPT_FC,rptStressUnitTag,pDisplayUnits->GetStressUnit());
+   (*pParamTable)(0,0) << COLHDR(Sub2(_T("E"),_T("p")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pParamTable)(0,1) << COLHDR(Sub2(_T("E"),_T("c")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pParamTable)(0,2) << COLHDR(Sub2(_T("E"),_T("ci")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pParamTable)(0,3) << COLHDR(RPT_FC,StressUnitTag,pDisplayUnits->GetStressUnit());
    (*pParamTable)(0,4) << Sub2(_T("k"),_T("f"));
 
   // Typecast to our known type (eating own doggy food)
@@ -229,11 +231,11 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
    (*pParamTable)(1,3) << table->stress.SetValue(ptl->GetFc());
    (*pParamTable)(1,4) << table->scalar.SetValue(ptl->GetGirderCreep()->GetKf());
 
-   pParamTable = rptStyleManager::CreateDefaultTable(pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::UHPC ?  6 : 5,_T(""));
+   pParamTable = StyleManager::CreateDefaultTable(pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::UHPC ?  6 : 5,_T(""));
    *pParagraph << pParamTable << rptNewLine;
-   (*pParamTable)(0,0) << COLHDR(Sub2(_T("t"),_T("i")), rptTimeUnitTag, pDisplayUnits->GetWholeDaysUnit());
-   (*pParamTable)(0,1) << COLHDR(Sub2(_T("t"),_T("d")), rptTimeUnitTag, pDisplayUnits->GetWholeDaysUnit());
-   (*pParamTable)(0,2) << COLHDR(Sub2(_T("t"),_T("f")), rptTimeUnitTag, pDisplayUnits->GetWholeDaysUnit());
+   (*pParamTable)(0,0) << COLHDR(Sub2(_T("t"),_T("i")), TimeUnitTag, pDisplayUnits->GetWholeDaysUnit());
+   (*pParamTable)(0,1) << COLHDR(Sub2(_T("t"),_T("d")), TimeUnitTag, pDisplayUnits->GetWholeDaysUnit());
+   (*pParamTable)(0,2) << COLHDR(Sub2(_T("t"),_T("f")), TimeUnitTag, pDisplayUnits->GetWholeDaysUnit());
 
    table->time.ShowUnitTag(true);
    (*pParamTable)(0,3) << Sub2(_T("k"),_T("td")) << rptNewLine << _T("Initial to Final") << rptNewLine << _T("t = ") << table->time.SetValue(ptl->GetMaturityAtFinal());
@@ -256,7 +258,7 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
       (*pParamTable)(1, 5) << table->scalar.SetValue(ptl->GetGirderCreep()->GetKl(ptl->GetAgeAtDeckPlacement()));
    }
 
-   pParamTable = rptStyleManager::CreateDefaultTable(3,_T(""));
+   pParamTable = StyleManager::CreateDefaultTable(3,_T(""));
    *pParagraph << pParamTable << rptNewLine;
    (*pParamTable)(0,0) << Sub2(symbol(psi),_T("b")) << _T("(") << Sub2(_T("t"),_T("f")) << _T(",") << Sub2(_T("t"),_T("i")) << _T(")");
    (*pParamTable)(0,1) << Sub2(symbol(psi),_T("b")) << _T("(") << Sub2(_T("t"),_T("d")) << _T(",") << Sub2(_T("t"),_T("i")) << _T(")");
@@ -268,7 +270,7 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
 
    if (bIsPrismatic)
    {
-      rptRcTable* sectPropTable = rptStyleManager::CreateDefaultTable(bIsAsymmetric ? 4 : 2, _T(""));
+      Table* sectPropTable = StyleManager::CreateDefaultTable(bIsAsymmetric ? 4 : 2, _T(""));
       *pParagraph << sectPropTable << rptNewLine;
 
       GET_IFACE2(pBroker, IPointOfInterest, pPoi);
@@ -285,17 +287,17 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
          Float64 Ixy = pSectProp->GetIxy(releaseIntervalIdx, poi);
          if (spMode == pgsTypes::spmGross)
          {
-            (*sectPropTable)(0, 0) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-            (*sectPropTable)(0, 1) << COLHDR(Sub2(_T("I"), _T("xx")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*sectPropTable)(0, 2) << COLHDR(Sub2(_T("I"), _T("yy")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*sectPropTable)(0, 3) << COLHDR(Sub2(_T("I"), _T("xy")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*sectPropTable)(0, 0) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+            (*sectPropTable)(0, 1) << COLHDR(Sub2(_T("I"), _T("xx")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*sectPropTable)(0, 2) << COLHDR(Sub2(_T("I"), _T("yy")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*sectPropTable)(0, 3) << COLHDR(Sub2(_T("I"), _T("xy")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
          else
          {
-            (*sectPropTable)(0, 0) << COLHDR(Sub2(_T("A"), _T("gt")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-            (*sectPropTable)(0, 1) << COLHDR(Sub2(_T("I"), _T("xxt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*sectPropTable)(0, 2) << COLHDR(Sub2(_T("I"), _T("yyt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*sectPropTable)(0, 3) << COLHDR(Sub2(_T("I"), _T("xyt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*sectPropTable)(0, 0) << COLHDR(Sub2(_T("A"), _T("gt")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+            (*sectPropTable)(0, 1) << COLHDR(Sub2(_T("I"), _T("xxt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*sectPropTable)(0, 2) << COLHDR(Sub2(_T("I"), _T("yyt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*sectPropTable)(0, 3) << COLHDR(Sub2(_T("I"), _T("xyt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
 
          (*sectPropTable)(1, 0) << table->area.SetValue(Ag);
@@ -307,13 +309,13 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
       {
          if (spMode == pgsTypes::spmGross)
          {
-            (*sectPropTable)(0, 0) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-            (*sectPropTable)(0, 1) << COLHDR(Sub2(_T("I"), _T("g")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*sectPropTable)(0, 0) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+            (*sectPropTable)(0, 1) << COLHDR(Sub2(_T("I"), _T("g")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
          else
          {
-            (*sectPropTable)(0, 0) << COLHDR(Sub2(_T("A"), _T("gt")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-            (*sectPropTable)(0, 1) << COLHDR(Sub2(_T("I"), _T("gt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*sectPropTable)(0, 0) << COLHDR(Sub2(_T("A"), _T("gt")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+            (*sectPropTable)(0, 1) << COLHDR(Sub2(_T("I"), _T("gt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
 
          (*sectPropTable)(1, 0) << table->area.SetValue(Ag);
@@ -326,7 +328,7 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
 
    ColumnIndexType col = 0;
 
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
 
   if (spMode == pgsTypes::spmGross)
   {
@@ -334,30 +336,30 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
      {
         if (bIsAsymmetric)
         {
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psy")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psy")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
         }
         else
         {
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ps")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
         }
      }
      else
      {
         if (bIsAsymmetric)
         {
-           (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xx")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yy")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xy")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psy")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xx")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yy")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xy")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psy")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
         }
         else
         {
-           (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ps")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
         }
      }
   }
@@ -367,56 +369,56 @@ CCreepAtFinalTable* CCreepAtFinalTable::PrepareTable(rptChapter* pChapter,std::s
      {
         if (bIsAsymmetric)
         {
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psxt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psyt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psxt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psyt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
         }
         else
         {
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pst")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pst")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
         }
      }
      else
      {
         if (bIsAsymmetric)
         {
-           (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xxt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yyt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xyt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psxt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psyt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xxt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yyt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xyt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psxt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psyt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
         }
         else
         {
-           (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("gt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pst")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("gt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+           (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pst")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
         }
      }
   }
 
-  (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSR")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-  (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCR")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-  (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR1")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-  (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("cd")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+  (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSR")), StressUnitTag, pDisplayUnits->GetStressUnit());
+  (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCR")), StressUnitTag, pDisplayUnits->GetStressUnit());
+  (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR1")), StressUnitTag, pDisplayUnits->GetStressUnit());
+  (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("cd")), StressUnitTag, pDisplayUnits->GetStressUnit());
    if ( 0 < NtMax &&  pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned )
    {
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
    if ( 0 < NtMax )
    {
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("ptr")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("ptr")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
    (*table)(0, col++) << Sub2(_T("K"), _T("df"));
-   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("cgp")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCD")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("cgp")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCD")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    return table;
 }
 
-void CCreepAtFinalTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CCreepAtFinalTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
   // Typecast to our known type (eating own doggy food)
    std::shared_ptr<const WBFL::LRFD::RefinedLosses2005> ptl = std::dynamic_pointer_cast<const WBFL::LRFD::RefinedLosses2005>(pDetails->pLosses);

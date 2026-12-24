@@ -31,9 +31,11 @@
 
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 CElasticShorteningTable::CElasticShorteningTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -46,9 +48,9 @@ rptRcTable(NumColumns,0)
    DEFINE_UV_PROTOTYPE( stress,      pDisplayUnits->GetStressUnit(),          false );
 }
 
-CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,bool bTemporaryStrands,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CElasticShorteningTable* CElasticShorteningTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,bool bTemporaryStrands,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
@@ -60,7 +62,7 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
    Float64 Epp = pMaterials->GetStrandMaterial(segmentKey,pgsTypes::Straight)->GetE(); // OK to use Straight since we just want E
    Float64 Ept = pMaterials->GetStrandMaterial(segmentKey,pgsTypes::Temporary)->GetE();
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    pParagraph->SetName(_T("Elastic Shortening"));
    if (fcgpMethod == WBFL::LRFD::ElasticShortening::FcgpComputationMethod::Iterative)
@@ -76,7 +78,7 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
       ATLASSERT(false); // new method?
    }
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    GET_IFACE2(pBroker,ISectionProperties,pSectProp);
@@ -85,15 +87,15 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
    if (fcgpMethod == WBFL::LRFD::ElasticShortening::FcgpComputationMethod::AssumedFpe)
    {
       // For 0.7fpu method, all values are constant along the girder - we don't need a table
-      INIT_UV_PROTOTYPE( rptMomentUnitValue, moment,       pDisplayUnits->GetMomentUnit(),          true );
-      INIT_UV_PROTOTYPE( rptStressUnitValue, stress,       pDisplayUnits->GetStressUnit(),          true );
-      INIT_UV_PROTOTYPE( rptStressUnitValue, mod_e,        pDisplayUnits->GetModEUnit(),            true );
-      INIT_UV_PROTOTYPE( rptForceUnitValue,  force,        pDisplayUnits->GetShearUnit(),           true );
-      INIT_UV_PROTOTYPE( rptAreaUnitValue,   area,         pDisplayUnits->GetAreaUnit(),            true );
-      INIT_UV_PROTOTYPE( rptLength4UnitValue,mom_inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
-      INIT_UV_PROTOTYPE( rptLengthUnitValue,  ecc,         pDisplayUnits->GetComponentDimUnit(),    true );
+      INIT_UV_PROTOTYPE( MomentUnitValue, moment,       pDisplayUnits->GetMomentUnit(),          true );
+      INIT_UV_PROTOTYPE( StressUnitValue, stress,       pDisplayUnits->GetStressUnit(),          true );
+      INIT_UV_PROTOTYPE( StressUnitValue, mod_e,        pDisplayUnits->GetModEUnit(),            true );
+      INIT_UV_PROTOTYPE( ForceUnitValue,  force,        pDisplayUnits->GetShearUnit(),           true );
+      INIT_UV_PROTOTYPE( AreaUnitValue,   area,         pDisplayUnits->GetAreaUnit(),            true );
+      INIT_UV_PROTOTYPE( Length4UnitValue,mom_inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
+      INIT_UV_PROTOTYPE( LengthUnitValue,  ecc,         pDisplayUnits->GetComponentDimUnit(),    true );
 
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpES_TxDOTPerm.png"), _T("\\begin{aligned} \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\\\ f_{cgp} &= 0.7f_{pu}A_{ps}\\left(\\dfrac{1}{A_g} + \\dfrac{e_m^2}{I_g}\\right) - \\dfrac{M_{gm}e_m}{I_g} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_FpES_TxDOTPerm.png"), _T("\\begin{aligned} \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\\\ f_{cgp} &= 0.7f_{pu}A_{ps}\\left(\\dfrac{1}{A_g} + \\dfrac{e_m^2}{I_g}\\right) - \\dfrac{M_{gm}e_m}{I_g} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
 
       *pParagraph << _T("Note: Elastic Shortening considered constant along girder length. All parameters taken at mid-span of girder.") << rptNewLine << rptNewLine;
       *pParagraph << Sub2(_T("E"),_T("p")) << _T(" = ") << mod_e.SetValue(Epp) << rptNewLine;
@@ -181,7 +183,7 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
       }
     
       CElasticShorteningTable* table = new CElasticShorteningTable( numColumns, pDisplayUnits );
-      rptStyleManager::ConfigureTable(table);
+      StyleManager::ConfigureTable(table);
    
       table->m_bTemporaryStrands = bTemporaryStrands;
       table->m_bIsPrismatic      = bIsPrismatic;
@@ -191,22 +193,22 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
       {
          if (spMode == pgsTypes::spmGross)
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpES_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_g} + \\dfrac{\\left(Pe_{psy} - M_g\\right)I_{yy} + Pe_{psx}I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{py} + \\dfrac{Pe_{psx}I_{xx} + \\left(Pe_{psy} - M_g\\right)I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{px} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_g} + \\dfrac{\\left(Pe_{psy} - M_g\\right)I_{yy} + Pe_{psx}I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{ty} + \\dfrac{Pe_{psx}I_{xx} + \\left(Pe_{psy} - M_g\\right)I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{tx} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_FpES_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_g} + \\dfrac{\\left(Pe_{psy} - M_g\\right)I_{yy} + Pe_{psx}I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{py} + \\dfrac{Pe_{psx}I_{xx} + \\left(Pe_{psy} - M_g\\right)I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{px} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_g} + \\dfrac{\\left(Pe_{psy} - M_g\\right)I_{yy} + Pe_{psx}I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{ty} + \\dfrac{Pe_{psx}I_{xx} + \\left(Pe_{psy} - M_g\\right)I_{xy}}{I_{xx}I_{yy} - I_{xy}^2}e_{tx} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpES_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{\\left(Pe_{psyt} - M_g\\right)I_{yyt} + Pe_{psxt}I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{pyt} + \\dfrac{Pe_{psxt}I_{xxt} + \\left(Pe_{psyt} - M_g\\right)I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{pxt} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{\\left(Pe_{psyt} - M_g\\right)I_{yyt} + Pe_{psxt}I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{tyt} + \\dfrac{Pe_{psxt}I_{xxt} + \\left(Pe_{psyt} - M_g\\right)I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{txt} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_FpES_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{\\left(Pe_{psyt} - M_g\\right)I_{yyt} + Pe_{psxt}I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{pyt} + \\dfrac{Pe_{psxt}I_{xxt} + \\left(Pe_{psyt} - M_g\\right)I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{pxt} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{\\left(Pe_{psyt} - M_g\\right)I_{yyt} + Pe_{psxt}I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{tyt} + \\dfrac{Pe_{psxt}I_{xxt} + \\left(Pe_{psyt} - M_g\\right)I_{xyt}}{I_{xxt}I_{yyt} - I_{xyt}^2}e_{txt} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (spMode == pgsTypes::spmGross)
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpES_Gross.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_g} + \\dfrac{Pe_{ps}e_p}{I_g} - \\dfrac{M_g e_p}{I_g} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_g} + \\dfrac{Pe_{ps}e_t}{I_g} - \\dfrac{M_g e_t}{I_g} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_FpES_Gross.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_g} + \\dfrac{Pe_{ps}e_p}{I_g} - \\dfrac{M_g e_p}{I_g} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_g} + \\dfrac{Pe_{ps}e_t}{I_g} - \\dfrac{M_g e_t}{I_g} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpES_Transformed.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{Pe_{pst}e_{pt}}{I_{gt}} - \\dfrac{M_g e_{pt}}{I_{gt}} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{Pe_{pst}e_{tt}}{I_{gt}} - \\dfrac{M_g e_{tt}}{I_{gt}} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_FpES_Transformed.png"), _T("\\begin{aligned} f_{cgp}\\text{ (Permanent Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{Pe_{pst}e_{pt}}{I_{gt}} - \\dfrac{M_g e_{pt}}{I_{gt}} \\\\ f_{cgp}\\text{ (Temporary Strands)} &= \\dfrac{P}{A_{gt}} + \\dfrac{Pe_{pst}e_{tt}}{I_{gt}} - \\dfrac{M_g e_{tt}}{I_{gt}} \\\\ \\Delta f_{pES} &= \\dfrac{E_p}{E_{ci}}f_{cgp} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
       }
    
@@ -279,12 +281,12 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
       *pParagraph << table << rptNewLine;
    
       ColumnIndexType col = 0;
-      (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("End of Girder"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-      (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+      (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("End of Girder"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+      (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
    
       if (fcgpMethod != WBFL::LRFD::ElasticShortening::FcgpComputationMethod::AssumedFpe)
       {
-         (*table)(0,col++) << COLHDR(_T("P"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+         (*table)(0,col++) << COLHDR(_T("P"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
       }
 
       if (bIsPrismatic)
@@ -293,24 +295,24 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
          {
             if (spMode == pgsTypes::spmGross)
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psy")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psy")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
             else
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psxt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psyt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psxt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psyt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
          }
          else
          {
             if (spMode == pgsTypes::spmGross)
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ps")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
             else
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pst")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pst")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
          }
       }
@@ -320,42 +322,42 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
          {
             if (spMode == pgsTypes::spmGross)
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xx")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yy")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xy")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psy")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xx")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yy")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xy")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psy")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
             else
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xxt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yyt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xyt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psxt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psyt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xxt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yyt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xyt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psxt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("psyt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
          }
          else
          {
             if (spMode == pgsTypes::spmGross)
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ps")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
             else
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("gt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pst")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("gt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pst")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
          }
       }
    
    
-      (*table)(0,col++) << COLHDR(Sub2(_T("M"),_T("g")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("M"),_T("g")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
       
    
       if ( bTemporaryStrands )
@@ -372,98 +374,98 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
          table->SetColumnSpan(0,col,bIsAsymmetric ? 5 : 4);
          (*table)(0,col) << _T("Permanent Strands");
    
-         (*table)(1, col++) << COLHDR(Sub2(_T("A"),_T("p")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
+         (*table)(1, col++) << COLHDR(Sub2(_T("A"),_T("p")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
          if (bIsAsymmetric)
          {
             if (spMode == pgsTypes::spmGross)
             {
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("px")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("py")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("px")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("py")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
             else
             {
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("pxt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("pyt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("pxt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("pyt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
          }
          else
          {
             if (spMode == pgsTypes::spmGross)
             {
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
             else
             {
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("pt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("pt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
          }
    
-         (*table)(1,col++) << COLHDR(RPT_STRESS(_T("cgp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-         (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(1,col++) << COLHDR(RPT_STRESS(_T("cgp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    
          // temp
          table->SetColumnSpan(0, col, bIsAsymmetric ? 5 : 4);
          (*table)(0, col) << _T("Temporary Strands");
-         (*table)(1, col++) << COLHDR(Sub2(_T("A"), _T("t")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
+         (*table)(1, col++) << COLHDR(Sub2(_T("A"), _T("t")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
          if (bIsAsymmetric)
          {
             if (spMode == pgsTypes::spmGross)
             {
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("tx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("ty")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("tx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("ty")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
             else
             {
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("txt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("tyt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("txt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("tyt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
          }
          else
          {
             if (spMode == pgsTypes::spmGross)
             {
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("t")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("t")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
             else
             {
-               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("tt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(1, col++) << COLHDR(Sub2(_T("e"), _T("tt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
          }
    
-         (*table)(1,col++) << COLHDR(RPT_STRESS(_T("cgp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-         (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(1,col++) << COLHDR(RPT_STRESS(_T("cgp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), StressUnitTag, pDisplayUnits->GetStressUnit() );
       }
       else
       {
-         (*table)(0, col++) << COLHDR(RPT_APS, rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
+         (*table)(0, col++) << COLHDR(RPT_APS, AreaUnitTag, pDisplayUnits->GetAreaUnit());
          if (bIsAsymmetric)
          {
             if (spMode == pgsTypes::spmGross)
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("px")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("py")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("px")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("py")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
             else
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pxt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pyt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pxt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pyt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
          }
          else
          {
             if (spMode == pgsTypes::spmGross)
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
             else
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             }
          }
    
    
-         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("cgp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-         (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("cgp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), StressUnitTag, pDisplayUnits->GetStressUnit() );
       }
    
       GET_IFACE2(pBroker,ILossParameters,pLossParameters);
@@ -496,10 +498,10 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
          strLaTeX += strand_force(_T("ps"), _T(""));
       }
 
-      pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pParagraph;
       *pParagraph << _T("P is the prestressing force ") << (bAfterTransfer ? _T("after") : _T("before")) << _T(" transfer") << rptNewLine;
-      *pParagraph << rptRcEquation(strImagePath + strName + _T(".png"), strLaTeX, rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + strName + _T(".png"), strLaTeX, Equation::DisplayType::Block) << rptNewLine;
       *pParagraph << rptNewLine;
    
       if ( bTemporaryStrands )
@@ -571,7 +573,7 @@ CElasticShorteningTable* CElasticShorteningTable::PrepareTable(rptChapter* pChap
    }
 }
 
-void CElasticShorteningTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CElasticShorteningTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    ColumnIndexType col = 2;
    RowIndexType rowOffset = GetNumberOfHeaderRows()-1;

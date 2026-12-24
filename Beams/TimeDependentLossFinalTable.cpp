@@ -29,9 +29,11 @@
 #include <IFace\PrestressForce.h>
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 CTimeDependentLossFinalTable::CTimeDependentLossFinalTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -50,7 +52,7 @@ rptRcTable(NumColumns,0)
    scalar.SetPrecision(2);
 }
 
-CTimeDependentLossFinalTable* CTimeDependentLossFinalTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CTimeDependentLossFinalTable* CTimeDependentLossFinalTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    GET_IFACE2(pBroker,ISpecification,pSpec);
    std::_tstring strSpecName = pSpec->GetSpecification();
@@ -62,11 +64,11 @@ CTimeDependentLossFinalTable* CTimeDependentLossFinalTable::PrepareTable(rptChap
    ColumnIndexType numColumns = 6;
 
    CTimeDependentLossFinalTable* table = new CTimeDependentLossFinalTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
    
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -81,25 +83,25 @@ CTimeDependentLossFinalTable* CTimeDependentLossFinalTable::PrepareTable(rptChap
    }
    *pParagraph << pParagraph->GetName() << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
-   *pParagraph << rptRcEquation(strImagePath + _T("LossEq_FpLTdf.png"), _T("\\Delta f_{pLT_{df}} = \\Delta f_{pSD} + \\Delta f_{pCD} + \\Delta f_{pR2} - \\Delta f_{pSS}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+   *pParagraph << Equation(strImagePath + _T("LossEq_FpLTdf.png"), _T("\\Delta f_{pLT_{df}} = \\Delta f_{pSD} + \\Delta f_{pCD} + \\Delta f_{pR2} - \\Delta f_{pSS}"), Equation::DisplayType::Block) << rptNewLine;
 
    ColumnIndexType colIdx = 0;
    *pParagraph << table << rptNewLine;
-   (*table)(0,colIdx++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0,colIdx++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSD")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,colIdx++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCD")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,colIdx++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR2")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,colIdx++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSS")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,colIdx++) << COLHDR(symbol(DELTA) << italic(ON) << _T("f") << subscript(ON) << _T("pLT") << subscript(ON) << _T("df") << subscript(OFF) << subscript(OFF) << italic(OFF), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,colIdx++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,colIdx++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSD")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,colIdx++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCD")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,colIdx++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR2")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,colIdx++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSS")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,colIdx++) << COLHDR(symbol(DELTA) << italic(ON) << _T("f") << subscript(ON) << _T("pLT") << subscript(ON) << _T("df") << subscript(OFF) << subscript(OFF) << italic(OFF), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
 
    return table;
 }
 
-void CTimeDependentLossFinalTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CTimeDependentLossFinalTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    // Typecast to our known type (eating own doggy food)
    std::shared_ptr<const WBFL::LRFD::RefinedLosses2005> ptl = std::dynamic_pointer_cast<const WBFL::LRFD::RefinedLosses2005>(pDetails->pLosses);

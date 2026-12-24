@@ -28,6 +28,8 @@
 #include <IFace/Tools.h>
 #include <IFace\Project.h>
 
+using namespace WBFL::Reporter;
+
 
 CCamberChapterBuilder::CCamberChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -39,12 +41,12 @@ LPCTSTR CCamberChapterBuilder::GetName() const
    return TEXT("Camber Details");
 }
 
-rptChapter* CCamberChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CCamberChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
 
-   rptChapter* pChapter;
+   Chapter* pChapter;
    GET_IFACE2(pBroker, ILossParameters, pLossParams);
    if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
    {

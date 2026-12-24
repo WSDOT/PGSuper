@@ -39,6 +39,8 @@
 #include <IFace\DistributionFactors.h>
 #include <IFace\Intervals.h>
 
+using namespace WBFL::Reporter;
+
 
 CMomentCapacityParagraphBuilder::CMomentCapacityParagraphBuilder()
 {
@@ -51,7 +53,7 @@ CMomentCapacityParagraphBuilder::CMomentCapacityParagraphBuilder()
 #pragma Reminder("UPDATE: this is weak code")
 // pass in the chapter that you want this builder to write into rather than
 // returning a paragraph... it may be useful to use multiple paragraphs
-rptParagraph* CMomentCapacityParagraphBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Paragraph* CMomentCapacityParagraphBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -67,9 +69,9 @@ rptParagraph* CMomentCapacityParagraphBuilder::Build(const std::shared_ptr<const
 
 
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), true );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), true );
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
    scalar.SetWidth(6);
    scalar.SetPrecision(2);
@@ -77,7 +79,7 @@ rptParagraph* CMomentCapacityParagraphBuilder::Build(const std::shared_ptr<const
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
    const pgsGirderArtifact* pGirderArtifact = pIArtifact->GetGirderArtifact(girderKey);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
 
 #pragma Reminder("UPDATE") // commented out during development... get it working again
 /*
@@ -89,11 +91,11 @@ rptParagraph* CMomentCapacityParagraphBuilder::Build(const std::shared_ptr<const
          *p << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(2,_T("Moment Capacity at Midspan"));
+      Table* pTable = StyleManager::CreateDefaultTable(2,_T("Moment Capacity at Midspan"));
       *p << pTable << rptNewLine;
 
-      pTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT) );
-      pTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT) );
+      pTable->SetColumnStyle(1, StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT) );
+      pTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT) );
 
       // Setup the table
       (*pTable)(0,0) << _T("");

@@ -30,7 +30,7 @@
 #include <Units/Units.h>
 #include <array>
 
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 class IEAFDisplayUnits;
 
 namespace PGS {namespace Library{class DifferenceItem;};};
@@ -45,7 +45,7 @@ struct PSGLIBCLASS KDOTHaulingCriteria
    TensionStressLimit TensionStressLimitWithReinforcement{ WBFL::Units::ConvertToSysUnits(0.18, WBFL::Units::Measure::SqrtKSI) ,false, WBFL::Units::ConvertToSysUnits(0.200, WBFL::Units::Measure::KSI) };
 
    bool Compare(const KDOTHaulingCriteria& other, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const;
-   void Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void Report(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
    void Save(WBFL::System::IStructuredSave* pSave) const;
    void Load(WBFL::System::IStructuredLoad* pLoad);
 };
@@ -95,7 +95,7 @@ struct PSGLIBCLASS WSDOTHaulingCriteria
    };
 
    bool Compare(const WSDOTHaulingCriteria& other, WBFL::LRFD::BDSManager::Edition specEdition, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const;
-   void Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void Report(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
    void Save(WBFL::System::IStructuredSave* pSave) const;
    void Load(WBFL::System::IStructuredLoad* pLoad);
 };
@@ -117,7 +117,7 @@ struct PSGLIBCLASS HaulingCriteria
 
    bool Compare(const HaulingCriteria& other, WBFL::LRFD::BDSManager::Edition specEdition, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences,bool bReturnOnFirstDifference) const;
 
-   void Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void Report(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
    void Save(WBFL::System::IStructuredSave* pSave) const;
    void Load(WBFL::System::IStructuredLoad* pLoad);

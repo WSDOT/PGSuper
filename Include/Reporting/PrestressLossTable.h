@@ -67,7 +67,7 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the strand eccentricity table.
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey, bool bIncludeElasticEffects, bool bRating, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey, bool bIncludeElasticEffects, bool bRating, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
    // GROUP: ACCESS
    // GROUP: INQUIRY
 

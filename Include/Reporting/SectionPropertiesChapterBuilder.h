@@ -37,7 +37,7 @@ public:
 
    LPCTSTR GetName() const override;
 
-   rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
    bool m_SimplifiedVersion;
@@ -50,13 +50,13 @@ private:
        const std::vector<std::vector<std::pair<Float64, Float64>>>& primaryPoints,
        const std::_tstring& outputFilePath) const;
 
-   rptRcTable* WriteXSTable2(std::shared_ptr<WBFL::EAF::Broker> pBroker,
+   WBFL::Reporter::Table* WriteXSTable2(std::shared_ptr<WBFL::EAF::Broker> pBroker,
        pgsTypes::SectionPropertyType spType,
        const pgsPointOfInterest& poi,
        IntervalIndexType intervalIdx,
        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
-   void WriteSectionProperties(rptParagraph& para, CComPtr<IShapeProperties>& shapeProps) const;
+   void WriteSectionProperties(WBFL::Reporter::Paragraph& para, CComPtr<IShapeProperties>& shapeProps) const;
 
    typedef enum SteelPropType { Straight, Harped, Temporary, Rebar, DeckRebar, Tendon, Duct } SteelPropType;
 
@@ -67,7 +67,7 @@ private:
        Float64 Y;
    };
 
-   rptRcImage* CreateImage(const std::vector<Points2D>& primaryPoints, 
+   WBFL::Reporter::Image* CreateImage(const std::vector<Points2D>& primaryPoints, 
        const Points2D& secondaryPoints,
        const std::vector<SteelProps>& steelProps,
        const std::pair<Float64, Float64>& cg) const;

@@ -54,7 +54,7 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the table.
-   virtual void Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   virtual void Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
                       const pgsGirderArtifact* pGirderArtifact,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                       IntervalIndexType intervalIdx,

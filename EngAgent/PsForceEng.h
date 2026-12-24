@@ -29,7 +29,7 @@
 
 class pgsPointOfInterest;
 class pgsDevelopmentLength;
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 class IEAFDisplayUnits;
 
 /*****************************************************************************
@@ -59,10 +59,10 @@ public:
    void ClearDesignLosses();
 
    // Reports the details of the prestress loss calculations
-   void ReportLosses(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void ReportLosses(const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
    // Reports a summary of the final prestress losses
-   void ReportFinalLosses(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void ReportFinalLosses(const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
    // Computes the basic anchor set loss details (basically the anchor set length and
    // anchor set loss a seating end)

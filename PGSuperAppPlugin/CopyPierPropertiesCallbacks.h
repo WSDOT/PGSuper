@@ -34,7 +34,7 @@
 #include <PsgLib/SegmentPTData.h>
 #include <PsgLib/ColumnData.h>
 
-class rptParagraph;
+namespace WBFL::Reporter { class Paragraph; }
 
 enum PierCBLocType { pcblLeftBoundaryPier, pcblInteriorPier, pcblContinousSegment, pcblRightBoundaryPier};
 
@@ -252,7 +252,7 @@ public:
    virtual BOOL CanCopy(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
    virtual LPCTSTR GetPierEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
 };
 
 class CCopyPierConnectionProperties : public ICopyPierPropertiesCallback
@@ -263,7 +263,7 @@ public:
    virtual BOOL CanCopy(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
    virtual LPCTSTR GetPierEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
 };
 
 class CCopyPierDiaphragmProperties : public ICopyPierPropertiesCallback
@@ -274,7 +274,7 @@ public:
    virtual BOOL CanCopy(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
    virtual LPCTSTR GetPierEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
 };
 
 class CCopyPierModelProperties : public ICopyPierPropertiesCallback
@@ -285,5 +285,5 @@ public:
    virtual BOOL CanCopy(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
    virtual LPCTSTR GetPierEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers) override;
 };

@@ -52,12 +52,12 @@ public:
    CUserMomentsTable();
 
    // Builds the strand eccentricity table.
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,IntervalIndexType intervalIdx,
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,IntervalIndexType intervalIdx,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 };
 
 template <class M,class T>
-rptRcTable* CreateUserLoadHeading(LPCTSTR strTitle,bool bPierTable,pgsTypes::AnalysisType analysisType,IntervalIndexType intervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const T& unitT)
+WBFL::Reporter::Table* CreateUserLoadHeading(LPCTSTR strTitle,bool bPierTable,pgsTypes::AnalysisType analysisType,IntervalIndexType intervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const T& unitT)
 {
    ColumnIndexType nCols = 4;
    if ( analysisType == pgsTypes::Envelope )
@@ -65,7 +65,7 @@ rptRcTable* CreateUserLoadHeading(LPCTSTR strTitle,bool bPierTable,pgsTypes::Ana
       nCols += 3;
    }
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,strTitle);
+   WBFL::Reporter::Table* pTable = WBFL::Reporter::StyleManager::CreateDefaultTable(nCols,strTitle);
 
    ColumnIndexType col = 0;
    
@@ -76,7 +76,7 @@ rptRcTable* CreateUserLoadHeading(LPCTSTR strTitle,bool bPierTable,pgsTypes::Ana
    }
    else
    {
-      (*pTable)(0, col) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(0, col) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    WBFL::Reporter::LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    }
 
    if ( analysisType == pgsTypes::Envelope )

@@ -34,21 +34,23 @@
 
 #include <EAF\EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 
 /////////// reporting utilities
-inline void ColorFromRow(rptRcTable* p_table, RowIndexType row, ColumnIndexType nCols)
+inline void ColorFromRow(Table* p_table, RowIndexType row, ColumnIndexType nCols)
 {
    // Color background of From row
    for (ColumnIndexType col = 0; col < nCols; col++)
    {
-      rptRiStyle::FontColor color = rptRiStyle::Yellow;
-      (*p_table)(row, col) << new rptRcBgColor(color);
+      Style::FontColor color = Style::Yellow;
+      (*p_table)(row, col) << new BackgroundColor(color);
       (*p_table)(row, col).SetFillBackGroundColor(color);
    }
 }
 
 // Common function to write comparison cell
-inline void WriteCompareCell(rptRcTable* p_table, RowIndexType row, ColumnIndexType col, bool isFrom, bool isEqual)
+inline void WriteCompareCell(Table* p_table, RowIndexType row, ColumnIndexType col, bool isFrom, bool isEqual)
 {
    if (!isFrom)
    {
@@ -104,7 +106,7 @@ static bool CanCopyConnectionData(PierIndexType fromTempSupportIdx,const std::ve
 }
 
 // Declaration of comparison reports
-static void TempSupportConnectionPropertiesComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);
+static void TempSupportConnectionPropertiesComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);
 
 ////////////////////////////////////////////////////
 //////////////////// Transaction Classes ////////////
@@ -236,9 +238,9 @@ LPCTSTR CCopyTempSupportConnectionProperties::GetTempSupportEditorPageName()
    return TSDLG_PAGE_GEOMETRY;
 }
 
-rptParagraph* CCopyTempSupportConnectionProperties::BuildComparisonReportParagraph(PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports)
+Paragraph* CCopyTempSupportConnectionProperties::BuildComparisonReportParagraph(PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    auto pBroker = EAFGetBroker();
 
    TempSupportConnectionPropertiesComparison(pPara, pBroker, fromTempSupportIdx, toTempSupports);
@@ -253,26 +255,26 @@ rptParagraph* CCopyTempSupportConnectionProperties::BuildComparisonReportParagra
 //////////////////// Reporting functions /////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////
 
-void TempSupportConnectionPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports)
+void TempSupportConnectionPropertiesComparison(Paragraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports)
 {
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
 
    ColumnIndexType nCols = 7;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, _T("Temporary Support Connections"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols, _T("Temporary Support Connections"));
    *pPara << p_table;
 
-   p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 1;
    (*p_table)(0, col++) << _T("Connection") << rptNewLine << _T("Type");
    (*p_table)(0,col++) << _T("Same") << rptNewLine <<  _T("as") << rptNewLine <<_T("From") << rptNewLine <<_T("Temp Support?");
-   (*p_table)(0,col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(0,col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*p_table)(0,col++) << _T("Bearing") << rptNewLine << _T("Offset") << rptNewLine << _T("Measure");
-   (*p_table)(0,col++) << COLHDR(_T("End") << rptNewLine << _T("Distance"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(0,col++) << COLHDR(_T("End") << rptNewLine << _T("Distance"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*p_table)(0,col++) << _T("End") << rptNewLine << _T("Distance") << rptNewLine << _T("Measure");
 
    RowIndexType irow = p_table->GetNumberOfHeaderRows();

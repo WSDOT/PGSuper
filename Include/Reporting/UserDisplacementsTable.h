@@ -68,7 +68,7 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the typical Deflections  table.
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,IntervalIndexType intervalIdx,
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,IntervalIndexType intervalIdx,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
    // GROUP: ACCESS

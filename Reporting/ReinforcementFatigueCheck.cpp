@@ -31,6 +31,8 @@
 #include <PgsExt\GirderArtifact.h>
 #include <PgsExt\ReinforcementFatigueArtifact.h>
 
+using namespace WBFL::Reporter;
+
 
 CReinforcementFatigueCheck::CReinforcementFatigueCheck()
 {
@@ -40,7 +42,7 @@ CReinforcementFatigueCheck::~CReinforcementFatigueCheck()
 {
 }
 
-void CReinforcementFatigueCheck::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
+void CReinforcementFatigueCheck::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                                        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
@@ -66,21 +68,21 @@ void CReinforcementFatigueCheck::Build(rptChapter* pChapter,std::shared_ptr<WBFL
       return;
    }
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Reinforcement Fatigue (GS 1.5.3)");
    pTitle->SetName(_T("Reinforcement Fatigue"));
 
-   INIT_UV_PROTOTYPE(rptStressUnitValue, modE, pDisplayUnits->GetModEUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptLength4UnitValue, inertia, pDisplayUnits->GetMomentOfInertiaUnit(), false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, modE, pDisplayUnits->GetModEUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(Length4UnitValue, inertia, pDisplayUnits->GetMomentOfInertiaUnit(), false);
+   INIT_UV_PROTOTYPE(MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
-   *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ReinforcementFatigue.png")) << rptNewLine;
+   *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ReinforcementFatigue.png")) << rptNewLine;
 
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
    {
@@ -91,18 +93,18 @@ void CReinforcementFatigueCheck::Build(rptChapter* pChapter,std::shared_ptr<WBFL
       {
          if ( 1 < nSegments )
          {
-            pBody = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pBody = new Paragraph(StyleManager::GetSubheadingStyle());
             *pChapter << pBody;
             *pBody << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
          }
       
-         pBody = new rptParagraph;
+         pBody = new Paragraph;
          *pChapter << pBody;
       
-         rptRcTable* pTable = rptStyleManager::CreateDefaultTable(10,nullptr);
+         Table* pTable = StyleManager::CreateDefaultTable(10,nullptr);
          *pBody << pTable;
 
-         rptParagraph* pFootnote = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+         Paragraph* pFootnote = new Paragraph(StyleManager::GetFootnoteStyle());
          *pChapter << pFootnote;
          *pFootnote << Sub2(_T("M"),_T("f")) << _T(" = Fatigue Live Load Moment per Girder") << rptNewLine;
          *pFootnote << _T("e = eccentricity of strand furthest from composite section centroid") << rptNewLine;
@@ -110,14 +112,14 @@ void CReinforcementFatigueCheck::Build(rptChapter* pChapter,std::shared_ptr<WBFL
          RowIndexType row = 0;
          ColumnIndexType col = 0;
          (*pTable)(row, col++) << symbol(gamma);
-         (*pTable)(row, col++) << COLHDR(RPT_EPS, rptStressUnitTag, pDisplayUnits->GetModEUnit());
-         (*pTable)(row, col++) << COLHDR(RPT_EC, rptStressUnitTag, pDisplayUnits->GetModEUnit());
-         (*pTable)(row, col++) << COLHDR(Sub2(_T("M"),_T("f")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-         (*pTable)(row, col++) << COLHDR(_T("e"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*pTable)(row, col++) << COLHDR(_T("I"), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-         (*pTable)(row, col++) << COLHDR(symbol(DELTA) << _T("f"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*pTable)(row, col++) << COLHDR(symbol(gamma) << _T("(") << symbol(DELTA) << _T("f") << _T(")"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*pTable)(row, col++) << COLHDR(_T("(") << symbol(DELTA) << _T("F") << _T(")") << Sub(_T("TH")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*pTable)(row, col++) << COLHDR(RPT_EPS, StressUnitTag, pDisplayUnits->GetModEUnit());
+         (*pTable)(row, col++) << COLHDR(RPT_EC, StressUnitTag, pDisplayUnits->GetModEUnit());
+         (*pTable)(row, col++) << COLHDR(Sub2(_T("M"),_T("f")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+         (*pTable)(row, col++) << COLHDR(_T("e"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*pTable)(row, col++) << COLHDR(_T("I"), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*pTable)(row, col++) << COLHDR(symbol(DELTA) << _T("f"), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*pTable)(row, col++) << COLHDR(symbol(gamma) << _T("(") << symbol(DELTA) << _T("f") << _T(")"), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*pTable)(row, col++) << COLHDR(_T("(") << symbol(DELTA) << _T("F") << _T(")") << Sub(_T("TH")), StressUnitTag, pDisplayUnits->GetStressUnit());
          (*pTable)(row, col++) << _T("Status");
 
          row = 1;

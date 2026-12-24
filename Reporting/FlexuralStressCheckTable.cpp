@@ -43,6 +43,8 @@
 #include <IFace/DocumentType.h>
 #include <IFace\ReportOptions.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -72,7 +74,7 @@ CFlexuralStressCheckTable& CFlexuralStressCheckTable::operator= (const CFlexural
    return *this;
 }
 
-void CFlexuralStressCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task, bool bGirderStresses) const
+void CFlexuralStressCheckTable::Build(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task, bool bGirderStresses) const
 {
    GET_IFACE2_NOCHECK(pBroker,IIntervals,pIntervals); // only used if there are more than one segment in the girder
 
@@ -122,7 +124,7 @@ void CFlexuralStressCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL
                BuildSectionHeading(pChapter, pBroker, pGirderArtifact, segIdx, pDisplayUnits, task, bGirderStresses);
             }
 
-            rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             *pChapter << pPara;
             *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
             if (bIsSegmentStressingInterval && pSegment->Tendons.GetDuctCount() == 0)
@@ -148,26 +150,26 @@ void CFlexuralStressCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL
    }
 }
 
-void CFlexuralStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task,bool bGirderStresses) const
+void CFlexuralStressCheckTable::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task,bool bGirderStresses) const
 {
    // Write notes, then table
    BuildNotes(pChapter, pBroker, pGirderArtifact, segIdx, pDisplayUnits, task, bGirderStresses);
    BuildTable(pChapter, pBroker, pGirderArtifact, segIdx, pDisplayUnits, task, bGirderStresses);
 }
 
-void CFlexuralStressCheckTable::BuildNotes(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task,bool bGirderStresses) const
+void CFlexuralStressCheckTable::BuildNotes(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task,bool bGirderStresses) const
 {
    BuildSectionHeading(        pChapter, pBroker, pGirderArtifact, segIdx, pDisplayUnits, task, bGirderStresses);
    BuildStressLimitInformation(pChapter, pBroker, pGirderArtifact, segIdx, pDisplayUnits, task, bGirderStresses);
 }
 
-void CFlexuralStressCheckTable::BuildSectionHeading(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task,bool bGirderStresses) const
+void CFlexuralStressCheckTable::BuildSectionHeading(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task,bool bGirderStresses) const
 {
    // Build table
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress,   pDisplayUnits->GetStressUnit(), false );
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
-   INIT_UV_PROTOTYPE( rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
-   INIT_UV_PROTOTYPE( rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress,   pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
+   INIT_UV_PROTOTYPE( SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE( AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
 
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
    CSegmentKey segmentKey(girderKey, segIdx == ALL_SEGMENTS ? 0 : segIdx);
@@ -197,12 +199,12 @@ void CFlexuralStressCheckTable::BuildSectionHeading(rptChapter* pChapter, std::s
    }
    os << std::endl;
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << os.str() << rptNewLine;
    pTitle->SetName(os.str().c_str());
 
-   rptParagraph* pPara = new rptParagraph( rptStyleManager::GetSubheadingStyle() );
+   Paragraph* pPara = new Paragraph( StyleManager::GetSubheadingStyle() );
    *pChapter << pPara;
 
    GET_IFACE2(pBroker, IDocumentType, pDocType);
@@ -263,7 +265,7 @@ void CFlexuralStressCheckTable::BuildSectionHeading(rptChapter* pChapter, std::s
    }
 }
 
-void CFlexuralStressCheckTable::BuildStressLimitInformation(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task,bool bGirderStresses) const
+void CFlexuralStressCheckTable::BuildStressLimitInformation(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task,bool bGirderStresses) const
 {
    if ( bGirderStresses )
    {
@@ -275,7 +277,7 @@ void CFlexuralStressCheckTable::BuildStressLimitInformation(rptChapter* pChapter
    }
 }
 
-void CFlexuralStressCheckTable::BuildTable(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task,bool bGirderStresses) const
+void CFlexuralStressCheckTable::BuildTable(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task,bool bGirderStresses) const
 {
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -292,7 +294,7 @@ void CFlexuralStressCheckTable::BuildTable(rptChapter* pChapter, std::shared_ptr
 
    if (nArtifacts == 0)
    {
-      rptParagraph* p = new rptParagraph;
+      Paragraph* p = new Paragraph;
       *pChapter << p;
       *p << _T("Stress limits are not applicable to this segment during this interval.") << rptNewLine;
       return;
@@ -331,7 +333,7 @@ void CFlexuralStressCheckTable::BuildTable(rptChapter* pChapter, std::shared_ptr
 
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptPressureSectionValue,   stress,   pDisplayUnits->GetStressUnit(),     false );
+   INIT_UV_PROTOTYPE( PressureSectionValue,   stress,   pDisplayUnits->GetStressUnit(),     false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey) && segIdx==ALL_SEGMENTS);
@@ -376,11 +378,11 @@ void CFlexuralStressCheckTable::BuildTable(rptChapter* pChapter, std::shared_ptr
 
 
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    // create and set up table
-   rptRcTable* p_table;
+   Table* p_table;
    ColumnIndexType nColumns = 1; // location column
 
    if (refAttribute != POI_SPAN)
@@ -429,13 +431,13 @@ void CFlexuralStressCheckTable::BuildTable(rptChapter* pChapter, std::shared_ptr
    // Status
    nColumns++; 
 
-   p_table = rptStyleManager::CreateDefaultTable(nColumns);
+   p_table = StyleManager::CreateDefaultTable(nColumns);
    *p << p_table << rptNewLine;
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    ColumnIndexType col = 0;
@@ -443,17 +445,17 @@ void CFlexuralStressCheckTable::BuildTable(rptChapter* pChapter, std::shared_ptr
    if (refAttribute != POI_SPAN)
    {
       p_table->SetRowSpan(0,col,2);
-      (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION,    LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    }
 
    p_table->SetRowSpan(0,col,2);
    if ( task.intervalIdx == releaseIntervalIdx )
    {
-      (*p_table)(0,col++) << COLHDR(RPT_GDR_END_LOCATION,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,col++) << COLHDR(RPT_GDR_END_LOCATION,    LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    }
    else
    {
-      (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION,    LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    }
 
 
@@ -471,29 +473,29 @@ void CFlexuralStressCheckTable::BuildTable(rptChapter* pChapter, std::shared_ptr
       p_table->SetColumnSpan(0,col,2);
       (*p_table)(0,col) << _T("Pre-tension");
 
-      (*p_table)(1,col++) << COLHDR(RPT_FTOP, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*p_table)(1,col++) << COLHDR(RPT_FBOT, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(1,col++) << COLHDR(RPT_FTOP, StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(1,col++) << COLHDR(RPT_FBOT, StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
    if ( bIncludeTendons )
    {
       p_table->SetColumnSpan(0,col,2);
       (*p_table)(0,col) << _T("Post-tension");
-      (*p_table)(1,col++) << COLHDR(RPT_FTOP, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*p_table)(1,col++) << COLHDR(RPT_FBOT, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(1,col++) << COLHDR(RPT_FTOP, StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(1,col++) << COLHDR(RPT_FBOT, StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
    p_table->SetColumnSpan(0,col,2);
    (*p_table)(0, col) << strLimitState;
 
-   (*p_table)(1,col++) << COLHDR(RPT_FTOP, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*p_table)(1,col++) << COLHDR(RPT_FBOT, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1,col++) << COLHDR(RPT_FTOP, StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1,col++) << COLHDR(RPT_FBOT, StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    p_table->SetColumnSpan(0,col,2);
   (*p_table)(0, col) << _T("Demand");
 
-   (*p_table)(1,col++) << COLHDR(RPT_FTOP, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*p_table)(1,col++) << COLHDR(RPT_FBOT, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1,col++) << COLHDR(RPT_FTOP, StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1,col++) << COLHDR(RPT_FBOT, StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    if ( (task.stressType == pgsTypes::Tension && bIsWithRebarAllowableApplicableTop) || (task.stressType == pgsTypes::Tension && bIsWithRebarAllowableApplicableBot) )
    {
@@ -501,19 +503,19 @@ void CFlexuralStressCheckTable::BuildTable(rptChapter* pChapter, std::shared_ptr
       {
          p_table->SetColumnSpan(0,col,2);
          (*p_table)(0,col) << _T("Tension Limit");
-         (*p_table)(1,col++) << COLHDR(_T("Top"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-         (*p_table)(1,col++) << COLHDR(_T("Bottom"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*p_table)(1,col++) << COLHDR(_T("Top"), StressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*p_table)(1,col++) << COLHDR(_T("Bottom"), StressUnitTag, pDisplayUnits->GetStressUnit() );
       }
       else
       {
          p_table->SetRowSpan(0,col,2);
          if ( bIsWithRebarAllowableApplicableTop )
          {
-            (*p_table)(0,col) << COLHDR(_T("Tension") << rptNewLine << _T("Limit") << rptNewLine << _T("Top"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+            (*p_table)(0,col) << COLHDR(_T("Tension") << rptNewLine << _T("Limit") << rptNewLine << _T("Top"), StressUnitTag, pDisplayUnits->GetStressUnit() );
          }
          else
          {
-            (*p_table)(0,col) << COLHDR(_T("Tension") << rptNewLine << _T("Limit") << rptNewLine << _T("Bottom"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+            (*p_table)(0,col) << COLHDR(_T("Tension") << rptNewLine << _T("Limit") << rptNewLine << _T("Bottom"), StressUnitTag, pDisplayUnits->GetStressUnit() );
          }
       }
    }
@@ -684,7 +686,7 @@ void CFlexuralStressCheckTable::MakeAssignment(const CFlexuralStressCheckTable& 
    MakeCopy( rOther );
 }
 
-void CFlexuralStressCheckTable::BuildGirderStressLimitInformation(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task) const
+void CFlexuralStressCheckTable::BuildGirderStressLimitInformation(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, SegmentIndexType segIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task) const
 {
    pgsTypes::StressLocation topLocation = pgsTypes::TopGirder;
    pgsTypes::StressLocation botLocation = pgsTypes::BottomGirder;
@@ -692,18 +694,18 @@ void CFlexuralStressCheckTable::BuildGirderStressLimitInformation(rptChapter* pC
    USES_CONVERSION;
 
    // Build table
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
 
    GET_IFACE2_NOCHECK(pBroker,IIntervals,pIntervals); // doesn't get used in all cases
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2_NOCHECK(pBroker,IMaterials,pMaterials); // doesn't get used in nArtifacts is 0
 
 
-   rptRcTable* pLayoutTable = rptStyleManager::CreateLayoutTable(2);
+   Table* pLayoutTable = StyleManager::CreateLayoutTable(2);
    *pPara << pLayoutTable;
 
    SegmentIndexType nSegments = pBridge->GetSegmentCount(pGirderArtifact->GetGirderKey());
@@ -722,7 +724,7 @@ void CFlexuralStressCheckTable::BuildGirderStressLimitInformation(rptChapter* pC
       }
 
 
-      rptParagraph* p = &(*pLayoutTable)(rowIdx,0);
+      Paragraph* p = &(*pLayoutTable)(rowIdx,0);
 
       const CSegmentKey& segmentKey(pSegmentArtifact->GetSegmentKey());
 
@@ -795,16 +797,16 @@ void CFlexuralStressCheckTable::BuildGirderStressLimitInformation(rptChapter* pC
    }
 }
 
-void CFlexuralStressCheckTable::BuildDeckStressLimitInformation(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task) const
+void CFlexuralStressCheckTable::BuildDeckStressLimitInformation(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task) const
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
 
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress,   pDisplayUnits->GetStressUnit(), false );
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
-   INIT_UV_PROTOTYPE( rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress,   pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
+   INIT_UV_PROTOTYPE( SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
    GET_IFACE2(pBroker,IConcreteStressLimits,pLimits);
    GET_IFACE2(pBroker,IMaterials,pMaterials);
@@ -900,14 +902,14 @@ void CFlexuralStressCheckTable::BuildDeckStressLimitInformation(rptChapter* pCha
    }
 }
 
-void CFlexuralStressCheckTable::BuildSegmentStressLimitInformation(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsSegmentArtifact* pSegmentArtifact, IndexType artifactIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task) const
+void CFlexuralStressCheckTable::BuildSegmentStressLimitInformation(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsSegmentArtifact* pSegmentArtifact, IndexType artifactIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task) const
 {
    pgsTypes::StressLocation topLocation = pgsTypes::TopGirder;
    pgsTypes::StressLocation botLocation = pgsTypes::BottomGirder;
 
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress,   pDisplayUnits->GetStressUnit(), false );
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
-   INIT_UV_PROTOTYPE( rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress,   pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
+   INIT_UV_PROTOTYPE( SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
    const CSegmentKey& segmentKey(pSegmentArtifact->GetSegmentKey());
 
@@ -968,11 +970,11 @@ void CFlexuralStressCheckTable::BuildSegmentStressLimitInformation(rptParagraph*
    }
 }
 
-void CFlexuralStressCheckTable::BuildClosureJointStressLimitInformation(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsSegmentArtifact* pSegmentArtifact, IndexType artifactIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task) const
+void CFlexuralStressCheckTable::BuildClosureJointStressLimitInformation(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsSegmentArtifact* pSegmentArtifact, IndexType artifactIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task) const
 {
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress,   pDisplayUnits->GetStressUnit(), false );
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
-   INIT_UV_PROTOTYPE( rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress,   pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true );
+   INIT_UV_PROTOTYPE( SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
    const CSegmentKey& segmentKey(pSegmentArtifact->GetSegmentKey());
 

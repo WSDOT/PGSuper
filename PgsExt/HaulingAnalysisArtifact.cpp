@@ -45,6 +45,8 @@
 
 #include <EAF/EAFApp.h>
 
+using namespace WBFL::Reporter;
+
 
 bool pgsWsdotHaulingAnalysisArtifact::Passed(bool bIgnoreConfirationLimits) const
 {
@@ -69,7 +71,7 @@ pgsHaulingAnalysisArtifact* pgsWsdotHaulingAnalysisArtifact::Clone() const
    return clone.release();
 }
 
-void pgsWsdotHaulingAnalysisArtifact::BuildHaulingCheckReport(const CSegmentKey& segmentKey,rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void pgsWsdotHaulingAnalysisArtifact::BuildHaulingCheckReport(const CSegmentKey& segmentKey,Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    WBFL::Stability::HaulingStabilityReporter reporter;
    GET_IFACE2(pBroker,IGirder,pGirder);
@@ -82,7 +84,7 @@ void pgsWsdotHaulingAnalysisArtifact::BuildHaulingCheckReport(const CSegmentKey&
    reporter.BuildSpecCheckChapter(pStabilityModel,pStabilityProblem,&m_HaulingArtifact,pChapter,pApp->GetDisplayUnits(), _T("Location from<BR/>Left Bunk Point"), Ll);
 }
 
-void pgsWsdotHaulingAnalysisArtifact::BuildHaulingDetailsReport(const CSegmentKey& segmentKey, rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void pgsWsdotHaulingAnalysisArtifact::BuildHaulingDetailsReport(const CSegmentKey& segmentKey, Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    WBFL::Stability::HaulingStabilityReporter reporter;
    GET_IFACE2(pBroker,IGirder,pGirder);

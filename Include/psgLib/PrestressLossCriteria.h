@@ -30,7 +30,7 @@
 #include <LRFD/RefinedLosses2005.h>
 #include <LRFD/BDSManager.h>
 
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 class IEAFDisplayUnits;
 class SpecLibraryEntryImpl;
 namespace PGS {namespace Library{class DifferenceItem;};};
@@ -94,7 +94,7 @@ struct PSGLIBCLASS PrestressLossCriteria
 
    bool Compare(const PrestressLossCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences,bool bReturnOnFirstDifference) const;
 
-   void Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void Report(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
    void Save(WBFL::System::IStructuredSave* pSave) const;
    void Load(WBFL::System::IStructuredLoad* pLoad);

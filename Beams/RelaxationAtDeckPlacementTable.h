@@ -35,18 +35,18 @@ class CGirderData;
 
 /////////////////////////////////////////////////////////////////////////////
 // CRelaxationAtDeckPlacementTable
-class CRelaxationAtDeckPlacementTable : public rptRcTable
+class CRelaxationAtDeckPlacementTable : public WBFL::Reporter::Table
 {
 public:
-	static CRelaxationAtDeckPlacementTable* PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-	void AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+	static CRelaxationAtDeckPlacementTable* PrepareTable(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+	void AddRow(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
 
 private:
    CRelaxationAtDeckPlacementTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
-   DECLARE_UV_PROTOTYPE( rptStressUnitValue,  stress );
-   DECLARE_UV_PROTOTYPE( rptTimeUnitValue,    time);
-   rptRcScalar scalar;
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::StressUnitValue,  stress );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::TimeUnitValue,    time);
+   WBFL::Reporter::Scalar scalar;
 
    const CGirderData* m_pGD;
 };

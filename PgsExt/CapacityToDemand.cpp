@@ -23,6 +23,8 @@
 #include <PgsExt\PgsExtLib.h>
 #include <PgsExt\CapacityToDemand.h>
 
+using namespace WBFL::Reporter;
+
 
 // Returns true if C/D 1 is less than C/D 2
 bool IsCDLess(cdSense sense, Float64 capacity1, Float64 demand1, Float64 capacity2, Float64 demand2)
@@ -171,21 +173,21 @@ CLASS
 
 ////////////////////////// PUBLIC     ///////////////////////////////////////
 rptCapacityToDemand::rptCapacityToDemand():
-rptRcString(_T("Undef")),
-m_RcSymbolInfinity(rptRcSymbol::infinity),
+Text(_T("Undef")),
+m_RcSymbolInfinity(Symbol::infinity),
 m_Capacity(0.0), m_Demand(0.0), m_Passed(false)
 {
    Init();
 }
 
 rptCapacityToDemand::rptCapacityToDemand(Float64 capacity, Float64 demand, bool passed):
-rptRcString(_T("Undef")),
-m_RcSymbolInfinity(rptRcSymbol::infinity),
+Text(_T("Undef")),
+m_RcSymbolInfinity(Symbol::infinity),
 m_Capacity(capacity), m_Demand(demand), m_Passed(passed)
 {
    Init();
 
-   rptRcString::SetValue(this->AsString().c_str());
+   Text::SetValue(this->AsString().c_str());
 }
 
 void rptCapacityToDemand::Init()
@@ -196,8 +198,8 @@ void rptCapacityToDemand::Init()
 
 
 rptCapacityToDemand::rptCapacityToDemand(const rptCapacityToDemand& rOther) :
-m_RcSymbolInfinity(rptRcSymbol::infinity),
-rptRcString(rOther)
+m_RcSymbolInfinity(Symbol::infinity),
+Text(rOther)
 {
    MakeCopy( rOther );
 }
@@ -212,12 +214,12 @@ rptCapacityToDemand& rptCapacityToDemand::operator = (const rptCapacityToDemand&
    return *this;
 }
 
-rptReportContent* rptCapacityToDemand::CreateClone() const
+ReportContent* rptCapacityToDemand::CreateClone() const
 {
    return new rptCapacityToDemand( *this );
 }
 
-rptReportContent& rptCapacityToDemand::SetValue(Float64 cdr)
+ReportContent& rptCapacityToDemand::SetValue(Float64 cdr)
 {
    m_CDR = cdr;
    if ( cdr == CDR_INF )
@@ -226,23 +228,23 @@ rptReportContent& rptCapacityToDemand::SetValue(Float64 cdr)
    }
    else if ( cdr == CDR_NA )
    {
-      return rptRcString::SetValue(_T("N/A"));
+      return Text::SetValue(_T("N/A"));
    }
    else if ( cdr == CDR_SKIP )
    {
-      return rptRcString::SetValue(_T("-"));
+      return Text::SetValue(_T("-"));
    }
    else if ( CDR_LARGE <= cdr )
    {
-      return rptRcString::SetValue(_T("10+"));
+      return Text::SetValue(_T("10+"));
    }
    else
    {
-      return rptRcString::SetValue(m_FormatTool.AsString(cdr).c_str());
+      return Text::SetValue(m_FormatTool.AsString(cdr).c_str());
    }
 }
 
-rptReportContent& rptCapacityToDemand::SetValue(Float64 capacity, Float64 demand, bool passed)
+ReportContent& rptCapacityToDemand::SetValue(Float64 capacity, Float64 demand, bool passed)
 {
    m_Capacity = capacity;
    m_Demand = demand;
@@ -254,7 +256,7 @@ rptReportContent& rptCapacityToDemand::SetValue(Float64 capacity, Float64 demand
    }
    else
    {
-      return rptRcString::SetValue(this->AsString().c_str());
+      return Text::SetValue(this->AsString().c_str());
    }
 }
 

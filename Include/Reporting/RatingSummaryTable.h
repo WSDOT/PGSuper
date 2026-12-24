@@ -44,18 +44,18 @@ public:
    ~CRatingSummaryTable() = delete;
 
    /// @brief Builds the rating summary table with results listed by limit state and structural action
-   static rptRcTable* BuildByLimitState(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,RatingTableType ratingTableType);
+   static WBFL::Reporter::Table* BuildByLimitState(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,RatingTableType ratingTableType);
 
    /// @brief Builds the rating summary table with results listed by rating vehicle
-   static rptRcTable* BuildByVehicle(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,pgsTypes::LoadRatingType ratingType);
+   static WBFL::Reporter::Table* BuildByVehicle(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,pgsTypes::LoadRatingType ratingType);
 
    /// @brief Builds the load posting table for a a legal load rating (but not emergency vehicles)
-   static rptRcTable* BuildLoadPosting(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,pgsTypes::LoadRatingType ratingType,bool* pbMustCloseBridge);
+   static WBFL::Reporter::Table* BuildLoadPosting(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,pgsTypes::LoadRatingType ratingType,bool* pbMustCloseBridge);
 
    /// @brief Builds the load posting table for emergency vehicles
-   static rptRcTable* BuildEmergencyVehicleLoadPosting(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys);
+   static WBFL::Reporter::Table* BuildEmergencyVehicleLoadPosting(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys);
 
    /// @brief Builds the yield stress ratio table for permit load rating types
-   static rptRcTable* BuildYieldStressRatio(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, pgsTypes::LoadRatingType ratingType);
+   static WBFL::Reporter::Table* BuildYieldStressRatio(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, pgsTypes::LoadRatingType ratingType);
 };
 

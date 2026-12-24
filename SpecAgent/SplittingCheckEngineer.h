@@ -24,7 +24,7 @@
 
 #include <PgsExt\SplittingCheckArtifact.h>
 
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 
 class pgsSplittingCheckEngineer
 {
@@ -36,7 +36,7 @@ public:
 
    virtual std::shared_ptr<pgsSplittingCheckArtifact> Check(const CSegmentKey& segmentKey,const GDRCONFIG* pConfig=nullptr) const = 0;
    virtual Float64 GetAsRequired(const pgsSplittingCheckArtifact* pArtifact) const = 0;
-   virtual void ReportSpecCheck(rptChapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const = 0;
-   virtual void ReportDetails(rptChapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const = 0;
+   virtual void ReportSpecCheck(WBFL::Reporter::Chapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const = 0;
+   virtual void ReportDetails(WBFL::Reporter::Chapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const = 0;
    virtual Float64 GetSplittingZoneLength(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType) const = 0;
 };

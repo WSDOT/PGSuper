@@ -24,6 +24,8 @@
 #include <EAF/EAFDisplayUnits.h>
 #include <PsgLib/DifferenceItem.h>
 
+using namespace WBFL::Reporter;
+
 bool EndZoneCriteria::operator==(const EndZoneCriteria& other) const
 {
    return !operator!=(other);
@@ -53,15 +55,15 @@ bool EndZoneCriteria::Compare(const EndZoneCriteria& other, const SpecLibraryEnt
    return bSame;
 }
 
-void EndZoneCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void EndZoneCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("End Zone (Splitting and Confinement) Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    if (bCheckSplitting)

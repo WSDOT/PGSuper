@@ -32,8 +32,10 @@
 
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 CElasticGainDueToDeckPlacementTable::CElasticGainDueToDeckPlacementTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -47,7 +49,7 @@ rptRcTable(NumColumns,0)
    DEFINE_UV_PROTOTYPE( stress,      pDisplayUnits->GetStressUnit(),          false );
 }
 
-CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    // Create and configure the table
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -116,7 +118,7 @@ CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::Prepar
 
 
    CElasticGainDueToDeckPlacementTable* table = new CElasticGainDueToDeckPlacementTable( numColumns, pDisplayUnits);
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
    table->m_bIsPrismatic = bIsPrismatic;
    table->m_bIsAsymmetric = bIsAsymmetric;
@@ -128,7 +130,7 @@ CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::Prepar
    table->scalar.SetWidth(5);
    table->scalar.SetPrecision(2);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(pBroker,IMaterials,pMaterials);
    Float64 Ec = pMaterials->GetSegmentEc(segmentKey,castDeckIntervalIdx);
@@ -137,44 +139,44 @@ CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::Prepar
    GET_IFACE2(pBroker,ISectionProperties,pSectProp);
    pgsTypes::SectionPropertyMode spMode = pSectProp->GetSectionPropertiesMode();
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    pParagraph->SetName(_T("Elastic Gain Due to Additional Dead Load"));
    *pParagraph << pParagraph->GetName() << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    *pParagraph << _T("Change in strand stress due to loads applied to the non-composite girder") << rptNewLine;
    *pParagraph << rptNewLine;
    if (bHasDeckLoads)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Madl1.png"), _T("M_{adl} = K_s M_{slab}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Madl1.png"), _T("M_{adl} = K_s M_{slab}"), Equation::DisplayType::InLine);
    }
    else
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Madl2.png"), _T("M_{adl} = K_s M_{slab} + K_h M_{haunch} + K_d M_{diaphragm} + K_{dc}M_{\\text{User DC}} + K_{dw}M_{\\text{User DW}}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Madl2.png"), _T("M_{adl} = K_s M_{slab} + K_h M_{haunch} + K_d M_{diaphragm} + K_{dc}M_{\\text{User DC}} + K_{dw}M_{\\text{User DW}}"), Equation::DisplayType::InLine);
    }
 
    if (bHasDeckPanel)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Mpanel.png"), _T("+ K_s M_{panel}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Mpanel.png"), _T("+ K_s M_{panel}"), Equation::DisplayType::InLine);
    }
 
    if (bHasDeckLoads)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Mhaunch.png"), _T("+ K_h M_{haunch}"), rptRcEquation::DisplayType::InLine);
-      *pParagraph << rptRcEquation(strImagePath + _T("Mdiaphragm.png"), _T("+ K_d M_{diaphragm}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Mhaunch.png"), _T("+ K_h M_{haunch}"), Equation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Mdiaphragm.png"), _T("+ K_d M_{diaphragm}"), Equation::DisplayType::InLine);
    }
 
    if (bHasLongitudinalJoints)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Mlj.png"), _T("+ K_d M_{\\text{longitudinal joint}}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Mlj.png"), _T("+ K_d M_{\\text{longitudinal joint}}"), Equation::DisplayType::InLine);
    }
 
    if (bHasUserLoads)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Muser.png"), _T("+ K_{dc}M_{\\text{User DC}} + K_{dw}M_{\\text{User DW}}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Muser.png"), _T("+ K_{dc}M_{\\text{User DC}} + K_{dw}M_{\\text{User DW}}"), Equation::DisplayType::InLine);
    }
 
    *pParagraph << rptNewLine;
@@ -186,26 +188,26 @@ CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::Prepar
    {
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd_Gross_Asymmetric.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}\\left(I_{yy}e_{py} + I_{xy}e_{px}\\right)}{I_{xx}I_{yy} - I_{xy}^2}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("DeltaFcd_Gross_Asymmetric.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}\\left(I_{yy}e_{py} + I_{xy}e_{px}\\right)}{I_{xx}I_{yy} - I_{xy}^2}"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd_Transformed_Asymmetric.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}\\left(I_{yyt}e_{pyt} + I_{xyt}e_{pxt}\\right)}{I_{xxt}I_{yyt} - I_{xyt}^2}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("DeltaFcd_Transformed_Asymmetric.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}\\left(I_{yyt}e_{pyt} + I_{xyt}e_{pxt}\\right)}{I_{xxt}I_{yyt} - I_{xyt}^2}"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd_Gross.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}e_p}{I_g}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("DeltaFcd_Gross.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}e_p}{I_g}"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd_Transformed.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}e_{pt}}{I_{gt}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("DeltaFcd_Transformed.png"), _T("\\Delta f'_{cd} = \\dfrac{M_{adl}e_{pt}}{I_{gt}}"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
 
-   *pParagraph << rptRcEquation(strImagePath + _T("ElasticGain.png"), _T("\\Delta f_{pED} = \\dfrac{E_p}{E_c}\\Delta f'_{cd}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+   *pParagraph << Equation(strImagePath + _T("ElasticGain.png"), _T("\\Delta f_{pED} = \\dfrac{E_p}{E_c}\\Delta f'_{cd}"), Equation::DisplayType::Block) << rptNewLine;
 
    table->mod_e.ShowUnitTag(true);
    table->mom_inertia.ShowUnitTag(true);
@@ -273,37 +275,37 @@ CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::Prepar
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
 
    if (bHasDeckLoads)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSlab)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSlab)), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    }
    
    if ( bHasDeckPanel )
    {
-      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSlabPanel)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSlabPanel)), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    }
 
    if (bHasDeckLoads)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSlabPad)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSlabPad)), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    }
 
-   (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftDiaphragm)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftDiaphragm)), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
    if (bHasLongitudinalJoints)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftLongitudinalJoint)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftLongitudinalJoint)), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    }
    
    if ( bHasUserLoads )
    {
-      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftUserDC)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
-      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftUserDW)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftUserDC)), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftUserDW)), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    }
    
-   (*table)(0,col++) << COLHDR(Sub2(_T("M"),_T("adl")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0,col++) << COLHDR(Sub2(_T("M"),_T("adl")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    
    if (bIsPrismatic)
    {
@@ -311,24 +313,24 @@ CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::Prepar
       {
          if (spMode == pgsTypes::spmGross)
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("px")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("py")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("px")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("py")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
          else
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pxt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pyt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pxt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pyt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
       }
       else
       {
          if (spMode == pgsTypes::spmGross)
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
          else
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
       }
    }
@@ -338,43 +340,43 @@ CElasticGainDueToDeckPlacementTable* CElasticGainDueToDeckPlacementTable::Prepar
       {
          if (spMode == pgsTypes::spmGross)
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("px")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("py")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xx")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yy")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xy")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("px")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("py")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xx")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yy")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xy")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
          else
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pxt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pyt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xxt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yyt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xyt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pxt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pyt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xxt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yyt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xyt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
       }
       else
       {
          if (spMode == pgsTypes::spmGross)
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
          else
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("gt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("gt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
       }
    }
    
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << italic(ON) << Sub2(_T("f'"),_T("cd")) << italic(OFF), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pED")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << italic(ON) << Sub2(_T("f'"),_T("cd")) << italic(OFF), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pED")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    
    return table;
 }
 
-void CElasticGainDueToDeckPlacementTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CElasticGainDueToDeckPlacementTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
 

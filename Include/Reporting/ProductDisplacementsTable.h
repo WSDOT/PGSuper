@@ -68,12 +68,12 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the typical Deflections  table.
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
                              bool bDesign,bool bRating,bool bIndicateControllingLoad,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
    //------------------------------------------------------------------------
    // Builds the Deflections  table for the optional deflection live load
-   virtual rptRcTable* BuildLiveLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
+   virtual WBFL::Reporter::Table* BuildLiveLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                                           std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
    // GROUP: ACCESS
    // GROUP: INQUIRY

@@ -31,6 +31,8 @@
 #include <IFace\Intervals.h>
 #include <IFace\ReportOptions.h>
 
+using namespace WBFL::Reporter;
+
 CGirderTendonGeometryChapterBuilder::CGirderTendonGeometryChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -41,7 +43,7 @@ LPCTSTR CGirderTendonGeometryChapterBuilder::GetName() const
    return TEXT("Girder Tendon Geometry");
 }
 
-rptChapter* CGirderTendonGeometryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CGirderTendonGeometryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
 
@@ -51,8 +53,8 @@ rptChapter* CGirderTendonGeometryChapterBuilder::Build(const std::shared_ptr<con
 
    GET_IFACE2(pBroker,IGirderTendonGeometry,pTendonGeom);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    if ( pTendonGeom->GetDuctCount(girderKey) == 0 )
@@ -68,9 +70,9 @@ rptChapter* CGirderTendonGeometryChapterBuilder::Build(const std::shared_ptr<con
    IntervalIndexType nIntervals = pIntervals->GetIntervalCount();
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),  false);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,        dist,     pDisplayUnits->GetSpanLengthUnit(),  false);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,        ecc,      pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE( rptStressUnitValue,        stress,   pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE( LengthUnitValue,        dist,     pDisplayUnits->GetSpanLengthUnit(),  false);
+   INIT_UV_PROTOTYPE( LengthUnitValue,        ecc,      pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE( StressUnitValue,        stress,   pDisplayUnits->GetStressUnit(), false);
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -88,22 +90,22 @@ rptChapter* CGirderTendonGeometryChapterBuilder::Build(const std::shared_ptr<con
    {
       CString strTitle;
       strTitle.Format(_T("Tendon %d"),LABEL_DUCT(ductIdx));
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(10,strTitle);
+      Table* pTable = StyleManager::CreateDefaultTable(10,strTitle);
       *pPara << pTable << rptNewLine;
 
       IntervalIndexType stressTendonIntervalIdx = pIntervals->GetStressGirderTendonInterval(girderKey,ductIdx);
 
       ColumnIndexType col = 0;
       (*pTable)(0,col++) << _T("POI");
-      (*pTable)(0,col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*pTable)(0,col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*pTable)(0,col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*pTable)(0,col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       (*pTable)(0,col++) << _T("Slope X");
       (*pTable)(0,col++) << _T("Slope Y");
-      (*pTable)(0,col++) << COLHDR(Sub2(_T("e"),_T("pt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*pTable)(0,col++) << COLHDR(Sub2(_T("e"),_T("pt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       (*pTable)(0,col++) << symbol(alpha) << rptNewLine << _T("(from Start)");
       (*pTable)(0,col++) << symbol(alpha) << rptNewLine << _T("(from End)");
-      (*pTable)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pF")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*pTable)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pA")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*pTable)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pF")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*pTable)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pA")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       RowIndexType row = 1;
       for (const pgsPointOfInterest& poi : vPoi)

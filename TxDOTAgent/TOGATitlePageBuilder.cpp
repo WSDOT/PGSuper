@@ -38,6 +38,8 @@
 #include <EAF/EAFStatusCenter.h>
 #include <EAF\EAFUIIntegration.h>
 
+using namespace WBFL::Reporter;
+
 CTOGATitlePageBuilder::CTOGATitlePageBuilder(std::weak_ptr<WBFL::EAF::Broker> pBroker,LPCTSTR strTitle,bool bFullVersion) :
 WBFL::ReportMgr::TitlePageBuilder(strTitle),
 m_pBroker(pBroker),
@@ -68,18 +70,18 @@ bool CTOGATitlePageBuilder::NeedsUpdate(const std::shared_ptr<const WBFL::Report
    return false;
 }
 
-rptChapter* CTOGATitlePageBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec) const
+Chapter* CTOGATitlePageBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec) const
 {
    // Create a title page for the report
-   rptChapter* pTitlePage = new rptChapter;
+   Chapter* pTitlePage = new Chapter;
 
    // A bit tricky here, but status center and other results won't be rebuilt until the toga model is built.
    // Let's ask for some results to get the ball rolling
    GET_IFACE2(GetBroker(),IGetTogaResults,pGetTogaResults);
    pGetTogaResults->GetRequiredFc();
 
-   rptParagraph* pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportTitleStyle());
+   Paragraph* pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportTitleStyle());
    *pTitlePage << pPara;
 #if defined _WIN64
    *pPara << _T("TOGA")<< Super(symbol(TRADEMARK))<<_T(" (x64), a PGSuper")<<Super(symbol(TRADEMARK))<<_T(" Extension")<< rptNewLine;
@@ -87,37 +89,37 @@ rptChapter* CTOGATitlePageBuilder::Build(const std::shared_ptr<const WBFL::Repor
    *pPara << _T("TOGA")<< Super(symbol(TRADEMARK))<<_T(", a PGSuper")<<Super(symbol(TRADEMARK))<<_T(" Extension")<< rptNewLine;
 #endif
 
-   pPara = new rptParagraph(rptStyleManager::GetCopyrightStyle());
+   pPara = new Paragraph(StyleManager::GetCopyrightStyle());
    *pTitlePage << pPara;
    *pPara << _T("Copyright ") << symbol(COPYRIGHT) << _T(" ") << WBFL::System::GetCurrentYear() << _T(", TxDOT, All Rights Reserved") << rptNewLine;
 
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportSubtitleStyle());
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportSubtitleStyle());
    *pTitlePage << pPara;
    GET_IFACE2(GetBroker(),IVersionInfo,pVerInfo);
    *pPara << pVerInfo->GetVersionString() << rptNewLine;
 
-   const std::_tstring& strImage = std::_tstring(rptStyleManager::GetImagePath()) + std::_tstring(_T("TxDOT_Logo.gif"));
+   const std::_tstring& strImage = std::_tstring(StyleManager::GetImagePath()) + std::_tstring(_T("TxDOT_Logo.gif"));
    WIN32_FIND_DATA file_find_data;
    HANDLE hFind;
    hFind = FindFirstFile(strImage.c_str(),&file_find_data);
    if ( hFind != INVALID_HANDLE_VALUE )
    {
-      *pPara << rptRcImage(strImage) << rptNewLine;
+      *pPara << Image(strImage) << rptNewLine;
    }
 
    GET_IFACE2(GetBroker(),IProjectProperties,pProps);
    GET_IFACE2(GetBroker(),IEAFDocument,pDocument);
 
-   rptParagraph* pPara3 = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pPara3 = new Paragraph( StyleManager::GetHeadingStyle() );
    *pTitlePage << pPara3;
 
-   rptRcTable* pTbl = rptStyleManager::CreateTableNoHeading(2,_T("Project Properties"));
+   Table* pTbl = StyleManager::CreateTableNoHeading(2,_T("Project Properties"));
 
-   pTbl->SetColumnStyle(0,rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
-   pTbl->SetColumnStyle(1,rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
-   pTbl->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
-   pTbl->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetColumnStyle(0,StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetColumnStyle(1,StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
 
    if (m_bFullVersion)
       *pPara3 << rptNewLine << rptNewLine << rptNewLine;
@@ -139,7 +141,7 @@ rptChapter* CTOGATitlePageBuilder::Build(const std::shared_ptr<const WBFL::Repor
    (*pTbl)(6,1) << pDocument->GetFilePath();
 
    // report library usage information
-   rptParagraph* p = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* p = new Paragraph( StyleManager::GetHeadingStyle() );
    *pTitlePage << p;
 
    *p << _T("Configuration") << rptNewLine;
@@ -156,7 +158,7 @@ rptChapter* CTOGATitlePageBuilder::Build(const std::shared_ptr<const WBFL::Repor
       *pTitlePage << p;
    }
 
-   rptRcTable* pTable;
+   Table* pTable;
    int row = 0;
 
    // Status Center Items
@@ -165,15 +167,15 @@ rptChapter* CTOGATitlePageBuilder::Build(const std::shared_ptr<const WBFL::Repor
 
    if ( nItems != 0 )
    {
-      pPara = new rptParagraph;
-      pPara->SetStyleName(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph;
+      pPara->SetStyleName(StyleManager::GetHeadingStyle());
       *pTitlePage << pPara;
 
-      pTable = rptStyleManager::CreateDefaultTable(2, _T("Status Items"));
-      pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable = StyleManager::CreateDefaultTable(2, _T("Status Items"));
+      pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       *pPara << pTable << rptNewLine;
 
@@ -202,9 +204,9 @@ rptChapter* CTOGATitlePageBuilder::Build(const std::shared_ptr<const WBFL::Repor
             WBFL::EAF::StatusSeverityType severity = pStatusCenter->GetSeverity(pItem);
 
             // Set text and cell background
-            rptRiStyle::FontColor colors[] = {rptRiStyle::LightGreen, rptRiStyle::Yellow, rptRiStyle::Red };
-            rptRiStyle::FontColor color = colors[+severity];
-            (*pTable)(row, 0) << new rptRcBgColor(color);
+            Style::FontColor colors[] = {Style::LightGreen, Style::Yellow, Style::Red };
+            Style::FontColor color = colors[+severity];
+            (*pTable)(row, 0) << new BackgroundColor(color);
             (*pTable)(row, 0).SetFillBackGroundColor(color);
 
             (*pTable)(row,0) << strSeverityType[+severity];

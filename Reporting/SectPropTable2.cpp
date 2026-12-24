@@ -37,8 +37,10 @@
 
 #include <sstream>
 
+using namespace WBFL::Reporter;
 
-rptRcTable* CSectionPropertiesTable2::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,
+
+Table* CSectionPropertiesTable2::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                             pgsTypes::SectionPropertyType spType,
                                             const CSegmentKey& segmentKey,
                                             IntervalIndexType intervalIdx,
@@ -144,67 +146,67 @@ rptRcTable* CSectionPropertiesTable2::Build(std::shared_ptr<WBFL::EAF::Broker> p
       nCol = 13;
    }
 
-   rptRcTable* xs_table = rptStyleManager::CreateDefaultTable(nCol,os.str().c_str());
+   Table* xs_table = StyleManager::CreateDefaultTable(nCol,os.str().c_str());
 
    if ( segmentKey.groupIndex == ALL_GROUPS )
    {
-      xs_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      xs_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      xs_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      xs_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Setup column headers
    ColumnIndexType col = 0;
    if ( intervalIdx < erectionIntervalIdx )
    {
-      (*xs_table)(0,col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+      (*xs_table)(0,col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
    }
    else
    {
-      (*xs_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+      (*xs_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
    }
-   (*xs_table)(0,col++) << COLHDR(_T("Area"),           rptAreaUnitTag,    pDisplayUnits->GetAreaUnit() );
-   (*xs_table)(0,col++) << COLHDR(_T("Depth"),          rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
-   (*xs_table)(0,col++) << COLHDR(RPT_IX,               rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
+   (*xs_table)(0,col++) << COLHDR(_T("Area"),           AreaUnitTag,    pDisplayUnits->GetAreaUnit() );
+   (*xs_table)(0,col++) << COLHDR(_T("Depth"),          LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+   (*xs_table)(0,col++) << COLHDR(RPT_IX,               Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
 
    if (intervalIdx < erectionIntervalIdx)
    {
-      (*xs_table)(0, col++) << COLHDR(RPT_IY, rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+      (*xs_table)(0, col++) << COLHDR(RPT_IY, Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
 
       if (bAsymmetricGirders)
       {
-         (*xs_table)(0, col++) << COLHDR(RPT_IXY, rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*xs_table)(0, col++) << COLHDR(RPT_IXY, Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
       }
    }
 
 
-   (*xs_table)(0, col++) << COLHDR(RPT_XLEFT_GIRDER, rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*xs_table)(0, col++) << COLHDR(RPT_XRIGHT_GIRDER, rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*xs_table)(0, col++) << COLHDR(RPT_XLEFT_GIRDER, LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*xs_table)(0, col++) << COLHDR(RPT_XRIGHT_GIRDER, LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    if ( intervalIdx < firstCompositeDeckIntervalIdx  || (spType == pgsTypes::sptGrossNoncomposite || spType == pgsTypes::sptTransformedNoncomposite) )
    {
-      (*xs_table)(0,col++) << COLHDR(RPT_YTOP_GIRDER, rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
-      (*xs_table)(0,col++) << COLHDR(RPT_YBOT_GIRDER, rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
-      (*xs_table)(0,col++) << COLHDR(RPT_STOP_GIRDER, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit() );
-      (*xs_table)(0,col++) << COLHDR(RPT_SBOT_GIRDER, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit() );
+      (*xs_table)(0,col++) << COLHDR(RPT_YTOP_GIRDER, LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+      (*xs_table)(0,col++) << COLHDR(RPT_YBOT_GIRDER, LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+      (*xs_table)(0,col++) << COLHDR(RPT_STOP_GIRDER, Length3UnitTag, pDisplayUnits->GetSectModulusUnit() );
+      (*xs_table)(0,col++) << COLHDR(RPT_SBOT_GIRDER, Length3UnitTag, pDisplayUnits->GetSectModulusUnit() );
    }
    else
    {
-      (*xs_table)(0,col++) << COLHDR(RPT_YTOP_GIRDER, rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
-      (*xs_table)(0,col++) << COLHDR(RPT_YBOT_GIRDER, rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+      (*xs_table)(0,col++) << COLHDR(RPT_YTOP_GIRDER, LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+      (*xs_table)(0,col++) << COLHDR(RPT_YBOT_GIRDER, LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
 
       if ( bIsCompositeDeck )
       {
-         (*xs_table)(0,col++) << COLHDR(RPT_YTOP_DECK, rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
-         (*xs_table)(0,col++) << COLHDR(RPT_YBOT_DECK, rptLengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+         (*xs_table)(0,col++) << COLHDR(RPT_YTOP_DECK, LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
+         (*xs_table)(0,col++) << COLHDR(RPT_YBOT_DECK, LengthUnitTag,  pDisplayUnits->GetComponentDimUnit() );
       }
 
-      (*xs_table)(0,col++) << COLHDR(RPT_STOP_GIRDER, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit() );
-      (*xs_table)(0,col++) << COLHDR(RPT_SBOT_GIRDER, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit() );
+      (*xs_table)(0,col++) << COLHDR(RPT_STOP_GIRDER, Length3UnitTag, pDisplayUnits->GetSectModulusUnit() );
+      (*xs_table)(0,col++) << COLHDR(RPT_SBOT_GIRDER, Length3UnitTag, pDisplayUnits->GetSectModulusUnit() );
 
       if ( bIsCompositeDeck )
       {
-         (*xs_table)(0,col++) << COLHDR(RPT_STOP_DECK, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit() );
-         (*xs_table)(0,col++) << COLHDR(RPT_SBOT_DECK, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit() );
+         (*xs_table)(0,col++) << COLHDR(RPT_STOP_DECK, Length3UnitTag, pDisplayUnits->GetSectModulusUnit() );
+         (*xs_table)(0,col++) << COLHDR(RPT_SBOT_DECK, Length3UnitTag, pDisplayUnits->GetSectModulusUnit() );
       }
    }
 
@@ -213,30 +215,30 @@ rptRcTable* CSectionPropertiesTable2::Build(std::shared_ptr<WBFL::EAF::Broker> p
        (lastTendonStressingIntervalIdx != INVALID_INDEX && firstCompositeDeckIntervalIdx <= lastTendonStressingIntervalIdx)
        )
    {
-      (*xs_table)(0,col++) << Sub2(_T("k"),_T("t")) << _T(" (") << rptLengthUnitTag( &pDisplayUnits->GetComponentDimUnit().UnitOfMeasure ) <<_T(")") << rptNewLine << _T("(Top") << rptNewLine << _T("kern") << rptNewLine << _T("point)");
-      (*xs_table)(0,col++) << Sub2(_T("k"),_T("b")) << _T(" (") << rptLengthUnitTag( &pDisplayUnits->GetComponentDimUnit().UnitOfMeasure ) <<_T(")") << rptNewLine << _T("(Bottom") << rptNewLine << _T("kern") << rptNewLine << _T("point)");
+      (*xs_table)(0,col++) << Sub2(_T("k"),_T("t")) << _T(" (") << LengthUnitTag( &pDisplayUnits->GetComponentDimUnit().UnitOfMeasure ) <<_T(")") << rptNewLine << _T("(Top") << rptNewLine << _T("kern") << rptNewLine << _T("point)");
+      (*xs_table)(0,col++) << Sub2(_T("k"),_T("b")) << _T(" (") << LengthUnitTag( &pDisplayUnits->GetComponentDimUnit().UnitOfMeasure ) <<_T(")") << rptNewLine << _T("(Bottom") << rptNewLine << _T("kern") << rptNewLine << _T("point)");
    }
 
    if ( firstCompositeDeckIntervalIdx <= intervalIdx && bIsCompositeDeck && (spType == pgsTypes::sptGross || spType == pgsTypes::sptTransformed))
    {
-      (*xs_table)(0,col++) << COLHDR(Sub2(_T("Q"),_T("deck")), rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit() );
-      (*xs_table)(0,col++) << COLHDR(_T("Effective") << rptNewLine << _T("Flange") << rptNewLine << _T("Width"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*xs_table)(0,col++) << COLHDR(Sub2(_T("Q"),_T("deck")), Length3UnitTag, pDisplayUnits->GetSectModulusUnit() );
+      (*xs_table)(0,col++) << COLHDR(_T("Effective") << rptNewLine << _T("Flange") << rptNewLine << _T("Width"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
       if (pgsTypes::hspZeroHaunch != haunchAType)
       {
-         (*xs_table)(0,col++) << COLHDR(_T("Haunch") << rptNewLine << _T("Depth"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*xs_table)(0,col++) << COLHDR(_T("Haunch") << rptNewLine << _T("Depth"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       }
    }
    else if ( intervalIdx <= firstCompositeDeckIntervalIdx )
    {
-      (*xs_table)(0,col++) << COLHDR(_T("Perimeter"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*xs_table)(0,col++) << COLHDR(_T("Perimeter"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    }
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),      false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,        l1,       pDisplayUnits->GetComponentDimUnit(),    false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,          l2,       pDisplayUnits->GetAreaUnit(),            false );
-   INIT_UV_PROTOTYPE( rptLength3UnitValue,       l3,       pDisplayUnits->GetSectModulusUnit(),     false );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue,       l4,       pDisplayUnits->GetMomentOfInertiaUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,        l1,       pDisplayUnits->GetComponentDimUnit(),    false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,          l2,       pDisplayUnits->GetAreaUnit(),            false );
+   INIT_UV_PROTOTYPE( Length3UnitValue,       l3,       pDisplayUnits->GetSectModulusUnit(),     false );
+   INIT_UV_PROTOTYPE( Length4UnitValue,       l4,       pDisplayUnits->GetMomentOfInertiaUnit(), false );
 
    location.IncludeSpanAndGirder(segmentKey.groupIndex == ALL_GROUPS || segmentKey.segmentIndex == ALL_SEGMENTS);
 

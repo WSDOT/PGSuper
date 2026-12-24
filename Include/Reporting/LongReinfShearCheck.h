@@ -50,14 +50,14 @@ public:
    CLongReinfShearCheck& operator=(const CLongReinfShearCheck& rOther) = default;
 
    /// @brief Builds the check report for design limit states
-   void Build(rptChapter* pChapter,
+   void Build(WBFL::Reporter::Chapter* pChapter,
               std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
               IntervalIndexType intervalIdx,pgsTypes::LimitState ls,
               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
 
    /// @brief Builds the check report for rating limit states
-   void Build(rptChapter* pChapter,
+   void Build(WBFL::Reporter::Chapter* pChapter,
               std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
               pgsTypes::LimitState ls,
               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;

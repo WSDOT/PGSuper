@@ -31,6 +31,8 @@
 
 #include <PsgLib\StrandData.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -60,7 +62,7 @@ CStrandLocations& CStrandLocations::operator= (const CStrandLocations& rOther)
    return *this;
 }
 
-void CStrandLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
+void CStrandLocations::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
                                 std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,IStrandGeometry,pStrandGeometry);
@@ -68,28 +70,28 @@ void CStrandLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Bro
 
    Float64 Lg = pBridge->GetSegmentLength(segmentKey);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, len, pDisplayUnits->GetSpanLengthUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, len, pDisplayUnits->GetSpanLengthUnit(),  false );
 
-   rptParagraph* pHead;
-   pHead = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pHead;
+   pHead = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pHead;
    *pHead << _T("Strand Locations") << rptNewLine;
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    (*pPara) << _T("X = 0 is at CL Girder, Y = 0 is at Top of Girder") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    StrandIndexType Ns = pStrandGeometry->GetStrandCount(segmentKey,pgsTypes::Straight);
    StrandIndexType Nt = pStrandGeometry->GetStrandCount(segmentKey,pgsTypes::Temporary);
 
-   rptRcTable* pStraightLayoutTable = nullptr;
+   Table* pStraightLayoutTable = nullptr;
    if ( 0 < Ns && 0 < Nt )
    {
-      pStraightLayoutTable = rptStyleManager::CreateLayoutTable(2);
+      pStraightLayoutTable = StyleManager::CreateLayoutTable(2);
       *pPara << pStraightLayoutTable << rptNewLine;
       pPara = &(*pStraightLayoutTable)(0,0);
    }
@@ -111,7 +113,7 @@ void CStrandLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Bro
          nColumns += 2;
       }
 
-      rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nColumns,_T("Straight Strands"));
+      Table* p_table = StyleManager::CreateDefaultTable(nColumns,_T("Straight Strands"));
       *pPara << p_table;
 
       p_table->SetNumberOfHeaderRows(2);
@@ -123,33 +125,33 @@ void CStrandLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Bro
 
       p_table->SetColumnSpan(0, col, 2);
       (*p_table)(0, col) << _T("Left End");
-      (*p_table)(1,col++) << COLHDR(_T("X"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-      (*p_table)(1,col++) << COLHDR(_T("Y"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*p_table)(1,col++) << COLHDR(_T("X"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*p_table)(1,col++) << COLHDR(_T("Y"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
       p_table->SetColumnSpan(0, col, 2);
       (*p_table)(0, col) << _T("Right End");
-      (*p_table)(1, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*p_table)(1, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(1, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(1, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
       if ( 0 < nDebonded )
       {
          p_table->SetRowSpan(0, col, 2);
-         (*p_table)(0,col++) << COLHDR(_T("Debonded from") << rptNewLine << _T("Left End"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*p_table)(0,col++) << COLHDR(_T("Debonded from") << rptNewLine << _T("Left End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
          p_table->SetRowSpan(0, col, 2);
-         (*p_table)(0, col++) << COLHDR(_T("Debonded from") << rptNewLine << _T("Right End"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*p_table)(0, col++) << COLHDR(_T("Debonded from") << rptNewLine << _T("Right End"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
       }
 
       if ( 0 < nExtendedLeft || 0 < nExtendedRight )
       {
          p_table->SetRowSpan(0, col, 2);
-         p_table->SetColumnStyle(col,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
-         p_table->SetStripeRowColumnStyle(col,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_CENTER));
+         p_table->SetColumnStyle(col,StyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
+         p_table->SetStripeRowColumnStyle(col,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_CENTER));
          (*p_table)(0,col++) << _T("Extended") << rptNewLine << _T("Left End");
 
          p_table->SetRowSpan(0, col, 2);
-         p_table->SetColumnStyle(col, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
-         p_table->SetStripeRowColumnStyle(col, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_CENTER));
+         p_table->SetColumnStyle(col, StyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
+         p_table->SetStripeRowColumnStyle(col, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_CENTER));
          (*p_table)(0, col++) << _T("Extended") << rptNewLine << _T("Right End");
       }
 
@@ -235,7 +237,7 @@ void CStrandLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Bro
 
       nDebonded = pStrandGeometry->GetNumDebondedStrands(segmentKey,pgsTypes::Temporary,pgsTypes::dbetEither);
 
-      rptRcTable* p_table = rptStyleManager::CreateDefaultTable(5 + (0 < nDebonded ? 2 : 0),_T("Temporary Strand"));
+      Table* p_table = StyleManager::CreateDefaultTable(5 + (0 < nDebonded ? 2 : 0),_T("Temporary Strand"));
       *pPara << p_table;
 
       p_table->SetNumberOfHeaderRows(2);
@@ -247,21 +249,21 @@ void CStrandLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Bro
 
       p_table->SetColumnSpan(0, col, 2);
       (*p_table)(0, col) << _T("Left End");
-      (*p_table)(1, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*p_table)(1, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(1, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(1, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
       p_table->SetColumnSpan(0, col, 2);
       (*p_table)(0, col) << _T("Right End");
-      (*p_table)(1, col++) << COLHDR(_T("X"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*p_table)(1, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(1, col++) << COLHDR(_T("X"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*p_table)(1, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
       if (0 < nDebonded)
       {
          p_table->SetRowSpan(0, col, 2);
-         (*p_table)(0, col++) << COLHDR(_T("Debonded from") << rptNewLine << _T("Left End"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*p_table)(0, col++) << COLHDR(_T("Debonded from") << rptNewLine << _T("Left End"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
          p_table->SetRowSpan(0, col, 2);
-         (*p_table)(0, col++) << COLHDR(_T("Debonded from") << rptNewLine << _T("Right End"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*p_table)(0, col++) << COLHDR(_T("Debonded from") << rptNewLine << _T("Right End"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
       }
 
       GET_IFACE2(pBroker, IPointOfInterest, pPoi);
@@ -366,15 +368,15 @@ void CStrandLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Bro
 
    if (0 < Nh)
    {
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
-      rptRcTable* pHarpedLayoutTable = rptStyleManager::CreateLayoutTable(nStrandGrids);
+      Table* pHarpedLayoutTable = StyleManager::CreateLayoutTable(nStrandGrids);
 #pragma Reminder("UPDATE: need to use bottom justification for layout table")
    // need to have layout tables support vertical justification so that everything can
    // be bottom justified
    //for ( ColumnIndexType colIdx = 0; colIdx < pHarpedLayoutTable->GetNumberOfColumns(); colIdx++ )
    //{
-   //   pHarpedLayoutTable->SetColumnStyle(colIdx,rptStyleManager::GetTableCellStyle(CA_BOTTOM | CJ_LEFT));
+   //   pHarpedLayoutTable->SetColumnStyle(colIdx,StyleManager::GetTableCellStyle(CA_BOTTOM | CJ_LEFT));
    //}
 
    *pPara << pHarpedLayoutTable << rptNewLine;
@@ -436,17 +438,17 @@ void CStrandLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Bro
             }
          }
 
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(3 + (0 < nDebonded ? 2 : 0),label.c_str());
+         Table* p_table = StyleManager::CreateDefaultTable(3 + (0 < nDebonded ? 2 : 0),label.c_str());
          *pPara << p_table;
 
          (*p_table)(0,0) << _T("Strand");
-         (*p_table)(0,1) << COLHDR(_T("X"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-         (*p_table)(0,2) << COLHDR(_T("Y"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*p_table)(0,1) << COLHDR(_T("X"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*p_table)(0,2) << COLHDR(_T("Y"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
          if ( 0 < nDebonded )
          {
-            (*p_table)(0,3) << COLHDR(_T("Left End"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-            (*p_table)(0,4) << COLHDR(_T("Right End"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,3) << COLHDR(_T("Left End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,4) << COLHDR(_T("Right End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
          }
 
          CComPtr<IPoint2dCollection> spts;

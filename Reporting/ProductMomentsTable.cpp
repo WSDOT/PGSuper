@@ -33,6 +33,8 @@
 #include <IFace\RatingSpecification.h>
 #include <IFace\Intervals.h>
 
+using namespace WBFL::Reporter;
+
 
 std::_tstring LiveLoadPrefix(pgsTypes::LiveLoadType llType)
 {
@@ -82,7 +84,7 @@ std::_tstring LiveLoadPrefix(pgsTypes::LiveLoadType llType)
    return strPrefix;
 }
 
-void LiveLoadTableFooter(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptParagraph* pPara,const CGirderKey& girderKey,bool bDesign,bool bRating)
+void LiveLoadTableFooter(std::shared_ptr<WBFL::EAF::Broker> pBroker,Paragraph* pPara,const CGirderKey& girderKey,bool bDesign,bool bRating)
 {
    GET_IFACE2(pBroker,IProductLoads,pProductLoads);
    std::vector<std::_tstring> strLLNames;
@@ -407,12 +409,12 @@ CProductMomentsTable::CProductMomentsTable()
 }
 
 
-rptRcTable* CProductMomentsTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
+Table* CProductMomentsTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
                                         bool bDesign,bool bRating,bool bIndicateControllingLoad,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentSectionValue,     moment,   pDisplayUnits->GetMomentUnit(),     false );
+   INIT_UV_PROTOTYPE( MomentSectionValue,     moment,   pDisplayUnits->GetMomentUnit(),     false );
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    bool bHasOverlay = pBridge->HasOverlay();
@@ -430,19 +432,19 @@ rptRcTable* CProductMomentsTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBrok
 
    ColumnIndexType nCols = GetProductLoadTableColumnCount(pBroker,girderKey,analysisType,bDesign,bRating,false,&bSegments,&bConstruction,&bDeck,&bDeckPanels,&bSidewalk,&bShearKey,&bLongitudinalJoint,&bPedLoading,&bPermit,&bContinuousBeforeDeckCasting,&startGroup,&endGroup);
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,_T("Moments"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,_T("Moments"));
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
    PoiAttributeType poiRefAttribute(girderKey.groupIndex == ALL_GROUPS ? POI_SPAN : POI_ERECTED_SEGMENT);
 
-   RowIndexType row = ConfigureProductLoadTableHeading<rptMomentUnitTag,WBFL::Units::MomentData>(pBroker,p_table,false,false,bSegments,bConstruction,bDeck,bDeckPanels,bSidewalk,bShearKey,bLongitudinalJoint,bHasOverlay,bFutureOverlay,bDesign,bPedLoading,
+   RowIndexType row = ConfigureProductLoadTableHeading<MomentUnitTag,WBFL::Units::MomentData>(pBroker,p_table,false,false,bSegments,bConstruction,bDeck,bDeckPanels,bSidewalk,bShearKey,bLongitudinalJoint,bHasOverlay,bFutureOverlay,bDesign,bPedLoading,
                                                                                            bPermit,bRating,analysisType,bContinuousBeforeDeckCasting,
                                                                                            pRatingSpec,pDisplayUnits,pDisplayUnits->GetMomentUnit());
    // Get the results

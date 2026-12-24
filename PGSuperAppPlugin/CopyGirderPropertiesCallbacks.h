@@ -33,7 +33,7 @@
 #include <PsgLib\PTData.h>
 #include <PsgLib\SegmentPTData.h>
 
-class rptParagraph;
+namespace WBFL::Reporter { class Paragraph; }
 
 // Class to copy "all" properties. Note that it doesn't exactly do this. It is meant to copy the girder type
 // and clear out data for subsequent copy girder properties transactions
@@ -159,7 +159,7 @@ public:
    virtual BOOL CanCopy(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual LPCTSTR GetGirderEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
 };
 
 class CCopyGirderStirrups : public ICopyGirderPropertiesCallback
@@ -170,7 +170,7 @@ public:
    virtual BOOL CanCopy(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual LPCTSTR GetGirderEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
 };
 
 class CCopyGirderPrestressing : public ICopyGirderPropertiesCallback
@@ -181,7 +181,7 @@ public:
    virtual BOOL CanCopy(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual LPCTSTR GetGirderEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
 };
 
 class CCopyGirderHandling : public ICopyGirderPropertiesCallback
@@ -192,7 +192,7 @@ public:
    virtual BOOL CanCopy(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual LPCTSTR GetGirderEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
 };
 
 class CCopyGirderMaterial : public ICopyGirderPropertiesCallback
@@ -203,7 +203,7 @@ public:
    virtual BOOL CanCopy(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual LPCTSTR GetGirderEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
 };
 
 class CCopyGirderRebar : public ICopyGirderPropertiesCallback
@@ -214,5 +214,5 @@ public:
    virtual BOOL CanCopy(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys) override;
    virtual LPCTSTR GetGirderEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(const CGirderKey& fromGirderKey) override;
 };

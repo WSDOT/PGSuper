@@ -38,6 +38,8 @@
 #include <psgLib/SpecLibraryEntry.h>
 #include <psgLib/CreepCriteria.h>
 
+using namespace WBFL::Reporter;
+
 CCamberTable::CCamberTable()
 {
 }
@@ -84,7 +86,7 @@ void CCamberTable::GetPointsOfInterest(std::shared_ptr<WBFL::EAF::Broker> pBroke
 void CCamberTable::Build_Deck(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
    bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint, bool bConstruction, bool bOverlay, bool bDeckPanels,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime constructionRate, const CamberMultipliers& cm,
-   rptRcTable** pTable1, rptRcTable** pTable2, rptRcTable** pTable3) const
+   Table** pTable1, Table** pTable2, Table** pTable3) const
 {
    GET_IFACE2(pBroker, IBridge, pBridge);
    if (pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing() || pBridge->HasTiltedGirders())
@@ -100,7 +102,7 @@ void CCamberTable::Build_Deck(std::shared_ptr<WBFL::EAF::Broker> pBroker, const 
 void CCamberTable::Build_NoDeck(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
    bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint, bool bConstruction, bool bOverlay,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime constructionRate, const CamberMultipliers& cm,
-   rptRcTable** pTable1, rptRcTable** pTable2, rptRcTable** pTable3) const
+   Table** pTable1, Table** pTable2, Table** pTable3) const
 {
    GET_IFACE2(pBroker, IBridge, pBridge);
    if (pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing() || pBridge->HasTiltedGirders())
@@ -116,10 +118,10 @@ void CCamberTable::Build_NoDeck(std::shared_ptr<WBFL::EAF::Broker> pBroker, cons
 void CCamberTable::Build_Deck_Y(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
    bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint,bool bConstruction, bool bOverlay, bool bDeckPanels,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime constructionRate, const CamberMultipliers& cm,
-   rptRcTable** pTable1, rptRcTable** pTable2, rptRcTable** pTable3) const
+   Table** pTable1, Table** pTable2, Table** pTable3) const
 {
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(segmentKey));
@@ -152,12 +154,12 @@ void CCamberTable::Build_Deck_Y(std::shared_ptr<WBFL::EAF::Broker> pBroker, cons
    pgsTypes::AnalysisType analysisType = pSpec->GetAnalysisType();
 
    // create the tables
-   rptRcTable* table1a;
-   rptRcTable* table1b;
-   rptRcTable* table2;
-   rptRcTable* table3;
+   Table* table1a;
+   Table* table1b;
+   Table* table2;
+   Table* table3;
 
-   rptRcTable* pLayoutTable = rptStyleManager::CreateLayoutTable(2);
+   Table* pLayoutTable = StyleManager::CreateLayoutTable(2);
 
    bool bHasPrecamber = IsZero(pCamber->GetPrecamber(segmentKey)) ? false : true;
 
@@ -166,8 +168,8 @@ void CCamberTable::Build_Deck_Y(std::shared_ptr<WBFL::EAF::Broker> pBroker, cons
    {
       nColumns++;
    }
-   table1a = rptStyleManager::CreateDefaultTable(nColumns, _T("Deflections at Release"));
-   table1b = rptStyleManager::CreateDefaultTable(nColumns + 1, _T("Deflections during Storage"));
+   table1a = StyleManager::CreateDefaultTable(nColumns, _T("Deflections at Release"));
+   table1b = StyleManager::CreateDefaultTable(nColumns + 1, _T("Deflections during Storage"));
    (*pLayoutTable)(0, 0) << table1a;
    (*pLayoutTable)(0, 1) << table1b;
 
@@ -176,119 +178,119 @@ void CCamberTable::Build_Deck_Y(std::shared_ptr<WBFL::EAF::Broker> pBroker, cons
    {
       ncols++;
    }
-   table2 = rptStyleManager::CreateDefaultTable(ncols, _T("Deflections after Erection"));
-   table3 = rptStyleManager::CreateDefaultTable(8, _T("Deflection Summary"));
+   table2 = StyleManager::CreateDefaultTable(ncols, _T("Deflections after Erection"));
+   table3 = StyleManager::CreateDefaultTable(8, _T("Deflection Summary"));
 
    if (segmentKey.groupIndex == ALL_GROUPS)
    {
-      table1a->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table1a->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table1a->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table1a->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table1b->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table1b->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table1b->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table1b->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table2->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table2->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table2->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table2->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table3->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table3->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table3->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table3->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Setup table headings
    ColumnIndexType col = 0;
-   (*table1a)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bHasPrecamber)
    {
-      (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("i")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("i")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    col = 0;
-   (*table1b)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bHasPrecamber)
    {
-      (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("es")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("es")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    col = 0;
-   (*table2)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(delta), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(delta), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bHasPrecamber)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bTempStrands)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("tpsr")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("tpsr")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("diaphragm")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("diaphragm")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bShearKey)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("shear key")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("shear key")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    if (bLongitudinalJoint)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("long. joint")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("long. joint")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    if (bConstruction)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("construction")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("construction")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep2")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep2")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bDeckPanels)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("deck panels")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("deck panels")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("slab")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("haunch")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("User1")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDW")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("slab")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("haunch")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("User1")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDW")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bSidewalk)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("sidewalk")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("sidewalk")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("barrier")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("barrier")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bOverlay)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("overlay")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("overlay")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("User2")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDW")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("User2")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDW")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    col = 0;
-   (*table3)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("1")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("2")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("3")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("1")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("2")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("3")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    const auto& creep_criteria = pSpecEntry->GetCreepCriteria();
    Float64 days = creep_criteria.GetCreepDuration2(constructionRate);
    days = WBFL::Units::ConvertFromSysUnits(days, WBFL::Units::Measure::Day);
    std::_tostringstream os;
    os << days;
-   (*table3)(0, col++) << COLHDR(Sub2(_T("D"), os.str().c_str()) << _T(" = ") << Sub2(symbol(DELTA), _T("4")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("5")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("excess")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("6")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(0, col++) << COLHDR(_T("C = ") << Sub2(symbol(DELTA), _T("4")) << _T(" - ") << Sub2(symbol(DELTA), _T("6")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(_T("D"), os.str().c_str()) << _T(" = ") << Sub2(symbol(DELTA), _T("4")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("5")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("excess")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("6")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(_T("C = ") << Sub2(symbol(DELTA), _T("4")) << _T(" - ") << Sub2(symbol(DELTA), _T("6")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    pgsTypes::BridgeAnalysisType bat = pProduct->GetBridgeAnalysisType(pgsTypes::Minimize);
 
@@ -514,13 +516,13 @@ void CCamberTable::Build_Deck_Y(std::shared_ptr<WBFL::EAF::Broker> pBroker, cons
 void CCamberTable::Build_Deck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
    bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint, bool bConstruction, bool bOverlay, bool bDeckPanels,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime constructionRate, const CamberMultipliers& cm,
-   rptRcTable** pTable1, rptRcTable** pTable2, rptRcTable** pTable3) const
+   Table** pTable1, Table** pTable2, Table** pTable3) const
 {
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(segmentKey));
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
 
    GET_IFACE2(pBroker, ILibrary, pLib);
    GET_IFACE2(pBroker, ISpecification, pSpec);
@@ -552,12 +554,12 @@ void CCamberTable::Build_Deck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker, con
    pgsTypes::AnalysisType analysisType = pSpec->GetAnalysisType();
 
    // create the tables
-   rptRcTable* table1a;
-   rptRcTable* table1b;
-   rptRcTable* table2;
-   rptRcTable* table3;
+   Table* table1a;
+   Table* table1b;
+   Table* table2;
+   Table* table3;
 
-   rptRcTable* pLayoutTable = rptStyleManager::CreateLayoutTable(2);
+   Table* pLayoutTable = StyleManager::CreateLayoutTable(2);
 
    bool bHasPrecamber = IsZero(pCamber->GetPrecamber(segmentKey)) ? false : true;
 
@@ -566,196 +568,196 @@ void CCamberTable::Build_Deck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker, con
    {
       nColumns++;
    }
-   table1a = rptStyleManager::CreateDefaultTable(nColumns,_T("Deflections at Release"));
+   table1a = StyleManager::CreateDefaultTable(nColumns,_T("Deflections at Release"));
 
    nColumns = 9;
    if (bHasPrecamber)
    {
       nColumns++;
    }
-   table1b = rptStyleManager::CreateDefaultTable(nColumns,_T("Deflections during Storage"));
+   table1b = StyleManager::CreateDefaultTable(nColumns,_T("Deflections during Storage"));
 
    (*pLayoutTable)(0,0) << table1a;
    (*pLayoutTable)(0,1) << table1b;
 
    nColumns = 16 + (bHasPrecamber ? 1 : 0) + (bTempStrands ? 2 : 0) + (bSidewalk ? 1 : 0) + (bOverlay ? 1 : 0) + (bShearKey ? 1 : 0) + (bLongitudinalJoint ? 1 : 0) + (bConstruction ? 1 : 0) + (bDeckPanels ? 1 : 0);
 
-   table2 = rptStyleManager::CreateDefaultTable(nColumns,_T("Deflections after Erection"));
-   table3 = rptStyleManager::CreateDefaultTable(10,_T("Deflection Summary"));
+   table2 = StyleManager::CreateDefaultTable(nColumns,_T("Deflections after Erection"));
+   table3 = StyleManager::CreateDefaultTable(10,_T("Deflection Summary"));
 
    if ( segmentKey.groupIndex == ALL_GROUPS )
    {
-      table1a->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table1a->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table1a->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table1a->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table1b->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table1b->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table1b->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table1b->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table2->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table2->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table2->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table2->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table3->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table3->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table3->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table3->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Setup table headings
    ColumnIndexType col = 0;
    table1a->SetNumberOfHeaderRows(2);
    table1a->SetRowSpan(0, col, 2);
-   (*table1a)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table1a)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    table1a->SetColumnSpan(0, col, 3);
    (*table1a)(0, col) << _T("X");
 
-   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("i")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("i")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    table1a->SetColumnSpan(0, col, bHasPrecamber ? 4 : 3);
    (*table1a)(0, col) << _T("Y");
 
-   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bHasPrecamber)
    {
-      (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("i")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("i")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    ///////////////////////////
    col = 0;
    table1b->SetNumberOfHeaderRows(2);
    table1b->SetRowSpan(0, col, 2);
-   (*table1b)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table1b)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    table1b->SetColumnSpan(0, col, 4);
    (*table1b)(0, col) << _T("X");
 
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("es")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("es")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    table1b->SetColumnSpan(0, col, bHasPrecamber ? 5 : 4);
    (*table1b)(0, col) << _T("Y");
 
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bHasPrecamber)
    {
-      (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("es")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("es")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    ////////////////////
    col = 0;
    table2->SetNumberOfHeaderRows(2);
 
    table2->SetRowSpan(0, col, 2);
-   (*table2)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table2)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    table2->SetColumnSpan(0, col, bTempStrands ? 5 : 4);
    (*table2)(0, col) << _T("X");
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(delta), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(delta), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bTempStrands)
    {
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("tpsr")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("tpsr")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    ColumnIndexType colSpan = 11 + (bHasPrecamber ? 1 : 0) + (bTempStrands ? 1 : 0) + (bSidewalk ? 1 : 0) + (bOverlay ? 1 : 0) + (bShearKey ? 1 : 0) + (bConstruction ? 1 : 0) + (bDeckPanels ? 1 : 0);
    table2->SetColumnSpan(0, col, colSpan);
    (*table2)(0, col) << _T("Y");
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(delta), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(delta), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bHasPrecamber)
    {
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bTempStrands)
    {
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("tpsr")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("tpsr")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("diaphragm")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("diaphragm")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bShearKey)
    {
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("shear key")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("shear key")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    if (bLongitudinalJoint)
    {
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("long. joint")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("long. joint")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    if ( bConstruction )
    {
-      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("construction")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("construction")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
    }
 
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("creep2")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("creep2")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    if (bDeckPanels)
    {
-      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("deck panels")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("deck panels")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
    }
 
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("slab")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("haunch")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("User1")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDW")) , rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("slab")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("haunch")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("User1")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDW")) , LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    if ( bSidewalk )
    {
-      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("sidewalk")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("sidewalk")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
    }
 
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("barrier")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("barrier")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    if ( bOverlay )
    {
-      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("overlay")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("overlay")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
    }
 
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("User2")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDW")) , rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("User2")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDW")) , LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    //////////////////////////////////////////////
    col = 0;
    table3->SetNumberOfHeaderRows(2);
 
    table3->SetRowSpan(0, col, 2);
-   (*table3)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table3)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    table3->SetColumnSpan(0, col, 2);
    (*table3)(0, col) << _T("X");
 
-   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("1")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("2")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("1")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("2")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    table3->SetColumnSpan(0, col, 7);
    (*table3)(0, col) << _T("Y");
 
-   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("1")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("2")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("3")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("1")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("2")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("3")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    const auto& creep_criteria = pSpecEntry->GetCreepCriteria();
    Float64 days = creep_criteria.GetCreepDuration2(constructionRate);
    days = WBFL::Units::ConvertFromSysUnits(days,WBFL::Units::Measure::Day);
    std::_tostringstream os;
    os << days;
-   (*table3)(1,col++) << COLHDR(Sub2(_T("D"),os.str().c_str()) << _T(" = ") << Sub2(symbol(DELTA),_T("4")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("5")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("excess")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("6")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table3)(1,col++) << COLHDR(_T("C = ") << Sub2(symbol(DELTA),_T("4")) << _T(" - ") << Sub2(symbol(DELTA),_T("6")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1,col++) << COLHDR(Sub2(_T("D"),os.str().c_str()) << _T(" = ") << Sub2(symbol(DELTA),_T("4")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("5")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("excess")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("6")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1,col++) << COLHDR(_T("C = ") << Sub2(symbol(DELTA),_T("4")) << _T(" - ") << Sub2(symbol(DELTA),_T("6")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    pgsTypes::BridgeAnalysisType bat = pProduct->GetBridgeAnalysisType(pgsTypes::Minimize);
 
@@ -1036,13 +1038,13 @@ void CCamberTable::Build_Deck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker, con
 void CCamberTable::Build_NoDeck_Y(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
    bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint, bool bConstruction, bool bOverlay,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime constructionRate, const CamberMultipliers& cm,
-   rptRcTable** pTable1, rptRcTable** pTable2, rptRcTable** pTable3) const
+   Table** pTable1, Table** pTable2, Table** pTable3) const
 {
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(segmentKey));
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
 
    GET_IFACE2(pBroker, ILibrary, pLib);
    GET_IFACE2(pBroker, ISpecification, pSpec);
@@ -1078,20 +1080,20 @@ void CCamberTable::Build_NoDeck_Y(std::shared_ptr<WBFL::EAF::Broker> pBroker, co
    bool bHasPrecamber = IsZero(pCamber->GetPrecamber(segmentKey)) ? false : true;
 
    // create the tables
-   rptRcTable* table1a;
-   rptRcTable* table1b;
-   rptRcTable* table2;
-   rptRcTable* table3;
+   Table* table1a;
+   Table* table1b;
+   Table* table2;
+   Table* table3;
 
-   rptRcTable* pLayoutTable = rptStyleManager::CreateLayoutTable(2);
+   Table* pLayoutTable = StyleManager::CreateLayoutTable(2);
 
    ColumnIndexType nColumns = 4;
    if (bHasPrecamber)
    {
       nColumns++;
    }
-   table1a = rptStyleManager::CreateDefaultTable(nColumns, _T("Deflections at Release"));
-   table1b = rptStyleManager::CreateDefaultTable(nColumns + 1, _T("Deflections during Storage"));
+   table1a = StyleManager::CreateDefaultTable(nColumns, _T("Deflections at Release"));
+   table1b = StyleManager::CreateDefaultTable(nColumns + 1, _T("Deflections during Storage"));
    (*pLayoutTable)(0, 0) << table1a;
    (*pLayoutTable)(0, 1) << table1b;
 
@@ -1106,119 +1108,119 @@ void CCamberTable::Build_NoDeck_Y(std::shared_ptr<WBFL::EAF::Broker> pBroker, co
       ncols += 2;
    }
 
-   table2 = rptStyleManager::CreateDefaultTable(ncols, _T("Deflections after Erection"));
-   table3 = rptStyleManager::CreateDefaultTable(8, _T("Deflection Summary"));
+   table2 = StyleManager::CreateDefaultTable(ncols, _T("Deflections after Erection"));
+   table3 = StyleManager::CreateDefaultTable(8, _T("Deflection Summary"));
 
    if (segmentKey.groupIndex == ALL_GROUPS)
    {
-      table1a->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table1a->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table1a->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table1a->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table1b->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table1b->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table1b->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table1b->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table2->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table2->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table2->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table2->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table3->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table3->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table3->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table3->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Setup table headings
    ColumnIndexType col = 0;
-   (*table1a)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bHasPrecamber)
    {
-      (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("i")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("i")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    col = 0;
-   (*table1b)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bHasPrecamber)
    {
-      (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("es")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("es")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    col = 0;
-   (*table2)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(delta), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(delta), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bHasPrecamber)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bTempStrands)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("tpsr")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("tpsr")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("diaphragm")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("diaphragm")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bShearKey)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("shear key")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("shear key")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    if (bLongitudinalJoint)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("long. joint")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("long. joint")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    if (bConstruction)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("construction")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("construction")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep2")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep2")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (deckType == pgsTypes::sdtNonstructuralOverlay)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("slab")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("haunch")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("slab")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("haunch")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("User1")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDW")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("User1")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDW")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bSidewalk)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("sidewalk")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("sidewalk")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("barrier")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("barrier")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    if (bOverlay)
    {
-      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("overlay")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("overlay")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("User2")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDW")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep3")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("User2")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA), _T("UserDW")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep3")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    col = 0;
-   (*table3)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("1")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("2")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("3")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("1")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("2")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("3")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    const auto& creep_criteria = pSpecEntry->GetCreepCriteria();
    Float64 days = creep_criteria.GetCreepDuration2(constructionRate);
    days = WBFL::Units::ConvertFromSysUnits(days, WBFL::Units::Measure::Day);
    std::_tostringstream os;
    os << days;
-   (*table3)(0, col++) << COLHDR(Sub2(_T("D"), os.str().c_str()) << _T(" = ") << Sub2(symbol(DELTA), _T("4")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("5")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("excess")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("6")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(0, col++) << COLHDR(_T("C = ") << Sub2(symbol(DELTA), _T("4")) << _T(" - ") << Sub2(symbol(DELTA), _T("6")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(_T("D"), os.str().c_str()) << _T(" = ") << Sub2(symbol(DELTA), _T("4")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("5")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(Sub2(symbol(DELTA), _T("excess")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA), _T("6")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(0, col++) << COLHDR(_T("C = ") << Sub2(symbol(DELTA), _T("4")) << _T(" - ") << Sub2(symbol(DELTA), _T("6")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    pgsTypes::BridgeAnalysisType bat = pProduct->GetBridgeAnalysisType(pgsTypes::Minimize);
 
@@ -1450,13 +1452,13 @@ void CCamberTable::Build_NoDeck_Y(std::shared_ptr<WBFL::EAF::Broker> pBroker, co
 void CCamberTable::Build_NoDeck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
                                             bool bTempStrands, bool bSidewalk, bool bShearKey,bool bLongitudinalJoint,bool bConstruction, bool bOverlay,
                                             std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime constructionRate, const CamberMultipliers& cm,
-                                            rptRcTable** pTable1,rptRcTable** pTable2,rptRcTable** pTable3) const
+                                            Table** pTable1,Table** pTable2,Table** pTable3) const
 {
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(segmentKey));
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false );
 
    GET_IFACE2(pBroker,ILibrary,pLib);
    GET_IFACE2(pBroker,ISpecification,pSpec);
@@ -1492,19 +1494,19 @@ void CCamberTable::Build_NoDeck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker,co
    bool bHasPrecamber = IsZero(pCamber->GetPrecamber(segmentKey)) ? false : true;
 
    // create the tables
-   rptRcTable* table1a;
-   rptRcTable* table1b;
-   rptRcTable* table2;
-   rptRcTable* table3;
+   Table* table1a;
+   Table* table1b;
+   Table* table2;
+   Table* table3;
 
-   rptRcTable* pLayoutTable = rptStyleManager::CreateLayoutTable(2);
+   Table* pLayoutTable = StyleManager::CreateLayoutTable(2);
    
    ColumnIndexType nColumns = 7;
    if (bHasPrecamber)
    {
       nColumns++;
    }
-   table1a = rptStyleManager::CreateDefaultTable(nColumns, _T("Deflections at Release"));
+   table1a = StyleManager::CreateDefaultTable(nColumns, _T("Deflections at Release"));
 
    nColumns = 9;
    if (bHasPrecamber)
@@ -1512,7 +1514,7 @@ void CCamberTable::Build_NoDeck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker,co
       nColumns++;
    }
 
-   table1b = rptStyleManager::CreateDefaultTable(nColumns, _T("Deflections during Storage"));
+   table1b = StyleManager::CreateDefaultTable(nColumns, _T("Deflections during Storage"));
 
    (*pLayoutTable)(0, 0) << table1a;
    (*pLayoutTable)(0, 1) << table1b;
@@ -1524,90 +1526,90 @@ void CCamberTable::Build_NoDeck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker,co
       nColumns += 2;
    }
 
-   table2 = rptStyleManager::CreateDefaultTable(nColumns,_T("Deflections after Erection"));
-   table3 = rptStyleManager::CreateDefaultTable(10,_T("Deflection Summary"));
+   table2 = StyleManager::CreateDefaultTable(nColumns,_T("Deflections after Erection"));
+   table3 = StyleManager::CreateDefaultTable(10,_T("Deflection Summary"));
 
    if ( segmentKey.groupIndex == ALL_GROUPS )
    {
-      table1a->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table1a->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table1a->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table1a->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table1b->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table1b->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table1b->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table1b->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table2->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table2->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table2->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table2->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table3->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table3->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table3->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table3->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Setup table headings
    ColumnIndexType col = 0;
    table1a->SetNumberOfHeaderRows(2);
    table1a->SetRowSpan(0, col, 2);
-   (*table1a)(0,col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table1a)(0,col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    table1a->SetColumnSpan(0, col, 3);
    (*table1a)(0, col) << _T("X");
    
-   (*table1a)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("girder")),     rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table1a)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("ps")),         rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table1a)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("i")),          rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table1a)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("girder")),     LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table1a)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("ps")),         LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table1a)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("i")),          LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    table1a->SetColumnSpan(0, col, bHasPrecamber ? 4 : 3);
    (*table1a)(0, col) << _T("Y");
 
-   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bHasPrecamber)
    {
-      (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("i")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1a)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("i")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    ///////////////////////////
    col = 0;
    table1b->SetNumberOfHeaderRows(2);
    table1b->SetRowSpan(0, col, 2);
-   (*table1b)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table1b)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    table1b->SetColumnSpan(0, col, 4);
    (*table1b)(0, col) << _T("X");
 
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("es")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("es")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    table1b->SetColumnSpan(0, col, bHasPrecamber ? 5 : 4);
    (*table1b)(0, col) << _T("Y");
 
-   (*table1b)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("girder")),     rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table1b)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("ps")),         rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table1b)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("girder")),     LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table1b)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("ps")),         LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
    if (bHasPrecamber)
    {
-      (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table1b)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table1b)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("creep1")),     rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table1b)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("es")),         rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table1b)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("creep1")),     LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table1b)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("es")),         LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    ////////////////////
    col = 0;
    table2->SetNumberOfHeaderRows(2);
 
    table2->SetRowSpan(0, col, 2);
-   (*table2)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table2)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    table2->SetColumnSpan(0, col, bTempStrands ? 5 : 4);
    (*table2)(0, col) << _T("X");
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(delta), _T("girder")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("girder")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("ps")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(delta), _T("girder")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("creep1")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    if (bTempStrands)
    {
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("tpsr")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("tpsr")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    ColumnIndexType colSpan = 10 + (bHasPrecamber ? 1 : 0) + (bTempStrands ? 1 : 0) + (bShearKey ? 1 : 0) + (bConstruction ? 1 : 0) + (bSidewalk ? 1 : 0) + (bOverlay ? 1 : 0);
@@ -1618,92 +1620,92 @@ void CCamberTable::Build_NoDeck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker,co
 
    table2->SetColumnSpan(0, col, colSpan);
    (*table2)(0, col) << _T("Y");
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("girder")) << rptNewLine << _T("Erected"),     rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("ps")) << rptNewLine << _T("Erected"),         rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(delta),_T("girder")),     rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("girder")) << rptNewLine << _T("Erected"),     LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("ps")) << rptNewLine << _T("Erected"),         LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(delta),_T("girder")),     LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
    if (bHasPrecamber)
    {
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("precamber")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("creep1")) << rptNewLine << _T("Erected"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("creep1")) << rptNewLine << _T("Erected"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
     
    if (bTempStrands)
    {
-      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("tpsr")),         rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("tpsr")),         LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
    }
 
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("diaphragm")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("diaphragm")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    if (bShearKey)
    {
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("shear key")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("shear key")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    if (bLongitudinalJoint)
    {
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("long. joint")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("long. joint")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    if ( bConstruction )
    {
-      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("construction")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("construction")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
    }
 
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("creep2")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("creep2")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    if (deckType == pgsTypes::sdtNonstructuralOverlay)
    {
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("slab")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("haunch")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("slab")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*table2)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("haunch")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("User1")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDW")) , rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("User1")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDW")) , LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    if ( bSidewalk )
    {
-      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("sidewalk")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("sidewalk")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
    }
 
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("barrier")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("barrier")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    if ( bOverlay )
    {
-      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("overlay")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("overlay")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
    }
 
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("User2")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDW")) , rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("User2")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDC")) << _T(" + ") << rptNewLine << Sub2(symbol(DELTA),_T("UserDW")) , LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
-   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("creep3")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table2)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("creep3")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    ///////////////////////////
    col = 0;
    table3->SetNumberOfHeaderRows(2);
 
    table3->SetRowSpan(0, col, 2);
-   (*table3)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table3)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    table3->SetColumnSpan(0, col, 2);
    (*table3)(0, col) << _T("X");
 
-   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("1")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("2")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("1")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("2")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    table3->SetColumnSpan(0, col, 7);
    (*table3)(0, col) << _T("Y");
    
-   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("1")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("2")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("3")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("1")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("2")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*table3)(1, col++) << COLHDR(Sub2(symbol(DELTA), _T("3")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    const auto& creep_criteria = pSpecEntry->GetCreepCriteria();
    Float64 days = creep_criteria.GetCreepDuration2(constructionRate);
    days = WBFL::Units::ConvertFromSysUnits(days,WBFL::Units::Measure::Day);
    std::_tostringstream os;
    os << days;
-   (*table3)(1,col++) << COLHDR(Sub2(_T("D"),os.str().c_str()) << _T(" = ") << Sub2(symbol(DELTA),_T("4")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("5")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("excess")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("6")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*table3)(1,col++) << COLHDR(_T("C = ") << Sub2(symbol(DELTA),_T("4")) << _T(" - ") << Sub2(symbol(DELTA),_T("6")),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1,col++) << COLHDR(Sub2(_T("D"),os.str().c_str()) << _T(" = ") << Sub2(symbol(DELTA),_T("4")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("5")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1,col++) << COLHDR(Sub2(symbol(DELTA),_T("excess")) << _T(" = ") << rptNewLine << Sub2(symbol(DELTA),_T("6")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*table3)(1,col++) << COLHDR(_T("C = ") << Sub2(symbol(DELTA),_T("4")) << _T(" - ") << Sub2(symbol(DELTA),_T("6")),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    pgsTypes::BridgeAnalysisType bat = pProduct->GetBridgeAnalysisType(pgsTypes::Minimize);
 

@@ -32,6 +32,8 @@
 
 #include <PsgLib\SplicedGirderData.h>
 
+using namespace WBFL::Reporter;
+
 
 COptimizedFabricationChapterBuilder::COptimizedFabricationChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -43,18 +45,18 @@ LPCTSTR COptimizedFabricationChapterBuilder::GetName() const
    return TEXT("Fabrication Options");
 }
 
-rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
    const CGirderKey& girderKey( pGirderRptSpec->GetGirderKey());
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker, ILossParameters, pLossParams);
    if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara <<color(Red)<<_T("Fabrication optimization analysis not performed for time step loss method.")<<color(Black)<<rptNewLine;
       return pChapter;
@@ -65,7 +67,7 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
    GET_IFACE2(pBroker,ISegmentLiftingSpecCriteria,pSegmentLiftingSpecCriteria);
    if (!pSegmentLiftingSpecCriteria->IsLiftingAnalysisEnabled())
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara <<color(Red)<<_T("Lifting analysis disabled in Project Criteria. Fabrication optimization analysis not performed.")<<color(Black)<<rptNewLine;
       return pChapter;
@@ -74,7 +76,7 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
    GET_IFACE2(pBroker,ISegmentHaulingSpecCriteria,pSegmentHaulingSpecCriteria);
    if (!pSegmentHaulingSpecCriteria->IsHaulingAnalysisEnabled())
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara <<color(Red)<<_T("Hauling analysis disabled in Project Criteria. Fabrication optimization analysis not performed.")<<color(Black)<<rptNewLine;
       return pChapter;
@@ -82,7 +84,7 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
 
    if (pSegmentHaulingSpecCriteria->GetHaulingAnalysisMethod() != pgsTypes::HaulingAnalysisMethod::WSDOT)
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara <<color(Red)<<_T("Fabrication analysis not performed. Analysis can only be performed for WSDOT hauling analysis method.")<<color(Black)<<rptNewLine;
       return pChapter;
@@ -95,27 +97,27 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
 
    bool bUSUnits = IS_US_UNITS(pDisplayUnits);
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetAlignmentLengthUnit() , true );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit() , true );
+   INIT_UV_PROTOTYPE( ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetAlignmentLengthUnit() , true );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit() , true );
 
    GET_IFACE2_NOCHECK(pBroker,IFabricationOptimization,pFabOp);
 
    SegmentIndexType nSegments = pBridge->GetSegmentCount(girderKey);
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
    {
-      rptParagraph* pPara;
+      Paragraph* pPara;
 
       if ( 1 < nSegments )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
 
       CSegmentKey segmentKey(girderKey,segIdx);
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       if ( pStrandGeom->GetStrandCount(segmentKey,pgsTypes::Permanent) == 0 )
@@ -134,17 +136,17 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
       pFabOp->GetFabricationOptimizationDetails(segmentKey,&details);
 
 
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara << _T("Release Requirements") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
 
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       *pChapter << pPara;
       *pPara << _T("Form Stripping Strength") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       Float64 fci_form_stripping_without_tts = (bUSUnits ? CeilOffTol(details.Fci_FormStripping_WithoutTTS, WBFL::Units::ConvertToSysUnits(100,WBFL::Units::Measure::PSI)) 
@@ -181,10 +183,10 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
       if ( 0 < pStrandGeom->GetMaxStrands(segmentKey,pgsTypes::Temporary) )
       {
 
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara << _T("Lifting Requirements") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          if ( details.Nt == 0 )
@@ -207,10 +209,10 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
                                              : CeilOffTol(details.Fci[PT_TTS_OPTIONAL], WBFL::Units::ConvertToSysUnits(6,  WBFL::Units::Measure::MPa)));
             
 
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             *pChapter << pPara;
             *pPara << _T("Lifting without Temporary Strands") << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             *pPara << _T("Lifting Location, L = ") << length.SetValue(details.L[NO_TTS]) << rptNewLine;
@@ -226,10 +228,10 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
 
             if ( 0 < details.Nt )
             {
-               pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+               pPara = new Paragraph(StyleManager::GetSubheadingStyle());
                *pChapter << pPara;
                *pPara << _T("Lifting with Pretensioned Temporary Strands") << rptNewLine;
-               pPara = new rptParagraph;
+               pPara = new Paragraph;
                *pChapter << pPara;
                *pPara << _T("Lifting Location, L = ") << length.SetValue(details.L[PS_TTS]) << rptNewLine;
 
@@ -245,11 +247,11 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
 
 
                
-               pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+               pPara = new Paragraph(StyleManager::GetSubheadingStyle());
      
                *pChapter << pPara;
                *pPara << _T("Lifting with Post-Tensioned Temporary Strands") << rptNewLine;
-               pPara = new rptParagraph;
+               pPara = new Paragraph;
                *pChapter << pPara;
                *pPara << _T("Lifting Location, L = ") << length.SetValue(details.L[PT_TTS_REQUIRED]) << rptNewLine;
 
@@ -265,7 +267,7 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
 
                
                
-               pPara = new rptParagraph;
+               pPara = new Paragraph;
                *pChapter << pPara;
                *pPara << _T("Lifting Location, L = ") << length.SetValue(details.L[PT_TTS_OPTIONAL]) << rptNewLine;
 
@@ -285,18 +287,18 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
          }
       }
 
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara << _T("Shipping Requirements") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       if ( details.bTempStrandsRequiredForShipping )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Shipping") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
          if ( 0 < details.Nt )
             *pPara << _T("Additional temporary strands are required for shipping") << rptNewLine;
@@ -305,28 +307,28 @@ rptChapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<con
       }
       else
       {
-   //      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   //      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    //      *pChapter << pPara;
    //      *pPara << _T("Shipping Strength") << rptNewLine;
-   //      pPara = new rptParagraph;
+   //      pPara = new Paragraph;
    //      *pChapter << pPara;
    //      Float64 fc = (bUSUnits ? CeilOff(details.Fc, WBFL::Units::ConvertToSysUnits(100,WBFL::Units::Measure::PSI)) 
    //                            : CeilOff(details.Fc, WBFL::Units::ConvertToSysUnits(6,  WBFL::Units::Measure::MPa)));
    //      *pPara << RPT_FC << _T(" = ") << stress.SetValue(details.Fc);
    //       *pPara << _T(" ") << symbol(RIGHT_DOUBLE_ARROW) << _T(" ") << stress.SetValue(fc) << rptNewLine;
 
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Shipping with Equal Overhangs") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
          *pPara << Sub2(_T("L"),_T("min")) << _T(" = ") << length.SetValue(details.Lmin) << rptNewLine;
          *pPara << Sub2(_T("L"),_T("max")) << _T(" = ") << length.SetValue(details.Lmax) << rptNewLine;
 
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Shipping with Unequal Overhangs") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
          *pPara << Sub2(_T("L"),_T("min")) << _T(" = ") << length.SetValue(details.LUmin) << rptNewLine;
          *pPara << Sub2(_T("L"),_T("max")) << _T(" = ") << length.SetValue(details.LUmax) << rptNewLine;

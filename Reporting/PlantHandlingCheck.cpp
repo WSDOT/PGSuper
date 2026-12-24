@@ -31,6 +31,8 @@
 #include <PgsExt\GirderArtifact.h>
 #include <PgsExt\PlantHandlingWeightArtifact.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -60,7 +62,7 @@ CPlantHandlingCheck& CPlantHandlingCheck::operator= (const CPlantHandlingCheck& 
    return *this;
 }
 
-void CPlantHandlingCheck::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
+void CPlantHandlingCheck::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                                        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
@@ -85,13 +87,13 @@ void CPlantHandlingCheck::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::
       return;
    }
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Plant Handling Weight Limitation");
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false );
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
@@ -103,19 +105,19 @@ void CPlantHandlingCheck::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::
       {
          if ( 1 < nSegments )
          {
-            pBody = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pBody = new Paragraph(StyleManager::GetSubheadingStyle());
             *pChapter << pBody;
             *pBody << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
          }
       
-         pBody = new rptParagraph;
+         pBody = new Paragraph;
          *pChapter << pBody;
       
-         rptRcTable* pTable = rptStyleManager::CreateDefaultTable(3,nullptr);
+         Table* pTable = StyleManager::CreateDefaultTable(3,nullptr);
          *pBody << pTable;
 
-         (*pTable)(0,0) << COLHDR(_T("Girder Weight"),    rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
-         (*pTable)(0,1) << COLHDR(_T("Weight Limit"),   rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+         (*pTable)(0,0) << COLHDR(_T("Girder Weight"),    ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+         (*pTable)(0,1) << COLHDR(_T("Weight Limit"),   ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
          (*pTable)(0,2) << _T("Status");
 
          (*pTable)(1,0) << force.SetValue(pArtifact->GetWeight());

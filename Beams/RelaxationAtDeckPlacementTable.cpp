@@ -29,9 +29,11 @@
 #include <PsgLib\SpecLibraryEntry.h>
 #include <Reporting\ReportNotes.h>
 
+using namespace WBFL::Reporter;
+
 
 CRelaxationAtDeckPlacementTable::CRelaxationAtDeckPlacementTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( stress,      pDisplayUnits->GetStressUnit(),          false );
    DEFINE_UV_PROTOTYPE( time,        pDisplayUnits->GetWholeDaysUnit(),       false );
@@ -41,7 +43,7 @@ rptRcTable(NumColumns,0)
    scalar.SetPrecision(3);
 }
 
-CRelaxationAtDeckPlacementTable* CRelaxationAtDeckPlacementTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CRelaxationAtDeckPlacementTable* CRelaxationAtDeckPlacementTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    GET_IFACE2(pBroker,ISpecification,pSpec);
    std::_tstring strSpecName = pSpec->GetSpecification();
@@ -69,15 +71,15 @@ CRelaxationAtDeckPlacementTable* CRelaxationAtDeckPlacementTable::PrepareTable(r
    }
 
    CRelaxationAtDeckPlacementTable* table = new CRelaxationAtDeckPlacementTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
    
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("[") << WBFL::LRFD::LrfdCw8th(_T("5.9.5.4.2c"),_T("5.9.3.4.2c")) << _T("] Relaxation of Prestressing Strands : ") << symbol(DELTA) << RPT_STRESS(_T("pR1")) << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
    table->stress.ShowUnitTag(true);
    table->time.ShowUnitTag(true);
@@ -85,13 +87,13 @@ CRelaxationAtDeckPlacementTable* CRelaxationAtDeckPlacementTable::PrepareTable(r
    switch(ptl->GetRelaxationLossMethod() )
    {
    case WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Simplified:
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR1_Simplified.png"), _T("\\Delta f_{pR1} = \\dfrac{f_{pt}}{K_L}\\left(\\dfrac{f_{pt}}{f_{py}} - 0.55\\right)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_FpR1_Simplified.png"), _T("\\Delta f_{pR1} = \\dfrac{f_{pt}}{K_L}\\left(\\dfrac{f_{pt}}{f_{py}} - 0.55\\right)"), Equation::DisplayType::Block) << rptNewLine;
       *pParagraph << RPT_FY << _T(" = ") << table->stress.SetValue(ptl->GetFpyPermanent())              << rptNewLine;
       *pParagraph << Sub2(_T("K"),_T("L")) << _T(" = ") << ptl->GetPermanentStrandKL()                        << rptNewLine;
       break;
 
    case WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Refined:
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR1.png"), _T("\\Delta f_{pR1} = \\left[\\dfrac{f_{pt}\\log(24t_d)}{K'_L\\log(24t_i)}\\left(\\dfrac{f_{pt}}{f_{py}} - 0.55\\right)\\right]\\left[1 - \\dfrac{3\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)}{f_{pt}}\\right]K_{id}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_FpR1.png"), _T("\\Delta f_{pR1} = \\left[\\dfrac{f_{pt}\\log(24t_d)}{K'_L\\log(24t_i)}\\left(\\dfrac{f_{pt}}{f_{py}} - 0.55\\right)\\right]\\left[1 - \\dfrac{3\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)}{f_{pt}}\\right]K_{id}"), Equation::DisplayType::Block) << rptNewLine;
       *pParagraph << RPT_FY << _T(" = ") << table->stress.SetValue(ptl->GetFpyPermanent())                              << rptNewLine;
       *pParagraph << Sub2(_T("K'"),_T("L")) << _T(" = ") << ptl->GetPermanentStrandKL()                                       << rptNewLine;
       *pParagraph << Sub2(_T("t"),_T("i"))  << _T(" = ") << table->time.SetValue(ptl->GetInitialAge())         << rptNewLine;
@@ -117,26 +119,26 @@ CRelaxationAtDeckPlacementTable* CRelaxationAtDeckPlacementTable::PrepareTable(r
 
    ColumnIndexType col = 0;
    *pParagraph << table << rptNewLine;
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
 
    if (ptl->GetRelaxationLossMethod() == WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Simplified )
    {
-      (*table)(0,col++) << COLHDR(RPT_STRESS(_T("pt")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(RPT_STRESS(_T("pt")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
    else if (ptl->GetRelaxationLossMethod() == WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod::Refined )
    {
-      (*table)(0,col++) << COLHDR(RPT_STRESS(_T("pt")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSR")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCR")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(RPT_STRESS(_T("pt")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSR")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCR")), StressUnitTag, pDisplayUnits->GetStressUnit() );
       (*table)(0,col++) << Sub2(_T("K"),_T("id"));
    }
 
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR1")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR1")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    return table;
 }
 
-void CRelaxationAtDeckPlacementTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CRelaxationAtDeckPlacementTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    ColumnIndexType col = 1;
    RowIndexType rowOffset = GetNumberOfHeaderRows() - 1;

@@ -35,6 +35,8 @@
 #include <IFace\Intervals.h>
 #include <IFace\ReportOptions.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -64,7 +66,7 @@ CCombinedAxialTable& CCombinedAxialTable::operator= (const CCombinedAxialTable& 
    return *this;
 }
 
-void CCombinedAxialTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedAxialTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                          const CGirderKey& girderKey,
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                          IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,
@@ -100,7 +102,7 @@ void CCombinedAxialTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptC
 }
 
 
-void CCombinedAxialTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedAxialTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                          const CGirderKey& girderKey,
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                          IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,
@@ -108,15 +110,15 @@ void CCombinedAxialTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Brok
 {
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, axial, pDisplayUnits->GetGeneralForceUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, axial, pDisplayUnits->GetGeneralForceUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table;
+   Table* p_table;
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    std::vector<CGirderKey> vGirderKeys;
@@ -133,14 +135,14 @@ void CCombinedAxialTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Brok
 
    bool bTimeStepMethod = pSpecEntry->GetPrestressLossCriteria().LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP;
 
-   RowIndexType row = CreateCombinedDeadLoadingTableHeading<rptForceUnitTag,WBFL::Units::ForceData>(&p_table,pBroker,_T("Axial"),false,bRating,doLimitState,
+   RowIndexType row = CreateCombinedDeadLoadingTableHeading<ForceUnitTag,WBFL::Units::ForceData>(&p_table,pBroker,_T("Axial"),false,bRating,doLimitState,
                                                                                     analysisType,pDisplayUnits,pDisplayUnits->GetGeneralForceUnit());
    *p << p_table;
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    RowIndexType row2 = 1;
@@ -334,7 +336,7 @@ void CCombinedAxialTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Brok
    }
 }
 
-void CCombinedAxialTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedAxialTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                                   const CGirderKey& girderKey,
                                                   std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                                   pgsTypes::AnalysisType analysisType,
@@ -347,7 +349,7 @@ void CCombinedAxialTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Brok
 
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, axial, pDisplayUnits->GetGeneralForceUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, axial, pDisplayUnits->GetGeneralForceUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -370,22 +372,22 @@ void CCombinedAxialTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Brok
 
    LPCTSTR strLabel = bDesign ? _T("Axial - Design Vehicles") : _T("Axial - Rating Vehicles");
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table;
-   RowIndexType row = CreateCombinedLiveLoadingTableHeading<rptForceUnitTag,WBFL::Units::ForceData>(&p_table,strLabel,false,bDesign,bPermit,bPedLoading,bRating,false,true,
+   Table* p_table;
+   RowIndexType row = CreateCombinedLiveLoadingTableHeading<ForceUnitTag,WBFL::Units::ForceData>(&p_table,strLabel,false,bDesign,bPermit,bPedLoading,bRating,false,true,
                            analysisType,pRatingSpec,pDisplayUnits,pDisplayUnits->GetGeneralForceUnit());
 
    *p << p_table;
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
-   rptParagraph* pNote = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   Paragraph* pNote = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pNote;
    *pNote << LIVELOAD_PER_GIRDER << rptNewLine;
 
@@ -641,7 +643,7 @@ void CCombinedAxialTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Brok
    }
 }
 
-void CCombinedAxialTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedAxialTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                                const CGirderKey& girderKey,
                                                std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,IntervalIndexType intervalIdx,
                                                pgsTypes::AnalysisType analysisType,
@@ -652,12 +654,12 @@ void CCombinedAxialTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker
    GET_IFACE2(pBroker,IIntervals,pIntervals);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, axial, pDisplayUnits->GetGeneralForceUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, axial, pDisplayUnits->GetGeneralForceUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -676,14 +678,14 @@ void CCombinedAxialTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker
 
    bool bPedLoading = pProductLoads->HasPedestrianLoad(girderKey);
 
-   rptRcTable * p_table2;
-   RowIndexType row2 = CreateLimitStateTableHeading<rptForceUnitTag,WBFL::Units::ForceData>(&p_table2,_T("Axial, Pu"),false,bDesign,bPermit,bRating,false,analysisType,pRatingSpec,pDisplayUnits,pDisplayUnits->GetGeneralForceUnit());
+   Table * p_table2;
+   RowIndexType row2 = CreateLimitStateTableHeading<ForceUnitTag,WBFL::Units::ForceData>(&p_table2,_T("Axial, Pu"),false,bDesign,bPermit,bRating,false,analysisType,pRatingSpec,pDisplayUnits,pDisplayUnits->GetGeneralForceUnit());
    *p << p_table2;
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table2->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table2->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table2->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table2->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Get the interface pointers we need

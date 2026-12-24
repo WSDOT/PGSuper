@@ -32,6 +32,8 @@
 #include <PsgLib\TemporarySupportData.h>
 #include <PsgLib\ClosureJointData.h>
 
+using namespace WBFL::Reporter;
+
 
 CIntervalChapterBuilder::CIntervalChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -43,7 +45,7 @@ LPCTSTR CIntervalChapterBuilder::GetName() const
    return TEXT("Analysis Intervals");
 }
 
-rptChapter* CIntervalChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CIntervalChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
 
@@ -54,25 +56,25 @@ rptChapter* CIntervalChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IIntervals,pIntervals);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pIntervalTable = rptStyleManager::CreateDefaultTable(8);
+   Table* pIntervalTable = StyleManager::CreateDefaultTable(8);
    *pPara << pIntervalTable << rptNewLine;
 
-   pIntervalTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pIntervalTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pIntervalTable->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pIntervalTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    (*pIntervalTable)(0,col++) << _T("Interval");
    (*pIntervalTable)(0,col++) << _T("Description");
    (*pIntervalTable)(0,col++) << _T("Start") << rptNewLine << _T("Event");
    (*pIntervalTable)(0,col++) << _T("End") << rptNewLine << _T("Event");
-   (*pIntervalTable)(0,col++) << COLHDR(_T("Start"),rptTimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
-   (*pIntervalTable)(0,col++) << COLHDR(_T("Middle"),rptTimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
-   (*pIntervalTable)(0,col++) << COLHDR(_T("End"),rptTimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
-   (*pIntervalTable)(0,col++) << COLHDR(_T("Duration"),rptTimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
+   (*pIntervalTable)(0,col++) << COLHDR(_T("Start"),TimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
+   (*pIntervalTable)(0,col++) << COLHDR(_T("Middle"),TimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
+   (*pIntervalTable)(0,col++) << COLHDR(_T("End"),TimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
+   (*pIntervalTable)(0,col++) << COLHDR(_T("Duration"),TimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
 
    
    IntervalIndexType nIntervals = pIntervals->GetIntervalCount();

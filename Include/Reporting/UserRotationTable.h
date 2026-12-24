@@ -47,6 +47,6 @@ public:
    CUserRotationTable() = default;
 
    // Builds the strand eccentricity table.
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,IntervalIndexType intervalIdx,
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,IntervalIndexType intervalIdx,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 };

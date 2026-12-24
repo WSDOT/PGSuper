@@ -29,6 +29,8 @@
 #include <Beams/IBeamDistFactorEngineer.h>
 #include "MultiWebDistFactorEngineer.h"
 
+using namespace WBFL::Reporter;
+
 using namespace PGS::Beams;
 
 BulbTeeDistFactorEngineer::BulbTeeDistFactorEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID) :
@@ -52,7 +54,7 @@ Float64 BulbTeeDistFactorEngineer::GetShearDF(const CSpanKey& spanKey,pgsTypes::
    return m_pImpl->GetShearDF(spanKey,ls, pConfig);
 }
 
-void BulbTeeDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void BulbTeeDistFactorEngineer::BuildReport(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    m_pImpl->BuildReport(girderKey,pChapter,pDisplayUnits);
 }

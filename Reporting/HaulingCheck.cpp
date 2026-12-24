@@ -37,6 +37,8 @@
 
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -72,7 +74,7 @@ CHaulingCheck& CHaulingCheck::operator= (const CHaulingCheck& rOther)
 }
 
 //======================== OPERATIONS =======================================
-void CHaulingCheck::Build(rptChapter* pChapter,
+void CHaulingCheck::Build(Chapter* pChapter,
                               std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
@@ -89,11 +91,11 @@ void CHaulingCheck::Build(rptChapter* pChapter,
    }
    else
    {
-      rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
       *pChapter << pTitle;
       *pTitle << _T("Check for Hauling to Bridge Site")<<rptNewLine;
 
-      rptParagraph* p = new rptParagraph;
+      Paragraph* p = new Paragraph;
       *pChapter << p;
 
       *p <<color(Red)<<_T("Hauling analysis disabled in Project Criteria. No analysis performed.")<<color(Black)<<rptNewLine;
@@ -105,7 +107,7 @@ void CHaulingCheck::Build(rptChapter* pChapter,
 }
 
 
-void CHaulingCheck::Build(rptChapter* pChapter,
+void CHaulingCheck::Build(Chapter* pChapter,
    std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
@@ -119,12 +121,12 @@ void CHaulingCheck::Build(rptChapter* pChapter,
       {
          std::_tstringstream os;
          os << _T("Segment ") << LABEL_SEGMENT(segmentKey.segmentIndex) << std::endl;
-         rptParagraph* pTitle = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         Paragraph* pTitle = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pTitle;
          pTitle->SetName(os.str().c_str());
          *pTitle << pTitle->GetName() << rptNewLine;
 
-         rptParagraph* p = new rptParagraph;
+         Paragraph* p = new Paragraph;
          *pChapter << p;
       }
 
@@ -133,11 +135,11 @@ void CHaulingCheck::Build(rptChapter* pChapter,
    }
    else
    {
-      rptParagraph* pTitle = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pTitle = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pTitle;
       *pTitle << _T("Check for Hauling to Bridge Site") << rptNewLine;
 
-      rptParagraph* p = new rptParagraph;
+      Paragraph* p = new Paragraph;
       *pChapter << p;
 
       *p << color(Red) << _T("Hauling analysis disabled in Project Criteria. No analysis performed.") << color(Black) << rptNewLine;

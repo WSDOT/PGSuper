@@ -198,6 +198,8 @@
 #include "resource.h"       // main symbols 
 #include "CopyBearingDlg.h"
 
+using namespace WBFL::Reporter;
+
 #define PGSUPER_PLUGIN_COMMAND_COUNT 256
 
 static const Float64 FILE_VERSION = PGSUPER_DOCUMENT_ROOT_NODE_VERSION;
@@ -4815,7 +4817,7 @@ void CPGSDocBase::LoadDocumentSettings()
 
 
    CString strDefaultReportCoverImage = pApp->GetLocalMachineString(_T("Settings"),_T("ReportCoverImage"),_T(""));
-   rptStyleManager::SetReportCoverImage(pApp->GetProfileString(_T("Settings"),_T("ReportCoverImage"),strDefaultReportCoverImage));
+   StyleManager::SetReportCoverImage(pApp->GetProfileString(_T("Settings"),_T("ReportCoverImage"),strDefaultReportCoverImage));
 }
 
 void CPGSDocBase::SaveDocumentSettings()

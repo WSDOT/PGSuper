@@ -40,6 +40,8 @@
 #include <IFace\AnalysisResults.h>
 #include <IFace\ReportOptions.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -75,7 +77,7 @@ CFlexuralCapacityCheckTable& CFlexuralCapacityCheckTable::operator= (const CFlex
 }
 
 //======================== OPERATIONS =======================================
-rptRcTable* CFlexuralCapacityCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
+Table* CFlexuralCapacityCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                                                std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                                IntervalIndexType intervalIdx,
                                                pgsTypes::LimitState ls,bool bPositiveMoment,bool* pbOverReinforced) const
@@ -90,12 +92,12 @@ rptRcTable* CFlexuralCapacityCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker
    bool c_over_de = ( pSpec->GetMomentCapacityMethod() == LRFD_METHOD && pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2006Interims );
    Uint16 nCols = c_over_de ? 9 : 6;
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,_T(""));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,_T(""));
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    std::_tstring strLimitState = GetLimitStateString(ls);
@@ -110,7 +112,7 @@ rptRcTable* CFlexuralCapacityCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker
    p_table->SetNumberOfHeaderRows(2);
 
    p_table->SetRowSpan(0,col,2);
-   (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
    if ( c_over_de )
    {
@@ -125,14 +127,14 @@ rptRcTable* CFlexuralCapacityCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker
    }
 
    p_table->SetRowSpan(0,col,2);
-   (*p_table)(0,col++) << COLHDR(Sub2(_T("M"),_T("u")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*p_table)(0,col++) << COLHDR(Sub2(_T("M"),_T("u")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
 
    p_table->SetRowSpan(0,col,2);
-   (*p_table)(0,col++) << COLHDR(symbol(phi) << Sub2(_T("M"),_T("n")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*p_table)(0,col++) << COLHDR(symbol(phi) << Sub2(_T("M"),_T("n")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
    p_table->SetRowSpan(0,col,2);
-   (*p_table)(0,col++) << COLHDR(symbol(phi) << _T("M") << Sub(_T("n")) << _T(" Min"), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*p_table)(0,col++) << COLHDR(symbol(phi) << _T("M") << Sub(_T("n")) << _T(" Min"), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
    p_table->SetColumnSpan(0,col,2);
    (*p_table)(0,col) << _T("Status");
@@ -141,12 +143,12 @@ rptRcTable* CFlexuralCapacityCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker
    (*p_table)(1,col++) << Sub2(_T("M"),_T("u")) << _T(" ") << symbol(LTE) << _T(" ") << symbol(phi) << Sub2(_T("M"),_T("n")) << rptNewLine << _T("(") << symbol(phi) << Sub2(_T("M"),_T("n")) << _T("/") << Sub2(_T("M"),_T("u")) << _T(")");
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    rptCapacityToDemand cdRatio;
 

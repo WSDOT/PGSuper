@@ -36,12 +36,14 @@
 
 #include <PsgLib\PrecastSegmentData.h>
 
+using namespace WBFL::Reporter;
 
-void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter);
-void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter);
-void girder_spacing(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter);
-void girder_ends(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter);
-void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter);
+
+void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter);
+void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter);
+void girder_spacing(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter);
+void girder_ends(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter);
+void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter);
 
 /****************************************************************************
 CLASS
@@ -64,7 +66,7 @@ LPCTSTR CGirderGeometryChapterBuilder::GetName() const
    return TEXT("Girder Geometry");
 }
 
-rptChapter* CGirderGeometryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CGirderGeometryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    USES_CONVERSION;
 
@@ -74,7 +76,7 @@ rptChapter* CGirderGeometryChapterBuilder::Build(const std::shared_ptr<const WBF
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    girder_points(pBroker,pDisplayUnits,pChapter);
    girder_offsets(pBroker,pDisplayUnits,pChapter);
@@ -110,17 +112,17 @@ std::unique_ptr<WBFL::ReportMgr::ChapterBuilder> CGirderGeometryChapterBuilder::
 //======================== ACCESS     =======================================
 //======================== INQUERY    =======================================
 
-void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter)
+void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter)
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Girder Points");
    (*pChapter) << pPara;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
    *pPara << _T("Girder points are measured at top CL of girders.") << rptNewLine;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cogoPoint, pDisplayUnits->GetAlignmentLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cogoPoint, pDisplayUnits->GetAlignmentLengthUnit(), false );
 
    GET_IFACE2(pBroker, IBridge,pBridge);
    GET_IFACE2(pBroker, IGirder,pGdr);
@@ -146,7 +148,7 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
          nColumns = 20;
       }
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns,os.str().c_str());
+      Table* pTable = StyleManager::CreateDefaultTable(nColumns,os.str().c_str());
 
       (*pPara) << pTable << rptNewLine;
 
@@ -184,19 +186,19 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
 
       (*pTable)(2, col++) << _T("East") << rptNewLine << _T("(X)");
       (*pTable)(2, col++) << _T("North") << rptNewLine << _T("(Y)");
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
       pTable->SetColumnSpan(1, col, 3);
       (*pTable)(1, col) << strSegmentLabel << _T(" End");
       (*pTable)(2, col++) << _T("East") << rptNewLine << _T("(X)");
       (*pTable)(2, col++) << _T("North") << rptNewLine << _T("(Y)");
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
       pTable->SetColumnSpan(1, col, 3);
       (*pTable)(1, col) << _T("CL Bearing");
       (*pTable)(2, col++) << _T("East") << rptNewLine << _T("(X)");
       (*pTable)(2, col++) << _T("North") << rptNewLine << _T("(Y)");
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
 
 
@@ -207,13 +209,13 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
       (*pTable)(1,col) << _T("CL Bearing");
       (*pTable)(2, col++) << _T("East") << rptNewLine << _T("(X)");
       (*pTable)(2, col++) << _T("North") << rptNewLine << _T("(Y)");
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
       pTable->SetColumnSpan(1,col,3);
       (*pTable)(1, col) << strSegmentLabel << _T(" End");
       (*pTable)(2, col++) << _T("East") << rptNewLine << _T("(X)");
       (*pTable)(2, col++) << _T("North") << rptNewLine << _T("(Y)");
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
       pTable->SetColumnSpan(1, col, 3);
       if (1 < nSegments)
@@ -230,7 +232,7 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
       }
       (*pTable)(2, col++) << _T("East") << rptNewLine << _T("(X)");
       (*pTable)(2, col++) << _T("North") << rptNewLine << _T("(Y)");
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
 
       RowIndexType row = pTable->GetNumberOfHeaderRows();
@@ -333,17 +335,17 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
    }// next group
 }
 
-void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter)
+void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter)
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Girder Offsets");
    (*pChapter) << pPara;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
    *pPara << _T("Offsets are measured at top CL of girders.") << rptNewLine;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cogoPoint, pDisplayUnits->GetAlignmentLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cogoPoint, pDisplayUnits->GetAlignmentLengthUnit(), false );
 
    GET_IFACE2(pBroker, IBridge,pBridge);
    GET_IFACE2(pBroker, IGirder,pGdr);
@@ -369,7 +371,7 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
          nColumns = 20;
       }
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns,os.str().c_str());
+      Table* pTable = StyleManager::CreateDefaultTable(nColumns,os.str().c_str());
 
       (*pPara) << pTable << rptNewLine;
 
@@ -404,21 +406,21 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
          (*pTable)(1, col) << _T("Pier Line");
       }
       (*pTable)(2, col++) << _T("Station");
-      (*pTable)(2, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
 
       pTable->SetColumnSpan(1,col, 3);
       (*pTable)(1, col) << strSegmentLabel << _T(" End");
       (*pTable)(2, col++) << _T("Station");
-      (*pTable)(2, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
       pTable->SetColumnSpan(1, col, 3);
       (*pTable)(1, col) << _T("CL Bearing");
       (*pTable)(2, col++) << _T("Station");
-      (*pTable)(2, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
 
 
@@ -428,14 +430,14 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
       pTable->SetColumnSpan(1, col, 3);
       (*pTable)(1, col) << _T("CL Bearing");
       (*pTable)(2, col++) << _T("Station");
-      (*pTable)(2, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
       pTable->SetColumnSpan(1, col, 3);
       (*pTable)(1, col) << strSegmentLabel << _T(" End");
       (*pTable)(2, col++) << _T("Station");
-      (*pTable)(2, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
       pTable->SetColumnSpan(1, col, 3);
       if (1 < nSegments)
@@ -451,8 +453,8 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
          (*pTable)(1, col) << _T("Pier Line");
       }
       (*pTable)(2, col++) << _T("Station");
-      (*pTable)(2, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
-      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(2, col++) << COLHDR(_T("Deck Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
       RowIndexType row = pTable->GetNumberOfHeaderRows();
 
@@ -499,7 +501,7 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
 
             pntPier1->get_X(&x);
             pntPier1->get_Y(&y);
-            (*pTable)(row,col++) << rptRcStation(station, &pDisplayUnits->GetStationFormat() );
+            (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
@@ -508,7 +510,7 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
 
             pntEnd1->get_X(&x);
             pntEnd1->get_Y(&y);
-            (*pTable)(row,col++) << rptRcStation(station, &pDisplayUnits->GetStationFormat() );
+            (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
@@ -517,7 +519,7 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
 
             pntBrg1->get_X(&x);
             pntBrg1->get_Y(&y);
-            (*pTable)(row,col++) << rptRcStation(station, &pDisplayUnits->GetStationFormat() );
+            (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
@@ -526,7 +528,7 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
 
             pntBrg2->get_X(&x);
             pntBrg2->get_Y(&y);
-            (*pTable)(row,col++) << rptRcStation(station, &pDisplayUnits->GetStationFormat() );
+            (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
@@ -535,7 +537,7 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
 
             pntEnd2->get_X(&x);
             pntEnd2->get_Y(&y);
-            (*pTable)(row,col++) << rptRcStation(station, &pDisplayUnits->GetStationFormat() );
+            (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
@@ -544,7 +546,7 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
 
             pntPier2->get_X(&x);
             pntPier2->get_Y(&y);
-            (*pTable)(row,col++) << rptRcStation(station, &pDisplayUnits->GetStationFormat() );
+            (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
@@ -554,7 +556,7 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
    } // next group
 }
 
-void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter)
+void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter)
 {
    USES_CONVERSION;
 
@@ -564,7 +566,7 @@ void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
    SpanIndexType nSpans = pBridge->GetSpanCount();
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    if ( pDocType->IsPGSuperDocument() )
    {
       *pPara << _T("Girder Lengths");
@@ -575,7 +577,7 @@ void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
    }
    (*pChapter) << pPara;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
 
    if (pDocType->IsPGSuperDocument())
@@ -583,20 +585,20 @@ void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
       *pPara << _T("C-C Pier = Abutment/Pier Line to Abutment/Pier Line length measured along the girder") << rptNewLine;
       *pPara << _T("C-C Bearing = Centerline bearing to centerline bearing length measured along the girder centerline") << rptNewLine;
       *pPara << _T("Girder Length, Plan = End to end length of the girder projected into a horizontal plane") << rptNewLine;
-      *pPara << _T("Girder Length, Along Grade = End to end length of girder measured along grade of the installed girder = ") << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("SlopeAdjustedGirderLength.png"),rptRcImage::Middle) << rptNewLine;
+      *pPara << _T("Girder Length, Along Grade = End to end length of girder measured along grade of the installed girder = ") << Image(std::_tstring(StyleManager::GetImagePath()) + _T("SlopeAdjustedGirderLength.png"),Image::Middle) << rptNewLine;
    }
    else
    {
       *pPara << _T("C-C Support = Abutment/Pier/Temp Support Line to Abutment/Pier/Temp Support Line length measured along the segment") << rptNewLine;
       *pPara << _T("C-C Bearing = Centerline bearing to centerline bearing length measured along the segment") << rptNewLine;
       *pPara << _T("Segment Length, Plan = End to end length of the segment projected into a horizontal plane") << rptNewLine;
-      *pPara << _T("Segment Length, Along Grade = End to end length of segment measured along grade of the installed segment = ") << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("SlopeAdjustedGirderLength.png"),rptRcImage::Middle) << rptNewLine;
+      *pPara << _T("Segment Length, Along Grade = End to end length of segment measured along grade of the installed segment = ") << Image(std::_tstring(StyleManager::GetImagePath()) + _T("SlopeAdjustedGirderLength.png"),Image::Middle) << rptNewLine;
    }
    *pPara << rptNewLine;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length,  pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length,  pDisplayUnits->GetSpanLengthUnit(), false );
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Fixed );
    scalar.SetWidth(7);
    scalar.SetPrecision(4);
@@ -626,7 +628,7 @@ void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
          nColumns = 8;
       }
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns,os.str().c_str());
+      Table* pTable = StyleManager::CreateDefaultTable(nColumns,os.str().c_str());
       pTable->SetNumberOfHeaderRows(2);
 
       (*pPara) << pTable << rptNewLine;
@@ -645,20 +647,20 @@ void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
       pTable->SetRowSpan(0,col,2);
       if (pDocType->IsPGSuperDocument())
       {
-         (*pTable)(0, col++) << COLHDR(_T("C-C Pier"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*pTable)(0, col++) << COLHDR(_T("C-C Pier"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
       }
       else
       {
-         (*pTable)(0, col++) << COLHDR(_T("C-C Support"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*pTable)(0, col++) << COLHDR(_T("C-C Support"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
       }
 
       pTable->SetRowSpan(0,col,2);
-      (*pTable)(0,col++) << COLHDR(_T("C-C Bearing"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(0,col++) << COLHDR(_T("C-C Bearing"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       pTable->SetColumnSpan(0,col,2);
       (*pTable)(0,col) << strSegmentLabel << _T(" Length");
-      (*pTable)(1,col++) << COLHDR(_T("Plan"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-      (*pTable)(1,col++) << COLHDR(_T("Along") << rptNewLine << _T("Grade"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(1,col++) << COLHDR(_T("Plan"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(1,col++) << COLHDR(_T("Along") << rptNewLine << _T("Grade"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       pTable->SetRowSpan(0,col,2);
       (*pTable)(0,col++) << _T("Grade") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
@@ -730,19 +732,19 @@ void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
    } // next group
 }
 
-void girder_spacing(std::shared_ptr<WBFL::EAF::Broker>pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter)
+void girder_spacing(std::shared_ptr<WBFL::EAF::Broker>pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter)
 {
    USES_CONVERSION;
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Girder Spacing");
    (*pChapter) << pPara;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
    *pPara << _T("Girder spacing is measured at top CL of girders.") << rptNewLine;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, spacingValue, pDisplayUnits->GetXSectionDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, spacingValue, pDisplayUnits->GetXSectionDimUnit(), false );
 
    CComPtr<IAngleDisplayUnitFormatter> angle_formatter;
    angle_formatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
@@ -773,7 +775,7 @@ void girder_spacing(std::shared_ptr<WBFL::EAF::Broker>pBroker,std::shared_ptr<IE
          {
             os << _T("Group ") << LABEL_GROUP(grpIdx) << _T(" Segment ") << LABEL_SEGMENT(segIdx) << std::endl;
          }
-         rptRcTable* pTable = rptStyleManager::CreateDefaultTable(11,os.str().c_str());
+         Table* pTable = StyleManager::CreateDefaultTable(11,os.str().c_str());
 
          (*pPara) << pTable << rptNewLine;
 
@@ -806,15 +808,15 @@ void girder_spacing(std::shared_ptr<WBFL::EAF::Broker>pBroker,std::shared_ptr<IE
          pTable->SetRowSpan(1,10,2);
          (*pTable)(1, 10) << _T("Angle") << rptNewLine << _T("with") << rptNewLine << _T("CL ") << strSupportLabel;
 
-         (*pTable)(2,1)  << COLHDR(symbol(NORMAL) << _T(" to Alignment"),  rptLengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
-         (*pTable)(2,2)  << COLHDR(_T("Along CL ") << strSupportLabel,rptLengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
-         (*pTable)(2,3)  << COLHDR(symbol(NORMAL) << _T(" to Alignment"),  rptLengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
-         (*pTable)(2,4)  << COLHDR(_T("Along CL Brg"),rptLengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
+         (*pTable)(2,1)  << COLHDR(symbol(NORMAL) << _T(" to Alignment"),  LengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
+         (*pTable)(2,2)  << COLHDR(_T("Along CL ") << strSupportLabel,LengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
+         (*pTable)(2,3)  << COLHDR(symbol(NORMAL) << _T(" to Alignment"),  LengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
+         (*pTable)(2,4)  << COLHDR(_T("Along CL Brg"),LengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
 
-         (*pTable)(2,6)  << COLHDR(symbol(NORMAL) << _T(" to Alignment"),  rptLengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
-         (*pTable)(2,7)  << COLHDR(_T("Along CL Brg"),rptLengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
-         (*pTable)(2,8)  << COLHDR(symbol(NORMAL) << _T(" to Alignment"),  rptLengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
-         (*pTable)(2,9)  << COLHDR(_T("Along CL ") << strSupportLabel,rptLengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
+         (*pTable)(2,6)  << COLHDR(symbol(NORMAL) << _T(" to Alignment"),  LengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
+         (*pTable)(2,7)  << COLHDR(_T("Along CL Brg"),LengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
+         (*pTable)(2,8)  << COLHDR(symbol(NORMAL) << _T(" to Alignment"),  LengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
+         (*pTable)(2,9)  << COLHDR(_T("Along CL ") << strSupportLabel,LengthUnitTag,pDisplayUnits->GetXSectionDimUnit());
 
          RowIndexType row = pTable->GetNumberOfHeaderRows();
 
@@ -929,7 +931,7 @@ void girder_spacing(std::shared_ptr<WBFL::EAF::Broker>pBroker,std::shared_ptr<IE
 }
 
 
-void girder_ends(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter)
+void girder_ends(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter)
 {
    USES_CONVERSION;
 
@@ -938,7 +940,7 @@ void girder_ends(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAF
 
    GET_IFACE2(pBroker, IDocumentType, pDocType);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    if ( pDocType->IsPGSuperDocument() )
    {
       *pPara << _T("Girder End Distances");
@@ -949,12 +951,12 @@ void girder_ends(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAF
    }
    (*pChapter) << pPara;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
 
    *pPara << _T("All distances are plan view dimensions.") << rptNewLine;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length,  pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length,  pDisplayUnits->GetSpanLengthUnit(), false );
 
    for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
    {
@@ -979,7 +981,7 @@ void girder_ends(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAF
          nColumns = 12;
       }
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns,os.str().c_str());
+      Table* pTable = StyleManager::CreateDefaultTable(nColumns,os.str().c_str());
       (*pPara) << pTable << rptNewLine;
 
       pTable->SetNumberOfHeaderRows(3);
@@ -1011,14 +1013,14 @@ void girder_ends(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAF
       }
       pTable->SetColumnSpan(1,col,2);
       (*pTable)(1,col) << _T("CL ") << strSupportLabel << _T(" to CL Brg");
-      (*pTable)(2,col++) << COLHDR(symbol(NORMAL) << _T(" to ") << strSupportLabel, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(2,col++) << COLHDR(symbol(NORMAL) << _T(" to ") << strSupportLabel, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       if ( nSegments == 1 )
       {
-         (*pTable)(2,col++) << COLHDR(_T("Along CL Girder"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(2,col++) << COLHDR(_T("Along CL Girder"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
       else
       {
-         (*pTable)(2,col++) << COLHDR(_T("Along CL Segment"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(2,col++) << COLHDR(_T("Along CL Segment"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
 
       pTable->SetColumnSpan(1,col,2);
@@ -1031,59 +1033,59 @@ void girder_ends(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAF
          (*pTable)(1,col) << _T("CL ") << strSupportLabel << _T(" to Segment End");
       }
 
-      (*pTable)(2,col++) << COLHDR(symbol(NORMAL) << _T(" to ") << strSupportLabel, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(2,col++) << COLHDR(symbol(NORMAL) << _T(" to ") << strSupportLabel, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       if ( nSegments == 1 )
       {
-         (*pTable)(2,col++) << COLHDR(_T("Along CL Girder"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(2,col++) << COLHDR(_T("Along CL Girder"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
       else
       {
-         (*pTable)(2,col++) << COLHDR(_T("Along CL Segment"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(2,col++) << COLHDR(_T("Along CL Segment"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
 
       pTable->SetRowSpan(1,col,2);
       if (nSegments == 1)
       {
-         (*pTable)(1,col++)<< COLHDR(_T("CL Brg to Girder End") << rptNewLine << _T("Along CL Girder"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(1,col++)<< COLHDR(_T("CL Brg to Girder End") << rptNewLine << _T("Along CL Girder"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
       else
       {
-         (*pTable)(1,col++)<< COLHDR(_T("CL Brg to Segment End") << rptNewLine << _T("Along CL Segment"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(1,col++)<< COLHDR(_T("CL Brg to Segment End") << rptNewLine << _T("Along CL Segment"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
 
 
       pTable->SetColumnSpan(1,col,2);
       (*pTable)(1,col) << _T("CL ") << strSupportLabel << _T(" to CL Brg");
-      (*pTable)(2,col++) << COLHDR(symbol(NORMAL) << _T(" to ") << strSupportLabel, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(2,col++) << COLHDR(symbol(NORMAL) << _T(" to ") << strSupportLabel, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       if ( nSegments == 1 )
       {
-         (*pTable)(2,col++) << COLHDR(_T("Along CL Girder"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(2,col++) << COLHDR(_T("Along CL Girder"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
       else
       {
-         (*pTable)(2,col++) << COLHDR(_T("Along CL Segment"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(2,col++) << COLHDR(_T("Along CL Segment"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
 
       pTable->SetColumnSpan(1,col,2);
       (*pTable)(1,col) << _T("CL ") << strSupportLabel << _T(" to ") << strSegmentLabel << _T(" End");
-      (*pTable)(2,col++) << COLHDR(symbol(NORMAL) << _T(" to ") << strSupportLabel, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(2,col++) << COLHDR(symbol(NORMAL) << _T(" to ") << strSupportLabel, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       if ( nSegments == 1 )
       {
-         (*pTable)(2,col++)<< COLHDR(_T("Along CL Girder"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(2,col++)<< COLHDR(_T("Along CL Girder"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
       else
       {
-         (*pTable)(2,col++)<< COLHDR(_T("Along CL Segment"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(2,col++)<< COLHDR(_T("Along CL Segment"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
 
       pTable->SetRowSpan(1,col,2);
       if ( nSegments == 1 )
       {
-         (*pTable)(1,col)<< COLHDR(_T("CL Brg to Girder End") << rptNewLine << _T("Along CL Girder"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(1,col)<< COLHDR(_T("CL Brg to Girder End") << rptNewLine << _T("Along CL Girder"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
       else
       {
-         (*pTable)(1,col)<< COLHDR(_T("CL Brg to Segment End") << rptNewLine << _T("Along CL Segment"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(1,col)<< COLHDR(_T("CL Brg to Segment End") << rptNewLine << _T("Along CL Segment"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
 
       RowIndexType row = pTable->GetNumberOfHeaderRows();

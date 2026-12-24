@@ -23,6 +23,8 @@
 #include <PsgLib\GirderInclinationCriteria.h>
 #include <PsgLib/DifferenceItem.h>
 
+using namespace WBFL::Reporter;
+
 bool GirderInclinationCriteria::operator==(const GirderInclinationCriteria& other) const
 {
    return !operator!=(other);
@@ -46,9 +48,9 @@ bool GirderInclinationCriteria::Compare(const GirderInclinationCriteria& other, 
    return bSame;
 }
 
-void GirderInclinationCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void GirderInclinationCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    if (bCheck)
    {

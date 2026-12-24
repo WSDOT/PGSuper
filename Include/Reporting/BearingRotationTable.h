@@ -53,7 +53,7 @@ public:
    // 
    // 
    // Builds ......
-   virtual rptRcTable* BuildBearingRotationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
+   virtual WBFL::Reporter::Table* BuildBearingRotationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
                              bool bIncludeImpact,bool bIncludeLLDF,bool bDesign,bool bUserLoads, bool bIndicateControllingLoad,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bDetail, bool isFlexural) const;
 };

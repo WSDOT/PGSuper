@@ -24,8 +24,8 @@
 
 #include "SplittingCheckEngineer.h"
 
-class rptChapter;
-class rptParagraph;
+namespace WBFL::Reporter { class Chapter; }
+namespace WBFL::Reporter { class Paragraph; }
 
 class pgsLRFDSplittingCheckEngineer : public pgsSplittingCheckEngineer
 {
@@ -35,15 +35,15 @@ public:
 
    virtual std::shared_ptr<pgsSplittingCheckArtifact> Check(const CSegmentKey& segmentKey, const GDRCONFIG* pConfig = nullptr) const override;
    virtual Float64 GetAsRequired(const pgsSplittingCheckArtifact* pArtifact) const override;
-   virtual void ReportSpecCheck(rptChapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const override;
-   virtual void ReportDetails(rptChapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const override;
+   virtual void ReportSpecCheck(WBFL::Reporter::Chapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const override;
+   virtual void ReportDetails(WBFL::Reporter::Chapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const override;
    virtual Float64 GetSplittingZoneLength(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType) const override;
 
 protected:
    virtual std::_tstring GetSpecReference() const;
-   virtual void ReportDimensions(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const;
-   virtual void ReportDemand(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const;
-   virtual void ReportResistance(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const;
+   virtual void ReportDimensions(WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const;
+   virtual void ReportDemand(WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const;
+   virtual void ReportResistance(WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const;
 
    virtual Float64 GetConcreteCapacity(pgsTypes::MemberEndType endType, const pgsSplittingCheckArtifact* pArtifact) const;
 
@@ -64,9 +64,9 @@ public:
 
 protected:
    virtual std::_tstring GetSpecReference() const override;
-   virtual void ReportDimensions(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
-   virtual void ReportDemand(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
-   virtual void ReportResistance(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
+   virtual void ReportDimensions(WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
+   virtual void ReportDemand(WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
+   virtual void ReportResistance(WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
 
    virtual Float64 GetConcreteCapacity(pgsTypes::MemberEndType endType, const pgsSplittingCheckArtifact* pArtifact) const override;
 };
@@ -81,9 +81,9 @@ public:
 
 protected:
    virtual std::_tstring GetSpecReference() const override;
-   virtual void ReportDimensions(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
-   virtual void ReportDemand(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
-   virtual void ReportResistance(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
+   virtual void ReportDimensions(WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
+   virtual void ReportDemand(WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
+   virtual void ReportResistance(WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const override;
 
    virtual Float64 GetConcreteCapacity(pgsTypes::MemberEndType endType, const pgsSplittingCheckArtifact* pArtifact) const override;
 };

@@ -28,6 +28,8 @@
 #include <IFace\PrestressForce.h>
 #include <IFace\Bridge.h>
 
+using namespace WBFL::Reporter;
+
 
 CFinalLossesChapterBuilder::CFinalLossesChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -39,7 +41,7 @@ LPCTSTR CFinalLossesChapterBuilder::GetName() const
    return TEXT("Prestress Loss Summary");
 }
 
-rptChapter* CFinalLossesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CFinalLossesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -58,7 +60,7 @@ rptChapter* CFinalLossesChapterBuilder::Build(const std::shared_ptr<const WBFL::
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -75,7 +77,7 @@ rptChapter* CFinalLossesChapterBuilder::Build(const std::shared_ptr<const WBFL::
 
          if ( 1 < nSegments )
          {
-            rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             *pChapter << pPara;
             *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
          }

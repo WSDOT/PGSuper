@@ -38,15 +38,17 @@
 #include <IFace/Limits.h>
 #include <IFace/PointOfInterest.h>
 
-rptRcTable* CPretensionStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
+using namespace WBFL::Reporter;
+
+Table* CPretensionStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
                                             bool bDesign,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, rptReleasePoi, pDisplayUnits->GetSpanLengthUnit(), false );
    INIT_UV_PROTOTYPE( rptPointOfInterest, rptErectedPoi, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true );
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, ecc, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true );
+   INIT_UV_PROTOTYPE( ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true );
+   INIT_UV_PROTOTYPE(LengthUnitValue, ecc, pDisplayUnits->GetComponentDimUnit(), true);
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    bool bIsAsymmetric = (pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing() ? true : false);
@@ -121,17 +123,17 @@ rptRcTable* CPretensionStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBr
       nColumns = nRatingColumns;
    }
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nColumns);
+   Table* p_table = StyleManager::CreateDefaultTable(nColumns);
 
    if ( segmentKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       if ( bDesign )
       {
-         p_table->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         p_table->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         p_table->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         p_table->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
       }
    }
 
@@ -142,11 +144,11 @@ rptRcTable* CPretensionStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBr
       p_table->SetNumberOfHeaderRows(2);
       p_table->SetRowSpan(0, col, 2);
       p_table->SetRowSpan(1, col, SKIP_CELL);
-      (*p_table)(0,col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       p_table->SetRowSpan(0, col, 2);
       p_table->SetRowSpan(1, col, SKIP_CELL);
-      (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       std::vector<IntervalIndexType>::iterator iter(vIntervals.begin());
       std::vector<IntervalIndexType>::iterator end(vIntervals.end());
@@ -178,7 +180,7 @@ rptRcTable* CPretensionStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBr
 
       p_table->SetRowSpan(0, col, 2);
       p_table->SetRowSpan(1, col, SKIP_CELL);
-      (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       ColumnIndexType span = min(nRatingTypes, nColumns-col);
       p_table->SetColumnSpan(0, col, span);

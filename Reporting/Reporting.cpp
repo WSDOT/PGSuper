@@ -72,6 +72,8 @@
 #include <WBFLGenericBridge_i.c>
 #include <WBFLGenericBridgeTools_i.c>
 
+using namespace WBFL::Reporter;
+
 
 //
 //TODO: If this DLL is dynamically linked against the MFC DLLs,
@@ -127,12 +129,12 @@ BOOL CReportingApp::InitInstance()
    CWinApp::InitInstance();
 
    // Initialize the report styles when the DLL loads
-   rptStyleManager::InitStyles();
+   StyleManager::InitStyles();
 
-   rptFontStyleLibrary* pStyleLib = rptFontStyleLibrary::Instance();
+   FontStyleLibrary* pStyleLib = FontStyleLibrary::Instance();
 
-   rptRiStyle style = pStyleLib->GetNamedStyle(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   style.SetVerticalAlignment( rptRiStyle::BOTTOM );
+   Style style = pStyleLib->GetNamedStyle(StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   style.SetVerticalAlignment( Style::BOTTOM );
    pStyleLib->AddNamedStyle(_T("BottomAlignCellStyle"), style);
 	return TRUE;
 }

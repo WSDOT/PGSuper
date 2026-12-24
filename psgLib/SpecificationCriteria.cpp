@@ -26,6 +26,8 @@
 //#include <EAF/EAFDisplayUnits.h>
 #include <boost\algorithm\string\replace.hpp>
 
+using namespace WBFL::Reporter;
+
 bool SpecificationCriteria::Compare(const SpecificationCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
 {
    bool bSame = true;
@@ -56,9 +58,9 @@ bool SpecificationCriteria::Compare(const SpecificationCriteria& other, const Sp
 
 
 
-void SpecificationCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void SpecificationCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << Bold(_T("Description: ")) << GetDescription() << rptNewLine;

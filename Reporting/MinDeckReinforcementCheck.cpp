@@ -35,6 +35,8 @@
 #include <IFace\AnalysisResults.h>
 #include <IFace\ReportOptions.h>
 
+using namespace WBFL::Reporter;
+
 /****************************************************************************
 CLASS
    CMinDeckReinforcementCheck
@@ -49,7 +51,7 @@ LPCTSTR CMinDeckReinforcementCheck::GetName() const
    return TEXT("Minimum Deck Reinforcement Check");
 }
 
-void CMinDeckReinforcementCheck::Build(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CMinDeckReinforcementCheck::Build(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, ISpecification, pSpec);
    GET_IFACE2_NOCHECK(pBroker, IBridge, pBridge);
@@ -61,21 +63,21 @@ void CMinDeckReinforcementCheck::Build(rptChapter* pChapter, std::shared_ptr<WBF
    }
 
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stressWLabel, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false);
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stressWLabel, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false);
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    SegmentIndexType nSegments = pBridge->GetSegmentCount(pGirderArtifact->GetGirderKey());
 
    location.IncludeSpanAndGirder(nSegments > 1);
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    pParagraph->SetName(_T("Details for Minimum Deck Reinforcement in Negative Moment Region"));
    *pParagraph << pParagraph->GetName() << _T(" [9.7.1.6]") << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    *pParagraph << _T("Where the longitudinal tensile stress in the concrete deck due to Load Combination Service I exceeds ") << symbol(phi) << Sub2(_T("f"), _T("r")) << _T(", the total cross-sectional area of the longitudinal reinforcement shall not be less than 1% of the total cross-sectional area of the concrete deck. ");
@@ -89,28 +91,28 @@ void CMinDeckReinforcementCheck::Build(rptChapter* pChapter, std::shared_ptr<WBF
    if (numCastingRegions < 2)
    {
       Float64 modRupt = pDeckReinfArtifact0->GetDeckReinforcementCheckAtPoisArtifact(0)->GetDeckModulusRupture();
-      *pParagraph << _T("Deck modulus of rupture ") << Sub2(_T("f"), _T("r")) << _T(" = ") << stressWLabel.SetValue(modRupt) << _T(", ") << symbol(phi) << _T(" = ") << rptRcScalar(phi)
+      *pParagraph << _T("Deck modulus of rupture ") << Sub2(_T("f"), _T("r")) << _T(" = ") << stressWLabel.SetValue(modRupt) << _T(", ") << symbol(phi) << _T(" = ") << Scalar(phi)
          << _T(", Stress Threshold where min reinforcement is required = ") << stressWLabel.SetValue(modRupt * phi) << rptNewLine;
    }
    else
    {
-      *pParagraph << symbol(phi) << _T(" = ") << rptRcScalar(phi) << rptNewLine;
+      *pParagraph << symbol(phi) << _T(" = ") << Scalar(phi) << rptNewLine;
    }
 
    IndexType numColumns = numCastingRegions > 1 ? 7 : 6; // need to put rupture modulus in table if multiple regions
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(numColumns);
+   Table* table = StyleManager::CreateDefaultTable(numColumns);
    *pParagraph << table << rptNewLine;
 
    IndexType col = 0;
-   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(_T("Stress at") << rptNewLine <<_T("Top of Deck"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*table)(0, col++) << COLHDR(_T("Area of")<<rptNewLine<<_T("CIP Deck"), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-   (*table)(0, col++) << COLHDR(_T("Area of Longitudinal")<<rptNewLine<<_T("Reinforcement"), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
+   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(_T("Stress at") << rptNewLine <<_T("Top of Deck"), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(0, col++) << COLHDR(_T("Area of")<<rptNewLine<<_T("CIP Deck"), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+   (*table)(0, col++) << COLHDR(_T("Area of Longitudinal")<<rptNewLine<<_T("Reinforcement"), AreaUnitTag, pDisplayUnits->GetAreaUnit());
    (*table)(0, col++) << _T("Percentage of") << rptNewLine << _T("Reinforcement");
    if (numCastingRegions > 1)
    {
-      (*table)(0, col++) << COLHDR(_T("Modulus of Rupture") << rptNewLine << _T("of Slab Concrete, ")<<Sub2(_T("f"), _T("r")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(_T("Modulus of Rupture") << rptNewLine << _T("of Slab Concrete, ")<<Sub2(_T("f"), _T("r")), StressUnitTag, pDisplayUnits->GetStressUnit());
    }
    (*table)(0, col++) << _T("Status");
 

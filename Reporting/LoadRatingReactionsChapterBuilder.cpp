@@ -31,6 +31,8 @@
 #include <IFace\AnalysisResults.h>
 #include <IFace\Project.h>
 
+using namespace WBFL::Reporter;
+
 
 CLoadRatingReactionsChapterBuilder::CLoadRatingReactionsChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -42,7 +44,7 @@ LPCTSTR CLoadRatingReactionsChapterBuilder::GetName() const
    return TEXT("Reactions");
 }
 
-rptChapter* CLoadRatingReactionsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CLoadRatingReactionsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -56,7 +58,7 @@ rptChapter* CLoadRatingReactionsChapterBuilder::Build(const std::shared_ptr<cons
 
    std::vector<CGirderKey> girderKeys = pLrGirderRptSpec->GetGirderKeys();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
@@ -118,7 +120,7 @@ rptChapter* CLoadRatingReactionsChapterBuilder::Build(const std::shared_ptr<cons
             continue;
          }
 
-         rptParagraph* p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         Paragraph* p = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << p;
 
          if (llType == pgsTypes::lltDesign)
@@ -178,7 +180,7 @@ rptChapter* CLoadRatingReactionsChapterBuilder::Build(const std::shared_ptr<cons
          {
             std::_tstring strLLName = *llNameIter;
 
-            p = new rptParagraph;
+            p = new Paragraph;
             *pChapter << p;
             p->SetName(strLLName.c_str());
             *p << CVehicularLoadReactionTable().Build(pBroker, girderKey, llType, strLLName, vehicleIdx, analysisType, false, false, pDisplayUnits) << rptNewLine;

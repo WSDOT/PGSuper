@@ -23,7 +23,9 @@
 #include <PgsExt\PgsExtLib.h>
 #include <PgsExt\ReportCreepCoefficient.h>
 
-rptCreepCoefficient::rptCreepCoefficient() : rptRcScalar()
+using namespace WBFL::Reporter;
+
+rptCreepCoefficient::rptCreepCoefficient() : Scalar()
 {
    SetFormat(WBFL::System::NumericFormatTool::Format::Fixed);
    //SetWidth(6);

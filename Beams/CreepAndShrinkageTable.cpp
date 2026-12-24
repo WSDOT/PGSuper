@@ -27,9 +27,11 @@
 #include <IFace\Project.h>
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 CCreepAndShrinkageTable::CCreepAndShrinkageTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -43,34 +45,34 @@ rptRcTable(NumColumns,0)
    DEFINE_UV_PROTOTYPE( stress,      pDisplayUnits->GetStressUnit(),          false );
 }
 
-CCreepAndShrinkageTable* CCreepAndShrinkageTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CCreepAndShrinkageTable* CCreepAndShrinkageTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    // Create and configure the table
    ColumnIndexType numColumns = 5;
 
    CCreepAndShrinkageTable* table = new CCreepAndShrinkageTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    ATLASSERT(WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::EighthEdition2017); // code reference below is invalid
    *pParagraph << _T("Losses Due to Creep and Shrinkage [5.9.5.4.2, 5.9.5.4.3]") << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
-   *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCR_2004.png"), _T("\\Delta f_{pCR} = 12.0f_{cgp} - 7.0\\Delta f_{cdp} \\ge 0.0"), rptRcEquation::DisplayType::Block) << rptNewLine;
+   *pParagraph << Equation(strImagePath + _T("Delta_FpCR_2004.png"), _T("\\Delta f_{pCR} = 12.0f_{cgp} - 7.0\\Delta f_{cdp} \\ge 0.0"), Equation::DisplayType::Block) << rptNewLine;
    if (IS_SI_UNITS(pDisplayUnits))
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpSR_2004_SI.png"), _T("\\Delta f_{pSR} = 117 - 1.03H"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_FpSR_2004_SI.png"), _T("\\Delta f_{pSR} = 117 - 1.03H"), Equation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpSR_2004_US.png"), _T("\\Delta f_{pSR} = 17.0 - 0.15H"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_FpSR_2004_US.png"), _T("\\Delta f_{pSR} = 17.0 - 0.15H"), Equation::DisplayType::Block) << rptNewLine;
    }
 
    GET_IFACE2(pBroker,IEnvironment,pEnv);
@@ -79,16 +81,16 @@ CCreepAndShrinkageTable* CCreepAndShrinkageTable::PrepareTable(rptChapter* pChap
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSR")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR(RPT_STRESS(_T("cgp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("cdp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCR")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSR")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(RPT_STRESS(_T("cgp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("cdp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCR")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    
    return table;
 }
 
-void CCreepAndShrinkageTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CCreepAndShrinkageTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
   // Typecast to our known type (eating own doggy food)
    std::shared_ptr<const WBFL::LRFD::RefinedLosses> ptl = std::dynamic_pointer_cast<const WBFL::LRFD::RefinedLosses>(pDetails->pLosses);

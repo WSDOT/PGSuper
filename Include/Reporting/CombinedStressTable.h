@@ -67,7 +67,7 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the strand eccentricity table.
-   virtual void Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   virtual void Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
                       const CGirderKey& girderKey,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                       IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,
@@ -81,21 +81,21 @@ protected:
    // GROUP: OPERATORS
    // GROUP: OPERATIONS
    //------------------------------------------------------------------------
-   virtual void BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   virtual void BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
                       const CGirderKey& girderKey,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                       IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,
                       bool bDesign,bool bRating,bool bGirderStresses) const;
 
    //------------------------------------------------------------------------
-   virtual void BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   virtual void BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
                       const CGirderKey& girderKey,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                       IntervalIndexType intervalIdx, pgsTypes::AnalysisType analysisType,
                       bool bDesign,bool bRating,bool bGirderStresses) const;
 
    //------------------------------------------------------------------------
-   virtual void BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   virtual void BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
                       const CGirderKey& girderKey,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,IntervalIndexType intervalIdx,
                       pgsTypes::AnalysisType analysisType,

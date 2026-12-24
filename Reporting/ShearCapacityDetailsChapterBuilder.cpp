@@ -48,74 +48,76 @@
 
 #include <algorithm>
 
+using namespace WBFL::Reporter;
+
 
 void write_shear_dimensions_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                 std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                 const PoiList& vPoi,
-                                rptChapter* pChapter,
+                                Chapter* pChapter,
                                 IntervalIndexType intervalIdx,
                                 const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_shear_stress_table(  std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                 std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                 const PoiList& vPoi,
-                                rptChapter* pChapter,
+                                Chapter* pChapter,
                                 IntervalIndexType intervalIdx,
                                 const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_fpo_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                        const PoiList& vPoi,
-                       rptChapter* pChapter,
+                       Chapter* pChapter,
                        IntervalIndexType intervalIdx,
                        const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                      std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                      const PoiList& vPoi,
-                     rptChapter* pChapter,
+                     Chapter* pChapter,
                      IntervalIndexType intervalIdx,
                      const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_fpce_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                       const PoiList& vPoi,
-                      rptChapter* pChapter,
+                      Chapter* pChapter,
                       IntervalIndexType intervalIdx,
                       const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_Fe_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_btsummary_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                        const PoiList& vPoi,
-                       rptChapter* pChapter,
+                       Chapter* pChapter,
                        IntervalIndexType intervalIdx,
                        const std::_tstring& strStageName,pgsTypes::LimitState ls,bool bUHPC);
 
 void write_theta_fv_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const PoiList& vPoi,
-   rptChapter* pChapter,
+   Chapter* pChapter,
    IntervalIndexType intervalIdx,
    const std::_tstring& strStageName, pgsTypes::LimitState ls);
 
 void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_es_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const PoiList& vPoi,
-   rptChapter* pChapter,
+   Chapter* pChapter,
    IntervalIndexType intervalIdx,
    const std::_tstring& strStageName, pgsTypes::LimitState ls);
 
@@ -123,70 +125,70 @@ void write_es_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_Vs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls,bool bDuctAdjustment,bool bUHPC);
 
 void write_theta_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                        const PoiList& vPoi,
-                       rptChapter* pChapter,
+                       Chapter* pChapter,
                        IntervalIndexType intervalIdx,
                        const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_Vc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_Vuhpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const PoiList& vPoi,
-   rptChapter* pChapter,
+   Chapter* pChapter,
    IntervalIndexType intervalIdx,
    const std::_tstring& strStageName, pgsTypes::LimitState ls);
 
 void write_Vcf_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const PoiList& vPoi,
-   rptChapter* pChapter,
+   Chapter* pChapter,
    IntervalIndexType intervalIdx,
    const std::_tstring& strStageName, pgsTypes::LimitState ls);
 
 void write_Vci_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                      std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                      const PoiList& vPoi,
-                     rptChapter* pChapter,
+                     Chapter* pChapter,
                      IntervalIndexType intervalIdx,
                      const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_Vcw_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
 void write_Vn_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls,pgsTypes::ConcreteType concreteType);
 
 void write_Avs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                      std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                      const PoiList& vPoi,
-                     rptChapter* pChapter,
+                     Chapter* pChapter,
                      IntervalIndexType intervalIdx,
                      const std::_tstring& strStageName,pgsTypes::LimitState ls, pgsTypes::ConcreteType concreteType);
 
 void write_bar_spacing_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                      std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                      const PoiList& vPoi,
-                     rptChapter* pChapter,
+                     Chapter* pChapter,
                      IntervalIndexType intervalIdx,
                      const std::_tstring& strStageName,pgsTypes::LimitState ls);
 
@@ -205,7 +207,7 @@ LPCTSTR CShearCapacityDetailsChapterBuilder::GetName() const
    return TEXT("Shear Capacity Details");
 }
 
-rptChapter* CShearCapacityDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CShearCapacityDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -230,9 +232,9 @@ rptChapter* CShearCapacityDetailsChapterBuilder::Build(const std::shared_ptr<con
    bool bDesign = m_bDesign;
    bool bRating = m_bRating;
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* pPara = new rptParagraph();
+   Paragraph* pPara = new Paragraph();
    *pChapter << pPara;
 
    GET_IFACE2(pBroker,IPointOfInterest,pPoi);
@@ -253,7 +255,7 @@ rptChapter* CShearCapacityDetailsChapterBuilder::Build(const std::shared_ptr<con
    pBridge->GetGirderline(girderKey, &vGirderKeys);
    for(const auto& thisGirderKey : vGirderKeys)
    {
-      rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
 
       if (1 < vGirderKeys.size())
@@ -332,7 +334,7 @@ rptChapter* CShearCapacityDetailsChapterBuilder::Build(const std::shared_ptr<con
 
          if (1 < vLimitStates.size())
          {
-            rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << pParagraph;
             pParagraph->SetName(GetLimitStateString(ls));
          }
@@ -403,14 +405,14 @@ rptChapter* CShearCapacityDetailsChapterBuilder::Build(const std::shared_ptr<con
 void write_shear_dimensions_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const PoiList& vPoi,
-   rptChapter* pChapter,
+   Chapter* pChapter,
    IntervalIndexType intervalIdx,
    const std::_tstring& strStageName, pgsTypes::LimitState ls)
 {
    // Setup the table
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << _T("Effective Shear Dimensions for ") << GetLimitStateString(ls) << rptNewLine;
@@ -431,10 +433,10 @@ void write_shear_dimensions_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    bool bUHPC = pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::UHPC;
 
    std::_tstring strPicture = pFactory->GetShearDimensionsSchematicImage(deckType);
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strPicture);
+   *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + strPicture);
 
    *pParagraph << rptNewLine;
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + (bUHPC ? _T("UHPC_dv.png") : _T("dv.png"))) << rptNewLine;
+   *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + (bUHPC ? _T("UHPC_dv.png") : _T("dv.png"))) << rptNewLine;
    if (bUHPC)
    {
       *pParagraph << _T("LRFD 5.7.2.8 and GS 1.7.2.5 and 1.7.3.3") << rptNewLine;
@@ -445,34 +447,34 @@ void write_shear_dimensions_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    }
    *pParagraph << rptNewLine;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(bUHPC ? 10 : 9);
+   Table* table = StyleManager::CreateDefaultTable(bUHPC ? 10 : 9);
    *pParagraph << table << rptNewLine;
 
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    ColumnIndexType col = 0;
-   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("b"), _T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("e")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, col++) << COLHDR(_T("h"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("0.9d"), _T("e")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, col++) << COLHDR(_T("0.72h"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, col++) << COLHDR(_T("Moment") << rptNewLine << _T("Arm"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("b"), _T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("e")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, col++) << COLHDR(_T("h"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("0.9d"), _T("e")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, col++) << COLHDR(_T("0.72h"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, col++) << COLHDR(_T("Moment") << rptNewLine << _T("Arm"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    if (bUHPC)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v,UHPC")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v,UHPC")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
-   (*table)(0,col++) << COLHDR(Sub2(_T("d"),_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(Sub2(_T("d"),_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*table)(0,col++) << _T("Tension") << rptNewLine << _T("Side");
 
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(segmentKey));
@@ -514,13 +516,13 @@ void write_shear_dimensions_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_shear_stress_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                               const PoiList& vPoi,
-                              rptChapter* pChapter,
+                              Chapter* pChapter,
                               IntervalIndexType intervalIdx,
                               const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    std::_tstring strEquation;
@@ -558,11 +560,11 @@ void write_shear_stress_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    *pParagraph << Italic(_T("v")) << strEquation << rptNewLine;
    if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
    {
-      *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("vu.png")) << rptNewLine;
+      *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("vu.png")) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("vu_2005.png")) << rptNewLine;
+      *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("vu_2005.png")) << rptNewLine;
    }
 
    *pParagraph << rptNewLine;
@@ -593,19 +595,19 @@ void write_shear_stress_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
    CString strTitle;
    strTitle.Format(_T("Factored Shear Stresses for %s"),GetLimitStateString(ls));
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nColumns,strTitle);
+   Table* table = StyleManager::CreateDefaultTable(nColumns,strTitle);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    if (0 < (nMaxSegmentDucts + nGirderDucts))
    {
-      pParagraph = new rptParagraph;
+      pParagraph = new Paragraph;
       *pChapter << pParagraph;
       *pParagraph << Sub2(_T("V"), _T("ps")) << _T(" = Vertical Component of Prestress from Strands") << rptNewLine;
       if (0 < nMaxSegmentDucts)
@@ -621,34 +623,34 @@ void write_shear_stress_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
 
    ColumnIndexType col = 0;
-   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    (*table)(0,col++) << symbol(phi);
-   (*table)(0,col++) << COLHDR(_T("V") << Sub(_T("u")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR(_T("V") << Sub(_T("u")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
 
    if (0 < (nMaxSegmentDucts + nGirderDucts))
    {
-      (*table)(0, col++) << COLHDR(_T("V") << Sub(_T("ps")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*table)(0, col++) << COLHDR(_T("V") << Sub(_T("ps")), ForceUnitTag, pDisplayUnits->GetShearUnit());
    }
    
    if (0 < nMaxSegmentDucts)
    {
-      (*table)(0, col++) << COLHDR(_T("V") << Sub(_T("pts")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*table)(0, col++) << COLHDR(_T("V") << Sub(_T("pts")), ForceUnitTag, pDisplayUnits->GetShearUnit());
    }
 
    if ( 0 < nGirderDucts )
    {
-      (*table)(0,col++) << COLHDR(_T("V") << Sub(_T("ptg")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0,col++) << COLHDR(_T("V") << Sub(_T("ptg")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
    }
 
-   (*table)(0,col++) << COLHDR(_T("V") << Sub(_T("p")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,col++) << COLHDR(_T("b") << Sub(_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,col++) << COLHDR(Italic(_T("v")) << Sub(_T("u")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(_T("V") << Sub(_T("p")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("b") << Sub(_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(Italic(_T("v")) << Sub(_T("u")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,    pDisplayUnits->GetShearUnit(),        false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,   pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,   pDisplayUnits->GetStressUnit(),       false );
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
@@ -699,7 +701,7 @@ void write_shear_stress_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                      std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                      const PoiList& vPoi,
-                     rptChapter* pChapter,
+                     Chapter* pChapter,
                      IntervalIndexType intervalIdx,
                      const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
@@ -714,9 +716,9 @@ void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       return;
    }
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmVciVcw )
@@ -731,14 +733,14 @@ void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    GET_IFACE2(pBroker, ILossParameters, pLossParams);
    bool bTimeStep = (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP);
 
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Fpc Pic.jpg")) << rptNewLine;
+   *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Fpc Pic.jpg")) << rptNewLine;
    if (bTimeStep)
    {
-      *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("fpc_2007.png")) << rptNewLine;
+      *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("fpc_2007.png")) << rptNewLine;
    }
    else
    {
-      pParagraph = new rptParagraph;
+      pParagraph = new Paragraph;
       *pChapter << pParagraph;
       *pParagraph << RPT_STRESS(_T("top")) << _T(", ") << RPT_STRESS(_T("bot")) << _T(" = stress at the top and bottom of the girder due to the effective prestress, after all losses and without the live load elastic gain (compression is negative)") << rptNewLine;
       *pParagraph << RPT_STRESS(_T("ps")) << _T(" = ") << RPT_STRESS(_T("bot")) << _T(" + (") << RPT_STRESS(_T("top")) << _T(" - ") << RPT_STRESS(_T("bot")) << _T(")(y/") << Sub2(_T("H"), _T("g")) << _T("), ")
@@ -749,7 +751,7 @@ void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                   << _T(" (") << Sub2(_T("P"), _T("pt")) << _T(" terms only for tendons stressed before the deck is composite)") << rptNewLine;
    }
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
    *pParagraph << rptNewLine;
 
@@ -781,65 +783,65 @@ void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
          *pParagraph << _T("Girder ") << LABEL_GIRDER(girderKey.girderIndex) << rptNewLine;
       }
 
-      rptRcTable* table = rptStyleManager::CreateDefaultTable(nCols);
+      Table* table = StyleManager::CreateDefaultTable(nCols);
 
       //if ( segmentKey.groupIndex == ALL_GROUPS )
       //{
-      //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
       //}
 
       *pParagraph << table << rptNewLine;
 
       ColumnIndexType col = 0;
 
-      (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
       if (bTimeStep)
       {
          if (nMaxSegmentDucts == 0 && nGirderDucts == 0 )
          {
-            (*table)(0,col++) << COLHDR(_T("e"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0,col++) << COLHDR(_T("P"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+            (*table)(0,col++) << COLHDR(_T("e"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0,col++) << COLHDR(_T("P"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
          }
          else
          {
-            (*table)(0,col++) << COLHDR(Sub2(_T("e"),_T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0,col++) << COLHDR(Sub2(_T("P"),_T("ps")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+            (*table)(0,col++) << COLHDR(Sub2(_T("e"),_T("ps")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0,col++) << COLHDR(Sub2(_T("P"),_T("ps")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
          }
       }
       else
       {
-         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("top")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("bot")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(0,col++) << COLHDR(Sub2(_T("H"), _T("g")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*table)(0,col++) << COLHDR(Sub2(_T("Y"), _T("bc")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("ps")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("top")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("bot")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0,col++) << COLHDR(Sub2(_T("H"), _T("g")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0,col++) << COLHDR(Sub2(_T("Y"), _T("bc")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("ps")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
 
       if (0 < nMaxSegmentDucts)
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pts")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("P"), _T("pts")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pts")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("P"), _T("pts")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
       }
 
       if (0 < nGirderDucts)
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptg")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("P"), _T("ptg")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptg")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("P"), _T("ptg")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
       }
-      (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-      (*table)(0,col++) << COLHDR(Sub2(_T("I"),_T("g")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
-      (*table)(0,col++) << COLHDR(_T("c"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-      (*table)(0,col++) << COLHDR(Sub2(_T("M"),_T("DC")) << _T(" + ") << Sub2(_T("M"),_T("DW")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
-      (*table)(0,col++) << COLHDR(RPT_STRESS(_T("pc")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("I"),_T("g")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
+      (*table)(0,col++) << COLHDR(_T("c"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("M"),_T("DC")) << _T(" + ") << Sub2(_T("M"),_T("DW")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,col++) << COLHDR(RPT_STRESS(_T("pc")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       INIT_UV_PROTOTYPE( rptPointOfInterest,  location, pDisplayUnits->GetSpanLengthUnit(),      false );
-      INIT_UV_PROTOTYPE( rptForceUnitValue,   force,    pDisplayUnits->GetGeneralForceUnit(),    false );
-      INIT_UV_PROTOTYPE( rptLengthUnitValue,  dim,      pDisplayUnits->GetComponentDimUnit(),    false );
-      INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,   pDisplayUnits->GetStressUnit(),          false );
-      INIT_UV_PROTOTYPE( rptAreaUnitValue,    area,     pDisplayUnits->GetAreaUnit(),            false );
-      INIT_UV_PROTOTYPE( rptLength4UnitValue, inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), false );
-      INIT_UV_PROTOTYPE( rptMomentUnitValue,  moment,   pDisplayUnits->GetMomentUnit(),          false );
+      INIT_UV_PROTOTYPE( ForceUnitValue,   force,    pDisplayUnits->GetGeneralForceUnit(),    false );
+      INIT_UV_PROTOTYPE( LengthUnitValue,  dim,      pDisplayUnits->GetComponentDimUnit(),    false );
+      INIT_UV_PROTOTYPE( StressUnitValue,  stress,   pDisplayUnits->GetStressUnit(),          false );
+      INIT_UV_PROTOTYPE( AreaUnitValue,    area,     pDisplayUnits->GetAreaUnit(),            false );
+      INIT_UV_PROTOTYPE( Length4UnitValue, inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), false );
+      INIT_UV_PROTOTYPE( MomentUnitValue,  moment,   pDisplayUnits->GetMomentUnit(),          false );
 
       location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
@@ -908,43 +910,43 @@ void write_fpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_fpce_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                       const PoiList& vPoi,
-                      rptChapter* pChapter,
+                      Chapter* pChapter,
                       IntervalIndexType intervalIdx,
                       const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << Sub2(_T("M"),_T("cre")) << GetLimitStateString(ls) << _T(" [Eqn 5.8.3.4.3-2]") << rptNewLine;
 
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Mcre.png")) << rptNewLine;
+   *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Mcre.png")) << rptNewLine;
    *pParagraph << rptNewLine;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(7);
+   Table* table = StyleManager::CreateDefaultTable(7);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
-   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0,1)  << COLHDR( RPT_STRESS(_T("r")),   rptPressureUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,2)  << COLHDR( RPT_STRESS(_T("cpe")), rptPressureUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,3)  << COLHDR( Sub2(_T("S"),_T("nc")),  rptLength3UnitTag,  pDisplayUnits->GetSectModulusUnit() );
-   (*table)(0,4)  << COLHDR( Sub2(_T("S"),_T("c")),   rptLength3UnitTag,  pDisplayUnits->GetSectModulusUnit() );
-   (*table)(0,5)  << COLHDR( Sub2(_T("M"),_T("dnc")), rptMomentUnitTag,   pDisplayUnits->GetMomentUnit() );
-   (*table)(0,6)  << COLHDR( Sub2(_T("M"),_T("cre")), rptMomentUnitTag,   pDisplayUnits->GetMomentUnit() );
+   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,1)  << COLHDR( RPT_STRESS(_T("r")),   PressureUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,2)  << COLHDR( RPT_STRESS(_T("cpe")), PressureUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,3)  << COLHDR( Sub2(_T("S"),_T("nc")),  Length3UnitTag,  pDisplayUnits->GetSectModulusUnit() );
+   (*table)(0,4)  << COLHDR( Sub2(_T("S"),_T("c")),   Length3UnitTag,  pDisplayUnits->GetSectModulusUnit() );
+   (*table)(0,5)  << COLHDR( Sub2(_T("M"),_T("dnc")), MomentUnitTag,   pDisplayUnits->GetMomentUnit() );
+   (*table)(0,6)  << COLHDR( Sub2(_T("M"),_T("cre")), MomentUnitTag,   pDisplayUnits->GetMomentUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,   location,       pDisplayUnits->GetSpanLengthUnit(),         false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,   stress,         pDisplayUnits->GetStressUnit(),             false );
-   INIT_UV_PROTOTYPE( rptLength3UnitValue,  sect_mod,       pDisplayUnits->GetSectModulusUnit(),        false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,   moment,         pDisplayUnits->GetMomentUnit(),             false );
-   INIT_UV_PROTOTYPE( rptSqrtPressureValue, fr_coefficient, pDisplayUnits->GetTensionCoefficientUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue,   stress,         pDisplayUnits->GetStressUnit(),             false );
+   INIT_UV_PROTOTYPE( Length3UnitValue,  sect_mod,       pDisplayUnits->GetSectModulusUnit(),        false );
+   INIT_UV_PROTOTYPE( MomentUnitValue,   moment,         pDisplayUnits->GetMomentUnit(),             false );
+   INIT_UV_PROTOTYPE( SqrtPressureSectionValue, fr_coefficient, pDisplayUnits->GetTensionCoefficientUnit(), false );
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
@@ -981,7 +983,7 @@ void write_fpce_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       row++;
    }
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
 
    GET_IFACE2(pBroker,IMaterials,pMaterial);
@@ -1028,7 +1030,7 @@ void write_fpce_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_fpo_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                      std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                      const PoiList& vPoi,
-                     rptChapter* pChapter,
+                     Chapter* pChapter,
                      IntervalIndexType intervalIdx,
                      const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
@@ -1037,9 +1039,9 @@ void write_fpo_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry( pSpec->GetSpecification().c_str() );
    bool bAfter1999 = ( pSpecEntry->GetSpecificationCriteria().GetEdition() >= WBFL::LRFD::BDSManager::Edition::SecondEditionWith2000Interims ? true : false );
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << RPT_STRESS(_T("po"));
 
@@ -1050,14 +1052,14 @@ void write_fpo_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
    *pParagraph << _T(" - ") << GetLimitStateString(ls) << rptNewLine;
 
-   pParagraph = new rptParagraph();
+   pParagraph = new Paragraph();
    *pChapter << pParagraph;
 
    GET_IFACE2(pBroker, ISegmentTendonGeometry, pSegmentTendonGeometry);
    GET_IFACE2(pBroker, IGirderTendonGeometry, pGirderTendonGeometry);
    GET_IFACE2(pBroker,IPointOfInterest,pPoi);
 
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,   pDisplayUnits->GetStressUnit(),    true );
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,   pDisplayUnits->GetStressUnit(),    true );
 
    std::vector<CGirderKey> vGirderKeys;
    pPoi->GetGirderKeys(vPoi,&vGirderKeys);
@@ -1134,7 +1136,7 @@ void write_fpo_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
    if ( !bAfter1999 )
    {
-      *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("fpo.png")) << rptNewLine;
+      *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("fpo.png")) << rptNewLine;
 
       for (const auto& girderKey : vGirderKeys)
       {
@@ -1152,7 +1154,7 @@ void write_fpo_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
             nCols += 3;
          }
 
-         rptRcTable* table = rptStyleManager::CreateDefaultTable(nCols);
+         Table* table = StyleManager::CreateDefaultTable(nCols);
 
          if ( 1 < vGirderKeys.size() )
          {
@@ -1162,70 +1164,70 @@ void write_fpo_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
          *pParagraph << table << rptNewLine;
 
          ColumnIndexType col = 0;
-         (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
          if ( 0 == nMaxSegmentDucts+nGirderDucts )
          {
-            (*table)(0,col++) << COLHDR( RPT_FPE, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+            (*table)(0,col++) << COLHDR( RPT_FPE, StressUnitTag, pDisplayUnits->GetStressUnit() );
          }
          else
          {
-            (*table)(0, col++) << COLHDR(italic(ON) << Sub2(_T("f"), _T("pe ps")) << italic(OFF), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*table)(0, col++) << COLHDR(italic(ON) << Sub2(_T("f"), _T("pe ps")) << italic(OFF), StressUnitTag, pDisplayUnits->GetStressUnit());
 
             if (nMaxSegmentDucts)
             {
-               (*table)(0, col++) << COLHDR(italic(ON) << Sub2(_T("f"), _T("pe pts")) << italic(OFF), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+               (*table)(0, col++) << COLHDR(italic(ON) << Sub2(_T("f"), _T("pe pts")) << italic(OFF), StressUnitTag, pDisplayUnits->GetStressUnit());
             }
 
             if (nGirderDucts)
             {
-               (*table)(0, col++) << COLHDR(italic(ON) << Sub2(_T("f"), _T("pe ptg")) << italic(OFF), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+               (*table)(0, col++) << COLHDR(italic(ON) << Sub2(_T("f"), _T("pe ptg")) << italic(OFF), StressUnitTag, pDisplayUnits->GetStressUnit());
             }
          }
 
-         (*table)(0,col++) << COLHDR( RPT_FPC, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(0,col++) << COLHDR( RPT_FPC, StressUnitTag, pDisplayUnits->GetStressUnit() );
          if ( 0 == (nMaxSegmentDucts + nGirderDucts))
          {
-            (*table)(0,col++) << COLHDR( RPT_EP,  rptStressUnitTag, pDisplayUnits->GetModEUnit() );
+            (*table)(0,col++) << COLHDR( RPT_EP,  StressUnitTag, pDisplayUnits->GetModEUnit() );
          }
          else
          {
-            (*table)(0,col++) << COLHDR( Sub2(_T("E"),_T("ps")),  rptStressUnitTag, pDisplayUnits->GetModEUnit() );
+            (*table)(0,col++) << COLHDR( Sub2(_T("E"),_T("ps")),  StressUnitTag, pDisplayUnits->GetModEUnit() );
 
             if (nMaxSegmentDucts)
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("pts")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("pts")), StressUnitTag, pDisplayUnits->GetModEUnit());
             }
 
             if (nGirderDucts)
             {
-               (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("ptg")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
+               (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("ptg")), StressUnitTag, pDisplayUnits->GetModEUnit());
             }
          }
          
-         (*table)(0,col++) << COLHDR( RPT_EC,  rptStressUnitTag, pDisplayUnits->GetModEUnit() );
+         (*table)(0,col++) << COLHDR( RPT_EC,  StressUnitTag, pDisplayUnits->GetModEUnit() );
 
          if ( 0 == (nMaxSegmentDucts + nGirderDucts))
          {
-            (*table)(0,col++) << COLHDR( RPT_FPO, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+            (*table)(0,col++) << COLHDR( RPT_FPO, StressUnitTag, pDisplayUnits->GetStressUnit() );
          }
          else
          {
-            (*table)(0,col++) << COLHDR( italic(ON) << Sub2(_T("f"),_T("po ps")) << italic(OFF), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+            (*table)(0,col++) << COLHDR( italic(ON) << Sub2(_T("f"),_T("po ps")) << italic(OFF), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
             if (nMaxSegmentDucts)
             {
-               (*table)(0, col++) << COLHDR(italic(ON) << Sub2(_T("f"), _T("po pts")) << italic(OFF), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+               (*table)(0, col++) << COLHDR(italic(ON) << Sub2(_T("f"), _T("po pts")) << italic(OFF), StressUnitTag, pDisplayUnits->GetStressUnit());
             }
 
             if (nGirderDucts)
             {
-               (*table)(0, col++) << COLHDR(italic(ON) << Sub2(_T("f"), _T("po ptg")) << italic(OFF), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+               (*table)(0, col++) << COLHDR(italic(ON) << Sub2(_T("f"), _T("po ptg")) << italic(OFF), StressUnitTag, pDisplayUnits->GetStressUnit());
             }
          }
 
          INIT_UV_PROTOTYPE( rptPointOfInterest,  location, pDisplayUnits->GetSpanLengthUnit(),false );
-         INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,   pDisplayUnits->GetStressUnit(),    false );
-         INIT_UV_PROTOTYPE( rptStressUnitValue,  mod_e,    pDisplayUnits->GetModEUnit(),      false );
+         INIT_UV_PROTOTYPE( StressUnitValue,  stress,   pDisplayUnits->GetStressUnit(),    false );
+         INIT_UV_PROTOTYPE( StressUnitValue,  mod_e,    pDisplayUnits->GetModEUnit(),      false );
 
          location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
@@ -1301,7 +1303,7 @@ void write_fpo_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_Fe_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
@@ -1313,16 +1315,16 @@ void write_Fe_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       return; // This is not applicable 2000 and later
    }
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << Sub2(_T("F"),symbol(epsilon)) << _T(" [Eqn ") << WBFL::LRFD::LrfdCw8th(_T("5.8.3.4.2-3"),_T("5.7.3.4.2-3")) << _T("] - ") << GetLimitStateString(ls) << rptNewLine;
 
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Fe.png")) << rptNewLine;
+   *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Fe.png")) << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
    *pParagraph << _T("This calculation is applicable only when ") << symbol(epsilon) << Sub(_T("x")) << _T(" is negative.") << rptNewLine;
    *pParagraph << rptNewLine;
@@ -1355,41 +1357,41 @@ void write_Fe_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
          nCols++;
       }
       
-      rptRcTable* table = rptStyleManager::CreateDefaultTable(nCols);
+      Table* table = StyleManager::CreateDefaultTable(nCols);
 
       *pParagraph << table << rptNewLine;
 
       ColumnIndexType col = 0;
 
-      (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*table)(0,col++) << COLHDR( RPT_ES, rptStressUnitTag, pDisplayUnits->GetModEUnit() );
-      (*table)(0,col++) << COLHDR( RPT_AS, rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-      (*table)(0,col++) << COLHDR( RPT_EPS, rptStressUnitTag, pDisplayUnits->GetModEUnit() );
-      (*table)(0,col++) << COLHDR( RPT_APS, rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
+      (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0,col++) << COLHDR( RPT_ES, StressUnitTag, pDisplayUnits->GetModEUnit() );
+      (*table)(0,col++) << COLHDR( RPT_AS, AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+      (*table)(0,col++) << COLHDR( RPT_EPS, StressUnitTag, pDisplayUnits->GetModEUnit() );
+      (*table)(0,col++) << COLHDR( RPT_APS, AreaUnitTag, pDisplayUnits->GetAreaUnit() );
 
       if (0 < nMaxSegmentDucts)
       {
-         (*table)(0, col++) << COLHDR(RPT_EPT << Sub(_T("s")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
-         (*table)(0, col++) << COLHDR(RPT_APT << Sub(_T("s")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
+         (*table)(0, col++) << COLHDR(RPT_EPT << Sub(_T("s")), StressUnitTag, pDisplayUnits->GetModEUnit());
+         (*table)(0, col++) << COLHDR(RPT_APT << Sub(_T("s")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
       }
 
       if ( 0 < nGirderDucts )
       {
-         (*table)(0,col++) << COLHDR( RPT_EPT << Sub(_T("g")), rptStressUnitTag, pDisplayUnits->GetModEUnit() );
-         (*table)(0,col++) << COLHDR( RPT_APT << Sub(_T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
+         (*table)(0,col++) << COLHDR( RPT_EPT << Sub(_T("g")), StressUnitTag, pDisplayUnits->GetModEUnit() );
+         (*table)(0,col++) << COLHDR( RPT_APT << Sub(_T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit() );
       }
 
-      (*table)(0,col++) << COLHDR( RPT_EC, rptStressUnitTag, pDisplayUnits->GetModEUnit() );
-      (*table)(0,col++) << COLHDR( RPT_AC, rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
+      (*table)(0,col++) << COLHDR( RPT_EC, StressUnitTag, pDisplayUnits->GetModEUnit() );
+      (*table)(0,col++) << COLHDR( RPT_AC, AreaUnitTag, pDisplayUnits->GetAreaUnit() );
       (*table)(0,col++) << _T("F") << Sub(symbol(epsilon));
 
       INIT_UV_PROTOTYPE( rptPointOfInterest,  location, pDisplayUnits->GetSpanLengthUnit(),      false );
-      INIT_UV_PROTOTYPE( rptStressUnitValue,  mod_e,    pDisplayUnits->GetModEUnit(),            false );
-      INIT_UV_PROTOTYPE( rptAreaUnitValue,    area,     pDisplayUnits->GetAreaUnit(),            false );
+      INIT_UV_PROTOTYPE( StressUnitValue,  mod_e,    pDisplayUnits->GetModEUnit(),            false );
+      INIT_UV_PROTOTYPE( AreaUnitValue,    area,     pDisplayUnits->GetAreaUnit(),            false );
 
       location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
-      INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+      INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
 
       RowIndexType row = table->GetNumberOfHeaderRows();
@@ -1473,7 +1475,7 @@ void write_Fe_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
@@ -1499,9 +1501,9 @@ void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    GET_IFACE2(pBroker, IGirderTendonGeometry, pGirderTendonGeometry);
    DuctIndexType nGirderDucts = pGirderTendonGeometry->GetDuctCount(girderKey);
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Longitudinal Strain ") << Sub2(symbol(epsilon),_T("x"));
    if ( !bAfter1999 )
@@ -1515,23 +1517,23 @@ void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    {
       if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmBTEquations || shear_capacity_criteria.CapacityMethod == pgsTypes::scmWSDOT2007 )
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2008.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2008.png")) << rptNewLine;
       }
       else if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmWSDOT2001 )
       {
          // tables with WSDOT modifications
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2003_WSDOT.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2003_WSDOT.png")) << rptNewLine;
       }
       else
       {
          // tables
          if (bAfter2016)
          {
-            *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2017.png")) << rptNewLine;
+            *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2017.png")) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2005.png")) << rptNewLine;
+            *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2005.png")) << rptNewLine;
          }
       }
    }
@@ -1539,15 +1541,15 @@ void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    {
       if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmWSDOT2007 )
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2008.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2008.png")) << rptNewLine;
       }
       else if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmWSDOT2001 )
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2003_WSDOT.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2003_WSDOT.png")) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2005.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2005.png")) << rptNewLine;
       }
    }
    else if ( bAfter2003 )
@@ -1556,30 +1558,30 @@ void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
       if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmWSDOT2001 )
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2003_WSDOT.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2003_WSDOT.png")) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2003.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2003.png")) << rptNewLine;
       }
    }
    else if ( bAfter1999 )
    {
       if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmWSDOT2001 )
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2000_WSDOT.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2000_WSDOT.png")) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex_2000.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex_2000.png")) << rptNewLine;
       }
    }
    else
    {
-      *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ex.png")) << rptNewLine; // 1999 and earlier
+      *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ex.png")) << rptNewLine; // 1999 and earlier
    }
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    if (shear_capacity_criteria.bLimitNetTensionStrainToPositiveValues)
@@ -1628,12 +1630,12 @@ void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    *pParagraph << Sub2(_T("K"), _T("db")) << _T(" = factor that accounts for lack of full bar development ") << rptNewLine;
    *pParagraph << Sub2(_T("K"), _T("ds")) << _T(" = factor that accounts for lack of full strand development ") << rptNewLine;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nCol);
+   Table* table = StyleManager::CreateDefaultTable(nCol);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    ColumnIndexType col = 0;
@@ -1642,7 +1644,7 @@ void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
    if (0 < (nMaxSegmentDucts + nGirderDucts))
    {
-      pParagraph = new rptParagraph;
+      pParagraph = new Paragraph;
       *pChapter << pParagraph;
       *pParagraph << Sub2(_T("V"), _T("ps")) << _T(" = Vertical Component of Prestress from Strands") << rptNewLine;
       if (0 < nMaxSegmentDucts)
@@ -1660,7 +1662,7 @@ void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       }
    }
 
-   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    if ( bAfter1999  && shear_capacity_criteria.CapacityMethod == pgsTypes::scmBTTables )
    {
@@ -1668,81 +1670,81 @@ void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       (*table)(0,col++) << _T("Eqn") << rptNewLine << (bAfter2009 ? _T("B5.2-") : _T("5.8.3.4.2-"));
    }
 
-   (*table)(0,col++) << COLHDR( Sub2(_T("M"),_T("u")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("M"),_T("u")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
    if ( bAfter1999 )
    {
-      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("u")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("u")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
       if (0 < (nMaxSegmentDucts + nGirderDucts))
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("ps")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("ps")), ForceUnitTag, pDisplayUnits->GetShearUnit());
       }
 
       if (0 < nMaxSegmentDucts)
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("pts")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("pts")), ForceUnitTag, pDisplayUnits->GetShearUnit());
       }
 
       if (0 < nGirderDucts)
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("ptg")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("ptg")), ForceUnitTag, pDisplayUnits->GetShearUnit());
       }
 
-      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("p")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-      (*table)(0,col++) << COLHDR( _T("|") << Sub2(_T("V"),_T("u")) << _T(" - ") << Sub2(_T("V"),_T("p")) << _T("|"), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("p")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0,col++) << COLHDR( _T("|") << Sub2(_T("V"),_T("u")) << _T(" - ") << Sub2(_T("V"),_T("p")) << _T("|"), ForceUnitTag, pDisplayUnits->GetShearUnit() );
    }
    else
    {
-      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("u")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("u")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
    }
 
-   (*table)(0,col++) << COLHDR( Sub2(_T("d"),_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("d"),_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*table)(0,col++) << Sub2(_T("K"),_T("db"));
-   (*table)(0,col++) << COLHDR( Sub2(_T("A"),_T("s")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit() );
-   (*table)(0,col++) << COLHDR( Sub2(_T("E"),_T("s")), rptStressUnitTag, pDisplayUnits->GetModEUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("A"),_T("s")), Length2UnitTag, pDisplayUnits->GetAreaUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("E"),_T("s")), StressUnitTag, pDisplayUnits->GetModEUnit() );
    (*table)(0,col++) << Sub2(_T("K"),_T("ds"));
-   (*table)(0,col++) << COLHDR( Sub2(_T("A"),_T("ps")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit() );
-   (*table)(0,col++) << COLHDR( Sub2(_T("E"),_T("ps")), rptStressUnitTag, pDisplayUnits->GetModEUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("A"),_T("ps")), Length2UnitTag, pDisplayUnits->GetAreaUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("E"),_T("ps")), StressUnitTag, pDisplayUnits->GetModEUnit() );
 
    if (0 < nMaxSegmentDucts)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("pts")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("pts")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("pts")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("pts")), StressUnitTag, pDisplayUnits->GetModEUnit());
    }
 
    if (0 < nGirderDucts)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("ptg")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("ptg")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("ptg")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("ptg")), StressUnitTag, pDisplayUnits->GetModEUnit());
    }
 
-   (*table)(0,col++) << COLHDR( Sub2(_T("A"),_T("ct")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit() );
-   (*table)(0,col++) << COLHDR( Sub2(_T("E"),_T("c")), rptStressUnitTag, pDisplayUnits->GetModEUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("A"),_T("ct")), Length2UnitTag, pDisplayUnits->GetAreaUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("E"),_T("c")), StressUnitTag, pDisplayUnits->GetModEUnit() );
 
    if (shear_capacity_criteria.CapacityMethod != pgsTypes::scmWSDOT2001 &&
       shear_capacity_criteria.CapacityMethod != pgsTypes::scmWSDOT2007 &&
       shear_capacity_criteria.CapacityMethod != pgsTypes::scmBTEquations
       )
    {
-      (*table)(0,col++) << COLHDR( symbol(theta), rptAngleUnitTag, pDisplayUnits->GetAngleUnit() );
+      (*table)(0,col++) << COLHDR( symbol(theta), AngleUnitTag, pDisplayUnits->GetAngleUnit() );
    }
 
    (*table)(0,col++) << Sub2(symbol(epsilon),_T("x")) << rptNewLine << _T("x 1000");
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false );
-   INIT_UV_PROTOTYPE( rptLength2UnitValue, area, pDisplayUnits->GetAreaUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, mod_e, pDisplayUnits->GetModEUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false );
+   INIT_UV_PROTOTYPE( Length2UnitValue, area, pDisplayUnits->GetAreaUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, mod_e, pDisplayUnits->GetModEUnit(), false );
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    Float64 end_size = pBridge->GetSegmentStartEndDistance(vPoi.front().get().GetSegmentKey());
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -1871,13 +1873,13 @@ void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       row++;
    }
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
 
    // print footnote if any values could not be calculated
    if (print_footnote1 || print_footnote2)
    {
-      pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pParagraph;
 
       *pParagraph << Sub2(_T("N"),_T("u")) << _T(" = 0") << rptNewLine;
@@ -1909,63 +1911,63 @@ void write_ex_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_es_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const PoiList& vPoi,
-   rptChapter* pChapter,
+   Chapter* pChapter,
    IntervalIndexType intervalIdx,
    const std::_tstring& strStageName, pgsTypes::LimitState ls)
 {
    // longitudinal strain for UHPC
    CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Longitudinal Strain ") << Sub2(symbol(epsilon), _T("s")) << _T(" - ") << GetLimitStateString(ls) << _T(" - GS 1.7.3.4.1") << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("es_UHPC.png")) << rptNewLine;
+   *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("es_UHPC.png")) << rptNewLine;
 
    ColumnIndexType nCol = 14;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nCol);
+   Table* table = StyleManager::CreateDefaultTable(nCol);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    ColumnIndexType col = 0;
 
    *pParagraph << table << rptNewLine;
 
-   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("u")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("u")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("p")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
-   (*table)(0, col++) << COLHDR(_T("|") << Sub2(_T("V"), _T("u")) << _T(" - ") << Sub2(_T("V"), _T("p")) << _T("|"), rptForceUnitTag, pDisplayUnits->GetShearUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << _T("*"), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("s")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("ps")) << _T("*"), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("ps")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
-   (*table)(0, col++) << COLHDR(Sub2(symbol(gamma), _T("u")) << RPT_STRESS(_T("t,cr")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("ct")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("c")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
+   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("u")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("u")), ForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("p")), ForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*table)(0, col++) << COLHDR(_T("|") << Sub2(_T("V"), _T("u")) << _T(" - ") << Sub2(_T("V"), _T("p")) << _T("|"), ForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << _T("*"), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("s")), StressUnitTag, pDisplayUnits->GetModEUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("ps")) << _T("*"), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("ps")), StressUnitTag, pDisplayUnits->GetModEUnit());
+   (*table)(0, col++) << COLHDR(Sub2(symbol(gamma), _T("u")) << RPT_STRESS(_T("t,cr")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("ct")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("c")), StressUnitTag, pDisplayUnits->GetModEUnit());
    (*table)(0, col++) << Sub2(symbol(epsilon), _T("s")) << rptNewLine << _T("x 1000");
 
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
-   INIT_UV_PROTOTYPE(rptLength2UnitValue, area, pDisplayUnits->GetAreaUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, mod_e, pDisplayUnits->GetModEUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
+   INIT_UV_PROTOTYPE(Length2UnitValue, area, pDisplayUnits->GetAreaUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, mod_e, pDisplayUnits->GetModEUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat(WBFL::System::NumericFormatTool::Format::Automatic);
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -2015,12 +2017,12 @@ void write_es_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       row++;
    }
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("* In calculating ") << RPT_AS << _T(" and ") << RPT_APS << _T(" the area of bars or tendons terminated less than their development length from the section under consideration are reduced in proportion to their lack of full development. (") << WBFL::LRFD::LrfdCw8th(_T("5.8.3.4.2"), _T("5.7.3.4.2")) << _T(")") << rptNewLine;
 
    // print footnote if any values could not be calculated
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
 
    *pParagraph << Sub2(_T("N"), _T("u")) << _T(" = 0") << rptNewLine;
@@ -2034,7 +2036,7 @@ void write_es_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_btsummary_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                        const PoiList& vPoi,
-                       rptChapter* pChapter,
+                       Chapter* pChapter,
                        IntervalIndexType intervalIdx,
                        const std::_tstring& strStageName,pgsTypes::LimitState ls,bool bUHPC)
 {
@@ -2049,15 +2051,15 @@ void write_btsummary_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    bool bAfter2007 = (WBFL::LRFD::BDSManager::Edition::FourthEditionWith2008Interims <= WBFL::LRFD::BDSManager::GetEdition() ? true : false );
    ATLASSERT( bAfter2007 ? shear_capacity_criteria.CapacityMethod != pgsTypes::scmWSDOT2007 : true );
 
-   rptParagraph* pParagraph;
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph;
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    CString strTitle;
    strTitle.Format(_T("Shear Parameter Summary - %s  [%s]"),GetLimitStateString(ls),WBFL::LRFD::LrfdCw8th(_T("5.8.3.4.2"),_T("5.7.3.4.2")));
    *pParagraph << strTitle << rptNewLine;
 
-   pParagraph = new rptParagraph();
+   pParagraph = new Paragraph();
    *pChapter << pParagraph;
 
    ColumnIndexType nCol = 5;
@@ -2071,12 +2073,12 @@ void write_btsummary_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
       if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmBTEquations || shear_capacity_criteria.CapacityMethod == pgsTypes::scmWSDOT2007)
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("BetaEquation.png")) << rptNewLine;
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ThetaEquation.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("BetaEquation.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ThetaEquation.png")) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("SxeEqn.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("SxeEqn.png")) << rptNewLine;
       }
 
       if (bUHPC)
@@ -2084,7 +2086,7 @@ void write_btsummary_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
          *pParagraph << symbol(beta) << _T(" is computed with LRFD Eq. 5.7.3.4.2-1") << rptNewLine;
       }
 
-      INIT_UV_PROTOTYPE( rptLengthUnitValue,  xdimu,    pDisplayUnits->GetComponentDimUnit(),    true );
+      INIT_UV_PROTOTYPE( LengthUnitValue,  xdimu,    pDisplayUnits->GetComponentDimUnit(),    true );
       GET_IFACE2(pBroker,IMaterials,pMat);
       GET_IFACE2(pBroker,IPointOfInterest,pPoi);
 
@@ -2114,19 +2116,19 @@ void write_btsummary_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       }
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nCol);
+   Table* table = StyleManager::CreateDefaultTable(nCol);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
 
-   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    if (print_sxe)
    {
@@ -2148,8 +2150,8 @@ void write_btsummary_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       {
          (*table)(0,col++) << _T("Eqn") << rptNewLine << WBFL::LRFD::LrfdCw8th(_T("5.8.3.4.2-"),_T("5.7.3.4.2-"));
       }
-      (*table)(0,col++) << COLHDR( _T("s")<< Sub(_T("x"))<<_T("*"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-      (*table)(0,col++) << COLHDR( _T("s")<< Sub(_T("xe")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(0,col++) << COLHDR( _T("s")<< Sub(_T("x"))<<_T("*"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(0,col++) << COLHDR( _T("s")<< Sub(_T("xe")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    }
 
    if(bAfter1999)
@@ -2163,16 +2165,16 @@ void write_btsummary_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
    (*table)(0,col++) << symbol(epsilon) << Sub(_T("x")) << _T(" x 1000");
    (*table)(0,col++) << symbol(beta);
-   (*table)(0,col++) << COLHDR( symbol(theta), rptAngleUnitTag, pDisplayUnits->GetAngleUnit() );
+   (*table)(0,col++) << COLHDR( symbol(theta), AngleUnitTag, pDisplayUnits->GetAngleUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  xdim,    pDisplayUnits->GetComponentDimUnit(),    false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  xdim,    pDisplayUnits->GetComponentDimUnit(),    false );
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -2272,7 +2274,7 @@ void write_btsummary_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       row++;
    }
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
 
    if (print_sxe)
@@ -2290,60 +2292,60 @@ void write_btsummary_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_theta_fv_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const PoiList& vPoi,
-   rptChapter* pChapter,
+   Chapter* pChapter,
    IntervalIndexType intervalIdx,
    const std::_tstring& strStageName, pgsTypes::LimitState ls)
 {
    // fv and theta for UHPC
-   rptParagraph* pParagraph;
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph;
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    CString strTitle;
    strTitle.Format(_T("Shear Resistance Parameter - %s %s"), GetLimitStateString(ls), _T(" - GS 1.7.3.4"));
    *pParagraph << strTitle << rptNewLine;
 
-   pParagraph = new rptParagraph();
+   pParagraph = new Paragraph();
    *pChapter << pParagraph;
 
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("UHPC_Shear_Resistance_Parameters.png")) << rptNewLine;
+   *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_Shear_Resistance_Parameters.png")) << rptNewLine;
 
    ColumnIndexType nCol = 11;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nCol);
+   Table* table = StyleManager::CreateDefaultTable(nCol);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
 
-   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    (*table)(0, col++) << symbol(epsilon) << Sub(_T("s")) << _T(" x 1000");
    (*table)(0, col++) << Sub2(symbol(gamma),_T("u")) << symbol(epsilon) << Sub(_T("t,loc")) << _T(" x 1000");
-   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("t,loc")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("E"), (_T("c"))), rptStressUnitTag, pDisplayUnits->GetModEUnit());
-   (*table)(0, col++) << COLHDR(symbol(alpha), rptAngleUnitTag, pDisplayUnits->GetAngleUnit());
+   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("t,loc")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("E"), (_T("c"))), StressUnitTag, pDisplayUnits->GetModEUnit());
+   (*table)(0, col++) << COLHDR(symbol(alpha), AngleUnitTag, pDisplayUnits->GetAngleUnit());
    (*table)(0, col++) << symbol(rho) << Sub(_T("v,")<<symbol(alpha));
    (*table)(0, col++) << symbol(epsilon) << Sub(_T("2")) << _T(" x 1000");
    (*table)(0, col++) << symbol(epsilon) << Sub(_T("v")) << _T(" x 1000");
-   (*table)(0, col++) << COLHDR(symbol(theta), rptAngleUnitTag, pDisplayUnits->GetAngleUnit());
-   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("v,")<<symbol(alpha)), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(0, col++) << COLHDR(symbol(theta), AngleUnitTag, pDisplayUnits->GetAngleUnit());
+   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("v,")<<symbol(alpha)), StressUnitTag, pDisplayUnits->GetStressUnit());
 
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, mod_e, pDisplayUnits->GetModEUnit(), false);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
-   INIT_UV_PROTOTYPE(rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, xdim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, mod_e, pDisplayUnits->GetModEUnit(), false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
+   INIT_UV_PROTOTYPE(AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, xdim, pDisplayUnits->GetComponentDimUnit(), false);
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat(WBFL::System::NumericFormatTool::Format::Automatic);
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -2385,13 +2387,13 @@ void write_theta_fv_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_Vs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls,bool bDuctAdjustment,bool bIsUHPC)
 {
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << _T("Shear Resistance Provided By Shear Reinforcement - ") << GetLimitStateString(ls) << rptNewLine;
@@ -2399,17 +2401,17 @@ void write_Vs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    if (bDuctAdjustment)
    {
       ATLASSERT(!bIsUHPC); // there isn't a duct adjustment for UHPC.... bDuctAdjustment and bIsUHPC cannot be true at the same time
-      *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Vs_2020.png")) << rptNewLine;
+      *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Vs_2020.png")) << rptNewLine;
    }
    else
    {
       if (bIsUHPC)
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("UHPC_Vs.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_Vs.png")) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Vs.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Vs.png")) << rptNewLine;
       }
    }
    *pParagraph << rptNewLine;
@@ -2422,54 +2424,54 @@ void write_Vs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       nCols += 4;
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nCols);
+   Table* table = StyleManager::CreateDefaultTable(nCols);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
 
-   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    
    if(bIsUHPC)
-      (*table)(0, col++) << COLHDR(RPT_STRESS(_T("v,") << symbol(alpha)), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(RPT_STRESS(_T("v,") << symbol(alpha)), StressUnitTag, pDisplayUnits->GetStressUnit());
    else
-      (*table)(0, col++) << COLHDR(RPT_FY, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(RPT_FY, StressUnitTag, pDisplayUnits->GetStressUnit());
 
-   (*table)(0, col++) << COLHDR( Sub2(_T("A"),_T("v")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-   (*table)(0, col++) << COLHDR( _T("s"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0, col++) << COLHDR( Sub2(_T("A"),_T("v")) << _T("/S"), rptLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+   (*table)(0, col++) << COLHDR( Sub2(_T("A"),_T("v")), AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+   (*table)(0, col++) << COLHDR( _T("s"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0, col++) << COLHDR( Sub2(_T("A"),_T("v")) << _T("/S"), LengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
    
    if(bIsUHPC)
-      (*table)(0, col++) << COLHDR( Sub2(_T("d"),_T("v,UHPC")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(0, col++) << COLHDR( Sub2(_T("d"),_T("v,UHPC")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    else
-      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
-   (*table)(0, col++) << COLHDR( symbol(theta), rptAngleUnitTag, pDisplayUnits->GetAngleUnit() );
-   (*table)(0, col++) << COLHDR( symbol(alpha), rptAngleUnitTag, pDisplayUnits->GetAngleUnit() );
+   (*table)(0, col++) << COLHDR( symbol(theta), AngleUnitTag, pDisplayUnits->GetAngleUnit() );
+   (*table)(0, col++) << COLHDR( symbol(alpha), AngleUnitTag, pDisplayUnits->GetAngleUnit() );
    if (bDuctAdjustment)
    {
       (*table)(0, col++) << symbol(delta);
-      (*table)(0, col++) << COLHDR(Sub2(symbol(phi), _T("duct")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("b"), _T("w")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(Sub2(symbol(phi), _T("duct")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("b"), _T("w")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       (*table)(0, col++) << Sub2(symbol(lambda),_T("duct"));
    }
-   (*table)(0, col++) << COLHDR( Sub2(_T("V"),_T("s")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR( Sub2(_T("V"),_T("s")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, avs, pDisplayUnits->GetAvOverSUnit(), false );
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, avs, pDisplayUnits->GetAvOverSUnit(), false );
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
@@ -2544,7 +2546,7 @@ void write_Vs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    // print footnote if any values could not be calculated
    if (print_footnote)
    {
-      pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pParagraph;
       *pParagraph << _T("* - Value could not be calculated. Shear crushing capacity of section exceeded")<< rptNewLine<<rptNewLine;
    }
@@ -2554,18 +2556,18 @@ void write_Vs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_Vc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << _T("Nominal Shear Resistance of Concrete - ") << GetLimitStateString(ls) << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    bool bLambda = (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition() ? true : false);
@@ -2638,40 +2640,40 @@ void write_Vc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
             }
          }
 
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strImage) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + strImage) << rptNewLine;
 
          *pParagraph << rptNewLine;
       }
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(7);
+   Table* table = StyleManager::CreateDefaultTable(7);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType colIdx = 0;
 
-   (*table)(0,colIdx++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,colIdx++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    (*table)(0,colIdx++) << symbol(beta);
-   (*table)(0,colIdx++) << COLHDR( RPT_FC, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,colIdx++) << COLHDR( RPT_STRESS(_T("ct")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,colIdx++) << COLHDR( Sub2(_T("b"),_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,colIdx++) << COLHDR( Sub2(_T("d"),_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,colIdx++) << COLHDR( Sub2(_T("V"),_T("c")), rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
+   (*table)(0,colIdx++) << COLHDR( RPT_FC, StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,colIdx++) << COLHDR( RPT_STRESS(_T("ct")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,colIdx++) << COLHDR( Sub2(_T("b"),_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,colIdx++) << COLHDR( Sub2(_T("d"),_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,colIdx++) << COLHDR( Sub2(_T("V"),_T("c")), ForceUnitTag,  pDisplayUnits->GetShearUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -2741,7 +2743,7 @@ void write_Vc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    // print footnote if any values could not be calculated
    if (print_footnote)
    {
-      pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pParagraph;
       *pParagraph << _T("* Value could not be calculated. Shear crushing capacity of section exceeded")<< rptNewLine<<rptNewLine;
    }
@@ -2750,25 +2752,25 @@ void write_Vc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_Vuhpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const PoiList& vPoi,
-   rptChapter* pChapter,
+   Chapter* pChapter,
    IntervalIndexType intervalIdx,
    const std::_tstring& strStageName, pgsTypes::LimitState ls)
 {
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true); // this is supposed to be true for units - it will get set to false below, after reporting f'c
-   INIT_UV_PROTOTYPE(rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true); // this is supposed to be true for units - it will get set to false below, after reporting f'c
+   INIT_UV_PROTOTYPE(AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
 
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << _T("Nominal Shear Resistance of UHPC - ") << GetLimitStateString(ls) << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    GET_IFACE2(pBroker, IMaterials, pMaterials);
@@ -2798,28 +2800,28 @@ void write_Vuhpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    }
    stress.ShowUnitTag(false);
 
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Vuhpc.png")) << rptNewLine;
+   *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Vuhpc.png")) << rptNewLine;
 
    *pParagraph << rptNewLine;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(6);
+   Table* table = StyleManager::CreateDefaultTable(6);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType colIdx = 0;
 
-   (*table)(0, colIdx++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, colIdx++) << COLHDR(Sub2(symbol(gamma), _T("u")) << RPT_STRESS(_T("t,loc")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*table)(0, colIdx++) << COLHDR(Sub2(_T("b"), _T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, colIdx++) << COLHDR(Sub2(_T("d"), _T("v,UHPC")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, colIdx++) << COLHDR(symbol(theta), rptAngleUnitTag, pDisplayUnits->GetAngleUnit());
-   (*table)(0, colIdx++) << COLHDR(Sub2(_T("V"), _T("UHPC")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*table)(0, colIdx++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, colIdx++) << COLHDR(Sub2(symbol(gamma), _T("u")) << RPT_STRESS(_T("t,loc")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(0, colIdx++) << COLHDR(Sub2(_T("b"), _T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, colIdx++) << COLHDR(Sub2(_T("d"), _T("v,UHPC")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, colIdx++) << COLHDR(symbol(theta), AngleUnitTag, pDisplayUnits->GetAngleUnit());
+   (*table)(0, colIdx++) << COLHDR(Sub2(_T("V"), _T("UHPC")), ForceUnitTag, pDisplayUnits->GetShearUnit());
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
@@ -2858,18 +2860,18 @@ void write_Vuhpc_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_Vcf_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
    const PoiList& vPoi,
-   rptChapter* pChapter,
+   Chapter* pChapter,
    IntervalIndexType intervalIdx,
    const std::_tstring& strStageName, pgsTypes::LimitState ls)
 {
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << _T("Shear force resistance of concrete combined with fibers in PCI-UHPC compliant concrete - ") << GetLimitStateString(ls) << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    bool bLambda = (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition() ? true : false);
@@ -2898,36 +2900,36 @@ void write_Vcf_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
          std::_tstring strImage(_T("VcfEquation.png"));
 
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strImage) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + strImage) << rptNewLine;
 
          *pParagraph << rptNewLine;
       }
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(6);
+   Table* table = StyleManager::CreateDefaultTable(6);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType colIdx = 0;
 
-   (*table)(0, colIdx++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, colIdx++) << COLHDR(RPT_STRESS(_T("t")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*table)(0, colIdx++) << COLHDR(symbol(theta), rptAngleUnitTag, pDisplayUnits->GetAngleUnit());
-   (*table)(0, colIdx++) << COLHDR(Sub2(_T("b"), _T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, colIdx++) << COLHDR(Sub2(_T("d"), _T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, colIdx++) << COLHDR(Sub2(_T("V"), _T("cf")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+   (*table)(0, colIdx++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, colIdx++) << COLHDR(RPT_STRESS(_T("t")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*table)(0, colIdx++) << COLHDR(symbol(theta), AngleUnitTag, pDisplayUnits->GetAngleUnit());
+   (*table)(0, colIdx++) << COLHDR(Sub2(_T("b"), _T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, colIdx++) << COLHDR(Sub2(_T("d"), _T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, colIdx++) << COLHDR(Sub2(_T("V"), _T("cf")), ForceUnitTag, pDisplayUnits->GetShearUnit());
 
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
@@ -2969,13 +2971,13 @@ void write_Vcf_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_Vci_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << GetLimitStateString(ls) << _T(" - ");
@@ -3047,37 +3049,37 @@ void write_Vci_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
             }
          }
 
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strImage) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + strImage) << rptNewLine;
 
          *pParagraph << rptNewLine;
       }
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(9);
+   Table* table = StyleManager::CreateDefaultTable(9);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR( Sub2(_T("b"),_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0, col++) << COLHDR( Sub2(_T("d"),_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0, col++) << COLHDR( Sub2(_T("V"),_T("d")), rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
-   (*table)(0, col++) << COLHDR( Sub2(_T("V"),_T("i")), rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
-   (*table)(0, col++) << COLHDR( Sub2(_T("M"),_T("max")), rptMomentUnitTag,  pDisplayUnits->GetMomentUnit() );
-   (*table)(0, col++) << COLHDR( Sub2(_T("M"),_T("cre")), rptMomentUnitTag,  pDisplayUnits->GetMomentUnit() );
-   (*table)(0, col++) << COLHDR( Sub2(_T("V"),_T("ci min")), rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
-   (*table)(0, col++) << COLHDR( Sub2(_T("V"),_T("ci")), rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR( Sub2(_T("b"),_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0, col++) << COLHDR( Sub2(_T("d"),_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0, col++) << COLHDR( Sub2(_T("V"),_T("d")), ForceUnitTag,  pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR( Sub2(_T("V"),_T("i")), ForceUnitTag,  pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR( Sub2(_T("M"),_T("max")), MomentUnitTag,  pDisplayUnits->GetMomentUnit() );
+   (*table)(0, col++) << COLHDR( Sub2(_T("M"),_T("cre")), MomentUnitTag,  pDisplayUnits->GetMomentUnit() );
+   (*table)(0, col++) << COLHDR( Sub2(_T("V"),_T("ci min")), ForceUnitTag,  pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR( Sub2(_T("V"),_T("ci")), ForceUnitTag,  pDisplayUnits->GetShearUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    Float64 end_size = pBridge->GetSegmentStartEndDistance(vPoi.front().get().GetSegmentKey());
@@ -3112,13 +3114,13 @@ void write_Vci_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_Vcw_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << GetLimitStateString(ls) << _T(" - ");
@@ -3191,35 +3193,35 @@ void write_Vcw_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
             }
          }
 
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strImage) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + strImage) << rptNewLine;
 
          *pParagraph << rptNewLine;
       }
    }
 
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(6);
+   Table* table = StyleManager::CreateDefaultTable(6);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pc")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0, col++) << COLHDR(Sub2(_T("b"),_T("v")),  rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0, col++) << COLHDR(Sub2(_T("d"),_T("v")),  rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0, col++) << COLHDR(Sub2(_T("V"),_T("p")),  rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
-   (*table)(0, col++) << COLHDR(Sub2(_T("V"),_T("cw")), rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pc")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0, col++) << COLHDR(Sub2(_T("b"),_T("v")),  LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0, col++) << COLHDR(Sub2(_T("d"),_T("v")),  LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0, col++) << COLHDR(Sub2(_T("V"),_T("p")),  ForceUnitTag,  pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR(Sub2(_T("V"),_T("cw")), ForceUnitTag,  pDisplayUnits->GetShearUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
@@ -3253,13 +3255,13 @@ void write_Vcw_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_theta_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                        const PoiList& vPoi,
-                       rptChapter* pChapter,
+                       Chapter* pChapter,
                        IntervalIndexType intervalIdx,
                        const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << GetLimitStateString(ls) << _T(" - ");
@@ -3332,38 +3334,38 @@ void write_theta_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
             }
          }
 
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strImage) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + strImage) << rptNewLine;
 
          *pParagraph << rptNewLine;
       }
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(6);
+   Table* table = StyleManager::CreateDefaultTable(6);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("V"),_T("ci")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0, col++) << COLHDR(Sub2(_T("V"),_T("cw")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pc")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("V"),_T("ci")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR(Sub2(_T("V"),_T("cw")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pc")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    (*table)(0, col++) << _T("cot ") << symbol(theta);
-   (*table)(0, col++) << COLHDR(symbol(theta), rptAngleUnitTag, pDisplayUnits->GetAngleUnit() );
+   (*table)(0, col++) << COLHDR(symbol(theta), AngleUnitTag, pDisplayUnits->GetAngleUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -3398,7 +3400,7 @@ void write_theta_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_Vn_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                     const PoiList& vPoi,
-                    rptChapter* pChapter,
+                    Chapter* pChapter,
                     IntervalIndexType intervalIdx,
                     const std::_tstring& strStageName,pgsTypes::LimitState ls,pgsTypes::ConcreteType concreteType)
 {
@@ -3407,9 +3409,9 @@ void write_Vn_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry( pSpec->GetSpecification().c_str() );
    const auto& shear_capacity_criteria = pSpecEntry->GetShearCapacityCriteria();
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
 
    CString strName;
    strName.Format(_T("Nominal Shear Resistance - %s"),GetLimitStateString(ls));
@@ -3418,66 +3420,66 @@ void write_Vn_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
    IndexType nCol = (shear_capacity_criteria.CapacityMethod == pgsTypes::scmVciVcw ? 11 : 12);
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nCol,strName);
+   Table* table = StyleManager::CreateDefaultTable(nCol,strName);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    IndexType col = 0;
 
-   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0,col++) << COLHDR( RPT_FC, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR( Sub2(_T("b"),_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,col++) << COLHDR( RPT_FC, StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("b"),_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    if (concreteType == pgsTypes::UHPC)
-      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v,UHPC")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v,UHPC")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    else
-      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    if (shear_capacity_criteria.CapacityMethod != pgsTypes::scmVciVcw )
    {
-      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("p")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("p")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
    }
 
    if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmVciVcw )
    {
-      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("c")) << Super(_T("&")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("c")) << Super(_T("&")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
    }
    else
    {
       if (concreteType == pgsTypes::PCI_UHPC)
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("cf")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("cf")), ForceUnitTag, pDisplayUnits->GetShearUnit());
       }
       else if (concreteType == pgsTypes::UHPC)
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("UHPC")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("UHPC")), ForceUnitTag, pDisplayUnits->GetShearUnit());
       }
       else
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("c")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("c")), ForceUnitTag, pDisplayUnits->GetShearUnit());
       }
    }
 
-   (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("s")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("n1")) << Super(_T("$")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("n2")) << Super(_T("#")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("n")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("s")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("n1")) << Super(_T("$")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("n2")) << Super(_T("#")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("n")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
    (*table)(0,col++) << symbol(phi);
-   (*table)(0,col++) << COLHDR( symbol(phi) << Sub2(_T("V"),_T("n")), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR( symbol(phi) << Sub2(_T("V"),_T("n")), ForceUnitTag, pDisplayUnits->GetShearUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,   pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,   pDisplayUnits->GetStressUnit(),       false );
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
    scalar.SetWidth(5);
    scalar.SetPrecision(2);
@@ -3540,7 +3542,7 @@ void write_Vn_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       row++;
    }
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
 
    if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmVciVcw )
@@ -3621,7 +3623,7 @@ void write_Vn_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_Avs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                      std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                      const PoiList& vPoi,
-                     rptChapter* pChapter,
+                     Chapter* pChapter,
                      IntervalIndexType intervalIdx,
                      const std::_tstring& strStageName,pgsTypes::LimitState ls,pgsTypes::ConcreteType concreteType)
 {
@@ -3630,100 +3632,100 @@ void write_Avs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry( pSpec->GetSpecification().c_str() );
    const auto& shear_capacity_criteria = pSpecEntry->GetShearCapacityCriteria();
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
    CString strLabel;
    strLabel.Format(_T("Required Shear Reinforcement - %s"),GetLimitStateString(ls));
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pParagraph << strLabel << rptNewLine;
    *pChapter << pParagraph;
 
    if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmVciVcw )
    {
       ATLASSERT(!IsUHPC(concreteType)); // can't be uhpc for Vci/Vcw
-      *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("RequiredShearReinforcement2.png"));
+      *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("RequiredShearReinforcement2.png"));
    }
    else
    {
       if (concreteType == pgsTypes::PCI_UHPC)
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("PCI_UHPC_RequiredShearReinforcement.png"));
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("PCI_UHPC_RequiredShearReinforcement.png"));
       }
       else if (concreteType == pgsTypes::UHPC)
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("UHPC_RequiredShearReinforcement.png"));
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_RequiredShearReinforcement.png"));
       }
       else
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("RequiredShearReinforcement1.png"));
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("RequiredShearReinforcement1.png"));
       }
    }
 
    IndexType nCol = (shear_capacity_criteria.CapacityMethod == pgsTypes::scmVciVcw ? 8 : 9);
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nCol);
+   Table* table = StyleManager::CreateDefaultTable(nCol);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    IndexType col = 0;
 
-   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("u")) << _T("/") << symbol(phi), rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("u")) << _T("/") << symbol(phi), ForceUnitTag, pDisplayUnits->GetShearUnit() );
    if (concreteType == pgsTypes::PCI_UHPC)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("cf")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("cf")), ForceUnitTag, pDisplayUnits->GetShearUnit());
    }
    else if (concreteType == pgsTypes::UHPC)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("UHPC")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("UHPC")), ForceUnitTag, pDisplayUnits->GetShearUnit());
    }
    else
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("c")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("c")), ForceUnitTag, pDisplayUnits->GetShearUnit());
    }
 
    if (shear_capacity_criteria.CapacityMethod != pgsTypes::scmVciVcw )
    {
-      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("p")), rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
+      (*table)(0,col++) << COLHDR( Sub2(_T("V"),_T("p")), ForceUnitTag,  pDisplayUnits->GetShearUnit() );
    }
 
    if (concreteType == pgsTypes::PCI_UHPC)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("s")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("s")), ForceUnitTag, pDisplayUnits->GetShearUnit());
    }
    else
    {
       // this for is for conventional concrete and FWAH UHPC
-      (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("s")) << _T(" *"), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("s")) << _T(" *"), ForceUnitTag, pDisplayUnits->GetShearUnit());
    }
 
    if (concreteType == pgsTypes::UHPC)
    {
-      (*table)(0, col++) << COLHDR(RPT_STRESS(_T("v,") << symbol(alpha)), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v,UHPC")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(RPT_STRESS(_T("v,") << symbol(alpha)), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v,UHPC")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
    else
    {
-      (*table)(0, col++) << COLHDR(RPT_FY, rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(RPT_FY, StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
-   (*table)(0,col++) << COLHDR( symbol(theta), rptAngleUnitTag,  pDisplayUnits->GetAngleUnit() );
-   (*table)(0,col++) << COLHDR( Sub2(_T("A"),_T("v")) << _T("/S"), rptLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+   (*table)(0,col++) << COLHDR( symbol(theta), AngleUnitTag,  pDisplayUnits->GetAngleUnit() );
+   (*table)(0,col++) << COLHDR( Sub2(_T("A"),_T("v")) << _T("/S"), LengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
 
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,   pDisplayUnits->GetStressUnit(),       false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,  angle,    pDisplayUnits->GetAngleUnit(),        false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, avs,      pDisplayUnits->GetAvOverSUnit(),      false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,   pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( AngleUnitValue,  angle,    pDisplayUnits->GetAngleUnit(),        false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, avs,      pDisplayUnits->GetAvOverSUnit(),      false );
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 
@@ -3767,7 +3769,7 @@ void write_Avs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       row++;
    }
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
 
    if (shear_capacity_criteria.CapacityMethod == pgsTypes::scmVciVcw)
@@ -3798,34 +3800,34 @@ void write_Avs_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 void write_bar_spacing_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                      std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                      const PoiList& vPoi,
-                     rptChapter* pChapter,
+                     Chapter* pChapter,
                      IntervalIndexType intervalIdx,
                      const std::_tstring& strStageName,pgsTypes::LimitState ls)
 {
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
    CString strLabel;
    strLabel.Format(_T("Required Stirrup Spacing - %s"),GetLimitStateString(ls));
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pParagraph << strLabel << rptNewLine;
    *pChapter << pParagraph;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(6);
+   Table* table = StyleManager::CreateDefaultTable(6);
 
    //if ( segmentKey.groupIndex == ALL_GROUPS )
    //{
-   //   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   //   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   //   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    //}
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
 
-   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0,col++) << COLHDR( _T("Provided") << rptNewLine << Sub2(_T("A"),_T("v")) << _T("/S"), rptLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
-   (*table)(0,col++) << COLHDR( _T("Required") << rptNewLine << Sub2(_T("A"),_T("v")) << _T("/S"), rptLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+   (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,col++) << COLHDR( _T("Provided") << rptNewLine << Sub2(_T("A"),_T("v")) << _T("/S"), LengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+   (*table)(0,col++) << COLHDR( _T("Required") << rptNewLine << Sub2(_T("A"),_T("v")) << _T("/S"), LengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
 
 
    Float64 nLegs = 2.0;
@@ -3852,22 +3854,22 @@ void write_bar_spacing_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    std::_tostringstream os3;
    os3 << nLegs << _T("-#3");
 
-   (*table)(0,col++) << COLHDR( os3.str() << rptNewLine << _T("S"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR( os3.str() << rptNewLine << _T("S"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    std::_tostringstream os4;
    os4 << nLegs << _T("-#4");
 
-   (*table)(0,col++) << COLHDR( os4.str() << rptNewLine << _T("S"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR( os4.str() << rptNewLine << _T("S"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    std::_tostringstream os5;
    os5 << nLegs << _T("-#5");
 
-   (*table)(0,col++) << COLHDR( os5.str() << rptNewLine << _T("S"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR( os5.str() << rptNewLine << _T("S"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, spacing,  pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, avs,      pDisplayUnits->GetAvOverSUnit(),      false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, spacing,  pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, avs,      pDisplayUnits->GetAvOverSUnit(),      false );
 
    location.IncludeSpanAndGirder(CShearCapacityDetailsChapterBuilder::m_IncludeSpanAndGirderForPois);
 

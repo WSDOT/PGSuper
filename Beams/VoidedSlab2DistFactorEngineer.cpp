@@ -40,25 +40,27 @@
 #include <IFace\Intervals.h>
 #include <Beams\Helper.h>
 
+using namespace WBFL::Reporter;
+
 using namespace PGS::Beams;
 
-void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    // Grab the interfaces that are needed
    GET_IFACE2(GetBroker(), IBridge,pBridge);
 
    bool bSIUnits = IS_SI_UNITS(pDisplayUnits);
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    location, pDisplayUnits->GetSpanLengthUnit(),      true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    offsetFormatter, pDisplayUnits->GetSpanLengthUnit(),      false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),            true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim2,    pDisplayUnits->GetComponentDimUnit(),    true );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue,   inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,     angle,    pDisplayUnits->GetAngleUnit(),           true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    location, pDisplayUnits->GetSpanLengthUnit(),      true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    offsetFormatter, pDisplayUnits->GetSpanLengthUnit(),      false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),            true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim2,    pDisplayUnits->GetComponentDimUnit(),    true );
+   INIT_UV_PROTOTYPE( Length4UnitValue,   inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
+   INIT_UV_PROTOTYPE( AngleUnitValue,     angle,    pDisplayUnits->GetAngleUnit(),           true );
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE2(GetBroker(), IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -99,34 +101,34 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
       pBridge->IsIntegralAtPier(pier1,&bIntegral,&bIntegralAtStart);
       pBridge->IsIntegralAtPier(pier2,&bIntegralAtEnd,&bIntegral);
 
-      rptParagraph* pPara = nullptr;
+      Paragraph* pPara = nullptr;
       const CSpanData2* pSpan = pBridgeDesc->GetSpan(spanIdx);
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(pSpan);
       const CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
 
       std::_tstring strGirderName = pGirder->GetGirderName();
 
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pPara) << _T("Method of Computation:")<<rptNewLine;
       (*pChapter) << pPara;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
       (*pPara) << GetComputationDescription(girderKey,
                                             strGirderName,
                                             pDeck->GetDeckType(),
                                             pDeck->TransverseConnectivity);
 
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pPara;
       (*pPara) << _T("Distribution Factor Parameters") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       Float64 station,offset;
       pBridge->GetStationAndOffset(pgsPointOfInterest(CSegmentKey(girderKey,0),span_lldf.ControllingLocation),&station, &offset);
       Float64 supp_dist = span_lldf.ControllingLocation - pBridge->GetSegmentStartEndDistance(CSegmentKey(girderKey,0));
       (*pPara) << _T("Deck Width, Girder Spacing and Deck Overhang are measured along a line that is normal to the alignment and passing through a point ") << location.SetValue(supp_dist) << _T(" from the left support along the centerline of girder. ");
-      (*pPara) << _T("The measurement line passes through Station ") << rptRcStation(station, &pDisplayUnits->GetStationFormat() ) << _T(" (") << RPT_OFFSET(offset,offsetFormatter) << _T(")") << rptNewLine;
+      (*pPara) << _T("The measurement line passes through Station ") << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() ) << _T(" (") << RPT_OFFSET(offset,offsetFormatter) << _T(")") << rptNewLine;
       (*pPara) << _T("Bridge Width: W = ") << xdim.SetValue(span_lldf.W) << rptNewLine;
       (*pPara) << _T("Roadway Width: w = ") << xdim.SetValue(span_lldf.wCurbToCurb) << rptNewLine;
       (*pPara) << _T("Number of Design Lanes: N") << Sub(_T("L")) << _T(" = ") << span_lldf.Nl << rptNewLine;
@@ -154,26 +156,26 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
 
       if (pBridgeDesc->GetDistributionFactorMethod() != pgsTypes::LeverRule)
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pPara) << _T("St. Venant torsional inertia constant");
          (*pChapter) << pPara;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          if ( span_lldf.nVoids == 0 )
          {
             (*pPara) << _T("Polar Moment of Inertia: I") << Sub(_T("p")) << _T(" = ") << inertia.SetValue(span_lldf.Jsolid.Ip) << rptNewLine;
             (*pPara) << _T("Area: A") << _T(" = ") << area.SetValue(span_lldf.Jsolid.A) << rptNewLine;
-            (*pPara) << _T("Torsional Constant: ") << rptRcImage(strImagePath + _T("J.png")) << rptTab
+            (*pPara) << _T("Torsional Constant: ") << Image(strImagePath + _T("J.png")) << rptTab
                      << _T("J") << _T(" = ") << inertia.SetValue(span_lldf.J) << rptNewLine;
          }
          else
          {
-            (*pPara) << rptRcImage(strImagePath + _T("J_closed_thin_wall.png")) << rptNewLine;
-            (*pPara) << rptRcImage(strImagePath + _T("VoidedSlab_TorsionalConstant.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("J_closed_thin_wall.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("VoidedSlab_TorsionalConstant.png")) << rptNewLine;
             (*pPara) << _T("Area enclosed by centerlines of elements: ") << Sub2(_T("A"),_T("o")) << _T(" = ") << area.SetValue(span_lldf.Jvoid.Ao) << rptNewLine;
 
-            rptRcTable* p_table = rptStyleManager::CreateDefaultTable(3,_T(""));
+            Table* p_table = StyleManager::CreateDefaultTable(3,_T(""));
             (*pPara) << p_table;
 
             (*p_table)(0,0) << _T("Element");
@@ -198,10 +200,10 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
 
       if ( WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims <= WBFL::LRFD::BDSManager::GetEdition() )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pPara) << _T("Strength and Service Limit States");
          (*pChapter) << pPara;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
       }
 
@@ -211,10 +213,10 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
 
       if ( bContinuousAtStart || bIntegralAtStart )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Distribution Factor for Negative Moment over Pier ") << LABEL_PIER(pier1) << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          (*pPara) << _T("Average Skew Angle: ") << symbol(theta) << _T(" = ") << angle.SetValue(fabs((pier1_lldf.skew1 + pier1_lldf.skew2)/2)) << rptNewLine;
@@ -230,7 +232,7 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
       }
 
       // Positive moment DF
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pPara;
       if ( bContinuousAtStart || bContinuousAtEnd || bIntegralAtStart || bIntegralAtEnd )
       {
@@ -240,7 +242,7 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
       {
          (*pPara) << _T("Distribution Factor for Positive Moment in Span ") << LABEL_SPAN(spanIdx) << rptNewLine;
       }
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       (*pPara) << _T("Average Skew Angle: ") << symbol(theta) << _T(" = ") << angle.SetValue(fabs((span_lldf.skew1 + span_lldf.skew2)/2)) << rptNewLine;
@@ -255,10 +257,10 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
 
       if ( bContinuousAtEnd || bIntegralAtEnd )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Distribution Factor for Negative Moment over Pier ") << LABEL_PIER(pier2) << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          (*pPara) << _T("Average Skew Angle: ") << symbol(theta) << _T(" = ") << angle.SetValue(fabs((pier2_lldf.skew1 + pier2_lldf.skew2)/2)) << rptNewLine;
@@ -277,10 +279,10 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
       //////////////////////////////////////////////////////////////
       // Shears
       //////////////////////////////////////////////////////////////
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pPara;
       (*pPara) << _T("Distribution Factor for Shear in Span ") << LABEL_SPAN(spanIdx) << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       (*pPara) << _T("Average Skew Angle: ") << symbol(theta) << _T(" = ") << angle.SetValue(fabs((span_lldf.skew1 + span_lldf.skew2)/2)) << rptNewLine;
@@ -298,16 +300,16 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
       ////////////////////////////////////////////////////////////////////////////
       if ( WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims <= WBFL::LRFD::BDSManager::GetEdition() )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pPara) << _T("Fatigue Limit States");
          (*pChapter) << pPara;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          std::_tstring superscript;
 
-         rptRcScalar scalar2 = scalar;
-         rptRcScalar scalar3 = scalar;
+         Scalar scalar2 = scalar;
+         Scalar scalar3 = scalar;
 
          Float64 mpf;
 
@@ -316,10 +318,10 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
          //////////////////////////////////////////////////////////////
          if ( bContinuousAtEnd || bIntegralAtEnd )
          {
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Distribution Factor for Negative Moment over Pier ") << LABEL_PIER(pier1) << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
 
             superscript = (pier1_lldf.bExteriorGirder ? _T("ME") : _T("MI"));
@@ -328,7 +330,7 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
          }
 
          // Positive moment DF
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          if ( bContinuousAtStart || bContinuousAtEnd || bIntegralAtStart || bIntegralAtEnd )
          {
@@ -338,7 +340,7 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
          {
             (*pPara) << _T("Distribution Factor for Positive Moment in Span ") << LABEL_SPAN(spanIdx) << rptNewLine;
          }
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          superscript = (span_lldf.bExteriorGirder ? _T("ME") : _T("MI"));
@@ -347,10 +349,10 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
 
          if ( bContinuousAtEnd || bIntegralAtEnd )
          {
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Distribution Factor for Negative Moment over Pier ") << LABEL_PIER(pier2) << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
 
             superscript = (pier2_lldf.bExteriorGirder ? _T("ME") : _T("MI"));
@@ -361,10 +363,10 @@ void VoidedSlab2DistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptC
          //////////////////////////////////////////////////////////////
          // Shears
          //////////////////////////////////////////////////////////////
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Distribution Factor for Shear in Span ") << LABEL_SPAN(spanIdx) << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          superscript = (span_lldf.bExteriorGirder ? _T("VE") : _T("VI"));
@@ -734,13 +736,13 @@ WBFL::LRFD::LiveLoadDistributionFactorBase* VoidedSlab2DistFactorEngineer::GetLL
    return pLLDF;
 }
 
-void VoidedSlab2DistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_LLDFDETAILS& lldf,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gM1,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gM2,Float64 gM,bool bSIUnits,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void VoidedSlab2DistFactorEngineer::ReportMoment(Paragraph* pPara,VOIDEDSLAB_LLDFDETAILS& lldf,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gM1,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gM2,Float64 gM,bool bSIUnits,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE2(GetBroker(), ILibrary, pLib);
    GET_IFACE2(GetBroker(), ISpecification, pSpec);
@@ -770,7 +772,7 @@ void VoidedSlab2DistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_
             {
                (*pPara) << _T("For TxDOT Method, Use ") << _T("mg") << Super(_T("MI")) << Sub(_T("1")) << _T(". And,do not apply skew correction factor.") << rptNewLine;
 
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
                ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                (*pPara) << _T("K = ") << gM1.EqnData.K << rptNewLine;
                (*pPara) << _T("C = ") << gM1.EqnData.C << rptNewLine;
@@ -782,15 +784,15 @@ void VoidedSlab2DistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_
             }
             else
             {
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_ME_Type_G_SI.png") : _T("mg_1_ME_Type_G_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_ME_Type_G_SI.png") : _T("mg_1_ME_Type_G_US.png"))) << rptNewLine;
 
                if (lldf.TransverseConnectivity == pgsTypes::atcConnectedAsUnit || WBFL::LRFD::BDSManager::Edition::SeventhEdition2014 <= WBFL::LRFD::BDSManager::GetEdition())
                {
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_F_SI.png") : _T("mg_1_MI_Type_F_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_F_SI.png") : _T("mg_1_MI_Type_F_US.png"))) << rptNewLine;
                }
                else
                {
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
                   ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                   (*pPara) << _T("K = ") << gM1.EqnData.K << rptNewLine;
                   (*pPara) << _T("C = ") << gM1.EqnData.C << rptNewLine;
@@ -842,15 +844,15 @@ void VoidedSlab2DistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_
                else
                {
                   (*pPara) << Bold(_T("2+ Loaded Lane")) << rptNewLine;
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_ME_Type_G_SI.png") : _T("mg_2_ME_Type_G_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_ME_Type_G_SI.png") : _T("mg_2_ME_Type_G_US.png"))) << rptNewLine;
 
                   if (lldf.TransverseConnectivity == pgsTypes::atcConnectedAsUnit || WBFL::LRFD::BDSManager::Edition::SeventhEdition2014 <= WBFL::LRFD::BDSManager::GetEdition())
                   {
-                     (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_F_SI.png") : _T("mg_2_MI_Type_F_US.png"))) << rptNewLine;
+                     (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_F_SI.png") : _T("mg_2_MI_Type_F_US.png"))) << rptNewLine;
                   }
                   else
                   {
-                     (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_G_SI.png") : _T("mg_2_MI_Type_G_US.png"))) << rptNewLine;
+                     (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_G_SI.png") : _T("mg_2_MI_Type_G_US.png"))) << rptNewLine;
                      ATLASSERT(gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                      (*pPara) << _T("K = ") << gM2.EqnData.K << rptNewLine;
                      (*pPara) << _T("C = ") << gM2.EqnData.C << rptNewLine;
@@ -882,7 +884,7 @@ void VoidedSlab2DistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_
                Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits(10.0, WBFL::Units::Measure::Degree);
                if (fabs(lldf.skew1 - lldf.skew2) < skew_delta_max)
                {
-                  (*pPara) << rptRcImage(strImagePath + _T("SkewCorrection_Moment_TypeC.png")) << rptNewLine;
+                  (*pPara) << Image(strImagePath + _T("SkewCorrection_Moment_TypeC.png")) << rptNewLine;
                }
             }
 
@@ -913,7 +915,7 @@ void VoidedSlab2DistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_
          {
             (*pPara) << _T("For TxDOT Method, do not apply skew correction factor.")<< rptNewLine;
 
-            (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
+            (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
             ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
             (*pPara)<< _T("K = ")<< gM1.EqnData.K << rptNewLine;
             (*pPara)<< _T("C = ")<< gM1.EqnData.C << rptNewLine;
@@ -926,11 +928,11 @@ void VoidedSlab2DistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_
          {
             if ( lldf.TransverseConnectivity == pgsTypes::atcConnectedAsUnit || WBFL::LRFD::BDSManager::Edition::SeventhEdition2014 <= WBFL::LRFD::BDSManager::GetEdition() )
             {
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_F_SI.png") : _T("mg_1_MI_Type_F_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_F_SI.png") : _T("mg_1_MI_Type_F_US.png"))) << rptNewLine;
             }
             else
             {
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
                ATLASSERT(gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                (*pPara)<< _T("K = ")<< gM1.EqnData.K << rptNewLine;
                (*pPara)<< _T("C = ")<< gM1.EqnData.C << rptNewLine;
@@ -977,11 +979,11 @@ void VoidedSlab2DistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_
 
                if ( lldf.TransverseConnectivity == pgsTypes::atcConnectedAsUnit || WBFL::LRFD::BDSManager::Edition::SeventhEdition2014 <= WBFL::LRFD::BDSManager::GetEdition() )
                {
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_F_SI.png") : _T("mg_2_MI_Type_F_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_F_SI.png") : _T("mg_2_MI_Type_F_US.png"))) << rptNewLine;
                }
                else
                {
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_G_SI.png") : _T("mg_2_MI_Type_G_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_G_SI.png") : _T("mg_2_MI_Type_G_US.png"))) << rptNewLine;
                   ATLASSERT(gM2.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                   (*pPara)<< _T("K = ")<< gM2.EqnData.K << rptNewLine;
                   (*pPara)<< _T("C = ")<< gM2.EqnData.C << rptNewLine;
@@ -1011,7 +1013,7 @@ void VoidedSlab2DistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_
             Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
             if ( fabs(lldf.skew1 - lldf.skew2) < skew_delta_max )
             {
-               (*pPara) << rptRcImage(strImagePath + _T("SkewCorrection_Moment_TypeC.png")) << rptNewLine;
+               (*pPara) << Image(strImagePath + _T("SkewCorrection_Moment_TypeC.png")) << rptNewLine;
             }
          }
    
@@ -1027,13 +1029,13 @@ void VoidedSlab2DistFactorEngineer::ReportMoment(rptParagraph* pPara,VOIDEDSLAB_
    }
 }
 
-void VoidedSlab2DistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_LLDFDETAILS& lldf,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gV1,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gV2,Float64 gV,bool bSIUnits,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void VoidedSlab2DistFactorEngineer::ReportShear(Paragraph* pPara,VOIDEDSLAB_LLDFDETAILS& lldf,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gV1,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gV2,Float64 gV,bool bSIUnits,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE2(GetBroker(), ILibrary, pLib);
    GET_IFACE2(GetBroker(), ISpecification, pSpec);
@@ -1063,7 +1065,7 @@ void VoidedSlab2DistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_L
             {
                (*pPara) << _T("For TxDOT Method, Use ") << _T("mg") << Super(_T("MI")) << Sub(_T("1")) << _T(". And,do not apply skew correction factor.") << rptNewLine;
 
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
                ATLASSERT(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
                (*pPara) << _T("K = ") << gV1.EqnData.K << rptNewLine;
                (*pPara) << _T("C = ") << gV1.EqnData.C << rptNewLine;
@@ -1083,8 +1085,8 @@ void VoidedSlab2DistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_L
                }
                else
                {
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_VE_Type_G_SI.png") : _T("mg_1_VE_Type_G_US.png"))) << rptNewLine;
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_VI_Type_G_SI.png") : _T("mg_1_VI_Type_G_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_VE_Type_G_SI.png") : _T("mg_1_VE_Type_G_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_VI_Type_G_SI.png") : _T("mg_1_VI_Type_G_US.png"))) << rptNewLine;
                   (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.EqnData.mg) << rptNewLine;
                   (*pPara) << _T("e = ") << gV1.EqnData.e << rptNewLine;
                   (*pPara) << _T("mg") << Super(_T("VE")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.EqnData.mg * gV1.EqnData.e) << rptNewLine;
@@ -1137,8 +1139,8 @@ void VoidedSlab2DistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_L
                   }
                   else
                   {
-                     (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_VE_Type_G_SI.png") : _T("mg_2_VE_Type_G_US.png"))) << rptNewLine;
-                     (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_VI_Type_G_SI.png") : _T("mg_2_VI_Type_G_US.png"))) << rptNewLine;
+                     (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_VE_Type_G_SI.png") : _T("mg_2_VE_Type_G_US.png"))) << rptNewLine;
+                     (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_VI_Type_G_SI.png") : _T("mg_2_VI_Type_G_US.png"))) << rptNewLine;
                      (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("2+")) << _T(" = ") << scalar.SetValue(gV2.EqnData.mg) << rptNewLine;
                      (*pPara) << _T("e = ") << gV2.EqnData.e << rptNewLine;
                      (*pPara) << _T("mg") << Super(_T("VE")) << Sub(_T("2+")) << _T(" = ") << scalar.SetValue(gV2.EqnData.mg * gV2.EqnData.e) << rptNewLine;
@@ -1161,7 +1163,7 @@ void VoidedSlab2DistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_L
             (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
             if(lldf.Method != pgsTypes::LiveLoadDistributionFactorMethod::TxDOT)
             {
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_TypeF_SI.png") : _T("SkewCorrection_Shear_TypeF_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_TypeF_SI.png") : _T("SkewCorrection_Shear_TypeF_US.png"))) << rptNewLine;
             }
 
             (*pPara) << _T("Skew Correction Factor: = ") << scalar.SetValue(gV1.SkewCorrectionFactor) << rptNewLine;
@@ -1189,7 +1191,7 @@ void VoidedSlab2DistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_L
          {
             (*pPara) << _T("For TxDOT Method, Use ")<<_T("mg") << Super(_T("MI")) << Sub(_T("1"))<<_T(". And,do not apply shear correction factor.")<< rptNewLine;
 
-            (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
+            (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_G_SI.png") : _T("mg_1_MI_Type_G_US.png"))) << rptNewLine;
             ATLASSERT(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod));
             (*pPara)<< _T("K = ")<< gV1.EqnData.K << rptNewLine;
             (*pPara)<< _T("C = ")<< gV1.EqnData.C << rptNewLine;
@@ -1207,7 +1209,7 @@ void VoidedSlab2DistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_L
             }
             else
             {
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_VI_Type_G_SI.png") : _T("mg_1_VI_Type_G_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_VI_Type_G_SI.png") : _T("mg_1_VI_Type_G_US.png"))) << rptNewLine;
                (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.EqnData.mg) << rptNewLine;
             }
          }
@@ -1246,7 +1248,7 @@ void VoidedSlab2DistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_L
                }
                else
                {
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_VI_Type_G_SI.png") : _T("mg_2_VI_Type_G_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_VI_Type_G_SI.png") : _T("mg_2_VI_Type_G_US.png"))) << rptNewLine;
                   (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("2+")) << _T(" = ") << scalar.SetValue(gV2.EqnData.mg) << rptNewLine;
                }
             }
@@ -1271,7 +1273,7 @@ void VoidedSlab2DistFactorEngineer::ReportShear(rptParagraph* pPara,VOIDEDSLAB_L
       if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
       {
          (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
-         (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_TypeF_SI.png") : _T("SkewCorrection_Shear_TypeF_US.png"))) << rptNewLine;
+         (*pPara) << Image(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_TypeF_SI.png") : _T("SkewCorrection_Shear_TypeF_US.png"))) << rptNewLine;
          (*pPara) << _T("Skew Correction Factor: = ") << scalar.SetValue(gV1.SkewCorrectionFactor) << rptNewLine;
          (*pPara) << rptNewLine;
          (*pPara) << _T("Skew Corrected Factor: mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.mg);

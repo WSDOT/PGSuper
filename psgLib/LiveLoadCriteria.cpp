@@ -24,6 +24,8 @@
 #include <PsgLib/DifferenceItem.h>
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 
 bool LiveLoadCriteria::Compare(const LiveLoadCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
 {
@@ -46,16 +48,16 @@ bool LiveLoadCriteria::Compare(const LiveLoadCriteria& other, const SpecLibraryE
    return bSame;
 }
 
-void LiveLoadCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void LiveLoadCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetSidewalkPressureUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetSidewalkPressureUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Live Load Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("Dual design tandem (low boy) is ");

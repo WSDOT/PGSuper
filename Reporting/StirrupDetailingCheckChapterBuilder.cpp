@@ -39,17 +39,19 @@
 #include <psgLib/ShearCapacityCriteria.h>
 #include <psgLib/SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
 
 
-void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,const CGirderKey& girderKey,
+
+void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,const CGirderKey& girderKey,
                                       IntervalIndexType intervalIdx, bool doIncludeSpanAndGirderForPois,
                                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
-void build_max_spacing_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,const CGirderKey& girderKey,
+void build_max_spacing_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,const CGirderKey& girderKey,
                                           IntervalIndexType intervalIdx, pgsTypes::LimitState ls,bool doIncludeSpanAndGirderForPois,
                                           std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
-void build_max_spacing_paragraph_uhpc(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter, const CGirderKey& girderKey,
+void build_max_spacing_paragraph_uhpc(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter, const CGirderKey& girderKey,
    IntervalIndexType intervalIdx, pgsTypes::LimitState ls,bool doIncludeSpanAndGirderForPois,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
@@ -64,13 +66,13 @@ LPCTSTR CStirrupDetailingCheckChapterBuilder::GetName() const
    return TEXT("Stirrup Detailing Check Details");
 }
 
-rptChapter* CStirrupDetailingCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CStirrupDetailingCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
    const CGirderKey& girderKey = pGirderRptSpec->GetGirderKey();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IIntervals,pIntervals);
@@ -105,16 +107,16 @@ rptChapter* CStirrupDetailingCheckChapterBuilder::Build(const std::shared_ptr<co
    return pChapter;
 }
 
-void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,const CGirderKey& girderKey,
+void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,const CGirderKey& girderKey,
                                       IntervalIndexType intervalIdx,bool bIncludeSpanAndGirderForPois,
                                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,    location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),          false );
-   INIT_UV_PROTOTYPE( rptAreaPerLengthValue, avs,      pDisplayUnits->GetAvOverSUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    dim,     pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( StressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),          false );
+   INIT_UV_PROTOTYPE( AreaPerLengthUnitValue, avs,      pDisplayUnits->GetAvOverSUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    dim,     pDisplayUnits->GetComponentDimUnit(),  false );
 
    location.IncludeSpanAndGirder(bIncludeSpanAndGirderForPois);
 
@@ -131,12 +133,12 @@ void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapt
    {
       if ( 1 < nSegments )
       {
-         pParagraph = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pParagraph = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pParagraph;
          *pParagraph << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
 
-      pParagraph = new rptParagraph;
+      pParagraph = new Paragraph;
       *pChapter << pParagraph;
 
       CSegmentKey segmentKey(girderKey,segIdx);
@@ -153,11 +155,11 @@ void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapt
       }
       else if (concType == pgsTypes::UHPC)
       {
-         pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pParagraph;
          *pParagraph << _T("Details for Minimum Transverse Reinforcement Check - GS 1.7.2.5");
 
-         pParagraph = new rptParagraph;
+         pParagraph = new Paragraph;
          *pChapter << pParagraph;
          *pParagraph << _T("Transverse shear reinforcement need not be provided where not required, as specifed in GS Article 1.7.2.3") << rptNewLine;
          return;
@@ -210,7 +212,7 @@ void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapt
             }
          }
 
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strImage) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + strImage) << rptNewLine;
 
          const pgsStirrupCheckAtPoisArtifact* psArtifact = pStirrupArtifact->GetStirrupCheckAtPoisArtifact(intervalIdx, pgsTypes::StrengthI, 0);
          const pgsStirrupDetailArtifact* pArtifact = psArtifact->GetStirrupDetailArtifact();
@@ -233,11 +235,11 @@ void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapt
          pgsTypes::ConcreteType concType = pMaterial->GetClosureJointConcreteType(closureKey);
          bool bHasAggSplittingStrength = pMaterial->DoesClosureJointConcreteHaveAggSplittingStrength(closureKey);
 
-         pParagraph = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pParagraph = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pParagraph;
          *pParagraph << _T("Closure Joint ") << LABEL_SEGMENT(segIdx) << rptNewLine;
 
-         pParagraph = new rptParagraph;
+         pParagraph = new Paragraph;
          *pChapter << pParagraph;
 
          if (concType == pgsTypes::PCI_UHPC)
@@ -287,7 +289,7 @@ void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapt
                ATLASSERT(false);
             }
 
-            *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strImage) << rptNewLine;
+            *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + strImage) << rptNewLine;
 
             IndexType nArtifacts = pStirrupArtifact->GetStirrupCheckAtPoisArtifactCount(intervalIdx, pgsTypes::StrengthI);
             const pgsStirrupCheckAtPoisArtifact* psArtifact = pStirrupArtifact->GetStirrupCheckAtPoisArtifact(intervalIdx, pgsTypes::StrengthI, nArtifacts - 1);
@@ -304,20 +306,20 @@ void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapt
       } // end if closure joint
    } // next segment
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Details for Minimum Transverse Reinforcement Check - ") << WBFL::LRFD::LrfdCw8th(_T("5.8.2.5-1"),_T("5.7.2.5-1"));
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(3);
+   Table* table = StyleManager::CreateDefaultTable(3);
 
    *pParagraph << table << rptNewLine;
   
-   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0,1)  << COLHDR(_T("b")<<Sub(_T("v")),  rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,2)  << COLHDR(_T("A") << Sub(_T("v"))<<_T("/S")<<Sub(_T("min")) , rptAreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,1)  << COLHDR(_T("b")<<Sub(_T("v")),  LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,2)  << COLHDR(_T("A") << Sub(_T("v"))<<_T("/S")<<Sub(_T("min")) , AreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
 
    // Fill up the table
 
@@ -356,13 +358,13 @@ void build_min_avs_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapt
    } // next segment
 }
 
-void build_max_spacing_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,const CGirderKey& girderKey,
+void build_max_spacing_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,const CGirderKey& girderKey,
                                     IntervalIndexType intervalIdx, pgsTypes::LimitState ls, bool bIncludeSpanAndGirderForPois,
                                     std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    // Spacing check 5.7.2.6 (pre2017: 5.8.2.7)
-   rptParagraph* pParagraph;
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph;
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    if ( ls == pgsTypes::StrengthI )
@@ -376,15 +378,15 @@ void build_max_spacing_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptC
 
    *pParagraph <<_T(" - Details for Maximum Transverse Reinforcement Spacing Check - ") << WBFL::LRFD::LrfdCw8th(_T("5.8.2.7"),_T("5.7.2.6"))<<rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,    location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),          false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),            false );
-   INIT_UV_PROTOTYPE( rptAreaPerLengthValue, avs,      pDisplayUnits->GetAvOverSUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    dim,     pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( StressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),          false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),            false );
+   INIT_UV_PROTOTYPE( AreaPerLengthUnitValue, avs,      pDisplayUnits->GetAvOverSUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    dim,     pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( ForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
 
    location.IncludeSpanAndGirder(bIncludeSpanAndGirderForPois);
 
@@ -400,7 +402,7 @@ void build_max_spacing_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptC
    Float64 s1 = shear_capacity_criteria.MaxStirrupSpacing[0];
    Float64 s2 = shear_capacity_criteria.MaxStirrupSpacing[1];
 
-   rptRcTable* petable = rptStyleManager::CreateDefaultTable(2);
+   Table* petable = StyleManager::CreateDefaultTable(2);
    if (bAfter1999)
    {
       (*petable)(1, 0) << RPT_vu << _T(" < 0.125") << RPT_FC;
@@ -423,22 +425,22 @@ void build_max_spacing_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptC
 
    (*petable)(2,1) << Sub2(_T("S"),_T("max"))<<_T("= min(") << k2 << Sub2(_T("d"),_T("v"))<<_T(", ")<<dim.SetValue(s2)<<dim.GetUnitTag()<<_T(")");
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(6);
-   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   Table* table = StyleManager::CreateDefaultTable(6);
+   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    if ( bAfter1999 )
    {
-      (*table)(0,1)  << COLHDR(RPT_vu, rptStressUnitTag,  pDisplayUnits->GetStressUnit() );
-      (*table)(0,2)  << COLHDR(_T("0.125") << RPT_FC,  rptStressUnitTag,  pDisplayUnits->GetStressUnit() );
+      (*table)(0,1)  << COLHDR(RPT_vu, StressUnitTag,  pDisplayUnits->GetStressUnit() );
+      (*table)(0,2)  << COLHDR(_T("0.125") << RPT_FC,  StressUnitTag,  pDisplayUnits->GetStressUnit() );
    }
    else
    {
-      (*table)(0,1)  << COLHDR(Sub2(_T("V"),_T("u")),       rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
-      (*table)(0,2)  << COLHDR(_T("0.1") << RPT_FC <<Sub2(_T("b"),_T("v"))<<Sub2(_T("d"),_T("v")),  rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
+      (*table)(0,1)  << COLHDR(Sub2(_T("V"),_T("u")),       ForceUnitTag,  pDisplayUnits->GetShearUnit() );
+      (*table)(0,2)  << COLHDR(_T("0.1") << RPT_FC <<Sub2(_T("b"),_T("v"))<<Sub2(_T("d"),_T("v")),  ForceUnitTag,  pDisplayUnits->GetShearUnit() );
    }
 
-   (*table)(0,3)  << COLHDR(Sub2(_T("b"),_T("v")),   rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,4)  << COLHDR(Sub2(_T("d"),_T("v")),   rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,5)  << COLHDR(Sub2(_T("S"),_T("max")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,3)  << COLHDR(Sub2(_T("b"),_T("v")),   LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,4)  << COLHDR(Sub2(_T("d"),_T("v")),   LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,5)  << COLHDR(Sub2(_T("S"),_T("max")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    // Fill up the table
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -513,13 +515,13 @@ void build_max_spacing_paragraph(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptC
 }
 
 
-void build_max_spacing_paragraph_uhpc(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter, const CGirderKey& girderKey,
+void build_max_spacing_paragraph_uhpc(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter, const CGirderKey& girderKey,
    IntervalIndexType intervalIdx, pgsTypes::LimitState ls, bool bIncludeSpanAndGirderForPois,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    // Spacing check 5.7.2.6 (pre2017: 5.8.2.7)
-   rptParagraph* pParagraph;
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph;
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    if (ls == pgsTypes::StrengthI)
@@ -533,13 +535,13 @@ void build_max_spacing_paragraph_uhpc(std::shared_ptr<WBFL::EAF::Broker> pBroker
 
    *pParagraph << _T(" - Details for Maximum Transverse Reinforcement Spacing Check - GS 1.7.2.6") << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false);
+   INIT_UV_PROTOTYPE(AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(ForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false);
 
    location.IncludeSpanAndGirder(bIncludeSpanAndGirderForPois);
 
@@ -549,15 +551,15 @@ void build_max_spacing_paragraph_uhpc(std::shared_ptr<WBFL::EAF::Broker> pBroker
    dim.ShowUnitTag(false);
 
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(4);
+   Table* table = StyleManager::CreateDefaultTable(4);
    *pParagraph << table << rptNewLine;
    *pParagraph << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v,UHPC")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(0, col++) << COLHDR(symbol(theta), rptAngleUnitTag, pDisplayUnits->GetAngleUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("S"), _T("max")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("v,UHPC")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, col++) << COLHDR(symbol(theta), AngleUnitTag, pDisplayUnits->GetAngleUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("S"), _T("max")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    // Fill up the table
    GET_IFACE2(pBroker, IBridge, pBridge);

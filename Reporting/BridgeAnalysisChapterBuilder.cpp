@@ -57,6 +57,8 @@
 #include <IFace\RatingSpecification.h>
 #include <IFace/Limits.h>
 
+using namespace WBFL::Reporter;
+
 
 CBridgeAnalysisChapterBuilder::CBridgeAnalysisChapterBuilder(LPCTSTR strTitle,pgsTypes::AnalysisType analysisType,bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -70,7 +72,7 @@ LPCTSTR CBridgeAnalysisChapterBuilder::GetName() const
    return m_strTitle.c_str();
 }
 
-rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBridgeAnalysisRptSpec = std::dynamic_pointer_cast<const CBridgeAnalysisReportSpecification>(pRptSpec);
    auto pBroker = pBridgeAnalysisRptSpec->GetBroker();
@@ -90,8 +92,8 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
 
    GET_IFACE2(pBroker,ISpecification,pSpec);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* p = 0;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* p = 0;
 
    pgsTypes::AnalysisType analysisType = pSpec->GetAnalysisType();
 
@@ -100,7 +102,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
         (m_AnalysisType == pgsTypes::Envelope   && analysisType != pgsTypes::Envelope )
       )
    {
-      p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      p = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << p;
       *p << _T("The structural analysis method had changed since this report was created. Analysis results are no longer available. Close this report and re-create it to get analysis results.") << rptNewLine;
       return pChapter;
@@ -118,7 +120,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
 
    bool bIndicateControllingLoad = true;
 
-   p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   p = new Paragraph(StyleManager::GetHeadingStyle());
    *p << _T("Load Responses - Bridge Site")<<rptNewLine;
    p->SetName(_T("Bridge Site Results"));
    *pChapter << p;
@@ -129,7 +131,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
    // Product Axial
    if ( bReportAxial )
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
       *p << CProductAxialTable().Build(pBroker,girderKey,m_AnalysisType,bDesign,bRating,bIndicateControllingLoad,pDisplayUnits) << rptNewLine;
 
@@ -148,7 +150,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
    }
 
    // Product Moments
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
    *p << CProductMomentsTable().Build(pBroker,girderKey,m_AnalysisType,bDesign,bRating,bIndicateControllingLoad,pDisplayUnits) << rptNewLine;
 
@@ -166,7 +168,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
    }
 
    // Product Shears
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
    *p << CProductShearTable().Build(pBroker,girderKey,m_AnalysisType,bDesign,bRating,bIndicateControllingLoad,pDisplayUnits) << rptNewLine;
 
@@ -185,7 +187,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
    }
 
    // Product Reactions
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
    *p << CProductReactionTable().Build(pBroker,girderKey,m_AnalysisType,PierReactionsTable,true,bDesign,bRating,bIndicateControllingLoad,pDisplayUnits) << rptNewLine;
 
@@ -222,7 +224,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
    }
 
    // Product Deflections
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
    *p << CProductDeflectionsTable().Build(pBroker,girderKey,m_AnalysisType,bDesign,bRating,bIndicateControllingLoad,pDisplayUnits) << rptNewLine;
 
@@ -241,7 +243,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
    }
 
    // Product Rotations
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
    *p << CProductRotationTable().Build(pBroker,girderKey,m_AnalysisType,true,false,bDesign,bRating,bIndicateControllingLoad,pDisplayUnits) << rptNewLine;
 
@@ -334,7 +336,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
          continue;
       }
 
-      p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      p = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << p;
 
       if ( llType == pgsTypes::lltDesign )
@@ -394,7 +396,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
 
          VehicleIndexType index = iter - strLLNames.begin();
 
-         p = new rptParagraph;
+         p = new Paragraph;
          *pChapter << p;
          p->SetName( strLLName.c_str() );
          *p << CVehicularLoadResultsTable().Build(pBroker,girderKey,llType,strLLName,index,m_AnalysisType,true,pDisplayUnits) << rptNewLine;
@@ -415,7 +417,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
    for ( ; intervalIter != intervalIterEnd; intervalIter++ )
    {
       IntervalIndexType intervalIdx = *intervalIter;
-      p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      p = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << p;
       CString strName;
       strName.Format(_T("Combined Results - Interval %d: %s"),LABEL_INTERVAL(intervalIdx),pIntervals->GetDescription(intervalIdx).c_str());
@@ -444,7 +446,7 @@ rptChapter* CBridgeAnalysisChapterBuilder::Build(const std::shared_ptr<const WBF
 
          if ( liveLoadIntervalIdx <= intervalIdx )
          {
-            p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            p = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << p;
             *p << _T("Live Load Reactions Without Impact") << rptNewLine;
             p->SetName(_T("Live Load Reactions Without Impact"));

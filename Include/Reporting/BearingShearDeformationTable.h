@@ -63,18 +63,18 @@ public:
        GroupIndexType endGroup;
    };
 
-   rptRcTable* BuildThermalDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
+   WBFL::Reporter::Table* BuildThermalDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bCold, SHEARDEFORMATIONDETAILS* details) const;
 
-   rptRcTable* BuildTendonDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
+   WBFL::Reporter::Table* BuildTendonDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, SHEARDEFORMATIONDETAILS* details) const;
 
-   rptRcTable* BuildShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,
+   WBFL::Reporter::Table* BuildShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,
        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, SHEARDEFORMATIONDETAILS* details) const;
 
    ColumnIndexType GetBearingTableColumnCount(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, SHEARDEFORMATIONDETAILS* details, bool bDetail) const;
 
-   rptRcTable* BuildBearingShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
+   WBFL::Reporter::Table* BuildBearingShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bDetail, bool bCold, SHEARDEFORMATIONDETAILS* details) const;
 
 };

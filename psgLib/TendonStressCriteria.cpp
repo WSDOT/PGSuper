@@ -22,6 +22,8 @@
 #include "StdAfx.h"
 #include <PsgLib/TendonStressCriteria.h>
 #include <PsgLib/DifferenceItem.h>
+
+using namespace WBFL::Reporter;
 //#include <EAF/EAFDisplayUnits.h>
 
 TendonStressCriteria::TendonStressCriteria()
@@ -101,13 +103,13 @@ bool TendonStressCriteria::Compare(const TendonStressCriteria& other, const Spec
    return bSame;
 }
 
-void TendonStressCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void TendonStressCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Stress Limits for Post-Tensioned Tendons") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
     *pChapter << pPara;
 
     if (bCheckAtJacking)

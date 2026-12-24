@@ -38,6 +38,8 @@
 #include <PGSuperColors.h>
 
 #include <algorithm>
+
+using namespace WBFL::Reporter;
 //#include "Helpers.h"
 
 
@@ -67,7 +69,7 @@ LPCTSTR CCrackedSectionChapterBuilder::GetName() const
    return TEXT("Cracked Section Computation Details");
 }
 
-rptChapter* CCrackedSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CCrackedSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    USES_CONVERSION;
 
@@ -78,22 +80,22 @@ rptChapter* CCrackedSectionChapterBuilder::Build(const std::shared_ptr<const WBF
    auto pBroker = pSpec->GetBroker();
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
 
    GET_IFACE2(pBroker,ICrackedSection,pCrackedSection);
    const CRACKEDSECTIONDETAILS* pCSD = pCrackedSection->GetCrackedSectionDetails(poi,bPositiveMoment);
 
    /////////////////////////////////////
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,   area,   pDisplayUnits->GetAreaUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cg,     pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetModEUnit(),       false);
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetSmallMomentUnit(),       true);
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dist,   pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( AreaUnitValue,   area,   pDisplayUnits->GetAreaUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cg,     pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetModEUnit(),       false);
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetSmallMomentUnit(),       true);
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dist,   pDisplayUnits->GetComponentDimUnit(), true );
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), true );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue, momI, pDisplayUnits->GetMomentOfInertiaUnit(), true);
+   INIT_UV_PROTOTYPE( Length4UnitValue, momI, pDisplayUnits->GetMomentOfInertiaUnit(), true);
 
 #pragma Reminder("UPDATE: assuming precast girder bridge")
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
@@ -113,27 +115,27 @@ rptChapter* CCrackedSectionChapterBuilder::Build(const std::shared_ptr<const WBF
    (*pPara) << _T("Cracked section moment of inertia, ") << Sub2(_T("I"),_T("cr")) << _T(" = ") << momI.SetValue(pCSD->Icr) << rptNewLine;
 
    // Image
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    (*pChapter) << pPara;
    (*pPara) << _T("Cracked Section Analysis") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
-   rptRcImage* pImage = CreateImage(pCSD->CrackedSectionSolution,bPositiveMoment);
+   Image* pImage = CreateImage(pCSD->CrackedSectionSolution,bPositiveMoment);
    (*pPara) << pImage << rptNewLine << rptNewLine;
 
    // Table
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(7,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(7,_T(""));
    (*pPara) << pTable << rptNewLine;
 
    ColumnIndexType col = 0;
    (*pTable)(0,col++) << _T("Slice");
-   (*pTable)(0,col++) << COLHDR(_T("Area"),rptAreaUnitTag,pDisplayUnits->GetAreaUnit());
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("Y"),_T("cg")), rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("E"),_T("fg")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("E"),_T("bg")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
-   (*pTable)(0,col++) << COLHDR(_T("(") << Sub2(_T("E"),_T("fg")) << _T(" - ") << Sub2(_T("E"),_T("bg")) << _T(")(Area)"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("(") << Sub2(_T("E"),_T("fg")) << _T(" - ") << Sub2(_T("E"),_T("bg")) << _T(")(Area)(") << Sub2(_T("Y"),_T("cg")) << _T(")"), rptMomentUnitTag, pDisplayUnits->GetSmallMomentUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Area"),AreaUnitTag,pDisplayUnits->GetAreaUnit());
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("Y"),_T("cg")), LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("E"),_T("fg")), StressUnitTag, pDisplayUnits->GetModEUnit());
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("E"),_T("bg")), StressUnitTag, pDisplayUnits->GetModEUnit());
+   (*pTable)(0,col++) << COLHDR(_T("(") << Sub2(_T("E"),_T("fg")) << _T(" - ") << Sub2(_T("E"),_T("bg")) << _T(")(Area)"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("(") << Sub2(_T("E"),_T("fg")) << _T(" - ") << Sub2(_T("E"),_T("bg")) << _T(")(Area)(") << Sub2(_T("Y"),_T("cg")) << _T(")"), MomentUnitTag, pDisplayUnits->GetSmallMomentUnit() );
 
    force.ShowUnitTag(false);
    moment.ShowUnitTag(false);
@@ -193,7 +195,7 @@ rptChapter* CCrackedSectionChapterBuilder::Build(const std::shared_ptr<const WBF
    return pChapter;
 }
 
-rptRcImage* CCrackedSectionChapterBuilder::CreateImage(ICrackedSectionSolution* pSolution,bool bPositiveMoment) const
+Image* CCrackedSectionChapterBuilder::CreateImage(ICrackedSectionSolution* pSolution,bool bPositiveMoment) const
 {
    CImage image;
    DrawSection(image,pSolution,bPositiveMoment);
@@ -254,7 +256,7 @@ rptRcImage* CCrackedSectionChapterBuilder::CreateImage(ICrackedSectionSolution* 
 
    image.Save(strFilename.c_str(),Gdiplus::ImageFormatPNG);
 
-   rptRcImage* pImage = new rptRcImage(strFilename.c_str(),rptRcImage::Baseline);
+   Image* pImage = new Image(strFilename.c_str(),Image::Baseline);
    return pImage;
 
 }

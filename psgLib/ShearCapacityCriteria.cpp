@@ -25,6 +25,8 @@
 #include "SpecLibraryEntryImpl.h"
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 ShearCapacityCriteria::ShearCapacityCriteria()
 {
    CapacityMethod = pgsTypes::scmBTEquations;
@@ -135,15 +137,15 @@ bool ShearCapacityCriteria::Compare(const ShearCapacityCriteria& other, const Sp
    return bSame;
 }
 
-void ShearCapacityCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void ShearCapacityCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Shear Capacity Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    switch (CapacityMethod)

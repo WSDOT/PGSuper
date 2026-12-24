@@ -34,8 +34,10 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
 
-void pier_geometry(std::shared_ptr<WBFL::EAF::Broker>pBroker,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+
+void pier_geometry(std::shared_ptr<WBFL::EAF::Broker>pBroker,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
 CPierGeometryChapterBuilder::CPierGeometryChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -47,21 +49,21 @@ LPCTSTR CPierGeometryChapterBuilder::GetName() const
    return TEXT("Pier Geometry");
 }
 
-rptChapter* CPierGeometryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CPierGeometryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pSpec->GetBroker();
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
    pier_geometry(pBroker,pChapter,pDisplayUnits);
 
    return pChapter;
 }
 
 
-void pier_geometry(std::shared_ptr<WBFL::EAF::Broker>pBroker,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void pier_geometry(std::shared_ptr<WBFL::EAF::Broker>pBroker,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    USES_CONVERSION;
 
@@ -74,7 +76,7 @@ void pier_geometry(std::shared_ptr<WBFL::EAF::Broker>pBroker,rptChapter* pChapte
 
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, offset, pDisplayUnits->GetAlignmentLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, offset, pDisplayUnits->GetAlignmentLengthUnit(), false );
 
    CComPtr<IAngleDisplayUnitFormatter> angle_formatter;
    angle_formatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
@@ -84,20 +86,20 @@ void pier_geometry(std::shared_ptr<WBFL::EAF::Broker>pBroker,rptChapter* pChapte
    direction_formatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
    direction_formatter->put_BearingFormat(VARIANT_TRUE);
 
-   rptParagraph* pPara = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pPara = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pPara;
    *pPara << _T("Pier Layout") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(bOffsetPGL ? 8 : 7,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(bOffsetPGL ? 8 : 7,_T(""));
    *pPara << pTable << rptNewLine;
 
    pTable->SetNumberOfHeaderRows(2);
 
-   pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    pTable->SetRowSpan(0,col,2);
@@ -123,12 +125,12 @@ void pier_geometry(std::shared_ptr<WBFL::EAF::Broker>pBroker,rptChapter* pChapte
    }
    (*pTable)(1, col++) << _T("East") << rptNewLine << _T("(X)");
    (*pTable)(1, col++) << _T("North") << rptNewLine << _T("(Y)");
-   (*pTable)(1, col++) << COLHDR(_T("Elev"),rptLengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
+   (*pTable)(1, col++) << COLHDR(_T("Elev"),LengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
 
    if (bOffsetPGL)
    {
       pTable->SetRowSpan(0, col, 2);
-      (*pTable)(0, col++) << COLHDR(_T("PGL Elev"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(0, col++) << COLHDR(_T("PGL Elev"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
    }
    const CPierData2* pPier = pBridgeDesc->GetPier(0);
    RowIndexType row = pTable->GetNumberOfHeaderRows();
@@ -159,7 +161,7 @@ void pier_geometry(std::shared_ptr<WBFL::EAF::Broker>pBroker,rptChapter* pChapte
 
       (*pTable)(row,col++) << LABEL_PIER_EX(pPier->IsAbutment(), pierIdx);
 
-      (*pTable)(row,col++) << rptRcStation(station, &pDisplayUnits->GetStationFormat() );
+      (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
       (*pTable)(row,col++) << RPT_BEARING(OLE2T(bstrBearing));
       (*pTable)(row,col++) << RPT_ANGLE(OLE2T(bstrAngle));
 

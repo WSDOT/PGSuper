@@ -42,6 +42,6 @@ public:
    CReinforcementFatigueCheck();
    virtual ~CReinforcementFatigueCheck();
 
-   virtual void Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
+   virtual void Build(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 };

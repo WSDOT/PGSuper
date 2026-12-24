@@ -52,7 +52,7 @@ public:
 
 
    //------------------------------------------------------------------------
-   rptParagraph* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const;
+   WBFL::Reporter::Paragraph* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const;
 
    //------------------------------------------------------------------------
 

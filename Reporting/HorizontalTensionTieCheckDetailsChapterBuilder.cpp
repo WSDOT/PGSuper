@@ -31,6 +31,8 @@
 #include <IFace\Artifact.h>
 #include <IFace\HorizontalTensionTieChecks.h>
 
+using namespace WBFL::Reporter;
+
 CHorizontalTensionTieCheckDetailsChapterBuilder::CHorizontalTensionTieCheckDetailsChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -41,7 +43,7 @@ LPCTSTR CHorizontalTensionTieCheckDetailsChapterBuilder::GetName() const
    return TEXT("Horizontal Transverse Tension Tie Details");
 }
 
-rptChapter* CHorizontalTensionTieCheckDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CHorizontalTensionTieCheckDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -51,7 +53,7 @@ rptChapter* CHorizontalTensionTieCheckDetailsChapterBuilder::Build(const std::sh
 
    const pgsGirderArtifact* pGirderArtifact = pIArtifact->GetGirderArtifact(girderKey);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
    GET_IFACE2(pBroker, IHorizontalTensionTieChecks, pChecks);
    pChecks->ReportHorizontalTensionTieForceCheckDetails(pGirderArtifact, pChapter);

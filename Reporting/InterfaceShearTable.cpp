@@ -38,6 +38,8 @@
 
 #include <LRFD\ConcreteUtil.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -52,7 +54,7 @@ CInterfaceShearTable::~CInterfaceShearTable()
 {
 }
 
-void CInterfaceShearTable::Build( std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CInterfaceShearTable::Build( std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                   const pgsGirderArtifact* pGirderArtifact,
                                   std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                   IntervalIndexType intervalIdx,
@@ -63,25 +65,25 @@ void CInterfaceShearTable::Build( std::shared_ptr<WBFL::EAF::Broker> pBroker, rp
    GET_IFACE2(pBroker,IBridge,pBridge);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,         location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, shear,    pDisplayUnits->GetForcePerLengthUnit(),        false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,         fy,       pDisplayUnits->GetStressUnit(),       false );
-   INIT_UV_PROTOTYPE( rptAreaPerLengthValue,      AvS,      pDisplayUnits->GetAvOverSUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         dim,      pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,           area,     pDisplayUnits->GetAreaUnit(),            false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         dimu,      pDisplayUnits->GetComponentDimUnit(),  true);
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, shear,    pDisplayUnits->GetForcePerLengthUnit(),        false );
+   INIT_UV_PROTOTYPE( StressUnitValue,         fy,       pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( AreaPerLengthUnitValue,      AvS,      pDisplayUnits->GetAvOverSUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         dim,      pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,           area,     pDisplayUnits->GetAreaUnit(),            false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         dimu,      pDisplayUnits->GetComponentDimUnit(),  true);
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
    rptCapacityToDemand cap_demand;
 
-   rptParagraph* pPara;
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara;
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    (*pPara) << _T("Horizontal Interface Shear for ") << GetLimitStateString(ls) << _T(" Limit State") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    (*pPara) << _T("AASHTO LRFD BDS ") << WBFL::LRFD::LrfdCw8th(_T("5.8.4"), _T("5.7.4")) << rptNewLine;
 
@@ -106,39 +108,39 @@ void CInterfaceShearTable::Build( std::shared_ptr<WBFL::EAF::Broker> pBroker, rp
       strVniArticle = _T("GS 1.7.4.1");
    }
 
-   pPara = new rptParagraph();
+   pPara = new Paragraph();
    *pChapter << pPara;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(10);
+   Table* table = StyleManager::CreateDefaultTable(10);
    *pPara << table;
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    table->SetNumberOfHeaderRows(2);
    table->SetRowSpan(0,0,2);
 
-   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    table->SetColumnSpan(0,1,3);
    (*table)(0,1) << strSmaxArticle;
-   (*table)(1,1) << COLHDR(_T("s"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*table)(1,2) << COLHDR(_T("s")<<Sub(_T("max")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(1,1) << COLHDR(_T("s"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(1,2) << COLHDR(_T("s")<<Sub(_T("max")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    (*table)(1,3) << _T("Status");
 
    table->SetColumnSpan(0,4,3);
    (*table)(0,4) << strAvfMinArticle;
-   (*table)(1,4) << COLHDR(_T("a")<<Sub(_T("vf")), rptAreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
-   (*table)(1,5) << COLHDR(_T("a")<<Sub(_T("vf min")), rptAreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+   (*table)(1,4) << COLHDR(_T("a")<<Sub(_T("vf")), AreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+   (*table)(1,5) << COLHDR(_T("a")<<Sub(_T("vf min")), AreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
    (*table)(1,6) << _T("Status");
 
    table->SetColumnSpan(0,7,3);
    (*table)(0,7) << strVniArticle;
-   (*table)(1,7) << COLHDR(_T("|v") << Sub(_T("ui")) << _T("|"), rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
-   (*table)(1,8) << COLHDR(symbol(phi) << _T("v") << Sub(_T("ni")), rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+   (*table)(1,7) << COLHDR(_T("|v") << Sub(_T("ui")) << _T("|"), ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
+   (*table)(1,8) << COLHDR(symbol(phi) << _T("v") << Sub(_T("ni")), ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit() );
    (*table)(1,9) << _T("Status") << rptNewLine << _T("(") << symbol(phi) << Sub2(_T("v"),_T("ni")) << _T("/") << _T("|") << Sub2(_T("v"),_T("ui")) << _T("|)");
 
    // Fill up the table
@@ -258,14 +260,14 @@ void CInterfaceShearTable::Build( std::shared_ptr<WBFL::EAF::Broker> pBroker, rp
 
    if (do_note)
    {
-      INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+      INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
-       pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+       pPara = new Paragraph(StyleManager::GetFootnoteStyle());
        *pChapter << pPara;
        *pPara<<color(Blue)<< _T("*") << color(Black)<<_T(" Note: ") << Sub2(_T("b"),_T("vi")) << _T(" exceeds ") << dimu.SetValue(bvi_max) << _T(" and number of legs < ") << scalar.SetValue(minlegs) << rptNewLine;
    }
 
-   pPara = new rptParagraph();
+   pPara = new Paragraph();
    *pChapter << pPara;
 
    // Check that avs at end pois are at least that at CSS

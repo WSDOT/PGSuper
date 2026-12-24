@@ -49,5 +49,5 @@ class REPORTINGCLASS CTimeStepShearDeformationTable
 public:
    CTimeStepShearDeformationTable() = default;
 
-   virtual rptRcTable* BuildTimeStepShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, ReactionLocation reactionLocation, const pgsPointOfInterest& poi, const pgsPointOfInterest& poi_fixity, TSSHEARDEFORMATIONDETAILS* pDetails) const;
+   virtual WBFL::Reporter::Table* BuildTimeStepShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, ReactionLocation reactionLocation, const pgsPointOfInterest& poi, const pgsPointOfInterest& poi_fixity, TSSHEARDEFORMATIONDETAILS* pDetails) const;
 };

@@ -35,7 +35,9 @@
 #include <IFace\AnalysisResults.h>
 #include <IFace\RatingSpecification.h>
 
-rptRcTable* CRatingSummaryTable::BuildByLimitState(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,CRatingSummaryTable::RatingTableType ratingTableType)
+using namespace WBFL::Reporter;
+
+Table* CRatingSummaryTable::BuildByLimitState(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,CRatingSummaryTable::RatingTableType ratingTableType)
 {
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IRatingSpecification,pRatingSpec);
@@ -45,12 +47,12 @@ rptRcTable* CRatingSummaryTable::BuildByLimitState(std::shared_ptr<WBFL::EAF::Br
 
    rptCapacityToDemand rating_factor;
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,    pDisplayUnits->GetGeneralForceUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,    pDisplayUnits->GetGeneralForceUnit(), false );
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   true  );
 
    location.IncludeSpanAndGirder(true);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Fixed );
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -82,15 +84,15 @@ rptRcTable* CRatingSummaryTable::BuildByLimitState(std::shared_ptr<WBFL::EAF::Br
       break;
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(8);
-   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   table->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   table->SetColumnStyle(4,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(4,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-   table->SetColumnStyle(7,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(7,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   Table* table = StyleManager::CreateDefaultTable(8);
+   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(4,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(4,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(7,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(7,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    table->SetNumberOfHeaderRows(2);
 
@@ -631,7 +633,7 @@ rptRcTable* CRatingSummaryTable::BuildByLimitState(std::shared_ptr<WBFL::EAF::Br
    return table;
 }
 
-rptRcTable* CRatingSummaryTable::BuildByVehicle(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, pgsTypes::LoadRatingType ratingType)
+Table* CRatingSummaryTable::BuildByVehicle(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, pgsTypes::LoadRatingType ratingType)
 {
    GET_IFACE2(pBroker, IProductLoads, pProductLoads);
 
@@ -649,7 +651,7 @@ rptRcTable* CRatingSummaryTable::BuildByVehicle(std::shared_ptr<WBFL::EAF::Broke
 
    rptCapacityToDemand rating_factor;
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Fixed );
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -660,7 +662,7 @@ rptRcTable* CRatingSummaryTable::BuildByVehicle(std::shared_ptr<WBFL::EAF::Broke
 
    ColumnIndexType nColumns = 5;
    CString strTitle = ::GetLiveLoadTypeName(ratingType);
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns, strTitle);
+   Table* pTable = StyleManager::CreateDefaultTable(nColumns, strTitle);
 
    ColumnIndexType col = 0;
 
@@ -744,28 +746,28 @@ rptRcTable* CRatingSummaryTable::BuildByVehicle(std::shared_ptr<WBFL::EAF::Broke
    return pTable;
 }
 
-rptRcTable* CRatingSummaryTable::BuildLoadPosting(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,pgsTypes::LoadRatingType ratingType,bool* pbMustCloseBridge)
+Table* CRatingSummaryTable::BuildLoadPosting(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,pgsTypes::LoadRatingType ratingType,bool* pbMustCloseBridge)
 {
    GET_IFACE2(pBroker,IProductLoads,pProductLoads);
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IArtifact,pArtifact);
 
    rptCapacityToDemand rating_factor;
-   INIT_UV_PROTOTYPE( rptForceUnitValue, tonnage, pDisplayUnits->GetTonnageUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, tonnage, pDisplayUnits->GetTonnageUnit(), false );
 
    pgsTypes::LiveLoadType llType = ::GetLiveLoadType(ratingType);
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(5,_T("Load Posting (MBE 6A.8)"));
+   Table* table = StyleManager::CreateDefaultTable(5,_T("Load Posting (MBE 6A.8)"));
 
-   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    // across the top
    (*table)(0,0) << _T("Vehicle");
-   (*table)(0,1) << COLHDR(_T("Vehicle Weight"), rptForceUnitTag, pDisplayUnits->GetTonnageUnit());
+   (*table)(0,1) << COLHDR(_T("Vehicle Weight"), ForceUnitTag, pDisplayUnits->GetTonnageUnit());
    (*table)(0,2) << _T("RF");
-   (*table)(0,3) << COLHDR(_T("Safe Load Capacity (RT)"), rptForceUnitTag, pDisplayUnits->GetTonnageUnit());
-   (*table)(0,4) << COLHDR(_T("Safe Posting Load"),  rptForceUnitTag, pDisplayUnits->GetTonnageUnit());
+   (*table)(0,3) << COLHDR(_T("Safe Load Capacity (RT)"), ForceUnitTag, pDisplayUnits->GetTonnageUnit());
+   (*table)(0,4) << COLHDR(_T("Safe Posting Load"),  ForceUnitTag, pDisplayUnits->GetTonnageUnit());
 
    bool bLoadPostingRequired = false;
    bool bMustCloseBridge = false; // MBE 6A.8.1 and .3 - bridges not capable of carrying a minimum gross live load of weight of three tons must be closed.
@@ -843,7 +845,7 @@ rptRcTable* CRatingSummaryTable::BuildLoadPosting(std::shared_ptr<WBFL::EAF::Bro
    return table;
 }
 
-rptRcTable* CRatingSummaryTable::BuildEmergencyVehicleLoadPosting(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys)
+Table* CRatingSummaryTable::BuildEmergencyVehicleLoadPosting(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys)
 {
    GET_IFACE2(pBroker, IArtifact, pArtifact);
 
@@ -885,13 +887,13 @@ rptRcTable* CRatingSummaryTable::BuildEmergencyVehicleLoadPosting(std::shared_pt
 
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
 
-   INIT_UV_PROTOTYPE(rptForceUnitValue, tonnage, pDisplayUnits->GetTonnageUnit(), false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, tonnage, pDisplayUnits->GetTonnageUnit(), false);
    rptCapacityToDemand rating_factor;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(7, _T("Emergency Vehicle Load Posting"));
+   Table* table = StyleManager::CreateDefaultTable(7, _T("Emergency Vehicle Load Posting"));
 
-   table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    RowIndexType row = 0;
@@ -901,23 +903,23 @@ rptRcTable* CRatingSummaryTable::BuildEmergencyVehicleLoadPosting(std::shared_pt
    table->SetColumnSpan(0, col, 2);
 
    (*table)(0, col) << _T("Type EV2");
-   (*table)(1, col++) << COLHDR(_T("Weight"), rptForceUnitTag, pDisplayUnits->GetTonnageUnit());
+   (*table)(1, col++) << COLHDR(_T("Weight"), ForceUnitTag, pDisplayUnits->GetTonnageUnit());
    (*table)(1, col++) << _T("RF");
 
    table->SetColumnSpan(0, col, 2);
 
    (*table)(0, col) << _T("Type EV3");
-   (*table)(1, col++) << COLHDR(_T("Weight"), rptForceUnitTag, pDisplayUnits->GetTonnageUnit());
+   (*table)(1, col++) << COLHDR(_T("Weight"), ForceUnitTag, pDisplayUnits->GetTonnageUnit());
    (*table)(1, col++) << _T("RF");
 
    table->SetRowSpan(0, col, 2);
-   (*table)(0, col++) << COLHDR(_T("Single Axle"), rptForceUnitTag, pDisplayUnits->GetTonnageUnit());
+   (*table)(0, col++) << COLHDR(_T("Single Axle"), ForceUnitTag, pDisplayUnits->GetTonnageUnit());
 
    table->SetRowSpan(0, col, 2);
-   (*table)(0, col++) << COLHDR(_T("Tandem"), rptForceUnitTag, pDisplayUnits->GetTonnageUnit());
+   (*table)(0, col++) << COLHDR(_T("Tandem"), ForceUnitTag, pDisplayUnits->GetTonnageUnit());
 
    table->SetRowSpan(0, col, 2);
-   (*table)(0, col++) << COLHDR(_T("Gross"), rptForceUnitTag, pDisplayUnits->GetTonnageUnit());
+   (*table)(0, col++) << COLHDR(_T("Gross"), ForceUnitTag, pDisplayUnits->GetTonnageUnit());
 
    row = table->GetNumberOfHeaderRows();
    col = 0;
@@ -948,7 +950,7 @@ rptRcTable* CRatingSummaryTable::BuildEmergencyVehicleLoadPosting(std::shared_pt
    return table;
 }
 
-rptRcTable* CRatingSummaryTable::BuildYieldStressRatio(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, pgsTypes::LoadRatingType ratingType)
+Table* CRatingSummaryTable::BuildYieldStressRatio(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, pgsTypes::LoadRatingType ratingType)
 {
    PRECONDITION(::IsPermitRatingType(ratingType));
 
@@ -967,7 +969,7 @@ rptRcTable* CRatingSummaryTable::BuildYieldStressRatio(std::shared_ptr<WBFL::EAF
 
    rptCapacityToDemand rating_factor;
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat(WBFL::System::NumericFormatTool::Format::Fixed);
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -978,7 +980,7 @@ rptRcTable* CRatingSummaryTable::BuildYieldStressRatio(std::shared_ptr<WBFL::EAF
 
    ColumnIndexType nColumns = 5;
    CString strTitle = ::GetLiveLoadTypeName(ratingType);
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns, strTitle);
+   Table* pTable = StyleManager::CreateDefaultTable(nColumns, strTitle);
 
    ColumnIndexType col = 0;
 

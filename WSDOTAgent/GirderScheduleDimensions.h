@@ -66,7 +66,7 @@ public:
       std::function<Float64(Float64)> roundSlabOffset, Float64 slabOffsetTolerance);
 
    /// The dimension for a report
-   rptFormattedLengthUnitValue GetReportContent(Dimension dimension, Float64 value) const;
+   WBFL::Reporter::FormattedLengthUnitValue GetReportContent(Dimension dimension, Float64 value) const;
 
    /// The dimension in plain text, such as 5'-10 1/8". For US units only.
    std::_tstring GetText(Dimension dimension, Float64 value) const;

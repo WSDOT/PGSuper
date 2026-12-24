@@ -40,11 +40,13 @@
 
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
 
 
 
 
-void CLongReinfShearCheck::Build(rptChapter* pChapter,
+
+void CLongReinfShearCheck::Build(Chapter* pChapter,
                               std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                               IntervalIndexType intervalIdx,pgsTypes::LimitState ls,
                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
@@ -52,7 +54,7 @@ void CLongReinfShearCheck::Build(rptChapter* pChapter,
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue, shear,  pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue, shear,  pDisplayUnits->GetShearUnit(), false );
 
    rptCapacityToDemand cap_demand;
 
@@ -71,7 +73,7 @@ void CLongReinfShearCheck::Build(rptChapter* pChapter,
    }
 
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Longitudinal Reinforcement for Shear Check - ") << GetLimitStateString(ls) << _T(" [");
    if (bUHPC)
@@ -84,7 +86,7 @@ void CLongReinfShearCheck::Build(rptChapter* pChapter,
    }
    *pTitle << _T("]");
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
    GET_IFACE2(pBroker,IGirderTendonGeometry,pTendonGeom);
@@ -94,7 +96,7 @@ void CLongReinfShearCheck::Build(rptChapter* pChapter,
 
    if (bUHPC)
    {
-      *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("UHPC_LongitudinalReinforcementForShear.png")) << rptNewLine;
+      *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_LongitudinalReinforcementForShear.png")) << rptNewLine;
    }
    else
    {
@@ -102,59 +104,59 @@ void CLongReinfShearCheck::Build(rptChapter* pChapter,
       {
          if (WBFL::LRFD::BDSManager::Edition::EighthEdition2017 <= vers)
          {
-            *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017_with_PT.png")) << rptNewLine;
+            *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017_with_PT.png")) << rptNewLine;
          }
          else if (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= vers)
          {
-            *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005_with_PT.png")) << rptNewLine;
+            *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005_with_PT.png")) << rptNewLine;
          }
          else
          {
-            *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear_with_PT.png")) << rptNewLine;
+            *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear_with_PT.png")) << rptNewLine;
          }
       }
       else
       {
          if (WBFL::LRFD::BDSManager::Edition::EighthEdition2017 <= vers)
          {
-            *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017.png")) << rptNewLine;
+            *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017.png")) << rptNewLine;
          }
          else if (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= vers)
          {
-            *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005.png")) << rptNewLine;
+            *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005.png")) << rptNewLine;
          }
          else
          {
-            *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear.png")) << rptNewLine;
+            *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear.png")) << rptNewLine;
          }
       }
 
       if (WBFL::LRFD::BDSManager::Edition::NinthEdition2020 <= vers)
       {
-         *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LRS_ReinforcementLimit.png")) << rptNewLine;
+         *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LRS_ReinforcementLimit.png")) << rptNewLine;
       }
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(vers < WBFL::LRFD::BDSManager::Edition::NinthEdition2020 ? 5 : 8,_T(""));
+   Table* table = StyleManager::CreateDefaultTable(vers < WBFL::LRFD::BDSManager::Edition::NinthEdition2020 ? 5 : 8,_T(""));
    *pBody << table;
 
    ColumnIndexType col = 0;
-   (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++)  << COLHDR(_T("Capacity"),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0, col++)  << COLHDR(_T("Demand"),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++)  << COLHDR(_T("Capacity"),ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++)  << COLHDR(_T("Demand"),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    (*table)(0, col++)  << _T("Equation");
    (*table)(0, col++)  << _T("Status") << rptNewLine << _T("(C/D)");
    
    if (WBFL::LRFD::BDSManager::Edition::NinthEdition2020 <= vers)
    {
-      (*table)(0, col++) << COLHDR(RPT_APS << RPT_FPS, rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*table)(0, col++) << COLHDR(RPT_APS << RPT_FPS, ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
       if (bUHPC)
       {
-         (*table)(0, col++) << COLHDR(RPT_AS << RPT_ES << Sub2(symbol(gamma),_T("u")) << Sub2(symbol(epsilon), _T("t,loc")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+         (*table)(0, col++) << COLHDR(RPT_AS << RPT_ES << Sub2(symbol(gamma),_T("u")) << Sub2(symbol(epsilon), _T("t,loc")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
       }
       else
       {
-         (*table)(0, col++) << COLHDR(RPT_AS << RPT_FY, rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+         (*table)(0, col++) << COLHDR(RPT_AS << RPT_FY, ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
       }
       (*table)(0, col++) << _T("Status");
    }
@@ -253,14 +255,14 @@ void CLongReinfShearCheck::Build(rptChapter* pChapter,
 
    if ( bAddFootnote )
    {
-      rptParagraph* pFootnote = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      Paragraph* pFootnote = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pFootnote;
 
       *pFootnote << _T("* The area of longitudinal reinforcement on the flexural tension side of the member need not exceed the area required to resist the maximum moment acting alone") << rptNewLine;
    }
 }
 
-void CLongReinfShearCheck::Build(rptChapter* pChapter,
+void CLongReinfShearCheck::Build(Chapter* pChapter,
                               std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                               pgsTypes::LimitState ls,
                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
@@ -269,39 +271,39 @@ void CLongReinfShearCheck::Build(rptChapter* pChapter,
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
-   INIT_UV_PROTOTYPE( rptForceSectionValue, shear,  pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue, shear,  pDisplayUnits->GetShearUnit(), false );
 
    rptCapacityToDemand cap_demand;
 
    pgsTypes::LoadRatingType ratingType = ::RatingTypeFromLimitState(ls);
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
 
    *pTitle << _T("Longitudinal Reinforcement for Shear Check - ") << GetLimitStateString(ls) << _T(" [") << WBFL::LRFD::LrfdCw8th(_T("5.8.3.5"),_T("5.7.3.5")) << _T("]");
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
    if ( WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition() )
    {
-      *pBody <<rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005.png"))<<rptNewLine;
+      *pBody <<Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005.png"))<<rptNewLine;
    }
    else
    {
-      *pBody <<rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear.png"))<<rptNewLine;
+      *pBody <<Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear.png"))<<rptNewLine;
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(5,_T(""));
+   Table* table = StyleManager::CreateDefaultTable(5,_T(""));
    *pBody << table;
 
-   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
-   (*table)(0,1)  << COLHDR(_T("Capacity"),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0,2)  << COLHDR(_T("Demand"),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,1)  << COLHDR(_T("Capacity"),ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,2)  << COLHDR(_T("Demand"),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    (*table)(0,3)  << _T("Equation");
    (*table)(0,4)  << _T("Status") << rptNewLine << _T("(C/D)");
 
@@ -361,7 +363,7 @@ void CLongReinfShearCheck::Build(rptChapter* pChapter,
 
    if ( bAddFootnote )
    {
-      rptParagraph* pFootnote = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      Paragraph* pFootnote = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pFootnote;
 
       *pFootnote << _T("* The area of longitudinal reinforcement on the flexural tension side of the member need not exceed the area required to resist the maximum moment acting alone") << rptNewLine;

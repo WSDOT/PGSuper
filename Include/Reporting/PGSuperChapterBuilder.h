@@ -36,7 +36,7 @@ CLASS
 DESCRIPTION
    Abstract base class for chapter builders.  Chapter builders are
    responsible for implementing the Build method by creating a
-   rptChapter object and filling it with content.
+   WBFL::Reporter::Chapter object and filling it with content.
 
 LOG
    rab : 08.25.1998 : Created file
@@ -51,7 +51,7 @@ public:
    virtual Uint16 GetMaxLevel() const;
    
    // creates a new chapter object and configures it with the correct style for PGSuper reports
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
    // returns true if this chapter builder is selected by default
    // in the report definition dialog

@@ -48,7 +48,7 @@ public:
 
    // Builds the combined results table
    // bDesign and bRating are only considered for intervalIdx = live load interval index
-   void Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   void Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
               const CGirderKey& girderKey,
               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
               IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType, ReactionTableType tableType,
@@ -56,27 +56,27 @@ public:
 
    // Builds the live load results table
    // bDesign and bRating are only considered from stage = pgsTypes::BridgeSite3
-   void BuildLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   void BuildLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
               const CGirderKey& girderKey,
               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
               pgsTypes::AnalysisType analysisType, 
               bool bIncludeImpact, bool bDesign,bool bRating) const;
 
    // Builds tables for bearing design
-   void BuildForBearingDesign(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   void BuildForBearingDesign(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
               const CGirderKey& girderKey,
               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
               IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,bool bIncludeImpact) const;
 
 
 protected:
-   void BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   void BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
               const CGirderKey& girderKey,
               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
               IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType, ReactionTableType tableType,
               bool bDesign=true,bool bRating=true) const;
 
-   void BuildBearingLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   void BuildBearingLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
               const CGirderKey& girderKey,bool bIncludeImpact,
               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,IntervalIndexType intervalIdx,
               pgsTypes::AnalysisType analysisType,

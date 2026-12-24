@@ -26,7 +26,7 @@
 #include <PsgLib\PointOfInterest.h>
 #include <PgsExt\TransferLength.h>
 
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 class IEAFDisplayUnits;
 
 class pgsDevelopmentLengthEngineer
@@ -45,7 +45,7 @@ public:
    Float64 GetDevelopmentLengthAdjustment(const pgsPointOfInterest& poi, StrandIndexType strandIdx, pgsTypes::StrandType strandType, bool bDebonded, const GDRCONFIG* pConfig = nullptr) const;
    Float64 GetDevelopmentLengthAdjustment(const pgsPointOfInterest& poi, StrandIndexType strandIdx, pgsTypes::StrandType strandType, Float64 fps, Float64 fpe, const GDRCONFIG* pConfig = nullptr) const;
 
-   void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const;
+   void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, WBFL::Reporter::Chapter* pChapter) const;
 
 private:
    typedef std::array<std::map<const pgsPointOfInterest, std::shared_ptr<const pgsDevelopmentLength>>, 3> Cache;
@@ -114,7 +114,7 @@ class pgsDevelopmentLengthReporterBase : public pgsDevelopmentLengthReporter
 public:
    pgsDevelopmentLengthReporterBase() = delete;
    pgsDevelopmentLengthReporterBase(std::weak_ptr<WBFL::EAF::Broker> pBroker,const pgsDevelopmentLengthEngineer& engineer);
-   void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const override;
+   void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, WBFL::Reporter::Chapter* pChapter) const override;
 
 protected:
    const pgsDevelopmentLengthEngineer& m_Engineer;
@@ -137,7 +137,7 @@ class pgsLRFDDevelopmentLengthReporter : public pgsDevelopmentLengthReporterBase
 public:
    pgsLRFDDevelopmentLengthReporter() = delete;
    pgsLRFDDevelopmentLengthReporter(std::weak_ptr<WBFL::EAF::Broker> pBroker,const pgsDevelopmentLengthEngineer& engineer);
-   void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const override;
+   void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, WBFL::Reporter::Chapter* pChapter) const override;
 };
 
 /// This class reports the details of development length calculations based on the PCI UHPC Structural Design Guidance
@@ -146,7 +146,7 @@ class pgsPCIUHPCDevelopmentLengthReporter : public pgsDevelopmentLengthReporterB
 public:
    pgsPCIUHPCDevelopmentLengthReporter() = delete;
    pgsPCIUHPCDevelopmentLengthReporter(std::weak_ptr<WBFL::EAF::Broker> pBroker,const pgsDevelopmentLengthEngineer& engineer);
-   void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const override;
+   void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, WBFL::Reporter::Chapter* pChapter) const override;
 };
 
 /// This class reports the details of development length calculations based on the UHPC Draft Guide Specifications
@@ -155,5 +155,5 @@ class pgsUHPCDevelopmentLengthReporter : public pgsDevelopmentLengthReporterBase
 public:
    pgsUHPCDevelopmentLengthReporter() = delete;
    pgsUHPCDevelopmentLengthReporter(std::weak_ptr<WBFL::EAF::Broker> pBroker, const pgsDevelopmentLengthEngineer& engineer);
-   void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const override;
+   void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, WBFL::Reporter::Chapter* pChapter) const override;
 };

@@ -35,6 +35,6 @@ public:
    ~CPosttensionStressTable() = default;
 
    CPosttensionStressTable& operator = (const CPosttensionStressTable& rOther) = default;
-   rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
+   WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                              bool bDesign,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bGirderStresses) const;
 };

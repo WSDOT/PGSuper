@@ -27,6 +27,8 @@
 #include <IFace/Tools.h>
 #include <IFace\Project.h>
 
+using namespace WBFL::Reporter;
+
 
 CCreepCoefficientChapterBuilder::CCreepCoefficientChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -38,18 +40,18 @@ LPCTSTR CCreepCoefficientChapterBuilder::GetName() const
    return TEXT("Creep Coefficient Details");
 }
 
-rptChapter* CCreepCoefficientChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CCreepCoefficientChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
 
-   //rptChapter* pChapter;
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+   //Chapter* pChapter;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
    GET_IFACE2(pBroker, ILossParameters, pLossParams);
    if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       (*pChapter) << pPara;
       *pPara << _T("Creep coefficient details are listed in the Time Step Details Report.") << rptNewLine;
    }

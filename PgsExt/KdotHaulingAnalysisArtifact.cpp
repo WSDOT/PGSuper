@@ -35,6 +35,8 @@
 
 #include <PsgLib/HaulingCriteria.h>
 
+using namespace WBFL::Reporter;
+
 pgsKdotHaulingStressAnalysisArtifact::pgsKdotHaulingStressAnalysisArtifact():
 m_EffectiveHorizPsForce(0.0),
 m_EccentricityPsForce(0.0),
@@ -361,25 +363,25 @@ pgsHaulingAnalysisArtifact* pgsKdotHaulingAnalysisArtifact::Clone() const
    return clone.release();
 }
 
-void pgsKdotHaulingAnalysisArtifact::BuildHaulingCheckReport(const CSegmentKey& segmentKey,rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void pgsKdotHaulingAnalysisArtifact::BuildHaulingCheckReport(const CSegmentKey& segmentKey,Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Check for Hauling to Bridge Site [") << WBFL::LRFD::LrfdCw8th(_T("5.9.4.1"),_T("5.9.2.3.1")) << _T("]")<<rptNewLine;
    *pTitle << _T("Hauling Stresses for Girder with KDOT Dynamic Effects")<<rptNewLine;
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, slen_u,   pDisplayUnits->GetSpanLengthUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,   pDisplayUnits->GetStressUnit(),       false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress_u, pDisplayUnits->GetStressUnit(),       true );
-   INIT_UV_PROTOTYPE( rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE( LengthUnitValue, slen_u,   pDisplayUnits->GetSpanLengthUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,   pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress_u, pDisplayUnits->GetStressUnit(),       true );
+   INIT_UV_PROTOTYPE( SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
    rptCapacityToDemand cap_demand;
 
    //location.IncludeSpanAndGirder(span == ALL_SPANS);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    GET_IFACE2(pBroker,ISegmentHaulingSpecCriteria,pSegmentHaulingSpecCriteria);
@@ -531,22 +533,22 @@ void pgsKdotHaulingAnalysisArtifact::BuildHaulingCheckReport(const CSegmentKey& 
       *p << symbol(infinity) << rptNewLine;
    }
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(7,_T(""));
+   Table* p_table = StyleManager::CreateDefaultTable(7,_T(""));
    *p << p_table;
 
    ColumnIndexType col = 0;
    p_table->SetRowSpan(0,col,2);
-   (*p_table)(0,col++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Bunk Point"),    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Bunk Point"),    LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
    p_table->SetColumnSpan(0,col,2);
    (*p_table)(0,col) << _T("Demand");
-   (*p_table)(1,col++) << COLHDR(RPT_FTOP, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*p_table)(1,col++) << COLHDR(RPT_FBOT, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1,col++) << COLHDR(RPT_FTOP, StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1,col++) << COLHDR(RPT_FBOT, StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    p_table->SetColumnSpan(0,col,2);
    (*p_table)(0,col) << _T("Tensile") << rptNewLine << _T("Capacity");
-   (*p_table)(1,col++) << COLHDR(RPT_FTOP, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*p_table)(1,col++) << COLHDR(RPT_FBOT, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1,col++) << COLHDR(RPT_FTOP, StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1,col++) << COLHDR(RPT_FBOT, StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    p_table->SetRowSpan(0,col,2);
    (*p_table)(0,col++) << _T("Tension") << rptNewLine << _T("Status") << rptNewLine << _T("(C/D)");
@@ -633,29 +635,29 @@ void pgsKdotHaulingAnalysisArtifact::BuildHaulingCheckReport(const CSegmentKey& 
    }
 }
 
-void pgsKdotHaulingAnalysisArtifact::BuildHaulingDetailsReport(const CSegmentKey& segmentKey, rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void pgsKdotHaulingAnalysisArtifact::BuildHaulingDetailsReport(const CSegmentKey& segmentKey, Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,       pDisplayUnits->GetSpanLengthUnit(),    false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, loc,            pDisplayUnits->GetSpanLengthUnit(),    false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,          pDisplayUnits->GetShearUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, mod_e,          pDisplayUnits->GetModEUnit(),          false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment,         pDisplayUnits->GetMomentUnit(),        false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue, angle,           pDisplayUnits->GetRadAngleUnit(),      false );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, wt_len, pDisplayUnits->GetForcePerLengthUnit(),false );
-   INIT_UV_PROTOTYPE( rptMomentPerAngleUnitValue, spring, pDisplayUnits->GetMomentPerAngleUnit(),false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue, area,           pDisplayUnits->GetAreaUnit(),      false );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue, mom_I,  pDisplayUnits->GetMomentOfInertiaUnit(),         true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, loc,            pDisplayUnits->GetSpanLengthUnit(),    false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,          pDisplayUnits->GetShearUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
+   INIT_UV_PROTOTYPE( StressUnitValue, mod_e,          pDisplayUnits->GetModEUnit(),          false );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment,         pDisplayUnits->GetMomentUnit(),        false );
+   INIT_UV_PROTOTYPE( AngleUnitValue, angle,           pDisplayUnits->GetRadAngleUnit(),      false );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, wt_len, pDisplayUnits->GetForcePerLengthUnit(),false );
+   INIT_UV_PROTOTYPE( MomentPerAngleUnitValue, spring, pDisplayUnits->GetMomentPerAngleUnit(),false );
+   INIT_UV_PROTOTYPE( AreaUnitValue, area,           pDisplayUnits->GetAreaUnit(),      false );
+   INIT_UV_PROTOTYPE( Length4UnitValue, mom_I,  pDisplayUnits->GetMomentOfInertiaUnit(),         true );
 
 //   location.IncludeSpanAndGirder(span == ALL_SPANS);
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Details for Check for Hauling to Bridge Site [") << WBFL::LRFD::LrfdCw8th(_T("5.9.4.1"),_T("5.9.2.3.1")) << _T("]")<<rptNewLine;
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
 
@@ -684,19 +686,19 @@ void pgsKdotHaulingAnalysisArtifact::BuildHaulingDetailsReport(const CSegmentKey
    *p << _T("Dynamic factor applied at overhangs = ") << scalar.SetValue(overhangG)<<rptNewLine;
    *p << _T("Dynamic factor applied in-span = ") << scalar.SetValue(interiorG);
 
-   pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
 
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(4,_T("Hauling Forces"));
+   Table* p_table = StyleManager::CreateDefaultTable(4,_T("Hauling Forces"));
    *p << p_table<<rptNewLine;
 
-   (*p_table)(0,0) << COLHDR(_T("Location from") << rptNewLine << _T("Left Bunk Point"),    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*p_table)(0,1) << COLHDR(_T("Effective") << rptNewLine << _T("Prestress") << rptNewLine << _T("Force"),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*p_table)(0,2) << COLHDR(_T("Eccentricity"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*p_table)(0,3) << COLHDR(_T("Dynamic") << rptNewLine << _T("Moment"), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*p_table)(0,0) << COLHDR(_T("Location from") << rptNewLine << _T("Left Bunk Point"),    LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,1) << COLHDR(_T("Effective") << rptNewLine << _T("Prestress") << rptNewLine << _T("Force"),ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*p_table)(0,2) << COLHDR(_T("Eccentricity"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(0,3) << COLHDR(_T("Dynamic") << rptNewLine << _T("Moment"), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
    RowIndexType row = 1;
    std::vector<pgsPointOfInterest>::const_iterator poiIter(m_HaulingPois.begin());
@@ -717,24 +719,24 @@ void pgsKdotHaulingAnalysisArtifact::BuildHaulingDetailsReport(const CSegmentKey
       row++;
    }
 
-   p_table = rptStyleManager::CreateDefaultTable(7,_T("Hauling Stresses"));
+   p_table = StyleManager::CreateDefaultTable(7,_T("Hauling Stresses"));
    *p << p_table;
 
    p_table->SetNumberOfHeaderRows(2);
    p_table->SetRowSpan(0,0,2);
-   (*p_table)(0,0) << COLHDR(_T("Location from") << rptNewLine << _T("Left Bunk Point"),    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,0) << COLHDR(_T("Location from") << rptNewLine << _T("Left Bunk Point"),    LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
    p_table->SetColumnSpan(0,1,3);
    (*p_table)(0, 1) << _T("Top Stress, ") << RPT_FTOP;
-   (*p_table)(1, 1) << COLHDR(_T("Prestress"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*p_table)(1, 2) << COLHDR(_T("Dynamic") << rptNewLine << _T("Force"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*p_table)(1, 3) << COLHDR(_T("Total"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*p_table)(1, 1) << COLHDR(_T("Prestress"), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*p_table)(1, 2) << COLHDR(_T("Dynamic") << rptNewLine << _T("Force"), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*p_table)(1, 3) << COLHDR(_T("Total"), StressUnitTag, pDisplayUnits->GetStressUnit());
 
    p_table->SetColumnSpan(0,4,3);
    (*p_table)(0, 4) << _T("Bottom Stress, ") << RPT_FBOT;
-   (*p_table)(1, 4) << COLHDR(_T("Prestress"),rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*p_table)(1, 5) << COLHDR(_T("Dynamic") << rptNewLine << _T("Force"),rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*p_table)(1, 6) << COLHDR(_T("Total"),rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1, 4) << COLHDR(_T("Prestress"),StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1, 5) << COLHDR(_T("Dynamic") << rptNewLine << _T("Force"),StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(1, 6) << COLHDR(_T("Total"),StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    RowIndexType row1 = 2;
    poiIter = m_HaulingPois.begin();
@@ -767,37 +769,37 @@ void pgsKdotHaulingAnalysisArtifact::BuildHaulingDetailsReport(const CSegmentKey
 
 }
 
-void pgsKdotHaulingAnalysisArtifact::BuildRebarTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter, const CSegmentKey& segmentKey) const
+void pgsKdotHaulingAnalysisArtifact::BuildRebarTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter, const CSegmentKey& segmentKey) const
 {
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,       pDisplayUnits->GetSpanLengthUnit(), false );
 //   location.IncludeSpanAndGirder(span == ALL_SPANS);
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,  pDisplayUnits->GetShearUnit(),        false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,   area,   pDisplayUnits->GetAreaUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,    pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,  pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,   area,   pDisplayUnits->GetAreaUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,    pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(),       false );
 
    rptCapacityToDemand cap_demand;
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    std::_tstring tablename(_T("Rebar Requirements for Tension stress limit [") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("C5.9.4.1.2"),_T("C5.9.2.3.1b"))) + _T("] - Hauling"));
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(10,tablename);
+   Table* pTable = StyleManager::CreateDefaultTable(10,tablename);
    *p << pTable << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*pTable)(0,col++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Bunk Point"),    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Bunk Point"),    LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    (*pTable)(0,col++) << _T("Tension") << rptNewLine << _T("Face");
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("Y"),_T("na")),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("f"),_T("ci"))<<rptNewLine<<_T("Demand"),rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("A"),_T("t")),rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("T"),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("* A"),_T("s"))<< rptNewLine << _T("Provided"),rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("A"),_T("s"))<< rptNewLine << _T("Required"),rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Tensile")<<rptNewLine<<_T("Capacity"),rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("Y"),_T("na")),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("f"),_T("ci"))<<rptNewLine<<_T("Demand"),StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("A"),_T("t")),AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("T"),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("* A"),_T("s"))<< rptNewLine << _T("Provided"),AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("A"),_T("s"))<< rptNewLine << _T("Required"),AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Tensile")<<rptNewLine<<_T("Capacity"),StressUnitTag, pDisplayUnits->GetStressUnit() );
    (*pTable)(0,col++) <<_T("Tension") << rptNewLine << _T("Status") << rptNewLine << _T("(C/D)");
 
    Int16 row=1;

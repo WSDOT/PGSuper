@@ -40,6 +40,8 @@
 #include <IFace\Intervals.h>
 #include <Beams\Helper.h>
 
+using namespace WBFL::Reporter;
+
 using namespace PGS::Beams;
 
 MultiWebDistFactorEngineer::MultiWebDistFactorEngineer(MultiWebDistFactorEngineer::BeamType beamType, std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID) :
@@ -47,7 +49,7 @@ MultiWebDistFactorEngineer::MultiWebDistFactorEngineer(MultiWebDistFactorEnginee
 {
 }
 
-void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    // Grab the interfaces that are needed
    GET_IFACE2(GetBroker(),IBridge,pBridge);
@@ -57,17 +59,17 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
    pgsTypes::SectionPropertyMode spMode = pSectProps->GetSectionPropertiesMode();
 
    bool bSIUnits = IS_SI_UNITS(pDisplayUnits);
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    location, pDisplayUnits->GetSpanLengthUnit(),      true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    offsetFormatter, pDisplayUnits->GetSpanLengthUnit(),      false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),            true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim2,    pDisplayUnits->GetComponentDimUnit(),    true );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue,   inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,     angle,    pDisplayUnits->GetAngleUnit(),           true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    location, pDisplayUnits->GetSpanLengthUnit(),      true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    offsetFormatter, pDisplayUnits->GetSpanLengthUnit(),      false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),            true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim2,    pDisplayUnits->GetComponentDimUnit(),    true );
+   INIT_UV_PROTOTYPE( Length4UnitValue,   inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
+   INIT_UV_PROTOTYPE( AngleUnitValue,     angle,    pDisplayUnits->GetAngleUnit(),           true );
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE2(GetBroker(),IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -108,27 +110,27 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
       pBridge->IsIntegralAtPier(pier1,&bIntegral,&bIntegralAtStart);
       pBridge->IsIntegralAtPier(pier2,&bIntegralAtEnd,&bIntegral);
 
-      rptParagraph* pPara;
+      Paragraph* pPara;
 
       const CSpanData2* pSpan = pBridgeDesc->GetSpan(spanIdx);
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(pSpan);
 
       std::_tstring strGirderName = pGroup->GetGirder(gdrIdx)->GetGirderName();
 
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pPara) << _T("Method of Computation:")<<rptNewLine;
       (*pChapter) << pPara;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
       (*pPara) << GetComputationDescription(girderKey,
                                             strGirderName,
                                             pDeck->GetDeckType(),
                                             pDeck->TransverseConnectivity);
 
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pPara;
       (*pPara) << _T("Distribution Factor Parameters") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       pgsPointOfInterest poi = pPoi->ConvertSpanPointToPoi(CSpanKey(spanIdx,girderKey.girderIndex),span_lldf.ControllingLocation);
@@ -138,7 +140,7 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
       pBridge->GetStationAndOffset(poi,&station, &offset);
       Float64 supp_dist = span_lldf.ControllingLocation - pBridge->GetSegmentStartEndDistance(segmentKey);
       (*pPara) << _T("Deck Width, Girder Spacing and Deck Overhang are measured along a line that is normal to the alignment and passing through a point ") << location.SetValue(supp_dist) << _T(" from the left support along the centerline of girder. ");
-      (*pPara) << _T("The measurement line passes through Station ") << rptRcStation(station, &pDisplayUnits->GetStationFormat() ) << _T(" (") << RPT_OFFSET(offset,offsetFormatter) << _T(")") << rptNewLine;
+      (*pPara) << _T("The measurement line passes through Station ") << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() ) << _T(" (") << RPT_OFFSET(offset,offsetFormatter) << _T(")") << rptNewLine;
       (*pPara) << _T("Bridge Width: W = ") << xdim.SetValue(span_lldf.W) << rptNewLine;
       (*pPara) << _T("Roadway Width: w = ") << xdim.SetValue(span_lldf.wCurbToCurb) << rptNewLine;
       (*pPara) << _T("Number of Design Lanes: N") << Sub(_T("L")) << _T(" = ") << span_lldf.Nl << rptNewLine;
@@ -179,7 +181,7 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
          if(span_lldf.Method == pgsTypes::LiveLoadDistributionFactorMethod::TxDOT)
          {
            (*pPara) << _T("For TxDOT Method, for all distribution factor types, always use AASHTO Type (j) connected only enough to prevent relative vertical displacement, regardless of input. Use 4.6.2.2.2b-1, with TxDOT modifications (K=")<< GetTxDOTKfactor() <<_T(", g not to exceed S/10). Effects of skew will be ignored.") << rptNewLine;
-           (*pPara) << rptRcImage(strImagePath + _T("LLDF_Type_HIJ_TxDOT.png")) << rptNewLine;
+           (*pPara) << Image(strImagePath + _T("LLDF_Type_HIJ_TxDOT.png")) << rptNewLine;
          }
          else if (span_lldf.connectedAsUnit)
          {
@@ -208,7 +210,7 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
                (*pPara) << _T("Slab Thickness (since there is no CIP deck, use top flange thickness): t") << Sub(_T("s")) << _T(" = ") << xdim2.SetValue(span_lldf.ts) << rptNewLine;
                (*pPara) << _T("Distance between CG of slab and girder: e") << Sub(_T("g")) <<_T(" = ") << xdim2.SetValue(span_lldf.eg) << rptNewLine;
             }
-            (*pPara) << _T("Stiffness Parameter: ") << rptRcImage(strImagePath + _T("Kg.png")) << rptTab
+            (*pPara) << _T("Stiffness Parameter: ") << Image(strImagePath + _T("Kg.png")) << rptTab
                      << _T("K") << Sub(_T("g")) << _T(" = ") << inertia.SetValue(span_lldf.Kg) << rptNewLine;
          }
          else
@@ -224,10 +226,10 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
 
       if ( WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims <= WBFL::LRFD::BDSManager::GetEdition() )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pPara) << _T("Strength and Service Limit States");
          (*pChapter) << pPara;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
       }
 
@@ -239,10 +241,10 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
       // Distribution factor for exterior girder
       if ( bContinuousAtStart || bIntegralAtStart )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Distribution Factor for Negative Moment over Pier ") << LABEL_PIER(pier1) << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          (*pPara) << _T("Average Skew Angle: ") << symbol(theta) << _T(" = ") << angle.SetValue(fabs((pier1_lldf.skew1 + pier1_lldf.skew2)/2)) << rptNewLine;
@@ -258,7 +260,7 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
       }
 
       // Positive moment DF
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pPara;
       if (bContinuousAtStart || bContinuousAtEnd || bIntegralAtStart || bIntegralAtEnd)
       {
@@ -268,7 +270,7 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
       {
          (*pPara) << _T("Distribution Factor for Positive Moment in Span ") << LABEL_SPAN(spanIdx) << rptNewLine;
       }
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       (*pPara) << _T("Average Skew Angle: ") << symbol(theta) << _T(" = ") << angle.SetValue(fabs((span_lldf.skew1 + span_lldf.skew2)/2)) << rptNewLine;
@@ -283,10 +285,10 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
 
       if ( bContinuousAtEnd || bIntegralAtEnd )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Distribution Factor for Negative Moment over Pier ") << LABEL_PIER(pier2) << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          (*pPara) << _T("Average Skew Angle: ") << symbol(theta) << _T(" = ") << angle.SetValue(fabs((pier2_lldf.skew1 + pier2_lldf.skew2)/2)) << rptNewLine;
@@ -305,10 +307,10 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
       //////////////////////////////////////////////////////////////
       // Shears
       //////////////////////////////////////////////////////////////
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pPara;
       (*pPara) << _T("Distribution Factor for Shear in Span ") << LABEL_SPAN(spanIdx) << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       (*pPara) << _T("Average Skew Angle: ") << symbol(theta) << _T(" = ") << angle.SetValue(fabs((span_lldf.skew1 + span_lldf.skew2)/2)) << rptNewLine;
@@ -326,16 +328,16 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
       ////////////////////////////////////////////////////////////////////////////
       if ( WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims <= WBFL::LRFD::BDSManager::GetEdition() )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pPara) << _T("Fatigue Limit States");
          (*pChapter) << pPara;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          std::_tstring superscript;
 
-         rptRcScalar scalar2 = scalar;
-         rptRcScalar scalar3 = scalar;
+         Scalar scalar2 = scalar;
+         Scalar scalar3 = scalar;
 
          Float64 mpf;
 
@@ -344,10 +346,10 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
          //////////////////////////////////////////////////////////////
          if ( bContinuousAtEnd || bIntegralAtEnd )
          {
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Distribution Factor for Negative Moment over Pier ") << LABEL_PIER(pier1) << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
 
             superscript = (pier1_lldf.bExteriorGirder ? _T("ME") : _T("MI"));
@@ -356,7 +358,7 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
          }
 
          // Positive moment DF
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          if (bContinuousAtStart || bContinuousAtEnd || bIntegralAtStart || bIntegralAtEnd)
          {
@@ -366,7 +368,7 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
          {
             (*pPara) << _T("Distribution Factor for Positive Moment in Span ") << LABEL_SPAN(spanIdx) << rptNewLine;
          }
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          superscript = (span_lldf.bExteriorGirder ? _T("ME") : _T("MI"));
@@ -375,10 +377,10 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
 
          if ( bContinuousAtEnd || bIntegralAtEnd )
          {
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Distribution Factor for Negative Moment over Pier ") << LABEL_PIER(pier2) << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
 
             superscript = (pier2_lldf.bExteriorGirder ? _T("ME") : _T("MI"));
@@ -389,10 +391,10 @@ void MultiWebDistFactorEngineer::BuildReport(const CGirderKey& girderKey,rptChap
          //////////////////////////////////////////////////////////////
          // Shears
          //////////////////////////////////////////////////////////////
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Distribution Factor for Shear in Span ") << LABEL_SPAN(spanIdx) << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          superscript = (span_lldf.bExteriorGirder ? _T("VE") : _T("VI"));
@@ -747,22 +749,22 @@ WBFL::LRFD::LiveLoadDistributionFactorBase* MultiWebDistFactorEngineer::GetLLDFP
    return pLLDF;
 }
 
-void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFDETAILS& lldf,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gM1,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gM2,Float64 gM,bool bSIUnits,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void MultiWebDistFactorEngineer::ReportMoment(Paragraph* pPara,MULTIWEB_LLDFDETAILS& lldf,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gM1,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gM2,Float64 gM,bool bSIUnits,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE2(GetBroker(), ILibrary, pLib);
    GET_IFACE2(GetBroker(), ISpecification, pSpec);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry( pSpec->GetSpecification().c_str() );
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    location, pDisplayUnits->GetSpanLengthUnit(),      true );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),            true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim2,    pDisplayUnits->GetComponentDimUnit(),    true );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue,   inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,     angle,    pDisplayUnits->GetAngleUnit(),           true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    location, pDisplayUnits->GetSpanLengthUnit(),      true );
+   INIT_UV_PROTOTYPE( AreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),            true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim2,    pDisplayUnits->GetComponentDimUnit(),    true );
+   INIT_UV_PROTOTYPE( Length4UnitValue,   inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
+   INIT_UV_PROTOTYPE( AngleUnitValue,     angle,    pDisplayUnits->GetAngleUnit(),           true );
 
    if ( lldf.bExteriorGirder )
    {
@@ -823,8 +825,8 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
             {
                (*pPara) << Bold(_T("2+ Loaded Lanes: Spec Equation")) << rptNewLine;
 
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_ME_Type_K_SI.png") : _T("mg_2_ME_Type_K_US.png"))) << rptNewLine;
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_K_SI.png") : _T("mg_2_MI_Type_K_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_ME_Type_K_SI.png") : _T("mg_2_ME_Type_K_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_K_SI.png") : _T("mg_2_MI_Type_K_US.png"))) << rptNewLine;
                (*pPara) << _T("mg") << Super(_T("MI")) << Sub(_T("2+")) << _T(" = ") << scalar.SetValue(gM2.EqnData.mg) << rptNewLine;
                (*pPara) << _T("e = ") << scalar.SetValue(gM2.EqnData.e) << rptNewLine;
 
@@ -869,7 +871,7 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
                Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
                if (fabs(lldf.skew1 - lldf.skew2) < skew_delta_max)
                {
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Moment_SI.png") : _T("SkewCorrection_Moment_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("SkewCorrection_Moment_SI.png") : _T("SkewCorrection_Moment_US.png"))) << rptNewLine;
                }
    
                (*pPara) << _T("Skew Correction Factor: = ") << scalar.SetValue(gM1.SkewCorrectionFactor) << rptNewLine;
@@ -933,7 +935,7 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
             if (gM1.EqnData.bWasUsed )
             {
                (*pPara) << Bold(_T("1 Loaded Lane: Spec Equations")) << rptNewLine;
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_K_SI.png") : _T("mg_1_MI_Type_K_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_MI_Type_K_SI.png") : _T("mg_1_MI_Type_K_US.png"))) << rptNewLine;
                (*pPara) << _T("mg") << Super(_T("MI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gM1.EqnData.mg) << rptNewLine;
             }
 
@@ -963,7 +965,7 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
                if (gM2.EqnData.bWasUsed )
                {
                   (*pPara) << Bold(_T("2+ Loaded Lanes: Spec Equations")) << rptNewLine;
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_K_SI.png") : _T("mg_2_MI_Type_K_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_MI_Type_K_SI.png") : _T("mg_2_MI_Type_K_US.png"))) << rptNewLine;
                   (*pPara) << _T("mg") << Super(_T("MI")) << Sub(_T("2+")) << _T(" = ") << scalar.SetValue(gM2.EqnData.mg) << rptNewLine;
                }
 
@@ -1001,11 +1003,11 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
             {
                (*pPara) << Bold(_T("St. Venant torsional inertia constant")) << rptNewLine;
                (*pPara) << _T("Polar Moment of Inertia: I") << Sub(_T("p")) << _T(" = ") << inertia.SetValue(lldf.Ip) << rptNewLine;
-               (*pPara) << _T("Torsional Constant: ") << rptRcImage(strImagePath + _T("J.png")) << rptTab
+               (*pPara) << _T("Torsional Constant: ") << Image(strImagePath + _T("J.png")) << rptTab
                         << _T("J") << _T(" = ") << inertia.SetValue(lldf.J) << rptNewLine;
 
                (*pPara) << Bold(_T("Regardless of the Number of Loaded Lanes:")) << rptNewLine;
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("LLDF_Type_HIJ_SI.png") : _T("LLDF_Type_HIJ_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("LLDF_Type_HIJ_SI.png") : _T("LLDF_Type_HIJ_US.png"))) << rptNewLine;
 
                if (gM1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::SOverDMethod))
                {
@@ -1044,7 +1046,7 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
                Float64 skew_delta_max = WBFL::Units::ConvertToSysUnits( 10.0, WBFL::Units::Measure::Degree );
                if (fabs(lldf.skew1 - lldf.skew2) < skew_delta_max)
                {
-                  (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Moment_SI.png") : _T("SkewCorrection_Moment_US.png"))) << rptNewLine;
+                  (*pPara) << Image(strImagePath + (bSIUnits ? _T("SkewCorrection_Moment_SI.png") : _T("SkewCorrection_Moment_US.png"))) << rptNewLine;
                }
 
                (*pPara) << _T("Skew Correction Factor: = ") << scalar.SetValue(gM1.SkewCorrectionFactor) << rptNewLine;
@@ -1068,11 +1070,11 @@ void MultiWebDistFactorEngineer::ReportMoment(rptParagraph* pPara,MULTIWEB_LLDFD
    }
 }
 
-void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDETAILS& lldf,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gV1,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gV2,Float64 gV,bool bSIUnits,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void MultiWebDistFactorEngineer::ReportShear(Paragraph* pPara,MULTIWEB_LLDFDETAILS& lldf,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gV1,WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& gV2,Float64 gV,bool bSIUnits,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE2(GetBroker(), ILibrary, pLib);
    GET_IFACE2(GetBroker(), ISpecification, pSpec);
@@ -1115,7 +1117,7 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
             ATLASSERT(gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::InteriorOverride)); // should always be the case since equation data not normally used on exterior beam
             (*pPara) << Bold(_T("1 Loaded Lane: Spec Equations")) << rptNewLine;
             REPORT_LLDF_INTOVERRIDE(gV1);
-            (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_VI_Type_K_SI.png") : _T("mg_1_VI_Type_K_US.png"))) << rptNewLine;
+            (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_VI_Type_K_SI.png") : _T("mg_1_VI_Type_K_US.png"))) << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("VE")) << Sub(_T("1")) << _T(" = ") <<_T("mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.EqnData.mg) << rptNewLine;
          }
 
@@ -1149,8 +1151,8 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
             {
                (*pPara) << Bold(_T("2+ Loaded Lanes: Spec Equation")) << rptNewLine;
                REPORT_LLDF_INTOVERRIDE(gV2);
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_VE_Type_K_SI.png") : _T("mg_2_VE_Type_K_US.png"))) << rptNewLine;
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_VI_Type_K_SI.png") : _T("mg_2_VI_Type_K_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_VE_Type_K_SI.png") : _T("mg_2_VE_Type_K_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_VI_Type_K_SI.png") : _T("mg_2_VI_Type_K_US.png"))) << rptNewLine;
                (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("2+")) << _T(" = ") << scalar.SetValue(gV2.EqnData.mg) << rptNewLine;
                (*pPara) << _T("e = ") << scalar.SetValue(gV2.EqnData.e) << rptNewLine;
 
@@ -1186,7 +1188,7 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
             if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
             {
                (*pPara) << Bold(_T("Skew Correction")) << rptNewLine;
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_SI.png") : _T("SkewCorrection_Shear_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_SI.png") : _T("SkewCorrection_Shear_US.png"))) << rptNewLine;
                (*pPara) << _T("Skew Correction Factor: = ") << scalar.SetValue(gV1.SkewCorrectionFactor) << rptNewLine;
                (*pPara) << rptNewLine;
                (*pPara) << _T("Skew Corrected Factor: mg") << Super(_T("VE")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.mg);
@@ -1238,7 +1240,7 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
          if ( gV1.EqnData.bWasUsed )
          {
             (*pPara) << Bold(_T("1 Loaded Lane: Spec Equations")) << rptNewLine;
-            (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_1_VI_Type_K_SI.png") : _T("mg_1_VI_Type_K_US.png"))) << rptNewLine;
+            (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_1_VI_Type_K_SI.png") : _T("mg_1_VI_Type_K_US.png"))) << rptNewLine;
             (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.EqnData.mg) << rptNewLine;
          }
 
@@ -1262,7 +1264,7 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
             if ( gV2.EqnData.bWasUsed )
             {
                (*pPara) << Bold(_T("2+ Loaded Lanes: Spec Equations")) << rptNewLine;
-               (*pPara) << rptRcImage(strImagePath + (bSIUnits ? _T("mg_2_VI_Type_K_SI.png") : _T("mg_2_VI_Type_K_US.png"))) << rptNewLine;
+               (*pPara) << Image(strImagePath + (bSIUnits ? _T("mg_2_VI_Type_K_SI.png") : _T("mg_2_VI_Type_K_US.png"))) << rptNewLine;
                (*pPara) << _T("mg") << Super(_T("VI")) << Sub(_T("2+")) << _T(" = ") << scalar.SetValue(gV2.EqnData.mg) << rptNewLine;
             }
 
@@ -1286,7 +1288,7 @@ void MultiWebDistFactorEngineer::ReportShear(rptParagraph* pPara,MULTIWEB_LLDFDE
          {
             if ( gV1.ControllingMethod.IsSet(WBFL::LRFD::DFMethod::ShearSkewCorrection) )
             {
-               (*pPara) << Bold(_T("Skew Correction")) << rptNewLine << rptRcImage(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_SI.png") : _T("SkewCorrection_Shear_US.png"))) << rptNewLine;
+               (*pPara) << Bold(_T("Skew Correction")) << rptNewLine << Image(strImagePath + (bSIUnits ? _T("SkewCorrection_Shear_SI.png") : _T("SkewCorrection_Shear_US.png"))) << rptNewLine;
                (*pPara) << _T("Skew Correction Factor: = ") << scalar.SetValue(gV1.SkewCorrectionFactor) << rptNewLine;
                (*pPara) << rptNewLine;
                (*pPara) << _T("Skew Corrected Factor: mg") << Super(_T("VI")) << Sub(_T("1")) << _T(" = ") << scalar.SetValue(gV1.mg);

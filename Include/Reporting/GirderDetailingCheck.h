@@ -72,7 +72,7 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the strand eccentricity table.
-   virtual void Build(rptChapter* pChapter,
+   virtual void Build(WBFL::Reporter::Chapter* pChapter,
                       std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
    // GROUP: ACCESS
@@ -99,11 +99,11 @@ private:
    // GROUP: LIFECYCLE
    // GROUP: OPERATORS
    // GROUP: OPERATIONS
-   void BuildDimensionCheck(rptChapter* pChapter,
+   void BuildDimensionCheck(WBFL::Reporter::Chapter* pChapter,
                             std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                             std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
-   void BuildStirrupLayoutCheck(rptChapter* pChapter,
+   void BuildStirrupLayoutCheck(WBFL::Reporter::Chapter* pChapter,
                                 std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                                 std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
    // GROUP: ACCESS

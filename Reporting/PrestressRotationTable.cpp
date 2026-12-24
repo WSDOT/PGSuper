@@ -34,11 +34,13 @@
 
 #include <PsgLib\PrecastSegmentData.h>
 
-rptRcTable* CPrestressRotationTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, pgsTypes::AnalysisType analysisType, IntervalIndexType intervalIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+using namespace WBFL::Reporter;
+
+Table* CPrestressRotationTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, pgsTypes::AnalysisType analysisType, IntervalIndexType intervalIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    // Build table
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue, rotation, pDisplayUnits->GetRadAngleUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( AngleUnitValue, rotation, pDisplayUnits->GetRadAngleUnit(), false );
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    GET_IFACE2(pBroker, IProductLoads, pProductLoads);
@@ -68,27 +70,27 @@ rptRcTable* CPrestressRotationTable::Build(std::shared_ptr<WBFL::EAF::Broker> pB
 
 
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols, _T("Prestress and Time-Dependent Rotations"));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols, _T("Prestress and Time-Dependent Rotations"));
 
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    (*pTable)(0, col++) << _T("");
-   (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPretension), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+   (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPretension), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
    if (0 < nDucts)
    {
-      (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPostTensioning), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+      (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPostTensioning), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
    }
    if (bTimeStep)
    {
-      (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
-      (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftShrinkage), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
-      (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftRelaxation), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+      (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+      (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftShrinkage), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+      (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftRelaxation), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
    }
    else
    {
-      (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+      (*pTable)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
    }
 
 

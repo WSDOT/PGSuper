@@ -43,6 +43,8 @@
 #include <Plugins/BeamFamilyCLSID.h>
 #include "GirderScheduleDimensions.h"
 
+using namespace WBFL::Reporter;
+
 
 
 CGirderScheduleExporter::CGirderScheduleExporter()
@@ -461,7 +463,7 @@ void CGirderScheduleExporter::SetColumnData(_Worksheet* pWorksheet, ColumnIndexT
         strValue.Format(_T("%f"), tValue);
     else if constexpr (std::is_convertible_v<T, int>)
         strValue.Format(_T("%d"), tValue);
-    else if constexpr (std::is_same_v<T, rptTimeUnitValue>)
+    else if constexpr (std::is_same_v<T, TimeUnitValue>)
     {
         Float64 v = tValue.GetValue(true);
         strValue.Format(_T("%f"), v);
@@ -591,9 +593,9 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
     _Worksheet ws2;
     Range allCells2;
 
-    INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-    INIT_UV_PROTOTYPE(rptAngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), true);
-    INIT_UV_PROTOTYPE(rptMomentPerAngleUnitValue, spring, pDisplayUnits->GetMomentPerAngleUnit(), true);
+    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+    INIT_UV_PROTOTYPE(AngleUnitValue, angle, pDisplayUnits->GetAngleUnit(), true);
+    INIT_UV_PROTOTYPE(MomentPerAngleUnitValue, spring, pDisplayUnits->GetMomentPerAngleUnit(), true);
 
     INIT_FRACTIONAL_LENGTH_PROTOTYPE(gdim, IS_US_UNITS(pDisplayUnits), 8, RoundUp, pDisplayUnits->GetComponentDimUnit(), true, true);
 

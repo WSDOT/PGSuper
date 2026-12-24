@@ -23,9 +23,9 @@
 #pragma once
 
 #include <PgsExt/PgsExtExp.h>
-#include <Reporter/RcScalar.h>
+#include <Reporter/Scalar.h>
 
-class PGSEXTCLASS rptCreepCoefficient : public rptRcScalar
+class PGSEXTCLASS rptCreepCoefficient : public WBFL::Reporter::Scalar
 {
 public:
    rptCreepCoefficient();

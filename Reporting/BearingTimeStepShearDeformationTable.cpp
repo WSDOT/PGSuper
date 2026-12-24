@@ -33,8 +33,10 @@
 #include <IFace\RatingSpecification.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
 
-rptRcTable* CTimeStepShearDeformationTable::BuildTimeStepShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, ReactionLocation reactionLocation, 
+
+Table* CTimeStepShearDeformationTable::BuildTimeStepShearDeformationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, ReactionLocation reactionLocation, 
     const pgsPointOfInterest& poi, const pgsPointOfInterest& poi_fixity, TSSHEARDEFORMATIONDETAILS* pDetails) const
 {
     GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
@@ -43,13 +45,13 @@ rptRcTable* CTimeStepShearDeformationTable::BuildTimeStepShearDeformationTable(s
     GET_IFACE2(pBroker, IPointOfInterest, pPoi);
 
 
-    INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
     INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptLength4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
-    INIT_UV_PROTOTYPE(rptLength2UnitValue, A, pDisplayUnits->GetAreaUnit(), false);
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
-    INIT_UV_PROTOTYPE(rptTemperatureUnitValue, temperature, pDisplayUnits->GetTemperatureUnit(), false);
-    INIT_UV_PROTOTYPE(rptForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
+    INIT_UV_PROTOTYPE(Length4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), false);
+    INIT_UV_PROTOTYPE(Length2UnitValue, A, pDisplayUnits->GetAreaUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
+    INIT_UV_PROTOTYPE(TemperatureUnitValue, temperature, pDisplayUnits->GetTemperatureUnit(), false);
+    INIT_UV_PROTOTYPE(ForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
     
 
     ColumnIndexType nCols = 14;
@@ -58,14 +60,14 @@ rptRcTable* CTimeStepShearDeformationTable::BuildTimeStepShearDeformationTable(s
     strLabel.Format(_T("%s - Interval: %d (Previous Interval: %d - %s)"), 
         reactionLocation.PierLabel.c_str(), LABEL_INTERVAL(pDetails->interval), LABEL_INTERVAL(pDetails->interval-1), pIntervals->GetDescription(pDetails->interval - 1).c_str());
 
-    rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, strLabel);
+    Table* p_table = StyleManager::CreateDefaultTable(nCols, strLabel);
 
     p_table->SetNumberOfHeaderRows(2);
 
     p_table->SetRowSpan(0, 0, 2);
-    (*p_table)(0, 0) << COLHDR(_T("Location"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+    (*p_table)(0, 0) << COLHDR(_T("Location"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
     p_table->SetRowSpan(0, 1, 2);
-    (*p_table)(0, 1) << COLHDR(Sub2(symbol(delta), _T("d")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+    (*p_table)(0, 1) << COLHDR(Sub2(symbol(delta), _T("d")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
     p_table->SetRowSpan(0, 2, 1);
 
     p_table->SetColumnSpan(0, 2, 4);
@@ -73,21 +75,21 @@ rptRcTable* CTimeStepShearDeformationTable::BuildTimeStepShearDeformationTable(s
     (*p_table)(1, 2) << _T("Incremental") << rptNewLine << symbol(epsilon) << Super2(_T("x10"), _T("6"));
     (*p_table)(1, 3) << _T("Cumulative") << rptNewLine << symbol(epsilon) << Super2(_T("x10"), _T("6"));
     (*p_table)(1, 4) << Sub2(symbol(epsilon), _T("avg")) << Super2(_T("x10"), _T("6"));
-    (*p_table)(1, 5) << COLHDR(Sub2(symbol(DELTA), _T("s")) << Super2(_T("x10"), _T("3")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+    (*p_table)(1, 5) << COLHDR(Sub2(symbol(DELTA), _T("s")) << Super2(_T("x10"), _T("3")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
     p_table->SetColumnSpan(0, 6, 4);
     (*p_table)(0, 6) << pProductLoads->GetProductLoadName(pgsTypes::pftShrinkage);
     (*p_table)(1, 6) << _T("Incremental") << rptNewLine << symbol(epsilon) << Super2(_T("x10"), _T("6"));
     (*p_table)(1, 7) << _T("Cumulative") << rptNewLine << symbol(epsilon) << Super2(_T("x10"), _T("6"));
     (*p_table)(1, 8) << Sub2(symbol(epsilon), _T("avg")) << Super2(_T("x10"), _T("6"));
-    (*p_table)(1, 9) << COLHDR(Sub2(symbol(DELTA), _T("s")) << Super2(_T("x10"), _T("3")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+    (*p_table)(1, 9) << COLHDR(Sub2(symbol(DELTA), _T("s")) << Super2(_T("x10"), _T("3")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
     p_table->SetColumnSpan(0, 10, 4);
     (*p_table)(0, 10) << pProductLoads->GetProductLoadName(pgsTypes::pftRelaxation);
     (*p_table)(1, 10) << _T("Incremental") << rptNewLine << symbol(epsilon) << Super2(_T("x10"), _T("6"));
     (*p_table)(1, 11) << _T("Cumulative") << rptNewLine << symbol(epsilon) << Super2(_T("x10"), _T("36"));
     (*p_table)(1, 12) << Sub2(symbol(epsilon), _T("avg")) << Super2(_T("x10"), _T("6"));
-    (*p_table)(1, 13) << COLHDR(Sub2(symbol(DELTA), _T("s")) << Super2(_T("x10"), _T("3")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+    (*p_table)(1, 13) << COLHDR(Sub2(symbol(DELTA), _T("s")) << Super2(_T("x10"), _T("3")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
 
     RowIndexType row = p_table->GetNumberOfHeaderRows();
@@ -153,8 +155,8 @@ rptRcTable* CTimeStepShearDeformationTable::BuildTimeStepShearDeformationTable(s
         (*p_table)(row++, 13) << _T("N/A");
     }
 
-    p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_LEFT));
-    p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_LEFT));
+    p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CJ_LEFT));
+    p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableCellStyle(CJ_LEFT));
 
     deflection.ShowUnitTag(true);
 

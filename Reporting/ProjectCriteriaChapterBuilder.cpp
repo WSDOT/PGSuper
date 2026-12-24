@@ -39,11 +39,13 @@
 #include <PsgLib\SpecLibraryEntry.h>
 #include <PsgLib\PrecastSegmentData.h>
 
+using namespace WBFL::Reporter;
 
 
-void write_load_modifiers(rptParagraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-void write_environmental_conditions(rptParagraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-void write_structural_analysis(rptParagraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+
+void write_load_modifiers(Paragraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+void write_environmental_conditions(Paragraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+void write_structural_analysis(Paragraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
 CProjectCriteriaChapterBuilder::CProjectCriteriaChapterBuilder(bool bRating,bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -56,7 +58,7 @@ LPCTSTR CProjectCriteriaChapterBuilder::GetName() const
    return TEXT("Project Criteria");
 }
 
-rptChapter* CProjectCriteriaChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CProjectCriteriaChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -77,11 +79,11 @@ rptChapter* CProjectCriteriaChapterBuilder::Build(const std::shared_ptr<const WB
 
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pLayoutTable = rptStyleManager::CreateLayoutTable(3);
+   Table* pLayoutTable = StyleManager::CreateLayoutTable(3);
    *pPara << pLayoutTable << rptNewLine;
 
    write_load_modifiers(&(*pLayoutTable)(0, 0), pBroker, pDisplayUnits);
@@ -103,7 +105,7 @@ rptChapter* CProjectCriteriaChapterBuilder::Build(const std::shared_ptr<const WB
 
    if (m_bRating)
    {
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       pRatingEntry->Report(pChapter, pDisplayUnits);
    }
@@ -112,9 +114,9 @@ rptChapter* CProjectCriteriaChapterBuilder::Build(const std::shared_ptr<const WB
 }
 
 
-void write_load_modifiers(rptParagraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void write_load_modifiers(Paragraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   rptRcTable* p_table = rptStyleManager::CreateTableNoHeading(2,_T("Load Modifiers"));
+   Table* p_table = StyleManager::CreateTableNoHeading(2,_T("Load Modifiers"));
    *pPara << p_table;
 
    GET_IFACE2(pBroker,ILoadModifiers,pLoadModifiers);
@@ -129,9 +131,9 @@ void write_load_modifiers(rptParagraph* pPara,std::shared_ptr<WBFL::EAF::Broker>
    (*p_table)(2,1) <<  pLoadModifiers->GetRedundancyFactor();
 }
 
-void write_environmental_conditions(rptParagraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void write_environmental_conditions(Paragraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   rptRcTable* p_table = rptStyleManager::CreateTableNoHeading(2,_T("Environmental"));
+   Table* p_table = StyleManager::CreateTableNoHeading(2,_T("Environmental"));
    *pPara << p_table;
 
    GET_IFACE2(pBroker,IEnvironment,pEnvironment);
@@ -160,9 +162,9 @@ void write_environmental_conditions(rptParagraph* pPara,std::shared_ptr<WBFL::EA
    (*p_table)(2,1) <<  pEnvironment->GetRelHumidity()<<_T("%");
 }
 
-void write_structural_analysis(rptParagraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void write_structural_analysis(Paragraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   rptRcTable* p_table = rptStyleManager::CreateTableNoHeading(1,_T("Structural Analysis"));
+   Table* p_table = StyleManager::CreateTableNoHeading(1,_T("Structural Analysis"));
    *pPara << p_table;
 
    GET_IFACE2( pBroker, ISpecification, pSpec );

@@ -27,6 +27,8 @@
 
 #include <IFace\Project.h>
 
+using namespace WBFL::Reporter;
+
 
 
 CCopyGirderPropertiesChapterBuilder::CCopyGirderPropertiesChapterBuilder(bool bSelect) :
@@ -39,14 +41,14 @@ LPCTSTR CCopyGirderPropertiesChapterBuilder::GetName() const
    return TEXT("Girder Property Comparison");
 }
 
-rptChapter* CCopyGirderPropertiesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CCopyGirderPropertiesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBrokerRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pCopyGirderPropertiesMgrRptSpec = std::dynamic_pointer_cast<const CCopyGirderPropertiesReportSpecification>(pRptSpec);
 
    auto pBroker = pBrokerRptSpec->GetBroker();
 
-   rptChapter* pChapter = new rptChapter(GetName());
+   Chapter* pChapter = new Chapter(GetName());
    if (!m_CallBacks.empty())
    {
       for (auto callback : m_CallBacks)
@@ -54,13 +56,13 @@ rptChapter* CCopyGirderPropertiesChapterBuilder::Build(const std::shared_ptr<con
          *pChapter << callback->BuildComparisonReportParagraph(m_FromGirderKey);
       }
 
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("- Note that this report may not show all properties. Refer to the Details report for the girder in question to see a complete listing of properties.");
    }
    else
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("Nothing to report. Please select a property type");
    }

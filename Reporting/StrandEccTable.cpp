@@ -33,8 +33,10 @@
 #include <IFace\Project.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
 
-rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, IntervalIndexType intervalIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+
+Table* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, IntervalIndexType intervalIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, IBridge, pBridge);
    bool bAsymmetric = (pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing());
@@ -78,7 +80,7 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
 
    nCols += (releaseIntervalIdx == intervalIdx ? 2 : 0); // strand slopes
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, os.str().c_str());
+   Table* p_table = StyleManager::CreateDefaultTable(nCols, os.str().c_str());
 
    p_table->SetNumberOfHeaderRows(bAsymmetric ? 3 : 2);
 
@@ -86,10 +88,10 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
 
    // build first heading row
    p_table->SetRowSpan(0, col, bAsymmetric ? 3 : 2);
-   (*p_table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*p_table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    p_table->SetRowSpan(0, col, bAsymmetric ? 3 : 2);
-   (*p_table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*p_table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    // straight/harped/temporary
    p_table->SetColumnSpan(0, col, (bTempStrands ? (bAsymmetric ? 10 : 5) : (bAsymmetric ? 4 : 3)));
@@ -104,18 +106,18 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
       {
          p_table->SetColumnSpan(1, col, 2);
          (*p_table)(1, col) << _T("Straight");
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("sx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("sy")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("sx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("sy")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
          p_table->SetColumnSpan(1, col, 2);
          (*p_table)(1, col) << LABEL_HARP_TYPE(pStrandGeom->GetAreHarpedStrandsForcedStraight(segmentKey));
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("hx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("hy")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("hx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("hy")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
       else
       {
-         (*p_table)(1, col++) << COLHDR(_T("Straight") << rptNewLine << Sub2(_T("e"), _T("s")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*p_table)(1, col++) << COLHDR(LABEL_HARP_TYPE(pStrandGeom->GetAreHarpedStrandsForcedStraight(segmentKey)) << rptNewLine << Sub2(_T("e"), _T("h")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(1, col++) << COLHDR(_T("Straight") << rptNewLine << Sub2(_T("e"), _T("s")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(1, col++) << COLHDR(LABEL_HARP_TYPE(pStrandGeom->GetAreHarpedStrandsForcedStraight(segmentKey)) << rptNewLine << Sub2(_T("e"), _T("h")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
 
       if (bTempStrands)
@@ -124,24 +126,24 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
          {
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("Temporary");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("tx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("ty")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("tx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("ty")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("All") << rptNewLine << _T("w/ Temp)");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("psx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("psy")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("psx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("psy")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("Permanent") << rptNewLine << _T("w/o Temp)");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("px")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("py")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("px")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("py")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
          else
          {
-            (*p_table)(1, col++) << COLHDR(_T("Temporary") << rptNewLine << Sub2(_T("e"), _T("t")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(1, col++) << COLHDR(_T("All") << rptNewLine << _T("(w/ Temp), ") << Sub2(_T("e"), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(1, col++) << COLHDR(_T("Permanent") << rptNewLine << _T("(w/o Temp), ") << Sub2(_T("e"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Temporary") << rptNewLine << Sub2(_T("e"), _T("t")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("All") << rptNewLine << _T("(w/ Temp), ") << Sub2(_T("e"), _T("ps")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Permanent") << rptNewLine << _T("(w/o Temp), ") << Sub2(_T("e"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
       }
       else
@@ -150,12 +152,12 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
          {
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("All Strands");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("px")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("py")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("px")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("py")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
          else
          {
-            (*p_table)(1, col++) << COLHDR(_T("All Strands") << rptNewLine << Sub2(_T("e"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("All Strands") << rptNewLine << Sub2(_T("e"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
       }
    }
@@ -165,18 +167,18 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
       {
          p_table->SetColumnSpan(1, col, 2);
          (*p_table)(1, col) << _T("Straight");
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("stx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("sty")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("stx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("sty")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
          p_table->SetColumnSpan(1, col, 2);
          (*p_table)(1, col) << LABEL_HARP_TYPE(pStrandGeom->GetAreHarpedStrandsForcedStraight(segmentKey));
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("htx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("hty")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("htx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("hty")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
       else
       {
-         (*p_table)(1, col++) << COLHDR(_T("Straight") << rptNewLine << Sub2(_T("e"), _T("st")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*p_table)(1, col++) << COLHDR(LABEL_HARP_TYPE(pStrandGeom->GetAreHarpedStrandsForcedStraight(segmentKey)) << rptNewLine << Sub2(_T("e"), _T("ht")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(1, col++) << COLHDR(_T("Straight") << rptNewLine << Sub2(_T("e"), _T("st")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(1, col++) << COLHDR(LABEL_HARP_TYPE(pStrandGeom->GetAreHarpedStrandsForcedStraight(segmentKey)) << rptNewLine << Sub2(_T("e"), _T("ht")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
 
       if (bTempStrands)
@@ -185,24 +187,24 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
          {
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("Temporary");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("ttx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("tty")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("ttx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("tty")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("All") << rptNewLine << _T("(w/ Temp)");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("pstx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("psty")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("pstx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("psty")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("Permanent") << rptNewLine << _T("(w/o Temp)");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("ptx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("pty")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("ptx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("pty")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
          else
          {
-            (*p_table)(1, col++) << COLHDR(_T("Temporary") << rptNewLine << Sub2(_T("e"), _T("tt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(1, col++) << COLHDR(_T("All") << rptNewLine << _T("(w/ Temp), ") << Sub2(_T("e"), _T("pst")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(1, col++) << COLHDR(_T("Permanent") << rptNewLine << _T("(w/o Temp), ") << Sub2(_T("e"), _T("pt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Temporary") << rptNewLine << Sub2(_T("e"), _T("tt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("All") << rptNewLine << _T("(w/ Temp), ") << Sub2(_T("e"), _T("pst")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Permanent") << rptNewLine << _T("(w/o Temp), ") << Sub2(_T("e"), _T("pt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
       }
       else
@@ -211,12 +213,12 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
          {
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("All Strands");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("ptx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("pty")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("ptx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("pty")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
          else
          {
-            (*p_table)(1, col++) << COLHDR(_T("All Strands") << rptNewLine << Sub2(_T("e"), _T("pt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("All Strands") << rptNewLine << Sub2(_T("e"), _T("pt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
       }
    }
@@ -230,18 +232,18 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
       {
          p_table->SetColumnSpan(1, col, 2);
          (*p_table)(1, col) << _T("Straight");
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("sx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("sy")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("sx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("sy")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
          p_table->SetColumnSpan(1, col, 2);
          (*p_table)(1, col) << LABEL_HARP_TYPE(pStrandGeom->GetAreHarpedStrandsForcedStraight(segmentKey));
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("hx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("hy")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("hx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("hy")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
       else
       {
-         (*p_table)(1, col++) << COLHDR(_T("Straight") << rptNewLine << Sub2(_T("e"), _T("s")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*p_table)(1, col++) << COLHDR(LABEL_HARP_TYPE(pStrandGeom->GetAreHarpedStrandsForcedStraight(segmentKey)) << rptNewLine << Sub2(_T("e"), _T("h")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(1, col++) << COLHDR(_T("Straight") << rptNewLine << Sub2(_T("e"), _T("s")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*p_table)(1, col++) << COLHDR(LABEL_HARP_TYPE(pStrandGeom->GetAreHarpedStrandsForcedStraight(segmentKey)) << rptNewLine << Sub2(_T("e"), _T("h")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
 
       if (bTempStrands)
@@ -250,24 +252,24 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
          {
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("Temporary");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("tx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("ty")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("tx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("ty")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("All") << rptNewLine << _T("(w/ Temp)");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("psx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("psy")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("psx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("psy")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("Permanent") << rptNewLine << _T("(w/o Temp");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("px")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("py")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("px")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("py")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
          else
          {
-            (*p_table)(1, col++) << COLHDR(_T("Temporary") << rptNewLine << Sub2(_T("e"), _T("t")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(1, col++) << COLHDR(_T("All") << rptNewLine << _T("(w/ Temp), ") << Sub2(_T("e"), _T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(1, col++) << COLHDR(_T("Permanent") << rptNewLine << _T("(w/o Temp), ") << Sub2(_T("e"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Temporary") << rptNewLine << Sub2(_T("e"), _T("t")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("All") << rptNewLine << _T("(w/ Temp), ") << Sub2(_T("e"), _T("ps")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("Permanent") << rptNewLine << _T("(w/o Temp), ") << Sub2(_T("e"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
       }
       else
@@ -276,12 +278,12 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
          {
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("All Strands");
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("px")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("py")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("px")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(2, col++) << COLHDR(Sub2(_T("e"), _T("py")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
          else
          {
-            (*p_table)(1, col++) << COLHDR(_T("All Strands") << rptNewLine << Sub2(_T("e"), _T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*p_table)(1, col++) << COLHDR(_T("All Strands") << rptNewLine << Sub2(_T("e"), _T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
          }
       }
    }
@@ -301,7 +303,7 @@ rptRcTable* CStrandEccTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
 
    INIT_UV_PROTOTYPE(rptPointOfInterest, rptReleasePoi, pDisplayUnits->GetSpanLengthUnit(), false);
    INIT_UV_PROTOTYPE(rptPointOfInterest, rptErectedPoi, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue, ecc, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(LengthSectionValue, ecc, pDisplayUnits->GetComponentDimUnit(), false);
 
    GET_IFACE2(pBroker, IPointOfInterest, pPoi);
 

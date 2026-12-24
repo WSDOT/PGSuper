@@ -45,6 +45,8 @@
 
 #include <algorithm>
 
+using namespace WBFL::Reporter;
+
 
 static const COLORREF BACKGROUND_COLOR  = WHITE;
 static const COLORREF VOID_COLOR        = WHITE;
@@ -73,7 +75,7 @@ LPCTSTR CMomentCapacityChapterBuilder::GetName() const
    return TEXT("Moment Capacity Details");
 }
 
-rptChapter* CMomentCapacityChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CMomentCapacityChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    USES_CONVERSION;
 
@@ -86,8 +88,8 @@ rptChapter* CMomentCapacityChapterBuilder::Build(const std::shared_ptr<const WBF
    auto pBroker = pSpec->GetBroker();
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
 
    GET_IFACE2(pBroker,IIntervals,pIntervals);
@@ -117,20 +119,20 @@ rptChapter* CMomentCapacityChapterBuilder::Build(const std::shared_ptr<const WBF
    bool bUnconfinedConcrete = !IsUHPC(pMaterials->GetSegmentConcreteType(segmentKey)) || (pBridgeDesc->HasStructuralLongitudinalJoints() ? !IsUHPC(pMaterials->GetLongitudinalJointConcreteType()) : false);
 
    /////////////////////////////////////
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,   area,   pDisplayUnits->GetAreaUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cg,     pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(),       false);
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(),       true);
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dist,   pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( AreaUnitValue,   area,   pDisplayUnits->GetAreaUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cg,     pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(),       false);
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(),       true);
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dist,   pDisplayUnits->GetComponentDimUnit(), true );
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), true );
 
-   rptRcScalar strain;
+   Scalar strain;
    strain.SetFormat(WBFL::System::NumericFormatTool::Format::Automatic);
    strain.SetWidth(9);
    strain.SetPrecision(4);
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
 
    location.PrefixAttributes(false); // put the attributes after the location
@@ -192,36 +194,36 @@ rptChapter* CMomentCapacityChapterBuilder::Build(const std::shared_ptr<const WBF
    if (pmcd->ReinforcementStressLimitStateSolution)
       ReportSolution(pBroker, _T("Capacity at reinforcement stress limit state"), pChapter, pmcd->girderShapeIndex, pmcd->deckShapeIndex, pmcd->Section, pmcd->ReinforcementStressLimitStateSolution, bPositiveMoment, pDisplayUnits);
 
-   std::_tstring strImagePath = rptStyleManager::GetImagePath();
+   std::_tstring strImagePath = StyleManager::GetImagePath();
 
    if (bPCIUHPC)
    {
       *pPara << Bold(_T("PCI UHPC Concrete Stress-Strain Model (PCI UHPC SDG E.6.1)")) << rptNewLine;
-      *pPara << rptRcImage(strImagePath + _T("PCI_UHPC_Concrete.png")) << rptNewLine;
+      *pPara << Image(strImagePath + _T("PCI_UHPC_Concrete.png")) << rptNewLine;
    }
 
    if (bUHPC)
    {
       *pPara << Bold(_T("UHPC Concrete Stress-Strain Model (GS 1.4.2.4.3 & 1.4.2.5.4)")) << rptNewLine;
-      *pPara << rptRcImage(strImagePath + _T("UHPC_Concrete.png")) << rptNewLine;
+      *pPara << Image(strImagePath + _T("UHPC_Concrete.png")) << rptNewLine;
    }
 
    if (bUnconfinedConcrete)
    {
       *pPara << Bold(_T("Unconfined Concrete Stress-Strain Model")) << rptNewLine;
-      *pPara << rptRcImage(strImagePath + _T("UnconfinedConcrete.png")) << rptNewLine;
+      *pPara << Image(strImagePath + _T("UnconfinedConcrete.png")) << rptNewLine;
    }
 
    *pPara << Bold(_T("Prestressing Strand Model")) << rptNewLine;
-   *pPara << rptRcImage(strImagePath + _T("PowerFormula.png")) << rptNewLine;
+   *pPara << Image(strImagePath + _T("PowerFormula.png")) << rptNewLine;
 
    *pPara << Bold(_T("Reinforcement Model")) << rptNewLine;
-   *pPara << rptRcImage(strImagePath + _T("Rebar.png")) << rptNewLine;
+   *pPara << Image(strImagePath + _T("Rebar.png")) << rptNewLine;
 
    return pChapter;
 }
 
-rptRcImage* CMomentCapacityChapterBuilder::CreateImage(IndexType girderShapeIndex, IndexType deckShapeIndex, CComPtr<IGeneralSection> section, CComPtr<IMomentCapacitySolution> solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Image* CMomentCapacityChapterBuilder::CreateImage(IndexType girderShapeIndex, IndexType deckShapeIndex, CComPtr<IGeneralSection> section, CComPtr<IMomentCapacitySolution> solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    CImage image;
    DrawSection(image,girderShapeIndex,deckShapeIndex,section,solution,bPositiveMoment,pDisplayUnits);
@@ -282,7 +284,7 @@ rptRcImage* CMomentCapacityChapterBuilder::CreateImage(IndexType girderShapeInde
 
    image.Save(strFilename.c_str(),Gdiplus::ImageFormatPNG);
 
-   rptRcImage* pImage = new rptRcImage(strFilename.c_str(),rptRcImage::Baseline);
+   Image* pImage = new Image(strFilename.c_str(),Image::Baseline);
    return pImage;
 
 }
@@ -728,30 +730,30 @@ void CMomentCapacityChapterBuilder::DrawSlice(IShape* pShape,CDC* pDC, WBFL::Gra
    }
 }
 
-void CMomentCapacityChapterBuilder::ReportSolution(std::shared_ptr<WBFL::EAF::Broker> pBroker,const TCHAR* strTitle,rptChapter* pChapter, IndexType girderShapeIndex, IndexType deckShapeIndex, CComPtr<IGeneralSection> section,CComPtr<IMomentCapacitySolution> solution,bool bPositiveMoment,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CMomentCapacityChapterBuilder::ReportSolution(std::shared_ptr<WBFL::EAF::Broker> pBroker,const TCHAR* strTitle,Chapter* pChapter, IndexType girderShapeIndex, IndexType deckShapeIndex, CComPtr<IGeneralSection> section,CComPtr<IMomentCapacitySolution> solution,bool bPositiveMoment,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, cg, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dist, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, cg, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dist, pDisplayUnits->GetComponentDimUnit(), true);
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptPerLengthUnitValue, curvature, pDisplayUnits->GetCurvatureUnit(), true);
+   INIT_UV_PROTOTYPE(PerLengthUnitValue, curvature, pDisplayUnits->GetCurvatureUnit(), true);
 
-   rptRcScalar strain;
+   Scalar strain;
    strain.SetFormat(WBFL::System::NumericFormatTool::Format::Automatic);
    strain.SetWidth(7);
    strain.SetPrecision(4);
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
-   auto pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   auto pPara = new Paragraph(StyleManager::GetHeadingStyle());
    (*pChapter) << pPara;
    pPara->SetName(strTitle);
    (*pPara) << strTitle << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
 
    Float64 Fz(0.0), Mx(0.0), My(0.0), C(0.0), T(0.0);
@@ -787,30 +789,30 @@ void CMomentCapacityChapterBuilder::ReportSolution(std::shared_ptr<WBFL::EAF::Br
    *pPara << CreateImage(girderShapeIndex,deckShapeIndex, section, solution, bPositiveMoment, pDisplayUnits);
 
    // Table
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(16, _T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(16, _T(""));
    (*pPara) << pTable << rptNewLine;
 
-   pTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    (*pTable)(0, col++) << _T("Slice");
    (*pTable)(0, col++) << _T("Piece");
-   (*pTable)(0, col++) << COLHDR(_T("Area"), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("top")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bot")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("cg")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0, col++) << COLHDR(RPT_FPE, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Area"), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("top")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bot")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("cg")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_FPE, StressUnitTag, pDisplayUnits->GetStressUnit());
    (*pTable)(0, col++) << _T("Initial") << rptNewLine << _T("Strain") << rptNewLine << _T("at ") << Sub2(_T("Y"),_T("cg"));
    (*pTable)(0, col++) << _T("Incremental") << rptNewLine << _T("Strain") << rptNewLine << _T("at ") << Sub2(_T("Y"), _T("cg"));
    (*pTable)(0, col++) << _T("Total") << rptNewLine << _T("Strain") << rptNewLine << _T("at ") << Sub2(_T("Y"), _T("cg"));
    (*pTable)(0, col++) << RPT_FPX << _T("/") << RPT_FPS;
    //(*pTable)(0, col++) << _T("Strain") << rptNewLine << _T("Limit"); // want to report this if strains are limited
-   (*pTable)(0, col++) << COLHDR(_T("Foreground") << rptNewLine << _T("Stress (Fg)"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(0, col++) << COLHDR(_T("Background") << rptNewLine << _T("Stress (Bg)"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(0, col++) << COLHDR(_T("Stress") << rptNewLine << _T("(Fg - Bg)"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(0, col++) << COLHDR(symbol(delta) << _T("F =") << rptNewLine << _T("(Area)(Stress)"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(0, col++) << COLHDR(symbol(delta) << _T("M =") << rptNewLine << _T("(") << symbol(delta) << _T("F") << _T(")(") << Sub2(_T("Y"), _T("cg")) << _T(")"), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Foreground") << rptNewLine << _T("Stress (Fg)"), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Background") << rptNewLine << _T("Stress (Bg)"), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Stress") << rptNewLine << _T("(Fg - Bg)"), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(symbol(delta) << _T("F =") << rptNewLine << _T("(Area)(Stress)"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(0, col++) << COLHDR(symbol(delta) << _T("M =") << rptNewLine << _T("(") << symbol(delta) << _T("F") << _T(")(") << Sub2(_T("Y"), _T("cg")) << _T(")"), MomentUnitTag, pDisplayUnits->GetMomentUnit());
 
    force.ShowUnitTag(false);
    moment.ShowUnitTag(false);

@@ -44,6 +44,8 @@
 
 #include <algorithm>
 
+using namespace WBFL::Reporter;
+
 CHorizontalInterfaceShearCapacityDetailsChapterBuilder::CHorizontalInterfaceShearCapacityDetailsChapterBuilder(bool bDesign,bool bRating,bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -56,7 +58,7 @@ LPCTSTR CHorizontalInterfaceShearCapacityDetailsChapterBuilder::GetName() const
    return TEXT("Horizontal Interface Shear Capacity Details");
 }
 
-rptChapter* CHorizontalInterfaceShearCapacityDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CHorizontalInterfaceShearCapacityDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -88,9 +90,9 @@ rptChapter* CHorizontalInterfaceShearCapacityDetailsChapterBuilder::Build(const 
    bool bDesign = m_bDesign;
    bool bRating = m_bRating;
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* pPara = new rptParagraph();
+   Paragraph* pPara = new Paragraph();
    *pChapter << pPara;
 
    GET_IFACE2(pBroker,IPointOfInterest,pPoi);
@@ -103,7 +105,7 @@ rptChapter* CHorizontalInterfaceShearCapacityDetailsChapterBuilder::Build(const 
    pBridge->GetGirderline(girderKey, &vGirderKeys);
    for(const auto& thisGirderKey : vGirderKeys)
    {
-      rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
 
       bool bPermit = pLimitStateForces->IsStrengthIIApplicable(thisGirderKey);
@@ -171,7 +173,7 @@ rptChapter* CHorizontalInterfaceShearCapacityDetailsChapterBuilder::Build(const 
 
          if (1 < vLimitStates.size())
          {
-            pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            pPara = new Paragraph(StyleManager::GetHeadingStyle());
             pPara->SetName(GetLimitStateString(limitState));
             *pPara << pPara->GetName() << rptNewLine;
             *pChapter << pPara;

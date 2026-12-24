@@ -25,6 +25,8 @@
 #include "SpecLibraryEntryImpl.h"
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 inline constexpr auto operator+(WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod a) noexcept { return std::underlying_type<WBFL::LRFD::RefinedLosses2005::RelaxationLossMethod>::type(a); }
 
 bool PrestressLossCriteria::Compare(const PrestressLossCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
@@ -165,17 +167,17 @@ bool PrestressLossCriteria::Compare(const PrestressLossCriteria& other, const Sp
    return bSame;
 }
 
-void PrestressLossCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void PrestressLossCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Losses Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptTimeUnitValue, time, pDisplayUnits->GetWholeDaysUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(TimeUnitValue, time, pDisplayUnits->GetWholeDaysUnit(), true);
 
    bool bReportElasticGainParameters = false;
    std::_tstring relaxation_method[3] = {

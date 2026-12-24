@@ -47,7 +47,7 @@ public:
    CLibraryUsageParagraph();
    virtual ~CLibraryUsageParagraph();
 
-   virtual rptParagraph* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, bool doPrintTable=true) const;
+   virtual WBFL::Reporter::Paragraph* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, bool doPrintTable=true) const;
 
 private:
    CLibraryUsageParagraph(const CLibraryUsageParagraph& rOther);

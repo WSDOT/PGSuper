@@ -34,10 +34,10 @@ class REPORTINGCLASS CLiveLoadDetailsChapterBuilder : public CPGSuperChapterBuil
 public:
    CLiveLoadDetailsChapterBuilder(bool bDesign,bool bRating,bool bSelect = true);
    virtual LPCTSTR GetName() const override;
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
    bool m_bDesign, m_bRating;
 
-   static void ReportLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::_tstring& load_name, rptParagraph* pPara,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   static void ReportLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::_tstring& load_name, WBFL::Reporter::Paragraph* pPara,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 };

@@ -24,6 +24,8 @@
 #include <PsgLib/DifferenceItem.h>
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 bool PrestressedElementCriteria::Compare(const PrestressedElementCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
 {
    bool bSame = true;
@@ -106,19 +108,19 @@ bool PrestressedElementCriteria::Compare(const PrestressedElementCriteria& other
    return bSame;
 }
 
-void PrestressedElementCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void PrestressedElementCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Stress Limits for Concrete - Prestressed Members, LRFD 5.9.2.3") << rptNewLine;
 
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Concrete Stress Limits - Temporary Stresses ")<< WBFL::LRFD::LrfdLosses10th(WBFL::LRFD::ltTemporary) << _T("- LRFD 5.9.2.3.1") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("- Compressive stress : ") << CompressionStressCoefficient_BeforeLosses << RPT_FCI << rptNewLine;
@@ -129,11 +131,11 @@ void PrestressedElementCriteria::Report(rptChapter* pChapter, std::shared_ptr<IE
    {
       *pPara << _T("Maximum cover needed for reinforcement bars to resist tensile force required to use higher stress limit : ") << dim.SetValue(MaxCoverToUseHigherTensionStressLimit) << rptNewLine;
    }
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Concrete Stress Limits - Stresses at Service Limit State") << WBFL::LRFD::LrfdLosses10th(WBFL::LRFD::ltService) << _T("(LRFD 5.9.2.3.2") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T(" - Compressive stress due to the sum of effective prestress and permanent loads : ") << CompressionStressCoefficient_PermanentLoadsOnly_AfterLosses << RPT_FC << rptNewLine;
@@ -149,11 +151,11 @@ void PrestressedElementCriteria::Report(rptChapter* pChapter, std::shared_ptr<IE
 
    if (bCheckTemporaryStresses)
    {
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       *pChapter << pPara;
       *pPara << _T("Concrete Stress Limits for Temporary Loading Conditions (Optional) (PGSuper only)") << rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       *pPara << _T("Stress Limits immediately after Temporary Strand Removal") << rptNewLine;
@@ -168,11 +170,11 @@ void PrestressedElementCriteria::Report(rptChapter* pChapter, std::shared_ptr<IE
    }
 
 
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Concrete Stress Limits - Fatigue Limit State, LRFD 5.5.3.1") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("For prestressed components in other than segmentally constructed bridges, the compressive stress due to the Fatigue I load combination plus one-half the sum of the unfactored effective prestress and permanent loads shall not exceed ")
       << CompressionStressCoefficient_Fatigue << RPT_FC << _T(" after losses") << rptNewLine;

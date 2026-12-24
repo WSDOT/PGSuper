@@ -31,6 +31,8 @@
 #include <PsgLib\GirderGroupData.h>
 #include <PsgLib\BridgeDescription2.h>
 
+using namespace WBFL::Reporter;
+
 
 CTemporarySupportElevationDetailsChapterBuilder::CTemporarySupportElevationDetailsChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -42,12 +44,12 @@ LPCTSTR CTemporarySupportElevationDetailsChapterBuilder::GetName() const
    return _T("Temporary Support Elevation Details");
 }
 
-rptChapter* CTemporarySupportElevationDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTemporarySupportElevationDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -68,7 +70,7 @@ rptChapter* CTemporarySupportElevationDetailsChapterBuilder::Build(const std::sh
       //return pChapter;
    }
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -79,11 +81,11 @@ rptChapter* CTemporarySupportElevationDetailsChapterBuilder::Build(const std::sh
       return pChapter;
    }
 
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("TemporarySupportElevation.png")) << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("TemporarySupportElevation.png")) << rptNewLine;
 
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, elev, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, elev, pDisplayUnits->GetSpanLengthUnit(), false);
    std::_tstring strSlopeTag = pDisplayUnits->GetAlignmentLengthUnit().UnitOfMeasure.UnitTag();
 
    bool bHasOverlay = false;
@@ -118,7 +120,7 @@ rptChapter* CTemporarySupportElevationDetailsChapterBuilder::Build(const std::sh
       {
          nColumns++;
       }
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns, strTitle);
+      Table* pTable = StyleManager::CreateDefaultTable(nColumns, strTitle);
 
       *pPara << pTable << rptNewLine;
 
@@ -127,34 +129,34 @@ rptChapter* CTemporarySupportElevationDetailsChapterBuilder::Build(const std::sh
       (*pTable)(0, col++) << _T("Segment");
       (*pTable)(0, col++) << _T("CL Brg") << rptNewLine << _T("Location");
       (*pTable)(0, col++) << _T("Station");
-      (*pTable)(0, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
       if (bIsDirectHaunchInput)
       {
-         (*pTable)(0, col++) << COLHDR(_T("Design") << rptNewLine << _T("Deck") << rptNewLine << _T("Elev"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*pTable)(0, col++) << COLHDR(_T("Design") << rptNewLine << _T("Deck") << rptNewLine << _T("Elev"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
       }
 
-      (*pTable)(0, col++) << COLHDR(_T("Finish") << rptNewLine << _T("Deck") << rptNewLine << _T("Elev"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Finish") << rptNewLine << _T("Deck") << rptNewLine << _T("Elev"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
       (*pTable)(0, col++) << _T("Profile") << rptNewLine << _T("Grade") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
       (*pTable)(0, col++) << _T("Girder") << rptNewLine << _T("Grade") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
       (*pTable)(0, col++) << _T("Girder") << rptNewLine << _T("Orientation") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
       if (bHasOverlay)
       {
-         (*pTable)(0, col++) << COLHDR(_T("Overlay Depth"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*pTable)(0, col++) << COLHDR(_T("Overlay Depth"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
-      (*pTable)(0, col++) << COLHDR(_T("Slab") << rptNewLine << _T("Offset"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Slab") << rptNewLine << _T("Offset"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
       if (bIsDirectHaunchInput)
       {
-         (*pTable)(0, col++) << COLHDR(_T("Haunch") << rptNewLine << _T("Depth"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*pTable)(0, col++) << COLHDR(_T("Haunch") << rptNewLine << _T("Depth"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
 
-      (*pTable)(0, col++) << COLHDR(_T("Adjusted") << rptNewLine << _T("Girder") << rptNewLine << _T("Height"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Adjusted") << rptNewLine << _T("Girder") << rptNewLine << _T("Height"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       if (bHasElevationAdjustment)
       {
-         (*pTable)(0, col++) << COLHDR(_T("Elevation") << rptNewLine << _T("Adjustment"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*pTable)(0, col++) << COLHDR(_T("Elevation") << rptNewLine << _T("Adjustment"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
-      (*pTable)(0, col++) << COLHDR(_T("Bottom") << rptNewLine << _T("Girder") << rptNewLine << _T("Elevation"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Bottom") << rptNewLine << _T("Girder") << rptNewLine << _T("Elevation"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
       RowIndexType row = pTable->GetNumberOfHeaderRows();
 
@@ -175,7 +177,7 @@ rptChapter* CTemporarySupportElevationDetailsChapterBuilder::Build(const std::sh
             {
                (*pTable)(row, col++) << strMemberEnd[details.endType];
             }
-            (*pTable)(row, col++) << rptRcStation(details.Station, &pDisplayUnits->GetStationFormat());
+            (*pTable)(row, col++) << WBFL::Reporter::Station(details.Station, &pDisplayUnits->GetStationFormat());
             (*pTable)(row, col++) << RPT_OFFSET(details.Offset, elev);
 
             if (bIsDirectHaunchInput)

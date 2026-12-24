@@ -34,11 +34,11 @@ public:
    CCritSectionChapterBuilder(bool bDesign,bool bRating,bool bSelect = true);
 
    virtual LPCTSTR GetName() const override;
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
    bool m_bDesign;
    bool m_bRating;
 
-   void Build(rptChapter* pChapter,pgsTypes::LimitState limitState,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level) const;
+   void Build(WBFL::Reporter::Chapter* pChapter,pgsTypes::LimitState limitState,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level) const;
 };

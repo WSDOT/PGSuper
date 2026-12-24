@@ -43,6 +43,8 @@
 #include <psgLib\SpecLibraryEntry.h>
 #include <psgLib\GirderLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 CTexasIBNSChapterBuilder::CTexasIBNSChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -54,7 +56,7 @@ LPCTSTR CTexasIBNSChapterBuilder::GetName() const
    return TEXT("Girder Schedule");
 }
 
-rptChapter* CTexasIBNSChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTexasIBNSChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pMultiGirderRptSpec = std::dynamic_pointer_cast<const CMultiGirderReportSpecification>(pRptSpec);
    if (pMultiGirderRptSpec != nullptr)
@@ -64,7 +66,7 @@ rptChapter* CTexasIBNSChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
       GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
       GET_IFACE2(pBroker,IArtifact,pIArtifact);
 
-      rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+      Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
       bool bUnitsSI = IS_SI_UNITS(pDisplayUnits);
 
       const std::vector<CGirderKey>& girderKeys( pMultiGirderRptSpec->GetGirderKeys() );
@@ -109,13 +111,13 @@ rptChapter* CTexasIBNSChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
 
       if( bPassed )
       {
-         rptParagraph* pPara = new rptParagraph;
+         Paragraph* pPara = new Paragraph;
          *pChapter << pPara;
          *pPara << color(Green) << _T("The Specification Check was Successful") << color(Black) << rptNewLine;
       }
       else
       {
-         rptParagraph* pPara = new rptParagraph;
+         Paragraph* pPara = new Paragraph;
          *pChapter << pPara;
          *pPara << color(Red) << _T("The Specification Check Was Not Successful") << color(Black);
       }
@@ -123,7 +125,7 @@ rptChapter* CTexasIBNSChapterBuilder::Build(const std::shared_ptr<const WBFL::Re
       // let the paragraph builder do all the work here...
       bool doEjectPage;
       CTexasIBNSParagraphBuilder parabuilder;
-      rptParagraph* pcontent = parabuilder.Build(pBroker,segmentKeys,pDisplayUnits,level, doEjectPage);
+      Paragraph* pcontent = parabuilder.Build(pBroker,segmentKeys,pDisplayUnits,level, doEjectPage);
 
       *pChapter << pcontent;
 

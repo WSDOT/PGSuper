@@ -27,6 +27,8 @@
 
 #include <IFace\Project.h>
 
+using namespace WBFL::Reporter;
+
 
 
 CCopyTempSupportPropertiesChapterBuilder::CCopyTempSupportPropertiesChapterBuilder(bool bSelect) :
@@ -40,14 +42,14 @@ LPCTSTR CCopyTempSupportPropertiesChapterBuilder::GetName() const
    return TEXT("Temporary Support Properties Comparison");
 }
 
-rptChapter* CCopyTempSupportPropertiesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CCopyTempSupportPropertiesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBrokerRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pCopyTempSupportPropertiesMgrRptSpec = std::dynamic_pointer_cast<const CCopyTempSupportPropertiesReportSpecification>(pRptSpec);
 
    auto pBroker = pBrokerRptSpec->GetBroker();
 
-   rptChapter* pChapter = new rptChapter(GetName());
+   Chapter* pChapter = new Chapter(GetName());
    if (!m_CallBacks.empty())
    {
       for (auto callback : m_CallBacks)
@@ -55,14 +57,14 @@ rptChapter* CCopyTempSupportPropertiesChapterBuilder::Build(const std::shared_pt
          *pChapter << callback->BuildComparisonReportParagraph(m_FromTempSupportIdx, m_ToTempSupports);
       }
 
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("- Note that this report may not show all properties. Refer to the Details report for the pier in question to see a complete listing of properties.");
    }
    else
    {
       ATLASSERT(0);
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("Nothing to report. Please select a property type");
    }

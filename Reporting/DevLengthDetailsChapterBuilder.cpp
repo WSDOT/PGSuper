@@ -33,9 +33,11 @@
 
 #include <PsgLib\BridgeDescription2.h>
 
+using namespace WBFL::Reporter;
+
 
 // Some utility functions
-rptRcTable* CreateDevelopmentTable(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool is_LocationFactor)
+Table* CreateDevelopmentTable(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool is_LocationFactor)
 {
    bool is_2015 = WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims == WBFL::LRFD::BDSManager::GetEdition();
    bool is_2016 = WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition();
@@ -50,17 +52,17 @@ rptRcTable* CreateDevelopmentTable(std::shared_ptr<IEAFDisplayUnits> pDisplayUni
       nColumns += 2; // lamda rl and lamda lw
    }
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable( nColumns, _T(""));
+   Table* pTable = StyleManager::CreateDefaultTable( nColumns, _T(""));
 
    ColumnIndexType col=0;
    (*pTable)(0,col++) << _T("Bar Size");
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("A"),_T("b")),  rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("d"),_T("b")),  rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(RPT_FY,  rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*pTable)(0,col++) << COLHDR(RPT_FC,  rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("A"),_T("b")),  AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("d"),_T("b")),  LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(RPT_FY,  StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(0,col++) << COLHDR(RPT_FC,  StressUnitTag, pDisplayUnits->GetStressUnit() );
    if (is_LocationFactor)
    {
-      (*pTable)(0, col++) << COLHDR(_T("Distance from") << rptNewLine << _T("Bottom"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Distance from") << rptNewLine << _T("Bottom"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       (*pTable)(0, col++) << symbol(lambda) << Sub(_T("rl"));
       (*pTable)(0, col++) << symbol(lambda);
    }
@@ -75,14 +77,14 @@ rptRcTable* CreateDevelopmentTable(std::shared_ptr<IEAFDisplayUnits> pDisplayUni
       (*pTable)(0,col++) << symbol(lambda) << Sub(_T("lw"));
    }
    (*pTable)(0,col++) << _T("Modification")<<rptNewLine<<_T("Factor");
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("l"), _T("db")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("l"), _T("d")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("l"), _T("db")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("l"), _T("d")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    return pTable;
 }
 
-void WriteRowToDevelopmentTable(rptRcTable* pTable, RowIndexType row, CComBSTR barname, const WBFL::LRFD::REBARDEVLENGTHDETAILS& devDetails,
-                                       rptAreaUnitValue& area, rptLengthUnitValue& length, rptStressUnitValue& stress, rptRcScalar& scalar, bool is_LocationFactor)
+void WriteRowToDevelopmentTable(Table* pTable, RowIndexType row, CComBSTR barname, const WBFL::LRFD::REBARDEVLENGTHDETAILS& devDetails,
+                                       AreaUnitValue& area, LengthUnitValue& length, StressUnitValue& stress, Scalar& scalar, bool is_LocationFactor)
 {
    bool is_2015 = WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims == WBFL::LRFD::BDSManager::GetEdition();
    bool is_2016 = WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition();
@@ -121,7 +123,7 @@ LPCTSTR CDevLengthDetailsChapterBuilder::GetName() const
    return TEXT("Transfer and Development Length Details");
 }
 
-rptChapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -140,14 +142,14 @@ rptChapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const W
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptLength2UnitValue, area, pDisplayUnits->GetAreaUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(Length2UnitValue, area, pDisplayUnits->GetAreaUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat(WBFL::System::NumericFormatTool::Format::Fixed);
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -173,7 +175,7 @@ rptChapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const W
       {
          if (1 < nSegments)
          {
-            rptParagraph* pPara = new rptParagraph;
+            Paragraph* pPara = new Paragraph;
             (*pChapter) << pPara;
             (*pPara) << bold(ON) << _T("Segment ") << LABEL_SEGMENT(segIdx) << bold(OFF) << rptNewLine;
          }
@@ -196,12 +198,12 @@ rptChapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const W
 
          ////////////////////////////////////////////////////////////
          // Development of longitudinal rebar in segments
-         rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pParagraph;
 
          (*pParagraph) << _T("Development length of longitudinal reinforcement") << rptNewLine;
 
-         pParagraph = new rptParagraph;
+         pParagraph = new Paragraph;
          *pChapter << pParagraph;
 
          (*pParagraph) << _T("AASHTO LRFD BDS ") << WBFL::LRFD::LrfdCw8th(_T("5.11.2.1"), _T("5.10.8.2.1"));
@@ -229,35 +231,35 @@ rptChapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const W
          {
             if (pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::PCI_UHPC)
             {
-               (*pParagraph) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_PCIUHPC.png")) << rptNewLine;
+               (*pParagraph) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_PCIUHPC.png")) << rptNewLine;
             }
             else if (pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::UHPC)
             {
-               (*pParagraph) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_UHPC.png")) << rptNewLine;
+               (*pParagraph) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_UHPC.png")) << rptNewLine;
             }
             else
             {
                if (WBFL::LRFD::BDSManager::Edition::TenthEdition2024 <= WBFL::LRFD::BDSManager::GetEdition())
                {
-                   (*pParagraph) << rptNewLine << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_2024.png"), _T("l_d = l_{db} \\times \\lambda_{rl} \\times \\lambda_{cf} \\times \\lambda_{rc} \\\\ \\textit{in which:} \\hspace{5 mm}  l_{db} = 0.17 d_b \\left[ \\dfrac{{\\lambda_{er} f_y - \\frac{F_h} {A_b}}} {1.97 \\lambda {f'_c}^{0.25} }\\right]^2 \\\\ \\textit{where:} \\hspace{5 mm} \\lambda_{cf}=\\lambda_{rc}=\\lambda_{er} = 1.0, \\text{ and } F_h = 0.0")) << rptNewLine;
+                   (*pParagraph) << rptNewLine << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_2024.png"), _T("l_d = l_{db} \\times \\lambda_{rl} \\times \\lambda_{cf} \\times \\lambda_{rc} \\\\ \\textit{in which:} \\hspace{5 mm}  l_{db} = 0.17 d_b \\left[ \\dfrac{{\\lambda_{er} f_y - \\frac{F_h} {A_b}}} {1.97 \\lambda {f'_c}^{0.25} }\\right]^2 \\\\ \\textit{where:} \\hspace{5 mm} \\lambda_{cf}=\\lambda_{rc}=\\lambda_{er} = 1.0, \\text{ and } F_h = 0.0")) << rptNewLine;
                }
                else if (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2016Interims <= WBFL::LRFD::BDSManager::GetEdition())
                {
-                  (*pParagraph) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_2016.png")) << rptNewLine;
+                  (*pParagraph) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_2016.png")) << rptNewLine;
                }
                else if (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims == WBFL::LRFD::BDSManager::GetEdition())
                {
-                  (*pParagraph) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_2015.png")) << rptNewLine;
+                  (*pParagraph) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_2015.png")) << rptNewLine;
                }
                else
                {
                   if (IS_US_UNITS(pDisplayUnits))
                   {
-                     (*pParagraph) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_US.png")) << rptNewLine;
+                     (*pParagraph) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_US.png")) << rptNewLine;
                   }
                   else
                   {
-                     (*pParagraph) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_SI.png")) << rptNewLine;
+                     (*pParagraph) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_SI.png")) << rptNewLine;
                   }
                }
             }
@@ -268,7 +270,7 @@ rptChapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const W
                (*pParagraph) << Sub2(symbol(lambda),_T("rl")) << _T(" is taken to be 1.0 for UHPC (GS 1.10.8.2.1)") << rptNewLine;
             }
 
-            rptRcTable* pTable = CreateDevelopmentTable(pDisplayUnits, is_LocationFactor);
+            Table* pTable = CreateDevelopmentTable(pDisplayUnits, is_LocationFactor);
             (*pParagraph) << pTable << rptNewLine;
    
             IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
@@ -361,17 +363,17 @@ rptChapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const W
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    const CDeckDescription2* pDeck = pBridgeDesc->GetDeckDescription();
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    (*pParagraph) << _T("Development length of longitudinal reinforcement in deck slab") << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    (*pParagraph) << _T("AASHTO LRFD BDS ") << WBFL::LRFD::LrfdCw8th(_T("5.11.2.1"), _T("5.10.8.2.1"));
    (*pParagraph) << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
    (*pParagraph) << _T("Primary reinforcement is assumed to be fully developed along their entire length.") << rptNewLine;
 
@@ -384,7 +386,7 @@ rptChapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const W
    {
       (*pParagraph) << _T("Supplemental reinforcement specified using ")<<Sub2(_T("A"),_T("s")) << _T(" is assumed to be developed along their entire length.") << rptNewLine;
 
-      rptRcTable* pTable = CreateDevelopmentTable(pDisplayUnits, false);
+      Table* pTable = CreateDevelopmentTable(pDisplayUnits, false);
       (*pParagraph) << pTable << rptNewLine;
 
       // Need deck concrete properties for all

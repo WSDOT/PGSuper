@@ -37,7 +37,7 @@ public:
 
    CColumnPropertiesTable& operator = (const CColumnPropertiesTable& rOther);
 
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
 protected:
    void MakeCopy(const CColumnPropertiesTable& rOther);

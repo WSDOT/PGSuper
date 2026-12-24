@@ -47,12 +47,14 @@
 #include <psgLib/SpecLibraryEntry.h>
 #include <psglib/GirderLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const CGirderKey& girderKey,
                              const PoiList& vPoi,
-                             rptChapter* pChapter,
+                             Chapter* pChapter,
                              IntervalIndexType intervalIdx,
                              const CString& strStageName,
                                  bool bPositiveMoment);
@@ -61,7 +63,7 @@ void write_crack_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const CGirderKey& girderKey,
                                    const PoiList& vPoi,
-                                   rptChapter* pChapter,
+                                   Chapter* pChapter,
                                    IntervalIndexType intervalIdx,
                                    const CString& strStageName,
                                  bool bPositiveMoment);
@@ -70,7 +72,7 @@ void write_min_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                  std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const CGirderKey& girderKey,
                                  const PoiList& vPoi,
-                                 rptChapter* pChapter,
+                                 Chapter* pChapter,
                                  IntervalIndexType intervalIdx,
                                  const CString& strStageName,
                                  bool bPositiveMoment);
@@ -79,7 +81,7 @@ void write_over_reinforced_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> 
                                  std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const CGirderKey& girderKey,
                                  const PoiList& vPoi,
-                                 rptChapter* pChapter,
+                                 Chapter* pChapter,
                                  IntervalIndexType intervalIdx,
                                  const CString& strStageName,
                                  bool bPositiveMoment);
@@ -96,7 +98,7 @@ LPCTSTR CMomentCapacityDetailsChapterBuilder::GetName() const
    return TEXT("Moment Capacity Details");
 }
 
-rptChapter* CMomentCapacityDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CMomentCapacityDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -115,7 +117,7 @@ rptChapter* CMomentCapacityDetailsChapterBuilder::Build(const std::shared_ptr<co
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -140,9 +142,9 @@ rptChapter* CMomentCapacityDetailsChapterBuilder::Build(const std::shared_ptr<co
       CString strLabel;
       strLabel.Format(_T("Interval %d - %s"),LABEL_INTERVAL(lastIntervalIdx),pIntervals->GetDescription(lastIntervalIdx).c_str());
 
-      rptParagraph* pPara;
+      Paragraph* pPara;
 
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       *pChapter << pPara;
 
 
@@ -187,7 +189,7 @@ rptChapter* CMomentCapacityDetailsChapterBuilder::Build(const std::shared_ptr<co
 
       if ( bProcessNegativeMoments )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Negative Moment Capacity Details") << rptNewLine;
          *pPara << _T("Complete strain compatibility analysis results are available in the Moment Capacity Details report") << rptNewLine;
@@ -209,12 +211,12 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const CGirderKey& girderKey,
                              const PoiList& vPoi,
-                             rptChapter* pChapter,
+                             Chapter* pChapter,
                              IntervalIndexType intervalIdx,
                              const CString& strStageName,
                              bool bPositiveMoment)
 {
-   rptParagraph* pPara = new rptParagraph();
+   Paragraph* pPara = new Paragraph();
    *pChapter << pPara;
 
    ASSERT_GIRDER_KEY(girderKey);
@@ -265,12 +267,12 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       strPicture = pFactory->GetNegativeMomentCapacitySchematicImage(deckType);
    }
 
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + strPicture) << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + strPicture) << rptNewLine;
 
    *pPara << rptNewLine;
 
    // Setup the table
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    CString strLabel;
@@ -317,16 +319,16 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       nColumns += 1; // for fpt_avg_girder
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nColumns, strLabel);
+   Table* table = StyleManager::CreateDefaultTable(nColumns, strLabel);
 
    *pPara << table << rptNewLine;
 
 
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    (*pPara) << _T("* Used to compute ") << Sub2(_T("d"), _T("v")) << _T(" for shear. Depth to resultant tension force for reinforcement on the tension half of the section. See PCI Bridge Design Manual, 3rd Edition, MNL-133-11, §8.4.1.2") << rptNewLine;
 
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    if (bUHPC)
    {
@@ -351,8 +353,8 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    ColumnIndexType col = 0;
@@ -361,24 +363,24 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    IntervalIndexType lastCompositeDeckIntervalIdx = pIntervals->GetLastCompositeDeckInterval();
    if ( intervalIdx < lastCompositeDeckIntervalIdx)
    {
-      (*table)(0,col++)  << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0,col++)  << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
    else
    {
-      (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
 
-   (*table)(0,col++) << COLHDR(_T("c"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("c")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("e")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("c"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("c")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("e")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    
-   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("e")) << rptNewLine << _T("(Shear *)"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("e")) << rptNewLine << _T("(Shear *)"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
-   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("t")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("t")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    if (bUHPC)
    {
-      (*table)(0, col++) << COLHDR(Sub2(symbol(psi), _T("n")), rptPerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
-      (*table)(0, col++) << COLHDR(Sub2(symbol(psi), _T("sl")), rptPerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
+      (*table)(0, col++) << COLHDR(Sub2(symbol(psi), _T("n")), PerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
+      (*table)(0, col++) << COLHDR(Sub2(symbol(psi), _T("sl")), PerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
    }
 
    if (WBFL::LRFD::BDSManager::Edition::SixthEdition2012 <= WBFL::LRFD::BDSManager::GetEdition())
@@ -388,16 +390,16 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
    if ( bPositiveMoment )
    {
-      (*table)(0,col++) << COLHDR(RPT_STRESS(_T("ps,avg")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(RPT_STRESS(_T("ps,avg")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       if (0 < nMaxSegmentTendons)
       {
-         (*table)(0, col++) << COLHDR(_T("Segment Tendons") << rptNewLine << RPT_STRESS(_T("pt,avg")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(_T("Segment Tendons") << rptNewLine << RPT_STRESS(_T("pt,avg")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
 
       if ( 0 < nGirderTendons )
       {
-         (*table)(0,col++) << COLHDR(_T("Girder Tendons") << rptNewLine << RPT_STRESS(_T("pt,avg")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(0,col++) << COLHDR(_T("Girder Tendons") << rptNewLine << RPT_STRESS(_T("pt,avg")), StressUnitTag, pDisplayUnits->GetStressUnit() );
       }
 
       if ( WBFL::LRFD::BDSManager::GetEdition() <= WBFL::LRFD::BDSManager::Edition::FifthEdition2010 )
@@ -409,41 +411,41 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    {
       if (moment_capacity_criteria.bIncludeStrandForNegMoment || 0 < nGirderTendons+nMaxSegmentTendons)
       {
-         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("ps,avg")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*table)(0,col++) << COLHDR(RPT_STRESS(_T("ps,avg")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
          if (0 < nMaxSegmentTendons)
          {
-            (*table)(0, col++) << COLHDR(_T("Segment Tendons") << rptNewLine << RPT_STRESS(_T("pt,avg")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*table)(0, col++) << COLHDR(_T("Segment Tendons") << rptNewLine << RPT_STRESS(_T("pt,avg")), StressUnitTag, pDisplayUnits->GetStressUnit());
          }
 
          if (0 < nGirderTendons)
          {
-            (*table)(0, col++) << COLHDR(_T("Girder Tendons") << rptNewLine << RPT_STRESS(_T("pt,avg")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*table)(0, col++) << COLHDR(_T("Girder Tendons") << rptNewLine << RPT_STRESS(_T("pt,avg")), StressUnitTag, pDisplayUnits->GetStressUnit());
          }
       }
    }
 
    (*table)(0,col++) << symbol(phi);
-   (*table)(0,col++) << COLHDR(_T("Moment") << rptNewLine << _T("Arm"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,col++) << COLHDR(_T("C"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
-   (*table)(0,col++) << COLHDR(_T("T"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
-   (*table)(0, col++) << COLHDR(Sub2(_T("M"),_T("n")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-   (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("r")) << _T(" = ") << symbol(phi) << Sub2(_T("M"),_T("n")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+   (*table)(0,col++) << COLHDR(_T("Moment") << rptNewLine << _T("Arm"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("C"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+   (*table)(0,col++) << COLHDR(_T("T"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+   (*table)(0, col++) << COLHDR(Sub2(_T("M"),_T("n")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("r")) << _T(" = ") << symbol(phi) << Sub2(_T("M"),_T("n")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    (*table)(0, col++) << _T("Controlling +");
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,    pDisplayUnits->GetGeneralForceUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptPerLengthUnitValue, curvature, pDisplayUnits->GetCurvatureUnit(), false);
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,    pDisplayUnits->GetGeneralForceUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(PerLengthUnitValue, curvature, pDisplayUnits->GetCurvatureUnit(), false);
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
-   rptRcScalar strain;
+   Scalar strain;
    strain.SetFormat(WBFL::System::NumericFormatTool::Format::Automatic);
    strain.SetWidth(9);
    strain.SetPrecision(4);
@@ -576,12 +578,12 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       count++;
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    if (bUHPC)
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("UHPC_FlexureResistanceFactor.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_FlexureResistanceFactor.png")) << rptNewLine;
       GET_IFACE2(pBroker, IResistanceFactors, pResistanceFactors);
       *pPara << Sub2(symbol(mu), _T("l")) << _T(" = ") << pResistanceFactors->GetDuctilityCurvatureRatioLimit() << _T(" GS 1.6.2") << rptNewLine;
    }
@@ -589,7 +591,7 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    {
       if ( pSpec->GetMomentCapacityMethod() == WSDOT_METHOD || bAfter2005 )
       {
-         *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("GeneralizedFlexureResistanceFactor.png")) << rptNewLine;
+         *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("GeneralizedFlexureResistanceFactor.png")) << rptNewLine;
       }
    }
    else
@@ -600,17 +602,17 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
       if ( 0 < nGirderTendons+nMaxSegmentTendons )
       {
-         *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("PositiveMomentFlexureResistanceFactor_SplicedGirders.png")) << rptNewLine;
+         *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("PositiveMomentFlexureResistanceFactor_SplicedGirders.png")) << rptNewLine;
       }
       else
       {
          if ( bPositiveMoment )
          {
-            *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("PositiveMomentFlexureResistanceFactor.png")) << rptNewLine;
+            *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("PositiveMomentFlexureResistanceFactor.png")) << rptNewLine;
          }
          else
          {
-            *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("NegativeMomentFlexureResistanceFactor.png")) << rptNewLine;
+            *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("NegativeMomentFlexureResistanceFactor.png")) << rptNewLine;
          }
       }
    }
@@ -621,7 +623,7 @@ void write_crack_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const CGirderKey& girderKey,
                                    const PoiList& vPoi,
-                                   rptChapter* pChapter,
+                                   Chapter* pChapter,
                                    IntervalIndexType intervalIdx,
                                    const CString& strStageName,
                                  bool bPositiveMoment)
@@ -630,14 +632,14 @@ void write_crack_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    bool bBefore2012 = ( WBFL::LRFD::BDSManager::GetEdition()                  < WBFL::LRFD::BDSManager::Edition::SixthEdition2012 ? true : false );
 
    // Setup the table
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << (bPositiveMoment ? _T("Positive") : _T("Negative")) << _T(" Cracking Moment Details [") << WBFL::LRFD::LrfdCw8th(_T("5.7.3.3.2"),_T("5.6.3.3")) << _T("] - ") << strStageName << rptNewLine;
   
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    ColumnIndexType nColumns = bAfter2002 ? 8 : 7;
@@ -646,12 +648,12 @@ void write_crack_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       nColumns--; // No Scfr column for LRFD 6th, 2012 and later
    }
    
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nColumns,_T(""));
+   Table* table = StyleManager::CreateDefaultTable(nColumns,_T(""));
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    *pParagraph << table << rptNewLine;
@@ -662,31 +664,31 @@ void write_crack_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    IntervalIndexType lastCompositeDeckIntervalIdx = pIntervals->GetLastCompositeDeckInterval();
    if ( intervalIdx < lastCompositeDeckIntervalIdx)
    {
-      (*table)(0, col++)  << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0, col++)  << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
    else
    {
-      (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
 
-   (*table)(0, col++)  << COLHDR( RPT_STRESS(_T("r")), rptPressureUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0, col++)  << COLHDR( RPT_STRESS(_T("cpe")), rptPressureUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0, col++)  << COLHDR( Sub2(_T("S"),_T("nc")), rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit() );
-   (*table)(0, col++)  << COLHDR( Sub2(_T("S"),_T("c")), rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit() );
-   (*table)(0, col++)  << COLHDR( Sub2(_T("M"),_T("dnc")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
-   (*table)(0, col++)  << COLHDR( Sub2(_T("M"),_T("cr")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0, col++)  << COLHDR( RPT_STRESS(_T("r")), PressureUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0, col++)  << COLHDR( RPT_STRESS(_T("cpe")), PressureUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0, col++)  << COLHDR( Sub2(_T("S"),_T("nc")), Length3UnitTag, pDisplayUnits->GetSectModulusUnit() );
+   (*table)(0, col++)  << COLHDR( Sub2(_T("S"),_T("c")), Length3UnitTag, pDisplayUnits->GetSectModulusUnit() );
+   (*table)(0, col++)  << COLHDR( Sub2(_T("M"),_T("dnc")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0, col++)  << COLHDR( Sub2(_T("M"),_T("cr")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    if ( bAfter2002 && bBefore2012 )
    {
-      (*table)(0, col++)  << COLHDR(Sub2(_T("S"),_T("c")) << RPT_STRESS(_T("r")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0, col++)  << COLHDR(Sub2(_T("S"),_T("c")) << RPT_STRESS(_T("r")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    }
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
-   INIT_UV_PROTOTYPE( rptLength3UnitValue, sect_mod, pDisplayUnits->GetSectModulusUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
-   INIT_UV_PROTOTYPE( rptSqrtPressureValue, fr_coefficient, pDisplayUnits->GetTensionCoefficientUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( Length3UnitValue, sect_mod, pDisplayUnits->GetSectModulusUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( SqrtPressureSectionValue, fr_coefficient, pDisplayUnits->GetTensionCoefficientUnit(), false );
    
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
    scalar.SetWidth(6);
    scalar.SetPrecision(2);
@@ -736,7 +738,7 @@ void write_crack_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       row++;
    }
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
 
 
@@ -744,17 +746,17 @@ void write_crack_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    {
       if ( bAfter2002 )
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Mcr_2005.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Mcr_2005.png")) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Mcr.png")) << rptNewLine;
+         *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Mcr.png")) << rptNewLine;
       }
    }
    else
    {
       // LRFD 6th Edition, 2012 and later
-      *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Mcr_2012.png")) << rptNewLine;
+      *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Mcr_2012.png")) << rptNewLine;
    }
 
    GET_IFACE2(pBroker,IMaterials,pMaterial);
@@ -822,7 +824,7 @@ void write_min_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                                  std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const CGirderKey& girderKey,
                                  const PoiList& vPoi,
-                                 rptChapter* pChapter,
+                                 Chapter* pChapter,
                                  IntervalIndexType intervalIdx,
                                  const CString& strStageName,
                                  bool bPositiveMoment)
@@ -830,22 +832,22 @@ void write_min_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    bool bBefore2012 = ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::SixthEdition2012 ? true : false );
 
    // Setup the table
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    *pParagraph << _T("Minimum Reinforcement [") << WBFL::LRFD::LrfdCw8th(_T("5.7.3.3.2"),_T("5.6.3.3")) << _T("] - ") << strStageName << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(bBefore2012 ? 7 : 6,_T(""));
+   Table* table = StyleManager::CreateDefaultTable(bBefore2012 ? 7 : 6,_T(""));
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    *pParagraph << table << rptNewLine;
@@ -855,26 +857,26 @@ void write_min_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
    IntervalIndexType lastCompositeDeckIntervalIdx = pIntervals->GetLastCompositeDeckInterval();
    if ( intervalIdx < lastCompositeDeckIntervalIdx)
    {
-      (*table)(0,col++)  << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0,col++)  << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
    else
    {
-      (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0,col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
 
-   (*table)(0,col++)  << COLHDR( _T("M") << Sub(_T("cr")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0,col++)  << COLHDR( _T("M") << Sub(_T("cr")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    if ( bBefore2012 )
    {
-      (*table)(0,col++)  << COLHDR( _T("1.2M") << Sub(_T("cr")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,col++)  << COLHDR( _T("1.2M") << Sub(_T("cr")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    }
 
    (*table)(0,col++)  << _T("Loading");
-   (*table)(0,col++)  << COLHDR( _T("M") << Sub(_T("u")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
-   (*table)(0,col++)  << COLHDR( _T("1.33M") << Sub(_T("u")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
-   (*table)(0,col++)  << COLHDR( symbol(phi) << _T("M") << Sub(_T("n")) << _T(" Min"), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0,col++)  << COLHDR( _T("M") << Sub(_T("u")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0,col++)  << COLHDR( _T("1.33M") << Sub(_T("u")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0,col++)  << COLHDR( symbol(phi) << _T("M") << Sub(_T("n")) << _T(" Min"), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -909,7 +911,7 @@ void write_min_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
       row++;
    }
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
    if ( bBefore2012 )
    {
@@ -925,7 +927,7 @@ void write_over_reinforced_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> 
                                  std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const CGirderKey& girderKey,
                                  const PoiList& vPoi,
-                                 rptChapter* pChapter,
+                                 Chapter* pChapter,
                                  IntervalIndexType intervalIdx,
                                  const CString& strStageName,
                                  bool bPositiveMoment)
@@ -951,9 +953,9 @@ void write_over_reinforced_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> 
    // If we get here, the table is needed.
 
    // Setup the table
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    if ( bPositiveMoment )
@@ -965,17 +967,17 @@ void write_over_reinforced_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> 
       *pParagraph << _T("Limiting Capacity of Over Reinforced Sections - Negative Moment - ") << strStageName << rptNewLine;
    }
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
    *pParagraph << _T("Over reinforced sections may be considered adequate if the flexural demand does not exceed the flexural resistance suggested by LRFD C5.7.3.3.1. (removed from spec 2005)") << rptNewLine;
-   *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LimitingCapacityOfOverReinforcedSections.jpg")) << rptNewLine;
+   *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LimitingCapacityOfOverReinforcedSections.jpg")) << rptNewLine;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(10,_T("Nominal Resistance of Over Reinforced Sections [C5.7.3.3.1]"));
+   Table* table = StyleManager::CreateDefaultTable(10,_T("Nominal Resistance of Over Reinforced Sections [C5.7.3.3.1]"));
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    *pParagraph << table << rptNewLine;
@@ -986,32 +988,32 @@ void write_over_reinforced_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> 
    IntervalIndexType lastCompositeDeckIntervalIdx = pIntervals->GetLastCompositeDeckInterval();
    if ( intervalIdx < lastCompositeDeckIntervalIdx)
    {
-      (*table)(0, col++)  << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0, col++)  << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
    else
    {
-      (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
 
    (*table)(0,col++) << symbol(beta) << Sub(_T("1"));
-   (*table)(0,col++) << COLHDR(_T("f") << Sub(_T("c")), rptStressUnitTag,pDisplayUnits->GetStressUnit());
-   (*table)(0,col++) << COLHDR(_T("b"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,col++) << COLHDR(_T("b") << Sub(_T("w")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("e")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0,col++) << COLHDR(_T("h") << Sub(_T("f")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("f") << Sub(_T("c")), StressUnitTag,pDisplayUnits->GetStressUnit());
+   (*table)(0,col++) << COLHDR(_T("b"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("b") << Sub(_T("w")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("d") << Sub(_T("e")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0,col++) << COLHDR(_T("h") << Sub(_T("f")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*table)(0,col++) << _T("Equation");
-   (*table)(0,col++) << COLHDR(_T("M") << Sub(_T("n")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
-   (*table)(0,col++) << COLHDR(symbol(phi) << _T("M") << Sub(_T("n")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0,col++) << COLHDR(_T("M") << Sub(_T("n")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0,col++) << COLHDR(symbol(phi) << _T("M") << Sub(_T("n")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    Float64 end_size = pBridge->GetSegmentStartEndDistance(CSegmentKey(girderKey,0));

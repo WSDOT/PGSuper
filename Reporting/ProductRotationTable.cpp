@@ -32,11 +32,13 @@
 #include <IFace\RatingSpecification.h>
 #include <IFace/PointOfInterest.h>
 
-rptRcTable* CProductRotationTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, pgsTypes::AnalysisType analysisType,
+using namespace WBFL::Reporter;
+
+Table* CProductRotationTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, pgsTypes::AnalysisType analysisType,
    bool bIncludeImpact, bool bIncludeLLDF, bool bDesign, bool bRating, bool bIndicateControllingLoad, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    // Build table
-   INIT_UV_PROTOTYPE(rptAngleUnitValue, rotation, pDisplayUnits->GetRadAngleUnit(), false);
+   INIT_UV_PROTOTYPE(AngleUnitValue, rotation, pDisplayUnits->GetRadAngleUnit(), false);
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    bool bHasOverlay = pBridge->HasOverlay();
@@ -56,11 +58,11 @@ rptRcTable* CProductRotationTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBro
 
    ColumnIndexType nCols = GetProductLoadTableColumnCount(pBroker, girderKey, analysisType, bDesign, bRating, false, &bSegments, &bConstruction, &bDeck, &bDeckPanels, &bSidewalk, &bShearKey, &bLongitudinalJoint, &bPedLoading, &bPermit, &bContinuousBeforeDeckCasting, &startGroup, &endGroup);
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, _T("Rotations"));
-   RowIndexType row = ConfigureProductLoadTableHeading<rptAngleUnitTag, WBFL::Units::AngleData>(pBroker, p_table, true, false, bSegments, bConstruction, bDeck, bDeckPanels, bSidewalk, bShearKey, bLongitudinalJoint, bHasOverlay, bFutureOverlay, bDesign, bPedLoading, bPermit, bRating, analysisType, bContinuousBeforeDeckCasting, pRatingSpec, pDisplayUnits, pDisplayUnits->GetRadAngleUnit());
+   Table* p_table = StyleManager::CreateDefaultTable(nCols, _T("Rotations"));
+   RowIndexType row = ConfigureProductLoadTableHeading<AngleUnitTag, WBFL::Units::AngleData>(pBroker, p_table, true, false, bSegments, bConstruction, bDeck, bDeckPanels, bSidewalk, bShearKey, bLongitudinalJoint, bHasOverlay, bFutureOverlay, bDesign, bPedLoading, bPermit, bRating, analysisType, bContinuousBeforeDeckCasting, pRatingSpec, pDisplayUnits, pDisplayUnits->GetRadAngleUnit());
 
-   p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    // get poi where pier rotations occur
    std::vector<pgsPointOfInterest> vPoi;

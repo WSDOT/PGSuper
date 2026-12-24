@@ -33,6 +33,8 @@
 #include <IFace\ReportOptions.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -68,16 +70,16 @@ CVehicularLoadResultsTable& CVehicularLoadResultsTable::operator= (const CVehicu
 }
 
 //======================== OPERATIONS =======================================
-rptRcTable* CVehicularLoadResultsTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::LiveLoadType llType,const std::_tstring& strLLName,VehicleIndexType vehicleIdx, pgsTypes::AnalysisType analysisType,
+Table* CVehicularLoadResultsTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::LiveLoadType llType,const std::_tstring& strLLName,VehicleIndexType vehicleIdx, pgsTypes::AnalysisType analysisType,
                                               bool bReportTruckConfig,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentSectionValue, moment, pDisplayUnits->GetMomentUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue, axial, pDisplayUnits->GetGeneralForceUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, span_location, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( MomentSectionValue, moment, pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue, axial, pDisplayUnits->GetGeneralForceUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, span_location, pDisplayUnits->GetSpanLengthUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -114,12 +116,12 @@ rptRcTable* CVehicularLoadResultsTable::Build(std::shared_ptr<WBFL::EAF::Broker>
    }
 
    std::_tstring title(_T("Live Load Results for ") + strLLName);
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,title.c_str());
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,title.c_str());
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Set up table headings
@@ -128,19 +130,19 @@ rptRcTable* CVehicularLoadResultsTable::Build(std::shared_ptr<WBFL::EAF::Broker>
 
    if ( bReportTruckConfig )
    {
-      (*p_table)(0,col++) << COLHDR(_T("X"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,col++) << COLHDR(_T("X"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    }
 
    if ( bReportAxial )
    {
-      (*p_table)(0,col++) << COLHDR(_T("Axial") << rptNewLine << _T("Max"),   rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+      (*p_table)(0,col++) << COLHDR(_T("Axial") << rptNewLine << _T("Max"),   ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
 
       if ( bReportTruckConfig )
       {
          (*p_table)(0,col++) << _T("Axial") << rptNewLine << _T("Max") << rptNewLine << _T("Config"); // for max axial
       }
 
-      (*p_table)(0,col++) << COLHDR(_T("Axial") << rptNewLine << _T("Min"),   rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+      (*p_table)(0,col++) << COLHDR(_T("Axial") << rptNewLine << _T("Min"),   ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
 
       if ( bReportTruckConfig )
       {
@@ -148,42 +150,42 @@ rptRcTable* CVehicularLoadResultsTable::Build(std::shared_ptr<WBFL::EAF::Broker>
       }
    }
 
-   (*p_table)(0,col++) << COLHDR(_T("Moment") << rptNewLine << _T("Max"),   rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Moment") << rptNewLine << _T("Max"),   MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
    if ( bReportTruckConfig )
    {
       (*p_table)(0,col++) << _T("Moment") << rptNewLine << _T("Max") << rptNewLine << _T("Config"); // for max moment
    }
 
-   (*p_table)(0,col++) << COLHDR(_T("Moment") << rptNewLine << _T("Min"),   rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Moment") << rptNewLine << _T("Min"),   MomentUnitTag, pDisplayUnits->GetMomentUnit() );
 
    if ( bReportTruckConfig )
    {
       (*p_table)(0,col++) << _T("Moment") << rptNewLine << _T("Min") << rptNewLine << _T("Config"); // for max moment
    }
 
-   (*p_table)(0,col++) << COLHDR(_T("Shear") << rptNewLine << _T("Max"),   rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Shear") << rptNewLine << _T("Max"),   ForceUnitTag, pDisplayUnits->GetShearUnit() );
 
    if ( bReportTruckConfig )
    {
       (*p_table)(0,col++) << _T("Shear") << rptNewLine << _T("Max") << rptNewLine << _T("Config"); // for max moment
    }
 
-   (*p_table)(0,col++) << COLHDR(_T("Shear") << rptNewLine << _T("Min"),   rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Shear") << rptNewLine << _T("Min"),   ForceUnitTag, pDisplayUnits->GetShearUnit() );
 
    if ( bReportTruckConfig )
    {
       (*p_table)(0,col++) << _T("Shear") << rptNewLine << _T("Min") << rptNewLine << _T("Config"); // for max moment
    }
    
-   (*p_table)(0,col++) << COLHDR(_T("Deflection") << rptNewLine << _T("Max"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Deflection") << rptNewLine << _T("Max"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    if ( bReportTruckConfig )
    {
       (*p_table)(0,col++) << _T("Deflection") << rptNewLine << _T("Max") << rptNewLine << _T("Config"); // for max moment
    }
 
-   (*p_table)(0,col++) << COLHDR(_T("Deflection") << rptNewLine << _T("Min"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Deflection") << rptNewLine << _T("Min"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    if ( bReportTruckConfig )
    {
@@ -368,7 +370,7 @@ void CVehicularLoadResultsTable::MakeAssignment(const CVehicularLoadResultsTable
    MakeCopy( rOther );
 }
 
-void CVehicularLoadResultsTable::ReportTruckConfiguration(const AxleConfiguration& config,rptRcTable* pTable,RowIndexType row,ColumnIndexType col,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CVehicularLoadResultsTable::ReportTruckConfiguration(const AxleConfiguration& config,Table* pTable,RowIndexType row,ColumnIndexType col,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    if ( config.size() == 0 )
    {
@@ -376,8 +378,8 @@ void CVehicularLoadResultsTable::ReportTruckConfiguration(const AxleConfiguratio
       return;
    }
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue, weight, pDisplayUnits->GetGeneralForceUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, position, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE( ForceUnitValue, weight, pDisplayUnits->GetGeneralForceUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, position, pDisplayUnits->GetSpanLengthUnit(), true);
 
    int nRowsWritten = 0;
    for(const auto& axlePlacement : config)

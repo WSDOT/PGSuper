@@ -49,7 +49,7 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the table.
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker) const;
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker) const;
 
 
 private:

@@ -49,6 +49,8 @@
 #include <PsgLib\PierData2.h>
 #include <Reporting/BearingDesignPropertiesTable.h>
 
+using namespace WBFL::Reporter;
+
 CBearingDesignDetailsChapterBuilder::CBearingDesignDetailsChapterBuilder(bool bSelect) :
     CPGSuperChapterBuilder(bSelect)
 {
@@ -59,12 +61,12 @@ LPCTSTR CBearingDesignDetailsChapterBuilder::GetName() const
     return TEXT("Bearing Design Details");
 }
 
-rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
+Chapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
 {
     auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
     auto pBroker = pGirderRptSpec->GetBroker();
     const CGirderKey& girderKey(pGirderRptSpec->GetGirderKey());
-    rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+    Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
     GET_IFACE2(pBroker, IUserDefinedLoads, pUDL);
     GET_IFACE2(pBroker, IBearingDesign, pBearingDesign);
@@ -80,12 +82,12 @@ rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<con
     GET_IFACE2(pBroker, IIntervals, pIntervals);
     
     
-    INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
-    INIT_UV_PROTOTYPE(rptLength4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), true);
-    INIT_UV_PROTOTYPE(rptLength2UnitValue, A, pDisplayUnits->GetAreaUnit(), true);
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), true);
-    INIT_UV_PROTOTYPE(rptTemperatureUnitValue, temperature, pDisplayUnits->GetTemperatureUnit(), true);
+    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+    INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
+    INIT_UV_PROTOTYPE(Length4UnitValue, I, pDisplayUnits->GetMomentOfInertiaUnit(), true);
+    INIT_UV_PROTOTYPE(Length2UnitValue, A, pDisplayUnits->GetAreaUnit(), true);
+    INIT_UV_PROTOTYPE(LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), true);
+    INIT_UV_PROTOTYPE(TemperatureUnitValue, temperature, pDisplayUnits->GetTemperatureUnit(), true);
 
     bool are_user_loads = pUDL->DoUserLoadsExist(girderKey);
 
@@ -94,24 +96,24 @@ rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<con
     DESIGNPROPERTIES details;
     pBearingDesignParameters->GetBearingDesignProperties(&details);
 
-    rptParagraph* p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+    Paragraph* p = new Paragraph(StyleManager::GetHeadingStyle());
     *pChapter << p;
     *p << _T("Bearing Movement Description") << rptNewLine;
 
-    p = new rptParagraph;
+    p = new Paragraph;
     *pChapter << p;
 
-    *p << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("bearing_orientation_description.png")) << rptNewLine;
+    *p << Image(std::_tstring(StyleManager::GetImagePath()) + _T("bearing_orientation_description.png")) << rptNewLine;
 
     *p <<  Sub2(symbol(theta), _T("f")) << _T(" = flexural bearing rotation") << rptNewLine;
     *p << Sub2(symbol(theta), _T("t")) << _T(" = torsional bearing rotation = ") << Sub2(symbol(theta), _T("f")) << _T(" ") << symbol(TIMES) << _T(" ") << _T("tan") <<_T("(") << Sub2(symbol(theta), _T("skew")) << _T(")") << rptNewLine;
     *p << Sub2(symbol(DELTA), _T("s")) << _T(" = bearing shear deformation") << rptNewLine << rptNewLine;
 
-    p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+    p = new Paragraph(StyleManager::GetHeadingStyle());
     *pChapter << p;
 
     *p << _T("Bearing Design Properties") << rptNewLine;
-    p = new rptParagraph;
+    p = new Paragraph;
     *pChapter << p;
     *p << Sub2(_T("F"), _T("y")) << _T(" = ") << stress.SetValue(details.Fy);
     *p << _T(" for steel shims per AASHTO M251 (ASTM A 1011 Gr. 36)") << rptNewLine;
@@ -182,21 +184,21 @@ rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<con
     pLLDF->ReportReactionDistributionFactors(girderKey, pChapter, true);
 
 
-    p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+    p = new Paragraph(StyleManager::GetHeadingStyle());
     *pChapter << p;
     *p << rptNewLine;
     *p << _T("Shear Deformation Details") << rptNewLine;
 
-    p = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+    p = new Paragraph(StyleManager::GetSubheadingStyle());
     *pChapter << p;
     *p << _T("Shortening due to temperature difference:") << rptNewLine;
 
-    p = new rptParagraph;
+    p = new Paragraph;
     *pChapter << p;
 
     *p << _T("Temperature range is computed based on Procedure A (Article 3.12.2.1)") << rptNewLine;
 
-    *p << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("thermal_expansion.png"), _T("\\Delta_{\\text{thermal}} = \\Delta_0 \\times \\alpha \\times L_{pf} \\times (T_{\\max} - T_{\\min})")) << rptNewLine;
+    *p << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("thermal_expansion.png"), _T("\\Delta_{\\text{thermal}} = \\Delta_0 \\times \\alpha \\times L_{pf} \\times (T_{\\max} - T_{\\min})")) << rptNewLine;
 
     *p << symbol(alpha) << _T(" = coefficient of thermal expansion") << rptNewLine;
 
@@ -239,7 +241,7 @@ rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<con
     if (pLossParams->GetLossMethod() != PrestressLossCriteria::LossMethodType::TIME_STEP)
     {
 
-        p = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+        p = new Paragraph(StyleManager::GetSubheadingStyle());
         *pChapter << p;
 
         *p << _T("Longitudinal deformation at prestressed steel (tendon) centroid due to time-dependent losses:") << rptNewLine;
@@ -251,18 +253,18 @@ rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<con
         *p << _T("Shear deformation at bearing, ") << Sub2(symbol(DELTA), _T("s"));
         *p << _T(", due to ") << symbol(DELTA) << Sub2(_T(" L"), _T("ten")) << _T(" :") << rptNewLine;
 
-        p = new rptParagraph;
+        p = new Paragraph;
         *pChapter << p;
         //CString html = "<h1>TEST</h1>";
         //*p << html;
 
         *p << _T("Bottom flange shortening is calculated using PCI BDM Eq. 10.8.3.8.2-6:") << rptNewLine;
-        *p << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("BottomFlangeShortening.png"),
+        *p << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("BottomFlangeShortening.png"),
             _T("\\Delta L_{bf} = \\frac{\\left(1 + \\dfrac{e_p y_b}{r ^ 2} \\right)}{\\left(1 + \\dfrac{e_p ^ 2}{r ^ 2} \\right)} \\left(\\Delta L_{ten} \\right)"));
         *p << rptNewLine;
 
         *p << _T("where") << rptNewLine;
-        *p << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("radius_of_gyration.png"), _T("r = \\sqrt{\\dfrac{I_{xx}}{A_g}}")) << rptNewLine;
+        *p << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("radius_of_gyration.png"), _T("r = \\sqrt{\\dfrac{I_{xx}}{A_g}}")) << rptNewLine;
     }
 
     *p << CBearingShearDeformationTable().BuildShearDeformationTable(pBroker, girderKey, pDisplayUnits, &sfDetails);
@@ -276,10 +278,10 @@ rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<con
     *p << _T("-Bearing reset effects are ignored") << rptNewLine;
 
 
-    p = new rptParagraph;
+    p = new Paragraph;
     *pChapter << p;
 
-    rptRcTable* pTable = rptStyleManager::CreateDefaultTable(9, _T("Bearing Recess Geometry"));
+    Table* pTable = StyleManager::CreateDefaultTable(9, _T("Bearing Recess Geometry"));
 
     std::_tstring strSlopeTag = pDisplayUnits->GetAlignmentLengthUnit().UnitOfMeasure.UnitTag();
 
@@ -314,7 +316,7 @@ rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<con
     // TRICKY: use adapter class to get correct reaction interfaces
     std::unique_ptr<IProductReactionAdapter> pForces(std::make_unique<BearingDesignProductReactionAdapter>(pBearingDesign, intervalIdx, girderKey));
 
-    INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+    INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
     for (PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++)
     {
@@ -393,7 +395,7 @@ rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<con
 
     if (bCheckTaperedSolePlate && (bNeedTaperedSolePlateLongitudinal || bNeedTaperedSolePlateTransverse))
     {
-        *p << bgcolor(rptRiStyle::Yellow);
+        *p << bgcolor(Style::Yellow);
         *p << _T("The inclination of the underside of the girder to the horizontal exceeds ") << taperedSolePlateThreshold << _T(" rad.");
         if (bNeedTaperedSolePlateLongitudinal && !bNeedTaperedSolePlateTransverse)
         {
@@ -409,9 +411,9 @@ rptChapter* CBearingDesignDetailsChapterBuilder::Build(const std::shared_ptr<con
             *p << _T(" in the longitudinal and transverse directions.");
         }
         *p << _T(" Per LRFD 14.8.2 a tapered sole plate shall be used in order to provide a level surface.") << rptNewLine;
-        *p << bgcolor(rptRiStyle::White);
+        *p << bgcolor(Style::White);
     }
-    *p << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("BearingRecessSlope.png")) << rptNewLine;
+    *p << Image(std::_tstring(StyleManager::GetImagePath()) + _T("BearingRecessSlope.png")) << rptNewLine;
 
     return pChapter;
 }

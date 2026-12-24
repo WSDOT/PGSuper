@@ -34,6 +34,8 @@
 #include <IFace\Artifact.h>
 #include <IFace\Intervals.h>
 
+using namespace WBFL::Reporter;
+
 CTexasMomentCapacityChapterBuilder::CTexasMomentCapacityChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -44,7 +46,7 @@ LPCTSTR CTexasMomentCapacityChapterBuilder::GetName() const
    return TEXT("Moment Capacity");
 }
 
-rptChapter* CTexasMomentCapacityChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTexasMomentCapacityChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -59,9 +61,9 @@ rptChapter* CTexasMomentCapacityChapterBuilder::Build(const std::shared_ptr<cons
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    bool bOverReinforced;
    *p << CFlexuralCapacityCheckTable().Build(pBroker,pGirderArtifact,pDisplayUnits,liveLoadIntervalIdx,pgsTypes::StrengthI,true,&bOverReinforced) << rptNewLine;
    

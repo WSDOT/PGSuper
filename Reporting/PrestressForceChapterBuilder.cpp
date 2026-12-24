@@ -38,6 +38,8 @@
 
 #include <PsgLib\StrandData.h>
 
+using namespace WBFL::Reporter;
+
 
 CPrestressForceChapterBuilder::CPrestressForceChapterBuilder(bool bRating,bool bSelect) :
 CPGSuperChapterBuilder(bSelect), m_bRating(bRating)
@@ -49,7 +51,7 @@ LPCTSTR CPrestressForceChapterBuilder::GetName() const
    return TEXT("Prestressing Force and Strand Stresses");
 }
 
-rptChapter* CPrestressForceChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CPrestressForceChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -68,7 +70,7 @@ rptChapter* CPrestressForceChapterBuilder::Build(const std::shared_ptr<const WBF
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    // These are the interfaces we are going to be using
@@ -85,10 +87,10 @@ rptChapter* CPrestressForceChapterBuilder::Build(const std::shared_ptr<const WBF
    bool bIsSplicedGirder = (pDocType->IsPGSpliceDocument() ? true : false);
 
    // Setup some unit-value prototypes
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(),       true );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,   area,   pDisplayUnits->GetAreaUnit(),         true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, len,    pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), true );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(),       true );
+   INIT_UV_PROTOTYPE( AreaUnitValue,   area,   pDisplayUnits->GetAreaUnit(),         true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, len,    pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,  pDisplayUnits->GetGeneralForceUnit(), true );
 
    std::vector<CGirderKey> vGirderKeys;
    pBridge->GetGirderline(girderKey, &vGirderKeys);
@@ -111,7 +113,7 @@ rptChapter* CPrestressForceChapterBuilder::Build(const std::shared_ptr<const WBF
          // Write out what we have for prestressing in this girder
          if ( girderKey.groupIndex == ALL_GROUPS || 1 < nSegments)
          {
-            rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << pPara;
 
             if (bIsSplicedGirder)
@@ -126,7 +128,7 @@ rptChapter* CPrestressForceChapterBuilder::Build(const std::shared_ptr<const WBF
 
          bool harpedAreStraight = pStrandGeom->GetAreHarpedStrandsForcedStraight(thisSegmentKey);
 
-         rptParagraph* pPara = new rptParagraph;
+         Paragraph* pPara = new Paragraph;
          *pChapter << pPara;
          StrandIndexType Ns = pStrandGeom->GetStrandCount(thisSegmentKey,pgsTypes::Straight);
          StrandIndexType Nh = pStrandGeom->GetStrandCount(thisSegmentKey,pgsTypes::Harped);
@@ -178,11 +180,11 @@ rptChapter* CPrestressForceChapterBuilder::Build(const std::shared_ptr<const WBF
          }
 
          // Write out strand forces and stresses at the various stages of prestress loss
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
          *pPara << CPrestressLossTable(bIsSplicedGirder).Build(pBroker,thisSegmentKey,bIncludeElasticEffects,m_bRating,pDisplayUnits) << rptNewLine;
 
-         pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+         pPara = new Paragraph(StyleManager::GetFootnoteStyle());
          *pChapter << pPara;
          *pPara << _T("Time-Dependent Effects = change in strand stress due to creep, shrinkage, and relaxation") << rptNewLine;
          if (bIncludeElasticEffects)

@@ -34,8 +34,10 @@
 #include <psgLib/LiveLoadLibraryEntry.h>
 #include <psgLib/LiveLoadCriteria.h>
 
+using namespace WBFL::Reporter;
 
-void ReportPedestrian(ILiveLoads::PedestrianLoadApplicationType pedType, rptParagraph* pPara)
+
+void ReportPedestrian(ILiveLoads::PedestrianLoadApplicationType pedType, Paragraph* pPara)
 {
    if (pedType==ILiveLoads::PedConcurrentWithVehicular)
    {
@@ -67,14 +69,14 @@ LPCTSTR CLiveLoadDetailsChapterBuilder::GetName() const
    return TEXT("Live Load Details");
 }
 
-rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBrokerRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pBrokerRptSpec->GetBroker();
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,ILiveLoads,pLiveLoads);
 
@@ -84,7 +86,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
    GET_IFACE2(pBroker,IProductLoads,pProductLoads);
    bool bPedestrian = pProductLoads->HasPedestrianLoad();
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    std::vector<std::_tstring> user_loads;
@@ -94,7 +96,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
    {
       *pPara<< _T("Live Loads used for Design")<<rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       user_loads = pLiveLoads->GetLiveLoadNames(pgsTypes::lltDesign);
@@ -112,7 +114,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
       {
          std::_tstring& load_name = *it;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          ReportLiveLoad(pBroker, load_name, pPara, pDisplayUnits);
@@ -126,11 +128,11 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
       // Fatigue live loads
       if ( WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims <= WBFL::LRFD::BDSManager::GetEdition() )
       {
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara<< _T("Live Loads Used for Fatigue Limit States")<<rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          user_loads = pLiveLoads->GetLiveLoadNames(pgsTypes::lltFatigue);
@@ -148,7 +150,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          {
             std::_tstring& load_name = *it;
 
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             ReportLiveLoad(pBroker, load_name, pPara, pDisplayUnits);
@@ -161,11 +163,11 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
       }
 
       // Strength II live loads
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara<< _T("Live Loads Used for Design Permit Limit State")<<rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       user_loads = pLiveLoads->GetLiveLoadNames(pgsTypes::lltPermit);
@@ -183,7 +185,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
       {
          std::_tstring& load_name = *it;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          ReportLiveLoad(pBroker, load_name, pPara, pDisplayUnits);
@@ -205,7 +207,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
       {
          *pPara<< _T("Live Loads used for Design Load Rating")<<rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          user_loads = pLiveLoads->GetLiveLoadNames(pgsTypes::lltDesign);
@@ -219,7 +221,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          {
             std::_tstring& load_name = *it;
 
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             ReportLiveLoad(pBroker, load_name, pPara, pDisplayUnits);
@@ -233,11 +235,11 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
 
       if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Routine) )
       {
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara<< _T("Live Loads used for Legal Load Rating for Routine Commercial Traffic")<<rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          user_loads = pLiveLoads->GetLiveLoadNames(pgsTypes::lltLegalRating_Routine);
@@ -251,7 +253,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          {
             std::_tstring& load_name = *it;
 
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             ReportLiveLoad(pBroker, load_name, pPara, pDisplayUnits);
@@ -266,11 +268,11 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
 
       if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Special) )
       {
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara<< _T("Live Loads used for Legal Load Rating for Special Hauling Vehicles")<<rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          user_loads = pLiveLoads->GetLiveLoadNames(pgsTypes::lltLegalRating_Special);
@@ -284,7 +286,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          {
             std::_tstring& load_name = *it;
 
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             ReportLiveLoad(pBroker, load_name, pPara, pDisplayUnits);
@@ -298,11 +300,11 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
 
       if (pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Emergency))
       {
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara << _T("Live Loads used for Legal Load Rating for Emergency Vehicles") << rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          user_loads = pLiveLoads->GetLiveLoadNames(pgsTypes::lltLegalRating_Emergency);
@@ -316,7 +318,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          {
             std::_tstring& load_name = *it;
 
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             ReportLiveLoad(pBroker, load_name, pPara, pDisplayUnits);
@@ -330,11 +332,11 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
 
       if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrPermit_Routine) )
       {
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara<< _T("Live Loads used for Routine Permit Load Rating")<<rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          user_loads = pLiveLoads->GetLiveLoadNames(pgsTypes::lltPermitRating_Routine);
@@ -348,7 +350,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          {
             std::_tstring& load_name = *it;
 
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             ReportLiveLoad(pBroker, load_name, pPara, pDisplayUnits);
@@ -362,11 +364,11 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
 
       if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrPermit_Special) )
       {
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara<< _T("Live Loads used for Special Permit Load Rating")<<rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          user_loads = pLiveLoads->GetLiveLoadNames(pgsTypes::lltPermitRating_Special);
@@ -380,7 +382,7 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          {
             std::_tstring& load_name = *it;
 
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
 
             ReportLiveLoad(pBroker, load_name, pPara, pDisplayUnits);
@@ -397,14 +399,14 @@ rptChapter* CLiveLoadDetailsChapterBuilder::Build(const std::shared_ptr<const WB
    return pChapter;
 }
 
-void CLiveLoadDetailsChapterBuilder::ReportLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::_tstring& load_name, rptParagraph* pPara,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CLiveLoadDetailsChapterBuilder::ReportLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::_tstring& load_name, Paragraph* pPara,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         dim,         pDisplayUnits->GetSpanLengthUnit(),       false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,          force,       pDisplayUnits->GetGeneralForceUnit(),     false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         span_length, pDisplayUnits->GetSpanLengthUnit(),       true );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl,         pDisplayUnits->GetForcePerLengthUnit(),   true );
-   INIT_UV_PROTOTYPE( rptPressureUnitValue,       pressure,    pDisplayUnits->GetSidewalkPressureUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         sw,          pDisplayUnits->GetSpanLengthUnit(),       true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         dim,         pDisplayUnits->GetSpanLengthUnit(),       false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,          force,       pDisplayUnits->GetGeneralForceUnit(),     false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         span_length, pDisplayUnits->GetSpanLengthUnit(),       true );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl,         pDisplayUnits->GetForcePerLengthUnit(),   true );
+   INIT_UV_PROTOTYPE( PressureUnitValue,       pressure,    pDisplayUnits->GetSidewalkPressureUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         sw,          pDisplayUnits->GetSpanLengthUnit(),       true );
 
    GET_IFACE2(pBroker,ILibrary,pLibrary);
    const LiveLoadLibraryEntry* ll_entry = pLibrary->GetLiveLoadEntry( load_name.c_str());
@@ -508,12 +510,12 @@ void CLiveLoadDetailsChapterBuilder::ReportLiveLoad(std::shared_ptr<WBFL::EAF::B
        ll_config == LiveLoadLibraryEntry::lcTruckPlusLane ||
        ll_config == LiveLoadLibraryEntry::lcTruckLaneEnvelope)
    {
-      rptRcTable* p_table = rptStyleManager::CreateDefaultTable(3,_T(""));
+      Table* p_table = StyleManager::CreateDefaultTable(3,_T(""));
       *pPara << p_table;
 
       (*p_table)(0,0) << _T("Axle");
-      (*p_table)(0,1) << COLHDR(_T("Weight"),  rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit() );
-      (*p_table)(0,2) << COLHDR(_T("Spacing"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,1) << COLHDR(_T("Weight"),  ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit() );
+      (*p_table)(0,2) << COLHDR(_T("Spacing"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       AxleIndexType var_axl = ll_entry->GetVariableAxleIndex();
 

@@ -33,6 +33,8 @@
 #include <IFace\RatingSpecification.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
+
 
 ColumnIndexType CBearingRotationTable::GetBearingTableColumnCount(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, 
     pgsTypes::AnalysisType analysisType, bool bDesign, bool bUserLoads, ROTATIONDETAILS* pDetails, bool bDetail) const
@@ -235,7 +237,7 @@ ColumnIndexType CBearingRotationTable::GetBearingTableColumnCount(std::shared_pt
 
 
 template <class M, class T>
-RowIndexType ConfigureBearingRotationTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptRcTable* p_table,
+RowIndexType ConfigureBearingRotationTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker, Table* p_table,
     bool bDesign, bool bUserLoads, pgsTypes::AnalysisType analysisType, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, 
     const T& unitT, bool bDetail, ROTATIONDETAILS* pDetails)
 {
@@ -521,7 +523,7 @@ RowIndexType ConfigureBearingRotationTableHeading(std::shared_ptr<WBFL::EAF::Bro
     if (!bDetail)
     {
             (*p_table)(0, col++) << COLHDR(_T("*") << Sub2(symbol(theta), _T("s-st")),
-                    rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+                    AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
     }
 
 
@@ -530,7 +532,7 @@ RowIndexType ConfigureBearingRotationTableHeading(std::shared_ptr<WBFL::EAF::Bro
         if (!bDetail)
         {
             (*p_table)(0, col++) << COLHDR(Sub2(symbol(theta), _T("s-cy")), 
-                    rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+                    AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
         }
         else
         {
@@ -545,7 +547,7 @@ RowIndexType ConfigureBearingRotationTableHeading(std::shared_ptr<WBFL::EAF::Bro
     if (!bDetail)
     {
             (*p_table)(0, col++) << COLHDR(_T("**") << Sub2(symbol(theta), _T("s")),
-                    rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+                    AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
     }
 
     
@@ -557,7 +559,7 @@ RowIndexType ConfigureBearingRotationTableHeading(std::shared_ptr<WBFL::EAF::Bro
         GET_IFACE2(pBroker, IProductLoads, pProductLoads);
 
 
-        (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPretension), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+        (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPretension), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
     
    
         p_table->SetRowSpan(0, col, 2);
@@ -567,7 +569,7 @@ RowIndexType ConfigureBearingRotationTableHeading(std::shared_ptr<WBFL::EAF::Bro
 
             GET_IFACE2(pBroker, IProductLoads, pProductLoads);
 
-            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPostTensioning), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftPostTensioning), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
         }
     }
 
@@ -583,11 +585,11 @@ RowIndexType ConfigureBearingRotationTableHeading(std::shared_ptr<WBFL::EAF::Bro
 
 
             p_table->SetRowSpan(0, col, 2);
-            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
             p_table->SetRowSpan(0, col, 2);
-            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftShrinkage), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftShrinkage), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
             p_table->SetRowSpan(0, col, 2);
-            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftRelaxation), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftRelaxation), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
         }
 
     }
@@ -599,7 +601,7 @@ RowIndexType ConfigureBearingRotationTableHeading(std::shared_ptr<WBFL::EAF::Bro
             GET_IFACE2(pBroker, IProductLoads, pProductLoads);
 
 
-            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit());
+            (*p_table)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), AngleUnitTag, pDisplayUnits->GetRadAngleUnit());
         }
     }
 
@@ -610,12 +612,12 @@ RowIndexType ConfigureBearingRotationTableHeading(std::shared_ptr<WBFL::EAF::Bro
 
 
 
-rptRcTable* CBearingRotationTable::BuildBearingRotationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, pgsTypes::AnalysisType analysisType,
+Table* CBearingRotationTable::BuildBearingRotationTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, pgsTypes::AnalysisType analysisType,
     bool bIncludeImpact, bool bIncludeLLDF, bool bDesign, bool bUserLoads, bool bIndicateControllingLoad, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bDetail, bool isFlexural) const
 {
 
     // Build table
-    INIT_UV_PROTOTYPE(rptAngleUnitValue, rotation, pDisplayUnits->GetRadAngleUnit(), false);
+    INIT_UV_PROTOTYPE(AngleUnitValue, rotation, pDisplayUnits->GetRadAngleUnit(), false);
 
     GET_IFACE2(pBroker, IBridge, pBridge);
 
@@ -646,13 +648,13 @@ rptRcTable* CBearingRotationTable::BuildBearingRotationTable(std::shared_ptr<WBF
     }
 
 
-    rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, label);
-    RowIndexType row = ConfigureBearingRotationTableHeading<rptAngleUnitTag, WBFL::Units::AngleData>(
+    Table* p_table = StyleManager::CreateDefaultTable(nCols, label);
+    RowIndexType row = ConfigureBearingRotationTableHeading<AngleUnitTag, WBFL::Units::AngleData>(
         pBroker, p_table, bDesign, bUserLoads, analysisType, pDisplayUnits, pDisplayUnits->GetRadAngleUnit(), 
         bDetail, &details);
 
-    p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-    p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
 
     // get poi where pier rotations occur
@@ -706,8 +708,8 @@ rptRcTable* CBearingRotationTable::BuildBearingRotationTable(std::shared_ptr<WBF
     ReactionTableType tableType = BearingReactionsTable;
 
     // Build table
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false);
+    INIT_UV_PROTOTYPE(ForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false);
 
     // TRICKY:
     // Use the adapter class to get the reaction response functions we need and to iterate piers

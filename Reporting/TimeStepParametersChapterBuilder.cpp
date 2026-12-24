@@ -38,6 +38,8 @@
 #include <PsgLib\TimelineEvent.h>
 #include <PsgLib\CastDeckActivity.h>
 
+using namespace WBFL::Reporter;
+
 
 // When defined, the computation details for initial strains are reported
 // This is the summation part of Tadros 1977 Eqns 3 and 4.
@@ -56,10 +58,10 @@ LPCTSTR CTimeStepParametersChapterBuilder::GetName() const
    return TEXT("Time Step Parameters");
 }
 
-rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
@@ -93,16 +95,16 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
    DuctIndexType nGirderDucts = pGirderTendonGeometry->GetDuctCount(girderKey);
 
    INIT_UV_PROTOTYPE(rptPointOfInterest,    location,   pDisplayUnits->GetSpanLengthUnit(),      false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,    ecc,        pDisplayUnits->GetComponentDimUnit(),    false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
-   INIT_UV_PROTOTYPE(rptLength2UnitValue,   area,       pDisplayUnits->GetAreaUnit(),            false);
-   INIT_UV_PROTOTYPE(rptLength4UnitValue,   momI,       pDisplayUnits->GetMomentOfInertiaUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            false);
-   INIT_UV_PROTOTYPE(rptForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue,    moment,     pDisplayUnits->GetMomentUnit(),          false);
-   INIT_UV_PROTOTYPE(rptPerLengthUnitValue, curvature,  pDisplayUnits->GetCurvatureUnit(),       false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,    length,     pDisplayUnits->GetSpanLengthUnit(),      false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,    deflection, pDisplayUnits->GetDeflectionUnit(),      false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,    ecc,        pDisplayUnits->GetComponentDimUnit(),    false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
+   INIT_UV_PROTOTYPE(Length2UnitValue,   area,       pDisplayUnits->GetAreaUnit(),            false);
+   INIT_UV_PROTOTYPE(Length4UnitValue,   momI,       pDisplayUnits->GetMomentOfInertiaUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            false);
+   INIT_UV_PROTOTYPE(ForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
+   INIT_UV_PROTOTYPE(MomentUnitValue,    moment,     pDisplayUnits->GetMomentUnit(),          false);
+   INIT_UV_PROTOTYPE(PerLengthUnitValue, curvature,  pDisplayUnits->GetCurvatureUnit(),       false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,    length,     pDisplayUnits->GetSpanLengthUnit(),      false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,    deflection, pDisplayUnits->GetDeflectionUnit(),      false);
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -118,24 +120,24 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
    {
       CSegmentKey thisSegmentKey(girderKey.groupIndex,girderKey.girderIndex,segIdx);
 
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       (*pPara) << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       ColumnIndexType col = 0;
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(9,_T("Concrete Parameters"));
+      Table* pTable = StyleManager::CreateDefaultTable(9,_T("Concrete Parameters"));
       (*pPara) << pTable << rptNewLine;
 
       (*pTable)(0,col++) << _T("Interval");
-      (*pTable)(0,col++) << COLHDR(_T("Age"),rptTimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
-      (*pTable)(0,col++) << COLHDR(_T("f'c"),rptStressUnitTag,pDisplayUnits->GetStressUnit());
-      (*pTable)(0,col++) << COLHDR(_T("Ec"),rptStressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(0,col++) << COLHDR(_T("Age"),TimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
+      (*pTable)(0,col++) << COLHDR(_T("f'c"),StressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(0,col++) << COLHDR(_T("Ec"),StressUnitTag,pDisplayUnits->GetStressUnit());
       (*pTable)(0,col++) << symbol(psi);
       (*pTable)(0,col++) << symbol(chi);
-      (*pTable)(0,col++) << COLHDR(_T("E'c = Ec/(") << _T("1+") << symbol(chi) << symbol(psi) << _T(")"),rptStressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(0,col++) << COLHDR(_T("E'c = Ec/(") << _T("1+") << symbol(chi) << symbol(psi) << _T(")"),StressUnitTag,pDisplayUnits->GetStressUnit());
       (*pTable)(0,col++) << symbol(DELTA) << Sub2(symbol(epsilon),_T("sh")) << _T("x10") << Super(_T("6"));
       (*pTable)(0,col++) << Sub2(symbol(epsilon),_T("sh")) << _T("x10") << Super(_T("6"));
 
@@ -155,7 +157,7 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
          (*pTable)(row,col++) << 1E6*pMaterials->GetTotalSegmentFreeShrinkageStrain(thisSegmentKey,intervalIdx,pgsTypes::End);
       }
 
-      rptRcTable* pCreepTable = rptStyleManager::CreateDefaultTable(1 + 2*(nIntervals-1),_T("Creep Coefficients"));
+      Table* pCreepTable = StyleManager::CreateDefaultTable(1 + 2*(nIntervals-1),_T("Creep Coefficients"));
       *pPara << pCreepTable << rptNewLine;
       pCreepTable->SetNumberOfHeaderRows(2);
 
@@ -193,24 +195,24 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
       {
          CSegmentKey closureKey(thisSegmentKey);
 
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          (*pPara) << _T("Closure Joint at TS ") << LABEL_SEGMENT(segIdx) << rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          ColumnIndexType col = 0;
-         rptRcTable* pTable = rptStyleManager::CreateDefaultTable(9,_T("Concrete Parameters"));
+         Table* pTable = StyleManager::CreateDefaultTable(9,_T("Concrete Parameters"));
          (*pPara) << pTable << rptNewLine;
 
          (*pTable)(0,col++) << _T("Interval");
-         (*pTable)(0,col++) << COLHDR(_T("Age"),rptTimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
-         (*pTable)(0,col++) << COLHDR(_T("f'c"),rptStressUnitTag,pDisplayUnits->GetStressUnit());
-         (*pTable)(0,col++) << COLHDR(_T("Ec"),rptStressUnitTag,pDisplayUnits->GetStressUnit());
+         (*pTable)(0,col++) << COLHDR(_T("Age"),TimeUnitTag,pDisplayUnits->GetWholeDaysUnit());
+         (*pTable)(0,col++) << COLHDR(_T("f'c"),StressUnitTag,pDisplayUnits->GetStressUnit());
+         (*pTable)(0,col++) << COLHDR(_T("Ec"),StressUnitTag,pDisplayUnits->GetStressUnit());
          (*pTable)(0,col++) << symbol(psi);
          (*pTable)(0,col++) << symbol(chi);
-         (*pTable)(0,col++) << COLHDR(_T("E'c = Ec/(") << _T("1+") << symbol(chi) << symbol(psi) << _T(")"),rptStressUnitTag,pDisplayUnits->GetStressUnit());
+         (*pTable)(0,col++) << COLHDR(_T("E'c = Ec/(") << _T("1+") << symbol(chi) << symbol(psi) << _T(")"),StressUnitTag,pDisplayUnits->GetStressUnit());
          (*pTable)(0,col++) << symbol(DELTA) << Sub2(symbol(epsilon),_T("sh")) << _T("x10") << Super(_T("6"));
          (*pTable)(0,col++) << Sub2(symbol(epsilon),_T("sh")) << _T("x10") << Super(_T("6"));
 
@@ -230,7 +232,7 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
          }
 
 
-         rptRcTable* pCreepTable = rptStyleManager::CreateDefaultTable(1 + 2*(nIntervals-1),_T("Creep Coefficients"));
+         Table* pCreepTable = StyleManager::CreateDefaultTable(1 + 2*(nIntervals-1),_T("Creep Coefficients"));
          *pPara << pCreepTable << rptNewLine;
          pCreepTable->SetNumberOfHeaderRows(2);
 
@@ -267,7 +269,7 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
       } // if segIdx != 0
    } // next segment
 
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    (*pPara) << _T("Deck") << rptNewLine;
 
@@ -280,7 +282,7 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
    IndexType nCastings = castDeckActivity.GetCastingCount();
    for (IndexType castingIdx = 0; castingIdx < nCastings; castingIdx++)
    {
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
 
       IndexType sequenceIdx = castDeckActivity.GetSequenceNumber(castingIdx);
@@ -302,16 +304,16 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
       IndexType deckCastingRegionIdx = vRegions.front();
 
       ColumnIndexType col = 0;
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(9, _T("Concrete Parameters"));
+      Table* pTable = StyleManager::CreateDefaultTable(9, _T("Concrete Parameters"));
       (*pPara) << pTable << rptNewLine;
 
       (*pTable)(0, col++) << _T("Interval");
-      (*pTable)(0, col++) << COLHDR(_T("Age"), rptTimeUnitTag, pDisplayUnits->GetWholeDaysUnit());
-      (*pTable)(0, col++) << COLHDR(_T("f'c"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable)(0, col++) << COLHDR(_T("Ec"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Age"), TimeUnitTag, pDisplayUnits->GetWholeDaysUnit());
+      (*pTable)(0, col++) << COLHDR(_T("f'c"), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Ec"), StressUnitTag, pDisplayUnits->GetStressUnit());
       (*pTable)(0, col++) << symbol(psi);
       (*pTable)(0, col++) << symbol(chi);
-      (*pTable)(0, col++) << COLHDR(_T("E'c = Ec/(") << _T("1+") << symbol(chi) << symbol(psi) << _T(")"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(0, col++) << COLHDR(_T("E'c = Ec/(") << _T("1+") << symbol(chi) << symbol(psi) << _T(")"), StressUnitTag, pDisplayUnits->GetStressUnit());
       (*pTable)(0, col++) << symbol(DELTA) << Sub2(symbol(epsilon), _T("sh")) << _T("x10") << Super(_T("6"));
       (*pTable)(0, col++) << Sub2(symbol(epsilon), _T("sh")) << _T("x10") << Super(_T("6"));
 
@@ -331,7 +333,7 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
          (*pTable)(row, col++) << 1E6*pMaterials->GetTotalDeckFreeShrinkageStrain(deckCastingRegionIdx, intervalIdx, pgsTypes::End);
       }
 
-      rptRcTable* pCreepTable = rptStyleManager::CreateDefaultTable(1 + 2 * (nIntervals - 1), _T("Creep Coefficients"));
+      Table* pCreepTable = StyleManager::CreateDefaultTable(1 + 2 * (nIntervals - 1), _T("Creep Coefficients"));
       *pPara << pCreepTable << rptNewLine;
       pCreepTable->SetNumberOfHeaderRows(2);
 
@@ -393,242 +395,242 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
       rebar_section->get_Count(&nRebar);
 
       ColumnIndexType nColumns = 126 + 4*nRebar;
-      rptRcTable* pTable2 = rptStyleManager::CreateDefaultTable(nColumns,_T("Time Step Parameters"));
+      Table* pTable2 = StyleManager::CreateDefaultTable(nColumns,_T("Time Step Parameters"));
       *pPara << pTable2 << rptNewLine << rptNewLine;
 
       ColumnIndexType col2 = 0;
       (*pTable2)(0,col2++) << _T("Interval");
 
       // Transformed properties
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("tr")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("tr")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("I"),_T("tr")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("e")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("e")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("tr")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("tr")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("I"),_T("tr")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("e")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("e")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
 
       // Net girder properties, unrestrained deformations, and component restraining forces
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("ng")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("tng")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("bng")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("I"),_T("ng")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("ng")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("tng")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("bng")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("I"),_T("ng")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
       (*pTable2)(0,col2++) << symbol(DELTA) << Sub2(Overline(symbol(epsilon)),_T("gcr")) << _T("(i)");
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(Overline(symbol(phi)),_T("gcr")) << _T("(i)"), rptPerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("gcr")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("M")),_T("gcr")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(Overline(symbol(phi)),_T("gcr")) << _T("(i)"), PerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("gcr")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("M")),_T("gcr")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
       (*pTable2)(0,col2++) << symbol(DELTA) << Sub2(Overline(symbol(epsilon)),_T("gsh")) << _T("(i)");
-      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("gsh")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("gsh")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // Net slab properties, unrestrained deformations, and component restraining forces
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("nd")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("tnd")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("bnd")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("I"),_T("nd")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("nd")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("tnd")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("bnd")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("I"),_T("nd")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
       (*pTable2)(0,col2++) << symbol(DELTA) << Sub2(Overline(symbol(epsilon)),_T("dcr")) << _T("(i)");
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(Overline(symbol(phi)),_T("dcr")) << _T("(i)"), rptPerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("dcr")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("M")),_T("dcr")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(Overline(symbol(phi)),_T("dcr")) << _T("(i)"), PerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("dcr")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("M")),_T("dcr")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
       (*pTable2)(0,col2++) << symbol(DELTA) << Sub2(Overline(symbol(epsilon)),_T("dsh")) << _T("(i)");
-      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("dsh")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("dsh")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // Slab top mat rebar properties
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("tm i")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("tm i")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("tm l")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("tm l")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("tm i")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("tm i")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("tm l")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("tm l")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
       // Slab bottom mat rebar properties
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("bm i")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("bm i")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("bm l")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("bm l")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("bm i")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("bm i")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("bm l")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("bm l")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
       // Girder Rebar
       for (IndexType rebarIdx = 0; rebarIdx < nRebar; rebarIdx++ )
       {
-         (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("gb")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-         (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("gb")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("gb")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+         (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("gb")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
 
       // unrestrained deformations and component restraining forces for strand (straight)
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("ps")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("r ps")) << _T("(i)"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("ps")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("ps")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("r ps")) << _T("(i)"), StressUnitTag, pDisplayUnits->GetStressUnit());
       (*pTable2)(0,col2++) << symbol(DELTA) << Sub2(Overline(symbol(epsilon)),_T("ps")) << _T("(i)");
-      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("ps")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("ps")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // unrestrained deformations and component restraining forces for strand (harped)
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("ps")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("r ps")) << _T("(i)"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("ps")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("ps")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("r ps")) << _T("(i)"), StressUnitTag, pDisplayUnits->GetStressUnit());
       (*pTable2)(0,col2++) << symbol(DELTA) << Sub2(Overline(symbol(epsilon)),_T("ps")) << _T("(i)");
-      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("ps")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("ps")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // unrestrained deformations and component restraining forces for strand (temporary)
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("ps")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("ps")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("r ps")) << _T("(i)"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("A"),_T("ps")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("Y"),_T("ps")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("r ps")) << _T("(i)"), StressUnitTag, pDisplayUnits->GetStressUnit());
       (*pTable2)(0,col2++) << symbol(DELTA) << Sub2(Overline(symbol(epsilon)),_T("ps")) << _T("(i)");
-      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("ps")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(Overline(_T("N")),_T("ps")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // unrestrained deformations and component restraining forces for segment tendon
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("pt s")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("pt s")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("r pt s")) << _T("(i)"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("pt s")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("pt s")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("r pt s")) << _T("(i)"), StressUnitTag, pDisplayUnits->GetStressUnit());
       (*pTable2)(0, col2++) << symbol(DELTA) << Sub2(Overline(symbol(epsilon)), _T("pt s")) << _T("(i)");
-      (*pTable2)(0, col2++) << COLHDR(Sub2(Overline(_T("N")), _T("pt s")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(Overline(_T("N")), _T("pt s")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // unrestrained deformations and component restraining forces for girder tendon
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("pt g")), rptLength2UnitTag, pDisplayUnits->GetAreaUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("pt g")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("r pt g")) << _T("(i)"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("A"), _T("pt g")), Length2UnitTag, pDisplayUnits->GetAreaUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("Y"), _T("pt g")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("r pt g")) << _T("(i)"), StressUnitTag, pDisplayUnits->GetStressUnit());
       (*pTable2)(0, col2++) << symbol(DELTA) << Sub2(Overline(symbol(epsilon)), _T("pt g")) << _T("(i)");
-      (*pTable2)(0, col2++) << COLHDR(Sub2(Overline(_T("N")), _T("pt g")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(Overline(_T("N")), _T("pt g")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // total cross section restraining force
-      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Ncr")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Nsh")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Nre")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Ncr")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Nsh")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Nre")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
-      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Mcr")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Msh")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Mre")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Mcr")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Msh")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(Overline(_T("Mre")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
 
       // initial strains
       (*pTable2)(0,col2++) << Overline(symbol(epsilon) << _T("cr"));
       (*pTable2)(0,col2++) << Overline(symbol(epsilon) << _T("sh"));
       (*pTable2)(0,col2++) << Overline(symbol(epsilon) << _T("re"));
-      (*pTable2)(0,col2++) << COLHDR(Overline(symbol(phi)) << _T("cr"), rptPerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
-      (*pTable2)(0,col2++) << COLHDR(Overline(symbol(phi)) << _T("sh"), rptPerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
-      (*pTable2)(0,col2++) << COLHDR(Overline(symbol(phi)) << _T("re"), rptPerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
+      (*pTable2)(0,col2++) << COLHDR(Overline(symbol(phi)) << _T("cr"), PerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
+      (*pTable2)(0,col2++) << COLHDR(Overline(symbol(phi)) << _T("sh"), PerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
+      (*pTable2)(0,col2++) << COLHDR(Overline(symbol(phi)) << _T("re"), PerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
 
       // cross section forces in this interval due to initial strains
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("i cr")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("i sh")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("i re")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("i cr")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("i sh")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("i re")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("i cr")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("i sh")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("i re")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("i cr")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("i sh")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("i re")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
 
       // Deformations due to externally applied loads and restraining forces (symbols might not be exactly correct)
       (*pTable2)(0,col2++) << symbol(DELTA) << symbol(epsilon) << _T("(i)");
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << symbol(phi) << _T("(i)"), rptPerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << symbol(phi) << _T("(i)"), PerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
 
       // Component forces due to deformations during this interval
 
       // girder
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("g")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("g")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("g")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("g")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
 
       // deck
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("d")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("d")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("d")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("d")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
 
       // deck top mat rebar
-      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("tm i")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("tm l")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("tm i")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("tm l")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // deck bottom mat rebar
-      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("bm i")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("bm l")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("bm i")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("bm l")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // girder rebar
       for ( IndexType rebarIdx = 0; rebarIdx < nRebar; rebarIdx++ )
       {
-         (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("gb")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+         (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("gb")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
       }
 
       // strands (straight)
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("ps s")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("ps s")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
 
       // strands (harped)
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("ps h")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("ps h")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
 
       // strands (temporary)
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("ps t")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("ps t")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
 
       // segment tendons
-      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("pt s")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("pt s")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // girder tendons
-      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("pt g")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"), _T("pt g")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // Component forces at the end of this interval
 
       // girder
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("g")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("M"),_T("g")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("g")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("M"),_T("g")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
 
       // deck
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("d")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("M"),_T("d")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("d")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("M"),_T("d")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
 
       // deck top mat rebar
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("tm i")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("tm l")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("tm i")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("tm l")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // deck bottom mat rebar
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("bm i")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("bm l")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("bm i")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("bm l")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // girder rebar
       for ( IndexType rebarIdx = 0; rebarIdx < nRebar; rebarIdx++ )
       {
-         (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("gb")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+         (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("gb")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
       }
 
       // strands (straight)
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("ps s")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("ps s")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
 
       // strands (harped)
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("ps h")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("ps h")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
 
       // strands (temporary)
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("ps t")), rptForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("ps t")), ForceUnitTag,  pDisplayUnits->GetGeneralForceUnit());
 
       // segment tendons
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("pt s")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("pt s")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // girder tendons
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("pt g")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("N"), _T("pt g")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // Change in strand stress during this interval
       
       // strands (straight)
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("ps s")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("pse s")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("ps s")), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("pse s")), StressUnitTag, pDisplayUnits->GetStressUnit());
       
       // strands (harped)
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("ps h")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("pse h")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("ps h")), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("pse h")), StressUnitTag, pDisplayUnits->GetStressUnit());
       
       // strands (temporary)
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("ps t")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("pse t")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"),_T("ps t")), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("pse t")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
       // segment tendons
-      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("pt s")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("f"), _T("pte s")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("pt s")), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("f"), _T("pte s")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
       // girder tendons
-      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("pt g")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("f"), _T("pte g")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0, col2++) << COLHDR(symbol(DELTA) << Sub2(_T("f"), _T("pt g")), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0, col2++) << COLHDR(Sub2(_T("f"), _T("pte g")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
       // girder stress
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("bot girder")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("top girder")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("top deck")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("bot girder")), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("top girder")), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("f"),_T("top deck")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
       // check
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("ext")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("ext")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("int")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("int")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("ext")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("ext")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("N"),_T("int")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("N"),_T("int")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
       // check
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("ext")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("M"),_T("ext")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("int")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("M"),_T("int")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("ext")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("M"),_T("ext")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("int")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable2)(0,col2++) << COLHDR(Sub2(_T("M"),_T("int")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
 
       const LOSSDETAILS* pDetails = pLosses->GetLossDetails(poi,INVALID_INDEX);
 
@@ -1269,7 +1271,7 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
    } // next poi
 
 
-   rptRcTable* pTable3 = rptStyleManager::CreateDefaultTable(1+6*nIntervals,_T("Initial Strain Analysis"));
+   Table* pTable3 = StyleManager::CreateDefaultTable(1+6*nIntervals,_T("Initial Strain Analysis"));
    *pPara << pTable3 << rptNewLine;
    pTable3->SetNumberOfHeaderRows(2);
    ColumnIndexType col3 = 0;
@@ -1279,12 +1281,12 @@ rptChapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const
    {
       pTable3->SetColumnSpan(0,col3,6);
       (*pTable3)(0,col3) << _T("Interval ") << LABEL_INTERVAL(intervalIdx);
-      (*pTable3)(1,col3++) << COLHDR(Sub2(_T("P"),_T("r")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable3)(1,col3++) << COLHDR(Sub2(_T("M"),_T("r")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable3)(1,col3++) << COLHDR(Sub2(_T("P"),_T("r")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable3)(1,col3++) << COLHDR(Sub2(_T("M"),_T("r")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
       (*pTable3)(1,col3++) << Sub2(symbol(epsilon),_T("i"));
-      (*pTable3)(1,col3++) << COLHDR(Sub2(symbol(phi),_T("i")), rptPerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
-      (*pTable3)(1,col3++) << COLHDR(Sub2(_T("P"),_T("re")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*pTable3)(1,col3++) << COLHDR(Sub2(_T("M"),_T("re")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*pTable3)(1,col3++) << COLHDR(Sub2(symbol(phi),_T("i")), PerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
+      (*pTable3)(1,col3++) << COLHDR(Sub2(_T("P"),_T("re")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*pTable3)(1,col3++) << COLHDR(Sub2(_T("M"),_T("re")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    }
 
    RowIndexType row3 = pTable3->GetNumberOfHeaderRows();

@@ -25,6 +25,8 @@
 #include "MyChapterBuilder.h"
 #include "MyReportSpecification.h"
 
+using namespace WBFL::Reporter;
+
 
 CMyChapterBuilder::CMyChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -36,13 +38,13 @@ LPCTSTR CMyChapterBuilder::GetName() const
    return TEXT("Example Chapter");
 }
 
-rptChapter* CMyChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CMyChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    auto pSpec = std::dynamic_pointer_cast<const CMyReportSpecification>(pRptSpec);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    *p << pSpec->GetMessage() << rptNewLine;

@@ -39,6 +39,8 @@
 #include <Reporting\SpanGirderBearingReportSpecification.h>
 #include <AgentTools.h>
 
+using namespace WBFL::Reporter;
+
 
 // inline functions to determine whether to print status center items
 bool DoPrintStatusItem(std::shared_ptr<WBFL::EAF::StatusItem> pItem, const CGirderKey& girderKey,SegmentIndexType nSegments)
@@ -127,23 +129,23 @@ bool CPGSuperTitlePageBuilder::NeedsUpdate(const std::shared_ptr<const WBFL::Rep
    return false;
 }
 
-rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec) const
+Chapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec) const
 {
    auto broker = m_pBroker.lock();
 
    // Create a title page for the report
-   rptChapter* pTitlePage = new rptChapter;
+   Chapter* pTitlePage = new Chapter;
 
-   rptParagraph* pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportTitleStyle());
+   Paragraph* pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportTitleStyle());
    *pTitlePage << pPara;
 
    std::_tstring title = GetReportTitle();
 
    *pPara << title.c_str();
 
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportSubtitleStyle());
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportSubtitleStyle());
    *pTitlePage << pPara;
 
    // write location
@@ -191,18 +193,18 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
    if (pBearingRptSpec != nullptr)
        bBearingReport = true;
 
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportSubtitleStyle());
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportSubtitleStyle());
    *pTitlePage << pPara;
-   *pPara << rptRcDateTime() << rptNewLine;
+   *pPara << DateTime() << rptNewLine;
 
    if (m_bFullVersion)
    {
       *pPara << rptNewLine << rptNewLine;
    }
 
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportTitleStyle());
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportTitleStyle());
    *pTitlePage << pPara;
    GET_IFACE2(broker, IDocumentType, pDocType);
    LPCTSTR appName = pDocType->IsPGSpliceDocument() ? _T("PGSplice") : _T("PGSuper");
@@ -212,23 +214,23 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
    *pPara << appName << Super(symbol(TRADEMARK)) << _T(" (x86)") << rptNewLine;
 #endif
 
-   pPara = new rptParagraph(rptStyleManager::GetCopyrightStyle());
+   pPara = new Paragraph(StyleManager::GetCopyrightStyle());
    *pTitlePage << pPara;
    *pPara << _T("Copyright ") << symbol(COPYRIGHT) << _T(" ") << WBFL::System::GetCurrentYear() << _T(", WSDOT, All Rights Reserved") << rptNewLine;
 
-   pPara = new rptParagraph;
-   pPara->SetStyleName(rptStyleManager::GetReportSubtitleStyle());
+   pPara = new Paragraph;
+   pPara->SetStyleName(StyleManager::GetReportSubtitleStyle());
    *pTitlePage << pPara;
    GET_IFACE2(broker,IVersionInfo,pVerInfo);
    *pPara << pVerInfo->GetVersionString() << rptNewLine;
 
-   const std::_tstring& strImage = rptStyleManager::GetReportCoverImage();
+   const std::_tstring& strImage = StyleManager::GetReportCoverImage();
    WIN32_FIND_DATA file_find_data;
    HANDLE hFind;
    hFind = FindFirstFile(strImage.c_str(),&file_find_data);
    if ( hFind != INVALID_HANDLE_VALUE )
    {
-      *pPara << rptRcImage(strImage) << rptNewLine;
+      *pPara << Image(strImage) << rptNewLine;
    }
 
    if (m_bFullVersion)
@@ -239,15 +241,15 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
    GET_IFACE2(broker,IProjectProperties,pProps);
    GET_IFACE2(broker,IEAFDocument,pDocument);
 
-   rptParagraph* pPara3 = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pPara3 = new Paragraph( StyleManager::GetHeadingStyle() );
    *pTitlePage << pPara3;
 
-   rptRcTable* pTbl = rptStyleManager::CreateTableNoHeading(2,_T("Project Properties"));
+   Table* pTbl = StyleManager::CreateTableNoHeading(2,_T("Project Properties"));
 
-   pTbl->SetColumnStyle(0,rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
-   pTbl->SetColumnStyle(1,rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
-   pTbl->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
-   pTbl->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetColumnStyle(0,StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetColumnStyle(1,StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
+   pTbl->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT ) );
 
    if (m_bFullVersion)
    {
@@ -271,7 +273,7 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
    (*pTbl)(6,1) << pDocument->GetFilePath();
 
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pTitlePage << p;
 
    // Throw in a page break
@@ -281,7 +283,7 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
    }
 
    // report library usage information
-   p = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   p = new Paragraph( StyleManager::GetHeadingStyle() );
    *pTitlePage << p;
 
    if (m_bFullVersion)
@@ -308,14 +310,14 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
       }
    }
 
-   p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   p = new Paragraph(StyleManager::GetHeadingStyle());
    *pTitlePage << p;
    *p << _T("Analysis Controls") << rptNewLine;
 
    GET_IFACE2(broker,ISpecification, pSpec);
    pgsTypes::AnalysisType analysisType = pSpec->GetAnalysisType();
 
-   p = new rptParagraph();
+   p = new Paragraph();
    *pTitlePage << p;
    *p << _T("Structural Analysis Method: ");
    switch (analysisType)
@@ -351,11 +353,11 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
    GET_IFACE2_NOCHECK(broker, IBridge, pBridge);
    if (girderKey.girderIndex != INVALID_INDEX && IsDifferentNumberOfGirdersPerSpan(pBridge) )
    {
-      p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      p = new Paragraph(StyleManager::GetHeadingStyle());
       *pTitlePage << p;
       *p << _T("Beams Used in Girder Line Analysis Models") << rptNewLine;
 
-      p = new rptParagraph();
+      p = new Paragraph();
       *pTitlePage << p;
       *p << Bold(_T("This bridge is described with a different number of girders in each span.")) << rptNewLine;
       *p << _T("Plane frame analysis is performed in accordance with LRFD 4.6.2. ") << rptNewLine;
@@ -381,20 +383,20 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
    }
 
 
-   rptRcTable* pTable;
+   Table* pTable;
    int row = 0;
 
    if (m_bFullVersion)
    {
-      rptParagraph* pPara = new rptParagraph;
-      pPara->SetStyleName(rptStyleManager::GetHeadingStyle());
+      Paragraph* pPara = new Paragraph;
+      pPara->SetStyleName(StyleManager::GetHeadingStyle());
       *pTitlePage << pPara;
 
-      pTable = rptStyleManager::CreateDefaultTable(2, _T("Notes"));
-      pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable = StyleManager::CreateDefaultTable(2, _T("Notes"));
+      pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       *pPara << pTable << rptNewLine;
 
@@ -502,15 +504,15 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
          SegmentIndexType nSegments = (thisGirderKey.girderIndex == ALL_GIRDERS ? ALL_SEGMENTS : pBridge->GetSegmentCount(thisGirderKey));
          if ( DoPrintStatusCenter(pStatusCenter, nItems, thisGirderKey, nSegments) )
          {
-            pPara = new rptParagraph;
-            pPara->SetStyleName(rptStyleManager::GetHeadingStyle());
+            pPara = new Paragraph;
+            pPara->SetStyleName(StyleManager::GetHeadingStyle());
             *pTitlePage << pPara;
 
-            pTable = rptStyleManager::CreateDefaultTable(2, _T("Status Items"));
-            pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-            pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-            pTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-            pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+            pTable = StyleManager::CreateDefaultTable(2, _T("Status Items"));
+            pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+            pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+            pTable->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+            pTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
             *pPara << pTable << rptNewLine;
 
@@ -528,9 +530,9 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
                   WBFL::EAF::StatusSeverityType severity = pStatusCenter->GetSeverity(pItem);
 
                   // Set text and cell background
-                  rptRiStyle::FontColor colors[] = {rptRiStyle::LightGreen, rptRiStyle::Yellow, rptRiStyle::Red };
-                  rptRiStyle::FontColor color = colors[+severity];
-                  (*pTable)(row, 0) << new rptRcBgColor(color);
+                  Style::FontColor colors[] = {Style::LightGreen, Style::Yellow, Style::Red };
+                  Style::FontColor color = colors[+severity];
+                  (*pTable)(row, 0) << new BackgroundColor(color);
                   (*pTable)(row, 0).SetFillBackGroundColor(color);
 
                   (*pTable)(row,0) << strSeverityType[+severity];
@@ -545,7 +547,7 @@ rptChapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Re
 
    if (m_bPageBreakAfter)
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *pTitlePage << p;
       *p << rptNewPage;
    }

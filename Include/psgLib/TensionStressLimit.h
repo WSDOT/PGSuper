@@ -24,7 +24,7 @@
 
 #include "PsgLibLib.h"
 
-class rptParagraph;
+namespace WBFL::Reporter { class Paragraph; }
 class IEAFDisplayUnits;
 namespace WBFL
 {
@@ -45,7 +45,7 @@ struct PSGLIBCLASS TensionStressLimit
    bool operator==(const TensionStressLimit& other) const;
 
    enum class ConcreteSymbol {fci,fc};
-   void Report(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, ConcreteSymbol concrete) const;
+   void Report(WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, ConcreteSymbol concrete) const;
 
    void Save(LPCTSTR strUnitName,WBFL::System::IStructuredSave* pSave) const;
    void Load(LPCTSTR strUnitName, WBFL::System::IStructuredLoad* pLoad);

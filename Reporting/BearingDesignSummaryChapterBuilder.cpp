@@ -46,6 +46,8 @@
 #include <PsgLib\PierData2.h>
 #include <Reporting/BearingShearDeformationTable.h>
 
+using namespace WBFL::Reporter;
+
 CBearingDesignSummaryChapterBuilder::CBearingDesignSummaryChapterBuilder(bool bSelect) :
     CPGSuperChapterBuilder(bSelect)
 {
@@ -56,14 +58,14 @@ LPCTSTR CBearingDesignSummaryChapterBuilder::GetName() const
     return TEXT("Bearing Design Summary");
 }
 
-rptChapter* CBearingDesignSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
+Chapter* CBearingDesignSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
 {
     auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
     auto pBroker = pGirderRptSpec->GetBroker();
     const CGirderKey& girderKey(pGirderRptSpec->GetGirderKey());
 
 
-    rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+    Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
     GET_IFACE2(pBroker, IUserDefinedLoads, pUDL);
     bool are_user_loads = pUDL->DoUserLoadsExist(girderKey);
@@ -73,7 +75,7 @@ rptChapter* CBearingDesignSummaryChapterBuilder::Build(const std::shared_ptr<con
 
     bool bIncludeImpact = pBearingDesign->BearingLiveLoadReactionsIncludeImpact();
 
-    rptParagraph* p = new rptParagraph;
+    Paragraph* p = new Paragraph;
     *pChapter << p;
 
     GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);

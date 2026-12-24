@@ -32,9 +32,9 @@ class CLoadRatingSummaryChapterBuilder : public CPGSuperChapterBuilder
 public:
    CLoadRatingSummaryChapterBuilder(bool bSelect = true);
    virtual LPCTSTR GetName() const override;
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
-   void ReportRatingFactor(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptRcTable* pTable,RowIndexType& row,const pgsRatingArtifact* pRatingArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptParagraph* pRemarks) const;
-   void ReportRatingFactor2(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptRcTable* pTable,RowIndexType row,LPCTSTR strTruck,const pgsRatingArtifact* pRatingArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptParagraph* pRemarks) const;
+   void ReportRatingFactor(std::shared_ptr<WBFL::EAF::Broker> pBroker,WBFL::Reporter::Table* pTable,RowIndexType& row,const pgsRatingArtifact* pRatingArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,WBFL::Reporter::Paragraph* pRemarks) const;
+   void ReportRatingFactor2(std::shared_ptr<WBFL::EAF::Broker> pBroker,WBFL::Reporter::Table* pTable,RowIndexType row,LPCTSTR strTruck,const pgsRatingArtifact* pRatingArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,WBFL::Reporter::Paragraph* pRemarks) const;
 };

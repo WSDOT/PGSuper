@@ -37,6 +37,8 @@
 #include <Graphing/GraphXY.h>
 #include <atlimage.h>
 
+using namespace WBFL::Reporter;
+
 
 CSectionPropertiesChapterBuilder::CSectionPropertiesChapterBuilder(bool bSelect,bool simplifiedVersion) :
 CPGSuperChapterBuilder(bSelect),
@@ -91,7 +93,7 @@ void CSectionPropertiesChapterBuilder::ExportCoordinatesToExcel(
     file.close();
 }
 
-rptRcTable* CSectionPropertiesChapterBuilder::WriteXSTable2(std::shared_ptr<WBFL::EAF::Broker> pBroker,
+Table* CSectionPropertiesChapterBuilder::WriteXSTable2(std::shared_ptr<WBFL::EAF::Broker> pBroker,
     pgsTypes::SectionPropertyType spType,
     const pgsPointOfInterest& poi,
     IntervalIndexType intervalIdx,
@@ -198,67 +200,67 @@ rptRcTable* CSectionPropertiesChapterBuilder::WriteXSTable2(std::shared_ptr<WBFL
         nCol = 13;
     }
 
-    rptRcTable* xs_table = rptStyleManager::CreateDefaultTable(nCol, os.str().c_str());
+    Table* xs_table = StyleManager::CreateDefaultTable(nCol, os.str().c_str());
 
     if (segmentKey.groupIndex == ALL_GROUPS)
     {
-        xs_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-        xs_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+        xs_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+        xs_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
     }
 
     // Setup column headers
     ColumnIndexType col = 0;
     if (intervalIdx < erectionIntervalIdx)
     {
-        (*xs_table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
     }
     else
     {
-        (*xs_table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
     }
-    (*xs_table)(0, col++) << COLHDR(_T("Area"), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-    (*xs_table)(0, col++) << COLHDR(_T("Depth"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-    (*xs_table)(0, col++) << COLHDR(RPT_IX, rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+    (*xs_table)(0, col++) << COLHDR(_T("Area"), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+    (*xs_table)(0, col++) << COLHDR(_T("Depth"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+    (*xs_table)(0, col++) << COLHDR(RPT_IX, Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
 
     if (intervalIdx < erectionIntervalIdx)
     {
-        (*xs_table)(0, col++) << COLHDR(RPT_IY, rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_IY, Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
 
         if (bAsymmetricGirders)
         {
-            (*xs_table)(0, col++) << COLHDR(RPT_IXY, rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*xs_table)(0, col++) << COLHDR(RPT_IXY, Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
         }
     }
 
 
-    (*xs_table)(0, col++) << COLHDR(RPT_XLEFT_GIRDER, rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-    (*xs_table)(0, col++) << COLHDR(RPT_XRIGHT_GIRDER, rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+    (*xs_table)(0, col++) << COLHDR(RPT_XLEFT_GIRDER, LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+    (*xs_table)(0, col++) << COLHDR(RPT_XRIGHT_GIRDER, LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
     if (intervalIdx < firstCompositeDeckIntervalIdx || (spType == pgsTypes::sptGrossNoncomposite || spType == pgsTypes::sptTransformedNoncomposite))
     {
-        (*xs_table)(0, col++) << COLHDR(RPT_YTOP_GIRDER, rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-        (*xs_table)(0, col++) << COLHDR(RPT_YBOT_GIRDER, rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-        (*xs_table)(0, col++) << COLHDR(RPT_STOP_GIRDER, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
-        (*xs_table)(0, col++) << COLHDR(RPT_SBOT_GIRDER, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_YTOP_GIRDER, LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_YBOT_GIRDER, LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_STOP_GIRDER, Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_SBOT_GIRDER, Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
     }
     else
     {
-        (*xs_table)(0, col++) << COLHDR(RPT_YTOP_GIRDER, rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-        (*xs_table)(0, col++) << COLHDR(RPT_YBOT_GIRDER, rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_YTOP_GIRDER, LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_YBOT_GIRDER, LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
         if (bIsCompositeDeck)
         {
-            (*xs_table)(0, col++) << COLHDR(RPT_YTOP_DECK, rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*xs_table)(0, col++) << COLHDR(RPT_YBOT_DECK, rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*xs_table)(0, col++) << COLHDR(RPT_YTOP_DECK, LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*xs_table)(0, col++) << COLHDR(RPT_YBOT_DECK, LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
         }
 
-        (*xs_table)(0, col++) << COLHDR(RPT_STOP_GIRDER, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
-        (*xs_table)(0, col++) << COLHDR(RPT_SBOT_GIRDER, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_STOP_GIRDER, Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
+        (*xs_table)(0, col++) << COLHDR(RPT_SBOT_GIRDER, Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
 
         if (bIsCompositeDeck)
         {
-            (*xs_table)(0, col++) << COLHDR(RPT_STOP_DECK, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
-            (*xs_table)(0, col++) << COLHDR(RPT_SBOT_DECK, rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
+            (*xs_table)(0, col++) << COLHDR(RPT_STOP_DECK, Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
+            (*xs_table)(0, col++) << COLHDR(RPT_SBOT_DECK, Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
         }
     }
 
@@ -267,30 +269,30 @@ rptRcTable* CSectionPropertiesChapterBuilder::WriteXSTable2(std::shared_ptr<WBFL
         (lastTendonStressingIntervalIdx != INVALID_INDEX && firstCompositeDeckIntervalIdx <= lastTendonStressingIntervalIdx)
         )
     {
-        (*xs_table)(0, col++) << Sub2(_T("k"), _T("t")) << _T(" (") << rptLengthUnitTag(&pDisplayUnits->GetComponentDimUnit().UnitOfMeasure) << _T(")") << rptNewLine << _T("(Top") << rptNewLine << _T("kern") << rptNewLine << _T("point)");
-        (*xs_table)(0, col++) << Sub2(_T("k"), _T("b")) << _T(" (") << rptLengthUnitTag(&pDisplayUnits->GetComponentDimUnit().UnitOfMeasure) << _T(")") << rptNewLine << _T("(Bottom") << rptNewLine << _T("kern") << rptNewLine << _T("point)");
+        (*xs_table)(0, col++) << Sub2(_T("k"), _T("t")) << _T(" (") << LengthUnitTag(&pDisplayUnits->GetComponentDimUnit().UnitOfMeasure) << _T(")") << rptNewLine << _T("(Top") << rptNewLine << _T("kern") << rptNewLine << _T("point)");
+        (*xs_table)(0, col++) << Sub2(_T("k"), _T("b")) << _T(" (") << LengthUnitTag(&pDisplayUnits->GetComponentDimUnit().UnitOfMeasure) << _T(")") << rptNewLine << _T("(Bottom") << rptNewLine << _T("kern") << rptNewLine << _T("point)");
     }
 
     if (firstCompositeDeckIntervalIdx <= intervalIdx && bIsCompositeDeck && (spType == pgsTypes::sptGross || spType == pgsTypes::sptTransformed))
     {
-        (*xs_table)(0, col++) << COLHDR(Sub2(_T("Q"), _T("deck")), rptLength3UnitTag, pDisplayUnits->GetSectModulusUnit());
-        (*xs_table)(0, col++) << COLHDR(_T("Effective") << rptNewLine << _T("Flange") << rptNewLine << _T("Width"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+        (*xs_table)(0, col++) << COLHDR(Sub2(_T("Q"), _T("deck")), Length3UnitTag, pDisplayUnits->GetSectModulusUnit());
+        (*xs_table)(0, col++) << COLHDR(_T("Effective") << rptNewLine << _T("Flange") << rptNewLine << _T("Width"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
         if (pgsTypes::hspZeroHaunch != haunchAType)
         {
-            (*xs_table)(0, col++) << COLHDR(_T("Haunch") << rptNewLine << _T("Depth"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*xs_table)(0, col++) << COLHDR(_T("Haunch") << rptNewLine << _T("Depth"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
         }
     }
     else if (intervalIdx <= firstCompositeDeckIntervalIdx)
     {
-        (*xs_table)(0, col++) << COLHDR(_T("Perimeter"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+        (*xs_table)(0, col++) << COLHDR(_T("Perimeter"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
     }
 
     INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, l1, pDisplayUnits->GetComponentDimUnit(), false);
-    INIT_UV_PROTOTYPE(rptAreaUnitValue, l2, pDisplayUnits->GetAreaUnit(), false);
-    INIT_UV_PROTOTYPE(rptLength3UnitValue, l3, pDisplayUnits->GetSectModulusUnit(), false);
-    INIT_UV_PROTOTYPE(rptLength4UnitValue, l4, pDisplayUnits->GetMomentOfInertiaUnit(), false);
+    INIT_UV_PROTOTYPE(LengthUnitValue, l1, pDisplayUnits->GetComponentDimUnit(), false);
+    INIT_UV_PROTOTYPE(AreaUnitValue, l2, pDisplayUnits->GetAreaUnit(), false);
+    INIT_UV_PROTOTYPE(Length3UnitValue, l3, pDisplayUnits->GetSectModulusUnit(), false);
+    INIT_UV_PROTOTYPE(Length4UnitValue, l4, pDisplayUnits->GetMomentOfInertiaUnit(), false);
 
     location.IncludeSpanAndGirder(segmentKey.groupIndex == ALL_GROUPS || segmentKey.segmentIndex == ALL_SEGMENTS);
 
@@ -374,7 +376,7 @@ rptRcTable* CSectionPropertiesChapterBuilder::WriteXSTable2(std::shared_ptr<WBFL
     return xs_table;
 }
 
-rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pSectPropRptSpec = std::dynamic_pointer_cast<const CSectionPropertiesReportSpecification>(pRptSpec);
 
@@ -616,14 +618,14 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
 
    CEAFApp* pApp = EAFGetApp();
    const WBFL::Units::IndirectMeasure* pDispUnits = pApp->GetDisplayUnits();
-   INIT_UV_PROTOTYPE(rptStressUnitValue, modE, pDispUnits->ModE, true);
-   INIT_UV_PROTOTYPE(rptLength2UnitValue, area, pDispUnits->Area, true);
+   INIT_UV_PROTOTYPE(StressUnitValue, modE, pDispUnits->ModE, true);
+   INIT_UV_PROTOTYPE(Length2UnitValue, area, pDispUnits->Area, true);
 
    // Organize Tables
-   rptRcTable* pParentLayoutTable = rptStyleManager::CreateLayoutTable(8);
+   Table* pParentLayoutTable = StyleManager::CreateLayoutTable(8);
    (*pParentLayoutTable)(0, 0) << Bold(_T("Girder"));
-   rptRcTable* pNonCompositeLayoutTable = rptStyleManager::CreateLayoutTable(2);
-   rptRcTable* pPrimaryPointsTable = rptStyleManager::CreateDefaultTable(2);
+   Table* pNonCompositeLayoutTable = StyleManager::CreateLayoutTable(2);
+   Table* pPrimaryPointsTable = StyleManager::CreateDefaultTable(2);
    (*pNonCompositeLayoutTable)(0, 0) << pPrimaryPointsTable;
    CComPtr<IShapeProperties> pShapeProps;
    pGrossGirderShape->get_ShapeProperties(&pShapeProps);
@@ -640,20 +642,20 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
 
    (*pParentLayoutTable)(0, 0) << pNonCompositeLayoutTable;
 
-   rptRcTable* pSecondaryPointsTable = rptStyleManager::CreateDefaultTable(2);
-   rptRcTable* pSteelComponentPropertiesTable = rptStyleManager::CreateDefaultTable(4);
-   rptRcTable* pStraightStrandPropertiesTable = rptStyleManager::CreateDefaultTable(3);
-   rptRcTable* pHarpedStrandPropertiesTable = rptStyleManager::CreateDefaultTable(3);
-   rptRcTable* pTemporaryStrandPropertiesTable = rptStyleManager::CreateDefaultTable(3);
-   rptRcTable* pRebarPropertiesTable = rptStyleManager::CreateDefaultTable(3);
-   rptRcTable* pTendonPropertiesTable = rptStyleManager::CreateDefaultTable(3);
-   rptRcTable* pDuctPropertiesTable = rptStyleManager::CreateDefaultTable(3);
+   Table* pSecondaryPointsTable = StyleManager::CreateDefaultTable(2);
+   Table* pSteelComponentPropertiesTable = StyleManager::CreateDefaultTable(4);
+   Table* pStraightStrandPropertiesTable = StyleManager::CreateDefaultTable(3);
+   Table* pHarpedStrandPropertiesTable = StyleManager::CreateDefaultTable(3);
+   Table* pTemporaryStrandPropertiesTable = StyleManager::CreateDefaultTable(3);
+   Table* pRebarPropertiesTable = StyleManager::CreateDefaultTable(3);
+   Table* pTendonPropertiesTable = StyleManager::CreateDefaultTable(3);
+   Table* pDuctPropertiesTable = StyleManager::CreateDefaultTable(3);
 
 
    if (pDeckShape)
    {
        (*pParentLayoutTable)(0, 1) << Bold(_T("Deck"));
-       rptRcTable* pCompositeLayoutTable = rptStyleManager::CreateLayoutTable(2);
+       Table* pCompositeLayoutTable = StyleManager::CreateLayoutTable(2);
        (*pCompositeLayoutTable)(0, 0) << pSecondaryPointsTable;
 	   modE.SetValue(EcDeck);
        (*pCompositeLayoutTable)(0, 0) << Sub2(_T("E"), _T("c")) << _T(" = ") << modE << rptNewLine;
@@ -685,7 +687,7 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
        StrandIndexType Nh = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::StrandType::Harped);
        StrandIndexType Nt = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::StrandType::Temporary);
 
-       INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDispUnits->ComponentDim, false);
+       INIT_UV_PROTOTYPE(LengthUnitValue, length, pDispUnits->ComponentDim, false);
        Float64 x, y;
 
        if (Ns > 0)
@@ -699,11 +701,11 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
            area.SetValue(apss);
            (*pParentLayoutTable)(0, 2) << Sub2(_T("A"), _T("ps")) << _T(" = ") << area << rptNewLine;
 
-           pStraightStrandPropertiesTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_CENTER));
-           pStraightStrandPropertiesTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
+           pStraightStrandPropertiesTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CJ_CENTER));
+           pStraightStrandPropertiesTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
            (*pStraightStrandPropertiesTable)(0, 0) << _T("Strand") << rptNewLine << _T("No.");
-           (*pStraightStrandPropertiesTable)(0, 1) << COLHDR(_T("X"), rptLengthUnitTag, pDispUnits->ComponentDim);
-           (*pStraightStrandPropertiesTable)(0, 2) << COLHDR(_T("Y"), rptLengthUnitTag, pDispUnits->ComponentDim);
+           (*pStraightStrandPropertiesTable)(0, 1) << COLHDR(_T("X"), LengthUnitTag, pDispUnits->ComponentDim);
+           (*pStraightStrandPropertiesTable)(0, 2) << COLHDR(_T("Y"), LengthUnitTag, pDispUnits->ComponentDim);
 
            RowIndexType row = pStraightStrandPropertiesTable->GetNumberOfHeaderRows();
 
@@ -731,11 +733,11 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
            area.SetValue(apsh);
            (*pParentLayoutTable)(0, 3) << Sub2(_T("A"), _T("ps")) << _T(" = ") << area << rptNewLine;
 
-           pHarpedStrandPropertiesTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_CENTER));
-           pHarpedStrandPropertiesTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
+           pHarpedStrandPropertiesTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CJ_CENTER));
+           pHarpedStrandPropertiesTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
            (*pHarpedStrandPropertiesTable)(0, 0) << _T("Strand") << rptNewLine << _T("No.");
-           (*pHarpedStrandPropertiesTable)(0, 1) << COLHDR(_T("X"), rptLengthUnitTag, pDispUnits->ComponentDim);
-           (*pHarpedStrandPropertiesTable)(0, 2) << COLHDR(_T("Y"), rptLengthUnitTag, pDispUnits->ComponentDim);
+           (*pHarpedStrandPropertiesTable)(0, 1) << COLHDR(_T("X"), LengthUnitTag, pDispUnits->ComponentDim);
+           (*pHarpedStrandPropertiesTable)(0, 2) << COLHDR(_T("Y"), LengthUnitTag, pDispUnits->ComponentDim);
 
            RowIndexType row = pHarpedStrandPropertiesTable->GetNumberOfHeaderRows();
 
@@ -763,11 +765,11 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
            area.SetValue(apst);
            (*pParentLayoutTable)(0, 4) << Sub2(_T("A"), _T("ps")) << _T(" = ") << area << rptNewLine;
 
-           pTemporaryStrandPropertiesTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_CENTER));
-           pTemporaryStrandPropertiesTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
+           pTemporaryStrandPropertiesTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CJ_CENTER));
+           pTemporaryStrandPropertiesTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
            (*pTemporaryStrandPropertiesTable)(0, 0) << _T("Strand") << rptNewLine << _T("No.");
-           (*pTemporaryStrandPropertiesTable)(0, 1) << COLHDR(_T("X"), rptLengthUnitTag, pDispUnits->ComponentDim);
-           (*pTemporaryStrandPropertiesTable)(0, 2) << COLHDR(_T("Y"), rptLengthUnitTag, pDispUnits->ComponentDim);
+           (*pTemporaryStrandPropertiesTable)(0, 1) << COLHDR(_T("X"), LengthUnitTag, pDispUnits->ComponentDim);
+           (*pTemporaryStrandPropertiesTable)(0, 2) << COLHDR(_T("Y"), LengthUnitTag, pDispUnits->ComponentDim);
 
            RowIndexType row = pTemporaryStrandPropertiesTable->GetNumberOfHeaderRows();
 
@@ -807,11 +809,11 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
        modE.SetValue(EDeckRebar);
        (*pParentLayoutTable)(0, 5) << _T("Deck ") << Sub2(_T("E"), _T("s")) << _T(" = ") << modE << rptNewLine;
 
-       pRebarPropertiesTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_CENTER));
-       pRebarPropertiesTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
-       (*pRebarPropertiesTable)(0, 0) << COLHDR(_T("X"), rptLengthUnitTag, pDispUnits->ComponentDim);
-       (*pRebarPropertiesTable)(0, 1) << COLHDR(_T("Y"), rptLengthUnitTag, pDispUnits->ComponentDim);
-       (*pRebarPropertiesTable)(0, 2) << COLHDR(Sub2(_T("A"), _T("s")), rptAreaUnitTag, pDispUnits->Area);
+       pRebarPropertiesTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CJ_CENTER));
+       pRebarPropertiesTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
+       (*pRebarPropertiesTable)(0, 0) << COLHDR(_T("X"), LengthUnitTag, pDispUnits->ComponentDim);
+       (*pRebarPropertiesTable)(0, 1) << COLHDR(_T("Y"), LengthUnitTag, pDispUnits->ComponentDim);
+       (*pRebarPropertiesTable)(0, 2) << COLHDR(Sub2(_T("A"), _T("s")), AreaUnitTag, pDispUnits->Area);
 
        RowIndexType row = pRebarPropertiesTable->GetNumberOfHeaderRows();
 
@@ -890,11 +892,11 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
            modE.SetValue(Eps);
            (*pParentLayoutTable)(0, 6) << Sub2(_T("E"), _T("ps")) << _T(" = ") << modE << rptNewLine;
 
-           pTendonPropertiesTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_CENTER));
-           pTendonPropertiesTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
-           (*pTendonPropertiesTable)(0, 0) << COLHDR(_T("X"), rptLengthUnitTag, pDispUnits->ComponentDim);
-           (*pTendonPropertiesTable)(0, 1) << COLHDR(_T("Y"), rptLengthUnitTag, pDispUnits->ComponentDim);
-           (*pTendonPropertiesTable)(0, 2) << COLHDR(Sub2(_T("A"), _T("s")), rptAreaUnitTag, pDispUnits->Area);
+           pTendonPropertiesTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CJ_CENTER));
+           pTendonPropertiesTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
+           (*pTendonPropertiesTable)(0, 0) << COLHDR(_T("X"), LengthUnitTag, pDispUnits->ComponentDim);
+           (*pTendonPropertiesTable)(0, 1) << COLHDR(_T("Y"), LengthUnitTag, pDispUnits->ComponentDim);
+           (*pTendonPropertiesTable)(0, 2) << COLHDR(Sub2(_T("A"), _T("s")), AreaUnitTag, pDispUnits->Area);
 
            RowIndexType row = pTendonPropertiesTable->GetNumberOfHeaderRows();
 
@@ -917,11 +919,11 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
            (*pParentLayoutTable)(0, 7) << Bold(_T("Ducts"));
            (*pParentLayoutTable)(0, 7) << pDuctPropertiesTable;
 
-           pDuctPropertiesTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_CENTER));
-           pDuctPropertiesTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
-           (*pDuctPropertiesTable)(0, 0) << COLHDR(_T("X"), rptLengthUnitTag, pDispUnits->ComponentDim);
-           (*pDuctPropertiesTable)(0, 1) << COLHDR(_T("Y"), rptLengthUnitTag, pDispUnits->ComponentDim);
-           (*pDuctPropertiesTable)(0, 2) << COLHDR(_T("A"), rptAreaUnitTag, pDispUnits->Area);
+           pDuctPropertiesTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CJ_CENTER));
+           pDuctPropertiesTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CJ_CENTER));
+           (*pDuctPropertiesTable)(0, 0) << COLHDR(_T("X"), LengthUnitTag, pDispUnits->ComponentDim);
+           (*pDuctPropertiesTable)(0, 1) << COLHDR(_T("Y"), LengthUnitTag, pDispUnits->ComponentDim);
+           (*pDuctPropertiesTable)(0, 2) << COLHDR(_T("A"), AreaUnitTag, pDispUnits->Area);
 
            row = pDuctPropertiesTable->GetNumberOfHeaderRows();
 
@@ -944,27 +946,27 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
    }
 
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDispUnits->ComponentDim, false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDispUnits->ComponentDim, false);
    area.ShowUnitTag(false);
 
 
-   (*pPrimaryPointsTable)(0, 0) << COLHDR(_T("X"), rptLengthUnitTag, pDispUnits->ComponentDim);
-   (*pPrimaryPointsTable)(0, 1) << COLHDR(_T("Y"), rptLengthUnitTag, pDispUnits->ComponentDim);
+   (*pPrimaryPointsTable)(0, 0) << COLHDR(_T("X"), LengthUnitTag, pDispUnits->ComponentDim);
+   (*pPrimaryPointsTable)(0, 1) << COLHDR(_T("Y"), LengthUnitTag, pDispUnits->ComponentDim);
 
    RowIndexType row = pPrimaryPointsTable->GetNumberOfHeaderRows();
 
    std::vector<std::pair<Float64, Float64>>::const_iterator iter;
    std::vector<std::pair<Float64, Float64>>::const_iterator end;
 
-   auto pVoidPropertiesTable = rptStyleManager::CreateDefaultTable(7);
+   auto pVoidPropertiesTable = StyleManager::CreateDefaultTable(7);
 
    (*pVoidPropertiesTable)(0, 0) << Bold(_T("Void ID"));
-   (*pVoidPropertiesTable)(0, 1) << COLHDR(Sub2(_T("A"), _T("g")), rptLength2UnitTag, pDispUnits->Area);
-   (*pVoidPropertiesTable)(0, 2) << COLHDR(_T("X"), rptLengthUnitTag, pDispUnits->ComponentDim);
-   (*pVoidPropertiesTable)(0, 3) << COLHDR(_T("Y"), rptLengthUnitTag, pDispUnits->ComponentDim);
-   (*pVoidPropertiesTable)(0, 4) << COLHDR(Sub2(_T("I"), _T("x")), rptLength4UnitTag, pDispUnits->MomentOfInertia);
-   (*pVoidPropertiesTable)(0, 5) << COLHDR(Sub2(_T("I"), _T("y")), rptLength4UnitTag, pDispUnits->MomentOfInertia);
-   (*pVoidPropertiesTable)(0, 6) << COLHDR(Sub2(_T("I"), _T("xy")), rptLength4UnitTag, pDispUnits->MomentOfInertia);
+   (*pVoidPropertiesTable)(0, 1) << COLHDR(Sub2(_T("A"), _T("g")), Length2UnitTag, pDispUnits->Area);
+   (*pVoidPropertiesTable)(0, 2) << COLHDR(_T("X"), LengthUnitTag, pDispUnits->ComponentDim);
+   (*pVoidPropertiesTable)(0, 3) << COLHDR(_T("Y"), LengthUnitTag, pDispUnits->ComponentDim);
+   (*pVoidPropertiesTable)(0, 4) << COLHDR(Sub2(_T("I"), _T("x")), Length4UnitTag, pDispUnits->MomentOfInertia);
+   (*pVoidPropertiesTable)(0, 5) << COLHDR(Sub2(_T("I"), _T("y")), Length4UnitTag, pDispUnits->MomentOfInertia);
+   (*pVoidPropertiesTable)(0, 6) << COLHDR(Sub2(_T("I"), _T("xy")), Length4UnitTag, pDispUnits->MomentOfInertia);
 
    for (IndexType i = 0; i < vGrossGirderShapeXYPoints.size(); i++)
    {
@@ -1001,8 +1003,8 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
            Float64 Ixy;
            voidShapeProperties[col]->get_Ixy(&Ixy);
 
-           INIT_UV_PROTOTYPE(rptLength2UnitValue, area, pDispUnits->Area, false);
-           INIT_UV_PROTOTYPE(rptLength4UnitValue, momentOfInertia, pDispUnits->MomentOfInertia, false);
+           INIT_UV_PROTOTYPE(Length2UnitValue, area, pDispUnits->Area, false);
+           INIT_UV_PROTOTYPE(Length4UnitValue, momentOfInertia, pDispUnits->MomentOfInertia, false);
            
            row = pVoidPropertiesTable->GetNumberOfHeaderRows();
            IndexType c = 0;
@@ -1031,13 +1033,13 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
        }
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
-   rptHeading* pHeading = rptStyleManager::CreateHeading(2);
+   Heading* pHeading = StyleManager::CreateHeading(2);
    (*pChapter) << pHeading;
    pHeading->SetName(_T("Computed Bridge Section Properties"));
 
-   rptParagraph* pPara = new rptParagraph();
+   Paragraph* pPara = new Paragraph();
    *pChapter << pPara;
 
    GET_IFACE2(pBroker, IGirder, pGirder);
@@ -1061,36 +1063,36 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
        pgsTypes::SectionPropertyType spType = (pSectProp->GetSectionPropertiesMode() == pgsTypes::spmGross ? pgsTypes::sptGross : pgsTypes::sptTransformed);
 
        GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
-       rptRcTable* pTable = WriteXSTable2(pBroker, spType, poi, intervalIdx, pDisplayUnits);
+       Table* pTable = WriteXSTable2(pBroker, spType, poi, intervalIdx, pDisplayUnits);
        *pPara << pTable << rptNewLine;
    }
 
    //*pPara << rptNewPage;
 
-   pHeading = rptStyleManager::CreateHeading(2);
+   pHeading = StyleManager::CreateHeading(2);
    (*pChapter) << pHeading;
    pHeading->SetName(_T("Geometry Formulas"));
    *pHeading << _T("Geometry Formulas");
 
-   pPara = new rptParagraph();
+   pPara = new Paragraph();
    *pChapter << pPara;
 
-   *pPara << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("Area.png"),
+   *pPara << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("Area.png"),
        _T("A = \\sum{ (x_{i + 1} - x_i)y_i + \\frac{1}{2}(x_{i + 1} - x_i)(y_{i + 1} - y_i) }")) << rptNewLine << rptNewLine;
 
-   *pPara << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("Ix.png"),
+   *pPara << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("Ix.png"),
        _T("I_x = \\sum{\\frac{{y_i} ^ 3(x_{i + 1} - x_i)}{12} + (x_{i + 1} - x_i)y_i { \\frac{y_i}{2} } ^ 2 + \\frac{(y_{i + 1} - y_i) ^ 3 (x_{i + 1} - x_i)}{36}+ \\frac{1}{2} (x_{i + 1} - x_i)(y_{i + 1} - y_i) \\left[\\frac{(y_{i + 1} - y_i)}{3} + y_i \\right] ^ 3}")) << rptNewLine << rptNewLine;
    
-   *pPara << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("Iy.png"),
+   *pPara << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("Iy.png"),
        _T("I_y = \\sum{ \\frac{ y_i(x_{i + 1} - x_i) ^ 3 }{12} + (x_{ i + 1 } - x_i)y_i \\left[x_i + \\frac{ (x_{i + 1} - x_i) }{2} \\right] ^ 2 + \\frac{ (y_{i + 1} - y_i)(x_{i + 1} - x_i) ^ 3 }{36} + \\frac{ 1 }{2} (x_{ i + 1 } - x_i)(y_{ i + 1 } - y_i) \\left[\\frac{ 2(x_{i + 1} - x_i) }{3} + x_i \\right] ^ 3}")) << rptNewLine << rptNewLine;
        
-   *pPara << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("Ixy.png"),
+   *pPara << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("Ixy.png"),
        _T("I_{ xy } = \\sum{(x_{ i + 1 } - x_i)\\frac{ {y_i} ^ 2 }{2} \\left(x_i + \\frac{ x_{i + 1} - x_i }{2} \\right) + \\frac{ 1 }{2} (x_{ i + 1 } - x_i)(y_{ i + 1 } - y_i) \\left(\\frac{ y_{i + 1} - y_i }{3} - y_i  \\right) \\left[\\frac{ 2(x_{i + 1} - x_i) }{3} + x_i \\right] + \\frac{ (x_{i + 1} - x_i) ^ 2(y_{i + 1} - y_i) ^ 2 }{72}}")) << rptNewLine << rptNewLine;
 
-   *pPara << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("Xbar.png"),
+   *pPara << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("Xbar.png"),
        _T("\\overline{ x } = \\frac{ \\sum{ \\frac{1}{2}y_i(x_{i + 1} - x_i)(x_{i + 1} + x_i) + \\frac{1}{2}(x_{i + 1} - x_i)(y_{i + 1} - y_i) \\left[\\frac{2}{3}(x_{i + 1} + x_i) + x_i \\right] } }{A}")) << rptNewLine << rptNewLine;
   
-   *pPara << rptRcEquation(std::_tstring(rptStyleManager::GetImagePath()) + _T("Ybar.png"),
+   *pPara << Equation(std::_tstring(StyleManager::GetImagePath()) + _T("Ybar.png"),
        _T("\\overline{y} = \\frac{ \\sum{ \\frac{1}{2}{y_i}^2(x_{i+1} - x_i) + \\frac{1}{2}(x_{i+1} - x_i)(y_{i+1} - y_i) \\left[ \\frac{1}{3}(y_{i+1} + y_i) + y_i \\right] } }{A}")) << rptNewLine << rptNewLine;
 
    //Properties
@@ -1098,8 +1100,8 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
    if (pDeckShape)
    {
 
-       (*pSecondaryPointsTable)(0, 0) << COLHDR(_T("X"), rptLengthUnitTag, pDispUnits->ComponentDim);
-       (*pSecondaryPointsTable)(0, 1) << COLHDR(_T("Y"), rptLengthUnitTag, pDispUnits->ComponentDim);
+       (*pSecondaryPointsTable)(0, 0) << COLHDR(_T("X"), LengthUnitTag, pDispUnits->ComponentDim);
+       (*pSecondaryPointsTable)(0, 1) << COLHDR(_T("Y"), LengthUnitTag, pDispUnits->ComponentDim);
 
        row = pSecondaryPointsTable->GetNumberOfHeaderRows();
        iter = secondaryPoints.begin();
@@ -1115,12 +1117,12 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
 
    }
 
-   pHeading = rptStyleManager::CreateHeading(2);
+   pHeading = StyleManager::CreateHeading(2);
    (*pChapter) << pHeading;
    pHeading->SetName(_T("Individual Section Coordinates & Properties"));
    *pHeading << _T("Individual Section Coordinates & Properties");
 
-   pPara = new rptParagraph();
+   pPara = new Paragraph();
    *pChapter << pPara;
 
    *pPara << pParentLayoutTable;
@@ -1128,12 +1130,12 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
    IndexType numVoids = vGrossGirderShapeXYPoints.size() - 1;
    if (numVoids > 0)
    {
-       pHeading = rptStyleManager::CreateHeading(2);
+       pHeading = StyleManager::CreateHeading(2);
        (*pChapter) << pHeading;
        pHeading->SetName(_T("Voids"));
        *pHeading << _T("Voids");
 
-       pPara = new rptParagraph();
+       pPara = new Paragraph();
        *pChapter << pPara;
 
        *pPara << pVoidPropertiesTable;
@@ -1162,14 +1164,14 @@ rptChapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const 
    return pChapter;
 }
 
-void CSectionPropertiesChapterBuilder::WriteSectionProperties(rptParagraph& para, CComPtr<IShapeProperties>& shapeProps) const
+void CSectionPropertiesChapterBuilder::WriteSectionProperties(Paragraph& para, CComPtr<IShapeProperties>& shapeProps) const
 {
     CEAFApp* pApp = EAFGetApp();
     const WBFL::Units::IndirectMeasure* pDispUnits = pApp->GetDisplayUnits();
 
-    INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDispUnits->ComponentDim, true);
-    INIT_UV_PROTOTYPE(rptLength2UnitValue, area, pDispUnits->Area, true);
-    INIT_UV_PROTOTYPE(rptLength4UnitValue, momentOfInertia, pDispUnits->MomentOfInertia, true);
+    INIT_UV_PROTOTYPE(LengthUnitValue, length, pDispUnits->ComponentDim, true);
+    INIT_UV_PROTOTYPE(Length2UnitValue, area, pDispUnits->Area, true);
+    INIT_UV_PROTOTYPE(Length4UnitValue, momentOfInertia, pDispUnits->MomentOfInertia, true);
 
     Float64 Area;
     shapeProps->get_Area(&Area);
@@ -1203,7 +1205,7 @@ void CSectionPropertiesChapterBuilder::WriteSectionProperties(rptParagraph& para
 }
 
 
-rptRcImage* CSectionPropertiesChapterBuilder::CreateImage(const std::vector<Points2D>& primaryPoints, const Points2D& secondaryPoints,
+Image* CSectionPropertiesChapterBuilder::CreateImage(const std::vector<Points2D>& primaryPoints, const Points2D& secondaryPoints,
     const std::vector<SteelProps>& steelProps,
     const std::pair<Float64, Float64>& cg) const
 {
@@ -1448,6 +1450,6 @@ rptRcImage* CSectionPropertiesChapterBuilder::CreateImage(const std::vector<Poin
 
     image.Save(strFilename.c_str(), Gdiplus::ImageFormatPNG);
 
-    rptRcImage* pImage = new rptRcImage(strFilename.c_str(), rptRcImage::Baseline, rptRcImage::None);
+    Image* pImage = new Image(strFilename.c_str(), Image::Baseline, Image::None);
     return pImage;
 }

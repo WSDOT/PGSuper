@@ -22,6 +22,8 @@
 #include "StdAfx.h"
 #include <PsgLib/DeadLoadDistributionCriteria.h>
 #include <PsgLib/DifferenceItem.h>
+
+using namespace WBFL::Reporter;
 //#include <EAF/EAFDisplayUnits.h>
 
 bool DeadLoadDistributionCriteria::Compare(const DeadLoadDistributionCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
@@ -44,13 +46,13 @@ bool DeadLoadDistributionCriteria::Compare(const DeadLoadDistributionCriteria& o
    return bSame;
 }
 
-void DeadLoadDistributionCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void DeadLoadDistributionCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Dead Load Distribution Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    switch (TrafficBarrierDistribution)

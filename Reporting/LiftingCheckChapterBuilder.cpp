@@ -28,6 +28,8 @@
 #include <EAF/EAFDisplayUnits.h>
 #include <IFace\Artifact.h>
 
+using namespace WBFL::Reporter;
+
 
 CLiftingCheckChapterBuilder::CLiftingCheckChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -39,10 +41,10 @@ LPCTSTR CLiftingCheckChapterBuilder::GetName() const
    return TEXT("Lifting Check");
 }
 
-rptChapter* CLiftingCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CLiftingCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    std::shared_ptr<WBFL::EAF::Broker> pBroker;
-   rptChapter* pChapter;
+   Chapter* pChapter;
 
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pSegmentRptSpec = std::dynamic_pointer_cast<const CSegmentReportSpecification>(pRptSpec);

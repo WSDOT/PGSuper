@@ -60,6 +60,8 @@
 
 #include <Units\Convert.h>
 
+using namespace WBFL::Reporter;
+
 
 #define VALIDATE(x) {if ( !Validate((x)) ) THROW_SHUTDOWN("Fatal Error in Engineer Agent",XREASON_AGENTVALIDATIONFAILURE,true);}
 #define INVALIDATE(x) Invalidate((x))
@@ -1132,12 +1134,12 @@ CString CEngAgentImp::GetRestrainingLoadName(IntervalIndexType intervalIdx,int l
    return strLoadName;
 }
 
-void CEngAgentImp::ReportLosses(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CEngAgentImp::ReportLosses(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    m_PsForceEngineer->ReportLosses(girderKey,pChapter,pDisplayUnits);
 }
 
-void CEngAgentImp::ReportFinalLosses(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CEngAgentImp::ReportFinalLosses(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    m_PsForceEngineer->ReportFinalLosses(girderKey,pChapter,pDisplayUnits);
 }
@@ -1366,7 +1368,7 @@ Float64 CEngAgentImp::GetTransferLengthAdjustment(const pgsPointOfInterest& poi,
    return m_TransferLengthEngineer->GetTransferLengthAdjustment(poi, strandType, xferType, strandIdx, pConfig);
 }
 
-void CEngAgentImp::ReportTransferLengthDetails(const CSegmentKey& segmentKey, pgsTypes::TransferLengthType xferType, rptChapter* pChapter) const
+void CEngAgentImp::ReportTransferLengthDetails(const CSegmentKey& segmentKey, pgsTypes::TransferLengthType xferType, Chapter* pChapter) const
 {
    return m_TransferLengthEngineer->ReportTransferLengthDetails(segmentKey, xferType, pChapter);
 }
@@ -1383,7 +1385,7 @@ std::shared_ptr<const pgsDevelopmentLength> CEngAgentImp::GetDevelopmentLengthDe
     return m_DevelopmentLengthEngineer->GetDevelopmentLengthDetails(poi,strandType,bDebonded,pConfig);
 }
 
-void CEngAgentImp::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const
+void CEngAgentImp::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, Chapter* pChapter) const
 {
    m_DevelopmentLengthEngineer->ReportDevelopmentLengthDetails(segmentKey, pChapter);
 }
@@ -2756,7 +2758,7 @@ void CEngAgentImp::GetNegMomentDistFactorPoints(const CSpanKey& spanKey,Float64*
    pCP->GetContraflexurePoints(spanKey,dfPoints,nPoints);
 }
 
-void CEngAgentImp::ReportDistributionFactors(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CEngAgentImp::ReportDistributionFactors(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -2769,14 +2771,14 @@ void CEngAgentImp::ReportDistributionFactors(const CGirderKey& girderKey,rptChap
    }
    else
    {
-      rptRcScalar scalar;
+      Scalar scalar;
       scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Fixed );
       scalar.SetWidth(6);
       scalar.SetPrecision(3);
       scalar.SetTolerance(1.0e-6);
 
-      rptParagraph* pPara;
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pPara;
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       (*pChapter) << pPara;
       (*pPara) << _T("Live Load Distribution Factors - Method of Computation: Directly Input") << rptNewLine;
 
@@ -2789,7 +2791,7 @@ void CEngAgentImp::ReportDistributionFactors(const CGirderKey& girderKey,rptChap
          nCols += 3;
       }
 
-      rptRcTable* table = rptStyleManager::CreateDefaultTable(nCols,_T(""));
+      Table* table = StyleManager::CreateDefaultTable(nCols,_T(""));
 
       (*pPara) << table;
 
@@ -2923,13 +2925,13 @@ void CEngAgentImp::ReportDistributionFactors(const CGirderKey& girderKey,rptChap
    ReportReactionDistributionFactors(girderKey, pChapter, true/*subheading style*/);
 }
 
-void CEngAgentImp::ReportReactionDistributionFactors(const CGirderKey& girderKey, rptChapter* pChapter,bool bSubHeading) const
+void CEngAgentImp::ReportReactionDistributionFactors(const CGirderKey& girderKey, Chapter* pChapter,bool bSubHeading) const
 {
-   rptParagraph* pPara = new rptParagraph(bSubHeading ? rptStyleManager::GetSubheadingStyle() : rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(bSubHeading ? StyleManager::GetSubheadingStyle() : StyleManager::GetHeadingStyle());
    (*pChapter) << pPara;
    (*pPara) << _T("Live Load Distribution Factors - Reactions, Deflections, and Rotations") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
 
    Float64 mpf;
@@ -4162,12 +4164,12 @@ void CEngAgentImp::CheckHorizontalTensionTieForce(const CGirderKey& girderKey, p
    m_HorizTieForceEngineer->Check(girderKey,pGdrArtifact);
 }
 
-void CEngAgentImp::ReportHorizontalTensionTieForceChecks(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const
+void CEngAgentImp::ReportHorizontalTensionTieForceChecks(const pgsGirderArtifact* pGirderArtifact, Chapter* pChapter) const
 {
    m_HorizTieForceEngineer->ReportHorizontalTensionTieForceChecks(pGirderArtifact, pChapter);
 }
 
-void CEngAgentImp::ReportHorizontalTensionTieForceCheckDetails(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const
+void CEngAgentImp::ReportHorizontalTensionTieForceCheckDetails(const pgsGirderArtifact* pGirderArtifact, Chapter* pChapter) const
 {
    m_HorizTieForceEngineer->ReportHorizontalTensionTieForceCheckDetails(pGirderArtifact, pChapter);
 }

@@ -49,6 +49,8 @@
 #include <PgsExt\StageManager.h>
 #include <PgsExt\PrecastSegmentData.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -71,7 +73,7 @@ LPCTSTR CDetailsChapterBuilder::GetName() const
    return TEXT("Stage by Stage Details");
 }
 
-rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 level) const
+Chapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 level) const
 {
    CSegmentReportSpecification* pSegmentRptSpec = dynamic_cast<CSegmentReportSpecification*>(pRptSpec);
    CGirderReportSpecification* pGdrRptSpec    = dynamic_cast<CGirderReportSpecification*>(pRptSpec);
@@ -97,9 +99,9 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
    GET_IFACE2(pBroker, IArtifact,          pIArtifact);
    GET_IFACE2(pBroker, IStrandGeometry,    pStrandGeometry);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true );
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker, IIntervals, pIntervals);
    IntervalIndexType nIntervals = pIntervals->GetIntervalCount();
@@ -111,7 +113,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
       std::_tostringstream os;
       os << _T("Interval ") << LABEL_INTERVAL(intervalIdx) << _T(" : ") << pIntervals->GetDescription(intervalIdx) << std::endl;
 
-      rptParagraph* p = new rptParagraph(pgsReportStyleHolder::GetHeadingStyle());
+      Paragraph* p = new Paragraph(pgsReportStyleHolder::GetHeadingStyle());
       (*pChapter) << p;
       p->SetName(os.str().c_str());
       (*p) << p->GetName() << rptNewLine;
@@ -140,7 +142,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
 
                const pgsSegmentArtifact* pSegmentArtifact = pIArtifact->GetSegmentArtifact(thisSegmentKey);
 
-               p = new rptParagraph(pgsReportStyleHolder::GetHeadingStyle());
+               p = new Paragraph(pgsReportStyleHolder::GetHeadingStyle());
                (*pChapter) << p;
 
                (*p) << _T("Group ") << LABEL_GROUP(grpIdx) 
@@ -155,19 +157,19 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
                   continue;
                }
 
-               p = new rptParagraph;
+               p = new Paragraph;
                (*pChapter) << p;
 
                if ( releaseIntervalIdx == intervalIdx )
                {
-                  p = new rptParagraph(pgsReportStyleHolder::GetHeadingStyle());
+                  p = new Paragraph(pgsReportStyleHolder::GetHeadingStyle());
                   (*pChapter) << p;
                   (*p) << _T("Activity: Construct Segment") << rptNewLine;
 
                   //
                   // Casting Yard Moments
                   //
-                  p = new rptParagraph;
+                  p = new Paragraph;
                   *pChapter << p;
 
                   *p << CCastingYardMomentsTable().Build(pBroker,thisSegmentKey,pDisplayUnits) << rptNewLine;
@@ -175,7 +177,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
                   //
                   // Casting yard stresses
                   //
-                  p = new rptParagraph;
+                  p = new Paragraph;
                   *pChapter << p;
 
                   *p << CCastingYardStressTable().Build(pBroker,thisSegmentKey,pDisplayUnits) << rptNewLine;
@@ -183,7 +185,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
                   //
                   // Stresses due to prestressing
                   //
-                  p = new rptParagraph;
+                  p = new Paragraph;
                   *pChapter << p;
 
                   *p << CPrestressStressTable().Build(pBroker,thisSegmentKey,true,pDisplayUnits) << rptNewLine;
@@ -204,7 +206,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
                   CFlexuralStressCheckTable().Build(pChapter,pBroker,pSegmentArtifact,pDisplayUnits,intervalIdx,pgsTypes::ServiceIII);
                   CFlexuralStressCheckTable().Build(pChapter,pBroker,pSegmentArtifact,pDisplayUnits,intervalIdx,pgsTypes::FatigueI,pgsTypes::Compression);
 
-                  p = new rptParagraph(pgsReportStyleHolder::GetHeadingStyle());
+                  p = new Paragraph(pgsReportStyleHolder::GetHeadingStyle());
                   (*pChapter) << p;
                   bool bOverReinforced;
                   *p << CFlexuralCapacityCheckTable().Build(pBroker,pSegmentArtifact,pDisplayUnits,intervalIdx,pgsTypes::StrengthI,true,&bOverReinforced) << rptNewLine;
@@ -217,39 +219,39 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
 
 
                   // Vertical Shear check
-                  p = new rptParagraph;
+                  p = new Paragraph;
                   *pChapter << p;
                   bool bStrutAndTieRequired;
                   *p << CShearCheckTable().Build(pBroker,pSegmentArtifact,pDisplayUnits,intervalIdx,pgsTypes::StrengthI,bStrutAndTieRequired) << rptNewLine;
 
                   if ( bStrutAndTieRequired )
                   {
-                     p = new rptParagraph(pgsReportStyleHolder::GetFootnoteStyle());
+                     p = new Paragraph(pgsReportStyleHolder::GetFootnoteStyle());
                      *pChapter << p;
                      *p << STRUT_AND_TIE_REQUIRED << rptNewLine << rptNewLine;
                   }
                   else
                   {
-                     p = new rptParagraph(pgsReportStyleHolder::GetFootnoteStyle());
+                     p = new Paragraph(pgsReportStyleHolder::GetFootnoteStyle());
                      *pChapter << p;
                      *p << SUPPORT_COMPRESSION << rptNewLine << rptNewLine;
                   }
 
                   //if ( bPermit )
                   //{
-                  //   p = new rptParagraph;
+                  //   p = new Paragraph;
                   //   *pChapter << p;
                   //   *p << CShearCheckTable().Build(pBroker,pSegmentArtifact,pDisplayUnits,intervalIdx,pgsTypes::StrengthII,bStrutAndTieRequired) << rptNewLine;
 
                   //   if ( bStrutAndTieRequired )
                   //   {
-                  //      p = new rptParagraph(pgsReportStyleHolder::GetFootnoteStyle());
+                  //      p = new Paragraph(pgsReportStyleHolder::GetFootnoteStyle());
                   //      *pChapter << p;
                   //      *p << STRUT_AND_TIE_REQUIRED << rptNewLine << rptNewLine;
                   //   }
                   //   else
                   //   {
-                  //      p = new rptParagraph(pgsReportStyleHolder::GetFootnoteStyle());
+                  //      p = new Paragraph(pgsReportStyleHolder::GetFootnoteStyle());
                   //      *pChapter << p;
                   //      *p << SUPPORT_COMPRESSION << rptNewLine << rptNewLine;
                   //   }
@@ -258,35 +260,35 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
 
                //if ( pStageMgr->GetSegmentErectionStageIndex(thisSegmentKey) == stageIdx )
                //{
-               //   p = new rptParagraph(pgsReportStyleHolder::GetHeadingStyle());
+               //   p = new Paragraph(pgsReportStyleHolder::GetHeadingStyle());
                //   (*pChapter) << p;
                //   (*p) << _T("Activity: Erect Segment") << rptNewLine;
                //}
 
                //if ( pStageMgr->GetCastDeckStageIndex() == stageIdx )
                //{
-               //   p = new rptParagraph(pgsReportStyleHolder::GetHeadingStyle());
+               //   p = new Paragraph(pgsReportStyleHolder::GetHeadingStyle());
                //   (*pChapter) << p;
                //   (*p) << _T("Activity: Cast Deck") << rptNewLine;
                //}
 
                //if ( pStageMgr->GetRailingSystemLoadStageIndex() == stageIdx )
                //{
-               //   p = new rptParagraph(pgsReportStyleHolder::GetHeadingStyle());
+               //   p = new Paragraph(pgsReportStyleHolder::GetHeadingStyle());
                //   (*pChapter) << p;
                //   (*p) << _T("Activity: Cast Railing System") << rptNewLine;
                //}
 
                //if ( pStageMgr->GetOverlayLoadStageIndex() == stageIdx )
                //{
-               //   p = new rptParagraph(pgsReportStyleHolder::GetHeadingStyle());
+               //   p = new Paragraph(pgsReportStyleHolder::GetHeadingStyle());
                //   (*pChapter) << p;
                //   (*p) << _T("Activity: Install Overlay") << rptNewLine;
                //}
 
                //if ( pStageMgr->IsTendonStressedByIndex(stageIdx) )
                //{
-               //   p = new rptParagraph(pgsReportStyleHolder::GetHeadingStyle());
+               //   p = new Paragraph(pgsReportStyleHolder::GetHeadingStyle());
                //   (*pChapter) << p;
                //   (*p) << _T("Activity: Stress Tendons") << rptNewLine;
                //}
@@ -295,7 +297,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
                ////
                //// Losses
                ////
-               //p = new rptParagraph;
+               //p = new Paragraph;
                //*pChapter << p;
 
                //*p << CPrestressLossTable().Build(pBroker,thisSegmentKey,pDisplayUnits);
@@ -317,7 +319,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
                //   if ( castClosurePourIntervalIdx < intervalIdx )
                //   {
                //      // closure pour has strength, and thus has stress limits, one interval after it is cast
-               //      p = new rptParagraph(pgsReportStyleHolder::GetHeadingStyle());
+               //      p = new Paragraph(pgsReportStyleHolder::GetHeadingStyle());
                //      (*pChapter) << p;
 
                //      (*p) << _T("Group ")                          << LABEL_GROUP(  thisClosureKey.groupIndex) 
@@ -326,7 +328,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
                //           << _T(" and Segment ")                   << LABEL_SEGMENT(thisClosureKey.segmentIndex+1)
                //           << rptNewLine;
 
-               //      p = new rptParagraph;
+               //      p = new Paragraph;
                //      (*pChapter) << p;
 
                //      const pgsClosurePourArtifact* pClosureArtifact = pIArtifact->GetClosurePourArtifact(thisClosureKey);
@@ -342,7 +344,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
                //         CFlexuralStressCheckTable().Build(pChapter,pBroker,pClosureArtifact,pDisplayUnits,intervalIdx,pgsTypes::ServiceIII);
                //         CFlexuralStressCheckTable().Build(pChapter,pBroker,pClosureArtifact,pDisplayUnits,intervalIdx,pgsTypes::FatigueI);
 
-               //         p = new rptParagraph;
+               //         p = new Paragraph;
                //         (*pChapter) << p;
                //         bool bOverReinforced;
                //         *p << CFlexuralCapacityCheckTable().Build(pBroker,pClosureArtifact,pDisplayUnits,intervalIdx,pgsTypes::StrengthI,true,&bOverReinforced) << rptNewLine;
@@ -393,7 +395,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
          // This is a dummy implementation of reporting the tendon stresses.
          // This code is just a stub and needs to be cleaned up as tendon stresses
          // are limited at various stages and locations along the tendon
-         rptParagraph* p = new rptParagraph;
+         Paragraph* p = new Paragraph;
          *pChapter << p;
          *p << _T("Tendon Stress Check") << rptNewLine;
          if ( pGdrArtifact->GetTendonStressArtifact()->Passed() )
@@ -410,7 +412,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
          {
             CSegmentKey thisSegmentKey(grpIdx,gdrIdx,segIdx);
 
-            p = new rptParagraph;
+            p = new Paragraph;
             *pChapter << p;
             (*p) << _T("Group ")     << LABEL_GROUP(grpIdx) 
                  << _T(" Girder ")   << LABEL_GIRDER(gdrIdx)
@@ -421,7 +423,7 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
             // Strand Stresses
             //
             const pgsSegmentArtifact* pSegmentArtifact = pArtifacts->GetSegmentArtifact(thisSegmentKey);
-            p = new rptParagraph;
+            p = new Paragraph;
             *pChapter << p;
             *p << CStrandStressCheckTable().Build(pBroker,pSegmentArtifact->GetStrandStressArtifact(),pDisplayUnits) << rptNewLine;
 
@@ -449,24 +451,24 @@ rptChapter* CDetailsChapterBuilder::Build(CReportSpecification* pRptSpec,Uint16 
             }
 
             // Strand Slope
-            p = new rptParagraph;
+            p = new Paragraph;
             *pChapter << p;
             CStrandSlopeCheck().Build(pChapter,pBroker,pSegmentArtifact->GetStrandSlopeArtifact(),pDisplayUnits);
 
             // Hold Down Force
-            rptRcTable* hdtable = CHoldDownForceCheck().Build(pBroker,pSegmentArtifact->GetHoldDownForceArtifact(),pDisplayUnits);
+            Table* hdtable = CHoldDownForceCheck().Build(pBroker,pSegmentArtifact->GetHoldDownForceArtifact(),pDisplayUnits);
             if (hdtable!=NULL)
             {
-               p = new rptParagraph;
+               p = new Paragraph;
                *p << hdtable << rptNewLine;
                *pChapter << p;
             }
 
             // "A" Dimension check
-            rptRcTable* atable = CConstructabilityCheckTable().BuildSlabOffsetTable(pBroker,pSegmentArtifact,pDisplayUnits);
+            Table* atable = CConstructabilityCheckTable().BuildSlabOffsetTable(pBroker,pSegmentArtifact,pDisplayUnits);
             if (atable!=NULL)
             { 
-               rptParagraph* p = new rptParagraph;
+               Paragraph* p = new Paragraph;
                *p << atable << rptNewLine;
                *pChapter << p;
             }

@@ -33,6 +33,8 @@
 #include <PgsExt\GirderArtifact.h>
 #include <PgsExt\PrecastIGirderDetailingArtifact.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -68,19 +70,19 @@ COptionalDeflectionCheck& COptionalDeflectionCheck::operator= (const COptionalDe
 }
 
 //======================== OPERATIONS =======================================
-void COptionalDeflectionCheck::Build(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
+void COptionalDeflectionCheck::Build(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, defu,    pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, defu,    pDisplayUnits->GetComponentDimUnit(), true );
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    pPara->SetName(_T("Live Load Deflection Check"));
    *pChapter << pPara;
    (*pPara) << _T("Live Load Deflection Check [2.5.2.6.2]") << rptNewLine;
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter<<p;
 
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -93,7 +95,7 @@ void COptionalDeflectionCheck::Build(rptChapter* pChapter, std::shared_ptr<WBFL:
 
       if ( grpStartSpanIdx != grpEndSpanIdx )
       {
-         p = new rptParagraph;
+         p = new Paragraph;
          *pChapter << p;
          *p << _T("Span ") << LABEL_SPAN(spanIdx) << rptNewLine;
       }

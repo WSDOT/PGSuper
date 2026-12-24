@@ -62,14 +62,14 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the  table.
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              IntervalIndexType intervalIdx,
                              pgsTypes::LimitState ls,
                              bool& bStrutAndTieRequired) const;
    //------------------------------------------------------------------------
    // Builds the notes after the  table.
-   void BuildNotes(rptChapter* pChapter, 
+   void BuildNotes(WBFL::Reporter::Chapter* pChapter, 
                    std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                    IntervalIndexType intervalIdx,

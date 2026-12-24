@@ -29,6 +29,8 @@
 #include <psglib/GirderLibraryEntry.h>
 #include <PsgLib\BridgeDescription2.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -43,9 +45,9 @@ CGirderSeedDataComparisonParagraph::~CGirderSeedDataComparisonParagraph()
 {
 } 
 
-rptParagraph* CGirderSeedDataComparisonParagraph::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey) const
+Paragraph* CGirderSeedDataComparisonParagraph::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey) const
 {
-   rptParagraph* pParagraph = new rptParagraph;
+   Paragraph* pParagraph = new Paragraph;
 
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
 

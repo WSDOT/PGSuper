@@ -25,6 +25,8 @@
 
 #include <Reporting\SpanGirderReportSpecification.h>
 
+using namespace WBFL::Reporter;
+
 CTogaLongSectionChapterBuilder::CTogaLongSectionChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -35,12 +37,12 @@ LPCTSTR CTogaLongSectionChapterBuilder::GetName() const
    return TEXT("Beginning of Long Section of Report");
 }
 
-rptChapter* CTogaLongSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTogaLongSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
 
    *p <<italic(ON)<<bold(ON)<<_T("Note: Unless otherwise specified, all results output from this point on reflect values from the Precaster Optional Design.")<<bold(OFF)<<italic(OFF);
 

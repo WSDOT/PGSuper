@@ -36,12 +36,14 @@
 #include <IFace\ReportOptions.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
+
 
 void write_cracked_section_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const CGirderKey& girderKey,
                              const PoiList& vPoi,
-                             rptChapter* pChapter,
+                             Chapter* pChapter,
                              bool bIncludeNegMoment);
 
 CCrackedSectionDetailsChapterBuilder::CCrackedSectionDetailsChapterBuilder(bool bSelect) :
@@ -54,7 +56,7 @@ LPCTSTR CCrackedSectionDetailsChapterBuilder::GetName() const
    return TEXT("Cracked Section Analysis Details");
 }
 
-rptChapter* CCrackedSectionDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CCrackedSectionDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -73,7 +75,7 @@ rptChapter* CCrackedSectionDetailsChapterBuilder::Build(const std::shared_ptr<co
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IRatingSpecification,pRatingSpec);
    bool bRateRoutine = pRatingSpec->IsRatingEnabled(pgsTypes::lrPermit_Routine);
@@ -81,7 +83,7 @@ rptChapter* CCrackedSectionDetailsChapterBuilder::Build(const std::shared_ptr<co
 
    if ( !bRateRoutine && !bRateSpecial )
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("Cracked section analysis not performed") << rptNewLine;
       return pChapter;
@@ -90,14 +92,14 @@ rptChapter* CCrackedSectionDetailsChapterBuilder::Build(const std::shared_ptr<co
    {
       if ( !pRatingSpec->RateForStress(pgsTypes::lrPermit_Routine) && !pRatingSpec->RateForStress(pgsTypes::lrPermit_Special) )
       {
-         rptParagraph* pPara = new rptParagraph;
+         Paragraph* pPara = new Paragraph;
          *pChapter << pPara;
          *pPara << _T("Cracked section analysis not performed") << rptNewLine;
          return pChapter;
       }
    }
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << Sub2(_T("Y"),_T("t")) << _T(" = Distance from top of section to neutral axis") << rptNewLine;
    *pPara << Sub2(_T("Y"),_T("b")) << _T(" = Distance from bottom of section to neutral axis") << rptNewLine;
@@ -135,20 +137,20 @@ void write_cracked_section_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              const CGirderKey& girderKey,
                              const PoiList& vPoi,
-                             rptChapter* pChapter,
+                             Chapter* pChapter,
                              bool bIncludeNegMoment)
 {
-   rptParagraph* pPara = new rptParagraph();
+   Paragraph* pPara = new Paragraph();
    *pChapter << pPara;
 
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
 
    // Setup the table
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(bIncludeNegMoment ? 7 : 4,_T(""));
+   Table* table = StyleManager::CreateDefaultTable(bIncludeNegMoment ? 7 : 4,_T(""));
 
    *pPara << table << rptNewLine;
 
@@ -156,33 +158,33 @@ void write_cracked_section_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    table->SetNumberOfHeaderRows(2);
 
    table->SetRowSpan(0,0,2);
-   (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    table->SetColumnSpan(0,1,3);
    (*table)(0,1) << _T("Positive Moment");
-   (*table)(1,col++) << COLHDR(Sub2(_T("Y"),_T("t")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(1,col++) << COLHDR(Sub2(_T("Y"),_T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(1,col++) << COLHDR(Sub2(_T("I"),_T("cr")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
+   (*table)(1,col++) << COLHDR(Sub2(_T("Y"),_T("t")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(1,col++) << COLHDR(Sub2(_T("Y"),_T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(1,col++) << COLHDR(Sub2(_T("I"),_T("cr")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
 
    if ( bIncludeNegMoment )
    {
       table->SetColumnSpan(0,4,3);
       (*table)(0,4) << _T("Negative Moment");
-      (*table)(1,col++) << COLHDR(Sub2(_T("Y"),_T("t")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-      (*table)(1,col++) << COLHDR(Sub2(_T("Y"),_T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-      (*table)(1,col++) << COLHDR(Sub2(_T("I"),_T("cr")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
+      (*table)(1,col++) << COLHDR(Sub2(_T("Y"),_T("t")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(1,col++) << COLHDR(Sub2(_T("Y"),_T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(1,col++) << COLHDR(Sub2(_T("I"),_T("cr")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
    }
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,  location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue, mom_i,    pDisplayUnits->GetMomentOfInertiaUnit(),       false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( Length4UnitValue, mom_i,    pDisplayUnits->GetMomentOfInertiaUnit(),       false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));

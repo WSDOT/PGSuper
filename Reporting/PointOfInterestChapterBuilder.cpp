@@ -29,6 +29,8 @@
 #include <IFace\PointOfInterest.h>
 #include <IFace\Bridge.h>
 
+using namespace WBFL::Reporter;
+
 
 CPointOfInterestChapterBuilder::CPointOfInterestChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -40,7 +42,7 @@ LPCTSTR CPointOfInterestChapterBuilder::GetName() const
    return TEXT("Points of Interest");
 }
 
-rptChapter* CPointOfInterestChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CPointOfInterestChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
    auto pBroker = pGdrRptSpec->GetBroker();
@@ -48,7 +50,7 @@ rptChapter* CPointOfInterestChapterBuilder::Build(const std::shared_ptr<const WB
    GET_IFACE2(pBroker,IEAFDisplayUnits, pDisplayUnits );
    GET_IFACE2(pBroker,IPointOfInterest,pPoi);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    ReportPoi(_T("All"),     0,                    pChapter, pGdrRptSpec->GetGirderKey(), pBroker, pPoi, pDisplayUnits, level);
    ReportPoi(_T("Release"), POI_RELEASED_SEGMENT, pChapter, pGdrRptSpec->GetGirderKey(), pBroker, pPoi, pDisplayUnits, level);
@@ -61,13 +63,13 @@ rptChapter* CPointOfInterestChapterBuilder::Build(const std::shared_ptr<const WB
    return pChapter;
 }
 
-void CPointOfInterestChapterBuilder::ReportPoi(LPCTSTR strName,PoiAttributeType attribute,rptChapter* pChapter,const CGirderKey& girderKey,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IPointOfInterest> pPoi,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level) const
+void CPointOfInterestChapterBuilder::ReportPoi(LPCTSTR strName,PoiAttributeType attribute,Chapter* pChapter,const CGirderKey& girderKey,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IPointOfInterest> pPoi,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level) const
 {
    GirderIndexType gdrIdx = girderKey.girderIndex;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, coordinate, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, coordinate, pDisplayUnits->GetSpanLengthUnit(), false );
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
 
    PoiList vPoi;
@@ -84,18 +86,18 @@ void CPointOfInterestChapterBuilder::ReportPoi(LPCTSTR strName,PoiAttributeType 
 
    ColumnIndexType col = 0;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(14,strName);
+   Table* pTable = StyleManager::CreateDefaultTable(14,strName);
    (*pPara) << pTable << rptNewLine;
    (*pTable)(0,col++) << _T("POI ID");
    (*pTable)(0,col++) << _T("Group");
    (*pTable)(0,col++) << _T("Girder");
    (*pTable)(0,col++) << _T("Segment");
-   (*pTable)(0,col++) << COLHDR(_T("Xs"),rptLengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
-   (*pTable)(0,col++) << COLHDR(_T("Xsp"),rptLengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
-   (*pTable)(0,col++) << COLHDR(_T("Xg"),rptLengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
-   (*pTable)(0,col++) << COLHDR(_T("Xgp"),rptLengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Xs"),LengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Xsp"),LengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Xg"),LengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Xgp"),LengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
    (*pTable)(0,col++) << _T("Span");
-   (*pTable)(0,col++) << COLHDR(_T("Xspan"),rptLengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Xspan"),LengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
    (*pTable)(0,col++) << _T("On Girder");
    (*pTable)(0,col++) << _T("On Segment");
    (*pTable)(0,col++) << _T("On Closure");

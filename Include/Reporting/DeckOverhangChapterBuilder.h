@@ -57,7 +57,7 @@ public:
 
 
    //------------------------------------------------------------------------
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const;
 
    //------------------------------------------------------------------------
    virtual std::unique_ptr<WBFL::ReportMgr::ChapterBuilder> Clone() const;

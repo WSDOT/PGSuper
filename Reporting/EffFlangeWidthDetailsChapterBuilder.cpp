@@ -29,6 +29,8 @@
 #include <EAF/EAFDisplayUnits.h>
 #include <IFace\Bridge.h>
 
+using namespace WBFL::Reporter;
+
 
 CEffFlangeWidthDetailsChapterBuilder::CEffFlangeWidthDetailsChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -40,7 +42,7 @@ LPCTSTR CEffFlangeWidthDetailsChapterBuilder::GetName() const
    return TEXT("Effective Flange Width Details");
 }
 
-rptChapter* CEffFlangeWidthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CEffFlangeWidthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -59,7 +61,7 @@ rptChapter* CEffFlangeWidthDetailsChapterBuilder::Build(const std::shared_ptr<co
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    if ( pBridge->IsCompositeDeck() )
@@ -75,7 +77,7 @@ rptChapter* CEffFlangeWidthDetailsChapterBuilder::Build(const std::shared_ptr<co
    }
    else
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("Bridge does not have a composite deck.") << rptNewLine;
    }

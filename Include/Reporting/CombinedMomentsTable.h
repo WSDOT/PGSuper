@@ -57,26 +57,26 @@ public:
 
    // Builds the combined results table
    // bDesign and bRating are only considered for intervalIdx = live load interval index
-   virtual void Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   virtual void Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
                       const CGirderKey& girderKey,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                       IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,
                       bool bDesign,bool bRating) const;
 
 protected:
-   void BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   void BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
                       const CGirderKey& girderKey,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                       IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,
                       bool bDesign,bool bRating) const;
 
-   void BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   void BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
                       const CGirderKey& girderKey,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                       pgsTypes::AnalysisType analysisType,
                       bool bDesign,bool bRating) const;
 
-   void BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+   void BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter,
                       const CGirderKey& girderKey,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,IntervalIndexType intervalIdx,
                       pgsTypes::AnalysisType analysisType,
@@ -87,7 +87,7 @@ void GetCombinedResultsPoi(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGir
 
 
 template <class M,class T>
-RowIndexType CreateLimitStateTableHeading(rptRcTable** ppTable,LPCTSTR strLabel,bool bPierTable,bool bDesign,bool bPermit,bool bRating,bool bMoment,pgsTypes::AnalysisType analysisType,std::shared_ptr<IRatingSpecification> pRatingSpec,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const T& unitT)
+RowIndexType CreateLimitStateTableHeading(WBFL::Reporter::Table** ppTable,LPCTSTR strLabel,bool bPierTable,bool bDesign,bool bPermit,bool bRating,bool bMoment,pgsTypes::AnalysisType analysisType,std::shared_ptr<IRatingSpecification> pRatingSpec,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const T& unitT)
 {
    // number of columns
    ColumnIndexType nDesignCols = 0;
@@ -147,7 +147,7 @@ RowIndexType CreateLimitStateTableHeading(rptRcTable** ppTable,LPCTSTR strLabel,
 
    ColumnIndexType nCols = nDesignCols + nRatingCols + 1;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,strLabel);
+   WBFL::Reporter::Table* pTable = WBFL::Reporter::StyleManager::CreateDefaultTable(nCols,strLabel);
 
    pTable->SetNumberOfHeaderRows(3);
 
@@ -167,7 +167,7 @@ RowIndexType CreateLimitStateTableHeading(rptRcTable** ppTable,LPCTSTR strLabel,
    }
    else
    {
-      (*pTable)(0,0) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(0,0) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    WBFL::Reporter::LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    }
 
 
@@ -579,7 +579,7 @@ RowIndexType CreateLimitStateTableHeading(rptRcTable** ppTable,LPCTSTR strLabel,
 }
 
 template <class M,class T>
-RowIndexType CreateCombinedDeadLoadingTableHeading(rptRcTable** ppTable,std::shared_ptr<WBFL::EAF::Broker> pBroker,LPCTSTR strLabel,bool bPierTable, bool bRating,bool doLimitState,
+RowIndexType CreateCombinedDeadLoadingTableHeading(WBFL::Reporter::Table** ppTable,std::shared_ptr<WBFL::EAF::Broker> pBroker,LPCTSTR strLabel,bool bPierTable, bool bRating,bool doLimitState,
                                                pgsTypes::AnalysisType analysisType,
                                                std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const T& unitT)
 {
@@ -592,7 +592,7 @@ RowIndexType CreateCombinedDeadLoadingTableHeading(rptRcTable** ppTable,std::sha
    RowIndexType nHeaderRows = 0;
    ColumnIndexType nCols = 0;
 
-   rptRcTable* pTable;
+   WBFL::Reporter::Table* pTable;
    nCols = (bTimeStepMethod ? 14 : 6);
 
    if ( bRating )
@@ -619,7 +619,7 @@ RowIndexType CreateCombinedDeadLoadingTableHeading(rptRcTable** ppTable,std::sha
       }
    }
 
-   pTable = rptStyleManager::CreateDefaultTable(nCols,strLabel);
+   pTable = WBFL::Reporter::StyleManager::CreateDefaultTable(nCols,strLabel);
 
    ColumnIndexType col = 0;
 
@@ -634,7 +634,7 @@ RowIndexType CreateCombinedDeadLoadingTableHeading(rptRcTable** ppTable,std::sha
       }
       else
       {
-         (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    WBFL::Reporter::LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
 
       pTable->SetColumnSpan(0,col,2);
@@ -714,7 +714,7 @@ RowIndexType CreateCombinedDeadLoadingTableHeading(rptRcTable** ppTable,std::sha
       }
       else
       {
-         (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+         (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    WBFL::Reporter::LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       }
 
       (*pTable)(0,col++) << COLHDR(_T("DC"),          M, unitT );
@@ -765,14 +765,14 @@ RowIndexType CreateCombinedDeadLoadingTableHeading(rptRcTable** ppTable,std::sha
 }
 
 template <class M,class T>
-RowIndexType CreateCombinedLiveLoadingTableHeading(rptRcTable** ppTable,LPCTSTR strLabel,bool bPierTable,bool bDesign,bool bPermit,
+RowIndexType CreateCombinedLiveLoadingTableHeading(WBFL::Reporter::Table** ppTable,LPCTSTR strLabel,bool bPierTable,bool bDesign,bool bPermit,
                                                    bool bPedLoading,bool bRating,bool is4Stress, bool includeImpact,
                                                    pgsTypes::AnalysisType analysisType,std::shared_ptr<IRatingSpecification> pRatingSpec,
                                                    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const T& unitT)
 {
    ATLASSERT( !(bDesign && bRating) ); // These are different tables - must create separately
 
-   rptRcTable* pTable;
+   WBFL::Reporter::Table* pTable;
 
    int nCols = 1; // location
    int nVhls = 0; // number of vehicles for design
@@ -841,7 +841,7 @@ RowIndexType CreateCombinedLiveLoadingTableHeading(rptRcTable** ppTable,LPCTSTR 
       }
    }
 
-   pTable = rptStyleManager::CreateDefaultTable(nCols, strLabel);
+   pTable = WBFL::Reporter::StyleManager::CreateDefaultTable(nCols, strLabel);
 
    ColumnIndexType col = 0;
 
@@ -851,7 +851,7 @@ RowIndexType CreateCombinedLiveLoadingTableHeading(rptRcTable** ppTable,LPCTSTR 
    }
    else
    {
-      (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    WBFL::Reporter::LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    }
 
    if ( bDesign )

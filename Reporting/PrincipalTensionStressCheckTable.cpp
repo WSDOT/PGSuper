@@ -34,6 +34,8 @@
 
 #include <psgLib/SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 CPrincipalTensionStressCheckTable::CPrincipalTensionStressCheckTable()
 {
 }
@@ -57,17 +59,17 @@ CPrincipalTensionStressCheckTable& CPrincipalTensionStressCheckTable::operator= 
    return *this;
 }
 
-void CPrincipalTensionStressCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CPrincipalTensionStressCheckTable::Build(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    pPara->SetName(_T("Principal Tensile Stresses in Webs"));
    *pPara << pPara->GetName() << _T(" [5.9.2.3.3]") << rptNewLine;
    *pChapter << pPara;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
 
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -107,7 +109,7 @@ void CPrincipalTensionStressCheckTable::Build(rptChapter* pChapter, std::shared_
          }
          else if (pArtifact->GetApplicability() == pgsPrincipalTensionStressArtifact::ConcreteStrength)
          {
-            INIT_UV_PROTOTYPE(rptStressUnitValue, stress_u, pDisplayUnits->GetStressUnit(), true);
+            INIT_UV_PROTOTYPE(StressUnitValue, stress_u, pDisplayUnits->GetStressUnit(), true);
             *pPara << _T("Concrete strength does not exceed the ") << stress_u.SetValue(WBFL::Units::ConvertToSysUnits(10.0, WBFL::Units::Measure::KSI)) << _T(" threshold") << rptNewLine;
          }
          else
@@ -125,15 +127,15 @@ void CPrincipalTensionStressCheckTable::Build(rptChapter* pChapter, std::shared_
    BuildTable(pChapter, pBroker, pGirderArtifact, pDisplayUnits);
 }
 
-void CPrincipalTensionStressCheckTable::BuildTable(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CPrincipalTensionStressCheckTable::BuildTable(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   std::_tstring strImagePath = rptStyleManager::GetImagePath();
+   std::_tstring strImagePath = StyleManager::GetImagePath();
 
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, l, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress_u, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, l, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress_u, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
    rptCapacityToDemand cap_demand;
 
@@ -159,7 +161,7 @@ void CPrincipalTensionStressCheckTable::BuildTable(rptChapter* pChapter, std::sh
 
    IntervalIndexType liveLoadInterval = pIntervals->GetLiveLoadInterval();
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Interval ") << LABEL_INTERVAL(liveLoadInterval) << _T(" - ") << pIntervals->GetDescription(liveLoadInterval) << _T(", Service III") << rptNewLine;
    
@@ -170,7 +172,7 @@ void CPrincipalTensionStressCheckTable::BuildTable(rptChapter* pChapter, std::sh
       ATLASSERT(nSegments == 1); // UHPC isn't available for spliced girders yet, so there better be only one segment
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    if (bIsUHPC)
    {
@@ -181,15 +183,15 @@ void CPrincipalTensionStressCheckTable::BuildTable(rptChapter* pChapter, std::sh
       *pPara << _T("AASHTO LRFD BDS 5.9.2.3.3") << rptNewLine;
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    // list stress limits
-   rptParagraph* pSegmentPara = nullptr;
-   rptParagraph* pClosurePara = nullptr;
+   Paragraph* pSegmentPara = nullptr;
+   Paragraph* pClosurePara = nullptr;
    if (1 < nSegments)
    {
-      rptRcTable* pLayoutTable = rptStyleManager::CreateLayoutTable(2);
+      Table* pLayoutTable = StyleManager::CreateLayoutTable(2);
       *pPara << pLayoutTable << rptNewLine;
       pSegmentPara = &(*pLayoutTable)(0, 0);
       pClosurePara = &(*pLayoutTable)(0, 1);
@@ -264,15 +266,15 @@ void CPrincipalTensionStressCheckTable::BuildTable(rptChapter* pChapter, std::sh
       }
    }
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(5, _T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(5, _T(""));
    *pPara << pTable << rptNewLine;
 
    ColumnIndexType col = 0;
 
-   (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    (*pTable)(0, col++) << _T("Web") << rptNewLine << _T("Location");
-   (*pTable)(0, col++) << COLHDR(_T("Y"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("max")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Y"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("max")), StressUnitTag, pDisplayUnits->GetStressUnit());
    (*pTable)(0, col++) << _T("Status") << rptNewLine << _T("(C/D)");
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();

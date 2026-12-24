@@ -31,6 +31,8 @@
 #include <Reporting\ProductMomentsTable.h>
 #include <Reporting\UserReactionTable.h>
 
+using namespace WBFL::Reporter;
+
 
 
 inline bool IsDifferentNumberOfGirdersPerSpan(std::shared_ptr<IBridge> pBridge)
@@ -56,7 +58,7 @@ LPCTSTR CPierReactionChapterBuilder::GetName() const
    return TEXT("Pier Reactions");
 }
 
-rptChapter* CPierReactionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
+Chapter* CPierReactionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
 {
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
 
@@ -65,7 +67,7 @@ rptChapter* CPierReactionChapterBuilder::Build(const std::shared_ptr<const WBFL:
    auto pBroker = pGdrLineRptSpec->GetBroker();
    girderKey = pGdrLineRptSpec->GetGirderKey();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
@@ -88,10 +90,10 @@ rptChapter* CPierReactionChapterBuilder::Build(const std::shared_ptr<const WBFL:
    bool bFutureOverlay = pBridge->IsFutureOverlay();
 
    // Setup some unit-value prototypes
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false);
+   INIT_UV_PROTOTYPE(MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(), false);
 
-    rptParagraph* pPara = new rptParagraph;
+    Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    if (IsDifferentNumberOfGirdersPerSpan(pBridge))
@@ -102,11 +104,11 @@ rptChapter* CPierReactionChapterBuilder::Build(const std::shared_ptr<const WBFL:
       (*pPara) << _T("Refer to the Structural Analysis Models and Reactions topics in the Technical Guide for more information.") << rptNewLine << rptNewLine;
    }
 
-  pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+  pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Girder Line Reactions") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    bool bDesign = true;
@@ -132,21 +134,21 @@ rptChapter* CPierReactionChapterBuilder::Build(const std::shared_ptr<const WBFL:
       nCols += 4; // min/max for pedestrian live load reactions
    }
 
-   rptRcTable* p_design_table = rptStyleManager::CreateDefaultTable(nCols, _T("Design"));
-   rptRcTable* p_rating_table = rptStyleManager::CreateDefaultTable(33, _T("Load Rating"));
+   Table* p_design_table = StyleManager::CreateDefaultTable(nCols, _T("Design"));
+   Table* p_rating_table = StyleManager::CreateDefaultTable(33, _T("Load Rating"));
 
-   std::array<rptRcTable*, 2> pTables{ p_design_table,p_rating_table };
+   std::array<Table*, 2> pTables{ p_design_table,p_rating_table };
 
    for (int i = 0; i < 2; i++)
    {
-      pTables[i]->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTables[i]->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTables[i]->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTables[i]->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      pTables[i]->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTables[i]->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTables[i]->SetColumnStyle(1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTables[i]->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      pTables[i]->SetColumnStyle(2, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTables[i]->SetStripeRowColumnStyle(2, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTables[i]->SetColumnStyle(2, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTables[i]->SetStripeRowColumnStyle(2, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    ColumnIndexType col = 0;

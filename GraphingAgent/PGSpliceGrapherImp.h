@@ -33,7 +33,7 @@
 
 #include <map>
 
-class rptReport;
+namespace WBFL::Reporter { class Report; }
 
 /////////////////////////////////////////////////////////////////////////////
 // CPGSpliceGrapherImp

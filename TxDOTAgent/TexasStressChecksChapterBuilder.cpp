@@ -52,6 +52,8 @@
 
 #include <PgsExt\GirderArtifact.h>
 
+using namespace WBFL::Reporter;
+
 
 CTexasStressChecksChapterBuilder::CTexasStressChecksChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -63,7 +65,7 @@ LPCTSTR CTexasStressChecksChapterBuilder::GetName() const
    return TEXT("Stress Checks");
 }
 
-rptChapter* CTexasStressChecksChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTexasStressChecksChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -75,9 +77,9 @@ rptChapter* CTexasStressChecksChapterBuilder::Build(const std::shared_ptr<const 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker,ISpecification,pSpec);
@@ -86,7 +88,7 @@ rptChapter* CTexasStressChecksChapterBuilder::Build(const std::shared_ptr<const 
 
    GET_IFACE2(pBroker,IArtifact,pArtifacts);
    const pgsGirderArtifact* pGirderArtifact = pArtifacts->GetGirderArtifact(girderKey);
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    // report for the actual stress checks that were done

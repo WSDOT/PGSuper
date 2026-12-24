@@ -37,6 +37,8 @@
 #include <LRFD\Rebar.h>
 #include <LRFD\RebarPool.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -58,7 +60,7 @@ CStirrupDetailingCheckTable::~CStirrupDetailingCheckTable()
 //======================== OPERATORS  =======================================
 
 //======================== OPERATIONS =======================================
-rptRcTable* CStirrupDetailingCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
+Table* CStirrupDetailingCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                                                std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                                IntervalIndexType intervalIdx,
                                                pgsTypes::LimitState ls,
@@ -88,29 +90,29 @@ rptRcTable* CStirrupDetailingCheckTable::Build(std::shared_ptr<WBFL::EAF::Broker
    else
       strSpecArticles = WBFL::LRFD::LrfdCw8th(_T("5.8.2.5, 5.8.2.7, 5.10.3.1.2"), _T("5.7.2.5, 5.7.2.6, 5.10.3.1.2"));
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(8,_T(" "));
+   Table* table = StyleManager::CreateDefaultTable(8,_T(" "));
    table->TableLabel() << _T("Stirrup Detailing Check: ") << GetLimitStateString(ls) << _T(" [") << strSpecArticles << _T("]");
 
    ColumnIndexType col = 0;
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      table->SetColumnStyle(col,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(col,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(col,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(col,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
-   (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    (*table)(0, col++)  << _T("Bar Size");
-   (*table)(0, col++)  << COLHDR(_T("S"),            rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0, col++)  << COLHDR(_T("S")<<Sub(_T("max")),  rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0, col++)  << COLHDR(_T("S")<<Sub(_T("min")),  rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0, col++)  << COLHDR(_T("A") << Sub(_T("v"))<<_T("/S") , rptAreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
-   (*table)(0, col++)  << COLHDR(_T("A") << Sub(_T("v"))<<_T("/S")<<Sub(_T("min")) , rptAreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+   (*table)(0, col++)  << COLHDR(_T("S"),            LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0, col++)  << COLHDR(_T("S")<<Sub(_T("max")),  LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0, col++)  << COLHDR(_T("S")<<Sub(_T("min")),  LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0, col++)  << COLHDR(_T("A") << Sub(_T("v"))<<_T("/S") , AreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
+   (*table)(0, col++)  << COLHDR(_T("A") << Sub(_T("v"))<<_T("/S")<<Sub(_T("min")) , AreaPerLengthUnitTag, pDisplayUnits->GetAvOverSUnit() );
    (*table)(0, col++)  << _T("Status");
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,    location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptAreaPerLengthValue, AvS,      pDisplayUnits->GetAvOverSUnit(),      false );
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( AreaPerLengthUnitValue, AvS,      pDisplayUnits->GetAvOverSUnit(),      false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, dim,      pDisplayUnits->GetComponentDimUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));

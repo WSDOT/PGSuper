@@ -31,11 +31,13 @@
 #include <IFace\Bridge.h>
 #include <IFace\DocumentType.h>
 
+using namespace WBFL::Reporter;
+
 
 
 // free functions
-rptRcTable* BuildDfTable(const WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& G1, const WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& G2, bool isExterior);
-void FillRow(int row, rptRcTable* pTable, const std::_tstring& rowtit, const WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& res, bool isExterior);
+Table* BuildDfTable(const WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& G1, const WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& G2, bool isExterior);
+void FillRow(int row, Table* pTable, const std::_tstring& rowtit, const WBFL::LRFD::ILiveLoadDistributionFactor::DFResult& res, bool isExterior);
 
 
 CDistributionFactorDetailsChapterBuilder::CDistributionFactorDetailsChapterBuilder(bool bSelect) :
@@ -48,7 +50,7 @@ LPCTSTR CDistributionFactorDetailsChapterBuilder::GetName() const
    return TEXT("Live Load Distribution Factor Details");
 }
 
-rptChapter* CDistributionFactorDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CDistributionFactorDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -67,7 +69,7 @@ rptChapter* CDistributionFactorDetailsChapterBuilder::Build(const std::shared_pt
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker, IDocumentType, pDocType);
    bool isPGSuper = pDocType->IsPGSuperDocument();
@@ -85,10 +87,10 @@ rptChapter* CDistributionFactorDetailsChapterBuilder::Build(const std::shared_pt
       GirderIndexType lastGirderIdx  = Min(nGirders-1,(girderKey.girderIndex == ALL_GIRDERS ? nGirders-1 : firstGirderIdx));
       for ( GirderIndexType gdrIdx = firstGirderIdx; gdrIdx <= lastGirderIdx; gdrIdx++ )
       {
-         rptParagraph* pPara;
+         Paragraph* pPara;
          if ( girderKey.groupIndex == ALL_GROUPS || girderKey.girderIndex == ALL_GIRDERS )
          {
-            pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            pPara = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << pPara;
             std::_tostringstream os;
             if (isPGSuper)

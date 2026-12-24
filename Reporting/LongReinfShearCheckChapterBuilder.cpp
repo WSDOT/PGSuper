@@ -43,8 +43,10 @@
 #include <IFace\Intervals.h>
 #include <IFace\ReportOptions.h>
 
+using namespace WBFL::Reporter;
 
-void  create_table1_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
+
+void  create_table1_design(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -52,7 +54,7 @@ void  create_table1_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broke
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level);
 
-void create_table2_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table2_design(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -60,7 +62,7 @@ void create_table2_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level);
 
-void create_table3_design(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table3_design(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -68,7 +70,7 @@ void create_table3_design(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broke
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level);
 
-void create_table1_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table1_rating(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -76,7 +78,7 @@ void create_table1_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level);
 
-void create_table2_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table2_rating(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -84,7 +86,7 @@ void create_table2_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level);
 
-void create_table3_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table3_rating(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -104,7 +106,7 @@ LPCTSTR CLongReinfShearCheckChapterBuilder::GetName() const
    return TEXT("Longitudinal Reinforcement for Shear Details");
 }
 
-rptChapter* CLongReinfShearCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CLongReinfShearCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBrokerRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pBrokerRptSpec->GetBroker();
@@ -112,7 +114,7 @@ rptChapter* CLongReinfShearCheckChapterBuilder::Build(const std::shared_ptr<cons
    bool bDesign = m_bDesign;
    bool bRating = m_bRating;
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    // material type is encoded in the longitudinal reinforcement artifact, but we have to dig down and find them
    // it is easier to just get that information from the material model
@@ -164,7 +166,7 @@ rptChapter* CLongReinfShearCheckChapterBuilder::Build(const std::shared_ptr<cons
       
 }
 
-void CLongReinfShearCheckChapterBuilder::BuildForDesign(rptChapter* pChapter,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,bool bUHPC, Uint16 level) const
+void CLongReinfShearCheckChapterBuilder::BuildForDesign(Chapter* pChapter,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,bool bUHPC, Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -181,13 +183,13 @@ void CLongReinfShearCheckChapterBuilder::BuildForDesign(rptChapter* pChapter,con
    GET_IFACE2(pBroker,IGirderTendonGeometry,pTendonGeom);
    DuctIndexType nDucts = pTendonGeom->GetDuctCount(girderKey);
    
-   rptParagraph* pParagraph;
-   pParagraph = new rptParagraph;
+   Paragraph* pParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    if (bUHPC)
    {
-      *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("UHPC_LongitudinalReinforcementForShear.png")) << rptNewLine;
+      *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_LongitudinalReinforcementForShear.png")) << rptNewLine;
    }
    else
    {
@@ -195,30 +197,30 @@ void CLongReinfShearCheckChapterBuilder::BuildForDesign(rptChapter* pChapter,con
        {
            if (WBFL::LRFD::BDSManager::Edition::EighthEdition2017 <= WBFL::LRFD::BDSManager::GetEdition())
            {
-               *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017_with_PT.png")) << rptNewLine;
+               *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017_with_PT.png")) << rptNewLine;
            }
            else if (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition())
            {
-               *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005_with_PT.png")) << rptNewLine;
+               *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005_with_PT.png")) << rptNewLine;
            }
            else
            {
-               *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear_with_PT.png")) << rptNewLine;
+               *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear_with_PT.png")) << rptNewLine;
            }
        }
        else
        {
            if (WBFL::LRFD::BDSManager::Edition::EighthEdition2017 <= WBFL::LRFD::BDSManager::GetEdition())
            {
-               *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017.png")) << rptNewLine;
+               *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017.png")) << rptNewLine;
            }
            else if (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition())
            {
-               *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005.png")) << rptNewLine;
+               *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005.png")) << rptNewLine;
            }
            else
            {
-               *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear.png")) << rptNewLine;
+               *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear.png")) << rptNewLine;
            }
        }
    }
@@ -229,13 +231,13 @@ void CLongReinfShearCheckChapterBuilder::BuildForDesign(rptChapter* pChapter,con
    *pParagraph << Sub2(_T("K"), _T("db")) << _T(" = factor that accounts for lack of full bar development ") << rptNewLine;
    *pParagraph << Sub2(_T("K"), _T("ds")) << _T(" = factor that accounts for lack of full strand development ") << rptNewLine;
 
-   pParagraph = new rptParagraph();
+   pParagraph = new Paragraph();
    *pChapter << pParagraph;
 
    GET_IFACE2(pBroker,IArtifact,pIArtifact);
    const pgsGirderArtifact* pGirderArtifact = pIArtifact->GetGirderArtifact(girderKey);
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << GetLimitStateString(ls) << rptNewLine;
 
@@ -248,7 +250,7 @@ void CLongReinfShearCheckChapterBuilder::BuildForDesign(rptChapter* pChapter,con
    {
       ls = pgsTypes::StrengthII;
 
-      pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pParagraph;
       *pParagraph << GetLimitStateString(ls) << rptNewLine;
 
@@ -260,7 +262,7 @@ void CLongReinfShearCheckChapterBuilder::BuildForDesign(rptChapter* pChapter,con
 }
 
 
-void CLongReinfShearCheckChapterBuilder::BuildForRating(rptChapter* pChapter, const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,bool bUHPC,Uint16 level) const
+void CLongReinfShearCheckChapterBuilder::BuildForRating(Chapter* pChapter, const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,bool bUHPC,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -336,12 +338,12 @@ void CLongReinfShearCheckChapterBuilder::BuildForRating(rptChapter* pChapter, co
          pgsTypes::LimitState ls = *ls_iter;
          pgsTypes::LoadRatingType ratingType = ::RatingTypeFromLimitState(ls);
 
-         rptParagraph* pParagraph = new rptParagraph;
+         Paragraph* pParagraph = new Paragraph;
          *pChapter << pParagraph;
 
          if (bUHPC)
          {
-            *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("UHPC_LongitudinalReinforcementForShear.png")) << rptNewLine;
+            *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_LongitudinalReinforcementForShear.png")) << rptNewLine;
          }
          else
          {
@@ -350,30 +352,30 @@ void CLongReinfShearCheckChapterBuilder::BuildForRating(rptChapter* pChapter, co
             {
                if (WBFL::LRFD::BDSManager::Edition::EighthEdition2017 <= vers)
                {
-                  *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017_with_PT.png")) << rptNewLine;
+                  *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017_with_PT.png")) << rptNewLine;
                }
                else if (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= vers)
                {
-                  *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005_with_PT.png")) << rptNewLine;
+                  *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005_with_PT.png")) << rptNewLine;
                }
                else
                {
-                  *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear_with_PT.png")) << rptNewLine;
+                  *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear_with_PT.png")) << rptNewLine;
                }
             }
             else
             {
                if (WBFL::LRFD::BDSManager::Edition::EighthEdition2017 <= vers)
                {
-                  *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017.png")) << rptNewLine;
+                  *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2017.png")) << rptNewLine;
                }
                else if (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= vers)
                {
-                  *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005.png")) << rptNewLine;
+                  *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear2005.png")) << rptNewLine;
                }
                else
                {
-                  *pParagraph << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear.png")) << rptNewLine;
+                  *pParagraph << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalReinforcementForShear.png")) << rptNewLine;
                }
             }
          }
@@ -384,13 +386,13 @@ void CLongReinfShearCheckChapterBuilder::BuildForRating(rptChapter* pChapter, co
          *pParagraph << Sub2(_T("K"), _T("db")) << _T(" = factor that accounts for lack of full bar development ") << rptNewLine;
          *pParagraph << Sub2(_T("K"), _T("ds")) << _T(" = factor that accounts for lack of full strand development ") << rptNewLine;
 
-         pParagraph = new rptParagraph();
+         pParagraph = new Paragraph();
          *pChapter << pParagraph;
 
          INIT_UV_PROTOTYPE( rptPointOfInterest,    location, pDisplayUnits->GetSpanLengthUnit(),      false );
-         INIT_UV_PROTOTYPE( rptStressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),          false );
-         INIT_UV_PROTOTYPE( rptAreaPerLengthValue, avs,      pDisplayUnits->GetAvOverSUnit(),         false );
-         INIT_UV_PROTOTYPE( rptLengthUnitValue,    dim,      pDisplayUnits->GetComponentDimUnit(),    false );
+         INIT_UV_PROTOTYPE( StressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),          false );
+         INIT_UV_PROTOTYPE( AreaPerLengthUnitValue, avs,      pDisplayUnits->GetAvOverSUnit(),         false );
+         INIT_UV_PROTOTYPE( LengthUnitValue,    dim,      pDisplayUnits->GetComponentDimUnit(),    false );
 
          GET_IFACE2(pBroker,IReportOptions,pReportOptions);
          location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -399,7 +401,7 @@ void CLongReinfShearCheckChapterBuilder::BuildForRating(rptChapter* pChapter, co
          const pgsRatingArtifact::LongitudinalReinforcementForShear& longReinfShear = pRatingArtifact->GetLongitudinalReinforcementForShear();
 
 
-         pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pParagraph;
          *pParagraph << GetLimitStateString(ls) << rptNewLine;
 
@@ -411,7 +413,7 @@ void CLongReinfShearCheckChapterBuilder::BuildForRating(rptChapter* pChapter, co
    } // next group
 }
 
-void create_table1_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table1_design(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -422,14 +424,14 @@ void create_table1_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,    location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),       false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
-   INIT_UV_PROTOTYPE( rptMomentSectionValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
-   INIT_UV_PROTOTYPE(rptStressUnitValue, modE, pDisplayUnits->GetModEUnit(), false);
+   INIT_UV_PROTOTYPE( StressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( MomentSectionValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
+   INIT_UV_PROTOTYPE(StressUnitValue, modE, pDisplayUnits->GetModEUnit(), false);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat(WBFL::System::NumericFormatTool::Format::Automatic);
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -459,13 +461,13 @@ void create_table1_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
       nColumns += 4;
    }
 
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
    *pChapter << pParagraph;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nColumns,_T("Longitudinal Reinforcement Shear Check Details - Table 1 of 3"));
+   Table* table = StyleManager::CreateDefaultTable(nColumns,_T("Longitudinal Reinforcement Shear Check Details - Table 1 of 3"));
    *pParagraph << table;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
 
    if (0 < nMaxSegmentDucts + nGirderDucts)
@@ -490,36 +492,36 @@ void create_table1_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
    ColumnIndexType col = 0;
 
-   (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    (*table)(0, col++) << Sub2(_T("K"), _T("db"));
-   (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("s")),rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-   (*table)(0,col++) << COLHDR(RPT_FY ,rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("s")),AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+   (*table)(0,col++) << COLHDR(RPT_FY ,StressUnitTag, pDisplayUnits->GetStressUnit() );
    if (bUHPC)
    {
-      (*table)(0, col++) << COLHDR(RPT_ES, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(RPT_ES, StressUnitTag, pDisplayUnits->GetStressUnit());
       (*table)(0, col++) << Sub2(symbol(gamma), _T("u")) << symbol(epsilon) << Sub(_T("t,loc")) << _T(" x 1000");
    }
    (*table)(0,col++) << Sub2(_T("K"), _T("ds"));
-   (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("ps")),rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-   (*table)(0,col++) << COLHDR(RPT_FPS, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("ps")),AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+   (*table)(0,col++) << COLHDR(RPT_FPS, StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    if (0 < nMaxSegmentDucts)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("pts")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-      (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pts")) << Super(_T("*")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("pts")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+      (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pts")) << Super(_T("*")), StressUnitTag, pDisplayUnits->GetStressUnit());
    }
 
    if ( 0 < nGirderDucts )
    {
-      (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("ptg")),rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-      (*table)(0, col++) << COLHDR(RPT_STRESS(_T("ptg")) << Super(_T("*")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("ptg")),AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+      (*table)(0, col++) << COLHDR(RPT_STRESS(_T("ptg")) << Super(_T("*")), StressUnitTag, pDisplayUnits->GetStressUnit());
    }
 
    if (bUHPC)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("ct")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-      (*table)(0, col++) << COLHDR(Sub2(symbol(gamma), _T("u")) << RPT_STRESS(_T("t,cr")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("ct")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+      (*table)(0, col++) << COLHDR(Sub2(symbol(gamma), _T("u")) << RPT_STRESS(_T("t,cr")), StressUnitTag, pDisplayUnits->GetStressUnit());
    }
 
    RowIndexType row = table->GetNumberOfHeaderRows();
@@ -611,7 +613,7 @@ void create_table1_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
    } // next segment
 }
 
-void create_table2_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table2_design(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -623,53 +625,53 @@ void create_table2_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,    location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),       false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
-   INIT_UV_PROTOTYPE( rptMomentSectionValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,     angle,    pDisplayUnits->GetAngleUnit(),        false );
+   INIT_UV_PROTOTYPE( StressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( MomentSectionValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
+   INIT_UV_PROTOTYPE( AngleUnitValue,     angle,    pDisplayUnits->GetAngleUnit(),        false );
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
 
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
    *pChapter << pParagraph;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(11,_T("Longitudinal Reinforcement Shear Check Details - Table 2 of 3"));
+   Table* table = StyleManager::CreateDefaultTable(11,_T("Longitudinal Reinforcement Shear Check Details - Table 2 of 3"));
    *pParagraph << table;
 
    if (WBFL::LRFD::BDSManager::Edition::SecondEditionWith2000Interims <= WBFL::LRFD::BDSManager::GetEdition())
    {
-      pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pParagraph;
       *pParagraph << Super(_T("*")) << _T(" ") << Sub2(_T("V"), _T("s")) << _T(" shall not be taken greater than ") << Sub2(_T("V"), _T("u")) << _T("/") << Sub2(symbol(phi), _T("v")) << rptNewLine;
    }
 
    ColumnIndexType col = 0;
 
-   (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(_T("M") << Sub(_T("u")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-   (*table)(0, col++) << COLHDR(_T("d") << Sub(_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(_T("M") << Sub(_T("u")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+   (*table)(0, col++) << COLHDR(_T("d") << Sub(_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    (*table)(0, col++) << _T("Flexure") << rptNewLine << Sub2(symbol(phi), _T("f"));
-   (*table)(0,col++) << COLHDR(_T("N")<<Sub(_T("u")),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR(_T("N")<<Sub(_T("u")),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    (*table)(0,col++) << _T("Axial") << rptNewLine << Sub2(symbol(phi),_T("a"));
-   (*table)(0,col++) << COLHDR(_T("V")<<Sub(_T("u")),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR(_T("V")<<Sub(_T("u")),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    (*table)(0,col++) << _T("Shear") << rptNewLine << Sub2(symbol(phi),_T("v"));
    
    if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::SecondEditionWith2000Interims )
    {
-      (*table)(0,col++) << COLHDR(_T("V")<<Sub(_T("s")),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0,col++) << COLHDR(_T("V")<<Sub(_T("s")),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    }
    else
    {
-      (*table)(0,col++) << COLHDR(_T("V")<<Sub(_T("s")) << Super(_T("*")),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0,col++) << COLHDR(_T("V")<<Sub(_T("s")) << Super(_T("*")),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    }
 
-   (*table)(0,col++) << COLHDR(_T("V")<<Sub(_T("p")),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0,col++) << COLHDR(symbol(theta),rptAngleUnitTag, pDisplayUnits->GetAngleUnit() );
+   (*table)(0,col++) << COLHDR(_T("V")<<Sub(_T("p")),ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR(symbol(theta),AngleUnitTag, pDisplayUnits->GetAngleUnit() );
 
    RowIndexType row = table->GetNumberOfHeaderRows();
 
@@ -717,7 +719,7 @@ void create_table2_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 }
 
 
-void create_table3_design(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table3_design(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -728,19 +730,19 @@ void create_table3_design(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broke
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,    location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( ForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
 
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
    *pChapter << pParagraph;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(4,_T("Longitudinal Reinforcement Shear Check Details - Table 3 of 3"));
+   Table* table = StyleManager::CreateDefaultTable(4,_T("Longitudinal Reinforcement Shear Check Details - Table 3 of 3"));
    *pParagraph << table;
 
    ColumnIndexType col = 0;
 
-   (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0,col++) << COLHDR(_T("Demand"),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0,col++) << COLHDR(_T("Capacity"),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,col++) << COLHDR(_T("Demand"),ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0,col++) << COLHDR(_T("Capacity"),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    (*table)(0,col++) << _T("Equation");
 
    RowIndexType row = table->GetNumberOfHeaderRows();
@@ -789,7 +791,7 @@ void create_table3_design(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broke
 }
 
 //////////////////////////////////////////////////////////////////////////
-void create_table1_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table1_rating(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -804,14 +806,14 @@ void create_table1_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
    IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,    location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),       false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
-   INIT_UV_PROTOTYPE( rptMomentSectionValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
-   INIT_UV_PROTOTYPE(rptStressUnitValue, modE, pDisplayUnits->GetModEUnit(), false);
+   INIT_UV_PROTOTYPE( StressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( MomentSectionValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
+   INIT_UV_PROTOTYPE(StressUnitValue, modE, pDisplayUnits->GetModEUnit(), false);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat(WBFL::System::NumericFormatTool::Format::Automatic);
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
@@ -842,13 +844,13 @@ void create_table1_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
       nColumns += 4;
    }
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(nColumns,_T("Longitudinal Reinforcement Shear Check Details - Table 1 of 3"));
+   Table* table = StyleManager::CreateDefaultTable(nColumns,_T("Longitudinal Reinforcement Shear Check Details - Table 1 of 3"));
 
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
    *pChapter << pParagraph;
    *pParagraph << table;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
 
    if (0 < nMaxSegmentDucts + nGirderDucts)
@@ -875,40 +877,40 @@ void create_table1_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
    if ( intervalIdx == releaseIntervalIdx )
    {
-      (*table)(0,col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0,col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
    else
    {
-      (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
    (*table)(0,col++) << Sub2(_T("K"), _T("db"));
-   (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("s")),rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-   (*table)(0,col++) << COLHDR(RPT_FY,rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("s")),AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+   (*table)(0,col++) << COLHDR(RPT_FY,StressUnitTag, pDisplayUnits->GetStressUnit() );
    if (bUHPC)
    {
-      (*table)(0, col++) << COLHDR(RPT_ES, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(RPT_ES, StressUnitTag, pDisplayUnits->GetStressUnit());
       (*table)(0, col++) << symbol(epsilon) << Sub(_T("t,loc")) << _T(" x 1000");
    }
    (*table)(0, col++) << Sub2(_T("K"), _T("ds"));
-   (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("ps")),rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-   (*table)(0,col++) << COLHDR(RPT_FPS, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("ps")),AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+   (*table)(0,col++) << COLHDR(RPT_FPS, StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    if (0 < nMaxSegmentDucts)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("pts")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-      (*table)(0, col++) << COLHDR(RPT_FPT << Super(_T("*")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("pts")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+      (*table)(0, col++) << COLHDR(RPT_FPT << Super(_T("*")), StressUnitTag, pDisplayUnits->GetStressUnit());
    }
 
    if ( 0 < nGirderDucts )
    {
-      (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("ptg")),rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-      (*table)(0, col++) << COLHDR(RPT_FPT << Super(_T("*")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("ptg")),AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+      (*table)(0, col++) << COLHDR(RPT_FPT << Super(_T("*")), StressUnitTag, pDisplayUnits->GetStressUnit());
    }
 
    if (bUHPC)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("ct")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-      (*table)(0, col++) << COLHDR(Sub2(symbol(gamma), _T("u")) << RPT_STRESS(_T("t,cr")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("ct")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+      (*table)(0, col++) << COLHDR(Sub2(symbol(gamma), _T("u")) << RPT_STRESS(_T("t,cr")), StressUnitTag, pDisplayUnits->GetStressUnit());
    }
 
    RowIndexType row = table->GetNumberOfHeaderRows();
@@ -984,7 +986,7 @@ void create_table1_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
    }
 }
 
-void create_table2_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table2_rating(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -996,31 +998,31 @@ void create_table2_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
    IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(longReinfShear.front().first.GetSegmentKey());
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,    location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),       false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    dim,      pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
-   INIT_UV_PROTOTYPE( rptMomentSectionValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,     angle,    pDisplayUnits->GetAngleUnit(),        false );
+   INIT_UV_PROTOTYPE( StressUnitValue,    stress,   pDisplayUnits->GetStressUnit(),       false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,      area,     pDisplayUnits->GetAreaUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    dim,      pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( MomentSectionValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
+   INIT_UV_PROTOTYPE( AngleUnitValue,     angle,    pDisplayUnits->GetAngleUnit(),        false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(longReinfShear.front().first.GetSegmentKey()));
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
    scalar.SetWidth(6);
    scalar.SetPrecision(3);
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(11,_T("Longitudinal Reinforcement Shear Check Details - Table 2 of 3"));
+   Table* table = StyleManager::CreateDefaultTable(11,_T("Longitudinal Reinforcement Shear Check Details - Table 2 of 3"));
 
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
    *pChapter << pParagraph;
 
    *pParagraph << table;
 
    if (WBFL::LRFD::BDSManager::Edition::SecondEditionWith2000Interims <= WBFL::LRFD::BDSManager::GetEdition())
    {
-      pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pParagraph;
       *pParagraph << Super(_T("*")) << _T(" ") << Sub2(_T("V"), _T("s")) << _T(" shall not be taken greater than ") << Sub2(_T("V"), _T("u")) << _T("/") << Sub2(symbol(phi), _T("v")) << rptNewLine;
    }
@@ -1029,34 +1031,34 @@ void create_table2_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
    if ( intervalIdx == releaseIntervalIdx )
    {
-      (*table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
    else
    {
-      (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
 
 
-   (*table)(0, col++) << COLHDR(_T("M") << Sub(_T("u")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-   (*table)(0, col++) << COLHDR(_T("d") << Sub(_T("v")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*table)(0, col++) << COLHDR(_T("M") << Sub(_T("u")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+   (*table)(0, col++) << COLHDR(_T("d") << Sub(_T("v")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    (*table)(0, col++) << _T("Flexure") << rptNewLine << Sub2(symbol(phi), _T("f"));
 
-   (*table)(0, col++) << COLHDR(_T("N")<<Sub(_T("u")),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR(_T("N")<<Sub(_T("u")),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    (*table)(0, col++) << _T("Axial") << rptNewLine << Sub2(symbol(phi),_T("a"));
-   (*table)(0, col++) << COLHDR(_T("V")<<Sub(_T("u")),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR(_T("V")<<Sub(_T("u")),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    (*table)(0, col++) << _T("Shear") << rptNewLine << Sub2(symbol(phi),_T("v"));
    
    if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::SecondEditionWith2000Interims )
    {
-      (*table)(0, col++) << COLHDR(_T("V")<<Sub(_T("s")),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0, col++) << COLHDR(_T("V")<<Sub(_T("s")),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    }
    else
    {
-      (*table)(0, col++) << COLHDR(_T("V")<<Sub(_T("s")) << Super(_T("*")),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+      (*table)(0, col++) << COLHDR(_T("V")<<Sub(_T("s")) << Super(_T("*")),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    }
 
-   (*table)(0, col++) << COLHDR(_T("V")<<Sub(_T("p")),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0, col++) << COLHDR(symbol(theta),rptAngleUnitTag, pDisplayUnits->GetAngleUnit() );
+   (*table)(0, col++) << COLHDR(_T("V")<<Sub(_T("p")),ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR(symbol(theta),AngleUnitTag, pDisplayUnits->GetAngleUnit() );
 
    RowIndexType row = table->GetNumberOfHeaderRows();
 
@@ -1094,7 +1096,7 @@ void create_table2_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 }
 
 
-void create_table3_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void create_table3_rating(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            IntervalIndexType intervalIdx,
                            pgsTypes::LimitState ls,
                            bool bUHPC,
@@ -1106,14 +1108,14 @@ void create_table3_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
    IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(longReinfShear.front().first.GetSegmentKey());
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,    location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( ForceSectionValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(longReinfShear.front().first.GetSegmentKey()));
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(4,_T("Longitudinal Reinforcement Shear Check Details - Table 3 of 3"));
+   Table* table = StyleManager::CreateDefaultTable(4,_T("Longitudinal Reinforcement Shear Check Details - Table 3 of 3"));
 
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
    *pChapter << pParagraph;
 
    *pParagraph << table;
@@ -1122,15 +1124,15 @@ void create_table3_rating(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
    if ( intervalIdx == releaseIntervalIdx )
    {
-      (*table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
    else
    {
-      (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
 
-   (*table)(0, col++) << COLHDR(_T("Demand"),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
-   (*table)(0, col++) << COLHDR(_T("Capacity"),rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR(_T("Demand"),ForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*table)(0, col++) << COLHDR(_T("Capacity"),ForceUnitTag, pDisplayUnits->GetShearUnit() );
    (*table)(0, col++) << _T("Equation");
 
    RowIndexType row = table->GetNumberOfHeaderRows();

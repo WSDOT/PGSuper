@@ -44,7 +44,7 @@ DEFINE_GUID(IID_IReportEffectiveFlangeWidth,
 0x5d8e135f, 0xf568, 0x4287, 0x87, 0xe4, 0xe9, 0x25, 0x38, 0xac, 0x2c, 0x7f);
 interface IReportEffectiveFlangeWidth : IUnknown
 {
-   virtual void ReportEffectiveFlangeWidth(IGenericBridge* bridge,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) = 0;
+   virtual void ReportEffectiveFlangeWidth(IGenericBridge* bridge,const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) = 0;
 };
 struct __declspec(uuid("{5D8E135F-F568-4287-87E4-E92538AC2C7F}")) IReportEffectiveFlangeWidth;
 
@@ -131,17 +131,17 @@ private:
 
    HRESULT EffectiveFlangeWidthBySegmentDetails(IGenericBridge* bridge,GirderIDType gdrID,SegmentIndexType segIdx,Float64 Xs,EffFlangeWidth* effFlangeWidth);
 
-   void ReportEffectiveFlangeWidth_InteriorGirder(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void ReportEffectiveFlangeWidth_InteriorGirder_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void ReportEffectiveFlangeWidth_InteriorGirder_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void ReportEffectiveFlangeWidth_InteriorGirderRow(IEffectiveFlangeWidthDetails* details,RowIndexType row,rptRcTable* table,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void ReportEffectiveFlangeWidth_ExteriorGirder(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-   void ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_InteriorGirder(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_InteriorGirder_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_InteriorGirder_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_InteriorGirderRow(IEffectiveFlangeWidthDetails* details,RowIndexType row,WBFL::Reporter::Table* table,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_ExteriorGirder(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+   void ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
    std::shared_ptr<PGS::Beams::BeamFactory> GetBeamFactory(const CSegmentKey& segmentKey);
    bool DoUseTributaryWidth(const CBridgeDescription2* pBridgeDesc);
@@ -169,5 +169,5 @@ public:
 
 // IReportEffectiveFlangeWidth
 public:
-   void ReportEffectiveFlangeWidth(IGenericBridge* bridge,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) override;
+   void ReportEffectiveFlangeWidth(IGenericBridge* bridge,const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) override;
 };

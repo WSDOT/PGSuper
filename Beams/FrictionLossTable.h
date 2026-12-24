@@ -30,25 +30,25 @@ class WBFL::LRFD::Losses;
 
 /////////////////////////////////////////////////////////////////////////////
 // CFrictionLossTable
-class CFrictionLossTable : public rptRcTable
+class CFrictionLossTable : public WBFL::Reporter::Table
 {
 public:
-	static CFrictionLossTable* PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-   void AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+	static CFrictionLossTable* PrepareTable(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+   void AddRow(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
 
 private:
    CFrictionLossTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
    DECLARE_UV_PROTOTYPE( rptPointOfInterest,  spanloc );
    DECLARE_UV_PROTOTYPE( rptPointOfInterest,  gdrloc );
-   DECLARE_UV_PROTOTYPE( rptLengthUnitValue,  offset );
-   DECLARE_UV_PROTOTYPE( rptStressUnitValue,  mod_e );
-   DECLARE_UV_PROTOTYPE( rptForceUnitValue,   force );
-   DECLARE_UV_PROTOTYPE( rptAreaUnitValue,    area );
-   DECLARE_UV_PROTOTYPE( rptLength4UnitValue, mom_inertia );
-   DECLARE_UV_PROTOTYPE( rptLengthUnitValue,  ecc );
-   DECLARE_UV_PROTOTYPE( rptMomentUnitValue,  moment );
-   DECLARE_UV_PROTOTYPE( rptStressUnitValue,  stress );
-   DECLARE_UV_PROTOTYPE( rptPerLengthUnitValue, wobble);
-   DECLARE_UV_PROTOTYPE( rptAngleUnitValue, angle);
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::LengthUnitValue,  offset );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::StressUnitValue,  mod_e );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::ForceUnitValue,   force );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::AreaUnitValue,    area );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::Length4UnitValue, mom_inertia );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::LengthUnitValue,  ecc );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::MomentUnitValue,  moment );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::StressUnitValue,  stress );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::PerLengthUnitValue, wobble);
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::AngleUnitValue, angle);
 };

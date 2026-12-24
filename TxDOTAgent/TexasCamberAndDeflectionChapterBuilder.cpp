@@ -50,9 +50,11 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
 
 
-static void deflection_and_camber(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList,
+
+static void deflection_and_camber(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList,
                                   ColumnIndexType startIdx, ColumnIndexType endIdx, bool isSingleGirder, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
 CTexasCamberAndDeflectionChapterBuilder::CTexasCamberAndDeflectionChapterBuilder(bool bSelect) :
@@ -65,9 +67,9 @@ LPCTSTR CTexasCamberAndDeflectionChapterBuilder::GetName() const
    return TEXT("Camber and Deflections");
 }
 
-rptChapter* CTexasCamberAndDeflectionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTexasCamberAndDeflectionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    // This can be called for multi or single girders
    std::vector<CGirderKey> girder_list;
@@ -121,11 +123,11 @@ rptChapter* CTexasCamberAndDeflectionChapterBuilder::Build(const std::shared_ptr
    return pChapter;
 }
 
-void deflection_and_camber(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList,
+void deflection_and_camber(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList,
                            ColumnIndexType startIdx, ColumnIndexType endIdx, bool isSingleGirder, 
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    ColumnIndexType numCols = isSingleGirder ? 3 : endIdx-startIdx+2; // single girder report has inch and ft units
@@ -141,19 +143,19 @@ void deflection_and_camber(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broke
       osTN << _T(" for Span ")<<LABEL_SPAN(span)<<_T(" Girder ")<<LABEL_GIRDER(girder);
    }
 
-   rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(numCols,osTN.str().c_str());
+   Table* pTable = StyleManager::CreateTableNoHeading(numCols,osTN.str().c_str());
    *p << pTable << rptNewLine;
 
    // Right justify columns with numbers
    for (ColumnIndexType ic=1; ic<numCols; ic++)
    {
-      pTable->SetColumnStyle( ic, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT) );
-      pTable->SetStripeRowColumnStyle( ic, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT) );
+      pTable->SetColumnStyle( ic, StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT) );
+      pTable->SetStripeRowColumnStyle( ic, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT) );
    }
 
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, disp,   pDisplayUnits->GetDeflectionUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dispft, pDisplayUnits->GetSpanLengthUnit(),   true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, disp,   pDisplayUnits->GetDeflectionUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dispft, pDisplayUnits->GetSpanLengthUnit(),   true );
 
    // Get the interfaces we need
    GET_IFACE2(pBroker,ICamber,pCamber);

@@ -37,6 +37,8 @@
 #include <IFace\Bridge.h>
 #include <IFace\AnalysisResults.h>
 
+using namespace WBFL::Reporter;
+
 
 
 CLoadRatingSummaryChapterBuilder::CLoadRatingSummaryChapterBuilder(bool bSelect) :
@@ -49,15 +51,15 @@ LPCTSTR CLoadRatingSummaryChapterBuilder::GetName() const
    return TEXT("WSDOT Load Rating Summary");
 }
 
-rptChapter* CLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
    auto pBroker = pGdrRptSpec->GetBroker();
    GirderIndexType gdrIdx = pGdrRptSpec->GetGirderIndex();
    CGirderKey girderKey(ALL_GROUPS,gdrIdx);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    std::vector<std::_tstring>::iterator found;
@@ -194,15 +196,15 @@ rptChapter* CLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const 
       (*pPara) << _T("The selected load rating options do not conform to the requirements specified in Chapter 13 of the WSDOT Bridge Design Manual.") << rptNewLine;
       (*pPara) << _T("Select ") << Bold(_T("Project > Load Rating Options")) << _T(" to change the load rating options to the required settings given below.") << rptNewLine;
 
-	   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(3,_T("Required Load Rating Options"));
+	   Table* pTable = StyleManager::CreateDefaultTable(3,_T("Required Load Rating Options"));
 
       // left justify all columns
-      pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetColumnStyle(1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetColumnStyle(2,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(2,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(2,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(2,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       RowIndexType row = 0;
       (*pPara) << pTable << rptNewLine;
@@ -361,7 +363,7 @@ rptChapter* CLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const 
 
    // The rating settings are consistent with WSDOT policies... report the rating
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(),   true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(),   true );
 
    GET_IFACE2(pBroker,IProjectProperties,pProjectProperties);
 
@@ -372,28 +374,28 @@ rptChapter* CLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const 
    (*pPara) << _T("Rated By: ") << pProjectProperties->GetEngineer() << rptNewLine;
    (*pPara) << _T("Date : ") << WBFL::System::FormatDate(WBFL::System::GetLocalDate()) << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptParagraph* pRemarks = new rptParagraph;
+   Paragraph* pRemarks = new Paragraph;
    (*pRemarks) << _T("Remarks:") << rptNewLine;
    (*pRemarks) << _T("This load rating does not include rating factors for substructure elements.") << rptNewLine;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(5,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(5,_T(""));
    (*pPara) << pTable << rptNewLine;
 
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
-   pTable->SetColumnStyle(4, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(4, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetColumnStyle(4, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(4, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
    ColumnIndexType col = 0;
    (*pTable)(0, col++) << _T("Truck");
    (*pTable)(0, col++) << _T("RF");
    (*pTable)(0, col++) << _T("Yield") << rptNewLine << _T("Stress") << rptNewLine << _T("Ratio");
    (*pTable)(0, col++) << Sub2(symbol(gamma),_T("LL"));
-   (*pTable)(0, col++)  << COLHDR(_T("Controlling Point") << rptNewLine << RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++)  << COLHDR(_T("Controlling Point") << rptNewLine << RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    GET_IFACE2(pBroker,IArtifact,pIArtifact);
 
@@ -443,18 +445,18 @@ rptChapter* CLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const 
       row++;
    }
 
-   pTable = rptStyleManager::CreateDefaultTable(3,_T(""));
+   pTable = StyleManager::CreateDefaultTable(3,_T(""));
    (*pPara) << pTable << rptNewLine;
 
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
-   pTable->SetColumnStyle(2, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(2, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetColumnStyle(2, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(2, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
    (*pTable)(0,0) << _T("NBI Rating");
    (*pTable)(0,1) << _T("RF");
-   (*pTable)(0,2)  << COLHDR(_T("Controlling Point") << rptNewLine << RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,2)  << COLHDR(_T("Controlling Point") << rptNewLine << RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    row = 1;
    ReportRatingFactor2(pBroker,pTable,row++,_T("Inventory"),pIArtifact->GetRatingArtifact(girderKey,pgsTypes::lrDesign_Inventory,INVALID_INDEX),pDisplayUnits,pRemarks);
@@ -465,12 +467,12 @@ rptChapter* CLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const 
    return pChapter;
 }
 
-void CLoadRatingSummaryChapterBuilder::ReportRatingFactor(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptRcTable* pTable,RowIndexType& row,const pgsRatingArtifact* pRatingArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptParagraph* pRemarks) const
+void CLoadRatingSummaryChapterBuilder::ReportRatingFactor(std::shared_ptr<WBFL::EAF::Broker> pBroker,Table* pTable,RowIndexType& row,const pgsRatingArtifact* pRatingArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Paragraph* pRemarks) const
 {
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
    location.IncludeSpanAndGirder(true);
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    rptCapacityToDemand rating_factor;
 
@@ -652,12 +654,12 @@ void CLoadRatingSummaryChapterBuilder::ReportRatingFactor(std::shared_ptr<WBFL::
    }
 }
 
-void CLoadRatingSummaryChapterBuilder::ReportRatingFactor2(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptRcTable* pTable,RowIndexType row,LPCTSTR strTruck,const pgsRatingArtifact* pRatingArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptParagraph* pRemarks) const
+void CLoadRatingSummaryChapterBuilder::ReportRatingFactor2(std::shared_ptr<WBFL::EAF::Broker> pBroker,Table* pTable,RowIndexType row,LPCTSTR strTruck,const pgsRatingArtifact* pRatingArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Paragraph* pRemarks) const
 {
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
    location.IncludeSpanAndGirder(true);
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    rptCapacityToDemand rating_factor;
 

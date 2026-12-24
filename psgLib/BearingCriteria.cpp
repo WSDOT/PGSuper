@@ -24,6 +24,8 @@
 #include <PsgLib/DifferenceItem.h>
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 bool BearingCriteria::operator==(const BearingCriteria& other) const
 {
    return !operator!=(other);
@@ -75,13 +77,13 @@ bool BearingCriteria::Compare(const BearingCriteria& other, const SpecLibraryEnt
    return bSame;
 }
 
-void BearingCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void BearingCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Bearing Design Parameters Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("Tapered Sole Plate requirements of LRFD 14.8.2 are ");

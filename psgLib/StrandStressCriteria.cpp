@@ -22,6 +22,8 @@
 #include "StdAfx.h"
 #include <PsgLib\StrandStressCriteria.h>
 #include <PsgLib/DifferenceItem.h>
+
+using namespace WBFL::Reporter;
 //#include <EAF/EAFDisplayUnits.h>
 
 StrandStressCriteria::StrandStressCriteria()
@@ -96,13 +98,13 @@ bool StrandStressCriteria::Compare(const StrandStressCriteria& other, const Spec
    return bSame;
 }
 
-void StrandStressCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void StrandStressCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Stress Limits for Prestressing Strands") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    if (CheckStrandStress(CheckStage::AtJacking))

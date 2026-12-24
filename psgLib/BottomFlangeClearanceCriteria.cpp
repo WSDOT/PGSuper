@@ -25,6 +25,8 @@
 #include <PsgLib/DifferenceItem.h>
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 bool BottomFlangeClearanceCriteria::operator==(const BottomFlangeClearanceCriteria& other) const
 {
    return !operator!=(other);
@@ -48,11 +50,11 @@ bool BottomFlangeClearanceCriteria::Compare(const BottomFlangeClearanceCriteria&
    return bSame;
 }
 
-void BottomFlangeClearanceCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void BottomFlangeClearanceCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    if (bCheck)
    {

@@ -46,6 +46,8 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
+
 
 CTexasShearChapterBuilder::CTexasShearChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -57,7 +59,7 @@ LPCTSTR CTexasShearChapterBuilder::GetName() const
    return TEXT("Shear");
 }
 
-rptChapter* CTexasShearChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTexasShearChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pSpec->GetBroker();
@@ -69,7 +71,7 @@ rptChapter* CTexasShearChapterBuilder::Build(const std::shared_ptr<const WBFL::R
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,ILimitStateForces,pLimitStateForces);
    bool bPermit = pLimitStateForces->IsStrengthIIApplicable(girderKey);
@@ -79,7 +81,7 @@ rptChapter* CTexasShearChapterBuilder::Build(const std::shared_ptr<const WBFL::R
    const pgsGirderArtifact* pGirderArtifact = pArtifacts->GetGirderArtifact(girderKey);
 
    // Vertical Shear check
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
    bool bStrutAndTieRequired;
    *p << CShearCheckTable().Build(pBroker,pGirderArtifact,pDisplayUnits,liveLoadIntervalIdx,pgsTypes::StrengthI,bStrutAndTieRequired) << rptNewLine;
@@ -87,7 +89,7 @@ rptChapter* CTexasShearChapterBuilder::Build(const std::shared_ptr<const WBFL::R
 
    if ( bPermit )
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
       *p << CShearCheckTable().Build(pBroker,pGirderArtifact,pDisplayUnits,liveLoadIntervalIdx,pgsTypes::StrengthII,bStrutAndTieRequired) << rptNewLine;
       CShearCheckTable().BuildNotes(pChapter,pBroker,pGirderArtifact,pDisplayUnits,liveLoadIntervalIdx,pgsTypes::StrengthII,bStrutAndTieRequired);

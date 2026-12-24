@@ -26,7 +26,7 @@
 #include <PgsExt\TransferLength.h>
 
 class pgsPointOfInterest;
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 class IEAFDisplayUnits;
 
 class pgsTransferLengthEngineer
@@ -48,7 +48,7 @@ public:
    // point where bond begins and 1.0 at the end of the transfer length
    Float64 GetTransferLengthAdjustment(const pgsPointOfInterest& poi, pgsTypes::StrandType strandType, pgsTypes::TransferLengthType xferType, StrandIndexType strandIdx, const GDRCONFIG* pConfig = nullptr) const;
 
-   void ReportTransferLengthDetails(const CSegmentKey& segmentKey, pgsTypes::TransferLengthType xferType, rptChapter* pChapter) const;
+   void ReportTransferLengthDetails(const CSegmentKey& segmentKey, pgsTypes::TransferLengthType xferType, WBFL::Reporter::Chapter* pChapter) const;
 
 private:
    mutable std::array<std::map<const CSegmentKey, std::shared_ptr<pgsTransferLength>>, 3> m_MinCache;
@@ -60,19 +60,19 @@ private:
 class pgsTransferLengthBase : public pgsTransferLength
 {
 public:
-   virtual void ReportDetails(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
+   virtual void ReportDetails(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
    virtual std::_tstring GetTransferLengthType(pgsTypes::TransferLengthType xferLengthType) const { return std::_tstring(_T("Transfer Length")); }
-   virtual void ReportTransferLengthSpecReference(rptParagraph* pPara) const = 0;
+   virtual void ReportTransferLengthSpecReference(WBFL::Reporter::Paragraph* pPara) const = 0;
 };
 
 class pgsMinuteTransferLength : public pgsTransferLengthBase
 {
 public:
    virtual Float64 GetTransferLength() const override;
-   virtual void ReportDetails(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   virtual void ReportDetails(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
 
 protected:
-   void ReportTransferLengthSpecReference(rptParagraph* pPara) const override { /*do nothing - there isn't a spec type for this*/ };
+   void ReportTransferLengthSpecReference(WBFL::Reporter::Paragraph* pPara) const override { /*do nothing - there isn't a spec type for this*/ };
 };
 
 class pgsLRFDTransferLength : public pgsTransferLengthBase
@@ -88,13 +88,13 @@ public:
    WBFL::Materials::PsStrand::Coating GetCoating() const;
 
    virtual Float64 GetTransferLength() const override;
-   virtual void ReportDetails(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   virtual void ReportDetails(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
 
 protected:
    WBFL::Materials::PsStrand::Coating m_Coating{WBFL::Materials::PsStrand::Coating::None};
   Float64 m_db{ 0.0 };
 
-  void ReportTransferLengthSpecReference(rptParagraph* pPara) const override;
+  void ReportTransferLengthSpecReference(WBFL::Reporter::Paragraph* pPara) const override;
 };
 
 class pgsPCIUHPCTransferLength : public pgsTransferLengthBase
@@ -107,12 +107,12 @@ public:
    Float64 GetStrandDiameter() const;
 
    virtual Float64 GetTransferLength() const override;
-   virtual void ReportDetails(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   virtual void ReportDetails(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
 
 protected:
    Float64 m_db{ 0.0 };
 
-   void ReportTransferLengthSpecReference(rptParagraph* pPara) const override;
+   void ReportTransferLengthSpecReference(WBFL::Reporter::Paragraph* pPara) const override;
 };
 
 class pgsUHPCTransferLength : public pgsTransferLengthBase
@@ -128,12 +128,12 @@ public:
    pgsTypes::TransferLengthType GetTransferLengthType() const;
 
    virtual Float64 GetTransferLength() const override;
-   virtual void ReportDetails(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   virtual void ReportDetails(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
 
 protected:
    virtual std::_tstring GetTransferLengthType(pgsTypes::TransferLengthType xferLengthType) const override { return xferLengthType == pgsTypes::TransferLengthType::Minimum ? _T("Minimum Transfer Length") : _T("Maximum Transfer Length"); }
 
-   void ReportTransferLengthSpecReference(rptParagraph* pPara) const override;
+   void ReportTransferLengthSpecReference(WBFL::Reporter::Paragraph* pPara) const override;
 
 private:
    Float64 m_db{0.0};

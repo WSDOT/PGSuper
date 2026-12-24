@@ -34,8 +34,10 @@
 #include <psgLib/StrandData.h>
 #include <PsgLib\GirderMaterial.h>
 
+using namespace WBFL::Reporter;
+
 CTotalPrestressLossTable::CTotalPrestressLossTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -54,7 +56,7 @@ rptRcTable(NumColumns,0)
    scalar.SetTolerance(1.0e-6);
 }
 
-CTotalPrestressLossTable* CTotalPrestressLossTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CTotalPrestressLossTable* CTotalPrestressLossTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    GET_IFACE2(pBroker,ISegmentData,pSegmentData);
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
@@ -81,16 +83,16 @@ CTotalPrestressLossTable* CTotalPrestressLossTable::PrepareTable(rptChapter* pCh
 
    // Create and configure the table
    CTotalPrestressLossTable* table = new CTotalPrestressLossTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
    
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    pParagraph->SetName(_T("Total Prestress Loss"));
    *pParagraph << pParagraph->GetName() << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
    *pParagraph << _T("Prestress losses listed are not adjusted to account for the gradual buildup of the strand force over the transfer length (5.9.4.3.1)") << rptNewLine;
 
@@ -125,40 +127,40 @@ CTotalPrestressLossTable* CTotalPrestressLossTable::PrepareTable(rptChapter* pCh
 
    if ( bIgnoreInitialRelaxation )
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("LossEq_PercentLoss.png"), _T("\\begin{aligned} \\%\\text{ Loss Initial} &= \\dfrac{\\Delta f_{pES}}{f_{pj}} \\\\ \\%\\text{ Loss Final (Time dependent losses only)} &= \\dfrac{\\Delta f_{pLT}}{f_{pj}} \\\\ \\%\\text{ Loss Total (Time dependent losses and instantaneous effects)} &= \\dfrac{f_{pj} - f_{pe}}{f_{pj}} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("LossEq_PercentLoss.png"), _T("\\begin{aligned} \\%\\text{ Loss Initial} &= \\dfrac{\\Delta f_{pES}}{f_{pj}} \\\\ \\%\\text{ Loss Final (Time dependent losses only)} &= \\dfrac{\\Delta f_{pLT}}{f_{pj}} \\\\ \\%\\text{ Loss Total (Time dependent losses and instantaneous effects)} &= \\dfrac{f_{pj} - f_{pe}}{f_{pj}} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("LossEq_PercentLoss_R0.png"), _T("\\begin{aligned} \\%\\text{ Loss Initial} &= \\dfrac{\\Delta f_{pR0} + \\Delta f_{pES}}{f_{pj}} \\\\ \\%\\text{ Loss Final (Time dependent losses only)} &= \\dfrac{\\Delta f_{pR0} + \\Delta f_{pLT}}{f_{pj}} \\\\ \\%\\text{ Loss Total (Time dependent losses and instantaneous effects)} &= \\dfrac{f_{pj} - f_{pe}}{f_{pj}} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("LossEq_PercentLoss_R0.png"), _T("\\begin{aligned} \\%\\text{ Loss Initial} &= \\dfrac{\\Delta f_{pR0} + \\Delta f_{pES}}{f_{pj}} \\\\ \\%\\text{ Loss Final (Time dependent losses only)} &= \\dfrac{\\Delta f_{pR0} + \\Delta f_{pLT}}{f_{pj}} \\\\ \\%\\text{ Loss Total (Time dependent losses and instantaneous effects)} &= \\dfrac{f_{pj} - f_{pe}}{f_{pj}} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
    }
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
 
    if ( !bIgnoreInitialRelaxation )
    {
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pES")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    (*table)(0,col++) << _T("% Loss") << rptNewLine << _T("Initial");
 
    if ( 0 < NtMax && pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned ) 
    {
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
    if ( 0 < NtMax )
    {
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("ptr")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("ptr")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLT")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLT")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    (*table)(0,col++) << _T("% Loss") << rptNewLine << _T("Final");
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pT")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR(RPT_STRESS(_T("pe")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pT")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(RPT_STRESS(_T("pe")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    (*table)(0,col++) << _T("% Loss") << rptNewLine << _T("Total");
 
    table->m_NtMax = NtMax;
@@ -168,7 +170,7 @@ CTotalPrestressLossTable* CTotalPrestressLossTable::PrepareTable(rptChapter* pCh
    return table;
 }
 
-void CTotalPrestressLossTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CTotalPrestressLossTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    ColumnIndexType col = 1;
    RowIndexType rowOffset = GetNumberOfHeaderRows() - 1;

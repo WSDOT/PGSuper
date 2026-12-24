@@ -48,6 +48,8 @@
 #include <PgsExt\EditBridge.h>
 #include <AgentTools.h>
 
+using namespace WBFL::Reporter;
+
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -431,7 +433,7 @@ void CCopyBearingDlg::UpdateReport()
 
       std::shared_ptr<WBFL::ReportMgr::ReportSpecification> pRptSpec = std::dynamic_pointer_cast<WBFL::ReportMgr::ReportSpecification,CCopyBearingPropertiesReportSpecification>(m_pRptSpec);
 
-      std::shared_ptr<rptReport> pReport = pBuilder->CreateReport( pRptSpec );
+      std::shared_ptr<Report> pReport = pBuilder->CreateReport( pRptSpec );
       m_pBrowser->UpdateReport( pReport, true );
    }
 }

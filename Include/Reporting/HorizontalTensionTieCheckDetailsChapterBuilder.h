@@ -32,5 +32,5 @@ public:
    CHorizontalTensionTieCheckDetailsChapterBuilder(bool bSelect = true);
 
    LPCTSTR GetName() const override;
-   rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 };

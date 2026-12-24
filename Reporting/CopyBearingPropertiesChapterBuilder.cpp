@@ -35,6 +35,8 @@
 #include <Reporting\ReactionInterfaceAdapters.h>
 #include <AgentTools.h>
 
+using namespace WBFL::Reporter;
+
 
 CCopyBearingPropertiesChapterBuilder::CCopyBearingPropertiesChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -48,19 +50,19 @@ LPCTSTR CCopyBearingPropertiesChapterBuilder::GetName() const
    return TEXT("Bearing Property Comparison");
 }
 
-rptChapter* CCopyBearingPropertiesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CCopyBearingPropertiesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBrokerRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pCopyGirderPropertiesMgrRptSpec = std::dynamic_pointer_cast<const CCopyBearingPropertiesReportSpecification>(pRptSpec);
 
 
 
-   rptChapter* pChapter = new rptChapter(GetName());
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = new Chapter(GetName());
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    ColumnIndexType nCols = 19;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, _T("Bearing Comparison"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols, _T("Bearing Comparison"));
    *pPara << p_table << rptNewLine;
 
    auto pBroker = EAFGetBroker();
@@ -74,22 +76,22 @@ rptChapter* CCopyBearingPropertiesChapterBuilder::Build(const std::shared_ptr<co
    (*p_table)(0, col++) << _T("Shape");
    (*p_table)(0, col++) << _T("# of") << rptNewLine << _T("Bearings");
    (*p_table)(0, col++) << COLHDR(_T("Length or") << rptNewLine << _T("Diameter"), 
-       rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*p_table)(0, col++) << COLHDR(_T("Width"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*p_table)(0, col++) << COLHDR(_T("Height"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+       LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*p_table)(0, col++) << COLHDR(_T("Width"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*p_table)(0, col++) << COLHDR(_T("Height"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    (*p_table)(0, col++) << COLHDR(_T("Recess") << rptNewLine << _T("Height"),
-       rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+       LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    (*p_table)(0, col++) << COLHDR(_T("Recess") << rptNewLine << _T("Length"),
-       rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+       LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    (*p_table)(0, col++) << COLHDR(_T("Sole") << rptNewLine << _T("Plate") << rptNewLine << _T("Height"),
-       rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+       LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    (*p_table)(0, col++) << COLHDR(_T("Intermediate") << rptNewLine << _T("Elastomer") << rptNewLine << _T("Thickness"),
-       rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+       LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    (*p_table)(0, col++) << _T("No. Int.") << rptNewLine << _T("Elastomer") << rptNewLine << _T("Layers");
    (*p_table)(0, col++) << COLHDR(_T("Elastomer") << rptNewLine << _T("Cover") << rptNewLine << _T("Thickness"),
-       rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+       LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    (*p_table)(0, col++) << COLHDR(_T("Steel") << rptNewLine << _T("Shim") << rptNewLine << _T("Thickness"),
-       rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+       LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    (*p_table)(0, col++) << _T("Fixed X") << rptNewLine << _T("Translation");
    (*p_table)(0, col++) << _T("Fixed Y") << rptNewLine << _T("Translation");
    (*p_table)(0, col++) << _T("Has Externally") << rptNewLine << _T("Bonded Plates");
@@ -136,8 +138,8 @@ rptChapter* CCopyBearingPropertiesChapterBuilder::Build(const std::shared_ptr<co
                    // Color background of From bearing row
                    for (ColumnIndexType col = 0; col < nCols; col++)
                    {
-                       rptRiStyle::FontColor color = rptRiStyle::Yellow;
-                       (*p_table)(row, col) << new rptRcBgColor(color);
+                       Style::FontColor color = Style::Yellow;
+                       (*p_table)(row, col) << new BackgroundColor(color);
                        (*p_table)(row, col).SetFillBackGroundColor(color);
                    }
 
@@ -182,7 +184,7 @@ rptChapter* CCopyBearingPropertiesChapterBuilder::Build(const std::shared_ptr<co
                }
 
 
-               INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetDeflectionUnit(), false);
+               INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetDeflectionUnit(), false);
 
 
                (*p_table)(row, col++) << (pBearing->DefinitionType == 1? _T("Detailed"): _T("Basic"));

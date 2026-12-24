@@ -31,6 +31,8 @@
 #include <PgsExt\GirderArtifact.h>
 #include <PgsExt\StrandSlopeArtifact.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -66,7 +68,7 @@ CStrandSlopeCheck& CStrandSlopeCheck::operator= (const CStrandSlopeCheck& rOther
 }
 
 //======================== OPERATIONS =======================================
-void CStrandSlopeCheck::Build(rptChapter* pChapter,
+void CStrandSlopeCheck::Build(Chapter* pChapter,
                               std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
@@ -93,15 +95,15 @@ void CStrandSlopeCheck::Build(rptChapter* pChapter,
       return;
    }
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Strand Slope");
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, slope, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, slope, pDisplayUnits->GetScalarFormat());
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
-   *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Strand Slope.jpg") ) << rptNewLine;
+   *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Strand Slope.jpg") ) << rptNewLine;
 
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
    {
@@ -112,19 +114,19 @@ void CStrandSlopeCheck::Build(rptChapter* pChapter,
       {
          if ( 1 < nSegments )
          {
-            pBody = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pBody = new Paragraph(StyleManager::GetSubheadingStyle());
             *pChapter << pBody;
             *pBody << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
          }
       
-         pBody = new rptParagraph;
+         pBody = new Paragraph;
          *pChapter << pBody;
       
-         rptRcTable* pTable = rptStyleManager::CreateDefaultTable(2);
+         Table* pTable = StyleManager::CreateDefaultTable(2);
          *pBody << pTable;
 
-         pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-         pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+         pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+         pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
          (*pTable)(0,0) << _T("");
          (*pTable)(0,1) << _T("1 : n");

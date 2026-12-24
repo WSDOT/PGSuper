@@ -24,6 +24,8 @@
 #include <PsgLib/TensionStressLimit.h>
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 bool TensionStressLimit::operator==(const TensionStressLimit& other) const
 {
    if (!IsEqual(Coefficient, other.Coefficient))
@@ -38,10 +40,10 @@ bool TensionStressLimit::operator==(const TensionStressLimit& other) const
    return true;
 }
 
-void TensionStressLimit::Report(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,ConcreteSymbol concrete) const
+void TensionStressLimit::Report(Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,ConcreteSymbol concrete) const
 {
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coefficient, pDisplayUnits->GetTensionCoefficientUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, tension, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coefficient, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, tension, pDisplayUnits->GetStressUnit(), true);
 
    *pPara << tension_coefficient.SetValue(Coefficient);
 

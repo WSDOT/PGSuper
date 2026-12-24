@@ -50,14 +50,14 @@ public:
    CDebondCheckTable();
    virtual ~CDebondCheckTable();
 
-   void Build(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void Build(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
 private:
    CDebondCheckTable(const CDebondCheckTable& rOther) = delete;
    CDebondCheckTable& operator=(const CDebondCheckTable&) = delete;
 
-   rptRcTable* Build1(const pgsDebondArtifact* pDebondArtifact, bool bAfter8thEdition, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
-   rptRcTable* Build2(const pgsDebondArtifact* pDebondArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   WBFL::Reporter::Table* Build1(const pgsDebondArtifact* pDebondArtifact, bool bAfter8thEdition, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   WBFL::Reporter::Table* Build2(const pgsDebondArtifact* pDebondArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 };
 
 #endif // INCLUDED_DEBONDCHECKTABLE_H_

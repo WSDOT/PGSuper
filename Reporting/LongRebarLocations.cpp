@@ -34,6 +34,8 @@
 
 #include <PsgLib\LongitudinalRebarData.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -68,7 +70,7 @@ CLongRebarLocations& CLongRebarLocations::operator= (const CLongRebarLocations& 
 }
 
 //======================== OPERATIONS =======================================
-void CLongRebarLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
+void CLongRebarLocations::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
                                 std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    USES_CONVERSION;
@@ -77,14 +79,14 @@ void CLongRebarLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::
 
    Float64 segment_length = pBridge->GetSegmentLength(segmentKey);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,    pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(),   false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,    pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(),   false );
 
-   rptParagraph* pHead = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pHead = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter<<pHead;
    *pHead<<_T("Longitudinal Rebar Locations")<<rptNewLine;
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker,ILongitudinalRebar,pLongRebar);
@@ -101,17 +103,17 @@ void CLongRebarLocations::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::
 
    *pPara<<_T("Bar start and end locations measured from left end of girder")<<rptNewLine;
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(8,_T(""));
+   Table* p_table = StyleManager::CreateDefaultTable(8,_T(""));
    *pPara << p_table;
 
    (*p_table)(0,0) << _T("Row");
-   (*p_table)(0,1) << COLHDR(_T("Bar Start"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*p_table)(0,2) << COLHDR(_T("Bar End"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,1) << COLHDR(_T("Bar Start"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,2) << COLHDR(_T("Bar End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    (*p_table)(0,3) << _T("Girder") << rptNewLine << _T("Face");
-   (*p_table)(0,4) << COLHDR(_T("Cover"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(0,4) << COLHDR(_T("Cover"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*p_table)(0,5) << _T("Bar") << rptNewLine << _T("Size");
    (*p_table)(0,6) << _T("# of") << rptNewLine << _T("Bars");
-   (*p_table)(0,7) << COLHDR(_T("Spacing"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(0,7) << COLHDR(_T("Spacing"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    RowIndexType row = p_table->GetNumberOfHeaderRows();
 

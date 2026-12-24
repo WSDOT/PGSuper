@@ -50,7 +50,7 @@ public:
 
    CTendonStressCheckTable& operator = (const CTendonStressCheckTable& rOther);
 
-   void Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void Build(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
 protected:
    void MakeCopy(const CTendonStressCheckTable& rOther);

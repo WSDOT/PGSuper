@@ -32,6 +32,8 @@
 #include <psgLib/GirderLibraryEntry.h>
 #include <PGSuperUnits.h>
 
+using namespace WBFL::Reporter;
+
 
 CBearingSeatElevationsChapterBuilderBase::CBearingSeatElevationsChapterBuilderBase(TableType type, bool bSelect) :
 CPGSuperChapterBuilder(bSelect),
@@ -43,16 +45,16 @@ CBearingSeatElevationsChapterBuilderBase::~CBearingSeatElevationsChapterBuilderB
 {
 }
 
-rptChapter* CBearingSeatElevationsChapterBuilderBase::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CBearingSeatElevationsChapterBuilderBase::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
@@ -119,7 +121,7 @@ rptChapter* CBearingSeatElevationsChapterBuilderBase::Build(const std::shared_pt
       else
       {
          // boundary piers have two faces - put into an invisible layout table
-         rptRcTable* pLayoutTable = rptStyleManager::CreateLayoutTable(3);
+         Table* pLayoutTable = StyleManager::CreateLayoutTable(3);
 
          CString strNewLabel = strLabel + _T("Back");
          (*pLayoutTable)(0,0) << BuildTable(strNewLabel, pierIdx,  pgsTypes::Back, pDisplayUnits, pBridge, pIBridgeDesc,girderIndex);
@@ -142,11 +144,11 @@ rptChapter* CBearingSeatElevationsChapterBuilderBase::Build(const std::shared_pt
 
    if (pGirderEntry->GetDoReportBearingElevationsAtGirderEdges())
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara << _T("Bearing Seat Elevations at Girder Bottom Edges");
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("The tables below show bearing elevations at the outermost edges of girder bottom flanges.");
 
@@ -195,7 +197,7 @@ rptChapter* CBearingSeatElevationsChapterBuilderBase::Build(const std::shared_pt
          else
          {
             // boundary piers have two faces - put into an invisible layout table
-            rptRcTable* pLayoutTable = rptStyleManager::CreateLayoutTable(3);
+            Table* pLayoutTable = StyleManager::CreateLayoutTable(3);
 
             CString strNewLabel = strLabel + _T("Back");
             (*pLayoutTable)(0,0) << BuildGirderEdgeTable(strNewLabel, pierIdx,  pgsTypes::Back, pDisplayUnits, pBridge, pIBridgeDesc,girderIndex);
@@ -217,31 +219,31 @@ rptChapter* CBearingSeatElevationsChapterBuilderBase::Build(const std::shared_pt
 #define WRITE_NEWLINE_BEFORE(doWriteNewLineRow, row, col, txt) if (doWriteNewLineRow) { (*pTable)(row, col) << rptNewLine << txt;} else { (*pTable)(row, col) << txt;}
 
 
-rptRcTable* CBearingSeatElevationsChapterBuilderBase::BuildTable(const CString& strLabel,PierIndexType pierIdx,  pgsTypes::PierFaceType face, 
+Table* CBearingSeatElevationsChapterBuilderBase::BuildTable(const CString& strLabel,PierIndexType pierIdx,  pgsTypes::PierFaceType face, 
                                                                  std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, std::shared_ptr<IBridge> pBridge, std::shared_ptr<IBridgeDescription> pIBridgeDesc,GirderIndexType girderIndex) const
 {
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    const CDeckDescription2* pDeck = pBridgeDesc->GetDeckDescription();
 
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, dim,  pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, dim,  pDisplayUnits->GetComponentDimUnit(), false );
 
    ColumnIndexType ncols = 4;
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(ncols,strLabel);
+   Table* pTable = StyleManager::CreateDefaultTable(ncols,strLabel);
 
    (*pTable)(0,0) << _T("Girder");
    (*pTable)(0,1) << _T("Bearing") << rptNewLine << _T("#");
 
    if (m_TableType == ttBearingDeduct)
    {
-      (*pTable)(0, 2) << COLHDR(_T("Bearing") << rptNewLine << _T("Deduct"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, 2) << COLHDR(_T("Bearing") << rptNewLine << _T("Deduct"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
    else
    {
-      (*pTable)(0, 2) << COLHDR(_T("Top") << rptNewLine << _T("Bearing") << rptNewLine << _T("Elev"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*pTable)(0, 2) << COLHDR(_T("Top") << rptNewLine << _T("Bearing") << rptNewLine << _T("Elev"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
 
-   (*pTable)(0, 3) << COLHDR(_T("Bearing") << rptNewLine << _T("Seat") << rptNewLine << _T("Elev"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, 3) << COLHDR(_T("Bearing") << rptNewLine << _T("Seat") << rptNewLine << _T("Elev"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    // first columns
    RowIndexType row = pTable->GetNumberOfHeaderRows();
@@ -300,31 +302,31 @@ rptRcTable* CBearingSeatElevationsChapterBuilderBase::BuildTable(const CString& 
    return pTable;
 }
 
-rptRcTable* CBearingSeatElevationsChapterBuilderBase::BuildGirderEdgeTable(const CString& strLabel,PierIndexType pierIdx,  pgsTypes::PierFaceType face, 
+Table* CBearingSeatElevationsChapterBuilderBase::BuildGirderEdgeTable(const CString& strLabel,PierIndexType pierIdx,  pgsTypes::PierFaceType face, 
                                                                  std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, std::shared_ptr<IBridge> pBridge, std::shared_ptr<IBridgeDescription> pIBridgeDesc,GirderIndexType girderIndex) const
 {
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    const CDeckDescription2* pDeck = pBridgeDesc->GetDeckDescription();
 
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, dim,  pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, dim,  pDisplayUnits->GetComponentDimUnit(), false );
 
    ColumnIndexType ncols = 4;
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(ncols,strLabel);
+   Table* pTable = StyleManager::CreateDefaultTable(ncols,strLabel);
 
    (*pTable)(0,0) << _T("Girder");
    (*pTable)(0,1) << _T("Edge");
 
    if (m_TableType == ttBearingDeduct)
    {
-      (*pTable)(0, 2) << COLHDR(_T("Bearing") << rptNewLine << _T("Deduct"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, 2) << COLHDR(_T("Bearing") << rptNewLine << _T("Deduct"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
    else
    {
-      (*pTable)(0, 2) << COLHDR(_T("Top") << rptNewLine << _T("Bearing") << rptNewLine << _T("Elev"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*pTable)(0, 2) << COLHDR(_T("Top") << rptNewLine << _T("Bearing") << rptNewLine << _T("Elev"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
 
-   (*pTable)(0,3) << COLHDR(_T("Bearing") << rptNewLine << _T("Seat") << rptNewLine << _T("Elev"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,3) << COLHDR(_T("Bearing") << rptNewLine << _T("Seat") << rptNewLine << _T("Elev"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    // first columns
    RowIndexType row = pTable->GetNumberOfHeaderRows();

@@ -68,7 +68,7 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the strand eccentricity table.
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                              IntervalIndexType intervalIdx,
                              pgsTypes::LimitState ls,bool bPositiveMoment,bool* pbOverReinforced) const;

@@ -28,6 +28,8 @@
 #include <IFace\DistributionFactors.h>
 #include <IFace\Bridge.h>
 
+using namespace WBFL::Reporter;
+
 
 // free functions
 GirderIndexType GetPierGirderCount(PierIndexType pierIdx, std::shared_ptr<IBridge> pBridge)
@@ -54,8 +56,8 @@ GirderIndexType GetPierGirderCount(PierIndexType pierIdx, std::shared_ptr<IBridg
 }
 
 
-void WriteSpanTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,SpanIndexType span,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-void WritePierTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,PierIndexType pier,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+void WriteSpanTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,SpanIndexType span,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+void WritePierTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,PierIndexType pier,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
 
 CDistributionFactorSummaryChapterBuilder::CDistributionFactorSummaryChapterBuilder(bool bSelect) :
@@ -68,14 +70,14 @@ LPCTSTR CDistributionFactorSummaryChapterBuilder::GetName() const
    return TEXT("Live Load Distribution Factor Summary");
 }
 
-rptChapter* CDistributionFactorSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CDistributionFactorSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    USES_CONVERSION;
 
    auto pBrokerSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
 
    // This report does not use the passed span and girder parameters
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    auto pBroker = pBrokerSpec->GetBroker();
 
@@ -98,18 +100,18 @@ rptChapter* CDistributionFactorSummaryChapterBuilder::Build(const std::shared_pt
    return pChapter;
 }
 
-void WriteSpanTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,SpanIndexType spanIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void WriteSpanTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,SpanIndexType spanIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, df, pDisplayUnits->GetScalarFormat());
-   INIT_SCALAR_PROTOTYPE(rptRcSectionScalar, dfM, pDisplayUnits->GetScalarFormat());
-   INIT_SCALAR_PROTOTYPE(rptRcSectionScalar, dfV, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, df, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(SectionScalar, dfM, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(SectionScalar, dfV, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE2(pBroker,ILiveLoadDistributionFactors,pDistFact);
    GET_IFACE2(pBroker,IBridge,pBridge);
 
    bool bNegMoments = pBridge->ProcessNegativeMoments(spanIdx);
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
    ColumnIndexType nCols = 4;
@@ -121,7 +123,7 @@ void WriteSpanTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBro
    std::_tostringstream os;
    os << _T("Span ") << LABEL_SPAN(spanIdx) << _T(", Distribution Factors");
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,os.str().c_str());
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,os.str().c_str());
    *pBody << pTable;
 
    (*pTable)(0,0) << _T("");
@@ -237,10 +239,10 @@ void WriteSpanTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBro
    }
 }
 
-void WritePierTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,PierIndexType pierIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void WritePierTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,PierIndexType pierIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   INIT_SCALAR_PROTOTYPE(rptRcSectionScalar, dfM, pDisplayUnits->GetScalarFormat());
-   INIT_SCALAR_PROTOTYPE(rptRcSectionScalar, dfV, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(SectionScalar, dfM, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(SectionScalar, dfV, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE2_NOCHECK(pBroker,ILiveLoadDistributionFactors,pDistFact);
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -253,7 +255,7 @@ void WritePierTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBro
 
    bool bNegMoments = (bContinuousLeft || bContinuousRight || bIntegralLeft || bIntegralRight);
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
    ColumnIndexType nCols = 2;
@@ -264,7 +266,7 @@ void WritePierTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBro
    std::_tostringstream os;
    os << LABEL_PIER_EX(pBridge->IsAbutment(pierIdx),pierIdx) << _T(", Distribution Factors");
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,os.str().c_str());
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,os.str().c_str());
    *pBody << pTable;
 
    (*pTable)(0,0) << _T("");

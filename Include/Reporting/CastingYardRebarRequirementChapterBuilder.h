@@ -33,12 +33,12 @@ public:
    CCastingYardRebarRequirementChapterBuilder(bool bSelect = true);
 
    virtual LPCTSTR GetName() const override;
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
-   void BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptParagraph* pPara,const CSegmentKey& segmentKey,IntervalIndexType intervalIdx,bool bSimpleTable) const;
-   void BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptParagraph* pPara,const pgsPointOfInterest& poi,IntervalIndexType intervalIdx, bool bSimpleTable) const;
-   void BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptParagraph* pPara,const CGirderKey& girderKey,IntervalIndexType intervalIdx, bool bSimpleTable) const;
-   rptRcTable* CreateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,bool bSimpleTable,pgsTypes::StressLocation topLocation,pgsTypes::StressLocation botLocation,IntervalIndexType intervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
-   void FillTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptRcTable* pTable,bool bSimpleTable,pgsTypes::StressLocation topLocation,pgsTypes::StressLocation botLocation,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const;
+   void BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,WBFL::Reporter::Paragraph* pPara,const CSegmentKey& segmentKey,IntervalIndexType intervalIdx,bool bSimpleTable) const;
+   void BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,WBFL::Reporter::Paragraph* pPara,const pgsPointOfInterest& poi,IntervalIndexType intervalIdx, bool bSimpleTable) const;
+   void BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,WBFL::Reporter::Paragraph* pPara,const CGirderKey& girderKey,IntervalIndexType intervalIdx, bool bSimpleTable) const;
+   WBFL::Reporter::Table* CreateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,bool bSimpleTable,pgsTypes::StressLocation topLocation,pgsTypes::StressLocation botLocation,IntervalIndexType intervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void FillTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,WBFL::Reporter::Table* pTable,bool bSimpleTable,pgsTypes::StressLocation topLocation,pgsTypes::StressLocation botLocation,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const;
 };

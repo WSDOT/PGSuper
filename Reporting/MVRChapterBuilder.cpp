@@ -59,6 +59,8 @@
 #include <psgLib/LiveLoadDeflectionCriteria.h>
 #include <psgLib/ShearCapacityCriteria.h>
 
+using namespace WBFL::Reporter;
+
 
 CMVRChapterBuilder::CMVRChapterBuilder(bool bDesign,bool bRating,bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -72,7 +74,7 @@ LPCTSTR CMVRChapterBuilder::GetName() const
    return TEXT("Moments, Shears, and Reactions");
 }
 
-rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -91,12 +93,12 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IIntervals,pIntervals);
 
-   rptParagraph* p = nullptr;
+   Paragraph* p = nullptr;
 
    GET_IFACE2(pBroker,ISpecification,pSpec);
    pgsTypes::AnalysisType analysisType = pSpec->GetAnalysisType();
@@ -122,7 +124,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
    {
       GET_IFACE2(pBroker, IBridge, pBridge);
 
-      p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      p = new Paragraph(StyleManager::GetHeadingStyle());
       *p << _T("Load Responses - Casting Yard")<<rptNewLine;
       p->SetName(_T("Casting Yard Results"));
       *pChapter << p;
@@ -130,22 +132,22 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
       pBridge->GetGirderline(girderKey, &vGirderKeys);
       for(const auto& thisGirderKey : vGirderKeys)
       {
-         rptRcTable* pReleaseLayoutTable = nullptr;
-         rptRcTable* pStorageLayoutTable = nullptr;
-         rptRcTable* pLayoutTable        = nullptr;
+         Table* pReleaseLayoutTable = nullptr;
+         Table* pStorageLayoutTable = nullptr;
+         Table* pLayoutTable        = nullptr;
 
          SegmentIndexType nSegments = pBridge->GetSegmentCount(thisGirderKey);
          if ( 1 < nSegments )
          {
-            pReleaseLayoutTable = rptStyleManager::CreateLayoutTable(nSegments,_T("Girder Dead Load Moment/Shear at Prestress Release"));
+            pReleaseLayoutTable = StyleManager::CreateLayoutTable(nSegments,_T("Girder Dead Load Moment/Shear at Prestress Release"));
             *p << pReleaseLayoutTable << rptNewLine;
 
-            pStorageLayoutTable = rptStyleManager::CreateLayoutTable(nSegments,_T("Girder Dead Load Moment/Shear during Storage"));
+            pStorageLayoutTable = StyleManager::CreateLayoutTable(nSegments,_T("Girder Dead Load Moment/Shear during Storage"));
             *p << pStorageLayoutTable << rptNewLine;
          }
          else
          {
-            pLayoutTable = rptStyleManager::CreateLayoutTable(2);
+            pLayoutTable = StyleManager::CreateLayoutTable(2);
             *p << pLayoutTable << rptNewLine;
          }
 
@@ -184,7 +186,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
    GET_IFACE2(pBroker, IStressCheck, pStressCheck);
    std::vector<IntervalIndexType> vIntervals(pStressCheck->GetStressCheckIntervals(girderKey));
 
-   p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   p = new Paragraph(StyleManager::GetHeadingStyle());
    *p << _T("Responses from Externally Applied Loads at the Bridge Site")<<rptNewLine;
    p->SetName(_T("Bridge Site Results"));
    *pChapter << p;
@@ -192,7 +194,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
    // Product Axial
    if ( bReportAxial )
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
       *p << CProductAxialTable().Build(pBroker, girderKey,analysisType,bDesign,bRating,bIndicateControllingLoad,pDisplayUnits) << rptNewLine;
 
@@ -212,7 +214,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
    }
 
    // Product Moments
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
    *p << CProductMomentsTable().Build(pBroker, girderKey,analysisType,bDesign,bRating,bIndicateControllingLoad,pDisplayUnits) << rptNewLine;
 
@@ -231,7 +233,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
    }
 
    // Product Shears
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
    *p << CProductShearTable().Build(pBroker, girderKey,analysisType,bDesign,bRating,bIndicateControllingLoad,pDisplayUnits) << rptNewLine;
 
@@ -252,7 +254,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
    }
 
    // Product Reactions
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
    *p << CProductReactionTable().Build(pBroker, girderKey,analysisType,PierReactionsTable,true,bDesign,bRating,bIndicateControllingLoad,pDisplayUnits) << rptNewLine;
 
@@ -298,7 +300,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
    {
       for (const auto& thisGirderKey : vGirderKeys)
       {
-         p = new rptParagraph;
+         p = new Paragraph;
          *pChapter << p;
          *p << CProductDeflectionsTable().Build(pBroker, thisGirderKey, analysisType, bDesign, bRating, bIndicateControllingLoad, pDisplayUnits) << rptNewLine;
 
@@ -318,7 +320,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
                }
 
          // Product Rotations
-         p = new rptParagraph;
+         p = new Paragraph;
          *pChapter << p;
          *p << CProductRotationTable().Build(pBroker, thisGirderKey, analysisType, pBearingDesign->BearingLiveLoadReactionsIncludeImpact(), false, bDesign, bRating, bIndicateControllingLoad, pDisplayUnits) << rptNewLine;
 
@@ -340,7 +342,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
          if (pSpecEntry->GetLiveLoadDeflectionCriteria().bCheck)
          {
             // Optional Live Load Deflections
-            p = new rptParagraph;
+            p = new Paragraph;
             p->SetName(_T("Live Load Deflections"));
             *pChapter << p;
             *p << CProductDeflectionsTable().BuildLiveLoadTable(pBroker, thisGirderKey, pDisplayUnits) << rptNewLine;
@@ -372,14 +374,14 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
 
    for (const auto& intervalIdx : vIntervals)
    {
-      p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      p = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << p;
       CString strName;
       strName.Format(_T("Combined Results - Interval %d: %s"),LABEL_INTERVAL(intervalIdx),pIntervals->GetDescription(intervalIdx).c_str());
       p->SetName(strName);
       *p << p->GetName() << rptNewLine;
 
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
 
       if ( bReportAxial )
@@ -387,29 +389,29 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
          CCombinedAxialTable().Build(pBroker,pChapter, girderKey,pDisplayUnits,intervalIdx, analysisType, bDesign, bRating);
          if ( bTimeDependentNote )
          {
-            p = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+            p = new Paragraph(StyleManager::GetFootnoteStyle());
             *pChapter << p;
             *p << TIME_DEPENDENT_NOTE << rptNewLine;
-            p = new rptParagraph;
+            p = new Paragraph;
             *pChapter << p;
          }
       }
       CCombinedMomentsTable().Build(pBroker,pChapter, girderKey,pDisplayUnits,intervalIdx, analysisType, bDesign, bRating);
       if ( bTimeDependentNote )
       {
-         p = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+         p = new Paragraph(StyleManager::GetFootnoteStyle());
          *pChapter << p;
          *p << TIME_DEPENDENT_NOTE << rptNewLine;
-         p = new rptParagraph;
+         p = new Paragraph;
          *pChapter << p;
       }
       CCombinedShearTable().Build(  pBroker,pChapter, girderKey,pDisplayUnits,intervalIdx, analysisType, bDesign, bRating);
       if ( bTimeDependentNote )
       {
-         p = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+         p = new Paragraph(StyleManager::GetFootnoteStyle());
          *pChapter << p;
          *p << TIME_DEPENDENT_NOTE << rptNewLine;
-         p = new rptParagraph;
+         p = new Paragraph;
          *pChapter << p;
       }
 
@@ -423,7 +425,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
 
          if ( pSpecEntry->GetShearCapacityCriteria().CapacityMethod == pgsTypes::scmVciVcw )
          {
-            p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            p = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << p;
             *p << _T("Concurrent Shears") << rptNewLine;
             p->SetName(_T("Concurrent Shears"));
@@ -432,7 +434,7 @@ rptChapter* CMVRChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
       }
    } // next interval
 
-   p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   p = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << p;
    *p << _T("Live Load Reactions Without Impact") << rptNewLine;
    p->SetName(_T("Live Load Reactions Without Impact"));

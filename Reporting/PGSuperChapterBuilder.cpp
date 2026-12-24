@@ -25,6 +25,8 @@
 
 #include <Reporting\SpanGirderReportSpecification.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -40,12 +42,12 @@ Uint16 CPGSuperChapterBuilder::GetMaxLevel() const
    return 1;
 }
 
-rptChapter* CPGSuperChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CPGSuperChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    ASSERT( level <= GetMaxLevel() );
 
-   rptChapter* pChapter = new rptChapter(GetName());
-   rptHeading* pHeading = rptStyleManager::CreateChapterHeading();
+   Chapter* pChapter = new Chapter(GetName());
+   Heading* pHeading = StyleManager::CreateChapterHeading();
    *pChapter << pHeading;
    *pHeading << GetName() << rptNewLine;
    return pChapter;

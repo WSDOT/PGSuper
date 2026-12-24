@@ -34,6 +34,8 @@
 
 #include <iterator>
 
+using namespace WBFL::Reporter;
+
 CTimeStepCamberChapterBuilder::CTimeStepCamberChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -44,7 +46,7 @@ LPCTSTR CTimeStepCamberChapterBuilder::GetName() const
    return TEXT("Camber Details");
 }
 
-rptChapter* CTimeStepCamberChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTimeStepCamberChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -54,8 +56,8 @@ rptChapter* CTimeStepCamberChapterBuilder::Build(const std::shared_ptr<const WBF
 
    const CGirderKey& girderKey(pGirderRptSpec->GetGirderKey());
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << CreateStorageDeflectionTable(pBroker, girderKey) << rptNewLine;
@@ -67,30 +69,30 @@ rptChapter* CTimeStepCamberChapterBuilder::Build(const std::shared_ptr<const WBF
    {
       *pPara << CreateBeforeSlabCastingDeflectionTable(pBroker, girderKey) << rptNewLine;
 
-      pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pPara = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pPara;
       *pPara << Sub2(symbol(DELTA), _T("D")) << _T(" = sum of the individual deflections given in this table") << rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
    }
 
    *pPara << CreateScreedCamberDeflectionTable(pBroker,girderKey)      << rptNewLine;
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    *pPara << Sub2(symbol(DELTA), _T("C")) << _T(" = -1 times the sum of the individual deflections given in this table") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << CreateExcessCamberTable(pBroker,girderKey)                << rptNewLine;
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    *pPara << Sub2(symbol(DELTA), _T("Excess")) << _T(" = ") << Sub2(symbol(DELTA), _T("D")) << _T(" - ") << Sub2(symbol(DELTA), _T("C")) << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << CreateFinalDeflectionTable(pBroker,girderKey)             << rptNewLine;
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    *pPara << Sub2(symbol(DELTA), _T("service")) << _T(" = deflection at service (open to traffic), Interval ") << LABEL_INTERVAL(liveLoadIntervalIdx) << rptNewLine;
    *pPara << Sub2(symbol(DELTA), _T("final")) << _T(" = final deflection = sum of the individual deflections given in this table") << rptNewLine;
@@ -98,13 +100,13 @@ rptChapter* CTimeStepCamberChapterBuilder::Build(const std::shared_ptr<const WBF
    return pChapter;
 }
 
-rptRcTable* CTimeStepCamberChapterBuilder::CreateStorageDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
+Table* CTimeStepCamberChapterBuilder::CreateStorageDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
 {
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    GET_IFACE2(pBroker,IBridge,pBridge);
 
    ColumnIndexType nCols = 3;
-   rptRcTable* pLayoutTable = rptStyleManager::CreateDefaultTable(nCols,_T("Deflections during Storage"));
+   Table* pLayoutTable = StyleManager::CreateDefaultTable(nCols,_T("Deflections during Storage"));
    
    ColumnIndexType colIdx = 0;
    (*pLayoutTable)(0, colIdx++) << _T("Prestress Release");
@@ -127,9 +129,9 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateStorageDeflectionTable(std::sha
       if ( 1 < nSegments )
       {
          colIdx = 0;
-         (*pLayoutTable)(rowIdx, colIdx++).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
-         (*pLayoutTable)(rowIdx, colIdx++).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
-         (*pLayoutTable)(rowIdx, colIdx++).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
+         (*pLayoutTable)(rowIdx, colIdx++).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
+         (*pLayoutTable)(rowIdx, colIdx++).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
+         (*pLayoutTable)(rowIdx, colIdx++).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
 
 
          colIdx = 0;
@@ -141,29 +143,29 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateStorageDeflectionTable(std::sha
 
       colIdx = 0;
 
-      rptRcTable* pTable = CreateTable(pBroker,segmentKey, stressingIntervalIdx == INVALID_INDEX ? releaseIntervalIdx : stressingIntervalIdx);
-      (*pLayoutTable)(rowIdx,colIdx).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      Table* pTable = CreateTable(pBroker,segmentKey, stressingIntervalIdx == INVALID_INDEX ? releaseIntervalIdx : stressingIntervalIdx);
+      (*pLayoutTable)(rowIdx,colIdx).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
       (*pLayoutTable)(rowIdx,colIdx++) << pTable;
 
       pTable = CreateTable(pBroker,segmentKey,storageIntervalIdx);
-      (*pLayoutTable)(rowIdx, colIdx).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      (*pLayoutTable)(rowIdx, colIdx).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
       (*pLayoutTable)(rowIdx,colIdx++) << pTable;
 
       pTable = CreateTable(pBroker,segmentKey,haulingIntervalIdx-1); // storage ends the interval before hauling
-      (*pLayoutTable)(rowIdx, colIdx).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      (*pLayoutTable)(rowIdx, colIdx).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
       (*pLayoutTable)(rowIdx,colIdx++) << pTable;
    }
 
    return pLayoutTable;
 }
 
-rptRcTable* CTimeStepCamberChapterBuilder::CreateHandlingDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey) const
+Table* CTimeStepCamberChapterBuilder::CreateHandlingDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey) const
 {
    GET_IFACE2(pBroker, IIntervals, pIntervals);
    GET_IFACE2(pBroker, IBridge, pBridge);
 
    ColumnIndexType nCols = 2;
-   rptRcTable* pLayoutTable = rptStyleManager::CreateDefaultTable(nCols, _T("Deflections during Handling"));
+   Table* pLayoutTable = StyleManager::CreateDefaultTable(nCols, _T("Deflections during Handling"));
 
    ColumnIndexType colIdx = 0;
    (*pLayoutTable)(0, colIdx++) << _T("Initial Lifting");
@@ -183,8 +185,8 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateHandlingDeflectionTable(std::sh
       if (1 < nSegments)
       {
          colIdx = 0;
-         (*pLayoutTable)(rowIdx, colIdx++).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
-         (*pLayoutTable)(rowIdx, colIdx++).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
+         (*pLayoutTable)(rowIdx, colIdx++).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
+         (*pLayoutTable)(rowIdx, colIdx++).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
 
 
          colIdx = 0;
@@ -195,19 +197,19 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateHandlingDeflectionTable(std::sh
 
       colIdx = 0;
 
-      rptRcTable* pTable = CreateTable(pBroker, segmentKey, liftingIntervalIdx);
-      (*pLayoutTable)(rowIdx, colIdx).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      Table* pTable = CreateTable(pBroker, segmentKey, liftingIntervalIdx);
+      (*pLayoutTable)(rowIdx, colIdx).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
       (*pLayoutTable)(rowIdx, colIdx++) << pTable;
 
       pTable = CreateTable(pBroker, segmentKey, haulingIntervalIdx);
-      (*pLayoutTable)(rowIdx, colIdx).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      (*pLayoutTable)(rowIdx, colIdx).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
       (*pLayoutTable)(rowIdx, colIdx++) << pTable;
    }
 
    return pLayoutTable;
 }
 
-rptRcTable* CTimeStepCamberChapterBuilder::CreateAfterErectionDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
+Table* CTimeStepCamberChapterBuilder::CreateAfterErectionDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
 {
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -228,7 +230,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateAfterErectionDeflectionTable(st
    }
 
    ColumnIndexType nCols = vIntervals.size();
-   rptRcTable* pLayoutTable = rptStyleManager::CreateDefaultTable(nCols,_T("Deflections after Erection"));
+   Table* pLayoutTable = StyleManager::CreateDefaultTable(nCols,_T("Deflections after Erection"));
 
    SegmentIndexType nSegments = pBridge->GetSegmentCount(girderKey);
 
@@ -247,7 +249,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateAfterErectionDeflectionTable(st
 
          if ( 1 < nSegments )
          {
-            (*pLayoutTable)(rowIdx, layoutTableColIdx).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
+            (*pLayoutTable)(rowIdx, layoutTableColIdx).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_CENTER));
             (*pLayoutTable)(rowIdx, layoutTableColIdx) << bold(ON) << _T("Segment ") << LABEL_SEGMENT(segIdx) << bold(OFF);
             rowIdx++;
          }
@@ -255,13 +257,13 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateAfterErectionDeflectionTable(st
          IntervalIndexType erectionIntervalIdx = pIntervals->GetErectSegmentInterval(segmentKey);
          if ( erectionIntervalIdx <= intervalIdx )
          {
-            rptRcTable* pTable = CreateTable(pBroker,segmentKey,intervalIdx);
-            (*pLayoutTable)(rowIdx, layoutTableColIdx).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+            Table* pTable = CreateTable(pBroker,segmentKey,intervalIdx);
+            (*pLayoutTable)(rowIdx, layoutTableColIdx).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
             (*pLayoutTable)(rowIdx,layoutTableColIdx) << pTable;
          }
          else
          {
-            (*pLayoutTable)(rowIdx, layoutTableColIdx).SetStyleName(rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+            (*pLayoutTable)(rowIdx, layoutTableColIdx).SetStyleName(StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
             (*pLayoutTable)(rowIdx,layoutTableColIdx) << _T("Not erected");
          }
       }
@@ -270,7 +272,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateAfterErectionDeflectionTable(st
    return pLayoutTable;
 }
 
-rptRcTable* CTimeStepCamberChapterBuilder::CreateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, IntervalIndexType intervalIdx) const
+Table* CTimeStepCamberChapterBuilder::CreateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, IntervalIndexType intervalIdx) const
 {
    ASSERT_SEGMENT_KEY(segmentKey);
 
@@ -378,7 +380,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateTable(std::shared_ptr<WBFL::EAF
    }
 
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, deflection, pDisplayUnits->GetDeflectionUnit(), false);
 
    ColumnIndexType nCols = vProductForces.size() + 2;
    if (bHasPrecamber)
@@ -391,14 +393,14 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateTable(std::shared_ptr<WBFL::EAF
       nCols++;
    }
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols);
+   Table* pTable = StyleManager::CreateDefaultTable(nCols);
 
    std::vector<Float64>* pResults = new std::vector<Float64>[vProductForces.size()];
 
    GET_IFACE2(pBroker,IProductLoads,pProductLoads);
 
    ColumnIndexType col = 0;
-   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    std::vector<pgsTypes::ProductForceType>::iterator pfIter(vProductForces.begin());
    std::vector<pgsTypes::ProductForceType>::iterator pfIterEnd(vProductForces.end());
    int i = 0;
@@ -407,22 +409,22 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateTable(std::shared_ptr<WBFL::EAF
       pgsTypes::ProductForceType pfType = *pfIter;
       LPCTSTR strName = pProductLoads->GetProductLoadName(pfType);
 
-      (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),strName),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),strName),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
       pResults[i] = pForces->GetDeflection(intervalIdx,pfType,vPoi,bat,rtCumulative,false,false);
    }
 
    if(bHasPrecamber)
    {
-      (*pTable)(0, col++) << COLHDR(_T("Precamber"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Precamber"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    if (erectionIntervalIdx <= intervalIdx)
    {
-      (*pTable)(0, col++) << COLHDR(_T("Elevation") << rptNewLine << _T("Adjustment"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Elevation") << rptNewLine << _T("Adjustment"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
-   (*pTable)(0, col++) << COLHDR(symbol(DELTA), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*pTable)(0, col++) << COLHDR(symbol(DELTA), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
 
@@ -467,7 +469,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateTable(std::shared_ptr<WBFL::EAF
    return pTable;
 }
 
-rptRcTable* CTimeStepCamberChapterBuilder::CreateBeforeSlabCastingDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
+Table* CTimeStepCamberChapterBuilder::CreateBeforeSlabCastingDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
 {
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IProductLoads,pProductLoads);
@@ -496,7 +498,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateBeforeSlabCastingDeflectionTabl
    pIPoi->GetPointsOfInterest(CSegmentKey(girderKey, ALL_SEGMENTS), POI_ERECTED_SEGMENT, &vPoi);
  
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,     pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, deflection,   pDisplayUnits->GetDeflectionUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, deflection,   pDisplayUnits->GetDeflectionUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -563,12 +565,12 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateBeforeSlabCastingDeflectionTabl
       nCols++;
    }
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,_T("Deflections immediately prior to deck casting"));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,_T("Deflections immediately prior to deck casting"));
 
    std::vector<Float64>* pResults = new std::vector<Float64>[vProductForces.size()];
 
    ColumnIndexType col = 0;
-   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    std::vector<pgsTypes::ProductForceType>::iterator pfIter(vProductForces.begin());
    std::vector<pgsTypes::ProductForceType>::iterator pfIterEnd(vProductForces.end());
    int i = 0;
@@ -577,7 +579,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateBeforeSlabCastingDeflectionTabl
       pgsTypes::ProductForceType pfType = *pfIter;
       LPCTSTR strName = pProductLoads->GetProductLoadName(pfType);
 
-      (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),strName),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),strName),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
       // NOTE: Minus one because we want the interval immediately prior to deck placement
       // This is what the "D" dimension is.
@@ -585,10 +587,10 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateBeforeSlabCastingDeflectionTabl
    }
    if (bHasPrecamber)
    {
-      (*pTable)(0, col++) << COLHDR(_T("Precamber"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Precamber"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*pTable)(0, col++) << COLHDR(_T("Elevation") << rptNewLine << _T("Adjustment"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),_T("D")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*pTable)(0, col++) << COLHDR(_T("Elevation") << rptNewLine << _T("Adjustment"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),_T("D")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
 
@@ -651,7 +653,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateBeforeSlabCastingDeflectionTabl
    return pTable;
 }
 
-rptRcTable* CTimeStepCamberChapterBuilder::CreateScreedCamberDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
+Table* CTimeStepCamberChapterBuilder::CreateScreedCamberDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
 {
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IProductLoads,pProductLoads);
@@ -693,7 +695,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateScreedCamberDeflectionTable(std
    pIPoi->GetPointsOfInterest(CSegmentKey(girderKey, ALL_SEGMENTS), POI_ERECTED_SEGMENT, &vPoi);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,     pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, deflection,   pDisplayUnits->GetDeflectionUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, deflection,   pDisplayUnits->GetDeflectionUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -773,13 +775,13 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateScreedCamberDeflectionTable(std
    vProductForces.push_back(pgsTypes::pftShrinkage);
    vProductForces.push_back(pgsTypes::pftRelaxation);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(vProductForces.size()+2,_T("Deflections immediately prior to deck casting to service (Screed Camber)"));
+   Table* pTable = StyleManager::CreateDefaultTable(vProductForces.size()+2,_T("Deflections immediately prior to deck casting to service (Screed Camber)"));
 
    std::vector<Float64>* pResults1 = new std::vector<Float64>[vProductForces.size()];
    std::vector<Float64>* pResults2 = new std::vector<Float64>[vProductForces.size()];
 
    ColumnIndexType col = 0;
-   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    std::vector<pgsTypes::ProductForceType>::iterator pfIter(vProductForces.begin());
    std::vector<pgsTypes::ProductForceType>::iterator pfIterEnd(vProductForces.end());
    int i = 0;
@@ -788,12 +790,12 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateScreedCamberDeflectionTable(std
       pgsTypes::ProductForceType pfType = *pfIter;
       LPCTSTR strName = pProductLoads->GetProductLoadName(pfType);
 
-      (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),strName),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),strName),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
       pResults1[i] = pForces->GetDeflection(intervalIdx,pfType,vPoi,bat,rtCumulative,true);
       pResults2[i] = pForces->GetDeflection(liveLoadIntervalIdx,  pfType,vPoi,bat,rtCumulative,true);
    }
-  (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),_T("C")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+  (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),_T("C")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
 
@@ -850,7 +852,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateScreedCamberDeflectionTable(std
    return pTable;
 }
 
-rptRcTable* CTimeStepCamberChapterBuilder::CreateExcessCamberTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
+Table* CTimeStepCamberChapterBuilder::CreateExcessCamberTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
 {
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
@@ -878,18 +880,18 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateExcessCamberTable(std::shared_p
    pIPoi->GetPointsOfInterest(CSegmentKey(girderKey, ALL_SEGMENTS), POI_ERECTED_SEGMENT, &vPoi);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,     pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, deflection,   pDisplayUnits->GetDeflectionUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, deflection,   pDisplayUnits->GetDeflectionUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(4,_T("Excess Camber"));
+   Table* pTable = StyleManager::CreateDefaultTable(4,_T("Excess Camber"));
 
    ColumnIndexType col = 0;
-   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),_T("D")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),_T("C")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
-   (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),_T("Excess")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),_T("D")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),_T("C")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+   (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),_T("Excess")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
 
@@ -921,7 +923,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateExcessCamberTable(std::shared_p
    return pTable;
 }
 
-rptRcTable* CTimeStepCamberChapterBuilder::CreateFinalDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
+Table* CTimeStepCamberChapterBuilder::CreateFinalDeflectionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey) const
 {
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IProductLoads,pProductLoads);
@@ -938,7 +940,7 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateFinalDeflectionTable(std::share
    pIPoi->GetPointsOfInterest(CSegmentKey(girderKey, ALL_SEGMENTS), POI_ERECTED_SEGMENT, &vPoi);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,     pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, deflection,   pDisplayUnits->GetDeflectionUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, deflection,   pDisplayUnits->GetDeflectionUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -1044,12 +1046,12 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateFinalDeflectionTable(std::share
       nCols++;
    }
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,_T("Final Deflections"));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,_T("Final Deflections"));
 
    std::vector<Float64>* pResults = new std::vector<Float64>[vProductForces.size()];
 
    ColumnIndexType col = 0;
-   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    std::vector<pgsTypes::ProductForceType>::iterator pfIter(vProductForces.begin());
    std::vector<pgsTypes::ProductForceType>::iterator pfIterEnd(vProductForces.end());
    int i = 0;
@@ -1058,17 +1060,17 @@ rptRcTable* CTimeStepCamberChapterBuilder::CreateFinalDeflectionTable(std::share
       pgsTypes::ProductForceType pfType = *pfIter;
       LPCTSTR strName = pProductLoads->GetProductLoadName(pfType);
 
-      (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),strName),  rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
+      (*pTable)(0,col++) << COLHDR(Sub2(symbol(DELTA),strName),  LengthUnitTag, pDisplayUnits->GetDeflectionUnit() );
       pResults[i] = pForces->GetDeflection(lastIntervalIdx,pfType,vPoi,bat,rtCumulative,false,false);
    }
    if (bHasPrecamber)
    {
-      (*pTable)(0, col++) << COLHDR(_T("Precamber"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Precamber"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
-   (*pTable)(0, col++) << COLHDR(_T("Elevation") << rptNewLine << _T("Adjustment"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Elevation") << rptNewLine << _T("Adjustment"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
-   (*pTable)(0, col++) << COLHDR(Sub2(symbol(DELTA),_T("service")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-   (*pTable)(0, col++) << COLHDR(Sub2(symbol(DELTA),_T("final")), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(symbol(DELTA),_T("service")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(symbol(DELTA),_T("final")), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
 

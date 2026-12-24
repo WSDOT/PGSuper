@@ -41,6 +41,8 @@
 
 #include <psgLib/TrafficBarrierEntry.h>
 
+using namespace WBFL::Reporter;
+
 CSectPropChapterBuilder::CSectPropChapterBuilder(bool bSelect,bool simplifiedVersion) :
 CPGSuperChapterBuilder(bSelect),
 m_SimplifiedVersion(simplifiedVersion)
@@ -52,7 +54,7 @@ LPCTSTR CSectPropChapterBuilder::GetName() const
    return TEXT("Section Properties");
 }
 
-rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -83,9 +85,9 @@ rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
       ATLASSERT(false); // not expecting a different kind of report spec
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* pPara = new rptParagraph();
+   Paragraph* pPara = new Paragraph();
    *pChapter << pPara;
 
    GET_IFACE2(pBroker, IEAFDisplayUnits,   pDisplayUnits);
@@ -94,12 +96,12 @@ rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
    GET_IFACE2_NOCHECK(pBroker, IDocumentType,      pDocType);
    GET_IFACE2_NOCHECK(pBroker, IIntervals,         pIntervals); // not always used... depends on if the segment is prismatic
 
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,           l2,   pDisplayUnits->GetAreaUnit(),            false );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue,        ui,   pDisplayUnits->GetMomentOfInertiaUnit(), true );
-   INIT_UV_PROTOTYPE( rptForceLength2UnitValue,   uei,  pDisplayUnits->GetStiffnessUnit(),       true );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,         modE, pDisplayUnits->GetModEUnit(),            true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,         dim,  pDisplayUnits->GetComponentDimUnit(),    true );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl,  pDisplayUnits->GetForcePerLengthUnit(),  true );
+   INIT_UV_PROTOTYPE( AreaUnitValue,           l2,   pDisplayUnits->GetAreaUnit(),            false );
+   INIT_UV_PROTOTYPE( Length4UnitValue,        ui,   pDisplayUnits->GetMomentOfInertiaUnit(), true );
+   INIT_UV_PROTOTYPE( ForceLength2UnitValue,   uei,  pDisplayUnits->GetStiffnessUnit(),       true );
+   INIT_UV_PROTOTYPE( StressUnitValue,         modE, pDisplayUnits->GetModEUnit(),            true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,         dim,  pDisplayUnits->GetComponentDimUnit(),    true );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl,  pDisplayUnits->GetForcePerLengthUnit(),  true );
 
 
    *pPara << rptNewLine;
@@ -119,7 +121,7 @@ rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
       // Write out traffic barrier properties
       GET_IFACE2(pBroker, IBarriers,          pBarriers);
 
-      pPara = new rptParagraph();
+      pPara = new Paragraph();
       *pChapter << pPara;
       l2.ShowUnitTag( true );
       (*pPara) << _T("Left Traffic Barrier Area = ") << l2.SetValue( pBarriers->GetAtb(pgsTypes::tboLeft) ) << rptNewLine;
@@ -169,7 +171,7 @@ rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
 
       *pPara << rptNewLine;
 
-      pPara = new rptParagraph();
+      pPara = new Paragraph();
       *pChapter << pPara;
       l2.ShowUnitTag( true );
       (*pPara) << _T("Right Traffic Barrier Area = ") << l2.SetValue( pBarriers->GetAtb(pgsTypes::tboRight) ) << rptNewLine;
@@ -230,7 +232,7 @@ rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
         {
            CSegmentKey segKey(girderKeys[0].groupIndex, girderKeys[0].girderIndex, 0);
            Float64 Ecg = pMaterial->GetSegmentEc28(segKey); 
-           INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+           INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
            (*pPara) << _T("Girder   ") << RPT_EC << Sub(_T("28")) << _T(" = ") << modE.SetValue(Ecg) << _T(", n = (Deck ") << RPT_EC << _T(")/(Girder ") << RPT_EC << Sub(_T("28")) << _T(") = ") << scalar.SetValue(Ecdeck/Ecg) << rptNewLine;
         }
         (*pPara) << rptNewLine;
@@ -303,13 +305,13 @@ rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
 
          if (!m_SimplifiedVersion && 1 < nSegments)
          {
-            pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            pPara = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << pPara;
             pPara->SetName(SEGMENT_LABEL(thisSegmentKey));
             *pPara << pPara->GetName() << rptNewLine;
          }
 
-         pPara = new rptParagraph();
+         pPara = new Paragraph();
          *pChapter << pPara;
 
          bool bIsPrismatic_CastingYard = pGirder->IsPrismatic(releaseIntervalIdx,thisSegmentKey);
@@ -318,13 +320,13 @@ rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
          if ( bIsPrismatic_CastingYard && bIsPrismatic_Final )
          {
             // simple table
-            rptRcTable* pTable = CSectionPropertiesTable().Build(pBroker,thisSegmentKey,bComposite,pDisplayUnits);
+            Table* pTable = CSectionPropertiesTable().Build(pBroker,thisSegmentKey,bComposite,pDisplayUnits);
             *pPara << pTable << rptNewLine;
          }
          else if ( bIsPrismatic_CastingYard && !bIsPrismatic_Final )
          {
             // simple table for bare girder (don't report composite)
-            rptRcTable* pTable = CSectionPropertiesTable().Build(pBroker,thisSegmentKey,false,pDisplayUnits);
+            Table* pTable = CSectionPropertiesTable().Build(pBroker,thisSegmentKey,false,pDisplayUnits);
             *pPara << pTable << rptNewLine;
 
             if ( bComposite )
@@ -346,23 +348,23 @@ rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
             vIntervals.erase(std::unique(vIntervals.begin(),vIntervals.end()),vIntervals.end());
             for (const auto& intervalIdx : vIntervals)
             {
-               rptRcTable* pTable = CSectionPropertiesTable2().Build(pBroker,spType,thisSegmentKey,intervalIdx,pDisplayUnits);
+               Table* pTable = CSectionPropertiesTable2().Build(pBroker,spType,thisSegmentKey,intervalIdx,pDisplayUnits);
                *pPara << pTable << rptNewLine;
 
                if (pSectProp->GetSectionPropertiesMode() == pgsTypes::spmTransformed && pLossParams->GetLossMethod() != PrestressLossCriteria::LossMethodType::TIME_STEP)
                {
-                  rptRcTable* pTable = CSectionPropertiesTable2().Build(pBroker,pgsTypes::sptGross,thisSegmentKey,intervalIdx,pDisplayUnits);
+                  Table* pTable = CSectionPropertiesTable2().Build(pBroker,pgsTypes::sptGross,thisSegmentKey,intervalIdx,pDisplayUnits);
                   *pPara << pTable << rptNewLine;
                }
             }
 
             if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
             {
-               pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+               pPara = new Paragraph(StyleManager::GetHeadingStyle());
                *pChapter << pPara;
                (*pPara) << _T("Net Section Properties") << rptNewLine;
 
-               pPara = new rptParagraph;
+               pPara = new Paragraph;
                *pChapter << pPara;
 
                GET_IFACE2(pBroker, IStressCheck, pStressCheck);
@@ -372,7 +374,7 @@ rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
                vIntervals.erase(std::unique(vIntervals.begin(),vIntervals.end()),vIntervals.end());
                for (const auto& intervalIdx : vIntervals)
                {
-                  rptRcTable* pTable = CNetGirderPropertiesTable().Build(pBroker,thisSegmentKey,intervalIdx,pDisplayUnits);
+                  Table* pTable = CNetGirderPropertiesTable().Build(pBroker,thisSegmentKey,intervalIdx,pDisplayUnits);
                   *pPara << pTable << rptNewLine;
                }
             }
@@ -384,7 +386,7 @@ rptChapter* CSectPropChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
       } // segIdx
    } // grpIdx
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    (*pPara) << CColumnPropertiesTable().Build(pBroker,pDisplayUnits) << rptNewLine;

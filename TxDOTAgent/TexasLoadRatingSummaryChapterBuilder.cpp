@@ -35,6 +35,8 @@
 #include <PgsExt\RatingArtifact.h>
 #include <PgsExt\CapacityToDemand.h>
 
+using namespace WBFL::Reporter;
+
 
 CTexasLoadRatingSummaryChapterBuilder::CTexasLoadRatingSummaryChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -46,7 +48,7 @@ LPCTSTR CTexasLoadRatingSummaryChapterBuilder::GetName() const
    return TEXT("Load Rating Summary");
 }
 
-rptChapter* CTexasLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTexasLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    if (pGirderRptSpec == nullptr)
@@ -56,7 +58,7 @@ rptChapter* CTexasLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<c
    }
    else
    {
-      rptChapter* pChapter = CPGSuperChapterBuilder::Build(pGirderRptSpec, level);
+      Chapter* pChapter = CPGSuperChapterBuilder::Build(pGirderRptSpec, level);
 
       auto pBroker = pGirderRptSpec->GetBroker();
       const CGirderKey& girderKey(pGirderRptSpec->GetGirderKey());
@@ -66,13 +68,13 @@ rptChapter* CTexasLoadRatingSummaryChapterBuilder::Build(const std::shared_ptr<c
 
       if (pRatingSpec->IsRatingEnabled(pgsTypes::lrDesign_Inventory) || pRatingSpec->IsRatingEnabled(pgsTypes::lrDesign_Operating))
       {
-         rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+         Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
-         rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
          (*pChapter) << pPara;
          pPara->SetName(_T("Design Load Rating"));
          (*pPara) << pPara->GetName() << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
 
          (*pPara) << CRatingSummaryTable::BuildByLimitState(pBroker, girderKeys, CRatingSummaryTable::Design) << rptNewLine;

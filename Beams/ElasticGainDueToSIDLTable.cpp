@@ -32,9 +32,11 @@
 
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 CElasticGainDueToSIDLTable::CElasticGainDueToSIDLTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -48,7 +50,7 @@ rptRcTable(NumColumns,0)
    DEFINE_UV_PROTOTYPE( stress,      pDisplayUnits->GetStressUnit(),          false );
 }
 
-CElasticGainDueToSIDLTable* CElasticGainDueToSIDLTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CElasticGainDueToSIDLTable* CElasticGainDueToSIDLTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    // Create and configure the table
    GET_IFACE2(pBroker,IUserDefinedLoads,pUDL);
@@ -92,7 +94,7 @@ CElasticGainDueToSIDLTable* CElasticGainDueToSIDLTable::PrepareTable(rptChapter*
    }
 
    CElasticGainDueToSIDLTable* table = new CElasticGainDueToSIDLTable( numColumns, pDisplayUnits);
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
    table->m_bHasDeckLoads = bHasDeckLoads;
    table->m_bIs2StageComposite = bIs2StageComposite;
@@ -104,7 +106,7 @@ CElasticGainDueToSIDLTable* CElasticGainDueToSIDLTable::PrepareTable(rptChapter*
    table->scalar.SetWidth(5);
    table->scalar.SetPrecision(2);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(pBroker, IProductLoads, pProductLoads);
 
@@ -118,12 +120,12 @@ CElasticGainDueToSIDLTable* CElasticGainDueToSIDLTable::PrepareTable(rptChapter*
    Float64 Ec = pMaterials->GetSegmentEc(segmentKey,railingSystemIntervalIdx);
    Float64 Ep = pMaterials->GetStrandMaterial(segmentKey, pgsTypes::Straight)->GetE(); // Ok to use straight since we just want E
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    pParagraph->SetName(_T("Elastic Gain Due to Superimposed Dead Load"));
    *pParagraph << pParagraph->GetName() << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    *pParagraph << _T("Change in strand stress due to loads applied to the composite girder") << rptNewLine;
@@ -131,31 +133,31 @@ CElasticGainDueToSIDLTable* CElasticGainDueToSIDLTable::PrepareTable(rptChapter*
 
    if (bIs2StageComposite)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Msidl1.png"), _T("M_{sidl1} = K_s M_{slab} + K_h M_{haunch}"), rptRcEquation::DisplayType::InLine) << rptNewLine;
-      *pParagraph << rptRcEquation(strImagePath + _T("Msidl2.png"), _T("M_{sidl2} = K_r M_{\\text{railing system}}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Msidl1.png"), _T("M_{sidl1} = K_s M_{slab} + K_h M_{haunch}"), Equation::DisplayType::InLine) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Msidl2.png"), _T("M_{sidl2} = K_r M_{\\text{railing system}}"), Equation::DisplayType::InLine);
    }
    else
    {
       if (bHasDeckLoads)
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Msidl_with_Deck.png"), _T("M_{sidl} = K_s M_{slab} + K_h M_{haunch} + K_r M_{\\text{railing system}}"), rptRcEquation::DisplayType::InLine);
+         *pParagraph << Equation(strImagePath + _T("Msidl_with_Deck.png"), _T("M_{sidl} = K_s M_{slab} + K_h M_{haunch} + K_r M_{\\text{railing system}}"), Equation::DisplayType::InLine);
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Msidl.png"), _T("M_{sidl} = K_r M_{\\text{railing system}}"), rptRcEquation::DisplayType::InLine);
+         *pParagraph << Equation(strImagePath + _T("Msidl.png"), _T("M_{sidl} = K_r M_{\\text{railing system}}"), Equation::DisplayType::InLine);
       }
    }
    if (bHasSidewalk)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Msw.png"), _T("+ K_r M_{sidewalk}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Msw.png"), _T("+ K_r M_{sidewalk}"), Equation::DisplayType::InLine);
    }
    if (bHasOverlay)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Mo.png"), _T("+ K_o M_{overlay}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Mo.png"), _T("+ K_o M_{overlay}"), Equation::DisplayType::InLine);
    }
    if (bHasUserLoads)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Muser.png"), _T("+ K_{dc}M_{\\text{User DC}} + K_{dw}M_{\\text{User DW}}"), rptRcEquation::DisplayType::InLine);
+      *pParagraph << Equation(strImagePath + _T("Muser.png"), _T("+ K_{dc}M_{\\text{User DC}} + K_{dw}M_{\\text{User DW}}"), Equation::DisplayType::InLine);
    }
    *pParagraph << rptNewLine;
 
@@ -163,26 +165,26 @@ CElasticGainDueToSIDLTable* CElasticGainDueToSIDLTable::PrepareTable(rptChapter*
    {
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd2_with_Deck_Gross.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl1}\\left(Y_{bc1} - Y_{bg} + e_p\\right)}{I_{c1}} + \\dfrac{M_{sidl2}\\left(Y_{bc2} - Y_{bg} + e_p\\right)}{I_{c2}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("DeltaFcd2_with_Deck_Gross.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl1}\\left(Y_{bc1} - Y_{bg} + e_p\\right)}{I_{c1}} + \\dfrac{M_{sidl2}\\left(Y_{bc2} - Y_{bg} + e_p\\right)}{I_{c2}}"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd2_with_Deck_Transformed.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl1}\\left(Y_{bct1} - Y_{bgt} + e_{pt}\\right)}{I_{ct1}} + \\dfrac{M_{sidl2}\\left(Y_{bct2} - Y_{bgt} + e_{pt}\\right)}{I_{ct2}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("DeltaFcd2_with_Deck_Transformed.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl1}\\left(Y_{bct1} - Y_{bgt} + e_{pt}\\right)}{I_{ct1}} + \\dfrac{M_{sidl2}\\left(Y_{bct2} - Y_{bgt} + e_{pt}\\right)}{I_{ct2}}"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if (spMode == pgsTypes::spmGross)
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd2_Gross.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl}\\left(Y_{bc} - Y_{bg} + e_p\\right)}{I_c}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("DeltaFcd2_Gross.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl}\\left(Y_{bc} - Y_{bg} + e_p\\right)}{I_c}"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("DeltaFcd2_Transformed.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl}\\left(Y_{bct} - Y_{bgt} + e_{pt}\\right)}{I_{ct}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("DeltaFcd2_Transformed.png"), _T("\\Delta f''_{cd} = \\dfrac{M_{sidl}\\left(Y_{bct} - Y_{bgt} + e_{pt}\\right)}{I_{ct}}"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
 
-   *pParagraph << rptRcEquation(strImagePath + _T("ElasticGain2.png"), _T("\\Delta f_{pSIDL} = \\dfrac{E_p}{E_c}\\Delta f''_{cd}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+   *pParagraph << Equation(strImagePath + _T("ElasticGain2.png"), _T("\\Delta f_{pSIDL} = \\dfrac{E_p}{E_c}\\Delta f''_{cd}"), Equation::DisplayType::Block) << rptNewLine;
 
    table->mod_e.ShowUnitTag(true);
    *pParagraph << Sub2(_T("E"),_T("p")) << _T(" = ") << table->mod_e.SetValue( Ep ) << rptNewLine;
@@ -223,84 +225,84 @@ CElasticGainDueToSIDLTable* CElasticGainDueToSIDLTable::PrepareTable(rptChapter*
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
 
    if (bHasDeckLoads)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSlab)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSlabPad)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSlab)), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSlabPad)), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    }
 
    if (bIs2StageComposite)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl1")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl1")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    }
 
-   (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftTrafficBarrier)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftTrafficBarrier)), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    if ( bHasSidewalk )
    {
-      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSidewalk)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftSidewalk)), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    }
    if ( bHasOverlay )
    {
-      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftOverlay)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftOverlay)), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    }
    if ( bHasUserLoads )
    {
-      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftUserDC)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
-      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftUserDW)), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftUserDC)), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("M"), pProductLoads->GetProductLoadName(pgsTypes::pftUserDW)), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    }
 
    if (bIs2StageComposite)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl2")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl2")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    }
    else
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    }
 
    if ( spMode == pgsTypes::spmGross )
    {
-      (*table)(0,col++) << COLHDR(Sub2(_T("e"),_T("p")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("e"),_T("p")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       if (bIs2StageComposite)
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c1")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc1")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c2")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc2")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c1")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc1")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c2")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc2")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
       else
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
-      (*table)(0,col++) << COLHDR(Sub2(_T("Y"),_T("bg")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("Y"),_T("bg")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    }
    else
    {
-      (*table)(0,col++) << COLHDR(Sub2(_T("e"),_T("pt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("e"),_T("pt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       if (bIs2StageComposite)
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("ct1")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bct1")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("ct2")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bct2")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("ct1")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bct1")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("ct2")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bct2")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
       else
       {
-         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("ct")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bct")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("ct")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bct")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       }
-      (*table)(0,col++) << COLHDR(Sub2(_T("Y"),_T("bgt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(0,col++) << COLHDR(Sub2(_T("Y"),_T("bgt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    }
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << italic(ON) << Sub2(_T("f''"),_T("cd")) << italic(OFF), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSIDL")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << italic(ON) << Sub2(_T("f''"),_T("cd")) << italic(OFF), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pSIDL")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    
    return table;
 }
 
-void CElasticGainDueToSIDLTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CElasticGainDueToSIDLTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    GET_IFACE2(pBroker,IProductForces,pProdForces);
    ColumnIndexType col = 1;

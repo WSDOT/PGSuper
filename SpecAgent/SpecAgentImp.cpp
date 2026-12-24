@@ -66,6 +66,8 @@
 #include <psgLib/DuctSizeCriteria.h>
 #include <System\Flags.h>
 
+using namespace WBFL::Reporter;
+
 
 bool CSpecAgentImp::RegisterInterfaces()
 {
@@ -831,12 +833,12 @@ Float64 CSpecAgentImp::GetConcreteTensionStressLimit(const pgsPointOfInterest& p
    }
 }
 
-void CSpecAgentImp::ReportSegmentConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CSpecAgentImp::ReportSegmentConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
    ATLASSERT(!poi.HasAttribute(POI_CLOSURE));
 
-   INIT_UV_PROTOTYPE(rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true);
 
    GET_IFACE(IIntervals, pIntervals);   // use f'ci if this is at release, otherwise use f'c
    IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
@@ -911,15 +913,15 @@ Float64 CSpecAgentImp::GetSlowCuringConcreteStrengthFactor(pgsTypes::LimitState 
    return f;
 }
 
-void CSpecAgentImp::ReportSegmentConcreteTensionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CSpecAgentImp::ReportSegmentConcreteTensionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
    ATLASSERT(!poi.HasAttribute(POI_CLOSURE));
 
-   INIT_UV_PROTOTYPE(rptPressureSectionValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE(PressureSectionValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE(IIntervals, pIntervals);
    // use f'ci for stressing intervals, otherwise f'c
@@ -1021,14 +1023,14 @@ void CSpecAgentImp::ReportSegmentConcreteTensionStressLimit(const pgsPointOfInte
    }
 }
 
-void CSpecAgentImp::ReportClosureJointConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CSpecAgentImp::ReportClosureJointConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CClosureKey& clousureKey(poi.GetSegmentKey());
    ATLASSERT(poi.HasAttribute(POI_CLOSURE));
 
-   INIT_UV_PROTOTYPE(rptPressureSectionValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE(PressureSectionValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
    // use f'ci for all intervals up to and including
    // when the closure joint becomes composite (initial loading of closure joint)
@@ -1053,14 +1055,14 @@ void CSpecAgentImp::ReportClosureJointConcreteCompressionStressLimit(const pgsPo
    *pPara << _T(" = ") << stress_u.SetValue(fLimit) << rptNewLine;
 }
 
-void CSpecAgentImp::ReportClosureJointConcreteTensionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CSpecAgentImp::ReportClosureJointConcreteTensionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CClosureKey& closureKey(poi.GetSegmentKey());
    ATLASSERT(poi.HasAttribute(POI_CLOSURE));
 
-   INIT_UV_PROTOTYPE(rptPressureSectionValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE(PressureSectionValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
    GET_IFACE(IIntervals, pIntervals);
 
@@ -2421,12 +2423,12 @@ Float64 CSpecAgentImp::GetSegmentConcreteWebPrincipalTensionStressLimit(const CS
    }
 }
 
-void CSpecAgentImp::ReportSegmentConcreteWebPrincipalTensionStressLimit(const CSegmentKey& segmentKey, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CSpecAgentImp::ReportSegmentConcreteWebPrincipalTensionStressLimit(const CSegmentKey& segmentKey, Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    Float64 fLimit = GetSegmentConcreteWebPrincipalTensionStressLimit(segmentKey);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptPressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true);
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(PressureSectionValue, stress_u, pDisplayUnits->GetStressUnit(), true);
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE(IMaterials, pMaterials);
    if (pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::PCI_UHPC)
@@ -2446,7 +2448,7 @@ void CSpecAgentImp::ReportSegmentConcreteWebPrincipalTensionStressLimit(const CS
    }
    else
    {
-      INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+      INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
       Float64 coefficient = GetConcreteWebPrincipalTensionStressLimitCoefficient();
       *pPara << _T("Tension stress limit = ") << tension_coeff.SetValue(coefficient);
@@ -2472,17 +2474,17 @@ Float64 CSpecAgentImp::GetClosureJointConcreteWebPrincipalTensionStressLimit(con
    return f;
 }
 
-void CSpecAgentImp::ReportClosureJointConcreteWebPrincipalTensionStressLimit(const CClosureKey& closureKey, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CSpecAgentImp::ReportClosureJointConcreteWebPrincipalTensionStressLimit(const CClosureKey& closureKey, Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    Float64 fLimit = GetClosureJointConcreteWebPrincipalTensionStressLimit(closureKey);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
 
 #if defined _DEBUG
    GET_IFACE(IMaterials, pMaterials);
    ATLASSERT(!IsUHPC(pMaterials->GetClosureJointConcreteType(closureKey)));
 #endif
 
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
    Float64 coefficient = GetConcreteWebPrincipalTensionStressLimitCoefficient();
    *pPara << _T("Tension stress limit = ") << tension_coeff.SetValue(coefficient);
@@ -2885,7 +2887,7 @@ const pgsSplittingCheckEngineer& CSpecAgentImp::GetSplittingCheckEngineer(const 
    }
 }
 
-void CSpecAgentImp::ReportSplittingChecks(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const
+void CSpecAgentImp::ReportSplittingChecks(const pgsGirderArtifact* pGirderArtifact, Chapter* pChapter) const
 {
    GET_IFACE(IBridge, pBridge);
 
@@ -2893,7 +2895,7 @@ void CSpecAgentImp::ReportSplittingChecks(const pgsGirderArtifact* pGirderArtifa
 
    std::_tstring strName = pgsSplittingCheckEngineer::GetCheckName();
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    std::_tostringstream os;
    os << strName << _T(" Resistance Check");
    pPara->SetName(os.str().c_str());
@@ -2908,7 +2910,7 @@ void CSpecAgentImp::ReportSplittingChecks(const pgsGirderArtifact* pGirderArtifa
       CSegmentKey segmentKey(girderKey, segIdx);
       if (1 < nSegments)
       {
-         rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
@@ -2921,7 +2923,7 @@ void CSpecAgentImp::ReportSplittingChecks(const pgsGirderArtifact* pGirderArtifa
    } // next segment
 }
 
-void CSpecAgentImp::ReportSplittingCheckDetails(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const
+void CSpecAgentImp::ReportSplittingCheckDetails(const pgsGirderArtifact* pGirderArtifact, Chapter* pChapter) const
 {
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
 
@@ -2932,7 +2934,7 @@ void CSpecAgentImp::ReportSplittingCheckDetails(const pgsGirderArtifact* pGirder
       CSegmentKey segmentKey(girderKey, segIdx);
       if (1 < nSegments)
       {
-         rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
@@ -2946,7 +2948,7 @@ void CSpecAgentImp::ReportSplittingCheckDetails(const pgsGirderArtifact* pGirder
       }
       else
       {
-         rptParagraph* pPara = new rptParagraph;
+         Paragraph* pPara = new Paragraph;
          *pChapter << pPara;
          (*pPara) << _T("Check for ") << pgsSplittingCheckEngineer::GetCheckName() << _T(" resistance is disabled in Project Criteria.") << rptNewLine;
       }

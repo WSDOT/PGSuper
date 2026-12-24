@@ -32,15 +32,17 @@
 #include <IFace\GirderHandling.h>
 #include <System\Flags.h>
 
+using namespace WBFL::Reporter;
+
 
 rptPointOfInterest::rptPointOfInterest(const WBFL::Units::Length* pUnitOfMeasure,
                                        Float64 zeroTolerance,
                                        bool bShowUnitTag) :
-rptLengthUnitValue(pUnitOfMeasure,zeroTolerance,bShowUnitTag),m_bPrefixAttributes(true),m_bIncludeSpanAndGirder(false)
+LengthUnitValue(pUnitOfMeasure,zeroTolerance,bShowUnitTag),m_bPrefixAttributes(true),m_bIncludeSpanAndGirder(false)
 {
 }
 
-rptReportContent* rptPointOfInterest::CreateClone() const
+ReportContent* rptPointOfInterest::CreateClone() const
 {
    return new rptPointOfInterest( *this );
 }
@@ -55,7 +57,7 @@ bool rptPointOfInterest::IncludeSpanAndGirder() const
    return m_bIncludeSpanAndGirder;
 }
 
-rptReportContent& rptPointOfInterest::SetValue(PoiAttributeType reference, const pgsPointOfInterest& poi)
+ReportContent& rptPointOfInterest::SetValue(PoiAttributeType reference, const pgsPointOfInterest& poi)
 {
    auto broker = EAFGetBroker();
 
@@ -104,7 +106,7 @@ rptReportContent& rptPointOfInterest::SetValue(PoiAttributeType reference, const
       GET_IFACE2(broker, IPointOfInterest, pPoi);
       pPoi->ConvertPoiToSpanPoint(m_POI, &m_SpanKey, &m_Xspan);
 
-      return rptLengthUnitValue::SetValue(m_Xspan);
+      return LengthUnitValue::SetValue(m_Xspan);
    }
    else
    {
@@ -117,11 +119,11 @@ rptReportContent& rptPointOfInterest::SetValue(PoiAttributeType reference, const
 
          GET_IFACE2(broker, IPointOfInterest, pPoi);
          m_Xgl = pPoi->ConvertPoiToGirderlineCoordinate(m_POI);
-         return rptLengthUnitValue::SetValue(m_Xgl - locationAdjustment);
+         return LengthUnitValue::SetValue(m_Xgl - locationAdjustment);
       }
       else
       {
-         return rptLengthUnitValue::SetValue(poi.GetDistFromStart() - locationAdjustment);
+         return LengthUnitValue::SetValue(poi.GetDistFromStart() - locationAdjustment);
       }
    }
 }
@@ -129,7 +131,7 @@ rptReportContent& rptPointOfInterest::SetValue(PoiAttributeType reference, const
 std::_tstring rptPointOfInterest::AsString() const
 {
    std::_tstring strAttrib = m_POI.GetAttributes(m_Reference,true);
-   std::_tstring strValue = rptLengthUnitValue::AsString();
+   std::_tstring strValue = LengthUnitValue::AsString();
 
    std::_tstring str;
 

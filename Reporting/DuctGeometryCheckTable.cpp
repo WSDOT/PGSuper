@@ -31,6 +31,8 @@
 #include <IFace\Bridge.h>
 #include <IFace/Limits.h>
 
+using namespace WBFL::Reporter;
+
 
 
 /****************************************************************************
@@ -62,7 +64,7 @@ CDuctGeometryCheckTable& CDuctGeometryCheckTable::operator= (const CDuctGeometry
 }
 
 //======================== OPERATIONS =======================================
-void CDuctGeometryCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CDuctGeometryCheckTable::Build(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsGirderArtifact* pGirderArtifact, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CGirderKey& girderKey = pGirderArtifact->GetGirderKey();
 
@@ -81,15 +83,15 @@ void CDuctGeometryCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL::
    GET_IFACE2(pBroker, IBridge, pBridge);
    SegmentIndexType nSegments = pBridge->GetSegmentCount(girderKey);
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, size, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, radius, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, size, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, radius, pDisplayUnits->GetSpanLengthUnit(), false);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Duct Geometry [5.4.6.1]");
    pPara->SetName(_T("Duct Geometry"));
    *pChapter << pPara;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    if (WBFL::LRFD::BDSManager::Edition::EighthEdition2017 <= WBFL::LRFD::BDSManager::GetEdition())
@@ -112,11 +114,11 @@ void CDuctGeometryCheckTable::Build(rptChapter* pChapter, std::shared_ptr<WBFL::
    (*pPara) << rptNewLine;
 
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(3);
+   Table* pTable = StyleManager::CreateDefaultTable(3);
    *pPara << pTable << rptNewLine;
 
    (*pTable)(0,0) << _T("Duct");
-   (*pTable)(0,1) << COLHDR(_T("R"),rptLengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,1) << COLHDR(_T("R"),LengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
    (*pTable)(0,2) << _T("Status");
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();

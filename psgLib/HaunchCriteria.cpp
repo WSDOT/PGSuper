@@ -24,6 +24,8 @@
 #include <PsgLib/DifferenceItem.h>
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 bool HaunchCriteria::Compare(const HaunchCriteria& other, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
 {
    bool bSame = true;
@@ -53,15 +55,15 @@ bool HaunchCriteria::Compare(const HaunchCriteria& other, std::vector<std::uniqu
    return bSame;
 }
 
-void HaunchCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void HaunchCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), true);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Haunch And Assumed Excess Camber Criteria");
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    // Loading first
@@ -79,7 +81,7 @@ void HaunchCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUni
       CHECK(false); // new method?
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    if (HaunchAnalysisSectionPropertiesType == pgsTypes::hspZeroHaunch)
@@ -99,7 +101,7 @@ void HaunchCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUni
       CHECK(false); // new method?
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("Allowable tolerance between assumed and computed excess camber = ") << dim.SetValue(HaunchLoadCamberTolerance) << rptNewLine;

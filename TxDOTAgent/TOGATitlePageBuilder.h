@@ -34,7 +34,7 @@ public:
    CTOGATitlePageBuilder(const CTOGATitlePageBuilder& other);
    ~CTOGATitlePageBuilder(void);
 
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec) const override;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec) const override;
    virtual bool NeedsUpdate(const std::shared_ptr<const WBFL::ReportMgr::ReportHint>& pHint,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec) const override;
 
    virtual std::unique_ptr<WBFL::ReportMgr::TitlePageBuilder> Clone() const override;

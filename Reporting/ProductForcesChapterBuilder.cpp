@@ -28,6 +28,8 @@
 #include <IFace\Intervals.h>
 #include <PsgLib\TimelineManager.h>
 
+using namespace WBFL::Reporter;
+
 
 CProductForcesChapterBuilder::CProductForcesChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -43,11 +45,11 @@ LPCTSTR CProductForcesChapterBuilder::GetName() const
 #pragma Reminder("OBSOLETE?: this chapter builder isn't used in any reports")
 // Delete this chapter builder, and the source files, if it isn't needed
 
-rptChapter* CProductForcesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CProductForcesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    ATLASSERT(false);
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
    return pChapter;
 /*
@@ -69,11 +71,11 @@ rptChapter* CProductForcesChapterBuilder::Build(const std::shared_ptr<const WBFL
    GET_IFACE2(pBroker,IEventMap,pEventMap);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, loc,   pDisplayUnits->GetAlignmentLengthUnit(),  false );
-   INIT_UV_PROTOTYPE( rptMomentSectionValue, moment, pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, loc,   pDisplayUnits->GetAlignmentLengthUnit(),  false );
+   INIT_UV_PROTOTYPE( MomentSectionValue, moment, pDisplayUnits->GetMomentUnit(), false );
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
 
    pgsTypes::ProductForceType forceType = pgsTypes::pftGirder;
@@ -93,7 +95,7 @@ rptChapter* CProductForcesChapterBuilder::Build(const std::shared_ptr<const WBFL
 
       std::_tostringstream os;
       os << _T("Interval ") << LABEL_INTERVAL(intervalIdx) << _T(": ") << pIntervals->GetDescription(intervalIdx);
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,os.str().c_str());
+      Table* pTable = StyleManager::CreateDefaultTable(nCols,os.str().c_str());
       (*pPara) << pTable << rptNewLine << rptNewLine;
 
       ColumnIndexType colIdx = 0;
@@ -102,20 +104,20 @@ rptChapter* CProductForcesChapterBuilder::Build(const std::shared_ptr<const WBFL
       (*pTable)(0,colIdx++) << _T("Group");
       (*pTable)(0,colIdx++) << _T("Girder");
       (*pTable)(0,colIdx++) << _T("Segment");
-      (*pTable)(0,colIdx++) << COLHDR(_T("Location"),rptLengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
-      (*pTable)(0,colIdx++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-      (*pTable)(0,colIdx++) << COLHDR(_T("Girder"),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(0,colIdx++) << COLHDR(_T("Slab"),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(0,colIdx++) << COLHDR(_T("Diaphragm"),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(0,colIdx++) << COLHDR(_T("Traffic") << rptNewLine << _T("Barrier"),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(0,colIdx++) << COLHDR(_T("Overlay"),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(0,colIdx++) << COLHDR(_T("Total PT"),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-      (*pTable)(0,colIdx++) << COLHDR(_T("Secondary"),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(0,colIdx++) << COLHDR(_T("Location"),LengthUnitTag,pDisplayUnits->GetAlignmentLengthUnit());
+      (*pTable)(0,colIdx++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(0,colIdx++) << COLHDR(_T("Girder"),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(0,colIdx++) << COLHDR(_T("Slab"),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(0,colIdx++) << COLHDR(_T("Diaphragm"),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(0,colIdx++) << COLHDR(_T("Traffic") << rptNewLine << _T("Barrier"),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(0,colIdx++) << COLHDR(_T("Overlay"),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(0,colIdx++) << COLHDR(_T("Total PT"),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+      (*pTable)(0,colIdx++) << COLHDR(_T("Secondary"),MomentUnitTag,pDisplayUnits->GetMomentUnit());
 
       if ( intervalIdx == liveLoadIntervalIdx )
       {
-         (*pTable)(0,colIdx++) << COLHDR(_T("Min"),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
-         (*pTable)(0,colIdx++) << COLHDR(_T("Max"),rptMomentUnitTag,pDisplayUnits->GetMomentUnit());
+         (*pTable)(0,colIdx++) << COLHDR(_T("Min"),MomentUnitTag,pDisplayUnits->GetMomentUnit());
+         (*pTable)(0,colIdx++) << COLHDR(_T("Max"),MomentUnitTag,pDisplayUnits->GetMomentUnit());
       }
 
       CSegmentKey searchKey;

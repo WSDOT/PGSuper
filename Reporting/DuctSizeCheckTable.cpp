@@ -31,6 +31,8 @@
 #include <IFace\Bridge.h>
 #include <IFace/Limits.h>
 
+using namespace WBFL::Reporter;
+
 
 
 /****************************************************************************
@@ -62,7 +64,7 @@ CDuctSizeCheckTable& CDuctSizeCheckTable::operator= (const CDuctSizeCheckTable& 
 }
 
 //======================== OPERATIONS =======================================
-void CDuctSizeCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CDuctSizeCheckTable::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CGirderKey& girderKey = pGirderArtifact->GetGirderKey();
 
@@ -81,16 +83,16 @@ void CDuctSizeCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::
    GET_IFACE2(pBroker, IBridge, pBridge);
    SegmentIndexType nSegments = pBridge->GetSegmentCount(girderKey);
 
-   INIT_UV_PROTOTYPE( rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, size, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_SCALAR_PROTOTYPE( rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE( AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, size, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_SCALAR_PROTOTYPE( Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Size of Ducts [5.4.6.2]");
    pPara->SetName(_T("Size of Ducts"));
    *pChapter << pPara;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    // The permissible ratios, Kmax and Tmax
@@ -114,24 +116,24 @@ void CDuctSizeCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::
    (*pPara) << rptNewLine;
 
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(9);
+   Table* pTable = StyleManager::CreateDefaultTable(9);
    *pPara << pTable << rptNewLine;
 
    ColumnIndexType col = 0;
    (*pTable)(0,col++) << _T("Duct");
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("A"),_T("duct")),rptAreaUnitTag,pDisplayUnits->GetAreaUnit());
-   (*pTable)(0,col++) << COLHDR(Sub2(_T("A"),_T("pt")),rptAreaUnitTag,pDisplayUnits->GetAreaUnit());
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("A"),_T("duct")),AreaUnitTag,pDisplayUnits->GetAreaUnit());
+   (*pTable)(0,col++) << COLHDR(Sub2(_T("A"),_T("pt")),AreaUnitTag,pDisplayUnits->GetAreaUnit());
    (*pTable)(0,col++) << Sub2(_T("A"),_T("duct")) << _T("/") << Sub2(_T("A"),_T("pt"));
    (*pTable)(0,col++) << _T("Status");
    if (WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::NinthEdition2020)
    {
-      (*pTable)(0, col++) << COLHDR(_T("OD"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(_T("OD"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
    else
    {
-      (*pTable)(0, col++) << COLHDR(_T("Nominal Diameter (ND)"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Nominal Diameter (ND)"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
-   (*pTable)(0,col++) << COLHDR(_T("Least") << rptNewLine << _T("Thickness (Tmin)"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Least") << rptNewLine << _T("Thickness (Tmin)"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    if (WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::NinthEdition2020)
    {
       (*pTable)(0, col++) << _T("OD/Tmin");

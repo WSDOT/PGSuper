@@ -35,7 +35,7 @@
 class SpecLibraryEntryImpl;
 class IEAFDisplayUnits;
 class RefactoredSpecLibraryParameters;
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 
 struct SpecificationCriteria;
 struct SectionPropertiesCriteria;
@@ -357,7 +357,7 @@ public:
    const BearingCriteria& GetBearingCriteria() const;
    void SetBearingCriteria(const BearingCriteria& criteria);
 
-   void Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void Report(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
    ////////////////////////////////////////
    //

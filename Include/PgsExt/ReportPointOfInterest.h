@@ -39,7 +39,7 @@ DESCRIPTION
 LOG
    rab : 02.04.1999 : Created file
 *****************************************************************************/
-class PGSEXTCLASS rptPointOfInterest : public rptLengthUnitValue
+class PGSEXTCLASS rptPointOfInterest : public WBFL::Reporter::LengthUnitValue
 {
 public:
    rptPointOfInterest(const WBFL::Units::Length* pUnitOfMeasure = 0,
@@ -50,9 +50,9 @@ public:
 
    rptPointOfInterest& operator = (const rptPointOfInterest& rOther) = default;
 
-   virtual rptReportContent* CreateClone() const override;
+   virtual WBFL::Reporter::ReportContent* CreateClone() const override;
 
-   virtual rptReportContent& SetValue(PoiAttributeType reference,const pgsPointOfInterest& poi);
+   virtual WBFL::Reporter::ReportContent& SetValue(PoiAttributeType reference,const pgsPointOfInterest& poi);
 
    std::_tstring AsString() const;
 

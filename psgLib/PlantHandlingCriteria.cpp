@@ -24,6 +24,8 @@
 #include <EAF/EAFDisplayUnits.h>
 #include <PsgLib/DifferenceItem.h>
 
+using namespace WBFL::Reporter;
+
 bool PlantHandlingCriteria::operator==(const PlantHandlingCriteria& other) const
 {
    return !operator!=(other);
@@ -47,15 +49,15 @@ bool PlantHandlingCriteria::Compare(const PlantHandlingCriteria& other, const Sp
    return bSame;
 }
 
-void PlantHandlingCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void PlantHandlingCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Plant Handling Weight Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    
    if (bCheck)

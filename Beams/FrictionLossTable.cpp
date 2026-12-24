@@ -28,9 +28,11 @@
 #include <IFace\Project.h>
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 CFrictionLossTable::CFrictionLossTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -46,25 +48,25 @@ rptRcTable(NumColumns,0)
    DEFINE_UV_PROTOTYPE(angle, pDisplayUnits->GetRadAngleUnit(), false);
 }
 
-CFrictionLossTable* CFrictionLossTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CFrictionLossTable* CFrictionLossTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    // Create and configure the table
    ColumnIndexType numColumns = 5;
    CFrictionLossTable* table = new CFrictionLossTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
    
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    pParagraph->SetName(_T("Friction and Anchor Set loss in post-tensioned temporary strands"));
    *pParagraph << pParagraph->GetName() << _T(" [") << WBFL::LRFD::LrfdCw8th(_T("5.9.5.2.1, "), _T("5.9.3.2.1, ")) << WBFL::LRFD::LrfdCw8th(_T("5.9.5.2.2b"), _T("5.9.3.2.2b")) <<_T("]") << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
-   *pParagraph << rptRcImage(strImagePath + _T("FrictionAndAnchorSetLosses.gif")) << rptNewLine << rptNewLine;
-   *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpF.png"), _T("\\begin{aligned} \\Delta f_{pFT} &= f_{pj}\\left(1 - e^{-(KL_g + \\alpha\\mu)}\\right) \\\\ \\Delta f_{pF} &= \\begin{cases} x < L_{set} & 0 \\\\ L_{set} \\le x & f_{pj}\\left(1 - e^{-(Kx + \\alpha\\mu)}\\right) \\end{cases} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine << rptNewLine;
-   *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpA.png"), _T("\\begin{aligned} L_{set} &= \\sqrt{\\dfrac{L_g E_p \\Delta L}{\\Delta f_{pFT}}} \\\\ \\Delta f_{pAT} &= \\begin{cases} L_{set} \\le L_g & \\dfrac{2\\Delta f_{pFT}L_{set}}{L_g} \\\\ L_g < L_{set} & \\dfrac{\\Delta L}{L_g}E_p + \\Delta f_{pFT} \\end{cases} \\\\ \\Delta f_{pA} &= \\begin{cases} x \\le L_{set} & \\Delta f_{pAT} - \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ L_{set} < x & 0 \\end{cases} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+   *pParagraph << Image(strImagePath + _T("FrictionAndAnchorSetLosses.gif")) << rptNewLine << rptNewLine;
+   *pParagraph << Equation(strImagePath + _T("Delta_FpF.png"), _T("\\begin{aligned} \\Delta f_{pFT} &= f_{pj}\\left(1 - e^{-(KL_g + \\alpha\\mu)}\\right) \\\\ \\Delta f_{pF} &= \\begin{cases} x < L_{set} & 0 \\\\ L_{set} \\le x & f_{pj}\\left(1 - e^{-(Kx + \\alpha\\mu)}\\right) \\end{cases} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine << rptNewLine;
+   *pParagraph << Equation(strImagePath + _T("Delta_FpA.png"), _T("\\begin{aligned} L_{set} &= \\sqrt{\\dfrac{L_g E_p \\Delta L}{\\Delta f_{pFT}}} \\\\ \\Delta f_{pAT} &= \\begin{cases} L_{set} \\le L_g & \\dfrac{2\\Delta f_{pFT}L_{set}}{L_g} \\\\ L_g < L_{set} & \\dfrac{\\Delta L}{L_g}E_p + \\Delta f_{pFT} \\end{cases} \\\\ \\Delta f_{pA} &= \\begin{cases} x \\le L_{set} & \\Delta f_{pAT} - \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ L_{set} < x & 0 \\end{cases} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
 
    *pParagraph << _T("Wobble Friction: K = ") << table->wobble.SetValue(pDetails->pLosses->GetWobbleFrictionCoefficient()) << rptNewLine;
 
@@ -89,16 +91,16 @@ CFrictionLossTable* CFrictionLossTable::PrepareTable(rptChapter* pChapter,std::s
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("End of Girder"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0,col++) << COLHDR(_T("x"),rptLengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pF")) << _T(" @ x") , rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pA")) << _T(" @ x") , rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("End of Girder"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("x"),LengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pF")) << _T(" @ x") , StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pA")) << _T(" @ x") , StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    return table;
 }
 
-void CFrictionLossTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CFrictionLossTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    ColumnIndexType col = 2;
    RowIndexType rowOffset = GetNumberOfHeaderRows() - 1;

@@ -32,5 +32,5 @@ public:
    CLoadRatingReactionsChapterBuilder(bool bSelect = true);
 
    virtual LPCTSTR GetName() const override;
-   rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const;
+   WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const;
 };

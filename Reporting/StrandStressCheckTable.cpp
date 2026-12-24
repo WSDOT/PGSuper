@@ -33,6 +33,8 @@
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 
+using namespace WBFL::Reporter;
+
 
 
 /****************************************************************************
@@ -69,7 +71,7 @@ CStrandStressCheckTable& CStrandStressCheckTable::operator= (const CStrandStress
 }
 
 //======================== OPERATIONS =======================================
-void CStrandStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CStrandStressCheckTable::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CGirderKey& girderKey = pGirderArtifact->GetGirderKey();
 
@@ -77,16 +79,16 @@ void CStrandStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::E
    GET_IFACE2(pBroker,ISegmentData,pSegmentData);
    GET_IFACE2(pBroker,IStrandGeometry,pStrandGeom);
 
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
 
    SegmentIndexType nSegments = pBridge->GetSegmentCount(girderKey);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Strand Stresses");
    pPara->SetName(_T("Strand Stresses"));
    *pChapter << pPara;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
@@ -118,12 +120,12 @@ void CStrandStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::E
          strTitle.Format(_T("Segment %d"),LABEL_SEGMENT(segIdx));
       }
 
-      rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nColumns,strTitle);
+      Table* p_table = StyleManager::CreateDefaultTable(nColumns,strTitle);
       *pPara << p_table;
 
       p_table->SetNumberOfHeaderRows(2);
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       // Label columns
       ColumnIndexType col = 0;
@@ -131,7 +133,7 @@ void CStrandStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::E
       (*p_table)(0,col++) << _T("Loss Stage");
 
       p_table->SetRowSpan(0,col,2);
-      (*p_table)(0,col++) << COLHDR(_T("Stress") << rptNewLine << _T("Limit"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(0,col++) << COLHDR(_T("Stress") << rptNewLine << _T("Limit"), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       std::vector<pgsTypes::StrandType>::iterator iter;
       for ( iter = strandTypes.begin(); iter != strandTypes.end(); iter++ )
@@ -156,7 +158,7 @@ void CStrandStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::E
             ATLASSERT(false); // shouldn't get here
          }
 
-         (*p_table)(1,col++) << COLHDR(_T("Strand") << rptNewLine << _T("Stress"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*p_table)(1,col++) << COLHDR(_T("Strand") << rptNewLine << _T("Stress"), StressUnitTag, pDisplayUnits->GetStressUnit() );
          (*p_table)(1,col++) << _T("Status") << rptNewLine << _T("(C/D)");
       }
 

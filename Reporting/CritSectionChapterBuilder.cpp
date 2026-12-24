@@ -37,6 +37,8 @@
 
 #include <psgLib/SpecificationCriteria.h>
 
+using namespace WBFL::Reporter;
+
 
 CCritSectionChapterBuilder::CCritSectionChapterBuilder(bool bDesign,bool bRating,bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -50,7 +52,7 @@ LPCTSTR CCritSectionChapterBuilder::GetName() const
    return TEXT("Critical Section for Shear Details");
 }
 
-rptChapter* CCritSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CCritSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -69,7 +71,7 @@ rptChapter* CCritSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2_NOCHECK(pBroker,IRatingSpecification,pRatingSpec);
    GET_IFACE2(pBroker, IDocumentType, pDocType);
@@ -91,10 +93,10 @@ rptChapter* CCritSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::
    pBridge->GetGirderline(girderKey, &vGirderKeys);
    for(const auto& thisGirderKey : vGirderKeys)
    {
-      rptParagraph* pPara;
+      Paragraph* pPara;
       if ( girderKey.groupIndex == ALL_GROUPS )
       {
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          std::_tostringstream os;
          if (isPGSuper)
@@ -169,14 +171,14 @@ rptChapter* CCritSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::
    return pChapter;
 }
 
-void CCritSectionChapterBuilder::Build(rptChapter* pChapter,pgsTypes::LimitState limitState,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level) const
+void CCritSectionChapterBuilder::Build(Chapter* pChapter,pgsTypes::LimitState limitState,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level) const
 {
    USES_CONVERSION;
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,         locationp, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthSectionValue,      location,  pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthSectionValue,      dim,       pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptAngleSectionValue,       ang,       pDisplayUnits->GetAngleUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthSectionValue,      location,  pDisplayUnits->GetSpanLengthUnit(),   false );
+   INIT_UV_PROTOTYPE( LengthSectionValue,      dim,       pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( AngleSectionValue,       ang,       pDisplayUnits->GetAngleUnit(),  false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    locationp.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -189,7 +191,7 @@ void CCritSectionChapterBuilder::Build(rptChapter* pChapter,pgsTypes::LimitState
    GET_IFACE2(pBroker,IShearCapacity,pShearCapacity);
    const std::vector<CRITSECTDETAILS>& vcsDetails(pShearCapacity->GetCriticalSectionDetails(limitState,girderKey));
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << _T("Limit State: ") << GetLimitStateString(limitState) << rptNewLine;
@@ -197,14 +199,14 @@ void CCritSectionChapterBuilder::Build(rptChapter* pChapter,pgsTypes::LimitState
    ColumnIndexType nColumns;
    if ( bAfterThirdEdition )
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Critical Section Picture 2004.jpg")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Critical Section Picture 2004.jpg")) << rptNewLine;
       *pPara << _T("LRFD ") << WBFL::LRFD::LrfdCw8th(_T("5.7.3.2"),_T("5.8.3.2"))<<rptNewLine;
       *pPara << _T("Critical Section = d") << Sub(_T("v")) << _T(" measured at d") << Sub(_T("v")) << _T(" from the face of support") << rptNewLine;
       nColumns = 4;
    }
    else
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("Critical Section Picture.jpg")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Critical Section Picture.jpg")) << rptNewLine;
       *pPara << _T("LRFD ") << WBFL::LRFD::LrfdCw8th(_T("5.7.3.2"),_T("5.8.3.2"))<<rptNewLine;
       *pPara << _T("Critical Section = max(CS1, CS2)") << rptNewLine;
       *pPara << _T("CS1 = d")<<Sub(_T("v")) << rptNewLine;
@@ -219,20 +221,20 @@ void CCritSectionChapterBuilder::Build(rptChapter* pChapter,pgsTypes::LimitState
       const CRITSECTDETAILS& csDetails(*csIter);
 
 
-      rptRcTable* ptable = rptStyleManager::CreateDefaultTable(nColumns);
+      Table* ptable = StyleManager::CreateDefaultTable(nColumns);
       *pPara << ptable;
       ptable->TableLabel() << _T("Critical Section Calculation for ") << (csDetails.PierFace == pgsTypes::Back ? _T("Back") : _T("Ahead")) 
                            << _T(" side of Pier ") << LABEL_PIER(csDetails.PierIdx);
      
       if ( girderKey.groupIndex == ALL_GROUPS )
       {
-         ptable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         ptable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         ptable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         ptable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
       }
 
-      (*ptable)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*ptable)(0,1)  << COLHDR(_T("Distance from")<<rptNewLine<<_T("Face of Support"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-      (*ptable)(0,2)  << COLHDR(_T("d")<<Sub(_T("v")) , rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*ptable)(0,0)  << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*ptable)(0,1)  << COLHDR(_T("Distance from")<<rptNewLine<<_T("Face of Support"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*ptable)(0,2)  << COLHDR(_T("d")<<Sub(_T("v")) , LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       if ( bAfterThirdEdition )
       {
          (*ptable)(0,3)  << _T("CS")<<rptNewLine<<_T("Intersects?");
@@ -240,8 +242,8 @@ void CCritSectionChapterBuilder::Build(rptChapter* pChapter,pgsTypes::LimitState
       else
       {
          (*ptable)(0,3)  << _T("CS1")<<rptNewLine<<_T("Intersects?");
-         (*ptable)(0,4)  << COLHDR(symbol(theta),  rptAngleUnitTag, pDisplayUnits->GetAngleUnit() );
-         (*ptable)(0,5)  << COLHDR(_T("0.5 cot(")<<symbol(theta)<<_T(") d")<<Sub(_T("v")),  rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*ptable)(0,4)  << COLHDR(symbol(theta),  AngleUnitTag, pDisplayUnits->GetAngleUnit() );
+         (*ptable)(0,5)  << COLHDR(_T("0.5 cot(")<<symbol(theta)<<_T(") d")<<Sub(_T("v")),  LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
          (*ptable)(0,6)  << _T("CS2")<<rptNewLine<<_T("Intersects?");
       }
 

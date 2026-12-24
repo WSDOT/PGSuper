@@ -35,6 +35,8 @@
 #include <IFace\Intervals.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -70,14 +72,14 @@ CCastingYardMomentsTable& CCastingYardMomentsTable::operator= (const CCastingYar
 }
 
 //======================== OPERATIONS =======================================
-rptRcTable* CCastingYardMomentsTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,IntervalIndexType intervalIdx,PoiAttributeType poiRefAttribute,LPCTSTR strTableTitle,
+Table* CCastingYardMomentsTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,IntervalIndexType intervalIdx,PoiAttributeType poiRefAttribute,LPCTSTR strTableTitle,
                                             std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentSectionValue, moment, pDisplayUnits->GetMomentUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, deflection, pDisplayUnits->GetDeflectionUnit(), false );
+   INIT_UV_PROTOTYPE( MomentSectionValue, moment, pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, deflection, pDisplayUnits->GetDeflectionUnit(), false );
 
    location.IncludeSpanAndGirder(segmentKey.groupIndex == ALL_GROUPS ? true : false);
 
@@ -90,27 +92,27 @@ rptRcTable* CCastingYardMomentsTable::Build(std::shared_ptr<WBFL::EAF::Broker> p
       nColumns++;
    }
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nColumns,strTableTitle);
+   Table* p_table = StyleManager::CreateDefaultTable(nColumns,strTableTitle);
 
    if (segmentKey.groupIndex == ALL_GROUPS)
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Set up table headings
    ColumnIndexType col = 0;
-   (*p_table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*p_table)(0, col++) << COLHDR(_T("Moment"), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
-   (*p_table)(0, col++) << COLHDR(_T("Shear"),  rptForceUnitTag,  pDisplayUnits->GetShearUnit() );
+   (*p_table)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0, col++) << COLHDR(_T("Moment"), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*p_table)(0, col++) << COLHDR(_T("Shear"),  ForceUnitTag,  pDisplayUnits->GetShearUnit() );
    if (bReportXDeflection)
    {
-      (*p_table)(0, col++) << COLHDR(_T("Deflection X"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
-      (*p_table)(0, col++) << COLHDR(_T("Deflection Y"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*p_table)(0, col++) << COLHDR(_T("Deflection X"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*p_table)(0, col++) << COLHDR(_T("Deflection Y"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
    else
    {
-      (*p_table)(0, col++) << COLHDR(_T("Deflection"), rptLengthUnitTag, pDisplayUnits->GetDeflectionUnit());
+      (*p_table)(0, col++) << COLHDR(_T("Deflection"), LengthUnitTag, pDisplayUnits->GetDeflectionUnit());
    }
 
    // Get the interface pointers we need

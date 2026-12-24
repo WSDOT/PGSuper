@@ -38,6 +38,8 @@
 
 #include <PsgLib\TimelineEvent.h>
 
+using namespace WBFL::Reporter;
+
 
 #define DELTA_P    symbol(DELTA) << _T("P")
 #define DELTA_M    symbol(DELTA) << _T("M")
@@ -70,10 +72,10 @@ LPCTSTR CTimeStepDetailsChapterBuilder::GetName() const
    return TEXT("Time Step Details");
 }
 
-rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    auto pTSDRptSpec = std::dynamic_pointer_cast<const CTimeStepDetailsReportSpecification>(pRptSpec);
@@ -120,7 +122,7 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
 
    INIT_UV_PROTOTYPE(rptPointOfInterest,    location,   pDisplayUnits->GetSpanLengthUnit(),      true);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -128,11 +130,11 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
    // reporting for a specific poi... list poi at top of report
    if ( !pTSDRptSpec->ReportAtAllLocations() )
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
 
       CString strLocation;
-      rptReportContent& rcLocation = location.SetValue(POI_SPAN,rptPoi);
+      ReportContent& rcLocation = location.SetValue(POI_SPAN,rptPoi);
 #if defined _DEBUG || defined _BETA_VERSION
       strLocation.Format(_T("Point Of Interest: ID = %d %s"),rptPoi.GetID(),location.AsString().c_str());
 #else
@@ -149,7 +151,7 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
    // reporting for a specific interval... list interval name at top of report
    if ( rptIntervalIdx != INVALID_INDEX )
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
 
       CString str;
@@ -165,21 +167,21 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
 
    if (vPoi.size() == 1)
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       pPara->SetName(_T("Creep Details"));
       *pPara << pPara->GetName() << rptNewLine;
 
       ReportCreepDetails(pChapter, pBroker, vPoi.front(), firstIntervalIdx, lastIntervalIdx, pDisplayUnits);
 
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       pPara->SetName(_T("Shrinkage Details"));
       *pPara << pPara->GetName() << rptNewLine;
 
       ReportShrinkageDetails(pChapter, pBroker, vPoi.front(), firstIntervalIdx, lastIntervalIdx, pDisplayUnits);
 
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       pPara->SetName(_T("Relaxation Details"));
       *pPara << pPara->GetName() << rptNewLine;
@@ -198,11 +200,11 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
    }
    else
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       pPara->SetName(_T("Creep, Shrinkage and Relaxation Details"));
       *pPara << pPara->GetName() << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("Creep, shrinkage and relaxation details for multiple cross sections results in a very large report. Create a Time Step Details report for a specific section to see the calculation details at that section.") << rptNewLine;
    }
@@ -216,11 +218,11 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          const CSegmentKey& segmentKey(poi.GetSegmentKey());
          if ( pTSDRptSpec->ReportAtAllLocations() )
          {
-            pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            pPara = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << pPara;
 
             CString strLocation;
-            rptReportContent& rcLocation = location.SetValue(POI_SPAN,poi);
+            ReportContent& rcLocation = location.SetValue(POI_SPAN,poi);
 #if defined _DEBUG || defined _BETA_VERSION
             strLocation.Format(_T("Point Of Interest: ID = %d %s"),poi.GetID(),location.AsString().c_str());
 #else
@@ -236,7 +238,7 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          // Heading
          if ( rptIntervalIdx == INVALID_INDEX )
          {
-            pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            pPara = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << pPara;
 
             CString str;
@@ -255,43 +257,43 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          const TIME_STEP_DETAILS& tsDetails(pDetails->TimeStepDetails[intervalIdx]);
 
          // Interval Time Parameters
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Interval Details") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
-         rptRcTable* pIntervalTable = BuildIntervalTable(tsDetails,pIntervals,pDisplayUnits);
+         Table* pIntervalTable = BuildIntervalTable(tsDetails,pIntervals,pDisplayUnits);
          *pPara << pIntervalTable << rptNewLine;
          *pPara << rptNewLine;
 
          // Concrete Parameters
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Concrete Details") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
-         rptRcTable* pConcreteTable = BuildConcreteTable(tsDetails, segmentKey, pMaterials, pDisplayUnits);
+         Table* pConcreteTable = BuildConcreteTable(tsDetails, segmentKey, pMaterials, pDisplayUnits);
          *pPara << pConcreteTable << rptNewLine;
          *pPara << rptNewLine;
 
          // Properties
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Component Net Section Properties") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
-         rptRcTable* pComponentPropertiesTable = BuildComponentPropertiesTable(tsDetails,bHasDeck,pDisplayUnits);
+         Table* pComponentPropertiesTable = BuildComponentPropertiesTable(tsDetails,bHasDeck,pDisplayUnits);
          *pPara << pComponentPropertiesTable << rptNewLine;
          *pPara << Sub2(_T("Y"),_T("k")) << _T(" is measured positive upwards from the top of girder.") << rptNewLine;
          *pPara << rptNewLine;
 
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Composite Transformed Section Properties using Age Adjusted Modulus") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
-         (*pPara) << rptRcImage(strImagePath + _T("TransformedProperties.png")) << rptNewLine;
-         rptRcTable* pSectionPropertiesTable = BuildSectionPropertiesTable(tsDetails, pDisplayUnits);
+         (*pPara) << Image(strImagePath + _T("TransformedProperties.png")) << rptNewLine;
+         Table* pSectionPropertiesTable = BuildSectionPropertiesTable(tsDetails, pDisplayUnits);
          *pPara << pSectionPropertiesTable << rptNewLine;
          *pPara << Sub2(_T("Y"),_T("tr")) << _T(" is measured positive upwards from the top of girder (at the girder/deck interface).") << rptNewLine;
          *pPara << rptNewLine;
@@ -300,22 +302,22 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          if (0 < duration)
          {
             // Unrestrained creep deformation in concrete parts due to loads applied in previous intervals
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Unrestrained creep deformation of concrete components due to loads applied in previous intervals") << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << rptRcImage(strImagePath + _T("FreeCreep_Axial.png")) << rptNewLine;
-            (*pPara) << rptRcImage(strImagePath + _T("FreeCreep_Curvature.png")) << rptNewLine;
-            rptRcTable* pFreeCreepTable = BuildFreeCreepDeformationTable(tsDetails, bHasDeck, pDisplayUnits);
+            (*pPara) << Image(strImagePath + _T("FreeCreep_Axial.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("FreeCreep_Curvature.png")) << rptNewLine;
+            Table* pFreeCreepTable = BuildFreeCreepDeformationTable(tsDetails, bHasDeck, pDisplayUnits);
             *pPara << pFreeCreepTable << rptNewLine;
             *pPara << rptNewLine;
 
             // Unrestrained shrinkage during this interval
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Unrestrained shrinkage deformation of concrete components") << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
             *pPara << _T("Girder: ") << DELTA_ESH << Super2(_T("x10"), _T("6")) << _T(" = ") << tsDetails.Girder.Shrinkage.esi * 1E6 << rptNewLine;
 
@@ -327,129 +329,129 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
             *pPara << rptNewLine;
 
             // Unrestrained strand relaxation
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Apparent unrestrained deformation of strands due to relaxation") << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << rptRcImage(strImagePath + _T("ApparentRelaxationStrain.png")) << rptNewLine;
-            rptRcTable* pStrandRelaxationTable = BuildStrandRelaxationTable(tsDetails, pDisplayUnits);
+            (*pPara) << Image(strImagePath + _T("ApparentRelaxationStrain.png")) << rptNewLine;
+            Table* pStrandRelaxationTable = BuildStrandRelaxationTable(tsDetails, pDisplayUnits);
             (*pPara) << pStrandRelaxationTable << rptNewLine;
             (*pPara) << rptNewLine;
 
             // Unrestrained tendon relaxation
             if (0 < nSegmentDucts)
             {
-               pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+               pPara = new Paragraph(StyleManager::GetSubheadingStyle());
                (*pChapter) << pPara;
                (*pPara) << _T("Apparent unrestrained deformation of segment tendons due to relaxation") << rptNewLine;
-               pPara = new rptParagraph;
+               pPara = new Paragraph;
                (*pChapter) << pPara;
-               (*pPara) << rptRcImage(strImagePath + _T("ApparentRelaxationStrain.png")) << rptNewLine;
-               rptRcTable* pTendonRelaxationTable = BuildSegmentTendonRelaxationTable(tsDetails, pDisplayUnits);
+               (*pPara) << Image(strImagePath + _T("ApparentRelaxationStrain.png")) << rptNewLine;
+               Table* pTendonRelaxationTable = BuildSegmentTendonRelaxationTable(tsDetails, pDisplayUnits);
                (*pPara) << pTendonRelaxationTable << rptNewLine;
                (*pPara) << rptNewLine;
             }
 
             if (0 < nGirderDucts)
             {
-               pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+               pPara = new Paragraph(StyleManager::GetSubheadingStyle());
                (*pChapter) << pPara;
                (*pPara) << _T("Apparent unrestrained deformation of girder tendons due to relaxation") << rptNewLine;
-               pPara = new rptParagraph;
+               pPara = new Paragraph;
                (*pChapter) << pPara;
-               (*pPara) << rptRcImage(strImagePath + _T("ApparentRelaxationStrain.png")) << rptNewLine;
-               rptRcTable* pTendonRelaxationTable = BuildGirderTendonRelaxationTable(tsDetails, pDisplayUnits);
+               (*pPara) << Image(strImagePath + _T("ApparentRelaxationStrain.png")) << rptNewLine;
+               Table* pTendonRelaxationTable = BuildGirderTendonRelaxationTable(tsDetails, pDisplayUnits);
                (*pPara) << pTendonRelaxationTable << rptNewLine;
                (*pPara) << rptNewLine;
             }
 
             // Forces required to fully restrain each component
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Component Restraining Forces") << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << rptRcImage(strImagePath + _T("IncrementalRestrainingForce_Axial.png")) << rptNewLine;
-            (*pPara) << rptRcImage(strImagePath + _T("IncrementalRestrainingForce_Moment.png")) << rptNewLine;
-            rptRcTable* pComponentRestrainingForcesTable = BuildComponentRestrainingForceTable(tsDetails, bHasDeck, pDisplayUnits);
+            (*pPara) << Image(strImagePath + _T("IncrementalRestrainingForce_Axial.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("IncrementalRestrainingForce_Moment.png")) << rptNewLine;
+            Table* pComponentRestrainingForcesTable = BuildComponentRestrainingForceTable(tsDetails, bHasDeck, pDisplayUnits);
             (*pPara) << pComponentRestrainingForcesTable << rptNewLine;
             (*pPara) << rptNewLine;
 
 
             // Forces required to fully restrain each component
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Section Restraining Forces") << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << rptRcImage(strImagePath + _T("TotalRestrainingForce_Axial.png")) << rptNewLine;
-            (*pPara) << rptRcImage(strImagePath + _T("TotalRestrainingForce_Moment.png")) << rptNewLine;
-            rptRcTable* pSectionRestrainingForcesTable = BuildSectionRestrainingForceTable(tsDetails, pDisplayUnits);
+            (*pPara) << Image(strImagePath + _T("TotalRestrainingForce_Axial.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("TotalRestrainingForce_Moment.png")) << rptNewLine;
+            Table* pSectionRestrainingForcesTable = BuildSectionRestrainingForceTable(tsDetails, pDisplayUnits);
             (*pPara) << pSectionRestrainingForcesTable << rptNewLine;
             (*pPara) << rptNewLine;
 
             // Deformations required to fully restrain each component
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Section Restraining Deformations") << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << rptRcImage(strImagePath + _T("TotalRestrainingDeformation_Axial.png")) << rptNewLine;
-            (*pPara) << rptRcImage(strImagePath + _T("TotalRestrainingDeformation_Curvature.png")) << rptNewLine;
-            rptRcTable* pSectionRestrainingDeformationTable = BuildSectionRestrainingDeformationTable(tsDetails, pDisplayUnits);
+            (*pPara) << Image(strImagePath + _T("TotalRestrainingDeformation_Axial.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("TotalRestrainingDeformation_Curvature.png")) << rptNewLine;
+            Table* pSectionRestrainingDeformationTable = BuildSectionRestrainingDeformationTable(tsDetails, pDisplayUnits);
             (*pPara) << pSectionRestrainingDeformationTable << rptNewLine;
             (*pPara) << _T("Section restraining deformations are computed at multiple sections along the girder. It is assumed that deformations vary linerally between sections. The girder is analyzed for these deformations. The resulting section forces are listed in the Restrained Section Forces table below.") << rptNewLine;
             (*pPara) << rptNewLine;
 
             // Forces due to the external restraints of the strutural system
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Restrained Section Forces") << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
-            rptRcTable* pRestrainedSectionForcesTable = BuildRestrainedSectionForceTable(tsDetails, pDisplayUnits);
+            Table* pRestrainedSectionForcesTable = BuildRestrainedSectionForceTable(tsDetails, pDisplayUnits);
             (*pPara) << pRestrainedSectionForcesTable << rptNewLine;
             (*pPara) << _T("The restrained section forces are the secondary forces due to the structural system restraining the deformations due to creep, shrinkage, and relaxation.") << rptNewLine;
             *pPara << rptNewLine;
 
             // Restrained component forces
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Restrained Component Forces") << rptNewLine;
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << rptRcImage(strImagePath + _T("RestrainedComponentForces_Axial.png")) << rptNewLine;
-            (*pPara) << rptRcImage(strImagePath + _T("RestrainedComponentForces_Moment.png")) << rptNewLine;
-            rptRcTable* pRestrainedComponentForcesTable = BuildRestrainedComponentForceTable(tsDetails, bHasDeck, pDisplayUnits);
+            (*pPara) << Image(strImagePath + _T("RestrainedComponentForces_Axial.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("RestrainedComponentForces_Moment.png")) << rptNewLine;
+            Table* pRestrainedComponentForcesTable = BuildRestrainedComponentForceTable(tsDetails, bHasDeck, pDisplayUnits);
             (*pPara) << pRestrainedComponentForcesTable << rptNewLine;
             *pPara << rptNewLine;
          }
          else
          {
             // Incremental Forces due to loads applied during this interval
-            pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pPara = new Paragraph(StyleManager::GetSubheadingStyle());
             (*pChapter) << pPara;
             (*pPara) << _T("Incremental forces due to external loads and restrained component forces during this interval.") << rptNewLine;
 
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << rptRcImage(strImagePath + _T("IncrementalForce_Axial.png")) << rptNewLine;
-            (*pPara) << rptRcImage(strImagePath + _T("IncrementalForce_Moment.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("IncrementalForce_Axial.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("IncrementalForce_Moment.png")) << rptNewLine;
 
-            rptRcTable* pIncForcesTable = BuildIncrementalForceTable(pBroker, vLoads, tsDetails, bHasDeck, pDisplayUnits);
+            Table* pIncForcesTable = BuildIncrementalForceTable(pBroker, vLoads, tsDetails, bHasDeck, pDisplayUnits);
             (*pPara) << pIncForcesTable << rptNewLine;
             *pPara << rptNewLine;
          }
 
          // Incremental stresses due to loads applied during this interval
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Incremental component stress") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
-         (*pPara) << rptRcImage(strImagePath + _T("IncrementalComponentStress.png")) << rptNewLine;
-         rptRcTable* pIncStressTable = BuildIncrementalStressTable(pBroker,vLoads,tsDetails, bHasDeck, pDisplayUnits);
+         (*pPara) << Image(strImagePath + _T("IncrementalComponentStress.png")) << rptNewLine;
+         Table* pIncStressTable = BuildIncrementalStressTable(pBroker,vLoads,tsDetails, bHasDeck, pDisplayUnits);
          (*pPara) << pIncStressTable << rptNewLine;
          (*pPara) << _T("Change in stress in strands and tendons are the prestress losses during this interval.") << rptNewLine;
          (*pPara) << _T("Incremental Total = Sum of incremental stresses from loads occurring during this interval.") << rptNewLine;
@@ -457,13 +459,13 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
          *pPara << rptNewLine;
 
          // Incremental stains due to loads applied during this interval
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Incremental component strain") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
-         (*pPara) << rptRcImage(strImagePath + _T("IncrementalComponentStrain.png")) << rptNewLine;
-         rptRcTable* pIncStrainTable = BuildIncrementalStrainTable(pBroker, vLoads, tsDetails, bHasDeck, pDisplayUnits);
+         (*pPara) << Image(strImagePath + _T("IncrementalComponentStrain.png")) << rptNewLine;
+         Table* pIncStrainTable = BuildIncrementalStrainTable(pBroker, vLoads, tsDetails, bHasDeck, pDisplayUnits);
          (*pPara) << pIncStrainTable << rptNewLine;
          *pPara << rptNewLine;
 
@@ -476,49 +478,49 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
 
    if ( rptIntervalIdx == INVALID_INDEX && vPoi.size() == 1)
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       pPara->SetName(_T("Girder Stress Summary"));
       *pPara << pPara->GetName() << rptNewLine;
 
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pPara;
       (*pPara) << _T("Incremental girder stress summary") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
-      rptRcTable* pIncrementalSummaryTable = BuildConcreteStressSummaryTable(pBroker,vPoi.front(),rtIncremental,true/*girder*/,pDisplayUnits);
+      Table* pIncrementalSummaryTable = BuildConcreteStressSummaryTable(pBroker,vPoi.front(),rtIncremental,true/*girder*/,pDisplayUnits);
       (*pPara) << pIncrementalSummaryTable << rptNewLine;
 
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pPara;
       (*pPara) << _T("Cumulative girder stress summary") << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
-      rptRcTable* pCumulativeSummaryTable = BuildConcreteStressSummaryTable(pBroker,vPoi.front(),rtCumulative,true/*girder*/,pDisplayUnits);
+      Table* pCumulativeSummaryTable = BuildConcreteStressSummaryTable(pBroker,vPoi.front(),rtCumulative,true/*girder*/,pDisplayUnits);
       (*pPara) << pCumulativeSummaryTable << rptNewLine;
 
       GET_IFACE2_NOCHECK(pBroker,IPrecompressedTensileZone,pPrecompressedTensileZone);
       if (bHasDeck && pPrecompressedTensileZone->IsDeckPrecompressed(vPoi.front().get().GetSegmentKey()) )
       {
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          pPara->SetName(_T("Deck Stress Summary"));
          *pPara << pPara->GetName() << rptNewLine;
 
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Incremental deck stress summary") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
-         rptRcTable* pIncrementalSummaryTable = BuildConcreteStressSummaryTable(pBroker,vPoi.front(),rtIncremental,false/*deck*/,pDisplayUnits);
+         Table* pIncrementalSummaryTable = BuildConcreteStressSummaryTable(pBroker,vPoi.front(),rtIncremental,false/*deck*/,pDisplayUnits);
          (*pPara) << pIncrementalSummaryTable << rptNewLine;
 
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          (*pChapter) << pPara;
          (*pPara) << _T("Cumulative deck stress summary") << rptNewLine;
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          (*pChapter) << pPara;
-         rptRcTable* pCumulativeSummaryTable = BuildConcreteStressSummaryTable(pBroker,vPoi.front(),rtCumulative,false/*deck*/,pDisplayUnits);
+         Table* pCumulativeSummaryTable = BuildConcreteStressSummaryTable(pBroker,vPoi.front(),rtCumulative,false/*deck*/,pDisplayUnits);
          (*pPara) << pCumulativeSummaryTable << rptNewLine;
       }
    }
@@ -526,9 +528,9 @@ rptChapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WB
    return pChapter;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildIntervalTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IIntervals> pIntervals,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildIntervalTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IIntervals> pIntervals,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(4);
+   Table* pTable = StyleManager::CreateDefaultTable(4);
    (*pTable)(0,0) << _T("Start") << rptNewLine << _T("(day)");
    (*pTable)(0,1) << _T("Middle") << rptNewLine << _T("(day)");
    (*pTable)(0,2) << _T("End") << rptNewLine << _T("(day)");
@@ -547,11 +549,11 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIntervalTable(const TIME_STEP_D
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildConcreteTable(const TIME_STEP_DETAILS& tsDetails, const CSegmentKey& segmentKey,std::shared_ptr<IMaterials> pMaterials, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildConcreteTable(const TIME_STEP_DETAILS& tsDetails, const CSegmentKey& segmentKey,std::shared_ptr<IMaterials> pMaterials, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(13);
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
+   Table* pTable = StyleManager::CreateDefaultTable(13);
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
    pTable->SetNumberOfHeaderRows(2);
 
    pTable->SetRowSpan(0, 0, 2);
@@ -570,22 +572,22 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildConcreteTable(const TIME_STEP_D
    ColumnIndexType col = 1;
    // start
    (*pTable)(1, col++) << _T("Age") << rptNewLine << _T("(days)");
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("f"), _T("c")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("E"), _T("c")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("f"), _T("c")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("E"), _T("c")), StressUnitTag, pDisplayUnits->GetModEUnit());
    // middle
    (*pTable)(1, col++) << _T("Age") << rptNewLine << _T("(days)");
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("f"), _T("c")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("E"), _T("c")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("f"), _T("c")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("E"), _T("c")), StressUnitTag, pDisplayUnits->GetModEUnit());
    (*pTable)(1, col++) << symbol(chi) << _T("(") << Sub2(_T("i"),_T("m")) << _T(")");
    (*pTable)(1, col++) << CREEP(Sub2(_T("i"), _T("e")), Sub2(_T("i"), _T("m")));
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("E"), _T("ce")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("E"), _T("ce")), StressUnitTag, pDisplayUnits->GetModEUnit());
    // end
    (*pTable)(1, col++) << _T("Age") << rptNewLine << _T("(days)");
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("f"), _T("c")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("E"), _T("c")), rptStressUnitTag, pDisplayUnits->GetModEUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("f"), _T("c")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("E"), _T("c")), StressUnitTag, pDisplayUnits->GetModEUnit());
 
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, modE, pDisplayUnits->GetModEUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, modE, pDisplayUnits->GetModEUnit(), false);
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
    col = 0;
@@ -653,26 +655,26 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildConcreteTable(const TIME_STEP_D
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildComponentPropertiesTable(const TIME_STEP_DETAILS& tsDetails,bool bHasDeck,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildComponentPropertiesTable(const TIME_STEP_DETAILS& tsDetails,bool bHasDeck,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,    ecc,        pDisplayUnits->GetComponentDimUnit(),    false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,    height,     pDisplayUnits->GetComponentDimUnit(),    false);
-   INIT_UV_PROTOTYPE(rptLength2UnitValue,   area,       pDisplayUnits->GetAreaUnit(),            false);
-   INIT_UV_PROTOTYPE(rptLength4UnitValue,   momI,       pDisplayUnits->GetMomentOfInertiaUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,    ecc,        pDisplayUnits->GetComponentDimUnit(),    false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,    height,     pDisplayUnits->GetComponentDimUnit(),    false);
+   INIT_UV_PROTOTYPE(Length2UnitValue,   area,       pDisplayUnits->GetAreaUnit(),            false);
+   INIT_UV_PROTOTYPE(Length4UnitValue,   momI,       pDisplayUnits->GetMomentOfInertiaUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            false);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(6);
-   pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
+   Table* pTable = StyleManager::CreateDefaultTable(6);
+   pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
 
    RowIndexType rowIdx = 0;
    ColumnIndexType colIdx = 0;
    (*pTable)(rowIdx,colIdx++) << _T("Component");
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("E"),_T("k")),rptStressUnitTag,pDisplayUnits->GetModEUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("A"),_T("k")),rptLength2UnitTag,pDisplayUnits->GetAreaUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("I"),_T("k")),rptLength4UnitTag,pDisplayUnits->GetMomentOfInertiaUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("Y"),_T("k")),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(_T("H"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("E"),_T("k")),StressUnitTag,pDisplayUnits->GetModEUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("A"),_T("k")),Length2UnitTag,pDisplayUnits->GetAreaUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("I"),_T("k")),Length4UnitTag,pDisplayUnits->GetMomentOfInertiaUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("Y"),_T("k")),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(_T("H"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
 
    rowIdx = pTable->GetNumberOfHeaderRows();
    colIdx = 0;
@@ -807,26 +809,26 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildComponentPropertiesTable(const 
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildSectionPropertiesTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildSectionPropertiesTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,    ecc,        pDisplayUnits->GetComponentDimUnit(),    false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,    height,     pDisplayUnits->GetComponentDimUnit(),    false);
-   INIT_UV_PROTOTYPE(rptLength2UnitValue,   area,       pDisplayUnits->GetAreaUnit(),            false);
-   INIT_UV_PROTOTYPE(rptLength4UnitValue,   momI,       pDisplayUnits->GetMomentOfInertiaUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,    ecc,        pDisplayUnits->GetComponentDimUnit(),    false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,    height,     pDisplayUnits->GetComponentDimUnit(),    false);
+   INIT_UV_PROTOTYPE(Length2UnitValue,   area,       pDisplayUnits->GetAreaUnit(),            false);
+   INIT_UV_PROTOTYPE(Length4UnitValue,   momI,       pDisplayUnits->GetMomentOfInertiaUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            false);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(6);
-   pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
+   Table* pTable = StyleManager::CreateDefaultTable(6);
+   pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
 
    RowIndexType rowIdx = 0;
    ColumnIndexType colIdx = 0;
    (*pTable)(rowIdx,colIdx++) << _T("Component");
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("E"),_T("tr")),rptStressUnitTag,pDisplayUnits->GetModEUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("A"),_T("tr")),rptLength2UnitTag,pDisplayUnits->GetAreaUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("I"),_T("tr")),rptLength4UnitTag,pDisplayUnits->GetMomentOfInertiaUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("Y"),_T("tr")),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(_T("H"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("E"),_T("tr")),StressUnitTag,pDisplayUnits->GetModEUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("A"),_T("tr")),Length2UnitTag,pDisplayUnits->GetAreaUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("I"),_T("tr")),Length4UnitTag,pDisplayUnits->GetMomentOfInertiaUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("Y"),_T("tr")),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(_T("H"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
 
 
    rowIdx = pTable->GetNumberOfHeaderRows();
@@ -841,14 +843,14 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildSectionPropertiesTable(const TI
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildFreeCreepDeformationTable(const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildFreeCreepDeformationTable(const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptLength2UnitValue,   area,       pDisplayUnits->GetAreaUnit(),            true);
-   INIT_UV_PROTOTYPE(rptLength4UnitValue,   momI,       pDisplayUnits->GetMomentOfInertiaUnit(), true);
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    true);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     true);
-   INIT_UV_PROTOTYPE(rptPerLengthUnitValue, curvature,  pDisplayUnits->GetCurvatureUnit(),       false);
+   INIT_UV_PROTOTYPE(Length2UnitValue,   area,       pDisplayUnits->GetAreaUnit(),            true);
+   INIT_UV_PROTOTYPE(Length4UnitValue,   momI,       pDisplayUnits->GetMomentOfInertiaUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            true);
+   INIT_UV_PROTOTYPE(ForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    true);
+   INIT_UV_PROTOTYPE(MomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     true);
+   INIT_UV_PROTOTYPE(PerLengthUnitValue, curvature,  pDisplayUnits->GetCurvatureUnit(),       false);
 
    ColumnIndexType nCols = 3;
    if (bHasDeck)
@@ -856,7 +858,7 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildFreeCreepDeformationTable(const
       nCols += 2;
    }
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols);
+   Table* pTable = StyleManager::CreateDefaultTable(nCols);
    pTable->SetNumberOfHeaderRows(2);
 
    RowIndexType rowIdx = 0;
@@ -878,12 +880,12 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildFreeCreepDeformationTable(const
    rowIdx++;
    colIdx = 1;
    (*pTable)(rowIdx,colIdx++) << DELTA_E << Super2(_T("x10"), _T("6"));
-   (*pTable)(rowIdx,colIdx++) << COLHDR(DELTA_R << Super2(_T("x10"), _T("6")),rptPerLengthUnitTag,pDisplayUnits->GetCurvatureUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(DELTA_R << Super2(_T("x10"), _T("6")),PerLengthUnitTag,pDisplayUnits->GetCurvatureUnit());
 
    if (bHasDeck)
    {
       (*pTable)(rowIdx, colIdx++) << DELTA_E << Super2(_T("x10"), _T("6"));
-      (*pTable)(rowIdx, colIdx++) << COLHDR(DELTA_R << Super2(_T("x10"), _T("6")), rptPerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
+      (*pTable)(rowIdx, colIdx++) << COLHDR(DELTA_R << Super2(_T("x10"), _T("6")), PerLengthUnitTag, pDisplayUnits->GetCurvatureUnit());
    }
 
    std::vector<TIME_STEP_CONCRETE::CREEP_STRAIN>::const_iterator girder_strain_iter(tsDetails.Girder.ec.begin());
@@ -931,16 +933,16 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildFreeCreepDeformationTable(const
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildStrandRelaxationTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildStrandRelaxationTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(3);
+   Table* pTable = StyleManager::CreateDefaultTable(3);
    RowIndexType rowIdx = 0;
    ColumnIndexType colIdx = 0;
 
    (*pTable)(rowIdx,colIdx++) << _T("Strand");
-   (*pTable)(rowIdx,colIdx++) << COLHDR(DELTA_FR,rptStressUnitTag,pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(DELTA_FR,StressUnitTag,pDisplayUnits->GetStressUnit());
    (*pTable)(rowIdx,colIdx++) << DELTA_ER << Super2(_T("x10"), _T("6"));
 
    rowIdx = pTable->GetNumberOfHeaderRows();
@@ -968,16 +970,16 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildStrandRelaxationTable(const TIM
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildSegmentTendonRelaxationTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildSegmentTendonRelaxationTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(3);
+   Table* pTable = StyleManager::CreateDefaultTable(3);
    RowIndexType rowIdx = 0;
    ColumnIndexType colIdx = 0;
 
    (*pTable)(rowIdx,colIdx++) << _T("Segment Tendon");
-   (*pTable)(rowIdx,colIdx++) << COLHDR(DELTA_FR,rptStressUnitTag,pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(DELTA_FR,StressUnitTag,pDisplayUnits->GetStressUnit());
    (*pTable)(rowIdx,colIdx++) << DELTA_ER << Super2(_T("x10"), _T("6"));
 
    rowIdx = pTable->GetNumberOfHeaderRows();
@@ -993,16 +995,16 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildSegmentTendonRelaxationTable(co
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildGirderTendonRelaxationTable(const TIME_STEP_DETAILS& tsDetails, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildGirderTendonRelaxationTable(const TIME_STEP_DETAILS& tsDetails, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(3);
+   Table* pTable = StyleManager::CreateDefaultTable(3);
    RowIndexType rowIdx = 0;
    ColumnIndexType colIdx = 0;
 
    (*pTable)(rowIdx, colIdx++) << _T("Girder Tendon");
-   (*pTable)(rowIdx, colIdx++) << COLHDR(DELTA_FR, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx, colIdx++) << COLHDR(DELTA_FR, StressUnitTag, pDisplayUnits->GetStressUnit());
    (*pTable)(rowIdx, colIdx++) << DELTA_ER << Super2(_T("x10"), _T("6"));
 
    rowIdx = pTable->GetNumberOfHeaderRows();
@@ -1018,17 +1020,17 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildGirderTendonRelaxationTable(con
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildComponentRestrainingForceTable(const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildComponentRestrainingForceTable(const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          true);
-   INIT_UV_PROTOTYPE(rptLength2UnitValue,   area,       pDisplayUnits->GetAreaUnit(),            true);
-   INIT_UV_PROTOTYPE(rptLength4UnitValue,   momI,       pDisplayUnits->GetMomentOfInertiaUnit(), true);
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    true);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     true);
-   INIT_UV_PROTOTYPE(rptPerLengthUnitValue, curvature,  pDisplayUnits->GetCurvatureUnit(),       true);
+   INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          true);
+   INIT_UV_PROTOTYPE(Length2UnitValue,   area,       pDisplayUnits->GetAreaUnit(),            true);
+   INIT_UV_PROTOTYPE(Length4UnitValue,   momI,       pDisplayUnits->GetMomentOfInertiaUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            true);
+   INIT_UV_PROTOTYPE(ForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    true);
+   INIT_UV_PROTOTYPE(MomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     true);
+   INIT_UV_PROTOTYPE(PerLengthUnitValue, curvature,  pDisplayUnits->GetCurvatureUnit(),       true);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(7);
+   Table* pTable = StyleManager::CreateDefaultTable(7);
    RowIndexType rowIdx = 0;
    ColumnIndexType colIdx = 0;
 
@@ -1050,12 +1052,12 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildComponentRestrainingForceTable(
    
    rowIdx++;
    colIdx = 1;
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("P"),_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("r")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("P"),_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("r")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("P"),_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("r")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("P"),_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("r")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("P"),_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("r")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("P"),_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << Sub2(_T("M"),_T("r")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
 
    rowIdx = pTable->GetNumberOfHeaderRows();
    colIdx = 0;
@@ -1137,12 +1139,12 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildComponentRestrainingForceTable(
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildSectionRestrainingForceTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildSectionRestrainingForceTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     false);
+   INIT_UV_PROTOTYPE(ForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
+   INIT_UV_PROTOTYPE(MomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     false);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(7);
+   Table* pTable = StyleManager::CreateDefaultTable(7);
    RowIndexType rowIdx = 0;
    ColumnIndexType colIdx = 0;
 
@@ -1164,12 +1166,12 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildSectionRestrainingForceTable(co
    
    rowIdx++;
    colIdx = 1;
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("P"),_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("M"),_T("r")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("P"),_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("M"),_T("r")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("P"),_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("M"),_T("r")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("P"),_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("M"),_T("r")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("P"),_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("M"),_T("r")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("P"),_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(_T("M"),_T("r")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
 
    rowIdx = pTable->GetNumberOfHeaderRows();
    colIdx = 0;
@@ -1184,11 +1186,11 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildSectionRestrainingForceTable(co
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildSectionRestrainingDeformationTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildSectionRestrainingDeformationTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptPerLengthUnitValue, curvature,  pDisplayUnits->GetCurvatureUnit(),       false);
+   INIT_UV_PROTOTYPE(PerLengthUnitValue, curvature,  pDisplayUnits->GetCurvatureUnit(),       false);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(7);
+   Table* pTable = StyleManager::CreateDefaultTable(7);
    RowIndexType rowIdx = 0;
    ColumnIndexType colIdx = 0;
 
@@ -1211,11 +1213,11 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildSectionRestrainingDeformationTa
    rowIdx++;
    colIdx = 1;
    (*pTable)(rowIdx,colIdx++) << Sub2(symbol(epsilon),_T("r")) << Super2(_T("x10"), _T("6"));
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(symbol(varphi),_T("r")) << Super2(_T("x10"), _T("6")),rptPerLengthUnitTag,pDisplayUnits->GetCurvatureUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(symbol(varphi),_T("r")) << Super2(_T("x10"), _T("6")),PerLengthUnitTag,pDisplayUnits->GetCurvatureUnit());
    (*pTable)(rowIdx,colIdx++) << Sub2(symbol(epsilon),_T("r")) << Super2(_T("x10"), _T("6"));
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(symbol(varphi),_T("r")) << Super2(_T("x10"), _T("6")),rptPerLengthUnitTag,pDisplayUnits->GetCurvatureUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(symbol(varphi),_T("r")) << Super2(_T("x10"), _T("6")),PerLengthUnitTag,pDisplayUnits->GetCurvatureUnit());
    (*pTable)(rowIdx,colIdx++) << Sub2(symbol(epsilon),_T("r")) << Super2(_T("x10"), _T("6"));
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(symbol(varphi),_T("r")) << Super2(_T("x10"), _T("6")),rptPerLengthUnitTag,pDisplayUnits->GetCurvatureUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Sub2(symbol(varphi),_T("r")) << Super2(_T("x10"), _T("6")),PerLengthUnitTag,pDisplayUnits->GetCurvatureUnit());
 
    rowIdx = pTable->GetNumberOfHeaderRows();
    colIdx = 0;
@@ -1230,12 +1232,12 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildSectionRestrainingDeformationTa
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildRestrainedSectionForceTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildRestrainedSectionForceTable(const TIME_STEP_DETAILS& tsDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     false);
+   INIT_UV_PROTOTYPE(ForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
+   INIT_UV_PROTOTYPE(MomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     false);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(10);
+   Table* pTable = StyleManager::CreateDefaultTable(10);
    RowIndexType rowIdx = 0;
    ColumnIndexType colIdx = 0;
 
@@ -1257,15 +1259,15 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildRestrainedSectionForceTable(con
    
    rowIdx++;
    colIdx = 1;
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("P")) << Sub(_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("M")) << Sub(_T("r")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("V")) << Sub(_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("P")) << Sub(_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("M")) << Sub(_T("r")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("V")) << Sub(_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("P")) << Sub(_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("M")) << Sub(_T("r")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("V")) << Sub(_T("r")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("P")) << Sub(_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("M")) << Sub(_T("r")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("V")) << Sub(_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("P")) << Sub(_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("M")) << Sub(_T("r")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("V")) << Sub(_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("P")) << Sub(_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("M")) << Sub(_T("r")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(Overline(_T("V")) << Sub(_T("r")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
 
 
    rowIdx = pTable->GetNumberOfHeaderRows();
@@ -1284,12 +1286,12 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildRestrainedSectionForceTable(con
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildRestrainedComponentForceTable(const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildRestrainedComponentForceTable(const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     false);
+   INIT_UV_PROTOTYPE(ForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    false);
+   INIT_UV_PROTOTYPE(MomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     false);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(7);
+   Table* pTable = StyleManager::CreateDefaultTable(7);
    RowIndexType rowIdx = 0;
    ColumnIndexType colIdx = 0;
 
@@ -1311,12 +1313,12 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildRestrainedComponentForceTable(c
 
    rowIdx++;
    colIdx = 1;
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("P") << Sub(_T("k")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("M") << Sub(_T("k")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("P") << Sub(_T("k")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("M") << Sub(_T("k")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("P") << Sub(_T("k")),rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("M") << Sub(_T("k")),rptMomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("P") << Sub(_T("k")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("M") << Sub(_T("k")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("P") << Sub(_T("k")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("M") << Sub(_T("k")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("P") << Sub(_T("k")),ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(symbol(DELTA) << _T("M") << Sub(_T("k")),MomentUnitTag,pDisplayUnits->GetSmallMomentUnit());
 
 
    rowIdx = pTable->GetNumberOfHeaderRows();
@@ -1455,17 +1457,17 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildRestrainedComponentForceTable(c
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalForceTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<pgsTypes::ProductForceType>& vLoads, const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildIncrementalForceTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<pgsTypes::ProductForceType>& vLoads, const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, IProductLoads, pProductLoads);
 
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue, moment, pDisplayUnits->GetSmallMomentUnit(), false);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false);
+   INIT_UV_PROTOTYPE(MomentUnitValue, moment, pDisplayUnits->GetSmallMomentUnit(), false);
 
    IndexType nLoads = vLoads.size();
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nLoads + 4);
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
+   Table* pTable = StyleManager::CreateDefaultTable(nLoads + 4);
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
    pTable->SetNumberOfHeaderRows(2);
 
    // label loading types across the top row
@@ -1500,15 +1502,15 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalForceTable(std::shar
    rowIdx++;
    colIdx = 0;
    (*pTable)(rowIdx, colIdx++) << _T("Composite");
-   (*pTable)(rowIdx, colIdx)   << DELTA_P << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")") << rptNewLine;
-   (*pTable)(rowIdx, colIdx)   << DELTA_M << _T("(") << rptMomentUnitTag(&pDisplayUnits->GetSmallMomentUnit().UnitOfMeasure) << _T(")") << rptNewLine;
-   (*pTable)(rowIdx, colIdx++) << DELTA_V << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
+   (*pTable)(rowIdx, colIdx)   << DELTA_P << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")") << rptNewLine;
+   (*pTable)(rowIdx, colIdx)   << DELTA_M << _T("(") << MomentUnitTag(&pDisplayUnits->GetSmallMomentUnit().UnitOfMeasure) << _T(")") << rptNewLine;
+   (*pTable)(rowIdx, colIdx++) << DELTA_V << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
 
    rowIdx++;
    colIdx = 0;
    (*pTable)(rowIdx, colIdx++) << _T("Girder");
-   (*pTable)(rowIdx, colIdx) << DELTA_Pk << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")") << rptNewLine;
-   (*pTable)(rowIdx, colIdx++) << DELTA_Mk << _T("(") << rptMomentUnitTag(&pDisplayUnits->GetSmallMomentUnit().UnitOfMeasure) << _T(")");
+   (*pTable)(rowIdx, colIdx) << DELTA_Pk << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")") << rptNewLine;
+   (*pTable)(rowIdx, colIdx++) << DELTA_Mk << _T("(") << MomentUnitTag(&pDisplayUnits->GetSmallMomentUnit().UnitOfMeasure) << _T(")");
 
    IndexType nRebar = tsDetails.GirderRebar.size();
    for (IndexType i = 0; i < nRebar; i++)
@@ -1518,7 +1520,7 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalForceTable(std::shar
       rowIdx++;
       colIdx = 0;
       (*pTable)(rowIdx, colIdx++) << _T("Girder Rebar ") << (i + 1);
-      (*pTable)(rowIdx, colIdx++) << DELTA_Pk << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
+      (*pTable)(rowIdx, colIdx++) << DELTA_Pk << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
    }
 
    for (int i = 0; i < 3; i++)
@@ -1539,7 +1541,7 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalForceTable(std::shar
          (*pTable)(rowIdx, colIdx++) << _T("Temporary Strands");
       }
 
-      (*pTable)(rowIdx, colIdx++) << DELTA_Pk << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
+      (*pTable)(rowIdx, colIdx++) << DELTA_Pk << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
    }
 
    if (bHasDeck)
@@ -1547,8 +1549,8 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalForceTable(std::shar
       rowIdx++;
       colIdx = 0;
       (*pTable)(rowIdx, colIdx++) << _T("Deck");
-      (*pTable)(rowIdx, colIdx) << DELTA_Pk << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")") << rptNewLine;
-      (*pTable)(rowIdx, colIdx++) << DELTA_Mk << _T("(") << rptMomentUnitTag(&pDisplayUnits->GetSmallMomentUnit().UnitOfMeasure) << _T(")");
+      (*pTable)(rowIdx, colIdx) << DELTA_Pk << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")") << rptNewLine;
+      (*pTable)(rowIdx, colIdx++) << DELTA_Mk << _T("(") << MomentUnitTag(&pDisplayUnits->GetSmallMomentUnit().UnitOfMeasure) << _T(")");
 
       for (int i = 0; i < 2; i++)
       {
@@ -1581,7 +1583,7 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalForceTable(std::shar
                }
             }
 
-            (*pTable)(rowIdx, colIdx++) << DELTA_Pk << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
+            (*pTable)(rowIdx, colIdx++) << DELTA_Pk << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
          }
       }
    }
@@ -1594,7 +1596,7 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalForceTable(std::shar
       rowIdx++;
       colIdx = 0;
       (*pTable)(rowIdx, colIdx++) << _T("Segment Tendon ") << LABEL_DUCT(tendonIdx);
-      (*pTable)(rowIdx, colIdx++) << DELTA_Pk << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
+      (*pTable)(rowIdx, colIdx++) << DELTA_Pk << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
    }
 
    nTendons = tsDetails.GirderTendons.size();
@@ -1605,7 +1607,7 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalForceTable(std::shar
       rowIdx++;
       colIdx = 0;
       (*pTable)(rowIdx, colIdx++) << _T("Girder Tendon ") << LABEL_DUCT(tendonIdx);
-      (*pTable)(rowIdx, colIdx++) << DELTA_Pk << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
+      (*pTable)(rowIdx, colIdx++) << DELTA_Pk << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T(")");
    }
 
    // fill the table
@@ -1793,16 +1795,16 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalForceTable(std::shar
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalStressTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<pgsTypes::ProductForceType>& vLoads,const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildIncrementalStressTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<pgsTypes::ProductForceType>& vLoads,const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,IProductLoads,pProductLoads);
 
-   INIT_UV_PROTOTYPE(rptStressUnitValue,     stress,      pDisplayUnits->GetStressUnit(),    false);
+   INIT_UV_PROTOTYPE(StressUnitValue,     stress,      pDisplayUnits->GetStressUnit(),    false);
 
    IndexType nLoads = vLoads.size();
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nLoads+3+3);
-   pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
+   Table* pTable = StyleManager::CreateDefaultTable(nLoads+3+3);
+   pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
    pTable->SetNumberOfHeaderRows(2);
 
    // label loading types across the top row
@@ -1820,22 +1822,22 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalStressTable(std::sha
    for ( IndexType i = 0; i < nLoads; i++ )
    {
       pgsTypes::ProductForceType pfType = vLoads[i];
-      (*pTable)(rowIdx,colIdx++) << COLHDR(pProductLoads->GetProductLoadName(pfType),rptStressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx++) << COLHDR(pProductLoads->GetProductLoadName(pfType),StressUnitTag,pDisplayUnits->GetStressUnit());
    }
 
    rowIdx = 0;
    pTable->SetRowSpan(rowIdx,colIdx,2);
-   (*pTable)(rowIdx,colIdx++) << COLHDR(_T("Incremental") << rptNewLine << _T("Total"),rptStressUnitTag,pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(_T("Incremental") << rptNewLine << _T("Total"),StressUnitTag,pDisplayUnits->GetStressUnit());
 
    pTable->SetRowSpan(rowIdx,colIdx,2);
-   (*pTable)(rowIdx,colIdx++) << COLHDR(_T("Cumulative") << rptNewLine << _T("Total"),rptStressUnitTag,pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(_T("Cumulative") << rptNewLine << _T("Total"),StressUnitTag,pDisplayUnits->GetStressUnit());
 
    pTable->SetColumnSpan(rowIdx, colIdx, 3);
    (*pTable)(rowIdx, colIdx) << _T("Cumulative Losses");
    rowIdx++;
-   (*pTable)(rowIdx, colIdx++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(rowIdx, colIdx++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftShrinkage), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(rowIdx, colIdx++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftRelaxation), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx, colIdx++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftCreep), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx, colIdx++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftShrinkage), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx, colIdx++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftRelaxation), StressUnitTag, pDisplayUnits->GetStressUnit());
 
 
    // Label the rows in column 0
@@ -2048,14 +2050,14 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalStressTable(std::sha
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalStrainTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<pgsTypes::ProductForceType>& vLoads, const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildIncrementalStrainTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<pgsTypes::ProductForceType>& vLoads, const TIME_STEP_DETAILS& tsDetails, bool bHasDeck, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, IProductLoads, pProductLoads);
 
    IndexType nLoads = vLoads.size();
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nLoads + 3 + 3);
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
+   Table* pTable = StyleManager::CreateDefaultTable(nLoads + 3 + 3);
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
    pTable->SetNumberOfHeaderRows(2);
 
    // label loading types across the top row
@@ -2301,9 +2303,9 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildIncrementalStrainTable(std::sha
    return pTable;
 }
 
-rptRcTable* CTimeStepDetailsChapterBuilder::BuildConcreteStressSummaryTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,ResultsType resultsType,bool bGirder,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CTimeStepDetailsChapterBuilder::BuildConcreteStressSummaryTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,ResultsType resultsType,bool bGirder,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue,     stress,      pDisplayUnits->GetStressUnit(),    false);
+   INIT_UV_PROTOTYPE(StressUnitValue,     stress,      pDisplayUnits->GetStressUnit(),    false);
 
    GET_IFACE2(pBroker,IProductLoads,pProductLoads);
    std::vector<pgsTypes::ProductForceType> vLoads = pProductLoads->GetProductForcesForGirder(poi.GetSegmentKey());
@@ -2314,9 +2316,9 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildConcreteStressSummaryTable(std:
    {
       nColumns++;
    }
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns);
-   pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
+   Table* pTable = StyleManager::CreateDefaultTable(nColumns);
+   pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CJ_LEFT));
    pTable->SetNumberOfHeaderRows(2);
 
    // label loading types across the top row
@@ -2337,14 +2339,14 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildConcreteStressSummaryTable(std:
    for ( IndexType i = 0; i < nLoads; i++ )
    {
       pgsTypes::ProductForceType pfType = vLoads[i];
-      (*pTable)(rowIdx,colIdx++) << COLHDR(pProductLoads->GetProductLoadName(pfType),rptStressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx++) << COLHDR(pProductLoads->GetProductLoadName(pfType),StressUnitTag,pDisplayUnits->GetStressUnit());
    }
 
    if ( resultsType == rtCumulative )
    {
       rowIdx = 0;
       pTable->SetRowSpan(rowIdx,colIdx,2);
-      (*pTable)(rowIdx,colIdx) << COLHDR(_T("Total"),rptStressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx) << COLHDR(_T("Total"),StressUnitTag,pDisplayUnits->GetStressUnit());
    }
 
    rowIdx = pTable->GetNumberOfHeaderRows();
@@ -2414,12 +2416,12 @@ rptRcTable* CTimeStepDetailsChapterBuilder::BuildConcreteStressSummaryTable(std:
    return pTable;
 }
 
-void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,IntervalIndexType firstIntervalIdx,IntervalIndexType lastIntervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CTimeStepDetailsChapterBuilder::ReportCreepDetails(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,IntervalIndexType firstIntervalIdx,IntervalIndexType lastIntervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    (*pChapter) << pPara;
    (*pPara) << _T("Creep coefficient details") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
 
 
@@ -2444,11 +2446,11 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
    GET_IFACE2(pBroker,IEnvironment,pEnv);
    GET_IFACE2(pBroker,IBridge,pBridge);
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, vs,     pDisplayUnits->GetComponentDimUnit(),    true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, ecc,    pDisplayUnits->GetComponentDimUnit(),    false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(),          false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, vs,     pDisplayUnits->GetComponentDimUnit(),    true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, ecc,    pDisplayUnits->GetComponentDimUnit(),    false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(),          false);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
@@ -2469,28 +2471,28 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
       if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
       {
          nColumns += 4;
-         (*pPara) << rptRcImage(strImagePath + _T("AASHTO_Creep_Before_2005.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("AASHTO_Creep_Before_2005.png")) << rptNewLine;
       }
       else if ( WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims <= WBFL::LRFD::BDSManager::GetEdition() )
       {
          nColumns += 6;
-         (*pPara) << rptRcImage(strImagePath + _T("AASHTO_Creep_2015.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("AASHTO_Creep_2015.png")) << rptNewLine;
       }
       else
       {
          nColumns += 6;
-         (*pPara) << rptRcImage(strImagePath + _T("AASHTO_Creep_2005.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("AASHTO_Creep_2005.png")) << rptNewLine;
       }
    }
    else if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::ACI209 )
    {
       nColumns += 6;
-      (*pPara) << rptRcImage(strImagePath + _T("ACI209_Creep.png")) << rptNewLine;
+      (*pPara) << Image(strImagePath + _T("ACI209_Creep.png")) << rptNewLine;
    }
    else if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP )
    {
       nColumns += 8;
-      (*pPara) << rptRcImage(strImagePath + _T("CEBFIP1990_Creep.png")) << rptNewLine;
+      (*pPara) << Image(strImagePath + _T("CEBFIP1990_Creep.png")) << rptNewLine;
    }
    else
    {
@@ -2522,7 +2524,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
    int nParts = (IsNonstructuralDeck(pBridge->GetDeckType()) ? 1 : 2);
    for ( int i = 0; i < nParts; i++ )
    {
-      rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pPara;
       if ( i == 0 )
       {
@@ -2532,7 +2534,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
       {
          (*pPara) << _T("Deck") << rptNewLine;
       }
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       Float64 V, S;
@@ -2584,7 +2586,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
             ATLASSERT(false);
 
          *pPara << _T("Creep coefficients used to compute age adjusted modulus") << rptNewLine;
-         rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCol);
+         Table* pTable = StyleManager::CreateDefaultTable(nCol);
          *pPara << pTable << rptNewLine;
 
          RowIndexType rowIdx = 0;
@@ -2597,14 +2599,14 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
             (*pTable)(rowIdx, colIdx++) << Sub2(_T("t"), _T("i")) << rptNewLine << _T("(day)");
             if (WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims)
             {
-               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FC, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FC, StressUnitTag, pDisplayUnits->GetStressUnit());
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("c")) << _T("(") << Sub2(_T("t"), _T("b")) << _T(")");
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("c")) << _T("(") << Sub2(_T("t"), _T("e")) << _T(")");
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("f"));
             }
             else if (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims <= WBFL::LRFD::BDSManager::GetEdition())
             {
-               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FCI, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FCI, StressUnitTag, pDisplayUnits->GetStressUnit());
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("vs"));
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("hc"));
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("f"));
@@ -2612,7 +2614,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
             }
             else
             {
-               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FCI, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FCI, StressUnitTag, pDisplayUnits->GetStressUnit());
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("vs"));
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("hc"));
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("f"));
@@ -2630,7 +2632,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
          else if (model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP)
          {
             (*pTable)(rowIdx, colIdx++) << Sub2(_T("t"), _T("o")) << rptNewLine << _T("(day)");
-            (*pTable)(rowIdx, colIdx++) << COLHDR(_T("h"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*pTable)(rowIdx, colIdx++) << COLHDR(_T("h"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             (*pTable)(rowIdx, colIdx++) << Sub2(symbol(beta), _T("H"));
             (*pTable)(rowIdx, colIdx++) << Sub2(symbol(beta), _T("c")) << _T("(") << Sub2(_T("t"), _T("m")) << _T(")");
             (*pTable)(rowIdx, colIdx++) << symbol(beta) << _T("(") << Sub2(_T("t"), _T("o")) << _T(")");
@@ -2794,7 +2796,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
       {
          *pPara << _T("Creep coefficients used to compute unrestrained creep deformations") << rptNewLine;
       
-         rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns);
+         Table* pTable = StyleManager::CreateDefaultTable(nColumns);
          *pPara << pTable << rptNewLine;
 
          RowIndexType rowIdx = 0;
@@ -2809,14 +2811,14 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
             (*pTable)(rowIdx, colIdx++) << Sub2(_T("t"), _T("i")) << rptNewLine << _T("(day)");
             if (WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims)
             {
-               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FC, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FC, StressUnitTag, pDisplayUnits->GetStressUnit());
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("c")) << _T("(") << Sub2(_T("t"), _T("b")) << _T(")");
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("c")) << _T("(") << Sub2(_T("t"), _T("e")) << _T(")");
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("f"));
             }
             else if (WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims <= WBFL::LRFD::BDSManager::GetEdition())
             {
-               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FCI, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FCI, StressUnitTag, pDisplayUnits->GetStressUnit());
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("vs"));
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("hc"));
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("f"));
@@ -2825,7 +2827,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
             }
             else
             {
-               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FCI, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+               (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FCI, StressUnitTag, pDisplayUnits->GetStressUnit());
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("vs"));
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("hc"));
                (*pTable)(rowIdx, colIdx++) << Sub2(_T("k"), _T("f"));
@@ -2846,7 +2848,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
          else if (model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP)
          {
             (*pTable)(rowIdx, colIdx++) << Sub2(_T("t"), _T("o")) << rptNewLine << _T("(day)");
-            (*pTable)(rowIdx, colIdx++) << COLHDR(_T("h"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*pTable)(rowIdx, colIdx++) << COLHDR(_T("h"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
             (*pTable)(rowIdx, colIdx++) << Sub2(symbol(beta), _T("H"));
             (*pTable)(rowIdx, colIdx++) << Sub2(symbol(beta), _T("c")) << _T("(") << Sub2(_T("t"), _T("b")) << _T(")");
             (*pTable)(rowIdx, colIdx++) << Sub2(symbol(beta), _T("c")) << _T("(") << Sub2(_T("t"), _T("e")) << _T(")");
@@ -3039,12 +3041,12 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(rptChapter* pChapter,std
    } // next element type (girder,deck)
 }
 
-void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,IntervalIndexType firstIntervalIdx,IntervalIndexType lastIntervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,IntervalIndexType firstIntervalIdx,IntervalIndexType lastIntervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    (*pChapter) << pPara;
    (*pPara) << _T("Concrete shrinkage details") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
 
    GET_IFACE2(pBroker,ILossParameters,pLossParams);
@@ -3062,11 +3064,11 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(rptChapter* pChapter
    GET_IFACE2(pBroker,IEnvironment,pEnv);
    GET_IFACE2(pBroker,IBridge,pBridge);
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, vs,     pDisplayUnits->GetComponentDimUnit(),    true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, ecc,    pDisplayUnits->GetComponentDimUnit(),    false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(),          true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, vs,     pDisplayUnits->GetComponentDimUnit(),    true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, ecc,    pDisplayUnits->GetComponentDimUnit(),    false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(),          true);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
@@ -3087,28 +3089,28 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(rptChapter* pChapter
       if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
       {
          nColumns += 3;
-         (*pPara) << rptRcImage(strImagePath + _T("AASHTO_Shrinkage_Before_2005.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("AASHTO_Shrinkage_Before_2005.png")) << rptNewLine;
       }
       else if ( WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims <= WBFL::LRFD::BDSManager::GetEdition() )
       {
          nColumns += 5;
-         (*pPara) << rptRcImage(strImagePath + _T("AASHTO_Shrinkage_2015.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("AASHTO_Shrinkage_2015.png")) << rptNewLine;
       }
       else
       {
          nColumns += 5;
-         (*pPara) << rptRcImage(strImagePath + _T("AASHTO_Shrinkage_2005.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("AASHTO_Shrinkage_2005.png")) << rptNewLine;
       }
    }
    else if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::ACI209 )
    {
       nColumns += 6;
-      (*pPara) << rptRcImage(strImagePath + _T("ACI209_Shrinkage.png")) << rptNewLine;
+      (*pPara) << Image(strImagePath + _T("ACI209_Shrinkage.png")) << rptNewLine;
    }
    else if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP )
    {
       nColumns += 8;
-      (*pPara) << rptRcImage(strImagePath + _T("CEBFIP1990_Shrinkage.png")) << rptNewLine;
+      (*pPara) << Image(strImagePath + _T("CEBFIP1990_Shrinkage.png")) << rptNewLine;
    }
    else
    {
@@ -3137,7 +3139,7 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(rptChapter* pChapter
    int nParts = (IsNonstructuralDeck(pBridge->GetDeckType()) ? 1 : 2);
    for ( int i = 0; i < nParts; i++ )
    {
-      rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       (*pChapter) << pPara;
       if ( i == 0 )
       {
@@ -3147,7 +3149,7 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(rptChapter* pChapter
       {
          (*pPara) << _T("Deck") << rptNewLine;
       }
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       Float64 V, S;
@@ -3229,7 +3231,7 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(rptChapter* pChapter
          }
       }
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns);
+      Table* pTable = StyleManager::CreateDefaultTable(nColumns);
       *pPara << pTable << rptNewLine;
 
       RowIndexType rowIdx = 0;
@@ -3274,7 +3276,7 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(rptChapter* pChapter
       }
       else if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP )
       {
-         (*pTable)(rowIdx,colIdx++) << COLHDR(_T("h"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*pTable)(rowIdx,colIdx++) << COLHDR(_T("h"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
          (*pTable)(rowIdx,colIdx++) << Sub2(symbol(beta),_T("sc"));
          (*pTable)(rowIdx,colIdx++) << Sub2(symbol(beta),_T("sRH"));
          (*pTable)(rowIdx,colIdx++) << Sub2(symbol(beta),_T("RH"));
@@ -3401,12 +3403,12 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(rptChapter* pChapter
    }
 }
 
-void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,IntervalIndexType firstIntervalIdx,IntervalIndexType lastIntervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,IntervalIndexType firstIntervalIdx,IntervalIndexType lastIntervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    (*pChapter) << pPara;
    (*pPara) << _T("Strand relaxation details") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
 
    GET_IFACE2(pBroker,ILossParameters,pLossParams);
@@ -3424,9 +3426,9 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(rptChapter* p
 
    IntervalIndexType stressStrandIntervalIdx = pIntervals->GetStressStrandInterval(segmentKey);
 
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    PrestressLossCriteria::TimeDependentConcreteModelType model = pLossParams->GetTimeDependentModel();
    const auto* pPermanentStrand = pMaterials->GetStrandMaterial(segmentKey,pgsTypes::Straight); // ok to use straight since we are just getting material properties, not strand size
@@ -3437,22 +3439,22 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(rptChapter* p
       {
          if (pPermanentStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << rptRcImage(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << rptRcImage(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
          }
       }
       else
       {
          if (pPermanentStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << rptRcImage(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << rptRcImage(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
          }
       }
    }
@@ -3463,22 +3465,22 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(rptChapter* p
       {
          if (pPermanentStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << rptRcImage(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << rptRcImage(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
          }
       }
       else
       {
          if (pPermanentStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << rptRcImage(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << rptRcImage(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
          }
       }
 
@@ -3488,22 +3490,22 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(rptChapter* p
       {
          if (pTemporaryStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << rptRcImage(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << rptRcImage(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
          }
       }
       else
       {
          if (pTemporaryStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << rptRcImage(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << rptRcImage(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
+            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
          }
       }
    }
@@ -3522,7 +3524,7 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(rptChapter* p
       ATLASSERT(model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP);
       nColumns += 8;
    }
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns);
+   Table* pTable = StyleManager::CreateDefaultTable(nColumns);
    *pPara << pTable << rptNewLine;
 
    RowIndexType rowIdx = 0;
@@ -3532,8 +3534,8 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(rptChapter* p
    (*pTable)(rowIdx,colIdx++) << _T("Strand");
    if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::AASHTO || model == PrestressLossCriteria::TimeDependentConcreteModelType::ACI209 )
    {
-      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPE,rptStressUnitTag,pDisplayUnits->GetStressUnit());
-      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPY,rptStressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPE,StressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPY,StressUnitTag,pDisplayUnits->GetStressUnit());
       (*pTable)(rowIdx,colIdx++) << Sub2(_T("t"),_T("b")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx,colIdx++) << Sub2(_T("t"),_T("e")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx,colIdx++) << _T("Epoxy") << rptNewLine << _T("Factor");
@@ -3543,13 +3545,13 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(rptChapter* p
       ATLASSERT(model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP);
       (*pTable)(rowIdx,colIdx++) << symbol(rho);
       (*pTable)(rowIdx,colIdx++) << _T("k");
-      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPE,rptStressUnitTag,pDisplayUnits->GetStressUnit());
-      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPU,rptStressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPE,StressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPU,StressUnitTag,pDisplayUnits->GetStressUnit());
       (*pTable)(rowIdx,colIdx++) << Sub2(_T("t"),_T("b")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx,colIdx++) << Sub2(_T("t"),_T("e")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx,colIdx++) << _T("Epoxy") << rptNewLine << _T("Factor");
    }
-   (*pTable)(rowIdx,colIdx++) << COLHDR(DELTA_FR,rptStressUnitTag,pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(DELTA_FR,StressUnitTag,pDisplayUnits->GetStressUnit());
 
    std::_tstring strStrandType[] = { _T("Straight"), _T("Harped"), _T("Temporary") };
 
@@ -3601,7 +3603,7 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(rptChapter* p
    }
 }
 
-void CTimeStepDetailsChapterBuilder::ReportSegmentTendonRelaxationDetails(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsPointOfInterest& poi, IntervalIndexType firstIntervalIdx, IntervalIndexType lastIntervalIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CTimeStepDetailsChapterBuilder::ReportSegmentTendonRelaxationDetails(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsPointOfInterest& poi, IntervalIndexType firstIntervalIdx, IntervalIndexType lastIntervalIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, ILossParameters, pLossParams);
    GET_IFACE2(pBroker, IMaterials, pMaterials);
@@ -3613,14 +3615,14 @@ void CTimeStepDetailsChapterBuilder::ReportSegmentTendonRelaxationDetails(rptCha
 
    IntervalIndexType stressTendonIntervalIdx = pIntervals->GetStressSegmentTendonInterval(segmentKey);
 
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    (*pChapter) << pPara;
    (*pPara) << _T("Segment Tendon relaxation details") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
 
    PrestressLossCriteria::TimeDependentConcreteModelType model = pLossParams->GetTimeDependentModel();
@@ -3629,22 +3631,22 @@ void CTimeStepDetailsChapterBuilder::ReportSegmentTendonRelaxationDetails(rptCha
    {
       if (pTendon->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved)
       {
-         (*pPara) << rptRcImage(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
       }
       else
       {
-         (*pPara) << rptRcImage(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
       }
    }
    else
    {
       if (pTendon->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved)
       {
-         (*pPara) << rptRcImage(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
       }
       else
       {
-         (*pPara) << rptRcImage(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
       }
    }
 
@@ -3661,7 +3663,7 @@ void CTimeStepDetailsChapterBuilder::ReportSegmentTendonRelaxationDetails(rptCha
       ATLASSERT(model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP);
       nColumns += 8;
    }
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns);
+   Table* pTable = StyleManager::CreateDefaultTable(nColumns);
    *pPara << pTable << rptNewLine;
 
    RowIndexType rowIdx = 0;
@@ -3671,8 +3673,8 @@ void CTimeStepDetailsChapterBuilder::ReportSegmentTendonRelaxationDetails(rptCha
    (*pTable)(rowIdx, colIdx++) << _T("Tendon");
    if (model == PrestressLossCriteria::TimeDependentConcreteModelType::AASHTO || model == PrestressLossCriteria::TimeDependentConcreteModelType::ACI209)
    {
-      (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FPE, rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FPY, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FPE, StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FPY, StressUnitTag, pDisplayUnits->GetStressUnit());
       (*pTable)(rowIdx, colIdx++) << Sub2(_T("t"), _T("b")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx, colIdx++) << Sub2(_T("t"), _T("e")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx, colIdx++) << _T("Epoxy") << rptNewLine << _T("Factor");
@@ -3682,13 +3684,13 @@ void CTimeStepDetailsChapterBuilder::ReportSegmentTendonRelaxationDetails(rptCha
       ATLASSERT(model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP);
       (*pTable)(rowIdx, colIdx++) << symbol(rho);
       (*pTable)(rowIdx, colIdx++) << _T("k");
-      (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FPE, rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FPU, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FPE, StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx, colIdx++) << COLHDR(RPT_FPU, StressUnitTag, pDisplayUnits->GetStressUnit());
       (*pTable)(rowIdx, colIdx++) << Sub2(_T("t"), _T("b")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx, colIdx++) << Sub2(_T("t"), _T("e")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx, colIdx++) << _T("Epoxy") << rptNewLine << _T("Factor");
    }
-   (*pTable)(rowIdx, colIdx++) << COLHDR(DELTA_FR, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx, colIdx++) << COLHDR(DELTA_FR, StressUnitTag, pDisplayUnits->GetStressUnit());
 
    DuctIndexType nTendons = pTendonGeom->GetDuctCount(segmentKey);
 
@@ -3739,7 +3741,7 @@ void CTimeStepDetailsChapterBuilder::ReportSegmentTendonRelaxationDetails(rptCha
    }
 }
 
-void CTimeStepDetailsChapterBuilder::ReportGirderTendonRelaxationDetails(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,IntervalIndexType firstIntervalIdx,IntervalIndexType lastIntervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CTimeStepDetailsChapterBuilder::ReportGirderTendonRelaxationDetails(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,IntervalIndexType firstIntervalIdx,IntervalIndexType lastIntervalIdx,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,ILossParameters,pLossParams);
    GET_IFACE2(pBroker,IMaterials,pMaterials);
@@ -3751,14 +3753,14 @@ void CTimeStepDetailsChapterBuilder::ReportGirderTendonRelaxationDetails(rptChap
 
    IntervalIndexType stressFirstTendonIntervalIdx = pIntervals->GetFirstGirderTendonStressingInterval(segmentKey);
 
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
+   INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    (*pChapter) << pPara;
    (*pPara) << _T("Girder Tendon relaxation details") << rptNewLine;
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    (*pChapter) << pPara;
 
    PrestressLossCriteria::TimeDependentConcreteModelType model = pLossParams->GetTimeDependentModel();
@@ -3767,22 +3769,22 @@ void CTimeStepDetailsChapterBuilder::ReportGirderTendonRelaxationDetails(rptChap
    {
       if (pTendon->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
       {
-         (*pPara) << rptRcImage(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
       }
       else
       {
-         (*pPara) << rptRcImage(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
       }
    }
    else
    {
       if (pTendon->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
       {
-         (*pPara) << rptRcImage(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
       }
       else
       {
-         (*pPara) << rptRcImage(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
+         (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
       }
    }
 
@@ -3799,7 +3801,7 @@ void CTimeStepDetailsChapterBuilder::ReportGirderTendonRelaxationDetails(rptChap
       ATLASSERT(model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP);
       nColumns += 8;
    }
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns);
+   Table* pTable = StyleManager::CreateDefaultTable(nColumns);
    *pPara << pTable << rptNewLine;
 
    RowIndexType rowIdx = 0;
@@ -3809,8 +3811,8 @@ void CTimeStepDetailsChapterBuilder::ReportGirderTendonRelaxationDetails(rptChap
    (*pTable)(rowIdx,colIdx++) << _T("Tendon");
    if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::AASHTO || model == PrestressLossCriteria::TimeDependentConcreteModelType::ACI209 )
    {
-      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPE,rptStressUnitTag,pDisplayUnits->GetStressUnit());
-      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPY,rptStressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPE,StressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPY,StressUnitTag,pDisplayUnits->GetStressUnit());
       (*pTable)(rowIdx,colIdx++) << Sub2(_T("t"),_T("b")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx,colIdx++) << Sub2(_T("t"),_T("e")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx,colIdx++) << _T("Epoxy") << rptNewLine << _T("Factor");
@@ -3820,13 +3822,13 @@ void CTimeStepDetailsChapterBuilder::ReportGirderTendonRelaxationDetails(rptChap
       ATLASSERT(model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP);
       (*pTable)(rowIdx,colIdx++) << symbol(rho);
       (*pTable)(rowIdx,colIdx++) << _T("k");
-      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPE,rptStressUnitTag,pDisplayUnits->GetStressUnit());
-      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPU,rptStressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPE,StressUnitTag,pDisplayUnits->GetStressUnit());
+      (*pTable)(rowIdx,colIdx++) << COLHDR(RPT_FPU,StressUnitTag,pDisplayUnits->GetStressUnit());
       (*pTable)(rowIdx,colIdx++) << Sub2(_T("t"),_T("b")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx,colIdx++) << Sub2(_T("t"),_T("e")) << rptNewLine << _T("(day)");
       (*pTable)(rowIdx,colIdx++) << _T("Epoxy") << rptNewLine << _T("Factor");
    }
-   (*pTable)(rowIdx,colIdx++) << COLHDR(DELTA_FR,rptStressUnitTag,pDisplayUnits->GetStressUnit());
+   (*pTable)(rowIdx,colIdx++) << COLHDR(DELTA_FR,StressUnitTag,pDisplayUnits->GetStressUnit());
 
    DuctIndexType nTendons = pTendonGeom->GetDuctCount(segmentKey);
 

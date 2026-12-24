@@ -29,6 +29,8 @@
 #include <IFace\Bridge.h>
 #include <IFace\Project.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -64,7 +66,7 @@ CContinuityCheck& CContinuityCheck::operator= (const CContinuityCheck& rOther)
 }
 
 //======================== OPERATIONS =======================================
-void CContinuityCheck::Build(rptChapter* pChapter,
+void CContinuityCheck::Build(Chapter* pChapter,
                               std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
@@ -80,22 +82,22 @@ void CContinuityCheck::Build(rptChapter* pChapter,
       return;
    }
 
-   INIT_UV_PROTOTYPE( rptPressureSectionValue, stress, pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( PressureSectionValue, stress, pDisplayUnits->GetStressUnit(), false );
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Continuity [") << WBFL::LRFD::LrfdCw8th(_T("5.14.1.4.5"),_T("5.12.3.3.5")) << _T("]");
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(4);
-   pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   Table* pTable = StyleManager::CreateDefaultTable(4);
+   pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    *pPara << pTable;
 
    (*pTable)(0,0) << _T("");
-   (*pTable)(0,1) << COLHDR(RPT_FBOT, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(0,1) << COLHDR(RPT_FBOT, StressUnitTag, pDisplayUnits->GetStressUnit() );
    (*pTable)(0,2) << _T("Boundary Condition");
    (*pTable)(0,3) << _T("Is Compressive?");
 
@@ -144,7 +146,7 @@ void CContinuityCheck::Build(rptChapter* pChapter,
       }
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pPara << RPT_FBOT << _T(" is the calcuated stress at the bottom of the continuity diaphragm for the combination of superimposed permanent loads and 50% live load") << rptNewLine;
    *pChapter << pPara;
 

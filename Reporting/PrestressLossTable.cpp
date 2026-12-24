@@ -36,6 +36,8 @@
 #include <IFace\RatingSpecification.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -72,7 +74,7 @@ CPrestressLossTable& CPrestressLossTable::operator= (const CPrestressLossTable& 
 }
 
 //======================== OPERATIONS =======================================
-rptRcTable* CPrestressLossTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, bool bIncludeElasticEffects, bool bRating, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CPrestressLossTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, bool bIncludeElasticEffects, bool bRating, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, IPretensionForce, pPrestressForce);
    GET_IFACE2(pBroker, IPointOfInterest, pPoi);
@@ -96,10 +98,10 @@ rptRcTable* CPrestressLossTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroke
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
 
    // Setup some unit-value prototypes
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, len, pDisplayUnits->GetComponentDimUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, len, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
 
    bool bTempStrands = (0 < pStrandGeom->GetMaxStrands(segmentKey, pgsTypes::Temporary) ? true : false);
    if (pStrandGeom->GetStrandCount(segmentKey, pgsTypes::Temporary) == 0)
@@ -124,11 +126,11 @@ rptRcTable* CPrestressLossTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroke
 
 
    std::_tstring strTitle(m_bSplicedGirder ? _T("Effective Prestress at Mid-Segment") : _T("Effective Prestress at Mid-Span"));
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, strTitle);
+   Table* p_table = StyleManager::CreateDefaultTable(nCols, strTitle);
    p_table->SetNumberOfHeaderRows(2);
 
-   p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    //////////////////////////////////////////
    // Label columns
@@ -139,25 +141,25 @@ rptRcTable* CPrestressLossTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroke
 
    p_table->SetColumnSpan(0, col, bIncludeElasticEffects ? 4 : 3);
    (*p_table)(0, col) << _T("Permanent Strand");
-   (*p_table)(1, col++) << COLHDR(_T("Effective") << rptNewLine << _T("Force"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*p_table)(1, col++) << COLHDR(_T("Time-Dependent") << rptNewLine << _T("Effects"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*p_table)(1, col++) << COLHDR(_T("Effective") << rptNewLine << _T("Force"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*p_table)(1, col++) << COLHDR(_T("Time-Dependent") << rptNewLine << _T("Effects"), StressUnitTag, pDisplayUnits->GetStressUnit());
    if (bIncludeElasticEffects)
    {
-      (*p_table)(1, col++) << COLHDR(_T("Instantaneous") << rptNewLine << _T("Effects"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*p_table)(1, col++) << COLHDR(_T("Instantaneous") << rptNewLine << _T("Effects"), StressUnitTag, pDisplayUnits->GetStressUnit());
    }
-   (*p_table)(1, col++) << COLHDR(RPT_FPE, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*p_table)(1, col++) << COLHDR(RPT_FPE, StressUnitTag, pDisplayUnits->GetStressUnit());
 
    if (bTempStrands)
    {
       p_table->SetColumnSpan(0, col, bIncludeElasticEffects ? 4 : 3);
       (*p_table)(0, col) << _T("Temporary Strand");
-      (*p_table)(1, col++) << COLHDR(_T("Effective") << rptNewLine << _T("Force"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-      (*p_table)(1, col++) << COLHDR(_T("Time-Dependent") << rptNewLine << _T("Effects"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*p_table)(1, col++) << COLHDR(_T("Effective") << rptNewLine << _T("Force"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+      (*p_table)(1, col++) << COLHDR(_T("Time-Dependent") << rptNewLine << _T("Effects"), StressUnitTag, pDisplayUnits->GetStressUnit());
       if (bIncludeElasticEffects)
       {
-         (*p_table)(1, col++) << COLHDR(_T("Instantaneous") << rptNewLine << _T("Effects"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*p_table)(1, col++) << COLHDR(_T("Instantaneous") << rptNewLine << _T("Effects"), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
-      (*p_table)(1, col++) << COLHDR(RPT_FPE, rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*p_table)(1, col++) << COLHDR(RPT_FPE, StressUnitTag, pDisplayUnits->GetStressUnit());
    }
 
 

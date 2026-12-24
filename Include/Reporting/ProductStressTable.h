@@ -68,7 +68,7 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the strand eccentricity table.
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
                              bool bDesign,bool bRating,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bGirderStresses) const;
    // GROUP: ACCESS
    // GROUP: INQUIRY

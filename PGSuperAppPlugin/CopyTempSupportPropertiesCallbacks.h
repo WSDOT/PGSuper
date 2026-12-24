@@ -34,7 +34,7 @@
 #include <psgLib\SegmentPTData.h>
 #include <psgLib\ColumnData.h>
 
-class rptParagraph;
+namespace WBFL::Reporter { class Paragraph; }
 
 ////////////////////////////////////////////////////////////////////////
 /////// Utility classes for comparing temporary support data and transactions ///////
@@ -100,6 +100,6 @@ public:
    virtual BOOL CanCopy(PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports) override;
    virtual std::unique_ptr<WBFL::EAF::Transaction> CreateCopyTransaction(PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports) override;
    virtual LPCTSTR GetTempSupportEditorPageName() override;
-   virtual rptParagraph* BuildComparisonReportParagraph(PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports) override;
+   virtual WBFL::Reporter::Paragraph* BuildComparisonReportParagraph(PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports) override;
 };
 

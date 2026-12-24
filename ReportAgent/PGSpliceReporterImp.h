@@ -41,7 +41,7 @@
 #include "CPReportAgent.h"
 
 
-class rptReport;
+namespace WBFL::Reporter { class Report; }
 
 /////////////////////////////////////////////////////////////////////////////
 // CPGSpliceReporterImp

@@ -26,6 +26,8 @@
 #include <IFace/Tools.h>
 #include <IFace\Project.h>
 
+using namespace WBFL::Reporter;
+
 
 CShrinkageStrainChapterBuilder::CShrinkageStrainChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -37,18 +39,18 @@ LPCTSTR CShrinkageStrainChapterBuilder::GetName() const
    return TEXT("Shrinkage Strain Details");
 }
 
-rptChapter* CShrinkageStrainChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CShrinkageStrainChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
 
-   //rptChapter* pChapter;
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+   //Chapter* pChapter;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
    GET_IFACE2(pBroker, ILossParameters, pLossParams);
    ATLASSERT( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP );
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
    *pPara << _T("Shrinkage strain details are listed in the Time Step Details Report.") << rptNewLine;
 

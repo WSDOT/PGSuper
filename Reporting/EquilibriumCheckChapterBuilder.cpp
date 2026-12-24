@@ -34,6 +34,8 @@
 #include <IFace\AnalysisResults.h>
 #include <IFace\ReportOptions.h>
 
+using namespace WBFL::Reporter;
+
 
 CEquilibriumCheckChapterBuilder::CEquilibriumCheckChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -45,7 +47,7 @@ LPCTSTR CEquilibriumCheckChapterBuilder::GetName() const
    return TEXT("Equilibrium Check");
 }
 
-rptChapter* CEquilibriumCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CEquilibriumCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CEquilibriumCheckReportSpecification>(pRptSpec);
    auto pBroker = pGdrRptSpec->GetBroker();
@@ -53,8 +55,8 @@ rptChapter* CEquilibriumCheckChapterBuilder::Build(const std::shared_ptr<const W
    pgsPointOfInterest poi(pGdrRptSpec->GetPOI());
    IntervalIndexType intervalIdx = pGdrRptSpec->GetInterval();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker, ILossParameters, pLossParams);
@@ -77,12 +79,12 @@ rptChapter* CEquilibriumCheckChapterBuilder::Build(const std::shared_ptr<const W
    DuctIndexType nDucts = pTendonGeometry->GetDuctCount(girderKey);
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
-   INIT_UV_PROTOTYPE(rptForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    true);
-   INIT_UV_PROTOTYPE(rptMomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,    dist,       pDisplayUnits->GetComponentDimUnit(),    true);
-   INIT_UV_PROTOTYPE(rptAreaUnitValue,      area,       pDisplayUnits->GetAreaUnit(),            true);
-   INIT_UV_PROTOTYPE(rptLength4UnitValue,   inertia,    pDisplayUnits->GetMomentOfInertiaUnit(), true);
-   INIT_UV_PROTOTYPE(rptStressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            true);
+   INIT_UV_PROTOTYPE(ForceUnitValue,     force,      pDisplayUnits->GetGeneralForceUnit(),    true);
+   INIT_UV_PROTOTYPE(MomentUnitValue,    moment,     pDisplayUnits->GetSmallMomentUnit(),     true);
+   INIT_UV_PROTOTYPE(LengthUnitValue,    dist,       pDisplayUnits->GetComponentDimUnit(),    true);
+   INIT_UV_PROTOTYPE(AreaUnitValue,      area,       pDisplayUnits->GetAreaUnit(),            true);
+   INIT_UV_PROTOTYPE(Length4UnitValue,   inertia,    pDisplayUnits->GetMomentOfInertiaUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue,    modE,       pDisplayUnits->GetModEUnit(),            true);
    INIT_UV_PROTOTYPE(rptPointOfInterest,    location,   pDisplayUnits->GetSpanLengthUnit(),      true);
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);

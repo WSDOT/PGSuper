@@ -36,11 +36,11 @@ public:
    CSpecCheckSummaryChapterBuilder(bool referToDetailsReport,bool bSelect = true);
 
    virtual LPCTSTR GetName() const override;
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
-   virtual rptChapter* BuildEx(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level,
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   virtual WBFL::Reporter::Chapter* BuildEx(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level,
                                const pgsGirderArtifact* pGirderArtifact) const;
 
-   void CreateContent(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,
+   void CreateContent(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,
                       const pgsGirderArtifact* pGirderArtifact) const;
 
 

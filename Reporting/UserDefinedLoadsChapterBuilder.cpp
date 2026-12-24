@@ -33,6 +33,8 @@
 #include <PsgLib\DistributedLoadData.h>
 #include <PsgLib\MomentLoadData.h>
 
+using namespace WBFL::Reporter;
+
 
 CUserDefinedLoadsChapterBuilder::CUserDefinedLoadsChapterBuilder(bool bSelect, bool SimplifiedVersion) :
 CPGSuperChapterBuilder(bSelect),
@@ -45,7 +47,7 @@ LPCTSTR CUserDefinedLoadsChapterBuilder::GetName() const
    return TEXT("User Defined Loads");
 }
 
-rptChapter* CUserDefinedLoadsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CUserDefinedLoadsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -66,7 +68,7 @@ rptChapter* CUserDefinedLoadsChapterBuilder::Build(const std::shared_ptr<const W
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
@@ -86,24 +88,24 @@ rptChapter* CUserDefinedLoadsChapterBuilder::Build(const std::shared_ptr<const W
       {
          for ( GirderIndexType gdrIdx = firstGirderIdx; gdrIdx <= lastGirderIdx; gdrIdx++ )
          {
-            rptParagraph* pParagraph;
+            Paragraph* pParagraph;
 
             CSpanKey spanKey(spanIdx,gdrIdx);
 
             // Only print span and girder if we are in a multi span or multi girder loop
             if (lastSpanIdx != firstSpanIdx || lastGirderIdx != firstGirderIdx)
             {
-               pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+               pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
                *pChapter << pParagraph;
                *pParagraph << _T("Span ") << LABEL_SPAN(spanIdx) << _T(" Girder ") << LABEL_GIRDER(gdrIdx) << rptNewLine;
             }
 
-            pParagraph = new rptParagraph;
+            pParagraph = new Paragraph;
             *pChapter << pParagraph;
             *pParagraph << _T("Locations are measured from left support.") << rptNewLine;
 
             // tables of details - point loads first
-            rptParagraph* ppar1 = CreatePointLoadTable(pBroker, spanKey, pDisplayUnits, level, m_bSimplifiedVersion);
+            Paragraph* ppar1 = CreatePointLoadTable(pBroker, spanKey, pDisplayUnits, level, m_bSimplifiedVersion);
             *pChapter << ppar1;
 
             // distributed loads
@@ -121,17 +123,17 @@ rptChapter* CUserDefinedLoadsChapterBuilder::Build(const std::shared_ptr<const W
 }
 
 
-rptParagraph* CUserDefinedLoadsChapterBuilder::CreatePointLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
+Paragraph* CUserDefinedLoadsChapterBuilder::CreatePointLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            const CSpanKey& spanKey,
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level, bool bSimplifiedVersion)
 {
    USES_CONVERSION;
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    location,   pDisplayUnits->GetSpanLengthUnit(),  true );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,   force,   pDisplayUnits->GetGeneralForceUnit(), false );
-   INIT_SCALAR_PROTOTYPE(rptRcPercentage, percentage, pDisplayUnits->GetPercentageFormat());
+   INIT_UV_PROTOTYPE( LengthUnitValue,    location,   pDisplayUnits->GetSpanLengthUnit(),  true );
+   INIT_UV_PROTOTYPE( ForceUnitValue,   force,   pDisplayUnits->GetGeneralForceUnit(), false );
+   INIT_SCALAR_PROTOTYPE(Percentage, percentage, pDisplayUnits->GetPercentageFormat());
 
    ASSERT_SPAN_KEY(spanKey);
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -145,13 +147,13 @@ rptParagraph* CUserDefinedLoadsChapterBuilder::CreatePointLoadTable(std::shared_
    {
       GET_IFACE2(pBroker, IEventMap, pEventMap);
 
-      rptRcTable* table = rptStyleManager::CreateDefaultTable(5, _T("Point Loads"));
+      Table* table = StyleManager::CreateDefaultTable(5, _T("Point Loads"));
 
-      table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table->SetColumnStyle(4, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(4, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(4, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(4, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       *pParagraph << table;
 
@@ -159,7 +161,7 @@ rptParagraph* CUserDefinedLoadsChapterBuilder::CreatePointLoadTable(std::shared_
       (*table)(0, col++) << _T("Event");
       (*table)(0, col++) << _T("Load") << rptNewLine << _T("Case");
       (*table)(0, col++) << _T("Location");
-      (*table)(0, col++) << COLHDR(_T("Magnitude"), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+      (*table)(0, col++) << COLHDR(_T("Magnitude"), ForceUnitTag, pDisplayUnits->GetShearUnit());
       (*table)(0, col++) << _T("Description");
 
       RowIndexType row = table->GetNumberOfHeaderRows();
@@ -201,16 +203,16 @@ rptParagraph* CUserDefinedLoadsChapterBuilder::CreatePointLoadTable(std::shared_
    return pParagraph;
 }
 
-rptParagraph* CUserDefinedLoadsChapterBuilder::CreateDistributedLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
+Paragraph* CUserDefinedLoadsChapterBuilder::CreateDistributedLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            const CSpanKey& spanKey,
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level, bool bSimplifiedVersion)
 {
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptForcePerLengthUnitValue, force, pDisplayUnits->GetForcePerLengthUnit(), false);
-   INIT_SCALAR_PROTOTYPE(rptRcPercentage, percentage, pDisplayUnits->GetPercentageFormat());
+   INIT_UV_PROTOTYPE(LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(ForcePerLengthUnitValue, force, pDisplayUnits->GetForcePerLengthUnit(), false);
+   INIT_SCALAR_PROTOTYPE(Percentage, percentage, pDisplayUnits->GetPercentageFormat());
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    Float64 span_length = pBridge->GetSpanLength(spanKey.spanIndex, spanKey.girderIndex);
@@ -226,13 +228,13 @@ rptParagraph* CUserDefinedLoadsChapterBuilder::CreateDistributedLoadTable(std::s
    {
       GET_IFACE2(pBroker, IEventMap, pEventMap);
 
-      rptRcTable* table = rptStyleManager::CreateDefaultTable(7, _T("Distributed Loads"));
+      Table* table = StyleManager::CreateDefaultTable(7, _T("Distributed Loads"));
 
-      table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table->SetColumnStyle(6, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(6, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(6, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(6, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       *pParagraph << table;
 
@@ -241,8 +243,8 @@ rptParagraph* CUserDefinedLoadsChapterBuilder::CreateDistributedLoadTable(std::s
       (*table)(0, col++) << _T("Load") << rptNewLine << _T("Case");
       (*table)(0, col++) << _T("Start") << rptNewLine << _T("Location");
       (*table)(0, col++) << _T("End") << rptNewLine << _T("Location");
-      (*table)(0, col++) << COLHDR(_T("Start") << rptNewLine << _T("Magnitude"), rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
-      (*table)(0, col++) << COLHDR(_T("End") << rptNewLine << _T("Magnitude"), rptForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
+      (*table)(0, col++) << COLHDR(_T("Start") << rptNewLine << _T("Magnitude"), ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
+      (*table)(0, col++) << COLHDR(_T("End") << rptNewLine << _T("Magnitude"), ForcePerLengthUnitTag, pDisplayUnits->GetForcePerLengthUnit());
       (*table)(0, col++) << _T("Description");
 
       RowIndexType row = table->GetNumberOfHeaderRows();
@@ -313,16 +315,16 @@ rptParagraph* CUserDefinedLoadsChapterBuilder::CreateDistributedLoadTable(std::s
 }
 
 
-rptParagraph* CUserDefinedLoadsChapterBuilder::CreateMomentLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
+Paragraph* CUserDefinedLoadsChapterBuilder::CreateMomentLoadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,
                            const CSpanKey& spanKey,
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                            Uint16 level, bool bSimplifiedVersion)
 {
-   rptParagraph* pParagraph = new rptParagraph();
+   Paragraph* pParagraph = new Paragraph();
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,   moment,   pDisplayUnits->GetMomentUnit(), false );
-   INIT_SCALAR_PROTOTYPE(rptRcPercentage, percentage, pDisplayUnits->GetPercentageFormat());
+   INIT_UV_PROTOTYPE(LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE( MomentUnitValue,   moment,   pDisplayUnits->GetMomentUnit(), false );
+   INIT_SCALAR_PROTOTYPE(Percentage, percentage, pDisplayUnits->GetPercentageFormat());
 
    ASSERT_SPAN_KEY(spanKey);
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -336,21 +338,21 @@ rptParagraph* CUserDefinedLoadsChapterBuilder::CreateMomentLoadTable(std::shared
    {
       GET_IFACE2(pBroker, IEventMap, pEventMap);
 
-      rptRcTable* table = rptStyleManager::CreateDefaultTable(5, _T("End Moments"));
+      Table* table = StyleManager::CreateDefaultTable(5, _T("End Moments"));
 
       *pParagraph << table;
 
-      table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-      table->SetColumnStyle(4, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      table->SetStripeRowColumnStyle(4, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      table->SetColumnStyle(4, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      table->SetStripeRowColumnStyle(4, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       ColumnIndexType col = 0;
       (*table)(0, col++) << _T("Event");
       (*table)(0, col++) << _T("Load") << rptNewLine << _T("Case");
       (*table)(0, col++) << _T("Location");
-      (*table)(0, col++) << COLHDR(_T("Magnitude"), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(_T("Magnitude"), MomentUnitTag, pDisplayUnits->GetMomentUnit());
       (*table)(0, col++) << _T("Description");
 
       RowIndexType row = table->GetNumberOfHeaderRows();

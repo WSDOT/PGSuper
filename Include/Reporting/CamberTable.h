@@ -50,32 +50,32 @@ public:
    void Build_Deck(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey, 
                   bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint, bool bConstruction, bool bOverlay, bool bDeckPanels,
                   std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime time, const CamberMultipliers& cm,
-                  rptRcTable** pTable1,rptRcTable** pTable2,rptRcTable** pTable3) const;
+                  WBFL::Reporter::Table** pTable1,WBFL::Reporter::Table** pTable2,WBFL::Reporter::Table** pTable3) const;
 
    void Build_NoDeck(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
                      bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint, bool bConstruction, bool bOverlay,
                      std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime time, const CamberMultipliers& cm,
-                     rptRcTable** pTable1,rptRcTable** pTable2,rptRcTable** pTable3) const;
+                     WBFL::Reporter::Table** pTable1,WBFL::Reporter::Table** pTable2,WBFL::Reporter::Table** pTable3) const;
 
 private:
    void GetPointsOfInterest(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,PoiList* pvPoiRelease,PoiList* pvPoiStorage,PoiList* pvPoiErected) const;
    void Build_Deck_Y(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
       bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint, bool bConstruction, bool bOverlay, bool bDeckPanels,
       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime time, const CamberMultipliers& cm,
-      rptRcTable** pTable1, rptRcTable** pTable2, rptRcTable** pTable3) const;
+      WBFL::Reporter::Table** pTable1, WBFL::Reporter::Table** pTable2, WBFL::Reporter::Table** pTable3) const;
 
    void Build_Deck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
       bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint, bool bConstruction, bool bOverlay, bool bDeckPanels,
       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime time, const CamberMultipliers& cm,
-      rptRcTable** pTable1, rptRcTable** pTable2, rptRcTable** pTable3) const;
+      WBFL::Reporter::Table** pTable1, WBFL::Reporter::Table** pTable2, WBFL::Reporter::Table** pTable3) const;
 
    void Build_NoDeck_Y(std::shared_ptr<WBFL::EAF::Broker>pBroker, const CSegmentKey& segmentKey,
       bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint, bool bConstruction, bool bOverlay,
       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime time, const CamberMultipliers& cm,
-      rptRcTable** pTable1, rptRcTable** pTable2, rptRcTable** pTable3) const;
+      WBFL::Reporter::Table** pTable1, WBFL::Reporter::Table** pTable2, WBFL::Reporter::Table** pTable3) const;
 
    void Build_NoDeck_XY(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
       bool bTempStrands, bool bSidewalk, bool bShearKey, bool bLongitudinalJoint, bool bConstruction, bool bOverlay,
       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, pgsTypes::CreepTime time, const CamberMultipliers& cm,
-      rptRcTable** pTable1, rptRcTable** pTable2, rptRcTable** pTable3) const;
+      WBFL::Reporter::Table** pTable1, WBFL::Reporter::Table** pTable2, WBFL::Reporter::Table** pTable3) const;
 };

@@ -32,9 +32,11 @@
 #include <PsgLib\SpecLibraryEntry.h>
 #include <PsgLib\StrandData.h>
 
+using namespace WBFL::Reporter;
+
 
 CPostTensionInteractionTable::CPostTensionInteractionTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -48,9 +50,9 @@ rptRcTable(NumColumns,0)
    DEFINE_UV_PROTOTYPE( stress,      pDisplayUnits->GetStressUnit(),          false );
 }
 
-CPostTensionInteractionTable* CPostTensionInteractionTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CPostTensionInteractionTable* CPostTensionInteractionTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
    
    GET_IFACE2(pBroker,ISegmentData,pSegmentData);
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
@@ -85,17 +87,17 @@ CPostTensionInteractionTable* CPostTensionInteractionTable::PrepareTable(rptChap
    }
 
    CPostTensionInteractionTable* table = new CPostTensionInteractionTable(numColumns, pDisplayUnits);
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
    table->m_bIsPrismatic = bIsPrismatic;
    table->m_bIsAsymmetric = bIsAsymmetric;
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    pParagraph->SetName(_T("Effect of temporary strand jacking on previously stressed temporary strands"));
    *pParagraph << pParagraph->GetName() << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    if (spMode == pgsTypes::spmGross)
@@ -104,22 +106,22 @@ CPostTensionInteractionTable* CPostTensionInteractionTable::PrepareTable(rptChap
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Before_Shipping_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}\\left[\\left(e_{pty}I_{yy} + e_{ptx}I_{xy}\\right)e_{pty} + \\left(e_{ptx}I_{xx} + e_{pty}I_{xy}\\right)e_{ptx}\\right]}{I_{xx}I_{yy} - I_{xy}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_Fpt_Before_Shipping_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}\\left[\\left(e_{pty}I_{yy} + e_{ptx}I_{xy}\\right)e_{pty} + \\left(e_{ptx}I_{xx} + e_{pty}I_{xy}\\right)e_{ptx}\\right]}{I_{xx}I_{yy} - I_{xy}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}\\left[\\left(e_{pty}I_{yy} + e_{ptx}I_{xy}\\right)e_{pty} + \\left(e_{ptx}I_{xx} + e_{pty}I_{xy}\\right)e_{ptx}\\right]}{I_{xx}I_{yy} - I_{xy}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_Fpt_Gross_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}\\left[\\left(e_{pty}I_{yy} + e_{ptx}I_{xy}\\right)e_{pty} + \\left(e_{ptx}I_{xx} + e_{pty}I_{xy}\\right)e_{ptx}\\right]}{I_{xx}I_{yy} - I_{xy}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Before_Shipping_Gross.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}e_{pt}^2}{I_g} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_Fpt_Before_Shipping_Gross.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}e_{pt}^2}{I_g} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Gross.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}e_{pt}^2}{I_g} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_Fpt_Gross.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_g} + \\dfrac{P_{pt}e_{pt}^2}{I_g} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
       }
    }
@@ -129,22 +131,22 @@ CPostTensionInteractionTable* CPostTensionInteractionTable::PrepareTable(rptChap
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Before_Shipping_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}\\left[\\left(e_{ptyt}I_{yyt} + e_{ptxt}I_{xyt}\\right)e_{ptyt} + \\left(e_{ptxt}I_{xxt} + e_{ptyt}I_{xyt}\\right)e_{ptxt}\\right]}{I_{xxt}I_{yyt} - I_{xyt}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_Fpt_Before_Shipping_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}\\left[\\left(e_{ptyt}I_{yyt} + e_{ptxt}I_{xyt}\\right)e_{ptyt} + \\left(e_{ptxt}I_{xxt} + e_{ptyt}I_{xyt}\\right)e_{ptxt}\\right]}{I_{xxt}I_{yyt} - I_{xyt}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}\\left[\\left(e_{ptyt}I_{yyt} + e_{ptxt}I_{xyt}\\right)e_{ptyt} + \\left(e_{ptxt}I_{xxt} + e_{ptyt}I_{xyt}\\right)e_{ptxt}\\right]}{I_{xxt}I_{yyt} - I_{xyt}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_Fpt_Transformed_Asymmetric.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}\\left[\\left(e_{ptyt}I_{yyt} + e_{ptxt}I_{xyt}\\right)e_{ptyt} + \\left(e_{ptxt}I_{xxt} + e_{ptyt}I_{xyt}\\right)e_{ptxt}\\right]}{I_{xxt}I_{yyt} - I_{xyt}^2} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
       }
       else
       {
          if (tempStrandUsage == pgsTypes::ttsPTBeforeShipping)
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Before_Shipping_Transformed.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}e_{ptt}^2}{I_{gt}} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_Fpt_Before_Shipping_Transformed.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}e_{ptt}^2}{I_{gt}} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_c}f_{cgpt} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {
-            *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fpt_Transformed.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}e_{ptt}^2}{I_{gt}} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("Delta_Fpt_Transformed.png"), _T("\\begin{aligned} f_{pt\\,max} &= f_{pj} - \\Delta f_{pA} - \\Delta f_{pF} = f_{pj} - \\Delta f_{pA} + \\dfrac{x}{L_g}\\Delta f_{pFT} \\\\ P_{pt} &= A_{pt}f_{pt\\,max} \\\\ f_{cgpt} &= \\dfrac{P_{pt}}{A_{gt}} + \\dfrac{P_{pt}e_{ptt}^2}{I_{gt}} \\\\ \\Delta f_{pt} &= \\dfrac{E_p}{E_{ci}}f_{cgpt} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
          }
       }
    }
@@ -235,11 +237,11 @@ CPostTensionInteractionTable* CPostTensionInteractionTable::PrepareTable(rptChap
 
    ColumnIndexType col = 0;
    *pParagraph << table << rptNewLine;
-   (*table)(0, col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("End of Girder"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0, col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0, col++) << COLHDR(_T("x"),rptLengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
-   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pt max")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0, col++) << COLHDR(Sub2(_T("P"),_T("pt")), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
+   (*table)(0, col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("End of Girder"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0, col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0, col++) << COLHDR(_T("x"),LengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
+   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pt max")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0, col++) << COLHDR(Sub2(_T("P"),_T("pt")), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit() );
 
    if (!bIsPrismatic)
    {
@@ -247,47 +249,47 @@ CPostTensionInteractionTable* CPostTensionInteractionTable::PrepareTable(rptChap
       {
          if (bIsAsymmetric)
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptx")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pty")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xx")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yy")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xy")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptx")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pty")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xx")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yy")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xy")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
          else
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("pt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
       }
       else
       {
          if (bIsAsymmetric)
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptxt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptyt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xxt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yyt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xyt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptxt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptyt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xxt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("yyt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("xyt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
          else
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptt")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("gt")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("e"), _T("ptt")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("A"), _T("gt")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("gt")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
          }
       }
    }
 
-   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("cgpt")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pt")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0, col++) << COLHDR(RPT_STRESS(_T("cgpt")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pt")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    return table;
 }
 
-void CPostTensionInteractionTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CPostTensionInteractionTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    Float64 Ag, Ybg, Ixx, Iyy, Ixy;
    pDetails->pLosses->GetNoncompositeProperties(&Ag, &Ybg, &Ixx, &Iyy, &Ixy);

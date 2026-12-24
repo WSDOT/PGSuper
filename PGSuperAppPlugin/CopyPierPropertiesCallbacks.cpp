@@ -37,21 +37,23 @@
 #include <Reporter\ReportingUtils.h>
 #include <EAF\EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 
 /////////// reporting utilities
-inline void ColorFromRow(rptRcTable* p_table, RowIndexType row, ColumnIndexType nCols)
+inline void ColorFromRow(Table* p_table, RowIndexType row, ColumnIndexType nCols)
 {
    // Color background of From pier row
    for (ColumnIndexType col = 0; col < nCols; col++)
    {
-      rptRiStyle::FontColor color = rptRiStyle::Yellow;
-      (*p_table)(row, col) << new rptRcBgColor(color);
+      Style::FontColor color = Style::Yellow;
+      (*p_table)(row, col) << new BackgroundColor(color);
       (*p_table)(row, col).SetFillBackGroundColor(color);
    }
 }
 
 // Common function to write comparison cell
-inline void WriteCompareCell(rptRcTable* p_table, RowIndexType row, ColumnIndexType col, bool isFrom, bool isEqual)
+inline void WriteCompareCell(Table* p_table, RowIndexType row, ColumnIndexType col, bool isFrom, bool isEqual)
 {
    if (!isFrom)
    {
@@ -273,13 +275,13 @@ static bool CanCopyConnectionData(PierIndexType fromPierIdx,const std::vector<Pi
 
 
 // Declaration of comparison reports
-static void PierAllPropertiesComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx);
-static void PierConnectionPropertiesComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);
-static void PierDiaphragmPropertiesComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx);
-static void PierModelPropertiesComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx);
+static void PierAllPropertiesComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx);
+static void PierConnectionPropertiesComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);
+static void PierDiaphragmPropertiesComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx);
+static void PierModelPropertiesComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx);
 
-static void PierMaterialsComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx);
-static void write_connection_abbrevation_footnotes(rptParagraph * pPara);
+static void PierMaterialsComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx);
+static void write_connection_abbrevation_footnotes(Paragraph * pPara);
 
 ////////////////////////////////////////////////////
 //////////////////// Transaction Classes ////////////
@@ -660,9 +662,9 @@ LPCTSTR CCopyPierAllProperties::GetPierEditorPageName()
    return PIERDLG_PAGE_LOCATION;
 }
 
-rptParagraph* CCopyPierAllProperties::BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers)
+Paragraph* CCopyPierAllProperties::BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    auto pBroker = EAFGetBroker();
 
    PierAllPropertiesComparison(pPara, pBroker, fromPierIdx);
@@ -696,9 +698,9 @@ LPCTSTR CCopyPierConnectionProperties::GetPierEditorPageName()
    return PIERDLG_PAGE_CONNECTIONS;
 }
 
-rptParagraph* CCopyPierConnectionProperties::BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers)
+Paragraph* CCopyPierConnectionProperties::BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    auto pBroker = EAFGetBroker();
 
    PierConnectionPropertiesComparison(pPara, pBroker, fromPierIdx, toPiers);
@@ -732,9 +734,9 @@ LPCTSTR CCopyPierDiaphragmProperties::GetPierEditorPageName()
    return PIERDLG_PAGE_CONNECTIONS;
 }
 
-rptParagraph* CCopyPierDiaphragmProperties::BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers)
+Paragraph* CCopyPierDiaphragmProperties::BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    auto pBroker = EAFGetBroker();
 
    PierDiaphragmPropertiesComparison(pPara, pBroker, fromPierIdx);
@@ -769,9 +771,9 @@ LPCTSTR CCopyPierModelProperties::GetPierEditorPageName()
    return PIERDLG_PAGE_LAYOUT;
 }
 
-rptParagraph* CCopyPierModelProperties::BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers)
+Paragraph* CCopyPierModelProperties::BuildComparisonReportParagraph(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    auto pBroker = EAFGetBroker();
 
    PierModelPropertiesComparison(pPara, pBroker, fromPierIdx);
@@ -786,13 +788,13 @@ rptParagraph* CCopyPierModelProperties::BuildComparisonReportParagraph(PierIndex
 //////////////////// Reporting functions /////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////
 
-void PierAllPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx)
+void PierAllPropertiesComparison(Paragraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx)
 {
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
    ColumnIndexType nCols = 3;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, _T("Pier Properties"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols, _T("Pier Properties"));
    *pPara << p_table << rptNewLine;
 
    ColumnIndexType col = 0;
@@ -866,21 +868,21 @@ void PierAllPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::EAF
    }
 }
 
-void PierConnectionPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers)
+void PierConnectionPropertiesComparison(Paragraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers)
 {
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
 
    ColumnIndexType nCols = 11;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, _T("Pier Connections"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols, _T("Pier Connections"));
    *pPara << p_table;
 
    p_table->SetNumberOfHeaderRows(2);
 
-   p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    p_table->SetRowSpan(0,col++,2);
@@ -890,16 +892,16 @@ void PierConnectionPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WB
 
    p_table->SetColumnSpan(0,col,4);
    (*p_table)(0,col) << _T("Back");
-   (*p_table)(1,col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(1,col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*p_table)(1,col++) << _T("Bearing") << rptNewLine << _T("Offset") << rptNewLine << _T("Measure");
-   (*p_table)(1,col++) << COLHDR(_T("End") << rptNewLine << _T("Distance"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(1,col++) << COLHDR(_T("End") << rptNewLine << _T("Distance"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*p_table)(1,col++) << _T("End") << rptNewLine << _T("Distance") << rptNewLine << _T("Measure");
 
    p_table->SetColumnSpan(0,col,4);
    (*p_table)(0,col) << _T("Ahead");
-   (*p_table)(1,col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(1,col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Offset"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*p_table)(1,col++) << _T("Bearing") << rptNewLine << _T("Offset") << rptNewLine << _T("Measure");
-   (*p_table)(1,col++) << COLHDR(_T("End") << rptNewLine << _T("Distance"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(1,col++) << COLHDR(_T("End") << rptNewLine << _T("Distance"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*p_table)(1,col++) << _T("End") << rptNewLine << _T("Distance") << rptNewLine << _T("Measure");
 
    RowIndexType irow = p_table->GetNumberOfHeaderRows();
@@ -1023,22 +1025,22 @@ void PierConnectionPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WB
    *pPara << rptNewLine;
 }
 
-void PierDiaphragmPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx)
+void PierDiaphragmPropertiesComparison(Paragraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx)
 {
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
 
    ColumnIndexType nCols = 10;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,_T("Pier Diaphragms"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,_T("Pier Diaphragms"));
    *pPara << p_table << rptNewLine;
 
    p_table->SetNumberOfHeaderRows(2);
 
-   p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    p_table->SetRowSpan(0,col++,2);
@@ -1047,17 +1049,17 @@ void PierDiaphragmPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBF
 
    p_table->SetColumnSpan(0,col,4);
    (*p_table)(0,col) << _T("Diaphragm - Back");
-   (*p_table)(1,col++) << COLHDR(_T("Height"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*p_table)(1,col++) << COLHDR(_T("Width"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(1,col++) << COLHDR(_T("Height"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(1,col++) << COLHDR(_T("Width"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*p_table)(1,col++) << _T("Loading");
-   (*p_table)(1,col++) << COLHDR(_T("Location(*)"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(1,col++) << COLHDR(_T("Location(*)"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
 
    p_table->SetColumnSpan(0,col,4);
    (*p_table)(0,col) << _T("Diaphragm - Ahead");
-   (*p_table)(1,col++) << COLHDR(_T("Height"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*p_table)(1,col++) << COLHDR(_T("Width"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(1,col++) << COLHDR(_T("Height"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(1,col++) << COLHDR(_T("Width"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*p_table)(1,col++) << _T("Loading");
-   (*p_table)(1,col++) << COLHDR(_T("Location(*)"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(1,col++) << COLHDR(_T("Location(*)"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
 
    RowIndexType row = p_table->GetNumberOfHeaderRows();
 
@@ -1200,17 +1202,17 @@ void PierDiaphragmPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBF
    }
 }
 
-void PierBearingPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx)
+void PierBearingPropertiesComparison(Paragraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx)
 {
 }
 
-void PierModelPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx)
+void PierModelPropertiesComparison(Paragraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx)
 {
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, spandim, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, spandim, pDisplayUnits->GetSpanLengthUnit(), false);
 
    PierIndexType nPiers = pBridgeDesc->GetPierCount();
 
@@ -1225,11 +1227,11 @@ void PierModelPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::E
 
    // Cap Dimensions
    ColumnIndexType nCols = isAnyPhysical ? 14 : 3;
-   rptRcTable* p_capdim_table = rptStyleManager::CreateDefaultTable(nCols, (isAnyPhysical ? _T("Pier Model Type and Cap Geometry"): _T("Pier Model Type")));
+   Table* p_capdim_table = StyleManager::CreateDefaultTable(nCols, (isAnyPhysical ? _T("Pier Model Type and Cap Geometry"): _T("Pier Model Type")));
    *pPara << p_capdim_table << rptNewLine;
 
-   p_capdim_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   p_capdim_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   p_capdim_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   p_capdim_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 1;
    (*p_capdim_table)(0, col++) << _T("Same") << rptNewLine << _T("as") << rptNewLine << _T("From") << rptNewLine << _T("Pier?");
@@ -1237,17 +1239,17 @@ void PierModelPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::E
 
    if (isAnyPhysical)
    {
-      (*p_capdim_table)(0, col++) << COLHDR(_T("H1"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_capdim_table)(0, col++) << COLHDR(_T("H2"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_capdim_table)(0, col++) << COLHDR(_T("H3"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_capdim_table)(0, col++) << COLHDR(_T("H4"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_capdim_table)(0, col++) << COLHDR(_T("X1"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_capdim_table)(0, col++) << COLHDR(_T("X2"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_capdim_table)(0, col++) << COLHDR(_T("X3"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_capdim_table)(0, col++) << COLHDR(_T("X4"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_capdim_table)(0, col++) << COLHDR(_T("X5"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_capdim_table)(0, col++) << COLHDR(_T("X6"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_capdim_table)(0, col++) << COLHDR(_T("W"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("H1"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("H2"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("H3"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("H4"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("X1"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("X2"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("X3"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("X4"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("X5"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("X6"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_capdim_table)(0, col++) << COLHDR(_T("W"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
 
    RowIndexType row = p_capdim_table->GetNumberOfHeaderRows();
@@ -1318,18 +1320,18 @@ void PierModelPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::E
    {
       // Gross column layouts
       ColumnIndexType nCols = 7;
-      rptRcTable* p_col_layout_table = rptStyleManager::CreateDefaultTable(nCols, _T("Pier Column Layouts"));
+      Table* p_col_layout_table = StyleManager::CreateDefaultTable(nCols, _T("Pier Column Layouts"));
       *pPara << p_col_layout_table << rptNewLine;
 
-      p_col_layout_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_col_layout_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_col_layout_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_col_layout_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       ColumnIndexType col = 1;
       (*p_col_layout_table)(0, col++) << _T("Same") << rptNewLine << _T("as") << rptNewLine << _T("From") << rptNewLine << _T("Pier?");
       (*p_col_layout_table)(0, col++) << _T("Base of Column") << rptNewLine << _T("Defined by");
       (*p_col_layout_table)(0, col++) << _T("Long. Base") << rptNewLine << _T("Fixity");
       (*p_col_layout_table)(0, col++) << _T("Locator") << rptNewLine << _T("Column") << rptNewLine << _T("#");
-      (*p_col_layout_table)(0, col++) << COLHDR(_T("Is") << rptNewLine << _T("Located"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_col_layout_table)(0, col++) << COLHDR(_T("Is") << rptNewLine << _T("Located"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
       (*p_col_layout_table)(0, col++) << _T("Datum");
 
       RowIndexType row = p_col_layout_table->GetNumberOfHeaderRows();
@@ -1386,21 +1388,21 @@ void PierModelPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::E
 
       // Column details
       nCols = 9;
-      rptRcTable* p_col_details_table = rptStyleManager::CreateDefaultTable(nCols, _T("Pier Column Details"));
+      Table* p_col_details_table = StyleManager::CreateDefaultTable(nCols, _T("Pier Column Details"));
       *pPara << p_col_details_table << rptNewLine;
 
-      p_col_details_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_col_details_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_col_details_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_col_details_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       col = 1;
       (*p_col_details_table)(0, col++) << _T("Same") << rptNewLine << _T("as") << rptNewLine << _T("From") << rptNewLine << _T("Pier?");
       (*p_col_details_table)(0, col++) << _T("Column") << rptNewLine << _T("#");
-      (*p_col_details_table)(0, col++) << COLHDR(_T("Column") << rptNewLine << _T("Height"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_col_details_table)(0, col++) << COLHDR(_T("Column") << rptNewLine << _T("Height"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
       (*p_col_details_table)(0, col++) << _T("Transverse") << rptNewLine << _T("Fixity");
       (*p_col_details_table)(0, col++) << _T("Shape");
-      (*p_col_details_table)(0, col++) << COLHDR(_T("Diameter") << rptNewLine << _T("or Width"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_col_details_table)(0, col++) << COLHDR(_T("Depth"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_col_details_table)(0, col++) << COLHDR(_T("Spacing"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_col_details_table)(0, col++) << COLHDR(_T("Diameter") << rptNewLine << _T("or Width"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_col_details_table)(0, col++) << COLHDR(_T("Depth"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_col_details_table)(0, col++) << COLHDR(_T("Spacing"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
       row = p_col_details_table->GetNumberOfHeaderRows();
 
@@ -1496,18 +1498,18 @@ void PierModelPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::E
    }
 }
 
-void PierMaterialsComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx)
+void PierMaterialsComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, PierIndexType fromPierIdx)
 {
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
-   INIT_UV_PROTOTYPE( rptDensityUnitValue, density, pDisplayUnits->GetDensityUnit(),      false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
+   INIT_UV_PROTOTYPE( DensityUnitValue, density, pDisplayUnits->GetDensityUnit(),      false );
 
    ColumnIndexType nCols = 8;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, _T("Pier Material Comparison"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols, _T("Pier Material Comparison"));
    *pPara << p_table<<rptNewLine;
 
    ColumnIndexType iCol = 0;
@@ -1515,10 +1517,10 @@ void PierMaterialsComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Bro
    (*p_table)(0,iCol++) << _T("Same") << rptNewLine <<  _T("as") << rptNewLine <<_T("From") << rptNewLine <<_T("Pier?");
    (*p_table)(0,iCol++) << _T("Model") << rptNewLine << _T("Type");
    (*p_table)(0,iCol++) << _T("Concrete") << rptNewLine << _T("Type");
-   (*p_table)(0,iCol++) << COLHDR(RPT_FC,rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*p_table)(0,iCol++) << COLHDR(_T("Density") << rptNewLine << _T("for") << rptNewLine << _T("Strength"),rptDensityUnitTag, pDisplayUnits->GetDensityUnit() );
-   (*p_table)(0,iCol++) << COLHDR(_T("Density") << rptNewLine << _T("for") << rptNewLine << _T("Weight"),rptDensityUnitTag, pDisplayUnits->GetDensityUnit() );
-   (*p_table)(0,iCol++) << COLHDR(_T("Max") << rptNewLine << _T("Aggregate") << rptNewLine << _T("Size"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(0,iCol++) << COLHDR(RPT_FC,StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(0,iCol++) << COLHDR(_T("Density") << rptNewLine << _T("for") << rptNewLine << _T("Strength"),DensityUnitTag, pDisplayUnits->GetDensityUnit() );
+   (*p_table)(0,iCol++) << COLHDR(_T("Density") << rptNewLine << _T("for") << rptNewLine << _T("Weight"),DensityUnitTag, pDisplayUnits->GetDensityUnit() );
+   (*p_table)(0,iCol++) << COLHDR(_T("Max") << rptNewLine << _T("Aggregate") << rptNewLine << _T("Size"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    GET_IFACE2(pBroker,ILibrary, pLib );
    GET_IFACE2(pBroker,ISpecification, pSpec );
@@ -1594,7 +1596,7 @@ void PierMaterialsComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Bro
    }
 }
 
-void write_connection_abbrevation_footnotes(rptParagraph * pPara)
+void write_connection_abbrevation_footnotes(Paragraph * pPara)
 {
    *pPara << Underline(Bold(_T("Legend:"))) << rptNewLine;
    *pPara << Bold(_T("Bearing Offset Measure")) << rptNewLine;

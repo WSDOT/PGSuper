@@ -34,6 +34,8 @@
 
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 
 #define CURRENT_VERSION 4.0
 
@@ -2971,16 +2973,16 @@ const CLiveLoadFactorModel2& RatingLibraryEntry::GetLiveLoadFactorModel2(pgsType
    return m_SpecialPermitLiveLoadFactorModels2[permitType];
 }
 
-void write_load_factors(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, LPCTSTR lpszName, const CLiveLoadFactorModel& model);
+void write_load_factors(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, LPCTSTR lpszName, const CLiveLoadFactorModel& model);
 
-void RatingLibraryEntry::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void RatingLibraryEntry::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    *pPara << _T("Load Rating Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << Bold(_T("Name: ")) << GetName() << rptNewLine;
@@ -2988,7 +2990,7 @@ void RatingLibraryEntry::Report(rptChapter* pChapter, std::shared_ptr<IEAFDispla
    *pPara << Bold(_T("Based on:  ")) << WBFL::LRFD::MBEManager::GetSpecificationName() << _T(", ") << WBFL::LRFD::MBEManager::GetEditionAsString();
 
 
-   pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << _T("Live Load Factors for Load Rating") << rptNewLine;
 
@@ -3002,11 +3004,11 @@ void RatingLibraryEntry::Report(rptChapter* pChapter, std::shared_ptr<IEAFDispla
    write_load_factors(pChapter, pDisplayUnits, _T("Permit - Special - Multiple Trip, mixed with traffic"), GetLiveLoadFactorModel(pgsTypes::ptMultipleTripWithTraffic));
 }
 
-void write_load_factors(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, LPCTSTR lpszName, const CLiveLoadFactorModel& model)
+void write_load_factors(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, LPCTSTR lpszName, const CLiveLoadFactorModel& model)
 {
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
 
-   rptRcScalar scalar;
+   Scalar scalar;
    scalar.SetFormat(WBFL::System::NumericFormatTool::Format::Fixed);
    scalar.SetWidth(6);
    scalar.SetPrecision(2);
@@ -3038,11 +3040,11 @@ void write_load_factors(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> 
 
    }
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pPara;
    *pPara << lpszName << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("Live Load Factor Model: ") << strModel << rptNewLine;
 

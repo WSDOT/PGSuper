@@ -38,6 +38,8 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
+
 
 CDeckElevationChapterBuilder::CDeckElevationChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -49,7 +51,7 @@ LPCTSTR CDeckElevationChapterBuilder::GetName() const
    return TEXT("Roadway Elevations");
 }
 
-rptChapter* CDeckElevationChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CDeckElevationChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pSpec->GetBroker();
@@ -67,14 +69,14 @@ rptChapter* CDeckElevationChapterBuilder::Build(const std::shared_ptr<const WBFL
 
 }
 
-rptChapter* CDeckElevationChapterBuilder::BuildDeckOnGirder(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
+Chapter* CDeckElevationChapterBuilder::BuildDeckOnGirder(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
 {
    auto pSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pSpec->GetBroker();
 
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
    auto pSGRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
 
@@ -84,11 +86,11 @@ rptChapter* CDeckElevationChapterBuilder::BuildDeckOnGirder(const std::shared_pt
       girderKey = pSGRptSpec->GetGirderKey();
    }
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Deck Elevations") << rptNewLine;
    (*pChapter) << pPara;
 
-   pPara = new rptParagraph();
+   pPara = new Paragraph();
    (*pChapter) << pPara;
    *pPara << _T("Web Offset is measured from and normal to the centerline girder at top of girder") << rptNewLine;
    *pPara << _T("Station, Offset, and Elev are given for 10th points between bearings along the girder webs") << rptNewLine;
@@ -97,9 +99,9 @@ rptChapter* CDeckElevationChapterBuilder::BuildDeckOnGirder(const std::shared_pt
    // Bridge Elevation Table
    //
 
-   INIT_UV_PROTOTYPE(rptLengthSectionValue, webDim, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue, cogoPoint, pDisplayUnits->GetAlignmentLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthSectionValue, webDim, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthSectionValue, cogoPoint, pDisplayUnits->GetAlignmentLengthUnit(), true);
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    GET_IFACE2(pBroker, IRoadway, pAlignment);
@@ -118,7 +120,7 @@ rptChapter* CDeckElevationChapterBuilder::BuildDeckOnGirder(const std::shared_pt
    {
       std::_tostringstream os;
       os << _T("Span ") << LABEL_SPAN(spanIdx) << std::endl;
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(14, os.str().c_str());
+      Table* pTable = StyleManager::CreateDefaultTable(14, os.str().c_str());
       (*pPara) << pTable << rptNewLine;
 
       pTable->SetNumberOfHeaderRows(1);
@@ -127,8 +129,8 @@ rptChapter* CDeckElevationChapterBuilder::BuildDeckOnGirder(const std::shared_pt
       ColumnIndexType col = 0;
       for (col = 0; col < pTable->GetNumberOfColumns(); col++)
       {
-         pTable->SetColumnStyle(col, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         pTable->SetStripeRowColumnStyle(col, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         pTable->SetColumnStyle(col, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         pTable->SetStripeRowColumnStyle(col, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
       }
 
       col = 0;
@@ -198,7 +200,7 @@ rptChapter* CDeckElevationChapterBuilder::BuildDeckOnGirder(const std::shared_pt
                Float64 elev = pAlignment->GetElevation(sta, total_offset);
 
                (*pTable)(row, col) << RPT_OFFSET(webOffset, dist);
-               (*pTable)(row + 1, col) << rptRcStation(sta, &pDisplayUnits->GetStationFormat());
+               (*pTable)(row + 1, col) << WBFL::Reporter::Station(sta, &pDisplayUnits->GetStationFormat());
                (*pTable)(row + 2, col) << RPT_OFFSET(total_offset, dist);
                (*pTable)(row + 3, col) << dist.SetValue(elev);
 
@@ -213,16 +215,16 @@ rptChapter* CDeckElevationChapterBuilder::BuildDeckOnGirder(const std::shared_pt
    return pChapter;
 }
 
-rptChapter* CDeckElevationChapterBuilder::BuildNoDeck(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CDeckElevationChapterBuilder::BuildNoDeck(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    BuildNoDeckElevationContent(pChapter,pRptSpec,level);
 
    return pChapter;
 }
 
-void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(rptChapter * pChapter,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(Chapter * pChapter,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pSpec->GetBroker();
@@ -236,11 +238,11 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(rptChapter * pCha
       girderKey = pSGRptSpec->GetGirderKey();
    }
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Design and Finished Elevations") << rptNewLine;
    (*pChapter) << pPara;
 
-   pPara = new rptParagraph();
+   pPara = new Paragraph();
    (*pChapter) << pPara;
    *pPara << _T("Offsets are measured from and normal to the left edge, centerline (CL), and right edge of girder at top of girder.") << rptNewLine;
    *pPara << _T("Design elevations are the deck surface elevations along CL girder defined by the alignment, profile, and superelevations.") << rptNewLine;
@@ -252,8 +254,8 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(rptChapter * pCha
    const auto& slab_offset_criteria = pSpecEntry->GetSlabOffsetCriteria();
    Float64 tolerance = slab_offset_criteria.FinishedElevationTolerance;
    
-   INIT_UV_PROTOTYPE(rptLengthSectionValue, dim1, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue, dim2, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthSectionValue, dim1, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthSectionValue, dim2, pDisplayUnits->GetComponentDimUnit(), true);
    *pPara << _T("Finished elevations in red text differ from the design elevation by more than ") << symbol(PLUS_MINUS) << dim1.SetValue(tolerance) << _T(" (") << symbol(PLUS_MINUS) << dim2.SetValue(tolerance) << _T(")") << rptNewLine;
 
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -269,7 +271,7 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(rptChapter * pCha
 
       if (pDeck->bInputAsDepthAndDensity == false)
       {
-         INIT_UV_PROTOTYPE(rptLengthSectionValue, olay, pDisplayUnits->GetComponentDimUnit(), true);
+         INIT_UV_PROTOTYPE(LengthSectionValue, olay, pDisplayUnits->GetComponentDimUnit(), true);
          *pPara << _T("Overlay is defined by weight. Overlay depth assumed to be ") << olay.SetValue(overlay) << _T(".") << rptNewLine;
       }
    }
@@ -278,9 +280,9 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(rptChapter * pCha
    // Bridge Elevation Table
    //
 
-   INIT_UV_PROTOTYPE(rptLengthSectionValue, webDim, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue, cogoPoint, pDisplayUnits->GetAlignmentLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthSectionValue, webDim, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthSectionValue, cogoPoint, pDisplayUnits->GetAlignmentLengthUnit(), true);
 
    GET_IFACE2(pBroker, IRoadway, pAlignment);
    GET_IFACE2(pBroker, IPointOfInterest, pPoi);
@@ -324,7 +326,7 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(rptChapter * pCha
 
       std::_tostringstream os;
       os << _T("Span ") << LABEL_SPAN(spanIdx) << std::endl;
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(14, os.str().c_str());
+      Table* pTable = StyleManager::CreateDefaultTable(14, os.str().c_str());
       (*pPara) << pTable << rptNewLine;
 
       pTable->SetNumberOfHeaderRows(1);
@@ -333,8 +335,8 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(rptChapter * pCha
       ColumnIndexType col = 0;
       for (col = 0; col < 3; col++)
       {
-         pTable->SetColumnStyle(col, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         pTable->SetStripeRowColumnStyle(col, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         pTable->SetColumnStyle(col, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         pTable->SetStripeRowColumnStyle(col, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
       }
 
       col = 0;
@@ -439,13 +441,13 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(rptChapter * pCha
             {
                Float64 design_elevation = pAlignment->GetElevation(station[i], offset[i]);
 
-               (*pTable)(row + i*row_step + 0, col) << rptRcStation(station[i], &pDisplayUnits->GetStationFormat());
+               (*pTable)(row + i*row_step + 0, col) << WBFL::Reporter::Station(station[i], &pDisplayUnits->GetStationFormat());
                (*pTable)(row + i*row_step + 1, col) << RPT_OFFSET(offset[i], dist);
                (*pTable)(row + i*row_step + 2, col) << dist.SetValue(design_elevation);
 
                // if finished elevation differs from design_elevation by more than tolerance, use red text for the finished_elevation
-               rptRiStyle::FontColor color = IsEqual(design_elevation, finished_elevation[i], tolerance) ? rptRiStyle::Black : rptRiStyle::Red;
-               rptRcColor* pColor = new rptRcColor(color);
+               Style::FontColor color = IsEqual(design_elevation, finished_elevation[i], tolerance) ? Style::Black : Style::Red;
+               TextColor* pColor = new TextColor(color);
                (*pTable)(row + i*row_step + 3, col) << pColor << dist.SetValue(finished_elevation[i]) << color(Black);
             }
 

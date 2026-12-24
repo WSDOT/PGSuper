@@ -33,12 +33,12 @@ public:
 
    virtual LPCTSTR GetName() const override;
 
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
-   void BuildNoDeckElevationContent(rptChapter* pChapter,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const;
+   void BuildNoDeckElevationContent(WBFL::Reporter::Chapter* pChapter,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const;
 
 
 protected:
-   rptChapter* BuildDeckOnGirder(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const;
-   rptChapter* BuildNoDeck(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const;
+   WBFL::Reporter::Chapter* BuildDeckOnGirder(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const;
+   WBFL::Reporter::Chapter* BuildNoDeck(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const;
 };

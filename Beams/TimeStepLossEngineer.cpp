@@ -48,6 +48,8 @@
 #include <numeric>
 #include <algorithm>
 
+using namespace WBFL::Reporter;
+
 #define USE_ALL_POI
 //#if defined _DEBUG
 //#undef USE_ALL_POI
@@ -3953,14 +3955,14 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
 #endif // _BETA_VERSION
 }
 
-void TimeStepLossEngineer::BuildReport(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void TimeStepLossEngineer::BuildReport(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("Details for Time-Dependent Prestress Loss computations may be found in the Time-Step Details report.") << rptNewLine;
 }
 
-void TimeStepLossEngineer::ReportFinalLosses(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void TimeStepLossEngineer::ReportFinalLosses(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
 #pragma Reminder("UPDATE: implement - time step loss reporting")
    ATLASSERT(false);

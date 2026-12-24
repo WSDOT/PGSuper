@@ -67,11 +67,11 @@ public:
    // GROUP: OPERATIONS
 
    //------------------------------------------------------------------------
-   void Build(rptChapter* pChapter,
+   void Build(WBFL::Reporter::Chapter* pChapter,
               std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
-   void Build(rptChapter* pChapter,
+   void Build(WBFL::Reporter::Chapter* pChapter,
       std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 

@@ -30,6 +30,8 @@
 
 #include <EAF\EAFApp.h>
 
+using namespace WBFL::Reporter;
+
 
 
 /****************************************************************************
@@ -460,9 +462,9 @@ void SpecLibraryEntry::SetBearingCriteria(const BearingCriteria& criteria)
    m_pImpl->SetBearingCriteria(criteria);
 }
 
-void SpecLibraryEntry::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void SpecLibraryEntry::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    *pPara << Bold(_T("Name: ")) << GetName() << rptNewLine;

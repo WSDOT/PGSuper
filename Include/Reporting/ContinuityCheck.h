@@ -67,7 +67,7 @@ public:
 
    //------------------------------------------------------------------------
    // Builds the strand eccentricity table.
-   virtual void Build(rptChapter* pChapter,
+   virtual void Build(WBFL::Reporter::Chapter* pChapter,
                       std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
    // GROUP: ACCESS

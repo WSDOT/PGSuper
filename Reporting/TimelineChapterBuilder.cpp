@@ -34,6 +34,8 @@
 #include <PsgLib\TimelineManager.h>
 #include <PsgLib\ClosureJointData.h>
 
+using namespace WBFL::Reporter;
+
 
 CTimelineChapterBuilder::CTimelineChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -45,7 +47,7 @@ LPCTSTR CTimelineChapterBuilder::GetName() const
    return TEXT("Construction Timeline");
 }
 
-rptChapter* CTimelineChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTimelineChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBrokerRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pTimelineMgrRptSpec = std::dynamic_pointer_cast<const CTimelineManagerReportSpecification>(pRptSpec);
@@ -76,11 +78,11 @@ rptChapter* CTimelineChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
       pTimelineMgr = pIBridgeDesc->GetTimelineManager();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pEventTable = rptStyleManager::CreateDefaultTable(7);
+   Table* pEventTable = StyleManager::CreateDefaultTable(7);
    *pPara << pEventTable << rptNewLine;
 
    pEventTable->EnableRowStriping(false);
@@ -90,20 +92,20 @@ rptChapter* CTimelineChapterBuilder::Build(const std::shared_ptr<const WBFL::Rep
    (*pEventTable)(0, col++) << _T("Occurance") << rptNewLine << _T("(Days)");
    (*pEventTable)(0, col++) << _T("Elapsed Time") << rptNewLine << _T("(Days)");
 
-   pEventTable->SetColumnStyle(col, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pEventTable->SetStripeRowColumnStyle(col, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pEventTable->SetColumnStyle(col, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pEventTable->SetStripeRowColumnStyle(col, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    (*pEventTable)(0,col++) << _T("Description");
 
-   pEventTable->SetColumnStyle(col, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pEventTable->SetStripeRowColumnStyle(col, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pEventTable->SetColumnStyle(col, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pEventTable->SetStripeRowColumnStyle(col, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    (*pEventTable)(0, col++) << _T("Activity");
 
-   pEventTable->SetColumnStyle(col, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pEventTable->SetStripeRowColumnStyle(col, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pEventTable->SetColumnStyle(col, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pEventTable->SetStripeRowColumnStyle(col, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    (*pEventTable)(0, col++) << _T("Activity Details");
 
-   pEventTable->SetColumnStyle(col, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pEventTable->SetStripeRowColumnStyle(col, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pEventTable->SetColumnStyle(col, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pEventTable->SetStripeRowColumnStyle(col, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    (*pEventTable)(0, col++) << _T("Items");
 
    RowIndexType row  = pEventTable->GetNumberOfHeaderRows();

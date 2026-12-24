@@ -37,6 +37,8 @@
 #include <psgLib/GirderLibraryEntry.h>
 #include <PGSuperUnits.h>
 
+using namespace WBFL::Reporter;
+
 
 inline void GetStartEndGirderIndex(GirderIndexType girderIdx,std::shared_ptr<IBridge> pBridge,GroupIndexType groupIdx,GirderIndexType* pStartIndex,GirderIndexType* pEndIndex)
 {
@@ -58,11 +60,11 @@ inline Float64 GetNetBearingHeight(const BearingElevationDetails& det)
    return det.BrgHeight + det.SolePlateHeight - det.BrgRecess;
 }
 
-inline rptRcTable* MakeTable(const CString& strLabel, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bHasOverlay, bool bHasPrecamber, bool bIsGirderEdges,bool bIsDirectHaunchInput)
+inline Table* MakeTable(const CString& strLabel, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bHasOverlay, bool bHasPrecamber, bool bIsGirderEdges,bool bIsDirectHaunchInput)
 {
    ColumnIndexType nCols = 15 + (bHasOverlay ? 1 : 0) + (bHasPrecamber ? 2 : 0) + (bIsDirectHaunchInput ? 2 : 0);
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols, strLabel);
+   Table* pTable = StyleManager::CreateDefaultTable(nCols, strLabel);
 
    std::_tstring strSlopeTag = pDisplayUnits->GetAlignmentLengthUnit().UnitOfMeasure.UnitTag();
 
@@ -79,14 +81,14 @@ inline rptRcTable* MakeTable(const CString& strLabel, std::shared_ptr<IEAFDispla
    }
 
    (*pTable)(0, col++) << _T("Station");
-   (*pTable)(0, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    if (bIsDirectHaunchInput)
    {
-      (*pTable)(0,col++) << COLHDR(_T("Design") << rptNewLine << _T("Deck") << rptNewLine << _T("Elev"),rptLengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
+      (*pTable)(0,col++) << COLHDR(_T("Design") << rptNewLine << _T("Deck") << rptNewLine << _T("Elev"),LengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
    }
 
-   (*pTable)(0, col++) << COLHDR(_T("Finish") << rptNewLine << _T("Deck") << rptNewLine << _T("Elev"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Finish") << rptNewLine << _T("Deck") << rptNewLine << _T("Elev"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    (*pTable)(0, col++) << _T("Profile") << rptNewLine << _T("Grade") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
    (*pTable)(0, col++) << _T("Cross") << rptNewLine << _T("Slope") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
    if (bHasPrecamber)
@@ -99,21 +101,21 @@ inline rptRcTable* MakeTable(const CString& strLabel, std::shared_ptr<IEAFDispla
 
    if (bHasOverlay)
    {
-      (*pTable)(0, col++) << COLHDR(_T("Net") << rptNewLine << _T("Overlay") << rptNewLine << _T("Depth"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Net") << rptNewLine << _T("Overlay") << rptNewLine << _T("Depth"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
 
-   (*pTable)(0, col++) << COLHDR(_T("Slab") << rptNewLine << _T("Offset"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Slab") << rptNewLine << _T("Offset"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    if (bIsDirectHaunchInput)
    {
-      (*pTable)(0,col++) << COLHDR(_T("Haunch") << rptNewLine << _T("Depth"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0,col++) << COLHDR(_T("Haunch") << rptNewLine << _T("Depth"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    }
 
-   (*pTable)(0, col++) << COLHDR(_T("Net") << rptNewLine << _T("Girder") << rptNewLine <<_T("Height"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0, col++) << COLHDR(_T("Top") << rptNewLine << _T("Bearing") << rptNewLine << _T("Elev"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(0, col++) << COLHDR(_T("Net") << rptNewLine << _T("Bearing") << rptNewLine << _T("Height"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0, col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Seat") << rptNewLine << _T("Elev"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(0, col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Deduct"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Net") << rptNewLine << _T("Girder") << rptNewLine <<_T("Height"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Top") << rptNewLine << _T("Bearing") << rptNewLine << _T("Elev"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Net") << rptNewLine << _T("Bearing") << rptNewLine << _T("Height"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Seat") << rptNewLine << _T("Elev"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Bearing") << rptNewLine << _T("Deduct"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    return pTable;
 }
@@ -123,8 +125,8 @@ inline rptRcTable* MakeTable(const CString& strLabel, std::shared_ptr<IEAFDispla
 
 #define ADD_TABLE_NOTE  *pPara << _T("* Note that reported bearing locations are physical 3D locations of bearings adjusted for girder depth, slope and orientation. \'CL\' is location of bearing seat at intersection of CL girder and bearing line. Roadway elevations at bearing line - work line intersections can be found in other tables in the Bridge Geometry report.")<< rptNewLine;
 
-inline void FillTable(rptRcTable* pTable, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, 
-                      rptLengthSectionValue& elev, rptLengthSectionValue& dim, rptLengthSectionValue& dist, 
+inline void FillTable(Table* pTable, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, 
+                      LengthSectionValue& elev, LengthSectionValue& dim, LengthSectionValue& dist, 
                       bool bHasOverlay, bool bHasPrecamber, bool bIsDirectHaunchInput, const std::vector<BearingElevationDetails>& vElevDetails)
 {
    RowIndexType Row = pTable->GetNumberOfHeaderRows();
@@ -173,7 +175,7 @@ inline void FillTable(rptRcTable* pTable, std::shared_ptr<IEAFDisplayUnits> pDis
       WRITE_NEWLINE_BEFORE(!newRow, Row, Col++, ElevDetails.BearingIdx + 1);
       }
 
-      WRITE_NEWLINE_BEFORE(!newRow, Row, Col++, rptRcStation(ElevDetails.Station, &pDisplayUnits->GetStationFormat()));
+      WRITE_NEWLINE_BEFORE(!newRow, Row, Col++, WBFL::Reporter::Station(ElevDetails.Station, &pDisplayUnits->GetStationFormat()));
 
       WRITE_NEWLINE_BEFORE(!newRow, Row, Col++, RPT_OFFSET(ElevDetails.Offset, dist));
 
@@ -300,11 +302,11 @@ LPCTSTR CBearingSeatElevationsDetailsChapterBuilder2::GetName() const
    return TEXT("Bearing Seat Elevation Details");
 }
 
-rptChapter* CBearingSeatElevationsDetailsChapterBuilder2::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
+Chapter* CBearingSeatElevationsDetailsChapterBuilder2::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec, Uint16 level) const
 {
    auto pBroker = EAFGetBroker();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -341,15 +343,15 @@ rptChapter* CBearingSeatElevationsDetailsChapterBuilder2::Build(const std::share
    return pChapter;
 }
 
-void CBearingSeatElevationsDetailsChapterBuilder2::BuildBearingsTables(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter, GirderIndexType girderIndex) const
+void CBearingSeatElevationsDetailsChapterBuilder2::BuildBearingsTables(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter, GirderIndexType girderIndex) const
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, elev, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, dim,  pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, elev, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, dim,  pDisplayUnits->GetComponentDimUnit(), false );
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
@@ -366,7 +368,7 @@ void CBearingSeatElevationsDetailsChapterBuilder2::BuildBearingsTables(std::shar
       *pPara << ::FormatDimension(pDeck->OverlayWeight,pDisplayUnits->GetOverlayWeightUnit(),true) << _T("/") << ::FormatDimension(density,pDisplayUnits->GetDensityUnit(),true) << _T(" = ") << ::FormatDimension(pBridge->GetOverlayDepth(gcInterval),pDisplayUnits->GetComponentDimUnit(),true) << rptNewLine;
    }
 
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("BearingSeatElevation.png")) << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("BearingSeatElevation.png")) << rptNewLine;
 
    *pPara << _T("NOTE: Vertical height dimensions listed in the tables below are adjusted for girder and roadway grade and orientation.") << rptNewLine;
    *pPara << _T("NOTE: Bearing Deduct is a nominal value rounded to 1/8\"") << rptNewLine;
@@ -387,7 +389,7 @@ void CBearingSeatElevationsDetailsChapterBuilder2::BuildBearingsTables(std::shar
       bool bHasPrecamberAhead = false;
       if (pBridge->IsBoundaryPier(pierIdx))
       {
-         rptRcTable* pBackTable = nullptr;
+         Table* pBackTable = nullptr;
          if (pierIdx != 0)
          {
             // check if we have to report precamber slope
@@ -407,7 +409,7 @@ void CBearingSeatElevationsDetailsChapterBuilder2::BuildBearingsTables(std::shar
             ADD_TABLE_NOTE;
          }
 
-         rptRcTable* pAheadTable = nullptr;
+         Table* pAheadTable = nullptr;
          if (pierIdx != nPiers - 1)
          {
             // check if we have to report precamber slope
@@ -460,7 +462,7 @@ void CBearingSeatElevationsDetailsChapterBuilder2::BuildBearingsTables(std::shar
 
          CString strLabel;
          strLabel.Format(_T("%s"), LABEL_PIER_EX(false, pierIdx));
-         rptRcTable* pTable = nullptr;
+         Table* pTable = nullptr;
          pTable = MakeTable(strLabel,pDisplayUnits,bHasOverlay,bHasPrecamberBack,false,bIsDirectHaunchInput);
          (*pPara) << pTable << rptNewLine;
          ADD_TABLE_NOTE;
@@ -472,8 +474,8 @@ void CBearingSeatElevationsDetailsChapterBuilder2::BuildBearingsTables(std::shar
    }
 }
 
-inline void FillGirderEdgesTable(rptRcTable* pTable, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, 
-                      rptLengthSectionValue& elev, rptLengthSectionValue& dim, rptLengthSectionValue& dist, 
+inline void FillGirderEdgesTable(Table* pTable, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, 
+                      LengthSectionValue& elev, LengthSectionValue& dim, LengthSectionValue& dist, 
                       bool bHasOverlay, bool bHasPrecamber,bool bIsDirectHaunchInput, const std::vector<BearingElevationDetails>& vElevDetails)
 {
    RowIndexType Row = pTable->GetNumberOfHeaderRows();
@@ -508,7 +510,7 @@ inline void FillGirderEdgesTable(rptRcTable* pTable, std::shared_ptr<IEAFDisplay
       }
 
       WRITE_NEWLINE_BEFORE(!newRow, Row, Col++, (ElevDetails.BearingIdx==IBridge::sbiCLValue ? _T("CL") : (ElevDetails.BearingIdx==0 ? _T("Left") : _T("Right"))));
-      WRITE_NEWLINE_BEFORE(!newRow, Row, Col++, rptRcStation(ElevDetails.Station, &pDisplayUnits->GetStationFormat()));
+      WRITE_NEWLINE_BEFORE(!newRow, Row, Col++, WBFL::Reporter::Station(ElevDetails.Station, &pDisplayUnits->GetStationFormat()));
 
       WRITE_NEWLINE_BEFORE(!newRow, Row, Col++, RPT_OFFSET(ElevDetails.Offset, dist));
 
@@ -621,20 +623,20 @@ inline void FillGirderEdgesTable(rptRcTable* pTable, std::shared_ptr<IEAFDisplay
    }
 }
 
-void CBearingSeatElevationsDetailsChapterBuilder2::BuildGirderEdgesTables(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter * pChapter,GirderIndexType girderIndex) const
+void CBearingSeatElevationsDetailsChapterBuilder2::BuildGirderEdgesTables(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter * pChapter,GirderIndexType girderIndex) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Bearing Seat Elevation Details at Girder Bottom Edges");
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("The tables below show bearing elevations at the outermost edges of girder bottom flanges.");
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, elev, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthSectionValue, dim,  pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, elev, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, dist, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthSectionValue, dim,  pDisplayUnits->GetComponentDimUnit(), false );
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
@@ -655,7 +657,7 @@ void CBearingSeatElevationsDetailsChapterBuilder2::BuildGirderEdgesTables(std::s
       bool bHasPrecamberAhead = false;
       if (pBridge->IsBoundaryPier(pierIdx))
       {
-         rptRcTable* pBackTable = nullptr;
+         Table* pBackTable = nullptr;
          if (pierIdx != 0)
          {
             // check if we have to report precamber slope
@@ -675,7 +677,7 @@ void CBearingSeatElevationsDetailsChapterBuilder2::BuildGirderEdgesTables(std::s
             ADD_TABLE_NOTE;
          }
 
-         rptRcTable* pAheadTable = nullptr;
+         Table* pAheadTable = nullptr;
          if (pierIdx != nPiers - 1)
          {
             // check if we have to report precamber slope
@@ -728,7 +730,7 @@ void CBearingSeatElevationsDetailsChapterBuilder2::BuildGirderEdgesTables(std::s
 
          CString strLabel;
          strLabel.Format(_T("%s"), LABEL_PIER_EX(false, pierIdx));
-         rptRcTable* pTable = nullptr;
+         Table* pTable = nullptr;
          pTable = MakeTable(strLabel,pDisplayUnits,bHasOverlay,bHasPrecamberBack,true,bIsDirectHaunchInput);
          (*pPara) << pTable << rptNewLine;
          ADD_TABLE_NOTE;

@@ -24,6 +24,8 @@
 #include <PsgLib/DifferenceItem.h>
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 bool CreepCriteria::Compare(const CreepCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
 {
    bool bSame = true;
@@ -51,16 +53,16 @@ bool CreepCriteria::Compare(const CreepCriteria& other, const SpecLibraryEntryIm
    return bSame;
 }
 
-void CreepCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CreepCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Creep and Camber Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
-   INIT_UV_PROTOTYPE(rptTimeUnitValue, time, pDisplayUnits->GetWholeDaysUnit(), true);
+   INIT_UV_PROTOTYPE(TimeUnitValue, time, pDisplayUnits->GetWholeDaysUnit(), true);
 
    *pPara << _T("# of hours from stressing to prestress transfer : ") << WBFL::Units::ConvertFromSysUnits(XferTime, WBFL::Units::Measure::Hour) << rptNewLine;
    *pPara << _T("# of days from prestress transfer until removal of temporary strands / diaphragm casting : ") << WBFL::Units::ConvertFromSysUnits(CreepDuration1Min, WBFL::Units::Measure::Day) << _T(" Min");
@@ -70,7 +72,7 @@ void CreepCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnit
 
    *pPara << rptNewLine;
 
-   INIT_SCALAR_PROTOTYPE(rptRcPercentage, percentage, pDisplayUnits->GetPercentageFormat());
+   INIT_SCALAR_PROTOTYPE(Percentage, percentage, pDisplayUnits->GetPercentageFormat());
    *pPara << _T("Variability between upper and lower bound camber : ") << percentage.SetValue(CamberVariability) << rptNewLine;
 
    if (CuringMethod == pgsTypes::CuringMethod::Normal)

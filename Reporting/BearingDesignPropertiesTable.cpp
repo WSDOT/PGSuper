@@ -32,11 +32,13 @@
 #include <IFace\Project.h>
 #include <IFace\RatingSpecification.h>
 
+using namespace WBFL::Reporter;
 
 
-rptRcTable* CBearingDesignPropertiesTable::BuildBearingDesignPropertiesTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+
+Table* CBearingDesignPropertiesTable::BuildBearingDesignPropertiesTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-    INIT_UV_PROTOTYPE(rptStressUnitValue, Reaction, pDisplayUnits->GetStressUnit(), false);
+    INIT_UV_PROTOTYPE(StressUnitValue, Reaction, pDisplayUnits->GetStressUnit(), false);
 
     ColumnIndexType nCols = 3;
 
@@ -47,10 +49,10 @@ rptRcTable* CBearingDesignPropertiesTable::BuildBearingDesignPropertiesTable(std
 
 
     CString label = _T("Bearing Design Properties");
-    rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, label);
+    Table* p_table = StyleManager::CreateDefaultTable(nCols, label);
 
-    p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-    p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+    p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
     ColumnIndexType col = 0;
     p_table->SetNumberOfHeaderRows(2);
@@ -58,10 +60,10 @@ rptRcTable* CBearingDesignPropertiesTable::BuildBearingDesignPropertiesTable(std
     (*p_table)(0, col++) << _T("");
     p_table->SetRowSpan(0, col, 2);
     (*p_table)(0, col++) << COLHDR(Sub2(_T("F"), _T("y")),
-        rptStressUnitTag, pDisplayUnits->GetStressUnit());
+        StressUnitTag, pDisplayUnits->GetStressUnit());
     p_table->SetRowSpan(0, col, 2);
     (*p_table)(0, col++) << COLHDR(Sub2(_T("") << symbol(DELTA) << _T("F"), _T("TH")),
-        rptStressUnitTag, pDisplayUnits->GetStressUnit());
+        StressUnitTag, pDisplayUnits->GetStressUnit());
 
 
     col = 0;

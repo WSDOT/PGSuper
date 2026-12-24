@@ -36,6 +36,8 @@
 #include <EAF/AutoProgress.h>
 #include <System\Flags.h>
 
+using namespace WBFL::Reporter;
+
 
 // CTxDOTOptionalDesignReportPage dialog
 
@@ -135,7 +137,7 @@ BOOL CTxDOTOptionalDesignReportPage::OnSetActive()
             brRptSpec->SetCenterFooter(m_pRptSpec->GetCenterFooter().c_str());
 
             std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pBuilder = pReportMgr->FindReportBuilder( m_pRptSpec->GetReportName() );
-            std::shared_ptr<rptReport> pReport = pBuilder->CreateReport( m_pRptSpec );
+            std::shared_ptr<Report> pReport = pBuilder->CreateReport( m_pRptSpec );
             m_pBrowser->UpdateReport( pReport, true );
          }
 

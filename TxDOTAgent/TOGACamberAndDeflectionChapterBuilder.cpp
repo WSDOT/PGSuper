@@ -48,8 +48,10 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
 
-static void deflection_and_camber(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+
+static void deflection_and_camber(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
 CTogaCamberAndDeflectionChapterBuilder::CTogaCamberAndDeflectionChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -61,14 +63,14 @@ LPCTSTR CTogaCamberAndDeflectionChapterBuilder::GetName() const
    return TEXT("Camber and Deflections");
 }
 
-rptChapter* CTogaCamberAndDeflectionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTogaCamberAndDeflectionChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pSpec->GetBroker();
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    deflection_and_camber( pChapter, pBroker, pDisplayUnits );
 
@@ -76,12 +78,12 @@ rptChapter* CTogaCamberAndDeflectionChapterBuilder::Build(const std::shared_ptr<
 }
 
 
-void deflection_and_camber(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void deflection_and_camber(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(5,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(5,_T(""));
    *p << pTable << rptNewLine;
 
    (*pTable)(0,0)  << _T("Stage");
@@ -96,8 +98,8 @@ void deflection_and_camber(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broke
    pTable->SetColumnSpan(0,4,-1);
 
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, disp,   pDisplayUnits->GetDeflectionUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dispft, pDisplayUnits->GetSpanLengthUnit(),   true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, disp,   pDisplayUnits->GetDeflectionUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dispft, pDisplayUnits->GetSpanLengthUnit(),   true );
 
    // Get the interfaces we need
    GET_IFACE2(pBroker,ICamber,pCamber);

@@ -38,6 +38,8 @@
 #include <psgLib/SpecLibraryEntry.h>
 #include <psglib/ShearData.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -79,7 +81,7 @@ CGirderDetailingCheck& CGirderDetailingCheck::operator= (const CGirderDetailingC
 }
 
 //======================== OPERATIONS =======================================
-void CGirderDetailingCheck::Build(rptChapter* pChapter,
+void CGirderDetailingCheck::Build(Chapter* pChapter,
                               std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
@@ -123,7 +125,7 @@ void CGirderDetailingCheck::Build(rptChapter* pChapter,
    IntervalIndexType intervalIdx = pIntervals->GetIntervalCount()-1;
 
    // Stirrup detailing check
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    bool write_note;
    *p << CStirrupDetailingCheckTable().Build(pBroker,pGirderArtifact,pDisplayUnits,intervalIdx,pgsTypes::StrengthI,&write_note) << rptNewLine;
    *pChapter << p;
@@ -137,7 +139,7 @@ void CGirderDetailingCheck::Build(rptChapter* pChapter,
    GET_IFACE2(pBroker,ILimitStateForces,pLimitStateForces);
    if(pLimitStateForces->IsStrengthIIApplicable(girderKey))
    {
-      rptParagraph* p = new rptParagraph;
+      Paragraph* p = new Paragraph;
       bool write_note;
       *p << CStirrupDetailingCheckTable().Build(pBroker,pGirderArtifact,pDisplayUnits,intervalIdx,pgsTypes::StrengthII,&write_note) << rptNewLine;
       *pChapter << p;
@@ -194,11 +196,11 @@ void CGirderDetailingCheck::MakeAssignment(const CGirderDetailingCheck& rOther)
 //======================== LIFECYCLE  =======================================
 //======================== OPERATORS  =======================================
 //======================== OPERATIONS =======================================
-void CGirderDetailingCheck::BuildDimensionCheck(rptChapter* pChapter,
+void CGirderDetailingCheck::BuildDimensionCheck(Chapter* pChapter,
                               std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Girder Dimensions Detailing Check [") << WBFL::LRFD::LrfdCw8th(_T("5.14.1.2.2"),_T("5.12.3.2.2")) << _T("]") << rptNewLine;
 
@@ -211,30 +213,30 @@ void CGirderDetailingCheck::BuildDimensionCheck(rptChapter* pChapter,
 
       if ( 1 < nSegments )
       {
-         rptParagraph* pSubHeading = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         Paragraph* pSubHeading = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pSubHeading;
          *pSubHeading << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
       
-      rptParagraph* pBody = new rptParagraph;
+      Paragraph* pBody = new Paragraph;
       *pChapter << pBody;
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(4);
+      Table* pTable = StyleManager::CreateDefaultTable(4);
       *pBody << pTable;
 
-      pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-      pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+      pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+      pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
       (*pTable)(0,0)  << _T("Dimension");
-      (*pTable)(0,1)  << COLHDR(_T("Minimum"),  rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-      (*pTable)(0,2)  << COLHDR(_T("Actual"),   rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*pTable)(0,1)  << COLHDR(_T("Minimum"),  LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*pTable)(0,2)  << COLHDR(_T("Actual"),   LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       (*pTable)(0,3)  << _T("Status");
 
       (*pTable)(1,0) << _T("Top Flange Thickness");
       (*pTable)(2,0) << _T("Web Thickness");
       (*pTable)(3,0) << _T("Bottom Flange Thickness");
 
-      INIT_UV_PROTOTYPE( rptLengthSectionValue,      dim,      pDisplayUnits->GetComponentDimUnit(),  false );
+      INIT_UV_PROTOTYPE( LengthSectionValue,      dim,      pDisplayUnits->GetComponentDimUnit(),  false );
 
       if ( IsZero(pArtifact->GetProvidedTopFlangeThickness()) )
       {
@@ -302,7 +304,7 @@ void CGirderDetailingCheck::BuildDimensionCheck(rptChapter* pChapter,
 }
 
 
-void CGirderDetailingCheck::BuildStirrupLayoutCheck(rptChapter* pChapter,
+void CGirderDetailingCheck::BuildStirrupLayoutCheck(Chapter* pChapter,
                               std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                               std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
@@ -310,12 +312,12 @@ void CGirderDetailingCheck::BuildStirrupLayoutCheck(rptChapter* pChapter,
 
 #pragma Reminder("UPDATE: need to report stirrup layout check for closure joints")
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Stirrup Layout Geometry Check") << rptNewLine;
 
    INIT_FRACTIONAL_LENGTH_PROTOTYPE( gdim,  IS_US_UNITS(pDisplayUnits), 8, RoundOff, pDisplayUnits->GetComponentDimUnit(), true, true );
-   rptRcScalar scalar;
+   Scalar scalar;
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    SegmentIndexType nSegments = pBridge->GetSegmentCount(pGirderArtifact->GetGirderKey());
@@ -325,19 +327,19 @@ void CGirderDetailingCheck::BuildStirrupLayoutCheck(rptChapter* pChapter,
 
       if ( 1 < nSegments )
       {
-         rptParagraph* pSubHeading = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         Paragraph* pSubHeading = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pSubHeading;
          *pSubHeading << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
 
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
 
       GET_IFACE2(pBroker, IShear, pShear);
       const CShearData2* pShearData = pShear->GetSegmentShearData(segmentKey);
       if (0 < pShearData->ShearZones.size())
       {
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(3);
+         Table* p_table = StyleManager::CreateDefaultTable(3);
          *pPara << p_table;
 
          (*p_table)(0, 0) << _T("Zone");

@@ -24,6 +24,8 @@
 #include <EAF/EAFDisplayUnits.h>
 #include <PsgLib/DifferenceItem.h>
 
+using namespace WBFL::Reporter;
+
 bool StrandSlopeCriteria::operator==(const StrandSlopeCriteria& other) const
 {
    return !operator!=(other);
@@ -70,13 +72,13 @@ Float64 StrandSlopeCriteria::GetStrandSlopeLimit(WBFL::Materials::PsStrand::Size
    return strand_slope_limit;
 }
 
-void StrandSlopeCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void StrandSlopeCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Harped Strand Slope Limits") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    
    if (bCheck)

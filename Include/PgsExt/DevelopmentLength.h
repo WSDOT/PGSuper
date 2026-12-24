@@ -72,5 +72,5 @@ public:
    /// Reports the prestressing strand development length calculation details for the specified segment
    /// \param segmentKey the segment for reporting
    /// \param pChapter the chapter into which the report content is added
-   virtual void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey,rptChapter* pChapter) const = 0;
+   virtual void ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey,WBFL::Reporter::Chapter* pChapter) const = 0;
 };

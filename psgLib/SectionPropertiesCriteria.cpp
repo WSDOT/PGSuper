@@ -22,6 +22,8 @@
 #include "StdAfx.h"
 #include <PsgLib/SectionPropertiesCriteria.h>
 #include <PsgLib/DifferenceItem.h>
+
+using namespace WBFL::Reporter;
 //#include <EAF/EAFDisplayUnits.h>
 
 bool SectionPropertiesCriteria::Compare(const SectionPropertiesCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
@@ -37,9 +39,9 @@ bool SectionPropertiesCriteria::Compare(const SectionPropertiesCriteria& other, 
    return bSame;
 }
 
-void SectionPropertiesCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void SectionPropertiesCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
     
    if (SectionPropertyMode == pgsTypes::spmGross)
@@ -51,7 +53,7 @@ void SectionPropertiesCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEA
       *pPara << Bold(_T("Section Properties: ")) << _T("Transformed") << rptNewLine;
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    if (EffectiveFlangeWidthMethod == pgsTypes::efwmLRFD)
    {

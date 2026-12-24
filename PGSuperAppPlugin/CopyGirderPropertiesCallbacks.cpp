@@ -42,21 +42,23 @@
 #include <Reporter\ReportingUtils.h>
 #include <EAF\EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 
 /////////// reporting utilities
-inline void ColorFromRow(rptRcTable* p_table, RowIndexType row, ColumnIndexType nCols)
+inline void ColorFromRow(Table* p_table, RowIndexType row, ColumnIndexType nCols)
 {
    // Color background of From girder row
    for (ColumnIndexType col = 0; col < nCols; col++)
    {
-      rptRiStyle::FontColor color = rptRiStyle::Yellow;
-      (*p_table)(row, col) << new rptRcBgColor(color);
+      Style::FontColor color = Style::Yellow;
+      (*p_table)(row, col) << new BackgroundColor(color);
       (*p_table)(row, col).SetFillBackGroundColor(color);
    }
 }
 
 // Common function to write comparison cell
-inline void WriteCompareCell(rptRcTable* p_table, RowIndexType row, ColumnIndexType col, bool isFrom, bool isEqual)
+inline void WriteCompareCell(Table* p_table, RowIndexType row, ColumnIndexType col, bool isFrom, bool isEqual)
 {
    if (!isFrom)
    {
@@ -184,16 +186,16 @@ inline LPCTSTR GetRebarLayoutTypeStr(pgsTypes::RebarLayoutType layoutType)
 
 
 // Declaration of girder comparison reports
-void GirderAllPropertiesComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& fromGirderKey);
-void GirderMaterialsComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& fromGirderKey);
-bool GirderPrestressingComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
-void debonding(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
-void GirderSegmentPostensioningComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
-void GirderGroupPostensioningComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
-void GirderLongRebarComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
-void GirderPrimaryStirrupComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
-void GirderSecondaryStirrupComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
-void GirderHandlingComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
+void GirderAllPropertiesComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& fromGirderKey);
+void GirderMaterialsComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& fromGirderKey);
+bool GirderPrestressingComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
+void debonding(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
+void GirderSegmentPostensioningComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
+void GirderGroupPostensioningComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
+void GirderLongRebarComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
+void GirderPrimaryStirrupComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
+void GirderSecondaryStirrupComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
+void GirderHandlingComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey);
 
 ////////////////////////////////////////////////////
 //////////////////// Transaction Classes ////////////
@@ -731,9 +733,9 @@ LPCTSTR CCopyGirderAllProperties::GetGirderEditorPageName()
    return GIRDERDLG_PAGE_GENERAL;
 }
 
-rptParagraph* CCopyGirderAllProperties::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
+Paragraph* CCopyGirderAllProperties::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    
    auto pBroker = EAFGetBroker();
    GirderAllPropertiesComparison(pPara, pBroker, fromGirderKey);
@@ -767,9 +769,9 @@ LPCTSTR CCopyGirderMaterial::GetGirderEditorPageName()
    return GIRDERDLG_PAGE_GENERAL;
 }
 
-rptParagraph* CCopyGirderMaterial::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
+Paragraph* CCopyGirderMaterial::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    
    auto pBroker = EAFGetBroker();
 
@@ -828,9 +830,9 @@ LPCTSTR CCopyGirderRebar::GetGirderEditorPageName()
    return GIRDERDLG_PAGE_LONGREBAR;
 }
 
-rptParagraph* CCopyGirderRebar::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
+Paragraph* CCopyGirderRebar::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
 
    
    auto pBroker = EAFGetBroker();
@@ -867,9 +869,9 @@ LPCTSTR CCopyGirderStirrups::GetGirderEditorPageName()
    return GIRDERDLG_PAGE_SHEAR;
 }
 
-rptParagraph* CCopyGirderStirrups::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
+Paragraph* CCopyGirderStirrups::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
 
    
    auto pBroker = EAFGetBroker();
@@ -932,9 +934,9 @@ LPCTSTR CCopyGirderPrestressing::GetGirderEditorPageName()
    return GIRDERDLG_PAGE_PRESTRESS;
 }
 
-rptParagraph* CCopyGirderPrestressing::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
+Paragraph* CCopyGirderPrestressing::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
 
    
    auto pBroker = EAFGetBroker();
@@ -984,9 +986,9 @@ LPCTSTR CCopyGirderHandling::GetGirderEditorPageName()
    return GIRDERDLG_PAGE_LIFTING;
 }
 
-rptParagraph* CCopyGirderHandling::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
+Paragraph* CCopyGirderHandling::BuildComparisonReportParagraph(const CGirderKey& fromGirderKey)
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
 
    
    auto pBroker = EAFGetBroker();
@@ -1001,14 +1003,14 @@ rptParagraph* CCopyGirderHandling::BuildComparisonReportParagraph(const CGirderK
 //////////////////// Reporting functions /////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////
 
-void GirderAllPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey & fromGirderKey)
+void GirderAllPropertiesComparison(Paragraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey & fromGirderKey)
 {
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
    ColumnIndexType nCols = 4;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, _T("Girder All Properties Comparison"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols, _T("Girder All Properties Comparison"));
    *pPara << p_table<<rptNewLine;
 
    ColumnIndexType col = 0;
@@ -1051,18 +1053,18 @@ void GirderAllPropertiesComparison(rptParagraph * pPara, std::shared_ptr<WBFL::E
    }
 }
 
-void GirderPrimaryStirrupComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
+void GirderPrimaryStirrupComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
 {
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IShear,pShear);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, span,            pDisplayUnits->GetSpanLengthUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, span,            pDisplayUnits->GetSpanLengthUnit(),  false );
 
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
 
    ColumnIndexType nCols = 13;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,_T("Primary Transverse Reinforcement"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,_T("Primary Transverse Reinforcement"));
    *pPara << p_table << rptNewLine;
 
    ColumnIndexType col = 0;
@@ -1070,9 +1072,9 @@ void GirderPrimaryStirrupComparison(rptParagraph* pPara, std::shared_ptr<WBFL::E
    (*p_table)(0,col++) << _T("Same") << rptNewLine <<  _T("as") << rptNewLine <<_T("From") << rptNewLine <<_T("Girder?");
    (*p_table)(0, col++) << _T("Material");
    (*p_table)(0, col++) << _T("Zone")<< rptNewLine <<_T("#");
-   (*p_table)(0, col++) << COLHDR(_T("Zone")<<rptNewLine<<_T("Length"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0, col++) << COLHDR(_T("Zone")<<rptNewLine<<_T("Length"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    (*p_table)(0, col++) << _T("Bar")<< rptNewLine <<_T("Size");
-   (*p_table)(0, col++)<<  COLHDR(_T("Spacing"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(0, col++)<<  COLHDR(_T("Spacing"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*p_table)(0, col++) << _T("# of")<< rptNewLine <<_T("Vertical") << rptNewLine <<_T("Legs");
    (*p_table)(0, col++) << _T("# Legs")<< rptNewLine <<_T("Extended") << rptNewLine <<_T("into Deck");
    (*p_table)(0, col++) << _T("Confinement")<< rptNewLine << _T("Bar")<< rptNewLine <<_T("Size");
@@ -1158,18 +1160,18 @@ void GirderPrimaryStirrupComparison(rptParagraph* pPara, std::shared_ptr<WBFL::E
    }
 }
 
-void GirderSecondaryStirrupComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
+void GirderSecondaryStirrupComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
 {
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IShear,pShear);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, span,            pDisplayUnits->GetSpanLengthUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, span,            pDisplayUnits->GetSpanLengthUnit(),  false );
 
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
 
    ColumnIndexType nCols = 8;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,_T("Additional Transverse Reinforcement"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,_T("Additional Transverse Reinforcement"));
    p_table->SetNumberOfHeaderRows(2);
    *pPara << p_table << rptNewLine;
 
@@ -1178,15 +1180,15 @@ void GirderSecondaryStirrupComparison(rptParagraph* pPara, std::shared_ptr<WBFL:
    (*p_table)(0,col++) << _T("Girder");
    p_table->SetColumnSpan(0, col, 4);
    (*p_table)(0, col) << _T("Splitting Reinforcement");
-   (*p_table)(1, col++) << COLHDR(_T("Zone")<<rptNewLine<<_T("Length"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(1, col++) << COLHDR(_T("Zone")<<rptNewLine<<_T("Length"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    (*p_table)(1, col++) << _T("Bar")<< rptNewLine <<_T("Size");
-   (*p_table)(1, col++)<<  COLHDR(_T("Spacing"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(1, col++)<<  COLHDR(_T("Spacing"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*p_table)(1, col++) << _T("# of")<< rptNewLine <<_T("Legs");
    p_table->SetColumnSpan(0, col, 3);
    (*p_table)(0, col) << _T("Bottom Flange Confinement");
-   (*p_table)(1, col++) << COLHDR(_T("Zone")<<rptNewLine<<_T("Length"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(1, col++) << COLHDR(_T("Zone")<<rptNewLine<<_T("Length"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    (*p_table)(1, col++) << _T("Bar")<< rptNewLine <<_T("Size");
-   (*p_table)(1, col++)<<  COLHDR(_T("Spacing"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(1, col++)<<  COLHDR(_T("Spacing"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    RowIndexType row = p_table->GetNumberOfHeaderRows();
 
@@ -1243,14 +1245,14 @@ void GirderSecondaryStirrupComparison(rptParagraph* pPara, std::shared_ptr<WBFL:
    }
 }
 
-void GirderHandlingComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
+void GirderHandlingComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
 {
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,ISegmentData,pSegmentData);
    GET_IFACE2(pBroker,ISegmentHaulingSpecCriteria,pSegmentHaulingSpecCriteria); 
    GET_IFACE2(pBroker,ISegmentLiftingSpecCriteria,pSegmentLiftingSpecCriteria); 
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, loc, pDisplayUnits->GetSpanLengthUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, loc, pDisplayUnits->GetSpanLengthUnit(),  false );
 
    bool isHauling = pSegmentHaulingSpecCriteria->IsHaulingAnalysisEnabled();
    bool isLifting = pSegmentLiftingSpecCriteria->IsLiftingAnalysisEnabled();
@@ -1270,26 +1272,26 @@ void GirderHandlingComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Br
       nCols -= 2;
    }
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,_T("Girder Temporary Conditions Comparison"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,_T("Girder Temporary Conditions Comparison"));
    *pPara << p_table << rptNewLine;
 
    ColumnIndexType col = 0;
    (*p_table)(0,col++) << _T("Girder");
    (*p_table)(0,col++) << _T("Same") << rptNewLine <<  _T("as") << rptNewLine <<_T("From") << rptNewLine <<_T("Girder?");
-   (*p_table)(0,col++) << COLHDR(_T("Left") << rptNewLine << _T("Release") << rptNewLine << _T("Location"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*p_table)(0,col++) << COLHDR(_T("Right") << rptNewLine << _T("Release") << rptNewLine << _T("Location"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*p_table)(0,col++) << COLHDR(_T("Left") << rptNewLine << _T("Storage") << rptNewLine << _T("Location"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*p_table)(0,col++) << COLHDR(_T("Right") << rptNewLine << _T("Storage") << rptNewLine << _T("Location"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Left") << rptNewLine << _T("Release") << rptNewLine << _T("Location"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Right") << rptNewLine << _T("Release") << rptNewLine << _T("Location"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Left") << rptNewLine << _T("Storage") << rptNewLine << _T("Location"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Right") << rptNewLine << _T("Storage") << rptNewLine << _T("Location"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    if (isLifting)
    {
-      (*p_table)(0, col++) << COLHDR(_T("Left") << rptNewLine << _T("Lifting") << rptNewLine << _T("Loop") << rptNewLine << _T("Location"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_table)(0, col++) << COLHDR(_T("Right") << rptNewLine << _T("Lifting") << rptNewLine << _T("Loop") << rptNewLine << _T("Location"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_table)(0, col++) << COLHDR(_T("Left") << rptNewLine << _T("Lifting") << rptNewLine << _T("Loop") << rptNewLine << _T("Location"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_table)(0, col++) << COLHDR(_T("Right") << rptNewLine << _T("Lifting") << rptNewLine << _T("Loop") << rptNewLine << _T("Location"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    }
 
    if (isHauling)
    {
-      (*p_table)(0, col++) << COLHDR(_T("Trailing") << rptNewLine << _T("Truck") << rptNewLine << _T("Support") << rptNewLine << _T("Location"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*p_table)(0, col++) << COLHDR(_T("Leading") << rptNewLine << _T("Truck") << rptNewLine << _T("Support") << rptNewLine << _T("Location"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_table)(0, col++) << COLHDR(_T("Trailing") << rptNewLine << _T("Truck") << rptNewLine << _T("Support") << rptNewLine << _T("Location"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*p_table)(0, col++) << COLHDR(_T("Leading") << rptNewLine << _T("Truck") << rptNewLine << _T("Support") << rptNewLine << _T("Location"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
       if (pSegmentHaulingSpecCriteria->GetHaulingAnalysisMethod() == pgsTypes::HaulingAnalysisMethod::WSDOT)
       {
          (*p_table)(0, col++) << _T("Haul Truck");
@@ -1400,29 +1402,29 @@ void GirderHandlingComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Br
    }
 }
 
-void GirderMaterialsComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& fromGirderKey)
+void GirderMaterialsComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& fromGirderKey)
 {
    GET_IFACE2(pBroker,ISegmentData,pSegmentData);
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
-   INIT_UV_PROTOTYPE( rptDensityUnitValue, density, pDisplayUnits->GetDensityUnit(),      false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
+   INIT_UV_PROTOTYPE( DensityUnitValue, density, pDisplayUnits->GetDensityUnit(),      false );
 
    ColumnIndexType nCols = 8;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols, _T("Girder Material Comparison"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols, _T("Girder Material Comparison"));
    *pPara << p_table<<rptNewLine;
 
    ColumnIndexType iCol = 0;
    (*p_table)(0,iCol++) << _T("Girder");
    (*p_table)(0,iCol++) << _T("Same") << rptNewLine <<  _T("as") << rptNewLine <<_T("From") << rptNewLine <<_T("Girder?");
    (*p_table)(0,iCol++) << _T("Concrete") << rptNewLine << _T("Type");
-   (*p_table)(0,iCol++) << COLHDR(RPT_FC,rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*p_table)(0, iCol++) << COLHDR(RPT_FCI, rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*p_table)(0,iCol++) << COLHDR(_T("Density") << rptNewLine << _T("for") << rptNewLine << _T("Strength"),rptDensityUnitTag, pDisplayUnits->GetDensityUnit() );
-   (*p_table)(0,iCol++) << COLHDR(_T("Density") << rptNewLine << _T("for") << rptNewLine << _T("Weight"),rptDensityUnitTag, pDisplayUnits->GetDensityUnit() );
-   (*p_table)(0,iCol++) << COLHDR(_T("Max") << rptNewLine << _T("Aggregate") << rptNewLine << _T("Size"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(0,iCol++) << COLHDR(RPT_FC,StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*p_table)(0, iCol++) << COLHDR(RPT_FCI, StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*p_table)(0,iCol++) << COLHDR(_T("Density") << rptNewLine << _T("for") << rptNewLine << _T("Strength"),DensityUnitTag, pDisplayUnits->GetDensityUnit() );
+   (*p_table)(0,iCol++) << COLHDR(_T("Density") << rptNewLine << _T("for") << rptNewLine << _T("Weight"),DensityUnitTag, pDisplayUnits->GetDensityUnit() );
+   (*p_table)(0,iCol++) << COLHDR(_T("Max") << rptNewLine << _T("Aggregate") << rptNewLine << _T("Size"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    GET_IFACE2(pBroker,ILibrary, pLib );
    GET_IFACE2(pBroker,ISpecification, pSpec );
@@ -1499,7 +1501,7 @@ void GirderMaterialsComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::B
 
 
 // return true if debonding exists
-bool GirderPrestressingComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
+bool GirderPrestressingComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
 {
    bool was_debonding = false;
 
@@ -1507,9 +1509,9 @@ bool GirderPrestressingComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IStrandGeometry,pStrandGeometry);
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,          pDisplayUnits->GetShearUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,          pDisplayUnits->GetShearUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
 
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
 
@@ -1533,7 +1535,7 @@ bool GirderPrestressingComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF
    }
 
    ColumnIndexType nCols = bTempStrands ? 15 : 12;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,_T("Pretensioned Prestressing Strands Comparison"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,_T("Pretensioned Prestressing Strands Comparison"));
    *pPara << p_table << rptNewLine;
 
    p_table->SetNumberOfHeaderRows(2);
@@ -1551,16 +1553,16 @@ bool GirderPrestressingComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF
    (*p_table)(0, col) << _T("Straight Strands");
    (*p_table)(1, col++) << _T("Material");
    (*p_table)(1, col++) << _T("# of")<<rptNewLine<<_T("Strands");
-   (*p_table)(1, col++) << COLHDR(Sub2(_T("P"),_T("jack")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+   (*p_table)(1, col++) << COLHDR(Sub2(_T("P"),_T("jack")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
 
    p_table->SetColumnSpan(0, col, 6);
    (*p_table)(0, col) << _T("Adjustable Strands");
    (*p_table)(1, col++) << _T("Material");
    (*p_table)(1, col++) << _T("Type");
    (*p_table)(1, col++) << _T("# of")<<rptNewLine<<_T("Strands");
-   (*p_table)(1, col++) << COLHDR(Sub2(_T("P"),_T("jack")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
-   (*p_table)(1, col++) << COLHDR(_T("Girder End")<<rptNewLine<<_T("Offset"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*p_table)(1, col++)<< COLHDR(_T("Harping Pt")<<rptNewLine<<_T("Offset"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(1, col++) << COLHDR(Sub2(_T("P"),_T("jack")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+   (*p_table)(1, col++) << COLHDR(_T("Girder End")<<rptNewLine<<_T("Offset"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(1, col++)<< COLHDR(_T("Harping Pt")<<rptNewLine<<_T("Offset"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    if ( bTempStrands )
    {
@@ -1568,7 +1570,7 @@ bool GirderPrestressingComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF
       (*p_table)(0, col) << _T("Temporary Strands");
       (*p_table)(1, col++) << _T("Material");
       (*p_table)(1, col++) << _T("# of")<<rptNewLine<<_T("Strands");
-      (*p_table)(1, col++) << COLHDR(Sub2(_T("P"),_T("jack")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+      (*p_table)(1, col++) << COLHDR(Sub2(_T("P"),_T("jack")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
    }
 
    RowIndexType row = p_table->GetNumberOfHeaderRows();
@@ -1841,7 +1843,7 @@ DebondComparison::DebondStatus DebondComparison::Init(std::shared_ptr<IBridge> p
       return IsDebonding;
 }
 
-void debonding(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
+void debonding(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
 {
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IStrandGeometry,pStrandGeometry);
@@ -1864,13 +1866,13 @@ void debonding(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,s
       return;
    }
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, loc,            pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, loc,            pDisplayUnits->GetSpanLengthUnit(), false );
 
    ColumnIndexType num_section_locations = debond_comparison.m_SectionLocations.size();
    ColumnIndexType num_cols = 3 + num_section_locations;
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(num_cols,_T("Debonding of Prestressing Strands"));
+   Table* p_table = StyleManager::CreateDefaultTable(num_cols,_T("Debonding of Prestressing Strands"));
    *pPara << p_table<<rptNewLine;
 
    p_table->SetNumberOfHeaderRows(2);
@@ -1880,13 +1882,13 @@ void debonding(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,s
    (*p_table)(0,col++) << _T("Girder");
    
    p_table->SetRowSpan(0,col,2);
-   (*p_table)(0,col++) << COLHDR(_T("Strand")<<rptNewLine<<_T("Elev"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*p_table)(0,col++) << COLHDR(_T("Strand")<<rptNewLine<<_T("Elev"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
 
    p_table->SetRowSpan(0,col,2);
    (*p_table)(0,col++) << _T("Total #")<<rptNewLine<<_T("Strands")<<rptNewLine<<_T("Debond");
 
    p_table->SetColumnSpan(0, col, num_section_locations);
-   (*p_table)(0,col) << COLHDR(_T("# of Strands Debonded at")<<rptNewLine<<_T("Distance from Ends of Girder"),rptLengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
+   (*p_table)(0,col) << COLHDR(_T("# of Strands Debonded at")<<rptNewLine<<_T("Distance from Ends of Girder"),LengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
 
    // section location header columns
    for (std::set<Float64>::iterator siter=debond_comparison.m_SectionLocations.begin(); siter!=debond_comparison.m_SectionLocations.end(); siter++)
@@ -1968,7 +1970,7 @@ void debonding(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,s
    }
 }
 
-void GirderGroupPostensioningComparison(rptParagraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey & fromGirderKey)
+void GirderGroupPostensioningComparison(Paragraph * pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey & fromGirderKey)
 {
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IGirder,pGirder);
@@ -1977,15 +1979,15 @@ void GirderGroupPostensioningComparison(rptParagraph * pPara, std::shared_ptr<WB
 
    const CTimelineManager* pTimelineMgr = pIBridgeDesc->GetTimelineManager();
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,          pDisplayUnits->GetShearUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,          pDisplayUnits->GetShearUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
 
    ColumnIndexType col = 0;
    RowIndexType row = 0;
 
    ColumnIndexType nCols = 12;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,_T("Full-Length Group Post-Tensioning Comparison"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,_T("Full-Length Group Post-Tensioning Comparison"));
    *pPara << p_table << rptNewLine;
 
    p_table->SetNumberOfHeaderRows(2);
@@ -2005,7 +2007,7 @@ void GirderGroupPostensioningComparison(rptParagraph * pPara, std::shared_ptr<WB
    (*p_table)(1, col++) << _T("Duct") << rptNewLine <<_T("Type");
    (*p_table)(1, col++) << _T("Duct") << rptNewLine <<_T("Shape");
    (*p_table)(1, col++) << _T("# of") << rptNewLine <<_T("Strands");
-   (*p_table)(1, col++) << COLHDR(Sub2(_T("P"),_T("jack")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+   (*p_table)(1, col++) << COLHDR(Sub2(_T("P"),_T("jack")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
    (*p_table)(1, col++) << _T("Jacking") << rptNewLine <<_T("End");
    (*p_table)(1, col++) << _T("Event");
 
@@ -2080,21 +2082,21 @@ void GirderGroupPostensioningComparison(rptParagraph * pPara, std::shared_ptr<WB
    }
 }
 
-void GirderSegmentPostensioningComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey & fromGirderKey)
+void GirderSegmentPostensioningComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey & fromGirderKey)
 {
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
    GET_IFACE2(pBroker,IGirder,pGirder);
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,          pDisplayUnits->GetShearUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,          pDisplayUnits->GetShearUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,         pDisplayUnits->GetStressUnit(),        false );
 
    ColumnIndexType col = 0;
    RowIndexType row = 0;
 
    ColumnIndexType nCols = 18;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,_T("Segment Post-Tensioning Comparison"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,_T("Segment Post-Tensioning Comparison"));
    *pPara << p_table << rptNewLine;
 
    p_table->SetNumberOfHeaderRows(3);
@@ -2119,23 +2121,23 @@ void GirderSegmentPostensioningComparison(rptParagraph* pPara, std::shared_ptr<W
    p_table->SetRowSpan(0,col,2);
    (*p_table)(0, col++) << _T("# of") << rptNewLine <<_T("Strands");
    p_table->SetRowSpan(0,col,2);
-   (*p_table)(0, col++) << COLHDR(Sub2(_T("P"),_T("jack")),rptForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
+   (*p_table)(0, col++) << COLHDR(Sub2(_T("P"),_T("jack")),ForceUnitTag,pDisplayUnits->GetGeneralForceUnit());
    p_table->SetRowSpan(0,col,2);
    (*p_table)(0, col++) << _T("Jacking End");
 
    p_table->SetColumnSpan(0, col, 2);
    (*p_table)(0, col) << _T("Left End");
-   (*p_table)(1, col++) << COLHDR(_T("Y"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(1, col++) << COLHDR(_T("Y"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*p_table)(1, col++) << _T("Face");
 
    p_table->SetColumnSpan(0, col, 2);
    (*p_table)(0, col) << _T("Middle");
-   (*p_table)(1, col++) << COLHDR(_T("Y"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(1, col++) << COLHDR(_T("Y"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*p_table)(1, col++) << _T("Face");
 
    p_table->SetColumnSpan(0, col, 2);
    (*p_table)(0, col) << _T("Right End");
-   (*p_table)(1, col++) << COLHDR(_T("Y"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(1, col++) << COLHDR(_T("Y"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*p_table)(1, col++) << _T("Face");
 
    row = p_table->GetNumberOfHeaderRows();
@@ -2230,18 +2232,18 @@ void GirderSegmentPostensioningComparison(rptParagraph* pPara, std::shared_ptr<W
    }
 }
 
-void GirderLongRebarComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
+void GirderLongRebarComparison(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const CGirderKey& fromGirderKey)
 {
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,ILongitudinalRebar,pLongitudinalRebar);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, span,            pDisplayUnits->GetSpanLengthUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,            pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, span,            pDisplayUnits->GetSpanLengthUnit(),  false );
 
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
 
    ColumnIndexType nCols = 14;
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,_T("Longitudinal Rebar Comparison"));
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,_T("Longitudinal Rebar Comparison"));
    *pPara << p_table << rptNewLine;
 
    ColumnIndexType col = 0;
@@ -2250,13 +2252,13 @@ void GirderLongRebarComparison(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::B
    (*p_table)(0, col++) << _T("Material");
    (*p_table)(0, col++) << _T("Row")<< rptNewLine <<_T("#");
    (*p_table)(0, col++) << _T("Measured")<< rptNewLine <<_T("From");
-   (*p_table)(0, col++) << COLHDR(_T("Distance")<<rptNewLine<<_T("from End"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*p_table)(0, col++) << COLHDR(_T("Bar")<<rptNewLine<<_T("Length"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0, col++) << COLHDR(_T("Distance")<<rptNewLine<<_T("from End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0, col++) << COLHDR(_T("Bar")<<rptNewLine<<_T("Length"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    (*p_table)(0, col++) << _T("Girder")<< rptNewLine <<_T("Face");
-   (*p_table)(0, col++)<<  COLHDR(_T("Cover"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(0, col++)<<  COLHDR(_T("Cover"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*p_table)(0, col++) << _T("Bar")<< rptNewLine <<_T("Size");
    (*p_table)(0, col++) << _T("# of")<< rptNewLine <<_T("Bars");
-   (*p_table)(0, col++)<<  COLHDR(_T("Spacing"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(0, col++)<<  COLHDR(_T("Spacing"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*p_table)(0, col++) << _T("Anchored")<< rptNewLine <<_T("Left");
    (*p_table)(0, col++) << _T("Anchored")<< rptNewLine <<_T("Right");
 

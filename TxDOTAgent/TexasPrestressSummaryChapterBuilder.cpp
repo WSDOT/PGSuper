@@ -30,6 +30,8 @@
 #include <IFace\Bridge.h>
 #include <EAF\EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 CTexasPrestressSummaryChapterBuilder::CTexasPrestressSummaryChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -40,7 +42,7 @@ LPCTSTR CTexasPrestressSummaryChapterBuilder::GetName() const
    return TEXT("Prestress Force and Strand Stresses");
 }
 
-rptChapter* CTexasPrestressSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTexasPrestressSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -54,9 +56,9 @@ rptChapter* CTexasPrestressSummaryChapterBuilder::Build(const std::shared_ptr<co
    GET_IFACE2(pBroker, ISectionProperties, pSectProps);
    bool bIncludeElasticEffects = (pSectProps->GetSectionPropertiesMode() == pgsTypes::spmGross ? true : false);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << CPrestressLossTable().Build(pBroker,segmentKey,bIncludeElasticEffects,false,pDisplayUnits) << rptNewLine;
 

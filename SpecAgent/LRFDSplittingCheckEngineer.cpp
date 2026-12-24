@@ -40,6 +40,8 @@
 #include <IFace/PointOfInterest.h>
 #include <EAF\EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 
 pgsLRFDSplittingCheckEngineer::pgsLRFDSplittingCheckEngineer()
 {
@@ -232,12 +234,12 @@ Float64 pgsLRFDSplittingCheckEngineer::GetAsRequired(const pgsSplittingCheckArti
    return Max(avs_reqd[pgsTypes::metStart], avs_reqd[pgsTypes::metEnd]);
 }
 
-void pgsLRFDSplittingCheckEngineer::ReportSpecCheck(rptChapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const
+void pgsLRFDSplittingCheckEngineer::ReportSpecCheck(Chapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker, IEAFDisplayUnits, pDisplayUnits);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
 
    GET_IFACE2(broker, IBridge, pBridge);
    SegmentIndexType nSegments = pBridge->GetSegmentCount(pArtifact->GetSegmentKey());
@@ -246,7 +248,7 @@ void pgsLRFDSplittingCheckEngineer::ReportSpecCheck(rptChapter* pChapter, const 
    std::_tstring strName = pgsSplittingCheckEngineer::GetCheckName();
 
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    (*pPara) << GetSpecReference() << rptNewLine;
@@ -273,7 +275,7 @@ void pgsLRFDSplittingCheckEngineer::ReportSpecCheck(rptChapter* pChapter, const 
    }
 }
 
-void pgsLRFDSplittingCheckEngineer::ReportDetails(rptChapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const
+void pgsLRFDSplittingCheckEngineer::ReportDetails(Chapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker, IEAFDisplayUnits, pDisplayUnits);
@@ -281,14 +283,14 @@ void pgsLRFDSplittingCheckEngineer::ReportDetails(rptChapter* pChapter, const pg
    GET_IFACE2(broker, ILosses, pLosses);
    bool bInitialRelaxation = pLosses->LossesIncludeInitialRelaxation();
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    std::_tstring strName = pgsSplittingCheckEngineer::GetCheckName();
@@ -343,21 +345,21 @@ std::_tstring pgsLRFDSplittingCheckEngineer::GetSpecReference() const
    return os.str();
 }
 
-void pgsLRFDSplittingCheckEngineer::ReportDimensions(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact,pgsTypes::MemberEndType endType) const
+void pgsLRFDSplittingCheckEngineer::ReportDimensions(Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact,pgsTypes::MemberEndType endType) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    (*pPara) << strSplittingType << _T(" Dimension: h = ") << length.SetValue(pArtifact->GetH(endType)) << _T(" = ") << short_length.SetValue(pArtifact->GetH(endType)) << rptNewLine;
    (*pPara) << strSplittingType << _T(" Length: h/") << scalar.SetValue(pArtifact->GetSplittingZoneLengthFactor()) << _T(" = ") << length.SetValue(pArtifact->GetSplittingZoneLength(endType)) << _T(" = ") << short_length.SetValue(pArtifact->GetSplittingZoneLength(endType)) << rptNewLine;
 }
 
-void pgsLRFDSplittingCheckEngineer::ReportDemand(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
+void pgsLRFDSplittingCheckEngineer::ReportDemand(Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
 
    auto broker = EAFGetBroker();
    GET_IFACE2_NOCHECK(broker, ISpecification, pSpecification); // not used if bInitialRelaxation is false
@@ -445,11 +447,11 @@ void pgsLRFDSplittingCheckEngineer::ReportDemand(rptParagraph* pPara, std::share
    }
 }
 
-void pgsLRFDSplittingCheckEngineer::ReportResistance(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
+void pgsLRFDSplittingCheckEngineer::ReportResistance(Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
 {
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
 
    (*pPara) << strSplittingType << _T(" Resistance: ") << Sub2(_T("P"), _T("r")) << _T(" = ") << RPT_STRESS(_T("s")) << Sub2(_T("A"), _T("s"));
    (*pPara) << _T(" = ");
@@ -555,10 +557,10 @@ std::_tstring pgsPCIUHPCSplittingCheckEngineer::GetSpecReference() const
    return os.str();
 }
 
-void pgsPCIUHPCSplittingCheckEngineer::ReportDimensions(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
+void pgsPCIUHPCSplittingCheckEngineer::ReportDimensions(Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
 
    __super::ReportDimensions(pPara, pDisplayUnits, strSplittingType, pArtifact, endType);
 
@@ -566,10 +568,10 @@ void pgsPCIUHPCSplittingCheckEngineer::ReportDimensions(rptParagraph* pPara, std
    (*pPara) << _T("Transfer Length: ") << Sub2(_T("l"), _T("t")) << _T(" = ") << short_length.SetValue(pArtifact->GetTransferLength(endType)) << rptNewLine;
 }
 
-void pgsPCIUHPCSplittingCheckEngineer::ReportDemand(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
+void pgsPCIUHPCSplittingCheckEngineer::ReportDemand(Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
    __super::ReportDemand(pPara, pDisplayUnits, strSplittingType, pArtifact, endType);
    (*pPara) << _T("Bursting Force: ") << Sub2(_T("P"), _T("b")) << _T(" = ") << _T("0.021") << _T("(h/") << Sub2(_T("l"), _T("t")) << _T(")") << Sub2(_T("P"), _T("po"));
    (*pPara) << _T(" = ") << _T("0.021") << _T("(h/") << Sub2(_T("l"), _T("t")) << _T(")(") << Sub2(_T("P"), _T("s")) << _T("/0.04)");
@@ -586,14 +588,14 @@ void pgsPCIUHPCSplittingCheckEngineer::ReportDemand(rptParagraph* pPara, std::sh
    (*pPara) << strSplittingType << _T(" Demand: Lessor of ") << Sub2(_T("P"), _T("s")) << _T(" and ") << Sub2(_T("P"), _T("b")) << _T(" = ") << force.SetValue(pArtifact->GetSplittingForce(endType)) << rptNewLine;
 }
 
-void pgsPCIUHPCSplittingCheckEngineer::ReportResistance(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
+void pgsPCIUHPCSplittingCheckEngineer::ReportResistance(Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
 {
    // NOTE: This method does not call it's superclass method
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE(LengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    (*pPara) << strSplittingType << _T(" Resistance: ") << Sub2(_T("P"), _T("r")) << _T(" = ") << RPT_STRESS(_T("s")) << Sub2(_T("A"), _T("s")) << _T(" + (") << RPT_STRESS(_T("rr")) << _T(" / 2)(h /") << scalar.SetValue(pArtifact->GetSplittingZoneLengthFactor()) << _T(")") << Sub2(_T("b"), _T("v"));
    (*pPara) << _T(" = ");
@@ -668,28 +670,28 @@ std::_tstring pgsUHPCSplittingCheckEngineer::GetSpecReference() const
    return os.str();
 }
 
-void pgsUHPCSplittingCheckEngineer::ReportDimensions(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
+void pgsUHPCSplittingCheckEngineer::ReportDimensions(Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
 
    __super::ReportDimensions(pPara, pDisplayUnits, strSplittingType, pArtifact, endType);
 
    (*pPara) << strSplittingType << _T(" Shear Width: ") << Sub2(_T("b"), _T("v")) << _T(" = ") << short_length.SetValue(pArtifact->GetShearWidth(endType)) << rptNewLine;
 }
 
-void pgsUHPCSplittingCheckEngineer::ReportDemand(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
+void pgsUHPCSplittingCheckEngineer::ReportDemand(Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
 {
    __super::ReportDemand(pPara, pDisplayUnits, strSplittingType, pArtifact, endType);
 }
 
-void pgsUHPCSplittingCheckEngineer::ReportResistance(rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
+void pgsUHPCSplittingCheckEngineer::ReportResistance(Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& strSplittingType, const pgsSplittingCheckArtifact* pArtifact, pgsTypes::MemberEndType endType) const
 {
    // NOTE: This method does not call it's superclass method - that's by design.
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
-   INIT_UV_PROTOTYPE(rptAreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE(LengthUnitValue, short_length, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), true);
+   INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    const auto& segmentKey = pArtifact->GetSegmentKey();
 

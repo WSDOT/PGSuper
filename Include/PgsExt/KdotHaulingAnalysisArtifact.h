@@ -142,8 +142,8 @@ public:
    Float64 GetLeadingOverhang() const;
    Float64 GetTrailingOverhang() const;
 
-   void BuildHaulingCheckReport(const CSegmentKey& segmentKey,rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
-   void BuildHaulingDetailsReport(const CSegmentKey& segmentKey, rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   void BuildHaulingCheckReport(const CSegmentKey& segmentKey,WBFL::Reporter::Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   void BuildHaulingDetailsReport(const CSegmentKey& segmentKey, WBFL::Reporter::Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
 
    pgsHaulingAnalysisArtifact* Clone() const override;
 
@@ -192,7 +192,7 @@ public:
    Float64 GetDesignOverhang() const;
 
 protected:
-   void BuildRebarTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter, const CSegmentKey& segmentKey) const;
+   void BuildRebarTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, WBFL::Reporter::Chapter* pChapter, const CSegmentKey& segmentKey) const;
 
 public:
    #if defined _DEBUG

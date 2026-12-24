@@ -40,6 +40,6 @@ public:
    CNetGirderPropertiesTable();
    virtual ~CNetGirderPropertiesTable();
 
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,IntervalIndexType intervalIdx,
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,IntervalIndexType intervalIdx,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 };

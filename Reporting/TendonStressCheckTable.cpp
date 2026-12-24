@@ -32,6 +32,8 @@
 #include <IFace\Bridge.h>
 #include <IFace/Limits.h>
 
+using namespace WBFL::Reporter;
+
 
 
 /****************************************************************************
@@ -63,7 +65,7 @@ CTendonStressCheckTable& CTendonStressCheckTable::operator= (const CTendonStress
 }
 
 //======================== OPERATIONS =======================================
-void CTendonStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CTendonStressCheckTable::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CGirderKey& girderKey = pGirderArtifact->GetGirderKey();
 
@@ -77,13 +79,13 @@ void CTendonStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::E
       return;
    }
 
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
 
    GET_IFACE2(pBroker,ITendonStressLimit,pLimits);
    
    rptCapacityToDemand cap_demand;
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Tendon Stresses");
    pPara->SetName(_T("Tendon Stresses"));
    *pChapter << pPara;
@@ -103,11 +105,11 @@ void CTendonStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::E
 
          CString strTitle;
          strTitle.Format(_T("Segment %d, Tendon %d"), LABEL_SEGMENT(segIdx),LABEL_DUCT(ductIdx));
-         rptRcTable* p_table = rptStyleManager::CreateDefaultTable(4, strTitle);
+         Table* p_table = StyleManager::CreateDefaultTable(4, strTitle);
          *pPara << p_table;
 
-         p_table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         p_table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         p_table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         p_table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
          (*p_table)(0, 0) << _T("");
          if (pTendonArtifact->IsAtJackingApplicable())
@@ -130,8 +132,8 @@ void CTendonStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::E
          x = pLimits->GetSegmentTendonStressLimitCoefficientAfterLosses(segmentKey);
          (*p_table)(4, 0) << _T("At service limit state") << WBFL::LRFD::LrfdLosses10th(WBFL::LRFD::ltService) << _T(", ") << RPT_FPE << _T(" (") << x << RPT_FPY << _T(")");
 
-         (*p_table)(0, 1) << COLHDR(_T("Stress") << rptNewLine << _T("Limit"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*p_table)(0, 2) << COLHDR(_T("Tendon") << rptNewLine << _T("Stress"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*p_table)(0, 1) << COLHDR(_T("Stress") << rptNewLine << _T("Limit"), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*p_table)(0, 2) << COLHDR(_T("Tendon") << rptNewLine << _T("Stress"), StressUnitTag, pDisplayUnits->GetStressUnit());
          (*p_table)(0, 3) << _T("Status") << rptNewLine << _T("(C/D)");
 
          Float64 capacity, demand;
@@ -208,11 +210,11 @@ void CTendonStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::E
 
       CString strTitle;
       strTitle.Format(_T("Girder Tendon %d"),LABEL_DUCT(ductIdx));
-      rptRcTable* p_table = rptStyleManager::CreateDefaultTable(4,strTitle);
+      Table* p_table = StyleManager::CreateDefaultTable(4,strTitle);
       *pPara << p_table;
 
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
       (*p_table)(0,0) << _T("");
       if ( pTendonArtifact->IsAtJackingApplicable() )
@@ -235,8 +237,8 @@ void CTendonStressCheckTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::E
       x = pLimits->GetGirderTendonStressLimitCoefficientAfterLosses(girderKey);
       (*p_table)(4,0) << _T("At service limit state") << WBFL::LRFD::LrfdLosses10th(WBFL::LRFD::ltService) << _T(", ") << RPT_FPE << _T(" (") << x << RPT_FPY << _T(")");
    
-      (*p_table)(0,1) << COLHDR(_T("Stress") << rptNewLine << _T("Limit"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*p_table)(0,2) << COLHDR(_T("Tendon") << rptNewLine << _T("Stress"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(0,1) << COLHDR(_T("Stress") << rptNewLine << _T("Limit"), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(0,2) << COLHDR(_T("Tendon") << rptNewLine << _T("Stress"), StressUnitTag, pDisplayUnits->GetStressUnit() );
       (*p_table)(0,3) << _T("Status") << rptNewLine << _T("(C/D)");
 
       Float64 capacity,demand;

@@ -41,6 +41,8 @@
 #include <psgLib/SlabOffsetCriteria.h>
 #include <psgLib/CreepCriteria.h>
 
+using namespace WBFL::Reporter;
+
 CADimChapterBuilder::CADimChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -51,13 +53,13 @@ LPCTSTR CADimChapterBuilder::GetName() const
    return TEXT("Finished Roadway and Haunch Details");
 }
 
-rptChapter* CADimChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CADimChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
    const CGirderKey& girderKey(pGirderRptSpec->GetGirderKey());
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,ILibrary,pLib);
    GET_IFACE2(pBroker,ISpecification,pSpec);
@@ -70,7 +72,7 @@ rptChapter* CADimChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportM
 
    if (!slab_offset_criteria.bCheck)
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
 
       *pPara << _T("Finished Elevation and Haunch check disabled in Project Criteria. No analysis performed.") << rptNewLine;
@@ -96,7 +98,7 @@ rptChapter* CADimChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportM
       return pChapter;
 }
 
-void CADimChapterBuilder::BuildAdimContent(rptChapter * pChapter,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level, std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,const SpecLibraryEntry* pSpecEntry) const
+void CADimChapterBuilder::BuildAdimContent(Chapter * pChapter,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level, std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,const SpecLibraryEntry* pSpecEntry) const
 {
    GET_IFACE2(pBroker,IDocumentType,pDocType);
    bool bIsSplicedGirder = (pDocType->IsPGSpliceDocument() ? true : false);
@@ -110,10 +112,10 @@ void CADimChapterBuilder::BuildAdimContent(rptChapter * pChapter,const std::shar
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, comp, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, compdim, pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, defl, pDisplayUnits->GetDeflectionUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, comp, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, compdim, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, defl, pDisplayUnits->GetDeflectionUnit(), false );
 
    GET_IFACE2(pBroker,IGirderHaunch,pGdrHaunch);
    GET_IFACE2(pBroker, IProductLoads, pProductLoads);
@@ -132,35 +134,35 @@ void CADimChapterBuilder::BuildAdimContent(rptChapter * pChapter,const std::shar
       }
    }
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* pTable1 = rptStyleManager::CreateDefaultTable(bTopFlangeShapeEffect ? 12 : 11, _T("Haunch Details - Part 1"));
+   Table* pTable1 = StyleManager::CreateDefaultTable(bTopFlangeShapeEffect ? 12 : 11, _T("Haunch Details - Part 1"));
    *pPara << pTable1;
 
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
    *pPara << _T("Design Elevation = Elevation of the roadway surface directly above the centerline of the girder.") << rptNewLine;
    *pPara << _T("Profile Chord Elevation = Elevation of an imaginary chord that intersects the roadway surface above the point of bearing at the both ends of the girder.") << rptNewLine;
    *pPara << _T("Profile Effect = Design Elevation - Profile Chord Elevation") << rptNewLine;
 
-   rptRcTable* pTable2 = rptStyleManager::CreateDefaultTable(bHasElevAdj ? 11 : 10, _T("Haunch Details - Part 2"));
+   Table* pTable2 = StyleManager::CreateDefaultTable(bHasElevAdj ? 11 : 10, _T("Haunch Details - Part 2"));
    *pPara << pTable2;
 
    std::_tstring strSlopeTag = pDisplayUnits->GetAlignmentLengthUnit().UnitOfMeasure.UnitTag();
 
    ColumnIndexType col = 0;
-   (*pTable1)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable1)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    (*pTable1)(0, col++) << _T("Station");
-   (*pTable1)(0, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable1)(0, col++) << COLHDR(_T("Design") << rptNewLine << _T("Elevation"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable1)(0, col++) << COLHDR(_T("Profile") << rptNewLine << _T("Chord") << rptNewLine << _T("Elevation"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable1)(0, col++) << COLHDR(_T("Profile") << rptNewLine << _T("Effect"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable1)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftSlab) << rptNewLine << _T("Thickness"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable1)(0, col++) << COLHDR(_T("Fillet"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable1)(0, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable1)(0, col++) << COLHDR(_T("Design") << rptNewLine << _T("Elevation"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable1)(0, col++) << COLHDR(_T("Profile") << rptNewLine << _T("Chord") << rptNewLine << _T("Elevation"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable1)(0, col++) << COLHDR(_T("Profile") << rptNewLine << _T("Effect"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable1)(0, col++) << COLHDR(pProductLoads->GetProductLoadName(pgsTypes::pftSlab) << rptNewLine << _T("Thickness"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable1)(0, col++) << COLHDR(_T("Fillet"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    if (bTopFlangeShapeEffect)
    {
-      (*pTable1)(0, col++) << COLHDR(_T("Top Flange") << rptNewLine << _T("Shape Effect"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable1)(0, col++) << COLHDR(_T("Top Flange") << rptNewLine << _T("Shape Effect"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
 
    Float64 days;
@@ -179,26 +181,26 @@ void CADimChapterBuilder::BuildAdimContent(rptChapter * pChapter,const std::shar
    }
    std::_tostringstream os;
    os << days;
-   (*pTable1)(0, col++) << COLHDR(Sub2(_T("D"), os.str().c_str()), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable1)(0, col++) << COLHDR(Sub2(_T("D"), os.str().c_str()), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
-   (*pTable1)(0, col++) << COLHDR(_T("C"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable1)(0, col++) << COLHDR(_T("Computed") << rptNewLine << _T("Excess") << rptNewLine << _T("Camber"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable1)(0, col++) << COLHDR(_T("C"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable1)(0, col++) << COLHDR(_T("Computed") << rptNewLine << _T("Excess") << rptNewLine << _T("Camber"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    col = 0;
-   (*pTable2)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable2)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    (*pTable2)(0, col++) << _T("Deck") << rptNewLine << _T("Slope") << rptNewLine << _T("(") << Sub2(_T("m"), _T("d")) << _T(")") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
    (*pTable2)(0, col++) << _T("Girder Top") << rptNewLine << _T("Slope") << rptNewLine << _T("(") << Sub2(_T("m"), _T("g")) << _T(")") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
-   (*pTable2)(0, col++) << COLHDR(_T("Top") << rptNewLine << _T("Width"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable2)(0, col++) << COLHDR(_T("Girder") << rptNewLine << _T("Orientation") << rptNewLine << _T("Effect"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable2)(0, col++) << COLHDR(_T("Top") << rptNewLine << _T("Width"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable2)(0, col++) << COLHDR(_T("Girder") << rptNewLine << _T("Orientation") << rptNewLine << _T("Effect"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    if (bHasElevAdj)
    {
-      (*pTable2)(0, col++) << COLHDR(_T("Temp. Support") << rptNewLine << _T("Elevation") << rptNewLine << _T("Adjustment"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable2)(0, col++) << COLHDR(_T("Temp. Support") << rptNewLine << _T("Elevation") << rptNewLine << _T("Adjustment"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    }
-   (*pTable2)(0, col++) << COLHDR(_T("Required") << rptNewLine << _T("Slab") << rptNewLine << _T("Offset") << (_T("*")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable2)(0, col++) << COLHDR(_T("Top") << rptNewLine << _T("Girder") << rptNewLine << _T("Elevation") << Super(_T("**")), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable2)(0, col++) << COLHDR(_T("Actual") << rptNewLine << _T("Depth") << Super(_T("***")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable2)(0, col++) << COLHDR(_T("CL") << rptNewLine << _T("Haunch") << rptNewLine << _T("Depth") << Super(_T("&")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable2)(0, col++) << COLHDR(_T("Least") << rptNewLine << _T("Haunch") << rptNewLine << _T("Depth") << Super(_T("&&")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable2)(0, col++) << COLHDR(_T("Required") << rptNewLine << _T("Slab") << rptNewLine << _T("Offset") << (_T("*")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable2)(0, col++) << COLHDR(_T("Top") << rptNewLine << _T("Girder") << rptNewLine << _T("Elevation") << Super(_T("**")), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable2)(0, col++) << COLHDR(_T("Actual") << rptNewLine << _T("Depth") << Super(_T("***")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable2)(0, col++) << COLHDR(_T("CL") << rptNewLine << _T("Haunch") << rptNewLine << _T("Depth") << Super(_T("&")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable2)(0, col++) << COLHDR(_T("Least") << rptNewLine << _T("Haunch") << rptNewLine << _T("Depth") << Super(_T("&&")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    RowIndexType row1 = pTable1->GetNumberOfHeaderRows();
    RowIndexType row2 = pTable2->GetNumberOfHeaderRows();
@@ -231,7 +233,7 @@ void CADimChapterBuilder::BuildAdimContent(rptChapter * pChapter,const std::shar
             (*pTable1)(row1, col++) << location.SetValue(POI_SPAN, slab_offset.PointOfInterest);
          }
 
-         (*pTable1)(row1,col++) << rptRcStation(slab_offset.Station, &pDisplayUnits->GetStationFormat() );
+         (*pTable1)(row1,col++) << WBFL::Reporter::Station(slab_offset.Station, &pDisplayUnits->GetStationFormat() );
          (*pTable1)(row2,col++) << RPT_OFFSET(slab_offset.Offset,dim);
 
          (*pTable1)(row1,col++) << dim.SetValue(slab_offset.ElevAlignment );
@@ -315,7 +317,7 @@ void CADimChapterBuilder::BuildAdimContent(rptChapter * pChapter,const std::shar
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    pgsTypes::SlabOffsetType slabOffsetType = pBridgeDesc->GetSlabOffsetType();
 
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pPara;
 
    *pPara << _T("Deck Slope (") << Sub2(_T("m"), _T("d")) << _T(") and Girder Top Slope (") << Sub2(_T("m"), _T("g")) << _T(") are positive when the slope is upwards towards the right") << rptNewLine;
@@ -367,7 +369,7 @@ void CADimChapterBuilder::BuildAdimContent(rptChapter * pChapter,const std::shar
    *pPara << Super(_T("&&")) << _T(" Least Haunch Depth = Haunch Depth at Edge of Top Flange = CL Haunch Depth - Girder Orientation Effect") << rptNewLine;
 
    // this is not footnote text.... need a new paragraph with the regular style
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << rptNewLine;
 
@@ -400,13 +402,13 @@ void CADimChapterBuilder::BuildAdimContent(rptChapter * pChapter,const std::shar
       }
    }
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << rptNewLine;
 
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ProfileEffect.gif")) << rptNewLine;
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("GirderOrientationEffect.png"));
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("GirderOrientationEffectEquation.png"))  << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ProfileEffect.gif")) << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("GirderOrientationEffect.png"));
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("GirderOrientationEffectEquation.png"))  << rptNewLine;
 }
 
 class MatchPoiOffSegment
@@ -421,7 +423,7 @@ public:
    std::shared_ptr<IPointOfInterest> m_pIPointOfInterest;
 };
 
-void CADimChapterBuilder::BuildDirectHaunchElevationContent(rptChapter* pChapter,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+void CADimChapterBuilder::BuildDirectHaunchElevationContent(Chapter* pChapter,const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    const CBrokerReportSpecification* pSpec = dynamic_cast<const CBrokerReportSpecification*>(pRptSpec.get());
    auto pBroker = pSpec->GetBroker();
@@ -437,11 +439,11 @@ void CADimChapterBuilder::BuildDirectHaunchElevationContent(rptChapter* pChapter
       girderKey = pSGRptSpec->GetGirderKey();
    }
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pPara << _T("Design and Finished Elevations") << rptNewLine;
    (*pChapter) << pPara;
 
-   pPara = new rptParagraph();
+   pPara = new Paragraph();
    (*pChapter) << pPara;
    *pPara << _T("Offsets are measured from and normal to the left edge, centerline, and right edge of girder at top of girder.") << rptNewLine;
    *pPara << _T("Design elevations are the roadway deck surface elevations defined by the alignment, profile, and superelevation geometry.") << rptNewLine;
@@ -453,9 +455,9 @@ void CADimChapterBuilder::BuildDirectHaunchElevationContent(rptChapter* pChapter
    const auto& slab_offset_criteria = pSpecEntry->GetSlabOffsetCriteria();
    Float64 tolerance = slab_offset_criteria.FinishedElevationTolerance;
 
-   INIT_UV_PROTOTYPE(rptLengthSectionValue,dim1,pDisplayUnits->GetSpanLengthUnit(),true);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue,dim2,pDisplayUnits->GetComponentDimUnit(),true);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue,dimH,pDisplayUnits->GetComponentDimUnit(),false);
+   INIT_UV_PROTOTYPE(LengthSectionValue,dim1,pDisplayUnits->GetSpanLengthUnit(),true);
+   INIT_UV_PROTOTYPE(LengthSectionValue,dim2,pDisplayUnits->GetComponentDimUnit(),true);
+   INIT_UV_PROTOTYPE(LengthSectionValue,dimH,pDisplayUnits->GetComponentDimUnit(),false);
    *pPara << _T("Finished elevations in red text differ from the design elevation by more than ") << symbol(PLUS_MINUS) << dim1.SetValue(tolerance) << _T(" (") << symbol(PLUS_MINUS) << dim2.SetValue(tolerance) << _T(")") << rptNewLine;
 
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -476,15 +478,15 @@ void CADimChapterBuilder::BuildDirectHaunchElevationContent(rptChapter* pChapter
 
       if (pDeck->bInputAsDepthAndDensity == false)
       {
-         INIT_UV_PROTOTYPE(rptLengthSectionValue,olay,pDisplayUnits->GetComponentDimUnit(),true);
+         INIT_UV_PROTOTYPE(LengthSectionValue,olay,pDisplayUnits->GetComponentDimUnit(),true);
          *pPara << _T("Overlay is defined by weight. Overlay depth assumed to be ") << olay.SetValue(overlay) << _T(".") << rptNewLine;
       }
    }
 
    INIT_UV_PROTOTYPE(rptPointOfInterest,location,pDisplayUnits->GetSpanLengthUnit(),false);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue,webDim,pDisplayUnits->GetSpanLengthUnit(),false);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue,dist,pDisplayUnits->GetSpanLengthUnit(),false);
-   INIT_UV_PROTOTYPE(rptLengthSectionValue,cogoPoint,pDisplayUnits->GetAlignmentLengthUnit(),true);
+   INIT_UV_PROTOTYPE(LengthSectionValue,webDim,pDisplayUnits->GetSpanLengthUnit(),false);
+   INIT_UV_PROTOTYPE(LengthSectionValue,dist,pDisplayUnits->GetSpanLengthUnit(),false);
+   INIT_UV_PROTOTYPE(LengthSectionValue,cogoPoint,pDisplayUnits->GetAlignmentLengthUnit(),true);
 
    GET_IFACE2(pBroker,IRoadway,pAlignment);
    GET_IFACE2(pBroker,IPointOfInterest,pPoi);
@@ -539,7 +541,7 @@ void CADimChapterBuilder::BuildDirectHaunchElevationContent(rptChapter* pChapter
                   os << _T("Span ") << LABEL_SPAN(groupIdx) << _T(", Girder ") << LABEL_GIRDER(gdrIdx) << _T(" - Interval ") << LABEL_INTERVAL(interval) << _T(": ") << pIntervals->GetDescription(interval) << std::endl;
                }
 
-               rptRcTable* pTable = rptStyleManager::CreateDefaultTable(vPoi.size() + 1,os.str().c_str());
+               Table* pTable = StyleManager::CreateDefaultTable(vPoi.size() + 1,os.str().c_str());
                (*pPara) << pTable << rptNewLine;
 
                pTable->SetNumberOfHeaderRows(1);
@@ -547,8 +549,8 @@ void CADimChapterBuilder::BuildDirectHaunchElevationContent(rptChapter* pChapter
                ColumnIndexType col = 0;
                for (col = 0; col < 3; col++)
                {
-                  pTable->SetColumnStyle(col,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-                  pTable->SetStripeRowColumnStyle(col,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+                  pTable->SetColumnStyle(col,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+                  pTable->SetStripeRowColumnStyle(col,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
                }
 
                RowIndexType row = 0;
@@ -596,7 +598,7 @@ void CADimChapterBuilder::BuildDirectHaunchElevationContent(rptChapter* pChapter
                      (*pTable)(row++,col) << rptNewLine << dist.SetValue(spanX);
                   }
 
-                  (*pTable)(row++,col) << rptRcStation(station,&pDisplayUnits->GetStationFormat());
+                  (*pTable)(row++,col) << WBFL::Reporter::Station(station,&pDisplayUnits->GetStationFormat());
                   (*pTable)(row++,col) << RPT_OFFSET(offset,dist);
                   (*pTable)(row++,col) << dist.SetValue(design_elevation);
 
@@ -605,14 +607,14 @@ void CADimChapterBuilder::BuildDirectHaunchElevationContent(rptChapter* pChapter
                   Float64 finished_elevation = pDeformedGirderGeometry->GetFinishedElevation(poi,interval,&lftHaunch,&clHaunch,&rgtHaunch);
 
                   // if finished elevation differs from design_elevation by more than tolerance, use red text for the finished_elevation
-                  rptRiStyle::FontColor color = IsEqual(design_elevation,finished_elevation,tolerance) ? rptRiStyle::Black : rptRiStyle::Red;
-                  rptRcColor* pColor = new rptRcColor(color);
+                  Style::FontColor color = IsEqual(design_elevation,finished_elevation,tolerance) ? Style::Black : Style::Red;
+                  TextColor* pColor = new TextColor(color);
                   (*pTable)(row++,col) << pColor << dist.SetValue(finished_elevation) << color(Black);
 
-                  pColor = new rptRcColor(color);
+                  pColor = new TextColor(color);
                   (*pTable)(row++,col) << pColor << dist.SetValue(finished_elevation - design_elevation) << color(Black);
 
-                  pColor = new rptRcColor(color);
+                  pColor = new TextColor(color);
                   (*pTable)(row++,col) << pColor << dimH.SetValue(finished_elevation - design_elevation) << color(Black);
 
                   Float64 topGdrLeft,topGirderCl,topGirderRght;
@@ -624,22 +626,22 @@ void CADimChapterBuilder::BuildDirectHaunchElevationContent(rptChapter* pChapter
                   (*pTable)(row++,col) << dist.SetValue(girderChord);
 
                   // haunch depths
-                  color = lftHaunch + TOLERANCE > fillet ? rptRiStyle::Black : rptRiStyle::Red;
-                  pColor = new rptRcColor(color);
+                  color = lftHaunch + TOLERANCE > fillet ? Style::Black : Style::Red;
+                  pColor = new TextColor(color);
                   (*pTable)(row++,col) << pColor << dimH.SetValue(lftHaunch) << color(Black);
 
-                  color = clHaunch + TOLERANCE > fillet ? rptRiStyle::Black : rptRiStyle::Red;
-                  pColor = new rptRcColor(color);
+                  color = clHaunch + TOLERANCE > fillet ? Style::Black : Style::Red;
+                  pColor = new TextColor(color);
                   (*pTable)(row++,col) << pColor << Bold(dimH.SetValue(clHaunch)) << color(Black);
 
-                  color = rgtHaunch + TOLERANCE > fillet ? rptRiStyle::Black : rptRiStyle::Red;
-                  pColor = new rptRcColor(color);
+                  color = rgtHaunch + TOLERANCE > fillet ? Style::Black : Style::Red;
+                  pColor = new TextColor(color);
                   (*pTable)(row++,col) << pColor << dimH.SetValue(rgtHaunch) << color(Black);
 
                   // Report min haunch
                   Float64 minHaunch = min(clHaunch,min(lftHaunch,rgtHaunch)) - fillet;
-                  color = minHaunch + TOLERANCE > 0 ? rptRiStyle::Black : rptRiStyle::Red;
-                  pColor = new rptRcColor(color);
+                  color = minHaunch + TOLERANCE > 0 ? Style::Black : Style::Red;
+                  pColor = new TextColor(color);
                   (*pTable)(row++,col) << pColor << dimH.SetValue(minHaunch) << color(Black);
 
                   col++;

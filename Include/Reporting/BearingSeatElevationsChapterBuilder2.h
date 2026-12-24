@@ -36,13 +36,13 @@ public:
    CBearingSeatElevationsChapterBuilderBase(TableType type, bool bSelect = true);
    ~CBearingSeatElevationsChapterBuilderBase(void);
 
-   virtual rptChapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
+   virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
-   rptRcTable* BuildTable(const CString& strLabel, PierIndexType pierIdx, pgsTypes::PierFaceType face, 
+   WBFL::Reporter::Table* BuildTable(const CString& strLabel, PierIndexType pierIdx, pgsTypes::PierFaceType face, 
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, std::shared_ptr<IBridge> pBridge, std::shared_ptr<IBridgeDescription> pIBridgeDesc, GirderIndexType girderIndex) const;
 
-   rptRcTable* BuildGirderEdgeTable(const CString& strLabel, PierIndexType pierIdx, pgsTypes::PierFaceType face, 
+   WBFL::Reporter::Table* BuildGirderEdgeTable(const CString& strLabel, PierIndexType pierIdx, pgsTypes::PierFaceType face, 
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, std::shared_ptr<IBridge> pBridge, std::shared_ptr<IBridgeDescription> pIBridgeDesc,GirderIndexType girderIndex) const;
 
    CBearingSeatElevationsChapterBuilderBase();

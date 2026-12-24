@@ -33,6 +33,8 @@
 #include <IFace\Intervals.h>
 #include <IFace\ReportOptions.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -67,7 +69,7 @@ CCombinedStressTable& CCombinedStressTable::operator= (const CCombinedStressTabl
 }
 
 //======================== OPERATIONS =======================================
-void CCombinedStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                          const CGirderKey& girderKey,
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                          IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,
@@ -111,7 +113,7 @@ void CCombinedStressTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, rpt
    }
 }
 
-void CCombinedStressTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedStressTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                          const CGirderKey& girderKey,
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                          IntervalIndexType intervalIdx,
@@ -122,7 +124,7 @@ void CCombinedStressTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Bro
    pgsTypes::StressLocation botLocation = (bGirderStresses ? pgsTypes::BottomGirder : pgsTypes::BottomDeck);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,   pDisplayUnits->GetStressUnit(),     false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,   pDisplayUnits->GetStressUnit(),     false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -136,10 +138,10 @@ void CCombinedStressTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Bro
 
    GET_IFACE2(pBroker,IIntervals,pIntervals);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* pTable;
+   Table* pTable;
 
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
    GroupIndexType firstGroupIdx = (girderKey.groupIndex == ALL_GROUPS ? 0 : girderKey.groupIndex);
@@ -167,42 +169,42 @@ void CCombinedStressTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Bro
    }
 
    std::_tstring strTitle(bGirderStresses ? _T("Girder Stresses") : _T("Deck Stresses"));
-   pTable = rptStyleManager::CreateDefaultTable(nCols,strTitle);
+   pTable = StyleManager::CreateDefaultTable(nCols,strTitle);
 
    ColumnIndexType col  = 0;
 
-   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("DC"),          rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(0,col++) << COLHDR(_T("DW"),          rptStressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("DC"),          StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(0,col++) << COLHDR(_T("DW"),          StressUnitTag, pDisplayUnits->GetStressUnit());
    if ( bRating )
    {
-      (*pTable)(0,col++) << COLHDR(_T("DW") << rptNewLine << _T("Rating"),          rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(0,col++) << COLHDR(_T("DW") << rptNewLine << _T("Rating"),          StressUnitTag, pDisplayUnits->GetStressUnit());
    }
    if ( bTimeStepMethod )
    {
-      (*pTable)(0,col++) << COLHDR(_T("CR"),          rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable)(0,col++) << COLHDR(_T("SH"),          rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable)(0,col++) << COLHDR(_T("RE"),          rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable)(0,col++) << COLHDR(_T("PS"),          rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(0,col++) << COLHDR(_T("CR"),          StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(0,col++) << COLHDR(_T("SH"),          StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(0,col++) << COLHDR(_T("RE"),          StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(0,col++) << COLHDR(_T("PS"),          StressUnitTag, pDisplayUnits->GetStressUnit());
    }
-   (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("DC"),          rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("DW"),          rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("DC"),          StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("DW"),          StressUnitTag, pDisplayUnits->GetStressUnit() );
    if ( bRating )
    {
-      (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("DW") << rptNewLine << _T("Rating"),          rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("DW") << rptNewLine << _T("Rating"),          StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
    if ( bTimeStepMethod )
    {
-      (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("CR"),          rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("SH"),          rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("RE"),          rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("PS"),          rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("CR"),          StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("SH"),          StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("RE"),          StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*pTable)(0,col++) << COLHDR(symbol(SUM) << _T("PS"),          StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    *p << pTable << rptNewLine;
@@ -333,7 +335,7 @@ void CCombinedStressTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Bro
    } // next group
 }
 
-void CCombinedStressTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedStressTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                          const CGirderKey& girderKey,
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                          IntervalIndexType intervalIdx,
@@ -347,7 +349,7 @@ void CCombinedStressTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Bro
 
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,   pDisplayUnits->GetStressUnit(),     false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,   pDisplayUnits->GetStressUnit(),     false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -379,21 +381,21 @@ void CCombinedStressTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Bro
    strTitle.Format(_T("%s - Interval %d %s"),strBasicTitle.c_str(),LABEL_INTERVAL(intervalIdx),pIntervals->GetDescription(intervalIdx).c_str());
 
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table;
-   RowIndexType Nhrows = CreateCombinedLiveLoadingTableHeading<rptStressUnitTag,WBFL::Units::StressData>(&p_table,strTitle,false,bDesign,bPermit,bPedLoading,bRating,true,true,
+   Table* p_table;
+   RowIndexType Nhrows = CreateCombinedLiveLoadingTableHeading<StressUnitTag,WBFL::Units::StressData>(&p_table,strTitle,false,bDesign,bPermit,bPedLoading,bRating,true,true,
                            analysisType,pRatingSpec,pDisplayUnits,pDisplayUnits->GetStressUnit());
    *p << p_table;
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
-   rptParagraph* pNote = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   Paragraph* pNote = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pNote;
    *pNote << LIVELOAD_PER_GIRDER << rptNewLine;
 
@@ -611,7 +613,7 @@ void CCombinedStressTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Bro
    }
 }
 
-void CCombinedStressTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedStressTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                          const CGirderKey& girderKey,
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,IntervalIndexType intervalIdx,
                                          pgsTypes::AnalysisType analysisType,
@@ -626,7 +628,7 @@ void CCombinedStressTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broke
 
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress,   pDisplayUnits->GetStressUnit(),     false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress,   pDisplayUnits->GetStressUnit(),     false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -636,10 +638,10 @@ void CCombinedStressTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broke
 
    GET_IFACE2_NOCHECK(pBroker,IRatingSpecification,pRatingSpec); // only used if bRating is true
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table;
+   Table* p_table;
 
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
    GroupIndexType firstGroupIdx = (girderKey.groupIndex == ALL_GROUPS ? 0 : girderKey.groupIndex);
@@ -653,7 +655,7 @@ void CCombinedStressTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broke
    pgsTypes::BridgeAnalysisType bat = pProdForces->GetBridgeAnalysisType(analysisType,pgsTypes::Maximize);
 
    // create second table for BSS3 Limit states
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
 
    ColumnIndexType nCols = 1; 
@@ -686,7 +688,7 @@ void CCombinedStressTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broke
    }
 
    std::_tstring strTitle(bGirderStresses ? _T("Girder Stresses") : _T("Deck Stresses"));
-   p_table = rptStyleManager::CreateDefaultTable(nCols,strTitle);
+   p_table = StyleManager::CreateDefaultTable(nCols,strTitle);
 
    *p << p_table;
 
@@ -694,7 +696,7 @@ void CCombinedStressTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broke
 
    ColumnIndexType col = 0;
    p_table->SetRowSpan(0,col,3);
-   (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION ,    LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
    if ( bDesign )
    {
@@ -702,28 +704,28 @@ void CCombinedStressTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broke
       (*p_table)(0,col) << _T("Design");
       p_table->SetColumnSpan(1,col,2);
       (*p_table)(1,col) << _T("Service I");
-      (*p_table)(2,col++) << COLHDR(_T("Max"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*p_table)(2,col++) << COLHDR(_T("Min"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(2,col++) << COLHDR(_T("Max"), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(2,col++) << COLHDR(_T("Min"), StressUnitTag, pDisplayUnits->GetStressUnit() );
       
       if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims )
       {
          p_table->SetColumnSpan(1,col,2);
          (*p_table)(1,col) << _T("Service IA");
-         (*p_table)(2,col++) << COLHDR(_T("Max"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-         (*p_table)(2,col++) << COLHDR(_T("Min"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*p_table)(2,col++) << COLHDR(_T("Max"), StressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*p_table)(2,col++) << COLHDR(_T("Min"), StressUnitTag, pDisplayUnits->GetStressUnit() );
       }
       
       p_table->SetColumnSpan(1,col,2);
       (*p_table)(1,col) << _T("Service III");
-      (*p_table)(2,col++) << COLHDR(_T("Max"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*p_table)(2,col++) << COLHDR(_T("Min"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(2,col++) << COLHDR(_T("Max"), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*p_table)(2,col++) << COLHDR(_T("Min"), StressUnitTag, pDisplayUnits->GetStressUnit() );
    
       if ( WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims <= WBFL::LRFD::BDSManager::GetEdition() )
       {
          p_table->SetColumnSpan(1,col,2);
          (*p_table)(1,col) << _T("Fatigue I");
-         (*p_table)(2,col++) << COLHDR(_T("Max"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-         (*p_table)(2,col++) << COLHDR(_T("Min"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*p_table)(2,col++) << COLHDR(_T("Max"), StressUnitTag, pDisplayUnits->GetStressUnit() );
+         (*p_table)(2,col++) << COLHDR(_T("Min"), StressUnitTag, pDisplayUnits->GetStressUnit() );
       }
    }
 
@@ -760,32 +762,32 @@ void CCombinedStressTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broke
          {
             p_table->SetColumnSpan(1,col,2);
             (*p_table)(1,col) << _T("Service III") << rptNewLine << _T("Inventory");
-            (*p_table)(2,col++) << COLHDR(_T("Max"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-            (*p_table)(2,col++) << COLHDR(_T("Min"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+            (*p_table)(2,col++) << COLHDR(_T("Max"), StressUnitTag, pDisplayUnits->GetStressUnit() );
+            (*p_table)(2,col++) << COLHDR(_T("Min"), StressUnitTag, pDisplayUnits->GetStressUnit() );
          }
 
          if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Routine) )
          {
             p_table->SetColumnSpan(1,col,2);
             (*p_table)(1,col) << _T("Service III") << rptNewLine << _T("Legal Routine");
-            (*p_table)(2,col++) << COLHDR(_T("Max"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-            (*p_table)(2,col++) << COLHDR(_T("Min"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+            (*p_table)(2,col++) << COLHDR(_T("Max"), StressUnitTag, pDisplayUnits->GetStressUnit() );
+            (*p_table)(2,col++) << COLHDR(_T("Min"), StressUnitTag, pDisplayUnits->GetStressUnit() );
          }
 
          if (pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Special))
          {
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("Service III") << rptNewLine << _T("Legal Special");
-            (*p_table)(2, col++) << COLHDR(_T("Max"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-            (*p_table)(2, col++) << COLHDR(_T("Min"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*p_table)(2, col++) << COLHDR(_T("Max"), StressUnitTag, pDisplayUnits->GetStressUnit());
+            (*p_table)(2, col++) << COLHDR(_T("Min"), StressUnitTag, pDisplayUnits->GetStressUnit());
          }
 
          if (pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Emergency))
          {
             p_table->SetColumnSpan(1, col, 2);
             (*p_table)(1, col) << _T("Service III") << rptNewLine << _T("Legal Emergency");
-            (*p_table)(2, col++) << COLHDR(_T("Max"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-            (*p_table)(2, col++) << COLHDR(_T("Min"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*p_table)(2, col++) << COLHDR(_T("Max"), StressUnitTag, pDisplayUnits->GetStressUnit());
+            (*p_table)(2, col++) << COLHDR(_T("Min"), StressUnitTag, pDisplayUnits->GetStressUnit());
          }
       }
    }

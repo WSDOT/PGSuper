@@ -59,10 +59,10 @@ namespace PGS
          virtual void ClearDesignLosses() = 0;
 
          // Reports loss calculations details
-         virtual void BuildReport(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) = 0;
+         virtual void BuildReport(const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) = 0;
 
          // Reports summary of final losses
-         virtual void ReportFinalLosses(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) = 0;
+         virtual void ReportFinalLosses(const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) = 0;
 
          // Returns the anchor set details for a particular tendon (this is basically the seating wedge parameters)
          virtual const ANCHORSETDETAILS* GetGirderTendonAnchorSetDetails(const CGirderKey& girderKey, DuctIndexType ductIdx) = 0;

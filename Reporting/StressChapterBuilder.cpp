@@ -45,6 +45,8 @@
 
 #include <psgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 std::_tstring GetImage(std::shared_ptr<WBFL::EAF::Broker> pBroker)
 {
@@ -112,7 +114,7 @@ LPCTSTR CStressChapterBuilder::GetName() const
    return TEXT("Stresses");
 }
 
-rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -131,7 +133,7 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
       girderKey = pGdrLineRptSpec->GetGirderKey();
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
    GET_IFACE2(pBroker,IIntervals,pIntervals);
@@ -140,7 +142,7 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
    GET_IFACE2(pBroker, IDocumentType, pDocType);
    bool bIsSplicedGirder = (pDocType->IsPGSpliceDocument() ? true : false);
 
-   rptParagraph* p = 0;
+   Paragraph* p = 0;
 
    GET_IFACE2(pBroker,ISpecification,pSpec);
    pgsTypes::AnalysisType analysisType = pSpec->GetAnalysisType();
@@ -178,33 +180,33 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
    pgsTypes::SupportedDeckType deckType = pBridge->GetDeckType();
 
    // Product Stresses
-   p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   p = new Paragraph(StyleManager::GetHeadingStyle());
    p->SetName(_T("Product Load Stresses"));
    *p << p->GetName() << rptNewLine;
    *pChapter << p;
 
    if ( bDesign )
    {
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
 
       for(const auto& thisGirderKey : vGirderKeys)
       {
-         rptRcTable* pReleaseLayoutTable = nullptr;
-         rptRcTable* pStorageLayoutTable = nullptr;
-         rptRcTable* pLayoutTable        = nullptr;
+         Table* pReleaseLayoutTable = nullptr;
+         Table* pStorageLayoutTable = nullptr;
+         Table* pLayoutTable        = nullptr;
          SegmentIndexType nSegments = pBridge->GetSegmentCount(thisGirderKey);
          if ( 1 < nSegments )
          {
-            pReleaseLayoutTable = rptStyleManager::CreateLayoutTable(nSegments,_T("Segment Stresses at Prestress Release"));
+            pReleaseLayoutTable = StyleManager::CreateLayoutTable(nSegments,_T("Segment Stresses at Prestress Release"));
             *p << pReleaseLayoutTable << rptNewLine;
 
-            pStorageLayoutTable = rptStyleManager::CreateLayoutTable(nSegments,_T("Segment Stresses during Storage"));
+            pStorageLayoutTable = StyleManager::CreateLayoutTable(nSegments,_T("Segment Stresses during Storage"));
             *p << pStorageLayoutTable << rptNewLine;
          }
          else
          {
-            pLayoutTable = rptStyleManager::CreateLayoutTable(2);
+            pLayoutTable = StyleManager::CreateLayoutTable(2);
             *p << pLayoutTable << rptNewLine;
          }
 
@@ -239,7 +241,7 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
       IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
 
       // product stresses in girder
-      p = new rptParagraph;
+      p = new Paragraph;
       *pChapter << p;
       *p << CProductStressTable().Build(pBroker,thisGirderKey,analysisType,bDesign,bRating,pDisplayUnits,true/*girder stresses*/) << rptNewLine;
       *p << LIVELOAD_PER_LANE << rptNewLine;
@@ -247,7 +249,7 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
       // product stresses in deck
       if (IsStructuralDeck(deckType))
       {
-         p = new rptParagraph;
+         p = new Paragraph;
          *pChapter << p;
          *p << CProductStressTable().Build(pBroker, thisGirderKey, analysisType, bDesign, bRating, pDisplayUnits, false/*deck stresses*/) << rptNewLine;
          *p << LIVELOAD_PER_LANE << rptNewLine;
@@ -282,7 +284,7 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
 
       for (const auto& intervalIdx : vIntervals)
       {
-         p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         p = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << p;
          CString strName;
          strName.Format(_T("Combined Stresses - Interval %d: %s"),LABEL_INTERVAL(intervalIdx),pIntervals->GetDescription(intervalIdx).c_str());
@@ -292,18 +294,18 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
          CCombinedStressTable().Build(pBroker,pChapter,thisGirderKey,pDisplayUnits,intervalIdx, analysisType, bDesign, bRating, true/*girder stresses*/);
          if ( liveLoadIntervalIdx <= intervalIdx )
          {
-            p = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+            p = new Paragraph(StyleManager::GetFootnoteStyle());
             *pChapter << p;
             *p << LIVELOAD_PER_GIRDER << rptNewLine;
-            p = new rptParagraph;
+            p = new Paragraph;
             *pChapter << p;
          }
          if ( bTimeDependentNote )
          {
-            p = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+            p = new Paragraph(StyleManager::GetFootnoteStyle());
             *pChapter << p;
             *p << TIME_DEPENDENT_STRESS_NOTE << rptNewLine;
-            p = new rptParagraph;
+            p = new Paragraph;
             *pChapter << p;
          }
 
@@ -312,18 +314,18 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
             CCombinedStressTable().Build(pBroker,pChapter,thisGirderKey,pDisplayUnits,intervalIdx, analysisType, bDesign, bRating, false/*deck stresses*/);
             if ( liveLoadIntervalIdx <= intervalIdx )
             {
-               p = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+               p = new Paragraph(StyleManager::GetFootnoteStyle());
                *pChapter << p;
                *p << LIVELOAD_PER_GIRDER << rptNewLine;
-               p = new rptParagraph;
+               p = new Paragraph;
                *pChapter << p;
             }
             if ( bTimeDependentNote )
             {
-               p = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+               p = new Paragraph(StyleManager::GetFootnoteStyle());
                *pChapter << p;
                *p << TIME_DEPENDENT_STRESS_NOTE << rptNewLine;
-               p = new rptParagraph;
+               p = new Paragraph;
                *pChapter << p;
             }
          }
@@ -331,7 +333,7 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
    } // next group
 
 
-   p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   p = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << p;
    p->SetName(_T("Girder Concrete Stress due to Prestress"));
    *p << p->GetName() << rptNewLine;
@@ -346,7 +348,7 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
 
          if ( 1 < nGroups_Reported || 0 < nSegments)
          {
-            p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+            p = new Paragraph(StyleManager::GetHeadingStyle());
             *pChapter << p;
             if (bIsSplicedGirder)
             {
@@ -358,11 +360,11 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
             }
          }
 
-         p = new rptParagraph;
+         p = new Paragraph;
          *pChapter << p;
          if (!bIsSplicedGirder)
          {
-            *p << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + GetImage(pBroker)) << rptNewLine;
+            *p << Image(std::_tstring(StyleManager::GetImagePath()) + GetImage(pBroker)) << rptNewLine;
          }
          *p << CPretensionStressTable().Build(pBroker,segmentKey,bDesign,pDisplayUnits) << rptNewLine;
       }
@@ -372,7 +374,7 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
    if ( bIsSplicedGirder )
    {
       GET_IFACE2(pBroker,IGirderTendonGeometry,pTendonGeom);
-      p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      p = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << p;
       p->SetName(_T("Concrete Stress due to Post-tensioning"));
       *p << p->GetName() << rptNewLine;
@@ -380,14 +382,14 @@ rptChapter* CStressChapterBuilder::Build(const std::shared_ptr<const WBFL::Repor
       {
          if ( 0 < pTendonGeom->GetDuctCount(thisGirderKey) )
          {
-            p = new rptParagraph;
+            p = new Paragraph;
             *pChapter << p;
             *p << CPosttensionStressTable().Build(pBroker,thisGirderKey,bDesign,pDisplayUnits,true /*girder stresses*/) << rptNewLine;
             *p << CPosttensionStressTable().Build(pBroker,thisGirderKey,bDesign,pDisplayUnits,false/*deck stresses*/) << rptNewLine;
          }
          else
          {
-            p = new rptParagraph;
+            p = new Paragraph;
             *pChapter << p;
             *p << _T("No post-tensioning defined for this girder.") << rptNewLine;
          }

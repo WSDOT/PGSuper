@@ -24,6 +24,8 @@
 #include <EAF/EAFDisplayUnits.h>
 #include <PsgLib/DifferenceItem.h>
 
+using namespace WBFL::Reporter;
+
 bool HoldDownCriteria::operator==(const HoldDownCriteria& other) const
 {
    return !operator!=(other);
@@ -51,16 +53,16 @@ bool HoldDownCriteria::Compare(const HoldDownCriteria& other, const SpecLibraryE
    return bSame;
 }
 
-void HoldDownCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void HoldDownCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
-   INIT_SCALAR_PROTOTYPE(rptRcPercentage, percentage, pDisplayUnits->GetPercentageFormat());
+   INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
+   INIT_SCALAR_PROTOTYPE(Percentage, percentage, pDisplayUnits->GetPercentageFormat());
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Harped Strand Hold Down Force Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    if (bCheck)

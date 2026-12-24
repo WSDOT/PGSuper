@@ -95,6 +95,8 @@
 
 #include <boost\foreach.hpp> // for BOOST_REVERSE_FOREACH
 
+using namespace WBFL::Reporter;
+
 #if defined _DEBUG || defined _BETA_VERSION
 //#define CHECK_POI_CONVERSIONS // if this is defined the POI conversion methods are checked. Note, this can significantly reduce performance
 #endif
@@ -25403,7 +25405,7 @@ void CBridgeAgentImp::GetDeckCastingRegionPerimeter(IndexType regionIdx, SpanInd
    GetSlabPerimeter(startPierIdx, Xstart, endPierIdx, Xend, nPoints, pcType, pActivity, ppPoints);
 }
 
-void CBridgeAgentImp::ReportEffectiveFlangeWidth(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CBridgeAgentImp::ReportEffectiveFlangeWidth(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    VALIDATE(BRIDGE);
 

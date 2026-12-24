@@ -24,6 +24,8 @@
 #include <EAF/EAFDisplayUnits.h>
 #include <PsgLib/DifferenceItem.h>
 
+using namespace WBFL::Reporter;
+
 bool PrincipalTensionStressCriteria::operator==(const PrincipalTensionStressCriteria& other) const
 {
    return !operator!=(other);
@@ -57,16 +59,16 @@ bool PrincipalTensionStressCriteria::Compare(const PrincipalTensionStressCriteri
    return bSame;
 }
 
-void PrincipalTensionStressCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void PrincipalTensionStressCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
-   INIT_UV_PROTOTYPE(rptPressureSectionValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coeff, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE(PressureSectionValue, stress, pDisplayUnits->GetStressUnit(), false);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Principal Web Tension Stress") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    if (Method == pgsTypes::ptsmNCHRP)

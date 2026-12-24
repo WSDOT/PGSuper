@@ -22,6 +22,8 @@
 #include "StdAfx.h"
 #include <PsgLib\DuctSizeCriteria.h>
 #include <PsgLib/DifferenceItem.h>
+
+using namespace WBFL::Reporter;
 //#include <EAF/EAFDisplayUnits.h>
 
 bool DuctSizeCriteria::operator==(const DuctSizeCriteria& other) const
@@ -49,13 +51,13 @@ bool DuctSizeCriteria::Compare(const DuctSizeCriteria& other, const SpecLibraryE
    return bSame;
 }
 
-void DuctSizeCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void DuctSizeCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Size of Ducts (LRFD 5.4.6.2)") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    
    if (WBFL::LRFD::BDSManager::Edition::TenthEdition2024 <= WBFL::LRFD::BDSManager::GetEdition())

@@ -34,6 +34,8 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
+
 CAlignmentChapterBuilder::CAlignmentChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -44,14 +46,14 @@ LPCTSTR CAlignmentChapterBuilder::GetName() const
    return TEXT("Alignment");
 }
 
-rptChapter* CAlignmentChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CAlignmentChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    USES_CONVERSION;
 
    auto pBrokerSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
 
    // This report does not use the passed span and girder parameters
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    auto pBroker = pBrokerSpec->GetBroker();
 

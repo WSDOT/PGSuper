@@ -33,6 +33,8 @@
 #include <EAF\EAFApp.h>
 #include <PsgLib\DifferenceItem.h>
 
+using namespace WBFL::Reporter;
+
 // During the development of PGSplice, there was an overlap in version numbers between the
 // 2.9 and 3.0 branches. It is ok for loads to fail for 44.0 <= version <= MAX_OVERLAP_VERSION.
 #define MAX_OVERLAP_VERSION 53.0 // overlap of data blocks between PGS 2.9 and 3.0 end with *this version
@@ -687,7 +689,7 @@ void SpecLibraryEntryImpl::SetBearingCriteria(const BearingCriteria& criteria)
    m_BearingCriteria = criteria;
 }
 
-void SpecLibraryEntryImpl::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void SpecLibraryEntryImpl::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    m_SpecificationCriteria.Report(pChapter,pDisplayUnits);
    m_SectionPropertiesCriteria.Report(pChapter,pDisplayUnits);

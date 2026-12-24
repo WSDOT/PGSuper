@@ -228,16 +228,16 @@ public:
    virtual Float64 GetConcreteTensionStressLimit(const pgsPointOfInterest& poi,pgsTypes::StressLocation stressLocation, const StressCheckTask& task,bool bWithBondedReinforcement,bool bInPrecompressedTensileZone) const = 0;
 
    /// @brief Reports the segment concrete compression stress limit
-   virtual void ReportSegmentConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
+   virtual void ReportSegmentConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
 
    /// @brief Reports the segment concrete tension stress limit
-   virtual void ReportSegmentConcreteTensionStressLimit(const pgsPointOfInterest& poi,const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
+   virtual void ReportSegmentConcreteTensionStressLimit(const pgsPointOfInterest& poi,const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
 
    /// @brief Reports the closure joint concrete compression stress limit
-   virtual void ReportClosureJointConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
+   virtual void ReportClosureJointConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
 
    /// @brief Reports the closure joint concrete tension stress limit
-   virtual void ReportClosureJointConcreteTensionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
+   virtual void ReportClosureJointConcreteTensionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
 
    /// @brief Returns the concrete tension stress limit for load rating
    /// @param ratingType Type of load rating analysis
@@ -347,11 +347,11 @@ public:
    /// @brief Returns the segment concrete tension stress limit for principal tension stress in the web
    virtual Float64 GetSegmentConcreteWebPrincipalTensionStressLimit(const CSegmentKey& segmentKey) const = 0;
    /// @brief Reports the segment concrete tension stress limit for principal tension stress in the web
-   virtual void ReportSegmentConcreteWebPrincipalTensionStressLimit(const CSegmentKey& segmentKey, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
+   virtual void ReportSegmentConcreteWebPrincipalTensionStressLimit(const CSegmentKey& segmentKey, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
    /// @brief Returns the closure joint concrete tension stress limit for principal tension stress in the web
    virtual Float64 GetClosureJointConcreteWebPrincipalTensionStressLimit(const CClosureKey& closureKey) const = 0;
    /// @brief Reports the closure joint concrete tension stress limit for principal tension stress in the web
-   virtual void ReportClosureJointConcreteWebPrincipalTensionStressLimit(const CClosureKey& closureKey, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
+   virtual void ReportClosureJointConcreteWebPrincipalTensionStressLimit(const CClosureKey& closureKey, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
    /// @brief Returns the concrete principal tension stress limit at a poi.
    virtual Float64 GetConcreteWebPrincipalTensionStressLimit(const pgsPointOfInterest& poi) const = 0;
    /// @brief Returns the coefficient multiplied with sqrt(f'c) for the concrete principal tension stress limit

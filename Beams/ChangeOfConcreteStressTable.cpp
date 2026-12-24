@@ -28,9 +28,11 @@
 #include <IFace\Project.h>
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 CChangeOfConcreteStressTable::CChangeOfConcreteStressTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -40,7 +42,7 @@ rptRcTable(NumColumns,0)
    DEFINE_UV_PROTOTYPE( stress,      pDisplayUnits->GetStressUnit(),          false );
 }
 
-CChangeOfConcreteStressTable* CChangeOfConcreteStressTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CChangeOfConcreteStressTable* CChangeOfConcreteStressTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    GET_IFACE2_NOCHECK(pBroker, IBridge, pBridge);
    GET_IFACE2(pBroker, IGirder, pGirder);
@@ -61,65 +63,65 @@ CChangeOfConcreteStressTable* CChangeOfConcreteStressTable::PrepareTable(rptChap
    }
 
    CChangeOfConcreteStressTable* table = new CChangeOfConcreteStressTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
    table->m_bHasDeckLoads = bHasDeckLoads;
    table->m_bIs2StageComposite = bIs2StageComposite;
 
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    ATLASSERT(WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::EighthEdition2017); // code reference below is invalid
    pParagraph->SetName(_T("Change in Concrete Stress at Level of Prestressing"));
    *pParagraph << pParagraph->GetName() << _T(" [5.9.5.4.3]") << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    if (bIs2StageComposite)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fcdp_with_Deck.png"), _T("\\Delta f_{cdp} = \\dfrac{\\left(M_{slab} + M_{dia}\\right)e_{perm}}{I_g} + \\dfrac{M_{sidl1}\\left(Y_{bc1} - Y_{bg} + e_{perm}\\right)}{I_{c1}} + \\dfrac{M_{sidl2}\\left(Y_{bc2} - Y_{bg} + e_{perm}\\right)}{I_{c2}}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_Fcdp_with_Deck.png"), _T("\\Delta f_{cdp} = \\dfrac{\\left(M_{slab} + M_{dia}\\right)e_{perm}}{I_g} + \\dfrac{M_{sidl1}\\left(Y_{bc1} - Y_{bg} + e_{perm}\\right)}{I_{c1}} + \\dfrac{M_{sidl2}\\left(Y_{bc2} - Y_{bg} + e_{perm}\\right)}{I_{c2}}"), Equation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_Fcdp.png"), _T("\\Delta f_{cdp} = \\dfrac{\\left(M_{slab} + M_{dia}\\right)e_{perm}}{I_g} + \\dfrac{M_{sidl}\\left(Y_{bc} - Y_{bg} + e_{perm}\\right)}{I_c}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_Fcdp.png"), _T("\\Delta f_{cdp} = \\dfrac{\\left(M_{slab} + M_{dia}\\right)e_{perm}}{I_g} + \\dfrac{M_{sidl}\\left(Y_{bc} - Y_{bg} + e_{perm}\\right)}{I_c}"), Equation::DisplayType::Block) << rptNewLine;
    }
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0, col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0, col++) << COLHDR(Sub2(_T("M"),_T("adl")),  rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
+   (*table)(0, col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0, col++) << COLHDR(Sub2(_T("M"),_T("adl")),  MomentUnitTag, pDisplayUnits->GetMomentUnit() );
    if (bIs2StageComposite)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl1")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl2")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl1")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl2")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    }
    else
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("sidl")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
    }
-   (*table)(0, col++) << COLHDR(Sub2(_T("e"),_T("ps")),   rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0, col++) << COLHDR(Sub2(_T("Y"),_T("bg")),   rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+   (*table)(0, col++) << COLHDR(Sub2(_T("e"),_T("ps")),   LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0, col++) << COLHDR(Sub2(_T("Y"),_T("bg")),   LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("g")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
    if (bIs2StageComposite)
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc1")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c1")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc2")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c2")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc1")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c1")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc2")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c2")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
    }
    else
    {
-      (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("Y"), _T("bc")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("c")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
    }
-   (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("cdp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("cdp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
-   pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pParagraph;
    *pParagraph << Sub2(_T("M"),_T("adl")) << _T(" = Moment due to permanent loads applied to the noncomposite girder section after the prestressing force is applied") << rptNewLine;
    if (bIs2StageComposite)
@@ -135,7 +137,7 @@ CChangeOfConcreteStressTable* CChangeOfConcreteStressTable::PrepareTable(rptChap
    return table;
 }
 
-void CChangeOfConcreteStressTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CChangeOfConcreteStressTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    ColumnIndexType col = 1;
    RowIndexType rowOffset = GetNumberOfHeaderRows() - 1;

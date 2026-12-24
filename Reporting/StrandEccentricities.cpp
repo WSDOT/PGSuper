@@ -31,13 +31,15 @@
 #include <IFace\Intervals.h>
 #include <IFace\Limits.h>
 
-void CStrandEccentricities::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
+using namespace WBFL::Reporter;
+
+void CStrandEccentricities::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
                                 std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true );
 
    // Strand Eccentricity Table
-   rptParagraph* p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* p = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << p;
 
    *p << _T("Strand Eccentricity") << rptNewLine;
@@ -73,7 +75,7 @@ void CStrandEccentricities::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF
             *p << ecc_table.Build(pBroker, thisSegmentKey, intervalIdx, pDisplayUnits) << rptNewLine;
          }
 
-         p = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+         p = new Paragraph(StyleManager::GetFootnoteStyle());
          *pChapter << p;
          *p << _T("Eccentricities measured from centroid of the section") << rptNewLine;
          *p << _T("Positive ") << Sub2(_T("e"), _T("y")) << _T(" values indicate strands are below the centroid") << rptNewLine;

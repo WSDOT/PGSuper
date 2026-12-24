@@ -33,7 +33,7 @@ class IHorizontalTensionTieChecks
 {
 public:
    virtual void CheckHorizontalTensionTieForce(const CGirderKey& girderKey, pgsGirderArtifact* pGdrArtifact) const = 0;
-   virtual void ReportHorizontalTensionTieForceChecks(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const = 0;
-   virtual void ReportHorizontalTensionTieForceCheckDetails(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const = 0;
+   virtual void ReportHorizontalTensionTieForceChecks(const pgsGirderArtifact* pGirderArtifact, WBFL::Reporter::Chapter* pChapter) const = 0;
+   virtual void ReportHorizontalTensionTieForceCheckDetails(const pgsGirderArtifact* pGirderArtifact, WBFL::Reporter::Chapter* pChapter) const = 0;
 };
 

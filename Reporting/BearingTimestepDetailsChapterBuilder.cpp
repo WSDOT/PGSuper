@@ -41,6 +41,8 @@
 #include <string>
 #include <Reporting/BearingTimeStepShearDeformationTable.h>
 
+using namespace WBFL::Reporter;
+
 
 
 #define DELTA_P    symbol(DELTA) << _T("P")
@@ -74,10 +76,10 @@ LPCTSTR CBearingTimeStepDetailsChapterBuilder::GetName() const
    return TEXT("Bearing Time-Dependent Shear Deformations");
 }
 
-rptChapter* CBearingTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CBearingTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    auto pBTSDRptSpec = std::dynamic_pointer_cast<const CBearingTimeStepDetailsReportSpecification>(pRptSpec);

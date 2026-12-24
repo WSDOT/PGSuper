@@ -25,6 +25,8 @@
 #include "SpecLibraryEntryImpl.h"
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 MomentCapacityCriteria::MomentCapacityCriteria()
 {
    bIncludeStrandForNegMoment = false;
@@ -128,15 +130,15 @@ bool MomentCapacityCriteria::Compare(const MomentCapacityCriteria& other, const 
    return bSame;
 }
 
-void MomentCapacityCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void MomentCapacityCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptSqrtPressureValue, tension_coefficient, pDisplayUnits->GetTensionCoefficientUnit(), false);
+   INIT_UV_PROTOTYPE(SqrtPressureSectionValue, tension_coefficient, pDisplayUnits->GetTensionCoefficientUnit(), false);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Moment Capacity Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    if (WBFL::LRFD::BDSManager::GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims)
@@ -177,7 +179,7 @@ void MomentCapacityCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDi
    *pPara << rptNewLine;
 
    *pPara << _T("Resistance factors (LRFD 5.5.4.2)") << rptNewLine;
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(4);
+   Table* pTable = StyleManager::CreateDefaultTable(4);
    *pPara << pTable << rptNewLine;
    (*pTable)(0, 1) << _T("Normal weight concrete");
    (*pTable)(0, 2) << _T("Lightweight concrete");
@@ -206,7 +208,7 @@ void MomentCapacityCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDi
    *pPara << rptNewLine;
 
    *pPara << _T("Closure joint resistance factors (LRFD 5.5.4.2, 5.12.3.4.2d)") << rptNewLine;
-   pTable = rptStyleManager::CreateDefaultTable(3);
+   pTable = StyleManager::CreateDefaultTable(3);
    (*pTable)(0, 1) << _T("Normal weight concrete");
    (*pTable)(0, 2) << _T("Lightweight concrete");
 

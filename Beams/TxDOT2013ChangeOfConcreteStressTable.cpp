@@ -28,9 +28,11 @@
 #include <IFace\Project.h>
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 CTxDOT2013ChangeOfConcreteStressTable::CTxDOT2013ChangeOfConcreteStressTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -40,23 +42,23 @@ rptRcTable(NumColumns,0)
    DEFINE_UV_PROTOTYPE( stress,      pDisplayUnits->GetStressUnit(),          false );
 }
 
-CTxDOT2013ChangeOfConcreteStressTable* CTxDOT2013ChangeOfConcreteStressTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CTxDOT2013ChangeOfConcreteStressTable* CTxDOT2013ChangeOfConcreteStressTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    // If the 0.7fpu method is used for elastic shortening, we only need to compute mid-span values so no table is needed.
    WBFL::LRFD::ElasticShortening::FcgpComputationMethod fcgpMethod = pDetails->pLosses->GetElasticShortening().GetFcgpComputationMethod();
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Change in concrete stress at centroid of prestressing strands due to deck weight and superimposed loads [TxDOT Research Report 0-6374-2]") << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    if (WBFL::LRFD::ElasticShortening::FcgpComputationMethod::AssumedFpe == fcgpMethod)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("TxDOT_Delta_Fcd_07.png"), _T("\\Delta f_{cdp} = -\\dfrac{M_{sd}e_m}{I_g}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("TxDOT_Delta_Fcd_07.png"), _T("\\Delta f_{cdp} = -\\dfrac{M_{sd}e_m}{I_g}"), Equation::DisplayType::Block) << rptNewLine;
       *pParagraph << _T("Note: Elastic values are considered constant along girder length. All parameters taken at mid-span of girder.") << rptNewLine << rptNewLine;
 
        std::shared_ptr<const WBFL::LRFD::RefinedLossesTxDOT2013> ptl = std::dynamic_pointer_cast<const WBFL::LRFD::RefinedLossesTxDOT2013>(pDetails->pLosses);
@@ -66,10 +68,10 @@ CTxDOT2013ChangeOfConcreteStressTable* CTxDOT2013ChangeOfConcreteStressTable::Pr
          return nullptr;
       }
 
-      INIT_UV_PROTOTYPE( rptMomentUnitValue, moment,       pDisplayUnits->GetMomentUnit(),          true );
-      INIT_UV_PROTOTYPE( rptStressUnitValue, stress,       pDisplayUnits->GetStressUnit(),          true );
-      INIT_UV_PROTOTYPE( rptLength4UnitValue,mom_inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
-      INIT_UV_PROTOTYPE( rptLengthUnitValue,  ecc,         pDisplayUnits->GetComponentDimUnit(),    true );
+      INIT_UV_PROTOTYPE( MomentUnitValue, moment,       pDisplayUnits->GetMomentUnit(),          true );
+      INIT_UV_PROTOTYPE( StressUnitValue, stress,       pDisplayUnits->GetStressUnit(),          true );
+      INIT_UV_PROTOTYPE( Length4UnitValue,mom_inertia,  pDisplayUnits->GetMomentOfInertiaUnit(), true );
+      INIT_UV_PROTOTYPE( LengthUnitValue,  ecc,         pDisplayUnits->GetComponentDimUnit(),    true );
 
       Float64 Ag, Ybg, Ixx, Iyy, Ixy;
       pDetails->pLosses->GetNoncompositeProperties(&Ag, &Ybg, &Ixx, &Iyy, &Ixy);
@@ -83,23 +85,23 @@ CTxDOT2013ChangeOfConcreteStressTable* CTxDOT2013ChangeOfConcreteStressTable::Pr
    }
    else if (WBFL::LRFD::ElasticShortening::FcgpComputationMethod::Iterative==fcgpMethod)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("TxDOT_Delta_Fcd.png"), _T("\\Delta f_{cdp} = -\\dfrac{M_{sd}e_p}{I_g}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("TxDOT_Delta_Fcd.png"), _T("\\Delta f_{cdp} = -\\dfrac{M_{sd}e_p}{I_g}"), Equation::DisplayType::Block) << rptNewLine;
 
       // Create and configure the table
       ColumnIndexType numColumns = 5;
 
       CTxDOT2013ChangeOfConcreteStressTable* table = new CTxDOT2013ChangeOfConcreteStressTable( numColumns, pDisplayUnits );
-      rptStyleManager::ConfigureTable(table);
+      StyleManager::ConfigureTable(table);
 
       *pParagraph << table << rptNewLine;
 
-      (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-      (*table)(0,1) << COLHDR(Sub2(_T("M"),_T("sd")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit() );
-      (*table)(0,2) << COLHDR(Sub2(_T("e"),_T("p")),   rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-      (*table)(0,3) << COLHDR(Sub2(_T("I"),_T("g")),    rptLength4UnitTag,pDisplayUnits->GetMomentOfInertiaUnit() );
-      (*table)(0,4) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("cdp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+      (*table)(0,1) << COLHDR(Sub2(_T("M"),_T("sd")), MomentUnitTag, pDisplayUnits->GetMomentUnit() );
+      (*table)(0,2) << COLHDR(Sub2(_T("e"),_T("p")),   LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*table)(0,3) << COLHDR(Sub2(_T("I"),_T("g")),    Length4UnitTag,pDisplayUnits->GetMomentOfInertiaUnit() );
+      (*table)(0,4) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("cdp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
-      pParagraph = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+      pParagraph = new Paragraph(StyleManager::GetFootnoteStyle());
       *pChapter << pParagraph;
       *pParagraph << Sub2(_T("M"),_T("sd")) << _T(" = Moments due to deck weight and other superimposed dead loads") << rptNewLine;
 
@@ -112,7 +114,7 @@ CTxDOT2013ChangeOfConcreteStressTable* CTxDOT2013ChangeOfConcreteStressTable::Pr
    }
 }
 
-void CTxDOT2013ChangeOfConcreteStressTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CTxDOT2013ChangeOfConcreteStressTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
     std::shared_ptr<const WBFL::LRFD::RefinedLossesTxDOT2013> ptl = std::dynamic_pointer_cast<const WBFL::LRFD::RefinedLossesTxDOT2013>(pDetails->pLosses);
    if (!ptl)

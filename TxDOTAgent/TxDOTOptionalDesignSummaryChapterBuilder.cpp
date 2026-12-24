@@ -51,17 +51,19 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
 
-static void design_information(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-static void design_data(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-static void girder_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignGirderData* pGirderData,
+
+static void design_information(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+static void design_data(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+static void girder_design(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignGirderData* pGirderData,
                           GirderIndexType gdr, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-static void non_standard_table(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& tableName, 
+static void non_standard_table(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& tableName, 
                                const CTxDOTOptionalDesignGirderData::StrandRowContainer& strandRows );
-static void original_results_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-static void optional_results_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-static void camber_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
-static void shear_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+static void original_results_summary(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+static void optional_results_summary(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+static void camber_summary(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+static void shear_summary(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
 
 CTxDOTOptionalDesignSummaryChapterBuilder::CTxDOTOptionalDesignSummaryChapterBuilder(bool bSelect) :
@@ -74,14 +76,14 @@ LPCTSTR CTxDOTOptionalDesignSummaryChapterBuilder::GetName() const
    return TEXT("Optional Design Summary");
 }
 
-rptChapter* CTxDOTOptionalDesignSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTxDOTOptionalDesignSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBrokerRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pBrokerRptSpec->GetBroker();
    
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IGetTogaData,pGetTogaData);
    const CTxDOTOptionalDesignData* pProjectData = pGetTogaData->GetTogaData();
@@ -93,7 +95,7 @@ rptChapter* CTxDOTOptionalDesignSummaryChapterBuilder::Build(const std::shared_p
    girder_design(pChapter, pBroker, pProjectData->GetOriginalDesignGirderData(),  TOGA_ORIG_GDR, pDisplayUnits);
 
    // Throw in a page break
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
    *p << rptNewPage;
 
@@ -104,7 +106,7 @@ rptChapter* CTxDOTOptionalDesignSummaryChapterBuilder::Build(const std::shared_p
    optional_results_summary( pChapter, pBroker, pProjectData, pDisplayUnits );
 
    // Throw in a page break
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
    *p << rptNewPage;
 
@@ -115,7 +117,7 @@ rptChapter* CTxDOTOptionalDesignSummaryChapterBuilder::Build(const std::shared_p
 }
 
 
-void design_information(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void design_information(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    CSegmentKey fabrSegmentKey(TOGA_SPAN,TOGA_FABR_GDR,0);
 
@@ -132,16 +134,16 @@ void design_information(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> 
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,   length,    pDisplayUnits->GetSpanLengthUnit(),   true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,   component, pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptPressureUnitValue, stress,    pDisplayUnits->GetStressUnit(),       true );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,   modE,      pDisplayUnits->GetModEUnit(),         true );
-   INIT_UV_PROTOTYPE( rptDensityUnitValue, density, pDisplayUnits->GetDensityUnit(),         true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,   length,    pDisplayUnits->GetSpanLengthUnit(),   true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,   component, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( PressureUnitValue, stress,    pDisplayUnits->GetStressUnit(),       true );
+   INIT_UV_PROTOTYPE( StressUnitValue,   modE,      pDisplayUnits->GetModEUnit(),         true );
+   INIT_UV_PROTOTYPE( DensityUnitValue, density, pDisplayUnits->GetDensityUnit(),         true );
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table = rptStyleManager::CreateTableNoHeading(2,_T("Design Information"));
+   Table* p_table = StyleManager::CreateTableNoHeading(2,_T("Design Information"));
    *p << p_table << rptNewLine;
 
 
@@ -222,17 +224,17 @@ void design_information(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> 
    }
 }
 
-static void design_data(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+static void design_data(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptPressureUnitValue, stress,      pDisplayUnits->GetStressUnit(), true );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,   moment,      pDisplayUnits->GetMomentUnit(), true );
-   INIT_UV_PROTOTYPE( rptForcePerLengthUnitValue, fpl,   pDisplayUnits->GetForcePerLengthUnit(), true );
+   INIT_UV_PROTOTYPE( PressureUnitValue, stress,      pDisplayUnits->GetStressUnit(), true );
+   INIT_UV_PROTOTYPE( MomentUnitValue,   moment,      pDisplayUnits->GetMomentUnit(), true );
+   INIT_UV_PROTOTYPE( ForcePerLengthUnitValue, fpl,   pDisplayUnits->GetForcePerLengthUnit(), true );
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table = rptStyleManager::CreateTableNoHeading(2,_T("Design Data"));
+   Table* p_table = StyleManager::CreateTableNoHeading(2,_T("Design Data"));
    *p << p_table << rptNewLine;
 
    RowIndexType row = 0;
@@ -266,14 +268,14 @@ static void design_data(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> 
 
 }
 
-void girder_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignGirderData* pGirderData,
+void girder_design(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignGirderData* pGirderData,
                           GirderIndexType gdrIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    CSegmentKey segmentKey(TOGA_SPAN,gdrIdx,0);
 
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptPressureUnitValue, stress,      pDisplayUnits->GetStressUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, component, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( PressureUnitValue, stress,      pDisplayUnits->GetStressUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, component, pDisplayUnits->GetComponentDimUnit(), true );
 
    GET_IFACE2(pBroker, IStrandGeometry, pStrandGeometry );
    GET_IFACE2(pBroker, IMaterials, pMaterial);
@@ -281,12 +283,12 @@ void girder_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBrok
    GET_IFACE2(pBroker, IIntervals, pIntervals);
    IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    std::_tstring title = (gdrIdx==TOGA_ORIG_GDR) ? _T("Original Girder Design") : _T("Fabricator Optional Girder Design");
 
-   rptRcTable* p_table = rptStyleManager::CreateTableNoHeading(2,title.c_str());
+   Table* p_table = StyleManager::CreateTableNoHeading(2,title.c_str());
    *p << p_table << rptNewLine;
 
    RowIndexType row = 0;
@@ -369,18 +371,18 @@ void girder_design(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBrok
    }
 }
 
-void non_standard_table(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& tableName, 
+void non_standard_table(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& tableName, 
                    const CTxDOTOptionalDesignGirderData::StrandRowContainer& strandRows )
 {
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, component, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, component, pDisplayUnits->GetComponentDimUnit(), false );
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    RowIndexType nrows = strandRows.size() + 1;
 
-   rptRcTable* p_table = rptStyleManager::CreateTableNoHeading(nrows,tableName.c_str());
+   Table* p_table = StyleManager::CreateTableNoHeading(nrows,tableName.c_str());
    *p << p_table << rptNewLine;
 
    std::_tstring tit = _T("Row (") + component.GetUnitTag() + _T(")");
@@ -396,22 +398,22 @@ void non_standard_table(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> 
    }
 }
 
-static void original_results_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+static void original_results_summary(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptPressureUnitValue, stress,      pDisplayUnits->GetStressUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,   moment,      pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( PressureUnitValue, stress,      pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue,   moment,      pDisplayUnits->GetMomentUnit(), false );
 
-   rptRcScalar Stress_Scalar;
+   Scalar Stress_Scalar;
    Stress_Scalar.SetFormat(WBFL::System::NumericFormatTool::Format::Fixed);
    Stress_Scalar.SetPrecision(2);
 
    GET_IFACE2(pBroker,IGetTogaResults,pGetTogaResults);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(5,_T("Input Design Data Vs. Calculated Design Data"));
+   Table* p_table = StyleManager::CreateDefaultTable(5,_T("Input Design Data Vs. Calculated Design Data"));
    *p << p_table;
 
    int row = 0;
@@ -462,23 +464,23 @@ static void original_results_summary(rptChapter* pChapter,std::shared_ptr<WBFL::
    *p<<Bold(_T("Note:"))<<_T(" Values in the above table reflect the following sign convention: Compressive stress is positive. Tensile stress is negative.");
 }
 
-static void optional_results_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+static void optional_results_summary(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptPressureUnitValue, stress,      pDisplayUnits->GetStressUnit(), false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,   moment,      pDisplayUnits->GetMomentUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,   length, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( PressureUnitValue, stress,      pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( MomentUnitValue,   moment,      pDisplayUnits->GetMomentUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,   length, pDisplayUnits->GetSpanLengthUnit(), false );
 
-   rptRcScalar Stress_Scalar;
+   Scalar Stress_Scalar;
    Stress_Scalar.SetFormat(WBFL::System::NumericFormatTool::Format::Fixed);
    Stress_Scalar.SetPrecision(2);
 
    GET_IFACE2(pBroker,IGetTogaResults,pGetTogaResults);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(5,_T("Analysis of Fabricator Optional Design"));
+   Table* p_table = StyleManager::CreateDefaultTable(5,_T("Analysis of Fabricator Optional Design"));
    *p << p_table;
 
    int row = 0;
@@ -531,17 +533,17 @@ static void optional_results_summary(rptChapter* pChapter,std::shared_ptr<WBFL::
 
 
 
-static void camber_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+static void camber_summary(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CTxDOTOptionalDesignData* pProjectData,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    // Setup up some unit value prototypes
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,   length, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,   length, pDisplayUnits->GetSpanLengthUnit(), false );
 
    GET_IFACE2(pBroker,IGetTogaResults,pGetTogaResults);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(5,_T("Camber Analysis"));
+   Table* p_table = StyleManager::CreateDefaultTable(5,_T("Camber Analysis"));
    *p << p_table;
 
    int row = 0;
@@ -568,17 +570,17 @@ static void camber_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broke
    *p<<Bold(_T("Note:"))<<_T(" Upward Camber is positive");
 }
 
-static void shear_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+static void shear_summary(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
 
    GET_IFACE2(pBroker,IGetTogaResults,pGetTogaResults);
 
-   rptParagraph* p = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* p = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << p;
 
    *p << _T("Shear Design Check");
 
-   p = new rptParagraph;
+   p = new Paragraph;
    *pChapter << p;
 
    *p << _T("Standard shear reinforcing pattern: ");

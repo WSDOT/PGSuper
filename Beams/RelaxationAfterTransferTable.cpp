@@ -29,9 +29,11 @@
 #include <PsgLib\SpecLibraryEntry.h>
 #include <Reporting\ReportNotes.h>
 
+using namespace WBFL::Reporter;
+
 
 CRelaxationAfterTransferTable::CRelaxationAfterTransferTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -45,15 +47,15 @@ rptRcTable(NumColumns,0)
    DEFINE_UV_PROTOTYPE( stress,      pDisplayUnits->GetStressUnit(),          false );
 }
 
-CRelaxationAfterTransferTable* CRelaxationAfterTransferTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CRelaxationAfterTransferTable* CRelaxationAfterTransferTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    // Create and configure the table
    ColumnIndexType numColumns = 5;
 
    CRelaxationAfterTransferTable* table = new CRelaxationAfterTransferTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
 
    GET_IFACE2(pBroker, ISegmentData, pSegmentData );
@@ -61,29 +63,29 @@ CRelaxationAfterTransferTable* CRelaxationAfterTransferTable::PrepareTable(rptCh
    const auto* pStrand = pSegmentData->GetStrandMaterial(segmentKey,pgsTypes::Straight);
    ATLASSERT(pStrand);
    
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Losses due to Relaxation After Transfer") << rptNewLine;
    if ( pStrand->GetType() == WBFL::Materials::PsStrand::Type::LowRelaxation )
    {
       if ( IS_SI_UNITS(pDisplayUnits) )
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR2_LR_SI.png"), _T("\\Delta f_{pR2} = 0.3\\left[138 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_FpR2_LR_SI.png"), _T("\\Delta f_{pR2} = 0.3\\left[138 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR2_LR_US.png"), _T("\\Delta f_{pR2} = 0.3\\left[20 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_FpR2_LR_US.png"), _T("\\Delta f_{pR2} = 0.3\\left[20 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
       if ( IS_SI_UNITS(pDisplayUnits) )
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR2_SR_SI.png"), _T("\\Delta f_{pR2} = \\left[138 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_FpR2_SR_SI.png"), _T("\\Delta f_{pR2} = \\left[138 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR2_SR_US.png"), _T("\\Delta f_{pR2} = \\left[20 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_FpR2_SR_US.png"), _T("\\Delta f_{pR2} = \\left[20 - 0.4\\left(\\Delta f_{pES}\\right) - 0.2\\left(\\Delta f_{pSR} + \\Delta f_{pCR}\\right)\\right]"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
 
@@ -95,16 +97,16 @@ CRelaxationAfterTransferTable* CRelaxationAfterTransferTable::PrepareTable(rptCh
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0,col++) << COLHDR( symbol(DELTA) << _T("f") << Sub(_T("pES")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR( symbol(DELTA) << _T("f") << Sub(_T("pSR")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR( symbol(DELTA) << _T("f") << Sub(_T("pCR")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR( symbol(DELTA) << _T("f") << Sub(_T("pR2")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR( symbol(DELTA) << _T("f") << Sub(_T("pES")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR( symbol(DELTA) << _T("f") << Sub(_T("pSR")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR( symbol(DELTA) << _T("f") << Sub(_T("pCR")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR( symbol(DELTA) << _T("f") << Sub(_T("pR2")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    
    return table;
 }
 
-void CRelaxationAfterTransferTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CRelaxationAfterTransferTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
   // Typecast to our known type (eating own doggy food)
    std::shared_ptr<const WBFL::LRFD::RefinedLosses> ptl = std::dynamic_pointer_cast<const WBFL::LRFD::RefinedLosses>(pDetails->pLosses);

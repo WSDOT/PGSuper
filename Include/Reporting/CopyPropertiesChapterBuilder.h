@@ -44,7 +44,7 @@ public:
    
 
    //------------------------------------------------------------------------
-   virtual rptChapter* Build(CReportSpecification* pRptSpec,Uint16 level) const;
+   virtual WBFL::Reporter::Chapter* Build(CReportSpecification* pRptSpec,Uint16 level) const;
 
    //------------------------------------------------------------------------
    virtual CChapterBuilder* Clone() const;

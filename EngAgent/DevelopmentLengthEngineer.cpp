@@ -37,6 +37,8 @@
 
 #include <Reporting\ReportNotes.h>
 
+using namespace WBFL::Reporter;
+
 pgsDevelopmentLengthEngineer::pgsDevelopmentLengthEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker) :
    m_pBroker(pBroker)
 {
@@ -210,7 +212,7 @@ Float64 pgsDevelopmentLengthEngineer::GetDevelopmentLengthAdjustment(const pgsPo
    }
 }
 
-void pgsDevelopmentLengthEngineer::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const
+void pgsDevelopmentLengthEngineer::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, Chapter* pChapter) const
 {
    GET_IFACE2(GetBroker(),IMaterials, pMaterials);
    if (pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::PCI_UHPC)
@@ -317,9 +319,9 @@ pgsDevelopmentLengthReporterBase::pgsDevelopmentLengthReporterBase(std::weak_ptr
 {
 }
 
-void pgsDevelopmentLengthReporterBase::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const
+void pgsDevelopmentLengthReporterBase::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, Chapter* pChapter) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    (*pPara) << _T("Development Length") << rptNewLine;
@@ -361,64 +363,64 @@ pgsLRFDDevelopmentLengthReporter::pgsLRFDDevelopmentLengthReporter(std::weak_ptr
 {
 }
 
-void pgsLRFDDevelopmentLengthReporter::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const
+void pgsLRFDDevelopmentLengthReporter::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, Chapter* pChapter) const
 {
    __super::ReportDevelopmentLengthDetails(segmentKey, pChapter);
 
    GET_IFACE2(GetBroker(),IEAFDisplayUnits, pDisplayUnits);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
 
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    (*pPara) << _T("AASHTO LRFD BDS ") << WBFL::LRFD::LrfdCw8th(_T("5.11.4.1, 5.11.4.2"), _T("5.9.4.3.1, 5.9.4.3.2")) << rptNewLine;
    if (IS_US_UNITS(pDisplayUnits))
    {
-      (*pPara) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("DevLength_US.png")) << rptNewLine;
+      (*pPara) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("DevLength_US.png")) << rptNewLine;
    }
    else
    {
-      (*pPara) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("DevLength_SI.png")) << rptNewLine;
+      (*pPara) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("DevLength_SI.png")) << rptNewLine;
    }
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(16);
+   Table* pTable = StyleManager::CreateDefaultTable(16);
    (*pPara) << pTable << rptNewLine;
 
    ColumnIndexType col = 0;
    pTable->SetNumberOfHeaderRows(3);
    pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    pTable->SetColumnSpan(0, col, 10);
    (*pTable)(0, col) << _T("Straight Strands");
    pTable->SetColumnSpan(1, col, 5);
    (*pTable)(1, col) << _T("Bonded");
    (*pTable)(2, col++) << symbol(kappa);
-   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("ps")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("pe")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(2, col++) << COLHDR(Sub2(_T("d"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(2, col++) << COLHDR(Sub2(_T("l"), _T("d")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("ps")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("pe")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(2, col++) << COLHDR(Sub2(_T("d"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(2, col++) << COLHDR(Sub2(_T("l"), _T("d")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    pTable->SetColumnSpan(1, col, 5);
    (*pTable)(1, col) << _T("Debonded");
    (*pTable)(2, col++) << symbol(kappa);
-   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("ps")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("pe")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(2, col++) << COLHDR(Sub2(_T("d"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(2, col++) << COLHDR(Sub2(_T("l"), _T("d")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("ps")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("pe")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(2, col++) << COLHDR(Sub2(_T("d"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(2, col++) << COLHDR(Sub2(_T("l"), _T("d")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    pTable->SetColumnSpan(0, col, 5);
    (*pTable)(0, col) << GetAdjustableStrandName();
    pTable->SetColumnSpan(1, col, 5);
    (*pTable)(1, col) << _T("Bonded");
    (*pTable)(2, col++) << symbol(kappa);
-   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("ps")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("pe")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(2, col++) << COLHDR(Sub2(_T("d"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(2, col++) << COLHDR(Sub2(_T("l"), _T("d")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("ps")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(2, col++) << COLHDR(RPT_STRESS(_T("pe")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(2, col++) << COLHDR(Sub2(_T("d"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(2, col++) << COLHDR(Sub2(_T("l"), _T("d")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
    const PoiList& vPoi = GetPoiList();
@@ -468,44 +470,44 @@ pgsPCIUHPCDevelopmentLengthReporter::pgsPCIUHPCDevelopmentLengthReporter(std::we
 {
 }
 
-void pgsPCIUHPCDevelopmentLengthReporter::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const
+void pgsPCIUHPCDevelopmentLengthReporter::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, Chapter* pChapter) const
 {
    __super::ReportDevelopmentLengthDetails(segmentKey, pChapter);
 
    GET_IFACE2(GetBroker(),IEAFDisplayUnits, pDisplayUnits);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
 
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    (*pPara) << _T("PCI UHPC SDG E.9.3.2.2-2") << rptNewLine;
 
-   (*pPara) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("PCI_UHPC_DevLength.png")) << rptNewLine;
+   (*pPara) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("PCI_UHPC_DevLength.png")) << rptNewLine;
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(9);
+   Table* pTable = StyleManager::CreateDefaultTable(9);
    (*pPara) << pTable << rptNewLine;
 
    ColumnIndexType col = 0;
    pTable->SetNumberOfHeaderRows(2);
    pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    pTable->SetColumnSpan(0, col, 4);
    (*pTable)(0, col) << _T("Straight Strands");
-   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("ps")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("pe")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("d"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("l"), _T("d")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("ps")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("pe")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("d"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("l"), _T("d")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    pTable->SetColumnSpan(0, col, 4);
    (*pTable)(0, col) << GetAdjustableStrandName() << _T(" Strands");
-   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("ps")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("pe")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("d"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("l"), _T("d")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("ps")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("pe")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("d"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("l"), _T("d")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    const PoiList& vPoi = GetPoiList();
 
@@ -545,49 +547,49 @@ pgsUHPCDevelopmentLengthReporter::pgsUHPCDevelopmentLengthReporter(std::weak_ptr
 {
 }
 
-void pgsUHPCDevelopmentLengthReporter::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, rptChapter* pChapter) const
+void pgsUHPCDevelopmentLengthReporter::ReportDevelopmentLengthDetails(const CSegmentKey& segmentKey, Chapter* pChapter) const
 {
    __super::ReportDevelopmentLengthDetails(segmentKey, pChapter);
 
    GET_IFACE2(GetBroker(),IEAFDisplayUnits, pDisplayUnits);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
    INIT_UV_PROTOTYPE(rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false);
 
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    (*pPara) << _T("GS 1.9.4.3.2") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
-   (*pPara) << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("UHPC_DevLength.png")) << rptNewLine;
+   (*pPara) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_DevLength.png")) << rptNewLine;
    (*pPara) << Sub2(_T("l"), _T("t")) << _T(" is the longer transfer length.") << rptNewLine;
 
    // NOTE: Transfer length is a part of the development length, but we don't list transfer length here
    // because it is reported with the transfer length details
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(9);
+   Table* pTable = StyleManager::CreateDefaultTable(9);
    (*pPara) << pTable << rptNewLine;
 
    ColumnIndexType col = 0;
    pTable->SetNumberOfHeaderRows(2);
    pTable->SetRowSpan(0, col, 2);
-   (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
    pTable->SetColumnSpan(0, col, 4);
    (*pTable)(0, col) << _T("Straight Strands");
-   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("ps")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("pe")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("d"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("l"), _T("d")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("ps")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("pe")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("d"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("l"), _T("d")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    pTable->SetColumnSpan(0, col, 4);
    (*pTable)(0, col) << GetAdjustableStrandName() << _T(" Strands");
-   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("ps")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("pe")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("d"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(1, col++) << COLHDR(Sub2(_T("l"), _T("d")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("ps")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("pe")), StressUnitTag, pDisplayUnits->GetStressUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("d"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(1, col++) << COLHDR(Sub2(_T("l"), _T("d")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    const PoiList& vPoi = GetPoiList();
 

@@ -35,6 +35,8 @@
 #include <PsgLib\PierData2.h>
 #include <PsgLib\GirderGroupData.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -70,7 +72,7 @@ CVehicularLoadReactionTable& CVehicularLoadReactionTable::operator= (const CVehi
 }
 
 //======================== OPERATIONS =======================================
-rptRcTable* CVehicularLoadReactionTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
+Table* CVehicularLoadReactionTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                                                pgsTypes::LiveLoadType llType,
                                                const std::_tstring& strLLName,
                                                VehicleIndexType vehicleIdx, 
@@ -81,9 +83,9 @@ rptRcTable* CVehicularLoadReactionTable::Build(std::shared_ptr<WBFL::EAF::Broker
 
 {
    // Build table
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  reaction, pDisplayUnits->GetShearUnit(), false );
-   INIT_UV_PROTOTYPE( rptAngleUnitValue,  rotation, pDisplayUnits->GetRadAngleUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,  reaction, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( AngleUnitValue,  rotation, pDisplayUnits->GetRadAngleUnit(), false );
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    GET_IFACE2(pBroker,IIntervals,pIntervals);
@@ -120,23 +122,23 @@ rptRcTable* CVehicularLoadReactionTable::Build(std::shared_ptr<WBFL::EAF::Broker
       strTitle = _T("Live Load Reactions for ") + strLLName;
    }
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(nCols,strTitle);
+   Table* p_table = StyleManager::CreateDefaultTable(nCols,strTitle);
 
-   p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
 
    // Set up table headings
    ColumnIndexType col = 0;
    (*p_table)(0,col++) << _T("");
-   (*p_table)(0,col++) << COLHDR(_T("Reaction") << rptNewLine << _T("Max"),   rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Reaction") << rptNewLine << _T("Max"),   ForceUnitTag, pDisplayUnits->GetShearUnit() );
 
    if ( bReportTruckConfig )
    {
       (*p_table)(0,col++) << _T("Reaction") << rptNewLine << _T("Max") << rptNewLine << _T("Config");
    }
 
-   (*p_table)(0,col++) << COLHDR(_T("Reaction") << rptNewLine << _T("Min"),   rptForceUnitTag, pDisplayUnits->GetShearUnit() );
+   (*p_table)(0,col++) << COLHDR(_T("Reaction") << rptNewLine << _T("Min"),   ForceUnitTag, pDisplayUnits->GetShearUnit() );
 
    if ( bReportTruckConfig )
    {
@@ -145,7 +147,7 @@ rptRcTable* CVehicularLoadReactionTable::Build(std::shared_ptr<WBFL::EAF::Broker
 
    if ( bIncludeRotations )
    {
-      (*p_table)(0,col++) << COLHDR(_T("Rotation") << rptNewLine << _T("Max"),   rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit() );
+      (*p_table)(0,col++) << COLHDR(_T("Rotation") << rptNewLine << _T("Max"),   AngleUnitTag, pDisplayUnits->GetRadAngleUnit() );
    
    
    
@@ -154,7 +156,7 @@ rptRcTable* CVehicularLoadReactionTable::Build(std::shared_ptr<WBFL::EAF::Broker
          (*p_table)(0,col++) << _T("Rotation") << rptNewLine << _T("Max") << rptNewLine << _T("Config");
       }
    
-      (*p_table)(0,col++) << COLHDR(_T("Rotation") << rptNewLine << _T("Min"),   rptAngleUnitTag, pDisplayUnits->GetRadAngleUnit() );
+      (*p_table)(0,col++) << COLHDR(_T("Rotation") << rptNewLine << _T("Min"),   AngleUnitTag, pDisplayUnits->GetRadAngleUnit() );
    
    
       if ( bReportTruckConfig )

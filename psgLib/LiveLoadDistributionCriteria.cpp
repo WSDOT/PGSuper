@@ -24,6 +24,8 @@
 #include <PsgLib/DifferenceItem.h>
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 bool LiveLoadDistributionCriteria::operator==(const LiveLoadDistributionCriteria& other) const
 {
    return !operator!=(other);
@@ -54,13 +56,13 @@ bool LiveLoadDistributionCriteria::Compare(const LiveLoadDistributionCriteria& o
    return bSame;
 }
 
-void LiveLoadDistributionCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void LiveLoadDistributionCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    *pPara << _T("Live Load Distribution Criteria") << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
     
    if (LldfMethod == pgsTypes::LiveLoadDistributionFactorMethod::LRFD)

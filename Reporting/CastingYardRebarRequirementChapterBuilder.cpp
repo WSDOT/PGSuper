@@ -36,6 +36,8 @@
 #include <IFace\ReportOptions.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
+
 CCastingYardRebarRequirementChapterBuilder::CCastingYardRebarRequirementChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -46,7 +48,7 @@ LPCTSTR CCastingYardRebarRequirementChapterBuilder::GetName() const
    return TEXT("Reinforcement Requirements for Tension Limits");
 }
 
-rptChapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -55,9 +57,9 @@ rptChapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("Minimum amount of bonded reinforcement sufficient to resist the tensile force in the concrete ") << WBFL::LRFD::LrfdCw8th(_T("[5.9.4][C5.9.4.1.2]"),_T("[5.9.2.3][C5.9.2.3.1b]")) << rptNewLine;
 
@@ -78,7 +80,7 @@ rptChapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_
    {
       if ( 1 < nSegments )
       {
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
@@ -86,7 +88,7 @@ rptChapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_
       CSegmentKey segmentKey(girderKey,segIdx);
 
       IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       BuildTable(pBroker,pPara,segmentKey,releaseIntervalIdx,bSimpleTable);
 
@@ -96,7 +98,7 @@ rptChapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_
          if ( 0 < pStrandGeom->GetStrandCount(segmentKey,pgsTypes::Temporary) )
          {
             IntervalIndexType tsRemovalIntervalIdx = pIntervals->GetTemporaryStrandRemovalInterval(segmentKey);
-            pPara = new rptParagraph;
+            pPara = new Paragraph;
             *pChapter << pPara;
             BuildTable(pBroker,pPara,segmentKey,tsRemovalIntervalIdx,bSimpleTable);
          }
@@ -122,7 +124,7 @@ rptChapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_
       ATLASSERT(poi.GetID() != INVALID_ID);
       ATLASSERT(poi.HasAttribute(POI_CLOSURE));
 
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       *pChapter << pPara;
       *pPara << _T("Closure Joint Between Segment ") << LABEL_SEGMENT(segIdx) << _T(" and Segment ") << LABEL_SEGMENT(segIdx+1) << rptNewLine;
 
@@ -140,11 +142,11 @@ rptChapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_
             bool bIsApplicable = pAllowStress->IsConcreteStressLimitApplicable(girderKey,StressCheckTask(intervalIdx,limitState,pgsTypes::Tension));
             if ( bIsApplicable )
             {
-               pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+               pPara = new Paragraph(StyleManager::GetSubheadingStyle());
                *pChapter << pPara;
                *pPara << _T("Interval ") << LABEL_INTERVAL(intervalIdx) << _T(" : ") << pIntervals->GetDescription(intervalIdx) << rptNewLine;
 
-               pPara = new rptParagraph;
+               pPara = new Paragraph;
                *pChapter << pPara;
 
                BuildTable(pBroker,pPara,poi,intervalIdx,true/*simple table*/);
@@ -171,7 +173,7 @@ rptChapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_
 
    if ( 0 < vIntervals.size() )
    {
-      pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pPara = new Paragraph(StyleManager::GetSubheadingStyle());
       *pChapter << pPara;
       *pPara << _T("Deck") << rptNewLine;
 
@@ -181,11 +183,11 @@ rptChapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_
       {
          IntervalIndexType intervalIdx = *iter;
 
-         pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Interval ") << LABEL_INTERVAL(intervalIdx) << _T(" : ") << pIntervals->GetDescription(intervalIdx) << rptNewLine;
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          BuildTable(pBroker,pPara,girderKey,intervalIdx,true/*simple table*/);
@@ -195,14 +197,14 @@ rptChapter* CCastingYardRebarRequirementChapterBuilder::Build(const std::shared_
    return pChapter;
 }
 
-void CCastingYardRebarRequirementChapterBuilder::BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptParagraph* pPara,const CSegmentKey& segmentKey,IntervalIndexType intervalIdx, bool bSimpleTable) const
+void CCastingYardRebarRequirementChapterBuilder::BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,Paragraph* pPara,const CSegmentKey& segmentKey,IntervalIndexType intervalIdx, bool bSimpleTable) const
 {
    pgsTypes::StressLocation botLocation = pgsTypes::BottomGirder;
    pgsTypes::StressLocation topLocation = pgsTypes::TopGirder;
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptRcTable* pTable = CreateTable(pBroker,segmentKey,bSimpleTable,topLocation,botLocation,intervalIdx,pDisplayUnits);
+   Table* pTable = CreateTable(pBroker,segmentKey,bSimpleTable,topLocation,botLocation,intervalIdx,pDisplayUnits);
    *pPara << pTable << rptNewLine;
 
    pgsPointOfInterest poi;
@@ -221,14 +223,14 @@ void CCastingYardRebarRequirementChapterBuilder::BuildTable(std::shared_ptr<WBFL
    (*pPara) << _T("** minimum area of sufficiently bonded reinforcement needed to use the alternative tensile stress limit") << rptNewLine;
 }
 
-void CCastingYardRebarRequirementChapterBuilder::BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptParagraph* pPara,const pgsPointOfInterest& poi,IntervalIndexType intervalIdx, bool bSimpleTable) const
+void CCastingYardRebarRequirementChapterBuilder::BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,Paragraph* pPara,const pgsPointOfInterest& poi,IntervalIndexType intervalIdx, bool bSimpleTable) const
 {
    pgsTypes::StressLocation botLocation = pgsTypes::BottomGirder;
    pgsTypes::StressLocation topLocation = pgsTypes::TopGirder;
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptRcTable* pTable = CreateTable(pBroker, poi.GetSegmentKey(), bSimpleTable, topLocation,botLocation,intervalIdx,pDisplayUnits);
+   Table* pTable = CreateTable(pBroker, poi.GetSegmentKey(), bSimpleTable, topLocation,botLocation,intervalIdx,pDisplayUnits);
    *pPara << pTable << rptNewLine;
 
    FillTable(pBroker,pTable,bSimpleTable, topLocation,botLocation,intervalIdx,poi);
@@ -245,14 +247,14 @@ void CCastingYardRebarRequirementChapterBuilder::BuildTable(std::shared_ptr<WBFL
    (*pPara) << _T("** minimum area of sufficiently bonded reinforcement needed to use the alternative tensile stress limit") << rptNewLine;
 }
 
-void CCastingYardRebarRequirementChapterBuilder::BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptParagraph* pPara,const CGirderKey& girderKey,IntervalIndexType intervalIdx, bool bSimpleTable) const
+void CCastingYardRebarRequirementChapterBuilder::BuildTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,Paragraph* pPara,const CGirderKey& girderKey,IntervalIndexType intervalIdx, bool bSimpleTable) const
 {
    pgsTypes::StressLocation botLocation = pgsTypes::BottomDeck;
    pgsTypes::StressLocation topLocation = pgsTypes::TopDeck;
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptRcTable* pTable = CreateTable(pBroker, girderKey, bSimpleTable,topLocation,botLocation,intervalIdx,pDisplayUnits);
+   Table* pTable = CreateTable(pBroker, girderKey, bSimpleTable,topLocation,botLocation,intervalIdx,pDisplayUnits);
    *pPara << pTable << rptNewLine;
 
    CSegmentKey segmentKey(girderKey.groupIndex,girderKey.girderIndex,ALL_SEGMENTS);
@@ -273,7 +275,7 @@ void CCastingYardRebarRequirementChapterBuilder::BuildTable(std::shared_ptr<WBFL
    (*pPara) << _T("** minimum area of sufficiently bonded reinforcement needed to use the alternative tensile stress limit") << rptNewLine;
 }
 
-rptRcTable* CCastingYardRebarRequirementChapterBuilder::CreateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, bool bSimpleTable, pgsTypes::StressLocation topLocation, pgsTypes::StressLocation botLocation, IntervalIndexType intervalIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CCastingYardRebarRequirementChapterBuilder::CreateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey, bool bSimpleTable, pgsTypes::StressLocation topLocation, pgsTypes::StressLocation botLocation, IntervalIndexType intervalIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, IIntervals, pIntervals);
    CString strTitle;
@@ -281,24 +283,24 @@ rptRcTable* CCastingYardRebarRequirementChapterBuilder::CreateTable(std::shared_
 
    ColumnIndexType nColumns = (bSimpleTable ? 8 : 19);
    nColumns++; // for tension force details
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nColumns, strTitle);
+   Table* pTable = StyleManager::CreateDefaultTable(nColumns, strTitle);
 
    pTable->SetNumberOfHeaderRows(1);
 
    if (girderKey.groupIndex == ALL_GROUPS)
    {
-      pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    ColumnIndexType col = 0;
-   (*pTable)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("na")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(RPT_GDR_END_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("na")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
 
    if (bSimpleTable)
    {
-      (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("t")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-      (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("b")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("t")), StressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(0, col++) << COLHDR(RPT_STRESS(_T("b")), StressUnitTag, pDisplayUnits->GetStressUnit());
    }
    else
    {
@@ -317,27 +319,27 @@ rptRcTable* CCastingYardRebarRequirementChapterBuilder::CreateTable(std::shared_
 
       pTable->SetColumnSpan(0, col, 3);
       (*pTable)(0, col) << _T("Top Left");
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"),_T("tl")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("tl")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("tl")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"),_T("tl")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("tl")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("tl")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
       pTable->SetColumnSpan(0, col, 3);
       (*pTable)(0, col) << _T("Top Right");
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("tr")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("tr")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("tr")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("tr")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("tr")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("tr")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
       pTable->SetColumnSpan(0, col, 3);
       (*pTable)(0, col) << _T("Bottom Left");
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("bl")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("bl")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("bl")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("bl")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("bl")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("bl")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
       pTable->SetColumnSpan(0, col, 3);
       (*pTable)(0, col) << _T("Bottom Right");
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("br")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("br")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("br")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("x"), _T("br")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(Sub2(_T("y"), _T("br")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(1, col++) << COLHDR(RPT_STRESS(_T("br")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
       ColumnIndexType colOffset = 0;
       pTable->SetRowSpan(0, col + colOffset, 2); colOffset++; // Tension Force Details
@@ -349,15 +351,15 @@ rptRcTable* CCastingYardRebarRequirementChapterBuilder::CreateTable(std::shared_
 
    (*pTable)(0, col++) << _T("Tension Force Details");
 
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("t")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-   (*pTable)(0, col++) << COLHDR(_T("T"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Provided") << Super(_T("*")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
-   (*pTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Required") << Super(_T("**")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("t")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+   (*pTable)(0, col++) << COLHDR(_T("T"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Provided") << Super(_T("*")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
+   (*pTable)(0, col++) << COLHDR(Sub2(_T("A"), _T("s")) << rptNewLine << _T("Required") << Super(_T("**")), AreaUnitTag, pDisplayUnits->GetAreaUnit());
 
    return pTable;
 }
 
-void CCastingYardRebarRequirementChapterBuilder::FillTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptRcTable* pTable,bool bSimpleTable,pgsTypes::StressLocation topLocation,pgsTypes::StressLocation botLocation,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const
+void CCastingYardRebarRequirementChapterBuilder::FillTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,Table* pTable,bool bSimpleTable,pgsTypes::StressLocation topLocation,pgsTypes::StressLocation botLocation,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const
 {
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
@@ -375,11 +377,11 @@ void CCastingYardRebarRequirementChapterBuilder::FillTable(std::shared_ptr<WBFL:
    GET_IFACE2_NOCHECK(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(segmentKey.segmentIndex == ALL_SEGMENTS && (pReportOptions->IncludeSpanAndGirder4Pois(segmentKey) || poi.GetID() != INVALID_ID));
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  force,  pDisplayUnits->GetShearUnit(),        false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,   area,   pDisplayUnits->GetAreaUnit(),         false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim,    pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(),       false );
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE( ForceUnitValue,  force,  pDisplayUnits->GetShearUnit(),        false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,   area,   pDisplayUnits->GetAreaUnit(),         false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim,    pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(),       false );
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
 
@@ -468,7 +470,7 @@ void CCastingYardRebarRequirementChapterBuilder::FillTable(std::shared_ptr<WBFL:
 
          if (requirements.tensionForceSolution)
          {
-            rptRcTable* pDetailsTable = CreateGeneralSectionDetailsTable(requirements.tensionForceSolution, requirements.Ytg, bSimpleTable, pDisplayUnits);
+            Table* pDetailsTable = CreateGeneralSectionDetailsTable(requirements.tensionForceSolution, requirements.Ytg, bSimpleTable, pDisplayUnits);
             (*pTable)(row, col++) << pDetailsTable;
          }
          else

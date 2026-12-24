@@ -35,6 +35,6 @@ public:
    ~CPretensionStressTable() = default;
 
    CPretensionStressTable& operator = (const CPretensionStressTable& rOther) = default;
-   rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
+   WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
                              bool bDesign,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 };

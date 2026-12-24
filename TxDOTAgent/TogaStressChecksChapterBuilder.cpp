@@ -41,6 +41,8 @@
 #include <PgsExt\GirderArtifact.h>
 #include <PgsExt\CapacityToDemand.h>
 
+using namespace WBFL::Reporter;
+
 CTogaStressChecksChapterBuilder::CTogaStressChecksChapterBuilder():
 CPGSuperChapterBuilder(true)
 {
@@ -51,7 +53,7 @@ LPCTSTR CTogaStressChecksChapterBuilder::GetName() const
    return TEXT("Stress Checks");
 }
 
-rptChapter* CTogaStressChecksChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTogaStressChecksChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -62,9 +64,9 @@ rptChapter* CTogaStressChecksChapterBuilder::Build(const std::shared_ptr<const W
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker,ISpecification,pSpec);
@@ -75,7 +77,7 @@ rptChapter* CTogaStressChecksChapterBuilder::Build(const std::shared_ptr<const W
    *pPara << _T(" This results in the Analysis Stress")<<rptNewLine;
    *pPara <<symbol(DOT)<<_T(" Stress Checks reflect the following sign convention: Compressive stress is negative. Tensile stress is positive.");
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    GET_IFACE2(pBroker,IStressCheck, pStressCheck);
@@ -88,7 +90,7 @@ rptChapter* CTogaStressChecksChapterBuilder::Build(const std::shared_ptr<const W
    return pChapter;
 }
 
-void CTogaStressChecksChapterBuilder::BuildTableAndNotes(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,
+void CTogaStressChecksChapterBuilder::BuildTableAndNotes(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker,
                       std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const StressCheckTask& task) const
 {
    // We need the artifact that we've doctored for txdot reasons
@@ -107,7 +109,7 @@ void CTogaStressChecksChapterBuilder::BuildTableAndNotes(rptChapter* pChapter, s
    if ( task.intervalIdx != releaseIntervalIdx)
    {
      // Toga Special notes
-      rptParagraph* p = new rptParagraph;
+      Paragraph* p = new Paragraph;
       *pChapter << p;
 
       Float64 stress_val, stress_fac, stress_loc;

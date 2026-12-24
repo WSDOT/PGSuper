@@ -97,13 +97,15 @@
 #include <psgLib/SpecificationCriteria.h>
 #include <System\Flags.h>
 
+using namespace WBFL::Reporter;
+
 using namespace PGS::Beams;
 
 // utility function so we can use the WBFL::LRFD::ApproximateLosses::BeanType enum as an array index
 inline constexpr auto operator+(WBFL::LRFD::ApproximateLosses::BeamType t) noexcept { return std::underlying_type<WBFL::LRFD::ApproximateLosses::BeamType>::type(t); }
 
 template <class T>
-void ReportRow(T* pTable,rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void ReportRow(T* pTable,Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    if ( pTable == nullptr )
    {
@@ -114,7 +116,7 @@ void ReportRow(T* pTable,rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker>
 }
 
 template <class T>
-void ReportRow(T* pTable, rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsPointOfInterest& poi, RowIndexType row, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level)
+void ReportRow(T* pTable, Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const pgsPointOfInterest& poi, RowIndexType row, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level)
 {
    if (pTable == nullptr)
    {
@@ -220,7 +222,7 @@ LOSSDETAILS PsLossEngineer::ComputeLossesForDesign(BeamType beamType,const pgsPo
    return ComputeLosses(beamType,poi, &config);
 }
 
-void PsLossEngineer::BuildReport(BeamType beamType,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PsLossEngineer::BuildReport(BeamType beamType,const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    GET_IFACE2(GetBroker(), ILossParameters,pLossParameters);
    PrestressLossCriteria::LossMethodType loss_method = pLossParameters->GetLossMethod();
@@ -261,7 +263,7 @@ void PsLossEngineer::BuildReport(BeamType beamType,const CGirderKey& girderKey,r
    }
 }
 
-void PsLossEngineer::ReportRefinedMethod(BeamType beamType,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,LossAgency lossAgency)
+void PsLossEngineer::ReportRefinedMethod(BeamType beamType,const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,LossAgency lossAgency)
 {
    GET_IFACE2(GetBroker(), ILibrary,pLib);
    GET_IFACE2(GetBroker(), ISpecification,pSpec);
@@ -279,7 +281,7 @@ void PsLossEngineer::ReportRefinedMethod(BeamType beamType,const CGirderKey& gir
    }
 }
 
-void PsLossEngineer::ReportApproxLumpSumMethod(BeamType beamType,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,bool isWsdot)
+void PsLossEngineer::ReportApproxLumpSumMethod(BeamType beamType,const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,bool isWsdot)
 {
    GET_IFACE2(GetBroker(), ILibrary,pLib);
    GET_IFACE2(GetBroker(), ISpecification,pSpec);
@@ -296,7 +298,7 @@ void PsLossEngineer::ReportApproxLumpSumMethod(BeamType beamType,const CGirderKe
    }
 }
 
-void PsLossEngineer::ReportGeneralLumpSumMethod(BeamType beamType,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bDesign,Uint16 level)
+void PsLossEngineer::ReportGeneralLumpSumMethod(BeamType beamType,const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bDesign,Uint16 level)
 {
    ReportLumpSumMethod(pChapter,beamType,girderKey,pDisplayUnits,bDesign,level);
 
@@ -1553,7 +1555,7 @@ void PsLossEngineer::LossesByGeneralLumpSum(BeamType beamType,const pgsPointOfIn
 }
 
 
-void PsLossEngineer::ReportRefinedMethodBefore2005(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void PsLossEngineer::ReportRefinedMethodBefore2005(Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
 #if defined _DEBUG
    // this method is only applicable to PGSuper
@@ -1562,9 +1564,9 @@ void PsLossEngineer::ReportRefinedMethodBefore2005(rptChapter* pChapter,PsLossEn
 #endif
    CSegmentKey segmentKey(girderKey,0);
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(GetBroker(), ISegmentData,pSegmentData);
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
@@ -1572,7 +1574,7 @@ void PsLossEngineer::ReportRefinedMethodBefore2005(rptChapter* pChapter,PsLossEn
    GET_IFACE2(GetBroker(), IStrandGeometry,pStrandGeom);
    StrandIndexType Nt = pStrandGeom->GetStrandCount(segmentKey,pgsTypes::Temporary);
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Refined Estimate of Time-Dependent Losses [") << WBFL::LRFD::LrfdCw8th(_T("5.9.5.4"),_T("5.9.3.4")) <<_T("]") << rptNewLine;
 
@@ -1583,14 +1585,14 @@ void PsLossEngineer::ReportRefinedMethodBefore2005(rptChapter* pChapter,PsLossEn
    const LOSSDETAILS* pDetails = pILosses->GetLossDetails( vPoi.front() );
 
    // Do some preliminary setup for the tables.
-   INIT_UV_PROTOTYPE( rptForceUnitValue,   force,       pDisplayUnits->GetGeneralForceUnit(),    false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,    area,        pDisplayUnits->GetAreaUnit(),            false );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue, mom_inertia, pDisplayUnits->GetMomentOfInertiaUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  ecc,         pDisplayUnits->GetComponentDimUnit(),    false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  cg,          pDisplayUnits->GetComponentDimUnit(),    false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,  moment,      pDisplayUnits->GetMomentUnit(),          false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  mod_e,       pDisplayUnits->GetModEUnit(),            false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,   force,       pDisplayUnits->GetGeneralForceUnit(),    false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,    area,        pDisplayUnits->GetAreaUnit(),            false );
+   INIT_UV_PROTOTYPE( Length4UnitValue, mom_inertia, pDisplayUnits->GetMomentOfInertiaUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  ecc,         pDisplayUnits->GetComponentDimUnit(),    false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  cg,          pDisplayUnits->GetComponentDimUnit(),    false );
+   INIT_UV_PROTOTYPE( MomentUnitValue,  moment,      pDisplayUnits->GetMomentUnit(),          false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  mod_e,       pDisplayUnits->GetModEUnit(),            false );
 
    bool bTemporaryStrands = ( 0 < Nt && pStrands->GetTemporaryStrandUsage() == pgsTypes::ttsPretensioned ? true : false);
 
@@ -1629,7 +1631,7 @@ void PsLossEngineer::ReportRefinedMethodBefore2005(rptChapter* pChapter,PsLossEn
       pPTR = CTemporaryStrandRemovalTable::PrepareTable(pChapter,GetBroker(),segmentKey,pDisplayUnits,level);
    }
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Time dependent losses") << rptNewLine;
 
@@ -1695,7 +1697,7 @@ void PsLossEngineer::ReportRefinedMethodBefore2005(rptChapter* pChapter,PsLossEn
    }
 }
 
-void PsLossEngineer::ReportRefinedMethod2005(rptChapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void PsLossEngineer::ReportRefinedMethod2005(Chapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
 #if defined _DEBUG
    // this method is only applicable to PGSuper
@@ -1704,9 +1706,9 @@ void PsLossEngineer::ReportRefinedMethod2005(rptChapter* pChapter,BeamType beamT
 #endif
    CSegmentKey segmentKey(girderKey,0);
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(GetBroker(), IBridge,pBridge);
 
@@ -1717,7 +1719,7 @@ void PsLossEngineer::ReportRefinedMethod2005(rptChapter* pChapter,BeamType beamT
    GET_IFACE2(GetBroker(), ISpecification,pSpec);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Refined Estimate of Time-Dependent Losses [") << WBFL::LRFD::LrfdCw8th(_T("5.9.5.4"),_T("5.9.3.4")) <<_T("]") << rptNewLine;
 
@@ -1768,7 +1770,7 @@ void PsLossEngineer::ReportRefinedMethod2005(rptChapter* pChapter,BeamType beamT
 
    // must report this even if not checking hauling because
    // temporary strand removal effects depend on losses at end of hauling stage
-	pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+	pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
 	*pChapter << pParagraph;
    pParagraph->SetName(_T("Time dependent losses between transfer and hauling"));
 	*pParagraph << pParagraph->GetName() << _T(" [") << WBFL::LRFD::LrfdCw8th(_T("5.9.5.4.2"),_T("5.9.3.4.2")) << _T("]") << rptNewLine << rptNewLine;
@@ -1784,7 +1786,7 @@ void PsLossEngineer::ReportRefinedMethod2005(rptChapter* pChapter,BeamType beamT
    // Time-dependent losses between transfer and deck placement
    ///////////////////////////////////////////////////////////////////////////////////////////
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    if ( pBridge->IsCompositeDeck() )
    {
@@ -1812,7 +1814,7 @@ void PsLossEngineer::ReportRefinedMethod2005(rptChapter* pChapter,BeamType beamT
    // Time-dependent losses between deck placement and final time
    ///////////////////////////////////////////////////////////////////////////////////////////
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    if ( pBridge->IsCompositeDeck() )
    {
@@ -1943,7 +1945,7 @@ void PsLossEngineer::ReportRefinedMethod2005(rptChapter* pChapter,BeamType beamT
    }
 }
 
-void PsLossEngineer::ReportRefinedMethodTxDOT2013(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void PsLossEngineer::ReportRefinedMethodTxDOT2013(Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
 #if defined _DEBUG
    // this method is only applicable to PGSuper
@@ -1952,14 +1954,14 @@ void PsLossEngineer::ReportRefinedMethodTxDOT2013(rptChapter* pChapter,PsLossEng
 #endif
    CSegmentKey segmentKey(girderKey,0);
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(GetBroker(), IStrandGeometry,pStrandGeom);
    StrandIndexType Nt = pStrandGeom->GetStrandCount(segmentKey,pgsTypes::Temporary);
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Refined Estimate of Time-Dependent Losses Per TxDOT Research Report 0-6374-2") << rptNewLine;
 
@@ -1970,14 +1972,14 @@ void PsLossEngineer::ReportRefinedMethodTxDOT2013(rptChapter* pChapter,PsLossEng
    const LOSSDETAILS* pDetails = pILosses->GetLossDetails( vPoi.front() );
 
    // Do some preliminary setup for the tables.
-   INIT_UV_PROTOTYPE( rptForceUnitValue,   force,       pDisplayUnits->GetGeneralForceUnit(),    false );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,    area,        pDisplayUnits->GetAreaUnit(),            false );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue, mom_inertia, pDisplayUnits->GetMomentOfInertiaUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  ecc,         pDisplayUnits->GetComponentDimUnit(),    false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  cg,          pDisplayUnits->GetComponentDimUnit(),    false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,  moment,      pDisplayUnits->GetMomentUnit(),          false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  mod_e,       pDisplayUnits->GetModEUnit(),            false );
+   INIT_UV_PROTOTYPE( ForceUnitValue,   force,       pDisplayUnits->GetGeneralForceUnit(),    false );
+   INIT_UV_PROTOTYPE( AreaUnitValue,    area,        pDisplayUnits->GetAreaUnit(),            false );
+   INIT_UV_PROTOTYPE( Length4UnitValue, mom_inertia, pDisplayUnits->GetMomentOfInertiaUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  ecc,         pDisplayUnits->GetComponentDimUnit(),    false );
+   INIT_UV_PROTOTYPE( LengthUnitValue,  cg,          pDisplayUnits->GetComponentDimUnit(),    false );
+   INIT_UV_PROTOTYPE( MomentUnitValue,  moment,      pDisplayUnits->GetMomentUnit(),          false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  mod_e,       pDisplayUnits->GetModEUnit(),            false );
 
    GET_IFACE2(GetBroker(), ISegmentData,pSegmentData);
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
@@ -2020,7 +2022,7 @@ void PsLossEngineer::ReportRefinedMethodTxDOT2013(rptChapter* pChapter,PsLossEng
       pPTR = CTemporaryStrandRemovalTable::PrepareTable(pChapter,GetBroker(),segmentKey,pDisplayUnits,level);
    }
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    pParagraph->SetName(_T("Time dependent losses"));
    *pParagraph << pParagraph->GetName() << rptNewLine;
@@ -2090,7 +2092,7 @@ void PsLossEngineer::ReportRefinedMethodTxDOT2013(rptChapter* pChapter,PsLossEng
    }
 }
 
-void PsLossEngineer::ReportApproxMethod(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,bool isWsdot)
+void PsLossEngineer::ReportApproxMethod(Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level,bool isWsdot)
 {
 #if defined _DEBUG
    // this method is only applicable to PGSuper
@@ -2099,9 +2101,9 @@ void PsLossEngineer::ReportApproxMethod(rptChapter* pChapter,PsLossEngineer::Bea
 #endif
    CSegmentKey segmentKey(girderKey,0);
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(GetBroker(), IStrandGeometry,pStrandGeom);
    StrandIndexType Nt = pStrandGeom->GetStrandCount(segmentKey,pgsTypes::Temporary);
@@ -2115,7 +2117,7 @@ void PsLossEngineer::ReportApproxMethod(rptChapter* pChapter,PsLossEngineer::Bea
    GET_IFACE2(GetBroker(), ILosses,pILosses);
    const LOSSDETAILS* pDetails = pILosses->GetLossDetails( vPoi.front() );
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    if (isWsdot)
    {
@@ -2215,7 +2217,7 @@ void PsLossEngineer::ReportApproxMethod(rptChapter* pChapter,PsLossEngineer::Bea
    }
 }
 
-void PsLossEngineer::ReportApproxMethod2005(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void PsLossEngineer::ReportApproxMethod2005(Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
 #if defined _DEBUG
    // this method is only applicable to PGSuper
@@ -2224,9 +2226,9 @@ void PsLossEngineer::ReportApproxMethod2005(rptChapter* pChapter,PsLossEngineer:
 #endif
    CSegmentKey segmentKey(girderKey,0);
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(GetBroker(), ISegmentData,pSegmentData);
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
@@ -2240,7 +2242,7 @@ void PsLossEngineer::ReportApproxMethod2005(rptChapter* pChapter,PsLossEngineer:
    GET_IFACE2(GetBroker(), ILosses,pILosses);
    const LOSSDETAILS* pDetails = pILosses->GetLossDetails( vPoi.front() );
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Approximate Estimate of Time-Dependent Losses [") << WBFL::LRFD::LrfdCw8th(_T("5.9.5.3"),_T("5.9.3.3")) << _T("]") << rptNewLine;
 
@@ -2351,7 +2353,7 @@ void PsLossEngineer::ReportApproxMethod2005(rptChapter* pChapter,PsLossEngineer:
 }
 
 
-void PsLossEngineer::ReportLumpSumMethod(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bDesign,Uint16 level)
+void PsLossEngineer::ReportLumpSumMethod(Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,bool bDesign,Uint16 level)
 {
 #if defined _DEBUG
    // this method is only applicable to PGSuper
@@ -2360,30 +2362,30 @@ void PsLossEngineer::ReportLumpSumMethod(rptChapter* pChapter,PsLossEngineer::Be
 #endif
    CSegmentKey segmentKey(girderKey,0);
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(GetBroker(), IStrandGeometry,pStrandGeom);
    StrandIndexType NtMax = pStrandGeom->GetMaxStrands(segmentKey,pgsTypes::Temporary);
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    pParagraph->SetName(_T("General Lump Sum Estimate Losses"));
    *pParagraph << pParagraph->GetName() << rptNewLine;
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(2,_T(""));
+   Table* table = StyleManager::CreateDefaultTable(2,_T(""));
    table->SetColumnWidth(0,3.0);
-   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    *pParagraph << table << rptNewLine;
 
    // Do some preliminary setup for the tables.
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false );
 
    PoiList vPoi;
    GetPointsOfInterest(girderKey, &vPoi);
@@ -2401,7 +2403,7 @@ void PsLossEngineer::ReportLumpSumMethod(rptChapter* pChapter,PsLossEngineer::Be
 
    RowIndexType row = 0;
 
-   (*table)(row,0) << _T("Stage"); (*table)(row++,1) << COLHDR(_T("Loss"), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(row,0) << _T("Stage"); (*table)(row++,1) << COLHDR(_T("Loss"), StressUnitTag, pDisplayUnits->GetStressUnit() );
    if ( bDesign )
    {
       (*table)(row,0) << _T("Before prestress transfer"); (*table)(row++,1) << stress.SetValue(ptl->GetBeforeXferLosses());
@@ -2424,38 +2426,38 @@ void PsLossEngineer::ReportLumpSumMethod(rptChapter* pChapter,PsLossEngineer::Be
 
 //////////////////////////////////////////////////
 // Utility functions for reporting
-void PsLossEngineer::ReportInitialRelaxation(rptChapter* pChapter,bool bTemporaryStrands,const WBFL::LRFD::Losses* pLosses,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void PsLossEngineer::ReportInitialRelaxation(Chapter* pChapter,bool bTemporaryStrands,const WBFL::LRFD::Losses* pLosses,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    if ( pLosses->IgnoreInitialRelaxation() )
    {
       return; // nothing to do
    }
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          false );
 
    // Relaxation At Prestress Transfer
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    pParagraph->SetName(_T("Relaxation before transfer"));
    *pParagraph <<  pParagraph->GetName() << rptNewLine;
 
-   rptRcTable* table;
+   Table* table;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetSubheadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Permanent Strands") << rptNewLine;
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
    if ( pLosses->GetPermanentStrandType() == WBFL::Materials::PsStrand::Type::LowRelaxation )
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR0_LR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{40.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_FpR0_LR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{40.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), Equation::DisplayType::Block) << rptNewLine;
    }
    else 
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR0_SR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{10.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), rptRcEquation::DisplayType::Block) <<rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_FpR0_SR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{10.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), Equation::DisplayType::Block) <<rptNewLine;
    }
 
    if ( pLosses->GetPermanentStrandCoating() != WBFL::Materials::PsStrand::Coating::None )
@@ -2463,13 +2465,13 @@ void PsLossEngineer::ReportInitialRelaxation(rptChapter* pChapter,bool bTemporar
       *pParagraph << EPOXY_RELAXATION_NOTE << rptNewLine;
    }
 
-   table = rptStyleManager::CreateDefaultTable(4);
+   table = StyleManager::CreateDefaultTable(4);
    *pParagraph << table << rptNewLine;
 
    (*table)(0,0) << _T("t") << rptNewLine << _T("(Days)");
-   (*table)(0,1) << COLHDR(RPT_FPJ, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,2) << COLHDR(RPT_FPY, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,3) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,1) << COLHDR(RPT_FPJ, StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,2) << COLHDR(RPT_FPY, StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,3) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    (*table)(1,0) << WBFL::Units::ConvertFromSysUnits( pLosses->GetInitialAge(), WBFL::Units::Measure::Day );
    (*table)(1,1) << stress.SetValue( pLosses->GetFpjPermanent() );
@@ -2478,19 +2480,19 @@ void PsLossEngineer::ReportInitialRelaxation(rptChapter* pChapter,bool bTemporar
 
    if ( bTemporaryStrands )
    {
-      pParagraph = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+      pParagraph = new Paragraph(StyleManager::GetSubheadingStyle());
       *pChapter << pParagraph;
       *pParagraph << _T("Temporary Strands") << rptNewLine;
-      pParagraph = new rptParagraph;
+      pParagraph = new Paragraph;
       *pChapter << pParagraph;
 
       if ( pLosses->GetTemporaryStrandType() == WBFL::Materials::PsStrand::Type::LowRelaxation )
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR0_LR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{40.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_FpR0_LR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{40.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), Equation::DisplayType::Block) << rptNewLine;
       }
       else 
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpR0_SR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{10.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), rptRcEquation::DisplayType::Block) <<rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("Delta_FpR0_SR.png"), _T("\\Delta f_{pR0} = \\dfrac{\\log(24.0t)}{10.0}\\left[\\dfrac{f_{pj}}{f_{py}} - 0.55\\right]f_{pj}"), Equation::DisplayType::Block) <<rptNewLine;
       }
 
       if ( pLosses->GetTemporaryStrandCoating() != WBFL::Materials::PsStrand::Coating::None )
@@ -2498,13 +2500,13 @@ void PsLossEngineer::ReportInitialRelaxation(rptChapter* pChapter,bool bTemporar
          *pParagraph << EPOXY_RELAXATION_NOTE << rptNewLine;
       }
 
-      table = rptStyleManager::CreateDefaultTable(4);
+      table = StyleManager::CreateDefaultTable(4);
       *pParagraph << table << rptNewLine;
 
       (*table)(0,0) << _T("t") << rptNewLine << _T("(Days)");
-      (*table)(0,1) << COLHDR(RPT_FPJ, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*table)(0,2) << COLHDR(RPT_FPY, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*table)(0,3) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,1) << COLHDR(RPT_FPJ, StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,2) << COLHDR(RPT_FPY, StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,3) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR0")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       (*table)(1,0) << WBFL::Units::ConvertFromSysUnits( pLosses->GetInitialAge(), WBFL::Units::Measure::Day );
       (*table)(1,1) << stress.SetValue( pLosses->GetFpjTemporary() );
@@ -2513,7 +2515,7 @@ void PsLossEngineer::ReportInitialRelaxation(rptChapter* pChapter,bool bTemporar
    }
 }
 
-void PsLossEngineer::ReportLocation2(rptRcTable* pTable,RowIndexType row,const pgsPointOfInterest& poi,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PsLossEngineer::ReportLocation2(Table* pTable,RowIndexType row,const pgsPointOfInterest& poi,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    if ( pTable == nullptr )
    {
@@ -2529,7 +2531,7 @@ void PsLossEngineer::ReportLocation2(rptRcTable* pTable,RowIndexType row,const p
    (*pTable)(row+rowOffset,1) << spanloc.SetValue( POI_ERECTED_SEGMENT, poi );
 }
 
-void PsLossEngineer::ReportLocation(rptRcTable* pTable,RowIndexType row,const pgsPointOfInterest& poi,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PsLossEngineer::ReportLocation(Table* pTable,RowIndexType row,const pgsPointOfInterest& poi,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    if ( pTable == nullptr )
    {
@@ -2542,12 +2544,12 @@ void PsLossEngineer::ReportLocation(rptRcTable* pTable,RowIndexType row,const pg
    (*pTable)(row+rowOffset,0) << spanloc.SetValue( POI_ERECTED_SEGMENT, poi );
 }
 
-void PsLossEngineer::ReportLumpSumTimeDependentLossesAtShipping(rptChapter* pChapter,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void PsLossEngineer::ReportLumpSumTimeDependentLossesAtShipping(Chapter* pChapter,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    // Lump Sum Loss at time of shipping
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    CString strApproxMethod(WBFL::LRFD::BDSManager::GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEdition2004 ? _T("Approximate Lump Sum Estimate") : _T("Approximate Estimate"));
    *pParagraph << strApproxMethod << _T(" of Time Dependent Losses at Hauling") << rptNewLine;
@@ -2562,7 +2564,7 @@ void PsLossEngineer::ReportLumpSumTimeDependentLossesAtShipping(rptChapter* pCha
       const auto& prestress_loss_criteria = pSpecEntry->GetPrestressLossCriteria();
       Float64 shipping_losses = prestress_loss_criteria.ShippingLosses;
 
-      pParagraph = new rptParagraph;
+      pParagraph = new Paragraph;
       *pChapter << pParagraph;
 
       if ( shipping_losses < 0 )
@@ -2571,7 +2573,7 @@ void PsLossEngineer::ReportLumpSumTimeDependentLossesAtShipping(rptChapter* pCha
          *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pLTH")) << _T(" = ") << -1*shipping_losses << _T("(") << symbol(DELTA) << RPT_STRESS(_T("pLT")) << _T(")") << rptNewLine;
       }
 
-      INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          true );
+      INIT_UV_PROTOTYPE( StressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          true );
       *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pLTH")) << _T(" = ") << stress.SetValue(pDetails->pLosses->PermanentStrand_TimeDependentLossesAtShipping()) << rptNewLine;
    }
    else
@@ -2579,19 +2581,19 @@ void PsLossEngineer::ReportLumpSumTimeDependentLossesAtShipping(rptChapter* pCha
       // Approximate methods, 2005
       if ( IS_SI_UNITS(pDisplayUnits) )
       {
-         *pParagraph<< rptRcEquation(strImagePath + _T("LumpSumLoss_Shipping_2005_SI.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{35}{7 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 3\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 21\\gamma_h\\gamma_{st} + \\dfrac{\\Delta f_{pR}}{4} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph<< Equation(strImagePath + _T("LumpSumLoss_Shipping_2005_SI.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{35}{7 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 3\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 21\\gamma_h\\gamma_{st} + \\dfrac{\\Delta f_{pR}}{4} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph<< rptRcEquation(strImagePath + _T("LumpSumLoss_Shipping_2005_US.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{5}{1 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 3\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 3\\gamma_h\\gamma_{st} + \\dfrac{\\Delta f_{pR}}{4} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph<< Equation(strImagePath + _T("LumpSumLoss_Shipping_2005_US.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{5}{1 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 3\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 3\\gamma_h\\gamma_{st} + \\dfrac{\\Delta f_{pR}}{4} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
       }
 
-      rptRcTable* table = rptStyleManager::CreateDefaultTable(9,_T(""));
+      Table* table = StyleManager::CreateDefaultTable(9,_T(""));
 
-      INIT_UV_PROTOTYPE( rptAreaUnitValue,    area,        pDisplayUnits->GetAreaUnit(),            false );
-      INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          false );
+      INIT_UV_PROTOTYPE( AreaUnitValue,    area,        pDisplayUnits->GetAreaUnit(),            false );
+      INIT_UV_PROTOTYPE( StressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          false );
 
-      rptRcScalar scalar;
+      Scalar scalar;
       scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
       scalar.SetWidth(6);
       scalar.SetPrecision(2);
@@ -2600,15 +2602,15 @@ void PsLossEngineer::ReportLumpSumTimeDependentLossesAtShipping(rptChapter* pCha
 
       RowIndexType row = 0;
       ColumnIndexType col = 0;
-      (*table)(row, col++) << COLHDR(RPT_FCI, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(row, col++) << COLHDR(RPT_FCI, StressUnitTag, pDisplayUnits->GetStressUnit() );
       (*table)(row, col++) << Sub2(symbol(gamma),_T("st"));
       (*table)(row, col++) << _T("Relative") << rptNewLine << _T("Humidity (%)");
       (*table)(row, col++) << Sub2(symbol(gamma),_T("h"));
-      (*table)(row, col++) << COLHDR(RPT_STRESS(_T("pi")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*table)(row, col++) << COLHDR(Sub2(_T("A"),_T("ps")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-      (*table)(row, col++) << COLHDR(Sub2(_T("A"),_T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-      (*table)(row, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*table)(row, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLTH")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(row, col++) << COLHDR(RPT_STRESS(_T("pi")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(row, col++) << COLHDR(Sub2(_T("A"),_T("ps")), AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+      (*table)(row, col++) << COLHDR(Sub2(_T("A"),_T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+      (*table)(row, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(row, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLTH")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       // Typecast to our known type (eating own doggy food)
       std::shared_ptr<const WBFL::LRFD::ApproximateLosses2005> ptl = std::dynamic_pointer_cast<const WBFL::LRFD::ApproximateLosses2005>(pDetails->pLosses);
@@ -2632,11 +2634,11 @@ void PsLossEngineer::ReportLumpSumTimeDependentLossesAtShipping(rptChapter* pCha
    }
 }
 
-void PsLossEngineer::ReportLumpSumTimeDependentLosses(rptChapter* pChapter,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void PsLossEngineer::ReportLumpSumTimeDependentLosses(Chapter* pChapter,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    CString strApproxMethod(WBFL::LRFD::BDSManager::GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEdition2004 ? _T("Approximate Lump Sum Estimate") : _T("Approximate Estimate"));
@@ -2740,12 +2742,12 @@ void PsLossEngineer::ReportLumpSumTimeDependentLosses(rptChapter* pChapter,const
       int units = IS_SI_UNITS(pDisplayUnits) ? 0 : 1;
 
       
-      pParagraph = new rptParagraph;
+      pParagraph = new Paragraph;
       *pChapter << pParagraph;
       const std::_tstring& strImage = strLossEqnImage[method][beam][strand][units];
-      *pParagraph << rptRcEquation(strImagePath + strImage, latex.at(strImage), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + strImage, latex.at(strImage), Equation::DisplayType::Block) << rptNewLine;
 
-      INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          true );
+      INIT_UV_PROTOTYPE( StressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          true );
       *pParagraph << RPT_FC << _T(" = ") << stress.SetValue(pDetails->pLosses->GetFc() ) << rptNewLine;
       *pParagraph << _T("PPR = ") << ptl->GetPPR() << rptNewLine;
       *pParagraph << symbol(DELTA) << RPT_STRESS(_T("pLT")) << _T(" = ") << stress.SetValue( pDetails->pLosses->TimeDependentLosses() ) << rptNewLine;
@@ -2754,19 +2756,19 @@ void PsLossEngineer::ReportLumpSumTimeDependentLosses(rptChapter* pChapter,const
    {
       if ( IS_SI_UNITS(pDisplayUnits) )
       {
-         *pParagraph<< rptRcEquation(strImagePath + _T("LumpSumLoss_2005_SI.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{35}{7 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 10\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 83\\gamma_h\\gamma_{st} + \\Delta f_{pR} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph<< Equation(strImagePath + _T("LumpSumLoss_2005_SI.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{35}{7 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 10\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 83\\gamma_h\\gamma_{st} + \\Delta f_{pR} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph<< rptRcEquation(strImagePath + _T("LumpSumLoss_2005_US.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{5}{1 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 10\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 12\\gamma_h\\gamma_{st} + \\Delta f_{pR} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph<< Equation(strImagePath + _T("LumpSumLoss_2005_US.png"), _T("\\begin{aligned} \\gamma_h &= 1.7 - 0.01H \\\\ \\gamma_{st} &= \\dfrac{5}{1 + f'_{ci}} \\\\ \\Delta f_{pLT} &= 10\\dfrac{f_{pi}A_{ps}}{A_g}\\gamma_h\\gamma_{st} + 12\\gamma_h\\gamma_{st} + \\Delta f_{pR} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
       }
 
-      rptRcTable* table = rptStyleManager::CreateDefaultTable(9,_T(""));
+      Table* table = StyleManager::CreateDefaultTable(9,_T(""));
 
-      INIT_UV_PROTOTYPE( rptAreaUnitValue,    area,        pDisplayUnits->GetAreaUnit(),            false );
-      INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          false );
+      INIT_UV_PROTOTYPE( AreaUnitValue,    area,        pDisplayUnits->GetAreaUnit(),            false );
+      INIT_UV_PROTOTYPE( StressUnitValue,  stress,      pDisplayUnits->GetStressUnit(),          false );
 
-      rptRcScalar scalar;
+      Scalar scalar;
       scalar.SetFormat( WBFL::System::NumericFormatTool::Format::Automatic );
       scalar.SetWidth(6);
       scalar.SetPrecision(2);
@@ -2776,15 +2778,15 @@ void PsLossEngineer::ReportLumpSumTimeDependentLosses(rptChapter* pChapter,const
       RowIndexType row = 0;
       ColumnIndexType col = 0;
 
-      (*table)(row, col++) << COLHDR(RPT_FCI, rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(row, col++) << COLHDR(RPT_FCI, StressUnitTag, pDisplayUnits->GetStressUnit() );
       (*table)(row, col++) << Sub2(symbol(gamma),_T("st"));
       (*table)(row, col++) << _T("Relative") << rptNewLine << _T("Humidity (%)");
       (*table)(row, col++) << Sub2(symbol(gamma),_T("h"));
-      (*table)(row, col++) << COLHDR(RPT_STRESS(_T("pi")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*table)(row, col++) << COLHDR(Sub2(_T("A"),_T("ps")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-      (*table)(row, col++) << COLHDR(Sub2(_T("A"),_T("g")), rptAreaUnitTag, pDisplayUnits->GetAreaUnit() );
-      (*table)(row, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*table)(row, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLT")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(row, col++) << COLHDR(RPT_STRESS(_T("pi")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(row, col++) << COLHDR(Sub2(_T("A"),_T("ps")), AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+      (*table)(row, col++) << COLHDR(Sub2(_T("A"),_T("g")), AreaUnitTag, pDisplayUnits->GetAreaUnit() );
+      (*table)(row, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pR")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(row, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pLT")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
       // Typecast to our known type (eating own doggy food)
       std::shared_ptr<const WBFL::LRFD::ApproximateLosses2005> ptl = std::dynamic_pointer_cast<const WBFL::LRFD::ApproximateLosses2005>(pDetails->pLosses);
@@ -3321,7 +3323,7 @@ void PsLossEngineer::GetLossParameters(const pgsPointOfInterest& poi, const GDRC
    *pAngleChange = fabs(8*precamber/L);
 }
 
-void PsLossEngineer::ReportFinalLosses(BeamType beamType,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PsLossEngineer::ReportFinalLosses(BeamType beamType,const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    GET_IFACE2(GetBroker(), ILossParameters,pLossParameters);
    PrestressLossCriteria::LossMethodType loss_method = pLossParameters->GetLossMethod();
@@ -3354,7 +3356,7 @@ void PsLossEngineer::ReportFinalLosses(BeamType beamType,const CGirderKey& girde
 }
 
 
-void PsLossEngineer::ReportFinalLossesRefinedMethod(rptChapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,LossAgency lossAgency)
+void PsLossEngineer::ReportFinalLossesRefinedMethod(Chapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,LossAgency lossAgency)
 {
    GET_IFACE2(GetBroker(), ILibrary,pLib);
    GET_IFACE2(GetBroker(), ISpecification,pSpec);
@@ -3372,7 +3374,7 @@ void PsLossEngineer::ReportFinalLossesRefinedMethod(rptChapter* pChapter,BeamTyp
    }
 }
 
-void PsLossEngineer::ReportFinalLossesRefinedMethod(rptChapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PsLossEngineer::ReportFinalLossesRefinedMethod(Chapter* pChapter,BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
 #if defined _DEBUG
    // this method is only applicable to PGSuper
@@ -3381,15 +3383,15 @@ void PsLossEngineer::ReportFinalLossesRefinedMethod(rptChapter* pChapter,BeamTyp
 #endif
    CSegmentKey segmentKey(girderKey,0);
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(GetBroker(), ILibrary,pLib);
    GET_IFACE2(GetBroker(), ISpecification,pSpec);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Final Prestress Losses") << rptNewLine;
 
@@ -3419,7 +3421,7 @@ void PsLossEngineer::ReportFinalLossesRefinedMethod(rptChapter* pChapter,BeamTyp
    }
 }
 
-void PsLossEngineer::ReportFinalLossesRefinedMethodBefore2005(rptChapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void PsLossEngineer::ReportFinalLossesRefinedMethodBefore2005(Chapter* pChapter,PsLossEngineer::BeamType beamType,const CGirderKey& girderKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
 #if defined _DEBUG
    // this method is only applicable to PGSuper
@@ -3428,9 +3430,9 @@ void PsLossEngineer::ReportFinalLossesRefinedMethodBefore2005(rptChapter* pChapt
 #endif
    CSegmentKey segmentKey(girderKey,0);
 
-   rptParagraph* pParagraph;
+   Paragraph* pParagraph;
 
-   pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    *pParagraph << _T("Refined Estimate of Time-Dependent Losses [") << WBFL::LRFD::LrfdCw8th(_T("5.9.5.4"),_T("5.9.3.4")) << _T("]") << rptNewLine;
 

@@ -35,6 +35,8 @@
 #include <IFace\Bridge.h>
 #include <EAF\EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 pgsTransferLengthEngineer::pgsTransferLengthEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker) :
    m_pBroker(pBroker)
 {
@@ -436,7 +438,7 @@ Float64 pgsTransferLengthEngineer::GetTransferLengthAdjustment(const pgsPointOfI
    return adjust;
 }
 
-void pgsTransferLengthEngineer::ReportTransferLengthDetails(const CSegmentKey& segmentKey, pgsTypes::TransferLengthType xferType, rptChapter* pChapter) const
+void pgsTransferLengthEngineer::ReportTransferLengthDetails(const CSegmentKey& segmentKey, pgsTypes::TransferLengthType xferType, Chapter* pChapter) const
 {
    GET_IFACE2(GetBroker(),IEAFDisplayUnits, pDisplayUnits);
    GET_IFACE2(GetBroker(),IBridgeDescription, pIBridgeDesc);
@@ -444,7 +446,7 @@ void pgsTransferLengthEngineer::ReportTransferLengthDetails(const CSegmentKey& s
    pgsTypes::AdjustableStrandType adj_type = pSegment->Strands.GetAdjustableStrandType();
    std::_tstring strAdj(pgsTypes::asHarped == adj_type ? _T("Harped") : _T("Adj. Straight"));
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    auto pTransferLength = GetTransferLengthDetails(segmentKey, pgsTypes::Straight, xferType);
@@ -452,7 +454,7 @@ void pgsTransferLengthEngineer::ReportTransferLengthDetails(const CSegmentKey& s
 
    *pPara << pTransferLengthBase->GetTransferLengthType(xferType) << rptNewLine;
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
    
    pTransferLengthBase->ReportTransferLengthSpecReference(pPara); 
@@ -460,7 +462,7 @@ void pgsTransferLengthEngineer::ReportTransferLengthDetails(const CSegmentKey& s
    (*pPara) << Bold(_T("Straight Strands")) << rptNewLine;
    pTransferLengthBase->ReportDetails(pChapter, pDisplayUnits);
 
-   pPara = new rptParagraph;
+   pPara = new Paragraph;
    *pChapter << pPara;
 
    (*pPara) << bold(ON) << strAdj << _T(" Strands") << bold(OFF) << rptNewLine;
@@ -476,10 +478,10 @@ Float64 pgsMinuteTransferLength::GetTransferLength() const
    return WBFL::Units::ConvertToSysUnits(0.1, WBFL::Units::Measure::Inch);
 }
 
-void pgsMinuteTransferLength::ReportDetails(rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void pgsMinuteTransferLength::ReportDetails(Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true);
-   rptParagraph* pPara = new rptParagraph;
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true);
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
    (*pPara) << _T("Zero Transfer Length Selected in Project Criteria") << rptNewLine;
    (*pPara) << _T("Actual length used ") << Sub2(_T("l"), _T("t")) << _T(" = ") << length.SetValue(GetTransferLength()) << rptNewLine;
@@ -521,19 +523,19 @@ Float64 pgsLRFDTransferLength::GetTransferLength() const
    return (m_Coating == WBFL::Materials::PsStrand::Coating::None ? 60 : 50) * m_db;
 }
 
-void pgsLRFDTransferLength::ReportDetails(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void pgsLRFDTransferLength::ReportDetails(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true);
 
    (*pPara) << Sub2(_T("l"), _T("t")) << _T(" = ") << (m_Coating == WBFL::Materials::PsStrand::Coating::None ? _T("60") : _T("50")) << Sub2(_T("d"), _T("b")) << _T(" = ") << (m_Coating == WBFL::Materials::PsStrand::Coating::None ? _T("60") : _T("50"));
    (*pPara) << _T("(") << length.SetValue(m_db) << _T(") = ");
    (*pPara) << length.SetValue(GetTransferLength()) << rptNewLine;
 }
 
-void pgsLRFDTransferLength::ReportTransferLengthSpecReference(rptParagraph* pPara) const
+void pgsLRFDTransferLength::ReportTransferLengthSpecReference(Paragraph* pPara) const
 {
    (*pPara) << _T("AASHTO LRFD BDS ") << WBFL::LRFD::LrfdCw8th(_T("5.11.4.1"), _T("5.9.4.3.1")) << rptNewLine;
    (*pPara) << _T("See also \"Guidelines for the use of Epoxy-Coated Strand\", Section 5.5.2, PCI Journal, July-August 1993") << rptNewLine;
@@ -567,18 +569,18 @@ Float64 pgsPCIUHPCTransferLength::GetTransferLength() const
    return 20.0 * m_db;
 }
 
-void pgsPCIUHPCTransferLength::ReportDetails(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void pgsPCIUHPCTransferLength::ReportDetails(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true);
 
    (*pPara) << Sub2(_T("l"), _T("t")) << _T(" = ") << _T("20") << Sub2(_T("d"), _T("b")) << _T(" = 20(") << length.SetValue(m_db) << _T(") = ");
    (*pPara) << length.SetValue(GetTransferLength()) << rptNewLine;
 }
 
-void pgsPCIUHPCTransferLength::ReportTransferLengthSpecReference(rptParagraph* pPara) const
+void pgsPCIUHPCTransferLength::ReportTransferLengthSpecReference(Paragraph* pPara) const
 {
    *pPara << _T("PCI UHPC SDG E.9.3.2.1") << rptNewLine;
 }
@@ -623,12 +625,12 @@ Float64 pgsUHPCTransferLength::GetTransferLength() const
    return lt;
 }
 
-void pgsUHPCTransferLength::ReportDetails(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void pgsUHPCTransferLength::ReportDetails(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetComponentDimUnit(), true);
 
    Float64 xi = GetTransferLengthFactor();
 
@@ -636,7 +638,7 @@ void pgsUHPCTransferLength::ReportDetails(rptChapter* pChapter, std::shared_ptr<
    (*pPara) << length.SetValue(GetTransferLength()) << rptNewLine;
 }
 
-void pgsUHPCTransferLength::ReportTransferLengthSpecReference(rptParagraph* pPara) const
+void pgsUHPCTransferLength::ReportTransferLengthSpecReference(Paragraph* pPara) const
 {
    *pPara << _T("GS 1.9.4.3.1") << rptNewLine;
 }

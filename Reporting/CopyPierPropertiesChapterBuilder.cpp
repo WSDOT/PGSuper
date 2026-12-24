@@ -27,6 +27,8 @@
 
 #include <IFace\Project.h>
 
+using namespace WBFL::Reporter;
+
 
 
 CCopyPierPropertiesChapterBuilder::CCopyPierPropertiesChapterBuilder(bool bSelect) :
@@ -40,14 +42,14 @@ LPCTSTR CCopyPierPropertiesChapterBuilder::GetName() const
    return TEXT("Pier Properties Comparison");
 }
 
-rptChapter* CCopyPierPropertiesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CCopyPierPropertiesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBrokerRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pCopyPierPropertiesMgrRptSpec = std::dynamic_pointer_cast<const CCopyPierPropertiesReportSpecification>(pRptSpec);
 
    auto pBroker = pBrokerRptSpec->GetBroker();
 
-   rptChapter* pChapter = new rptChapter(GetName());
+   Chapter* pChapter = new Chapter(GetName());
    if (!m_CallBacks.empty())
    {
       for (auto callback : m_CallBacks)
@@ -55,13 +57,13 @@ rptChapter* CCopyPierPropertiesChapterBuilder::Build(const std::shared_ptr<const
          *pChapter << callback->BuildComparisonReportParagraph(m_FromPierIdx, m_ToPiers);
       }
 
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("- Note that this report may not show all properties. Refer to the Details report for the pier in question to see a complete listing of properties.");
    }
    else
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << _T("Nothing to report. Please select a property type");
    }

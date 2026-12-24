@@ -34,16 +34,16 @@ class WBFL::LRFD::Losses;
 
 /////////////////////////////////////////////////////////////////////////////
 // CTxDOT2013RelaxationAfterTransferTable
-class CTxDOT2013RelaxationAfterTransferTable : public rptRcTable
+class CTxDOT2013RelaxationAfterTransferTable : public WBFL::Reporter::Table
 {
 public:
-	static CTxDOT2013RelaxationAfterTransferTable* PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-	void AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+	static CTxDOT2013RelaxationAfterTransferTable* PrepareTable(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+	void AddRow(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
 
 private:
    CTxDOT2013RelaxationAfterTransferTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
-   DECLARE_UV_PROTOTYPE( rptStressUnitValue,  stress );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::StressUnitValue,  stress );
 };
 
 #endif //__TxDOT2013RelaxationAfterTransferTable_H_

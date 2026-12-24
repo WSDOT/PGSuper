@@ -30,6 +30,8 @@
 
 #include <LRFD\RebarPool.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -64,27 +66,27 @@ CStirrupTable& CStirrupTable::operator= (const CStirrupTable& rOther)
 }
 
 //======================== OPERATIONS =======================================
-void CStirrupTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
+void CStirrupTable::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,
                                 std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,IStirrupGeometry,pStirrupGeometry);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(),  false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, loc, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim_u, pDisplayUnits->GetComponentDimUnit(),  true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, loc_u, pDisplayUnits->GetSpanLengthUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(),  false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, loc, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim_u, pDisplayUnits->GetComponentDimUnit(),  true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, loc_u, pDisplayUnits->GetSpanLengthUnit(), true );
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
-   rptRcTable* p_table = rptStyleManager::CreateDefaultTable(8,_T("Primary Bars"));
+   Table* p_table = StyleManager::CreateDefaultTable(8,_T("Primary Bars"));
    *pPara << p_table;
 
    (*p_table)(0,0) << _T("Zone");
-   (*p_table)(0,1) << COLHDR(_T("Zone Start"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*p_table)(0,2) << COLHDR(_T("Zone End"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,1) << COLHDR(_T("Zone Start"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,2) << COLHDR(_T("Zone End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    (*p_table)(0,3) << _T("Bar Size");
-   (*p_table)(0,4) << COLHDR(_T("Bar Spacing"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(0,4) << COLHDR(_T("Bar Spacing"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*p_table)(0,5) << _T("# of") << rptNewLine << _T("Vertical") << rptNewLine << _T("Legs");
    (*p_table)(0,6) << _T("# Legs") << rptNewLine << _T("Extended") << rptNewLine << _T("into Deck*");
    (*p_table)(0,7) << _T("Confinement") << rptNewLine << _T("Bar Size");
@@ -141,14 +143,14 @@ void CStirrupTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
    *pPara <<_T("* Bars add to horizontal interface shear capacity")<<rptNewLine;
 
    //
-   p_table = rptStyleManager::CreateDefaultTable(6,_T("Additional Bars for Horizontal Interface Shear Capacity"));
+   p_table = StyleManager::CreateDefaultTable(6,_T("Additional Bars for Horizontal Interface Shear Capacity"));
    *pPara << p_table;
 
    (*p_table)(0,0) << _T("Zone");
-   (*p_table)(0,1) << COLHDR(_T("Zone Start"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*p_table)(0,2) << COLHDR(_T("Zone End"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,1) << COLHDR(_T("Zone Start"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*p_table)(0,2) << COLHDR(_T("Zone End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    (*p_table)(0,3) << _T("Bar Size");
-   (*p_table)(0,4) << COLHDR(_T("Bar Spacing"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*p_table)(0,4) << COLHDR(_T("Bar Spacing"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*p_table)(0,5) << _T("# of")<< rptNewLine<<_T("Legs");
 
    row = p_table->GetNumberOfHeaderRows();
@@ -191,16 +193,16 @@ void CStirrupTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
    if (size != WBFL::Materials::Rebar::Size::bsNone)
    {
-      p_table = rptStyleManager::CreateDefaultTable(4,_T("Additional Splitting Stirrups"));
+      p_table = StyleManager::CreateDefaultTable(4,_T("Additional Splitting Stirrups"));
       *pPara << p_table;
 
-      (*p_table)(0,0) << COLHDR(_T("Zone Length"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,0) << COLHDR(_T("Zone Length"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       (*p_table)(1,0) << loc.SetValue(zoneLength);
 
       (*p_table)(0,1) << _T("Bar Size");
       (*p_table)(1,1) << WBFL::LRFD::RebarPool::GetBarSize(size).c_str();
 
-      (*p_table)(0,2) << COLHDR(_T("Bar Spacing"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*p_table)(0,2) << COLHDR(_T("Bar Spacing"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       (*p_table)(1,2) << dim.SetValue(spacing);
 
       (*p_table)(0,3) << _T("# of")<< rptNewLine<<_T("Legs");
@@ -208,11 +210,11 @@ void CStirrupTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
    }
    else
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara <<_T("Additional Splitting Stirrups")<<rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       *pPara <<_T("Additional splitting stirrups not present")<<rptNewLine;
    }
@@ -222,25 +224,25 @@ void CStirrupTable::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
    if (size != WBFL::Materials::Rebar::Size::bsNone)
    {
-      p_table = rptStyleManager::CreateDefaultTable(3,_T("Additional Bottom Flange Confinement Stirrups"));
+      p_table = StyleManager::CreateDefaultTable(3,_T("Additional Bottom Flange Confinement Stirrups"));
       *pPara << p_table;
 
-      (*p_table)(0,0) << COLHDR(_T("Zone Length"),rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,0) << COLHDR(_T("Zone Length"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       (*p_table)(1,0) << loc.SetValue(zoneLength);
 
       (*p_table)(0,1) << _T("Bar Size");
       (*p_table)(1,1) << WBFL::LRFD::RebarPool::GetBarSize(size).c_str();
 
-      (*p_table)(0,2) << COLHDR(_T("Bar Spacing"),rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+      (*p_table)(0,2) << COLHDR(_T("Bar Spacing"),LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       (*p_table)(1,2) << dim.SetValue(spacing);
    }
    else
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pPara;
       *pPara <<_T("Additional Bottom Flange Confinement Stirrups")<<rptNewLine;
 
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       *pPara <<_T("Additional confinement stirrups not present")<<rptNewLine;
    }

@@ -52,7 +52,7 @@ public:
        pgsTypes::AnalysisType analysisType, bool bDesign, bool bUserLoads, REACTIONDETAILS* details, bool bDetail) const;
 
    // Builds ......
-   virtual rptRcTable* BuildBearingReactionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
+   virtual WBFL::Reporter::Table* BuildBearingReactionTable(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
                              bool bIncludeImpact,bool bIncludeLLDF,bool bDesign,bool bUserLoads, bool bIndicateControllingLoad,
                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, bool bDetail) const;
 };

@@ -42,6 +42,8 @@
 
 #include <Lrfd/BDSManager.h>
 
+using namespace WBFL::Reporter;
+
 
 CTogaSpecCheckSummaryChapterBuilder::CTogaSpecCheckSummaryChapterBuilder(bool referToDetailsReport):
 CPGSuperChapterBuilder(true),
@@ -54,7 +56,7 @@ LPCTSTR CTogaSpecCheckSummaryChapterBuilder::GetName() const
    return TEXT("Specification Check Summary");
 }
 
-rptChapter* CTogaSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTogaSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBrokerRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pBrokerRptSpec->GetBroker();
@@ -66,10 +68,10 @@ rptChapter* CTogaSpecCheckSummaryChapterBuilder::Build(const std::shared_ptr<con
    // Use original summary report chapter builder
    std::unique_ptr<CSpecCheckSummaryChapterBuilder> pchb( std::make_unique<CSpecCheckSummaryChapterBuilder>(m_ReferToDetailsReport) );
 
-   rptChapter* pChap = pchb->BuildEx(pRptSpec, level, pArtifact);
+   Chapter* pChap = pchb->BuildEx(pRptSpec, level, pArtifact);
 
    // Throw in a page break
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChap << p;
    *p << rptNewPage;
 

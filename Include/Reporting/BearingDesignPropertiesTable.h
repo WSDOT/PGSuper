@@ -67,7 +67,7 @@ public:
    // 
    // 
    // Builds ......
-   virtual rptRcTable* BuildBearingDesignPropertiesTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   virtual WBFL::Reporter::Table* BuildBearingDesignPropertiesTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
    // GROUP: ACCESS
    // GROUP: INQUIRY
 };

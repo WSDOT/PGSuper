@@ -31,6 +31,8 @@
 #include <PsgLib\GirderGroupData.h>
 #include <PsgLib\BridgeDescription2.h>
 
+using namespace WBFL::Reporter;
+
 
 CTemporarySupportElevationsChapterBuilder::CTemporarySupportElevationsChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -42,12 +44,12 @@ LPCTSTR CTemporarySupportElevationsChapterBuilder::GetName() const
    return _T("Temporary Support Elevations");
 }
 
-rptChapter* CTemporarySupportElevationsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTemporarySupportElevationsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -68,11 +70,11 @@ rptChapter* CTemporarySupportElevationsChapterBuilder::Build(const std::shared_p
       girderIndex = ALL_GIRDERS;
    }
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false);
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    SupportIndexType nTS = pBridge->GetTemporarySupportCount();
@@ -92,7 +94,7 @@ rptChapter* CTemporarySupportElevationsChapterBuilder::Build(const std::shared_p
    {
       CString strTitle;
       strTitle.Format(_T("Temporary Support %d - %s"), LABEL_TEMPORARY_SUPPORT(tsIdx), CTemporarySupportData::AsString(pBridge->GetTemporarySupportType(tsIdx)));
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(4, strTitle);
+      Table* pTable = StyleManager::CreateDefaultTable(4, strTitle);
 
       *pPara << pTable << rptNewLine;
 
@@ -100,7 +102,7 @@ rptChapter* CTemporarySupportElevationsChapterBuilder::Build(const std::shared_p
       (*pTable)(0, col++) << _T("Girder");
       (*pTable)(0, col++) << _T("Segment");
       (*pTable)(0, col++) << _T("CL Brg") << rptNewLine << _T("Location");
-      (*pTable)(0, col++) << COLHDR(_T("Bottom") << rptNewLine << _T("Girder") << rptNewLine << _T("Elevation"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Bottom") << rptNewLine << _T("Girder") << rptNewLine << _T("Elevation"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
 
       RowIndexType row = pTable->GetNumberOfHeaderRows();
       

@@ -46,6 +46,8 @@
 #include <Reporting\CopyGirderPropertiesReportSpecification.h>
 #include <Reporting\CopyGirderPropertiesChapterBuilder.h>
 
+using namespace WBFL::Reporter;
+
 
 /////////////////////////////////////////////////////////////////////////////
 // CCopyGirderDlg dialog
@@ -343,7 +345,7 @@ void CCopyGirderDlg::UpdateReport()
 
       std::shared_ptr<WBFL::ReportMgr::ReportSpecification> pRptSpec = std::dynamic_pointer_cast<WBFL::ReportMgr::ReportSpecification,CCopyGirderPropertiesReportSpecification>(m_pRptSpec);
 
-      std::shared_ptr<rptReport> pReport = pBuilder->CreateReport( pRptSpec );
+      std::shared_ptr<Report> pReport = pBuilder->CreateReport( pRptSpec );
       m_pBrowser->UpdateReport( pReport, true );
    }
 }

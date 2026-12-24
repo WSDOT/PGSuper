@@ -32,6 +32,8 @@
 #include <IFace\Artifact.h>
 #include <IFace\SplittingChecks.h>
 
+using namespace WBFL::Reporter;
+
 
 CSplittingCheckDetailsChapterBuilder::CSplittingCheckDetailsChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -55,7 +57,7 @@ LPCTSTR CSplittingCheckDetailsChapterBuilder::GetName() const
    }
 }
 
-rptChapter* CSplittingCheckDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CSplittingCheckDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -65,7 +67,7 @@ rptChapter* CSplittingCheckDetailsChapterBuilder::Build(const std::shared_ptr<co
 
    const pgsGirderArtifact* pGirderArtifact = pIArtifact->GetGirderArtifact(girderKey);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec, level);
 
    GET_IFACE2(pBroker, ISplittingChecks, pSplittingChecks);
    pSplittingChecks->ReportSplittingCheckDetails(pGirderArtifact, pChapter);

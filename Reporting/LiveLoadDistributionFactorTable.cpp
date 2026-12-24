@@ -33,6 +33,8 @@
 
 #include <PsgLib\SpecLibraryEntry.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -62,11 +64,11 @@ CLiveLoadDistributionFactorTable& CLiveLoadDistributionFactorTable::operator= (c
    return *this;
 }
 
-void CLiveLoadDistributionFactorTable::Build(rptChapter* pChapter,
+void CLiveLoadDistributionFactorTable::Build(Chapter* pChapter,
                                              std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                                              std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, df, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, df, pDisplayUnits->GetScalarFormat());
 
    GET_IFACE2(pBroker,ILiveLoadDistributionFactors,pDistFact);
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -84,7 +86,7 @@ void CLiveLoadDistributionFactorTable::Build(rptChapter* pChapter,
       }
    }
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
    ColumnIndexType nCols = 4;
@@ -93,20 +95,20 @@ void CLiveLoadDistributionFactorTable::Build(rptChapter* pChapter,
       nCols += 3; // for fatigue limit state LLDF
    }
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,_T("Moment and Shear"));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,_T("Moment and Shear"));
    (*pBody) << pTable;
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      pTable->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      pTable->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      pTable->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    ColumnIndexType col = 0;
    if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims )
    {
       pTable->SetNumberOfHeaderRows(1);
-      (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION,   rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION,   LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       (*pTable)(0, col++) << _T("+M");
       (*pTable)(0, col++) << _T("-M");
       (*pTable)(0, col++) << _T("V");
@@ -115,7 +117,7 @@ void CLiveLoadDistributionFactorTable::Build(rptChapter* pChapter,
    {
       pTable->SetNumberOfHeaderRows(2);
       pTable->SetRowSpan(0, col, 2);
-      (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION,   rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*pTable)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION,   LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
       pTable->SetColumnSpan(0, col, 3);
       (*pTable)(0, col) << _T("Strength/Service");

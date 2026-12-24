@@ -50,7 +50,7 @@
 // FORWARD DECLARATIONS
 //
 class pgsPointOfInterest;
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 class CPrecastSegmentData;
 class CSplicedGirderData;
 class CStrandData;
@@ -1545,7 +1545,7 @@ public:
    virtual Float64 GetStructuralHaunchDepth(const pgsPointOfInterest& poi,pgsTypes::HaunchAnalysisSectionPropertiesType haunchAType) const = 0;
 
    // Reporting
-   virtual void ReportEffectiveFlangeWidth(const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
+   virtual void ReportEffectiveFlangeWidth(const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
 
    // Volume and surface area
    virtual Float64 GetPerimeter(const pgsPointOfInterest& poi) const = 0;

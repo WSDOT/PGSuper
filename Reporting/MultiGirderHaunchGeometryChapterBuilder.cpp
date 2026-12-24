@@ -29,6 +29,8 @@
 #include <IFace/Tools.h>
 #include <EAF\EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 
 CMultiGirderHaunchGeometryChapterBuilder::CMultiGirderHaunchGeometryChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -40,9 +42,9 @@ LPCTSTR CMultiGirderHaunchGeometryChapterBuilder::GetName() const
    return TEXT("Haunch Geometry");
 }
 
-rptChapter* CMultiGirderHaunchGeometryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CMultiGirderHaunchGeometryChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    // This can be called for multi or single girders
    std::vector<CGirderKey> girder_list;

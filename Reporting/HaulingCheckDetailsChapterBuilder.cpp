@@ -33,6 +33,8 @@
 #include <IFace\Bridge.h>
 #include <IFace\Artifact.h>
 
+using namespace WBFL::Reporter;
+
 CHaulingCheckDetailsChapterBuilder::CHaulingCheckDetailsChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -43,12 +45,12 @@ LPCTSTR CHaulingCheckDetailsChapterBuilder::GetName() const
    return TEXT("Hauling Check Details");
 }
 
-rptChapter* CHaulingCheckDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CHaulingCheckDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pBrokerRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pBrokerRptSpec->GetBroker();
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
 
    GET_IFACE2(pBroker,ISegmentHaulingSpecCriteria,pSegmentHaulingSpecCriteria);
@@ -95,12 +97,12 @@ rptChapter* CHaulingCheckDetailsChapterBuilder::Build(const std::shared_ptr<cons
             {
                std::_tstringstream os;
                os << _T("Segment ") << LABEL_SEGMENT(segmentKey.segmentIndex) << std::endl;
-               rptParagraph* pTitle = new rptParagraph(rptStyleManager::GetHeadingStyle());
+               Paragraph* pTitle = new Paragraph(StyleManager::GetHeadingStyle());
                *pChapter << pTitle;
                pTitle->SetName(os.str().c_str());
                *pTitle << pTitle->GetName() << rptNewLine;
 
-               rptParagraph* p = new rptParagraph;
+               Paragraph* p = new Paragraph;
                *pChapter << p;
             }
 
@@ -112,7 +114,7 @@ rptChapter* CHaulingCheckDetailsChapterBuilder::Build(const std::shared_ptr<cons
    }
    else
    {
-      rptParagraph* pTitle = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pTitle = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pTitle;
       *pTitle << _T("Details for Check for Hauling to Bridge Site");
       if (WBFL::LRFD::BDSManager::Edition::NinthEdition2020 <= WBFL::LRFD::BDSManager::GetEdition())
@@ -121,7 +123,7 @@ rptChapter* CHaulingCheckDetailsChapterBuilder::Build(const std::shared_ptr<cons
       }
       *pTitle << rptNewLine;
 
-      rptParagraph* p = new rptParagraph;
+      Paragraph* p = new Paragraph;
       *pChapter << p;
 
       *p << color(Red) << _T("Hauling analysis disabled in Project Criteria. No analysis performed.") << color(Black) << rptNewLine;

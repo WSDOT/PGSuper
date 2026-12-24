@@ -35,6 +35,8 @@
 #include <PgsExt\RatingArtifact.h>
 #include <PgsExt\CapacityToDemand.h>
 
+using namespace WBFL::Reporter;
+
 
 CLongitudinalReinforcementForShearLoadRatingChapterBuilder::CLongitudinalReinforcementForShearLoadRatingChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -46,7 +48,7 @@ LPCTSTR CLongitudinalReinforcementForShearLoadRatingChapterBuilder::GetName() co
    return TEXT("Longitudinal Reinforcement for Shear Load Rating Checks");
 }
 
-rptChapter* CLongitudinalReinforcementForShearLoadRatingChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CLongitudinalReinforcementForShearLoadRatingChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pGdrLineRptSpec = std::dynamic_pointer_cast<const CGirderLineReportSpecification>(pRptSpec);
@@ -68,17 +70,17 @@ rptChapter* CLongitudinalReinforcementForShearLoadRatingChapterBuilder::Build(co
    GET_IFACE2(pBroker,IRatingSpecification,pRatingSpec);
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* pPara;
+   Paragraph* pPara;
 
    if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrDesign_Inventory) || pRatingSpec->IsRatingEnabled(pgsTypes::lrDesign_Operating) )
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       (*pChapter) << pPara;
       pPara->SetName(_T("Design Load Rating"));
       (*pPara) << pPara->GetName() << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrDesign_Inventory) )
@@ -108,11 +110,11 @@ rptChapter* CLongitudinalReinforcementForShearLoadRatingChapterBuilder::Build(co
 
    if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Routine) || pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Special) || pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Emergency))
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       (*pChapter) << pPara;
       pPara->SetName(_T("Legal Load Rating"));
       (*pPara) << pPara->GetName() << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Routine) )
@@ -154,11 +156,11 @@ rptChapter* CLongitudinalReinforcementForShearLoadRatingChapterBuilder::Build(co
 
    if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrPermit_Routine) || pRatingSpec->IsRatingEnabled(pgsTypes::lrPermit_Special) )
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       (*pChapter) << pPara;
       pPara->SetName(_T("Permit Load Rating"));
       (*pPara) << pPara->GetName() << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
       (*pPara) << Super(_T("*")) << _T("MBE 6A.4.5.2 Permit load rating should only be used if the bridge has a rating factor greater than 1.0 when evaluated for AASHTO legal loads.") << rptNewLine;
 

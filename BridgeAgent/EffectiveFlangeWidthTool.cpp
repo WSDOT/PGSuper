@@ -44,6 +44,8 @@
 #include <MfcTools\Exceptions.h>
 #include <PGSuperException.h>
 
+using namespace WBFL::Reporter;
+
 /////////////////////////////////////////////////////////////////////////////
 // CEffectiveFlangeWidthTool
 void CEffectiveFlangeWidthTool::Init(StatusGroupIDType statusGroupID)
@@ -780,7 +782,7 @@ HRESULT CEffectiveFlangeWidthTool::EffectiveFlangeWidthBySegmentDetails(IGeneric
    return E_FAIL;
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth(IGenericBridge* bridge,const CGirderKey& girderKey,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth(IGenericBridge* bridge,const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IBridge,pBridge);
@@ -794,7 +796,7 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth(IGenericBridge* bridg
    {
       if ( 1 < nSegments )
       {
-         rptParagraph* pPara = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+         Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
          *pChapter << pPara;
          *pPara << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
       }
@@ -812,7 +814,7 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth(IGenericBridge* bridg
    }
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IIntervals,pIntervals);
@@ -829,14 +831,14 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder(IGener
    }
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim2,    pDisplayUnits->GetComponentDimUnit(),    true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim2,    pDisplayUnits->GetComponentDimUnit(),    true );
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    auto broker = EAFGetBroker();
@@ -854,7 +856,7 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder_Prisma
    auto factory = GetBeamFactory(segmentKey);
    std::_tstring strImage = factory->GetInteriorGirderEffectiveFlangeWidthImage(broker,pBridge->GetDeckType());
 
-   *pPara << rptRcImage(strImagePath + strImage) << rptNewLine;
+   *pPara << Image(strImagePath + strImage) << rptNewLine;
 
    if ( efw.m_Details )
     {
@@ -925,15 +927,15 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder_Prisma
    }
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IGirder,pGirder);
    MatingSurfaceIndexType nWebs = pGirder->GetMatingSurfaceCount(segmentKey);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    GET_IFACE2(broker,IBridgeDescription,pIBridgeDesc);
@@ -941,18 +943,18 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder_Nonpri
 
    bool use_tributary_width = DoUseTributaryWidth( pBridgeDesc);
 
-   rptRcTable* table;
+   Table* table;
    GET_IFACE2(broker,IBridge,pBridge);
 
    auto factory = GetBeamFactory(segmentKey);
    std::_tstring strImage = factory->GetInteriorGirderEffectiveFlangeWidthImage(broker,pBridge->GetDeckType());
 
-   *pPara << rptRcImage(strImagePath + strImage) << rptNewLine;
+   *pPara << Image(strImagePath + strImage) << rptNewLine;
 
    if ( use_tributary_width )
    {
       *pPara << _T("Effective flange width is measured at top CL girder and is taken as one-half the distance to the adjacent girder on each side of the component") << rptNewLine;
-      table = rptStyleManager::CreateDefaultTable(4,_T(""));
+      table = StyleManager::CreateDefaultTable(4,_T(""));
    }
    else
    {
@@ -980,19 +982,19 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder_Nonpri
          *pPara << Sub2(_T("w"),_T("3")) << _T(" = ") << symbol(SUM) << Sub2(_T("w"),_T("2")) << _T(" for each web") << rptNewLine << rptNewLine;
       }
       
-      table = rptStyleManager::CreateDefaultTable(2,_T(""));
+      table = StyleManager::CreateDefaultTable(2,_T(""));
    }
 
    *pPara << table;
 
 
-   (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),   rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),   LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
 
    if ( use_tributary_width )
    {
-      (*table)(0,1) << COLHDR(_T("Left Spacing"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-      (*table)(0,2) << COLHDR(_T("Right Spacing"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-      (*table)(0,3) << COLHDR(_T("Effective Flange Width"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+      (*table)(0,1) << COLHDR(_T("Left Spacing"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+      (*table)(0,2) << COLHDR(_T("Right Spacing"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+      (*table)(0,3) << COLHDR(_T("Effective Flange Width"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    }
    else
    {
@@ -1001,7 +1003,7 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder_Nonpri
    }
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,   pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, xdim,   pDisplayUnits->GetComponentDimUnit(),   false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, xdim,   pDisplayUnits->GetComponentDimUnit(),   false );
 
    GET_IFACE2(broker,IPointOfInterest,pPoi);
    PoiList vPoi;
@@ -1031,10 +1033,10 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirder_Nonpri
    }
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirderRow(IEffectiveFlangeWidthDetails* details,RowIndexType row,rptRcTable* table,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirderRow(IEffectiveFlangeWidthDetails* details,RowIndexType row,Table* table,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, spanLength, pDisplayUnits->GetSpanLengthUnit(),   true  );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length,     pDisplayUnits->GetComponentDimUnit(), true  );
+   INIT_UV_PROTOTYPE( LengthUnitValue, spanLength, pDisplayUnits->GetSpanLengthUnit(),   true  );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length,     pDisplayUnits->GetComponentDimUnit(), true  );
 
    Float64 effSpanLength;
    details->get_EffectiveSpanLength(&effSpanLength);
@@ -1070,7 +1072,7 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_InteriorGirderRow(IEf
    (*table)(row,1) << rptNewLine << _T("Effective Flange Width = ") << length.SetValue(effFlangeWidth) << rptNewLine;
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IGirder,pGirder);
@@ -1086,7 +1088,7 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder(IGener
    }
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IIntervals,pIntervals);
@@ -1103,15 +1105,15 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_Single
    }
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IBridge,pBridge);
    GET_IFACE2(broker,IPointOfInterest,pPoi);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("LRFD 4.6.2.6.1") << rptNewLine;
    *pPara << rptNewLine;
@@ -1120,11 +1122,11 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_Single
    auto factory = GetBeamFactory(segmentKey);
    std::_tstring strImage = factory->GetExteriorGirderEffectiveFlangeWidthImage(broker,pBridge->GetDeckType());
 
-   *pPara << rptRcImage(strImagePath + strImage) << rptNewLine;
+   *pPara << Image(strImagePath + strImage) << rptNewLine;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,    xdim2,    pDisplayUnits->GetComponentDimUnit(),    true );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue,       area,    pDisplayUnits->GetAreaUnit(),            true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim,     pDisplayUnits->GetSpanLengthUnit(),      true );
+   INIT_UV_PROTOTYPE( LengthUnitValue,    xdim2,    pDisplayUnits->GetComponentDimUnit(),    true );
+   INIT_UV_PROTOTYPE( AreaUnitValue,       area,    pDisplayUnits->GetAreaUnit(),            true );
 
    PoiList vPoi;
    pPoi->GetPointsOfInterest(segmentKey, POI_5L | POI_SPAN,&vPoi);
@@ -1246,15 +1248,15 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_Single
    }
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IBridge,pBridge);
    GET_IFACE2(broker,IPointOfInterest,pPoi);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("LRFD 4.6.2.6.1") << rptNewLine;
 
@@ -1286,12 +1288,12 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_Single
    auto factory = GetBeamFactory(segmentKey);
    std::_tstring strImage = factory->GetExteriorGirderEffectiveFlangeWidthImage(broker,pBridge->GetDeckType());
 
-   *pPara << rptRcImage(strImagePath + strImage) << rptNewLine;
+   *pPara << Image(strImagePath + strImage) << rptNewLine;
 
    PoiList vPoi;
    pPoi->GetPointsOfInterest(segmentKey, POI_SPAN, &vPoi);
 
-   rptRcTable* table;
+   Table* table;
    if ( use_tributary_width )
    {
       EffFlangeWidth efw;
@@ -1309,43 +1311,43 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_Single
           nCol += 2;
       }
 
-      table = rptStyleManager::CreateDefaultTable(nCol,_T(""));
+      table = StyleManager::CreateDefaultTable(nCol,_T(""));
 
       ColumnIndexType col = 0;
-      (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),   rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),   LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       if (bLeftGirder)
       {
-         (*table)(0,col++) << COLHDR(_T("Left Overhang"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-         (*table)(0,col++) << COLHDR(_T("Effective")<<rptNewLine<<_T("Left Overhang"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*table)(0,col++) << COLHDR(_T("Left Overhang"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*table)(0,col++) << COLHDR(_T("Effective")<<rptNewLine<<_T("Left Overhang"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       }
       else
       {
-         (*table)(0,col++) << COLHDR(_T("Left Spacing"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*table)(0,col++) << COLHDR(_T("Left Spacing"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       }
 
       if (bLeftGirder)
       {
-         (*table)(0,col++) << COLHDR(_T("Right Spacing"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*table)(0,col++) << COLHDR(_T("Right Spacing"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       }
       else
       {
-         (*table)(0,col++) << COLHDR(_T("Right Overhang"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-         (*table)(0,col++) << COLHDR(_T("Effective")<<rptNewLine<<_T("Right Overhang"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*table)(0,col++) << COLHDR(_T("Right Overhang"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+         (*table)(0,col++) << COLHDR(_T("Effective")<<rptNewLine<<_T("Right Overhang"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
       }
 
       if ( efw.bContinuousBarrier )
       {
-         (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("b")),rptAreaUnitTag,pDisplayUnits->GetAreaUnit() );
-         (*table)(0,col++) << COLHDR(Sub2(_T("t"),_T("s")),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit() );
+         (*table)(0,col++) << COLHDR(Sub2(_T("A"),_T("b")),AreaUnitTag,pDisplayUnits->GetAreaUnit() );
+         (*table)(0,col++) << COLHDR(Sub2(_T("t"),_T("s")),LengthUnitTag,pDisplayUnits->GetComponentDimUnit() );
       }
 
-      (*table)(0,col++) << COLHDR(_T("Effective")<<rptNewLine<<_T("Flange Width"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit() );
+      (*table)(0,col++) << COLHDR(_T("Effective")<<rptNewLine<<_T("Flange Width"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit() );
    }
    else
    {
-      table = rptStyleManager::CreateDefaultTable(3,_T(""));
+      table = StyleManager::CreateDefaultTable(3,_T(""));
 
-      (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),   rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),   LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
       (*table)(0,1) << _T("Adjacent Interior Beam");
       (*table)(0,2) << _T("This Beam");
 
@@ -1355,12 +1357,12 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_Single
    *pPara << table;
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,   pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, spanLength, pDisplayUnits->GetSpanLengthUnit(),   true  );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length,     pDisplayUnits->GetComponentDimUnit(), true  );
+   INIT_UV_PROTOTYPE( LengthUnitValue, spanLength, pDisplayUnits->GetSpanLengthUnit(),   true  );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length,     pDisplayUnits->GetComponentDimUnit(), true  );
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, xdim, pDisplayUnits->GetSpanLengthUnit(),   true  );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, xdim2,     pDisplayUnits->GetComponentDimUnit(), true  );
-   INIT_UV_PROTOTYPE( rptAreaUnitValue, area,     pDisplayUnits->GetAreaUnit(), true  );
+   INIT_UV_PROTOTYPE( LengthUnitValue, xdim, pDisplayUnits->GetSpanLengthUnit(),   true  );
+   INIT_UV_PROTOTYPE( LengthUnitValue, xdim2,     pDisplayUnits->GetComponentDimUnit(), true  );
+   INIT_UV_PROTOTYPE( AreaUnitValue, area,     pDisplayUnits->GetAreaUnit(), true  );
 
    Float64 end_size = pBridge->GetSegmentStartEndDistance(segmentKey);
 
@@ -1469,7 +1471,7 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_Single
    }
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IIntervals,pIntervals);
@@ -1486,7 +1488,7 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiT
     }
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange_Prismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IBridgeDescription,pIBridgeDesc);
@@ -1503,9 +1505,9 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiT
    GET_IFACE2(broker,IBridge,pBridge);
    GET_IFACE2(broker,IPointOfInterest,pPoi);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("LRFD 4.6.2.6.1 and  C4.6.2.6.1") << rptNewLine;
    *pPara << _T("For open boxes, the effective flange width of each web should be determined as though each web was an individual supporting element.") << rptNewLine;
@@ -1525,11 +1527,11 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiT
    auto factory = GetBeamFactory(segmentKey);
    std::_tstring strImage = factory->GetExteriorGirderEffectiveFlangeWidthImage(broker,pBridge->GetDeckType());
 
-   *pPara << rptRcImage(strImagePath + strImage) << rptNewLine;
+   *pPara << Image(strImagePath + strImage) << rptNewLine;
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,   pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, spanLength, pDisplayUnits->GetSpanLengthUnit(),   true  );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length,     pDisplayUnits->GetComponentDimUnit(), true  );
+   INIT_UV_PROTOTYPE( LengthUnitValue, spanLength, pDisplayUnits->GetSpanLengthUnit(),   true  );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length,     pDisplayUnits->GetComponentDimUnit(), true  );
 
    PoiList vPoi;
    pPoi->GetPointsOfInterest(segmentKey, POI_5L | POI_SPAN, &vPoi);
@@ -1594,7 +1596,7 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiT
    (*pPara) << rptNewLine << _T("Effective Flange Width = ") << length.SetValue(effFlangeWidth) << rptNewLine;
 }
 
-void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,rptChapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange_Nonprismatic(IGenericBridge* bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IBridgeDescription,pIBridgeDesc);
@@ -1611,9 +1613,9 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiT
    GET_IFACE2(broker,IBridge,pBridge);
    GET_IFACE2(broker,IPointOfInterest,pPoi);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
    *pPara << _T("LRFD 4.6.2.6.1 and  C4.6.2.6.1") << rptNewLine;
    *pPara << _T("For open boxes, the effective flange width of each web should be determined as though each web was an individual supporting element.") << rptNewLine;
@@ -1633,20 +1635,20 @@ void CEffectiveFlangeWidthTool::ReportEffectiveFlangeWidth_ExteriorGirder_MultiT
    auto factory = GetBeamFactory(segmentKey);
    std::_tstring strImage = factory->GetExteriorGirderEffectiveFlangeWidthImage(broker,pBridge->GetDeckType());
 
-   *pPara << rptRcImage(strImagePath + strImage) << rptNewLine;
+   *pPara << Image(strImagePath + strImage) << rptNewLine;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(2,_T(""));
+   Table* table = StyleManager::CreateDefaultTable(2,_T(""));
    *pPara << table;
 
 
-   (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),   rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,0) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),   LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    (*table)(0,1) << _T("");
 
    table->SetColumnWidth(1,5.0);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,   pDisplayUnits->GetSpanLengthUnit(),   false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, spanLength, pDisplayUnits->GetSpanLengthUnit(),   true  );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, length,     pDisplayUnits->GetComponentDimUnit(), true  );
+   INIT_UV_PROTOTYPE( LengthUnitValue, spanLength, pDisplayUnits->GetSpanLengthUnit(),   true  );
+   INIT_UV_PROTOTYPE( LengthUnitValue, length,     pDisplayUnits->GetComponentDimUnit(), true  );
 
    PoiList vPoi;
    pPoi->GetPointsOfInterest(segmentKey, POI_SPAN, &vPoi);

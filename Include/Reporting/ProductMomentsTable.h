@@ -34,7 +34,7 @@
 class IEAFDisplayUnits;
 
 std::_tstring REPORTINGFUNC LiveLoadPrefix(pgsTypes::LiveLoadType llType);
-void REPORTINGFUNC LiveLoadTableFooter(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptParagraph* pPara,const CGirderKey& girderKey,bool bDesign,bool bRating);
+void REPORTINGFUNC LiveLoadTableFooter(std::shared_ptr<WBFL::EAF::Broker> pBroker,WBFL::Reporter::Paragraph* pPara,const CGirderKey& girderKey,bool bDesign,bool bRating);
 
 ColumnIndexType REPORTINGFUNC GetProductLoadTableColumnCount(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderkKey,pgsTypes::AnalysisType analysisType,bool bDesign,bool bRating,bool bSlabShrinkage,
                                                              bool* pbSegments,bool* pbConstruction,bool* pbDeck,bool* pbDeckPanels,bool* pbSidewalk,bool* pbShearKey,bool* pbLongitudinalJoint,bool* pbPedLoading,bool* pbPermit,bool* pbContinuousBeforeDeckCasting,GroupIndexType* pStartGroup,GroupIndexType* pEndGroup);
@@ -58,12 +58,12 @@ class REPORTINGCLASS CProductMomentsTable
 public:
    CProductMomentsTable();
 
-   virtual rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
+   virtual WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,pgsTypes::AnalysisType analysisType,
                              bool bDesign,bool bRating,bool bIndicateControllingLoad,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 };
 
 template <class M,class T>
-RowIndexType ConfigureProductLoadTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptRcTable* p_table,bool bPierTable,bool bSlabShrinkage,bool bSegments,bool bConstruction,bool bDeck, bool bDeckPanels,bool bSidewalk,bool bShearKey,bool bLongitudinalJoints,bool bOverlay,bool bIsFutureOverlay,
+RowIndexType ConfigureProductLoadTableHeading(std::shared_ptr<WBFL::EAF::Broker> pBroker,WBFL::Reporter::Table* p_table,bool bPierTable,bool bSlabShrinkage,bool bSegments,bool bConstruction,bool bDeck, bool bDeckPanels,bool bSidewalk,bool bShearKey,bool bLongitudinalJoints,bool bOverlay,bool bIsFutureOverlay,
                                      bool bDesign,bool bPedLoading,bool bPermit,bool bRating,pgsTypes::AnalysisType analysisType,bool bContinuousBeforeDeckCasting,std::shared_ptr<IRatingSpecification> pRatingSpec,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,const T& unitT)
 {
    p_table->SetNumberOfHeaderRows(2);
@@ -82,7 +82,7 @@ RowIndexType ConfigureProductLoadTableHeading(std::shared_ptr<WBFL::EAF::Broker>
    }
    else
    {
-      (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION,   rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+      (*p_table)(0,col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION,   WBFL::Reporter::LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    }
 
    if ( bSegments )

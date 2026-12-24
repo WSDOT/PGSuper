@@ -37,6 +37,8 @@
 #include <PgsExt\CapacityToDemand.h>
 #include <PsgLib\Helpers.h>
 
+using namespace WBFL::Reporter;
+
 
 inline pgsTypes::LimitState GetLimitState(pgsTypes::LoadRatingType ratingType) { return (ratingType == pgsTypes::lrPermit_Special ? pgsTypes::FatigueI : pgsTypes::StrengthI); }
 
@@ -51,7 +53,7 @@ LPCTSTR CLoadRatingDetailsChapterBuilder::GetName() const
    return TEXT("Load Rating Details");
 }
 
-rptChapter* CLoadRatingDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CLoadRatingDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -68,7 +70,7 @@ rptChapter* CLoadRatingDetailsChapterBuilder::Build(const std::shared_ptr<const 
 
    m_bIsSingleGirderLine = girderKeys.size() == 1 && girderKeys.front().groupIndex == ALL_GROUPS;
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IDocumentType,pDocType);
    bool bSplicedGirder = pDocType->IsPGSpliceDocument();
@@ -84,7 +86,7 @@ rptChapter* CLoadRatingDetailsChapterBuilder::Build(const std::shared_ptr<const 
    return pChapter;
 }
 
-void CLoadRatingDetailsChapterBuilder::ReportRatingDetails(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,pgsTypes::LoadRatingType ratingType,bool bSplicedGirder) const
+void CLoadRatingDetailsChapterBuilder::ReportRatingDetails(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderKeys,pgsTypes::LoadRatingType ratingType,bool bSplicedGirder) const
 {
    GET_IFACE2(pBroker,IRatingSpecification,pRatingSpec);
 
@@ -101,7 +103,7 @@ void CLoadRatingDetailsChapterBuilder::ReportRatingDetails(rptChapter* pChapter,
    bool bNegMoments = pBridge->ProcessNegativeMoments(ALL_SPANS);
 
    CString strLiveLoadType = ::GetLiveLoadTypeName(ratingType);
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
    pPara->SetName(strLiveLoadType);
    *pPara << pPara->GetName() << rptNewLine;
@@ -109,7 +111,7 @@ void CLoadRatingDetailsChapterBuilder::ReportRatingDetails(rptChapter* pChapter,
    std::_tstring strName = pProductLoads->GetLiveLoadName(llType,0);
    if ( strName == NO_LIVE_LOAD_DEFINED )
    {
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       *pChapter << pPara;
       *pPara << strName << rptNewLine;
       return;
@@ -139,7 +141,7 @@ void CLoadRatingDetailsChapterBuilder::ReportRatingDetails(rptChapter* pChapter,
       {
          std::_tstring strVehicleName = pProductLoads->GetLiveLoadName(llType, (ratingType == pgsTypes::lrDesign_Inventory || ratingType == pgsTypes::lrDesign_Operating) ? INVALID_INDEX : vehicleIdx);
 
-         pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         pPara = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pPara;
          *pPara << strVehicleName << rptNewLine;
 
@@ -188,9 +190,9 @@ void CLoadRatingDetailsChapterBuilder::ReportRatingDetails(rptChapter* pChapter,
    }
 }
 
-void CLoadRatingDetailsChapterBuilder::MomentRatingDetails(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,bool bPositiveMoment,const std::vector<const pgsRatingArtifact*>& RatingArtifacts,bool bSplicedGirder) const
+void CLoadRatingDetailsChapterBuilder::MomentRatingDetails(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,bool bPositiveMoment,const std::vector<const pgsRatingArtifact*>& RatingArtifacts,bool bSplicedGirder) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    if (bPositiveMoment)
@@ -204,20 +206,20 @@ void CLoadRatingDetailsChapterBuilder::MomentRatingDetails(rptChapter* pChapter,
 
    if (bSplicedGirder)
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("MomentRatingEquationPT.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("MomentRatingEquationPT.png")) << rptNewLine;
    }
    else
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("MomentRatingEquation.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("MomentRatingEquation.png")) << rptNewLine;
    }
 
    if (WBFL::LRFD::BDSManager::Edition::SixthEdition2012 <= WBFL::LRFD::BDSManager::GetEdition())
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("MomentRating_K_Equation_2012.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("MomentRating_K_Equation_2012.png")) << rptNewLine;
    }
    else
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("MomentRating_K_Equation.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("MomentRating_K_Equation.png")) << rptNewLine;
    }
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
@@ -226,9 +228,9 @@ void CLoadRatingDetailsChapterBuilder::MomentRatingDetails(rptChapter* pChapter,
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
    location.IncludeSpanAndGirder(true);
 
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment,   pDisplayUnits->GetMomentUnit(),       false );
 
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    ColumnIndexType nColumns = 14;
    if ( bSplicedGirder )
@@ -236,7 +238,7 @@ void CLoadRatingDetailsChapterBuilder::MomentRatingDetails(rptChapter* pChapter,
       nColumns += 8;
    }
 
-   rptRcTable* table;
+   Table* table;
    ColumnIndexType col = 0;
    RowIndexType row = 0;
    rptCapacityToDemand rating_factor;
@@ -247,41 +249,41 @@ void CLoadRatingDetailsChapterBuilder::MomentRatingDetails(rptChapter* pChapter,
       if (bFirst || !m_bIsSingleGirderLine)
       {
          col = 0;
-         table = rptStyleManager::CreateDefaultTable(nColumns);
+         table = StyleManager::CreateDefaultTable(nColumns);
 
-         table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
          *pPara << table << rptNewLine;
 
-         pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+         pPara = new Paragraph(StyleManager::GetFootnoteStyle());
          *pChapter << pPara;
          *pPara << LIVELOAD_PER_GIRDER << rptNewLine;
 
-         (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
          (*table)(0, col++) << Sub2(symbol(phi), _T("c"));
          (*table)(0, col++) << Sub2(symbol(phi), _T("s"));
          (*table)(0, col++) << Sub2(symbol(phi), _T("n"));
          (*table)(0, col++) << _T("K");
-         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("n")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("n")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
          (*table)(0, col++) << Sub2(symbol(gamma), _T("DC"));
-         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("DC")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("DC")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
          (*table)(0, col++) << Sub2(symbol(gamma), _T("DW"));
-         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("DW")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("DW")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
          if (bSplicedGirder)
          {
             (*table)(0, col++) << Sub2(symbol(gamma), _T("CR"));
-            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("CR")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("CR")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
             (*table)(0, col++) << Sub2(symbol(gamma), _T("SR"));
-            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("SR")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("SR")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
             (*table)(0, col++) << Sub2(symbol(gamma), _T("RE"));
-            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("RE")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("RE")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
             (*table)(0, col++) << Sub2(symbol(gamma), _T("PS"));
-            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("PS")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("PS")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
          }
          (*table)(0, col++) << Sub2(symbol(gamma), _T("LL"));
          (*table)(0, col++) << _T("gM");
-         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("LL+IM")) << _T(" (*)"), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("LL+IM")) << _T(" (*)"), MomentUnitTag, pDisplayUnits->GetMomentUnit());
          (*table)(0, col++) << _T("RF");
 
          row = table->GetNumberOfHeaderRows();
@@ -353,20 +355,20 @@ void CLoadRatingDetailsChapterBuilder::MomentRatingDetails(rptChapter* pChapter,
    }
 }
 
-void CLoadRatingDetailsChapterBuilder::ShearRatingDetails(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<const pgsRatingArtifact*>& RatingArtifacts,bool bSplicedGirder) const
+void CLoadRatingDetailsChapterBuilder::ShearRatingDetails(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<const pgsRatingArtifact*>& RatingArtifacts,bool bSplicedGirder) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    *pPara << _T("Rating for Shear") << rptNewLine;
 
    if (bSplicedGirder)
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ShearRatingEquationPT.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ShearRatingEquationPT.png")) << rptNewLine;
    }
    else
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ShearRatingEquation.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ShearRatingEquation.png")) << rptNewLine;
    }
 
    ColumnIndexType nColumns = 13;
@@ -380,13 +382,13 @@ void CLoadRatingDetailsChapterBuilder::ShearRatingDetails(rptChapter* pChapter,s
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
    location.IncludeSpanAndGirder(true);
-   INIT_UV_PROTOTYPE( rptForceUnitValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE( ForceUnitValue,  shear,    pDisplayUnits->GetShearUnit(),        false );
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    rptCapacityToDemand rating_factor;
    ColumnIndexType col = 0;
    RowIndexType row = 0;
-   rptRcTable* table;
+   Table* table;
    bool bFirst = true;
    for (auto pRatingArtifact : RatingArtifacts)
    {
@@ -394,39 +396,39 @@ void CLoadRatingDetailsChapterBuilder::ShearRatingDetails(rptChapter* pChapter,s
       if (bFirst || !m_bIsSingleGirderLine)
       {
          col = 0;
-         table = rptStyleManager::CreateDefaultTable(nColumns);
+         table = StyleManager::CreateDefaultTable(nColumns);
 
-         table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
          *pPara << table << rptNewLine;
-         pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+         pPara = new Paragraph(StyleManager::GetFootnoteStyle());
          *pChapter << pPara;
          *pPara << LIVELOAD_PER_GIRDER << rptNewLine;
 
-         (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
          (*table)(0, col++) << Sub2(symbol(phi), _T("c"));
          (*table)(0, col++) << Sub2(symbol(phi), _T("s"));
          (*table)(0, col++) << Sub2(symbol(phi), _T("n"));
-         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("n")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("n")), ForceUnitTag, pDisplayUnits->GetShearUnit());
          (*table)(0, col++) << Sub2(symbol(gamma), _T("DC"));
-         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("DC")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("DC")), ForceUnitTag, pDisplayUnits->GetShearUnit());
          (*table)(0, col++) << Sub2(symbol(gamma), _T("DW"));
-         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("DW")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("DW")), ForceUnitTag, pDisplayUnits->GetShearUnit());
          if (bSplicedGirder)
          {
             (*table)(0, col++) << Sub2(symbol(gamma), _T("CR"));
-            (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("CR")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("CR")), ForceUnitTag, pDisplayUnits->GetShearUnit());
             (*table)(0, col++) << Sub2(symbol(gamma), _T("SH"));
-            (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("SH")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("SH")), ForceUnitTag, pDisplayUnits->GetShearUnit());
             (*table)(0, col++) << Sub2(symbol(gamma), _T("RE"));
-            (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("RE")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("RE")), ForceUnitTag, pDisplayUnits->GetShearUnit());
             (*table)(0, col++) << Sub2(symbol(gamma), _T("PS"));
-            (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("PS")), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("PS")), ForceUnitTag, pDisplayUnits->GetShearUnit());
          }
          (*table)(0, col++) << Sub2(symbol(gamma), _T("LL"));
          (*table)(0, col++) << _T("gV");
-         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("LL+IM")) << _T(" (*)"), rptForceUnitTag, pDisplayUnits->GetShearUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("V"), _T("LL+IM")) << _T(" (*)"), ForceUnitTag, pDisplayUnits->GetShearUnit());
          (*table)(0, col++) << _T("RF");
 
          row = table->GetNumberOfHeaderRows();
@@ -497,20 +499,20 @@ void CLoadRatingDetailsChapterBuilder::ShearRatingDetails(rptChapter* pChapter,s
    }
 }
 
-void CLoadRatingDetailsChapterBuilder::StressRatingDetails(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<const pgsRatingArtifact*>& RatingArtifacts,bool bSplicedGirder) const
+void CLoadRatingDetailsChapterBuilder::StressRatingDetails(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<const pgsRatingArtifact*>& RatingArtifacts,bool bSplicedGirder) const
 {
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    *pPara << _T("Rating for Stress") << rptNewLine;
 
    if (bSplicedGirder)
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("StressRatingEquationPT.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("StressRatingEquationPT.png")) << rptNewLine;
    }
    else
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("StressRatingEquation.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("StressRatingEquation.png")) << rptNewLine;
    }
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
@@ -518,8 +520,8 @@ void CLoadRatingDetailsChapterBuilder::StressRatingDetails(rptChapter* pChapter,
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(),   false );
    location.IncludeSpanAndGirder(true);
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,    pDisplayUnits->GetStressUnit(),        false );
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,    pDisplayUnits->GetStressUnit(),        false );
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    ColumnIndexType nColumns = 13;
    if (bSplicedGirder)
@@ -530,7 +532,7 @@ void CLoadRatingDetailsChapterBuilder::StressRatingDetails(rptChapter* pChapter,
    rptCapacityToDemand rating_factor;
    ColumnIndexType col = 0;
    RowIndexType row = 0;
-   rptRcTable* table;
+   Table* table;
    bool bFirst = true;
    for (auto pRatingArtifact : RatingArtifacts)
    {
@@ -538,48 +540,48 @@ void CLoadRatingDetailsChapterBuilder::StressRatingDetails(rptChapter* pChapter,
       if (bFirst || !m_bIsSingleGirderLine)
       {
          col = 0;
-         table = rptStyleManager::CreateDefaultTable(nColumns);
+         table = StyleManager::CreateDefaultTable(nColumns);
 
-         table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
-         table->SetColumnStyle(1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         table->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         table->SetColumnStyle(1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         table->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
          *pPara << table << rptNewLine;
-         pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+         pPara = new Paragraph(StyleManager::GetFootnoteStyle());
          *pChapter << pPara;
          *pPara << LIVELOAD_PER_GIRDER << rptNewLine;
 
-         (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
          (*table)(0, col++) << _T("Location");
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("limit")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("ps")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("limit")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("ps")), StressUnitTag, pDisplayUnits->GetStressUnit());
          if (bSplicedGirder)
          {
-            (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pt")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pt")), StressUnitTag, pDisplayUnits->GetStressUnit());
          }
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("R")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("R")), StressUnitTag, pDisplayUnits->GetStressUnit());
          (*table)(0, col++) << Sub2(symbol(gamma), _T("DC"));
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("DC")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("DC")), StressUnitTag, pDisplayUnits->GetStressUnit());
          (*table)(0, col++) << Sub2(symbol(gamma), _T("DW"));
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("DW")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("DW")), StressUnitTag, pDisplayUnits->GetStressUnit());
 
          if (bSplicedGirder)
          {
             (*table)(0, col++) << Sub2(symbol(gamma), _T("CR"));
-            (*table)(0, col++) << COLHDR(RPT_STRESS(_T("CR")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*table)(0, col++) << COLHDR(RPT_STRESS(_T("CR")), StressUnitTag, pDisplayUnits->GetStressUnit());
             (*table)(0, col++) << Sub2(symbol(gamma), _T("SH"));
-            (*table)(0, col++) << COLHDR(RPT_STRESS(_T("SH")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*table)(0, col++) << COLHDR(RPT_STRESS(_T("SH")), StressUnitTag, pDisplayUnits->GetStressUnit());
             (*table)(0, col++) << Sub2(symbol(gamma), _T("RE"));
-            (*table)(0, col++) << COLHDR(RPT_STRESS(_T("RE")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*table)(0, col++) << COLHDR(RPT_STRESS(_T("RE")), StressUnitTag, pDisplayUnits->GetStressUnit());
             (*table)(0, col++) << Sub2(symbol(gamma), _T("PS"));
-            (*table)(0, col++) << COLHDR(RPT_STRESS(_T("PS")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+            (*table)(0, col++) << COLHDR(RPT_STRESS(_T("PS")), StressUnitTag, pDisplayUnits->GetStressUnit());
          }
 
          (*table)(0, col++) << Sub2(symbol(gamma), _T("LL"));
          (*table)(0, col++) << _T("gM");
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("LL+IM")) << _T(" (*)"), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("LL+IM")) << _T(" (*)"), StressUnitTag, pDisplayUnits->GetStressUnit());
          (*table)(0, col++) << _T("RF");
 
          row = table->GetNumberOfHeaderRows();
@@ -656,7 +658,7 @@ void CLoadRatingDetailsChapterBuilder::StressRatingDetails(rptChapter* pChapter,
    }
 }
 
-void CLoadRatingDetailsChapterBuilder::ReinforcementYieldingDetails(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,bool bPositiveMoment,const std::vector<const pgsRatingArtifact*>& RatingArtifacts,bool bSplicedGirder) const
+void CLoadRatingDetailsChapterBuilder::ReinforcementYieldingDetails(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,bool bPositiveMoment,const std::vector<const pgsRatingArtifact*>& RatingArtifacts,bool bSplicedGirder) const
 {
    bool isData = false;
    for (auto pRatingArtifact : RatingArtifacts)
@@ -674,7 +676,7 @@ void CLoadRatingDetailsChapterBuilder::ReinforcementYieldingDetails(rptChapter* 
       return; // nothing to report
    }
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    if (bPositiveMoment)
@@ -688,24 +690,24 @@ void CLoadRatingDetailsChapterBuilder::ReinforcementYieldingDetails(rptChapter* 
 
    if (bSplicedGirder)
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ReinforcementYieldingEquationPT.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ReinforcementYieldingEquationPT.png")) << rptNewLine;
    }
    else
    {
-      *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ReinforcementYieldingEquation.png")) << rptNewLine;
+      *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ReinforcementYieldingEquation.png")) << rptNewLine;
    }
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("ReinforcementYieldingParameters.png")) << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("ReinforcementYieldingParameters.png")) << rptNewLine;
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest,  location, pDisplayUnits->GetSpanLengthUnit(),      false );
    location.IncludeSpanAndGirder(true);
-   INIT_UV_PROTOTYPE( rptLengthUnitValue,  dim,      pDisplayUnits->GetComponentDimUnit(),    false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  stress,   pDisplayUnits->GetStressUnit(),          false );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue,  moment,   pDisplayUnits->GetMomentUnit(),          false );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue, mom_i,    pDisplayUnits->GetMomentOfInertiaUnit(), false );
-   INIT_UV_PROTOTYPE( rptStressUnitValue,  mod_e,    pDisplayUnits->GetModEUnit(),            false );
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE( LengthUnitValue,  dim,      pDisplayUnits->GetComponentDimUnit(),    false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  stress,   pDisplayUnits->GetStressUnit(),          false );
+   INIT_UV_PROTOTYPE( MomentUnitValue,  moment,   pDisplayUnits->GetMomentUnit(),          false );
+   INIT_UV_PROTOTYPE( Length4UnitValue, mom_i,    pDisplayUnits->GetMomentOfInertiaUnit(), false );
+   INIT_UV_PROTOTYPE( StressUnitValue,  mod_e,    pDisplayUnits->GetModEUnit(),            false );
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    ColumnIndexType nColumns = 18;
    if ( bSplicedGirder )
@@ -716,7 +718,7 @@ void CLoadRatingDetailsChapterBuilder::ReinforcementYieldingDetails(rptChapter* 
    rptCapacityToDemand rating_factor;
    ColumnIndexType col = 0;
    RowIndexType row = 0;
-   rptRcTable* table;
+   Table* table;
    bool bFirst = true;
    for (auto pRatingArtifact : RatingArtifacts)
    {
@@ -729,42 +731,42 @@ void CLoadRatingDetailsChapterBuilder::ReinforcementYieldingDetails(rptChapter* 
       // Use entire table if a girderline. or break into separate tables
       if (bFirst || !m_bIsSingleGirderLine)
       {
-         table = rptStyleManager::CreateDefaultTable(nColumns);
+         table = StyleManager::CreateDefaultTable(nColumns);
 
-         table->SetColumnStyle(0, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-         table->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+         table->SetColumnStyle(0, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+         table->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
          //*pPara << table << rptNewLine; // don't add table here... see below
 
          col = 0;
 
-         (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("DC")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("DW")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+         (*table)(0, col++) << COLHDR(RPT_LFT_SUPPORT_LOCATION, LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("DC")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("DW")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
          if (bSplicedGirder)
          {
-            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("CR")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("SH")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("RE")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("PS")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("CR")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("SH")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("RE")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+            (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("PS")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
          }
          (*table)(0, col++) << _T("gM");
-         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("LL+IM")) << _T("( *)"), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("cr")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("bcr")), rptMomentUnitTag, pDisplayUnits->GetMomentUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("s")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*table)(0, col++) << COLHDR(_T("c"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("cr")), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pe")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("bcr")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("s")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("g")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("s")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("r")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("LL+IM")) << _T("( *)"), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("cr")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("M"), _T("bcr")), MomentUnitTag, pDisplayUnits->GetMomentUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("d"), _T("s")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(_T("c"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("I"), _T("cr")), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("pe")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("bcr")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("s")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(Sub2(_T("E"), _T("g")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("s")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("r")), StressUnitTag, pDisplayUnits->GetStressUnit());
          (*table)(0, col++) << _T("Stress") << rptNewLine << _T("Ratio") << rptNewLine << RPT_STRESS(_T("r")) << _T("/") << RPT_STRESS(_T("s"));
          (*table)(0, col++) << _T("Reinf.") << rptNewLine << _T("Type");
 
-         pPara = new rptParagraph;
+         pPara = new Paragraph;
          *pChapter << pPara;
 
          *pPara << Sub2(symbol(gamma), _T("DC")) << _T(" = ") << scalar.SetValue(artifacts[0].second.GetDeadLoadFactor()) << rptNewLine;
@@ -780,7 +782,7 @@ void CLoadRatingDetailsChapterBuilder::ReinforcementYieldingDetails(rptChapter* 
 
          // Add table here
          *pPara << table << rptNewLine;
-         pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+         pPara = new Paragraph(StyleManager::GetFootnoteStyle());
          *pChapter << pPara;
          *pPara << LIVELOAD_PER_GIRDER << rptNewLine;
 
@@ -908,24 +910,24 @@ void CLoadRatingDetailsChapterBuilder::ReinforcementYieldingDetails(rptChapter* 
    }
 }
 
-void CLoadRatingDetailsChapterBuilder::LoadPostingDetails(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<const pgsRatingArtifact*>& RatingArtifacts,const std::vector<CGirderKey>& girderKeys) const
+void CLoadRatingDetailsChapterBuilder::LoadPostingDetails(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<const pgsRatingArtifact*>& RatingArtifacts,const std::vector<CGirderKey>& girderKeys) const
 {
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptParagraph* pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
 
    *pPara << _T("Load Posting Analysis Details [MBE 6A.8]") << rptNewLine;
 
-   *pPara << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("SafePostingLoad.png")) << rptNewLine;
+   *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("SafePostingLoad.png")) << rptNewLine;
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue, tonnage, pDisplayUnits->GetTonnageUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, tonnage, pDisplayUnits->GetTonnageUnit(), false );
    rptCapacityToDemand rating_factor;
 
-   rptRcTable* table = rptStyleManager::CreateDefaultTable(6,_T(""));
+   Table* table = StyleManager::CreateDefaultTable(6,_T(""));
    
-   table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    *pPara << table << rptNewLine;
 
@@ -934,10 +936,10 @@ void CLoadRatingDetailsChapterBuilder::LoadPostingDetails(rptChapter* pChapter,s
 
    (*table)(row,col++) << _T("Location");
    (*table)(row,col++) << _T("Truck");
-   (*table)(row,col++) << COLHDR(_T("Weight"), rptForceUnitTag, pDisplayUnits->GetTonnageUnit() );
+   (*table)(row,col++) << COLHDR(_T("Weight"), ForceUnitTag, pDisplayUnits->GetTonnageUnit() );
    (*table)(row,col++) << _T("RF");
-   (*table)(row,col++) << COLHDR(_T("Safe") << rptNewLine << _T("Load") << rptNewLine << _T("Capacity"), rptForceUnitTag, pDisplayUnits->GetTonnageUnit() );
-   (*table)(row,col++) << COLHDR(_T("Safe") << rptNewLine << _T("Posting") << rptNewLine << _T("Load"), rptForceUnitTag, pDisplayUnits->GetTonnageUnit() );
+   (*table)(row,col++) << COLHDR(_T("Safe") << rptNewLine << _T("Load") << rptNewLine << _T("Capacity"), ForceUnitTag, pDisplayUnits->GetTonnageUnit() );
+   (*table)(row,col++) << COLHDR(_T("Safe") << rptNewLine << _T("Posting") << rptNewLine << _T("Load"), ForceUnitTag, pDisplayUnits->GetTonnageUnit() );
 
    row++;
 

@@ -22,6 +22,8 @@
 #include "StdAfx.h"
 #include <PsgLib/ThermalMovementCriteria.h>
 #include <PsgLib/DifferenceItem.h>
+
+using namespace WBFL::Reporter;
 //#include <EAF/EAFDisplayUnits.h>
 
 bool ThermalMovementCriteria::Compare(const ThermalMovementCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
@@ -37,9 +39,9 @@ bool ThermalMovementCriteria::Compare(const ThermalMovementCriteria& other, cons
     return bSame;
 }
 
-void ThermalMovementCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void ThermalMovementCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-    rptParagraph* pPara = new rptParagraph;
+    Paragraph* pPara = new Paragraph;
     *pChapter << pPara;
 
     *pPara << Bold(_T("Thermal Range Factor: ")) << ThermalMovementFactor << rptNewLine;

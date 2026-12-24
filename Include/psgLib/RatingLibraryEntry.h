@@ -33,7 +33,7 @@
 class CRatingDialog;
 class RatingLibraryEntry;
 class RatingLibraryEntryObserver;
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 class IEAFDisplayUnits;
 namespace PGS {namespace Library{class DifferenceItem;};};
 
@@ -276,7 +276,7 @@ public:
    const CLiveLoadFactorModel2& GetLiveLoadFactorModel2(pgsTypes::SpecialPermitType permitType) const;
 
 
-   void Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void Report(WBFL::Reporter::Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
 protected:
    //------------------------------------------------------------------------

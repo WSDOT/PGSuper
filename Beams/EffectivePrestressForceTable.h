@@ -34,19 +34,19 @@ class CGirderData;
 
 /////////////////////////////////////////////////////////////////////////////
 // CEffectivePrestressForceTable
-class CEffectivePrestressForceTable : public rptRcTable
+class CEffectivePrestressForceTable : public WBFL::Reporter::Table
 {
 public:
-	static CEffectivePrestressForceTable* PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-	void AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+	static CEffectivePrestressForceTable* PrepareTable(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+	void AddRow(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
 
 private:
    CEffectivePrestressForceTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
-   DECLARE_UV_PROTOTYPE( rptForceUnitValue,   force );
-   DECLARE_UV_PROTOTYPE( rptAreaUnitValue,    area );
-   DECLARE_UV_PROTOTYPE( rptStressUnitValue,  stress);
-   rptRcScalar scalar;
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::ForceUnitValue,   force );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::AreaUnitValue,    area );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::StressUnitValue,  stress);
+   WBFL::Reporter::Scalar scalar;
 
    IntervalIndexType m_LiveLoadIntervalIdx;
 };

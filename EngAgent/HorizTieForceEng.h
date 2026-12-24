@@ -35,8 +35,8 @@ public:
 
    void Check(const CGirderKey& girderKey, pgsGirderArtifact* pGdrArtifact) const;
 
-   void ReportHorizontalTensionTieForceChecks(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const;
-   void ReportHorizontalTensionTieForceCheckDetails(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const;
+   void ReportHorizontalTensionTieForceChecks(const pgsGirderArtifact* pGirderArtifact, WBFL::Reporter::Chapter* pChapter) const;
+   void ReportHorizontalTensionTieForceCheckDetails(const pgsGirderArtifact* pGirderArtifact, WBFL::Reporter::Chapter* pChapter) const;
 
 private:
    std::weak_ptr<WBFL::EAF::Broker> m_pBroker;

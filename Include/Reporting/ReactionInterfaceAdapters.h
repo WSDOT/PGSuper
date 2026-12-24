@@ -226,10 +226,10 @@ DESCRIPTION
 LOG
 *****************************************************************************/
 
-class ReactionUnitValueTool : public rptRcComposite
+class ReactionUnitValueTool : public WBFL::Reporter::Composite
 {
 public:
-   ReactionUnitValueTool(ReactionTableType tableType, rptForceUnitValue reactUVal) :
+   ReactionUnitValueTool(ReactionTableType tableType, WBFL::Reporter::ForceUnitValue reactUVal) :
    m_NumBearings(1),
    m_TableType(tableType),
    m_ReactUVal(reactUVal)
@@ -241,7 +241,7 @@ public:
       m_NumBearings = nb;
    }
 
-   rptReportContent& SetValue(Float64 val)
+   WBFL::Reporter::ReportContent& SetValue(Float64 val)
    {
       ClearContents();
       this->AddContent(m_ReactUVal.SetValue(val));
@@ -249,7 +249,7 @@ public:
       if (m_TableType == BearingReactionsTable && m_NumBearings > 1 )
       {
          // add second line
-         this->AddContent(rptLineBreakFactory::GetLineBreak());
+         this->AddContent(WBFL::Reporter::LineBreakFactory::GetLineBreak());
          this->AddContent(m_ReactUVal.SetValue(val/m_NumBearings));
       }
 
@@ -259,7 +259,7 @@ public:
 
 private:
    ReactionTableType m_TableType;
-   rptForceUnitValue m_ReactUVal;
+   WBFL::Reporter::ForceUnitValue m_ReactUVal;
    IndexType m_NumBearings; // if we are reporting bearings
 
    ReactionUnitValueTool();

@@ -30,9 +30,11 @@
 #include <PsgLib\SpecLibraryEntry.h>
 #include <PsgLib\GirderMaterial.h>
 
+using namespace WBFL::Reporter;
+
 
 CCreepAtHaulingTable::CCreepAtHaulingTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -55,7 +57,7 @@ rptRcTable(NumColumns,0)
    strain.SetPrecision(3);
 }
 
-CCreepAtHaulingTable* CCreepAtHaulingTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,bool bTemporaryStrands,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CCreepAtHaulingTable* CCreepAtHaulingTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,bool bTemporaryStrands,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    GET_IFACE2(pBroker,ISegmentData,pSegmentData);
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
@@ -79,48 +81,48 @@ CCreepAtHaulingTable* CCreepAtHaulingTable::PrepareTable(rptChapter* pChapter,st
    }
 
    CCreepAtHaulingTable* table = new CCreepAtHaulingTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
    table->m_bTemporaryStrands = bTemporaryStrands;
    table->m_pStrands = pStrands;
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
    
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
    
    *pParagraph << _T("[") << WBFL::LRFD::LrfdCw8th(_T("5.9.5.4.2b"), _T("5.9.3.4.2b")) << _T("] Creep of Girder Concrete : ") << symbol(DELTA) << RPT_STRESS(_T("pCRH")) << rptNewLine;
 
    if (pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCRH_PT.png"), _T("\\begin{aligned} \\Delta f_{pCRH}\\text{ (Permanent Strands)} &= \\dfrac{E_p}{E_{ci}}\\left(f_{cgp} + \\Delta f_{pp}\\right)\\psi_b(t_h,t_i)K_{ih} \\\\ \\Delta f_{pCRH}\\text{ (Temporary Strands)} &= \\dfrac{E_p}{E_{ci}}f_{cgt}\\psi_b(t_h,t_i)K_{ih} \\end{aligned}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_FpCRH_PT.png"), _T("\\begin{aligned} \\Delta f_{pCRH}\\text{ (Permanent Strands)} &= \\dfrac{E_p}{E_{ci}}\\left(f_{cgp} + \\Delta f_{pp}\\right)\\psi_b(t_h,t_i)K_{ih} \\\\ \\Delta f_{pCRH}\\text{ (Temporary Strands)} &= \\dfrac{E_p}{E_{ci}}f_{cgt}\\psi_b(t_h,t_i)K_{ih} \\end{aligned}"), Equation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("Delta_FpCRH.png"), _T("\\Delta f_{pCRH} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\psi_b(t_h,t_i)K_{ih}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("Delta_FpCRH.png"), _T("\\Delta f_{pCRH} = \\dfrac{E_p}{E_{ci}}f_{cgp}\\psi_b(t_h,t_i)K_{ih}"), Equation::DisplayType::Block) << rptNewLine;
    }
 
    if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::PCI_UHPC)
    {
       if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.bPCTT)
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("CreepAtHauling_PCI_UHPC_PCTT.png"), _T("\\psi_b(t_h,t_i) = 0.3K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_h)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("CreepAtHauling_PCI_UHPC_PCTT.png"), _T("\\psi_b(t_h,t_i) = 0.3K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_h)"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << rptRcEquation(strImagePath + _T("CreepAtHauling_PCI_UHPC.png"), _T("\\psi_b(t_h,t_i) = 1.2K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_h)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << Equation(strImagePath + _T("CreepAtHauling_PCI_UHPC.png"), _T("\\psi_b(t_h,t_i) = 1.2K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_h)"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
    else if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::UHPC)
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("CreepAtHauling_UHPC.png"), _T("\\psi_b(t_h,t_i) = 1.2K_1K_2k_s k_{hc}k_f k_{td}k_l \\text{ where } k_{td} = k_{td}(t = t_h)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("CreepAtHauling_UHPC.png"), _T("\\psi_b(t_h,t_i) = 1.2K_1K_2k_s k_{hc}k_f k_{td}k_l \\text{ where } k_{td} = k_{td}(t = t_h)"), Equation::DisplayType::Block) << rptNewLine;
    }
    else
    {
-      *pParagraph << rptRcEquation(strImagePath + _T("CreepAtHauling.png"), _T("\\psi_b(t_h,t_i) = 1.9K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_h)"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("CreepAtHauling.png"), _T("\\psi_b(t_h,t_i) = 1.9K_1K_2k_{vs}k_{hc}k_f k_{td}t_i^{-0.118} \\text{ where } k_{td} = k_{td}(t = t_h)"), Equation::DisplayType::Block) << rptNewLine;
    }
 
-   pParagraph = new rptParagraph;
+   pParagraph = new Paragraph;
    *pChapter << pParagraph;
 
   // Typecast to our known type (eating own doggy food)
@@ -143,8 +145,8 @@ CCreepAtHaulingTable* CCreepAtHaulingTable::PrepareTable(rptChapter* pChapter,st
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("End of Girder"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("End of Girder"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
 
    if ( bTemporaryStrands )
    {
@@ -158,46 +160,46 @@ CCreepAtHaulingTable* CCreepAtHaulingTable::PrepareTable(rptChapter* pChapter,st
 
       if (pStrands->GetTemporaryStrandUsage() == pgsTypes::ttsPretensioned)
       {
-         (*table)(1, col++) << COLHDR(RPT_STRESS(_T("cgp")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(1, col++) << COLHDR(RPT_STRESS(_T("cgp")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
       else
       {
-         (*table)(1, col++) << COLHDR(RPT_STRESS(_T("cgp")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(1, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(1, col++) << COLHDR(RPT_STRESS(_T("cgp")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pp")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(1, col++) << COLHDR(RPT_STRESS(_T("cgp")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(1, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(1, col++) << COLHDR(RPT_STRESS(_T("cgp")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pp")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
 
       (*table)(1,col++) << Sub2(_T("K"),_T("ih"));
-      (*table)(1,col++) << COLHDR(symbol(DELTA) <<RPT_STRESS(_T("pCRH")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(1,col++) << COLHDR(symbol(DELTA) <<RPT_STRESS(_T("pCRH")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
 
       table->SetColumnSpan(0, col, 3);
       (*table)(0, col) << _T("Temporary Strands");
-      (*table)(1,col++) << COLHDR(RPT_STRESS(_T("cgp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(1,col++) << COLHDR(RPT_STRESS(_T("cgp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
       (*table)(1,col++) << Sub2(_T("K"),_T("ih"));
-      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCRH")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(1,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCRH")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
    else
    {
       if (pStrands->GetTemporaryStrandUsage() == pgsTypes::ttsPretensioned)
       {
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("cgp")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("cgp")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
       else
       {
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("cgp")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
-         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("cgp")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pp")), rptStressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("cgp")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pp")), StressUnitTag, pDisplayUnits->GetStressUnit());
+         (*table)(0, col++) << COLHDR(RPT_STRESS(_T("cgp")) << _T(" + ") << symbol(DELTA) << RPT_STRESS(_T("pp")), StressUnitTag, pDisplayUnits->GetStressUnit());
       }
 
       (*table)(0,col++) << Sub2(_T("K"),_T("ih"));
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCRH")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << RPT_STRESS(_T("pCRH")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
    return table;
 }
 
-void CCreepAtHaulingTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CCreepAtHaulingTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    ColumnIndexType col = 2;
    RowIndexType rowOffset = GetNumberOfHeaderRows()-1;

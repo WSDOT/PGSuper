@@ -31,8 +31,10 @@
 #include <psgLib/SpecificationCriteria.h>
 #include <PsgLib\StrandData.h>
 
+using namespace WBFL::Reporter;
+
 CFinalPrestressLossTable::CFinalPrestressLossTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) :
-rptRcTable(NumColumns,0)
+Table(NumColumns,0)
 {
    DEFINE_UV_PROTOTYPE( spanloc,     pDisplayUnits->GetSpanLengthUnit(),      false );
    DEFINE_UV_PROTOTYPE( gdrloc,      pDisplayUnits->GetSpanLengthUnit(),      false );
@@ -46,7 +48,7 @@ rptRcTable(NumColumns,0)
    DEFINE_UV_PROTOTYPE( stress,      pDisplayUnits->GetStressUnit(),          false );
 }
 
-CFinalPrestressLossTable* CFinalPrestressLossTable::PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+CFinalPrestressLossTable* CFinalPrestressLossTable::PrepareTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    GET_IFACE2(pBroker,ISpecification,pSpec);
    std::_tstring strSpecName = pSpec->GetSpecification();
@@ -82,11 +84,11 @@ CFinalPrestressLossTable* CFinalPrestressLossTable::PrepareTable(rptChapter* pCh
    }
 
    CFinalPrestressLossTable* table = new CFinalPrestressLossTable( numColumns, pDisplayUnits );
-   rptStyleManager::ConfigureTable(table);
+   StyleManager::ConfigureTable(table);
 
-   std::_tstring strImagePath(rptStyleManager::GetImagePath());
+   std::_tstring strImagePath(StyleManager::GetImagePath());
 
-   rptParagraph* pParagraph = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pParagraph = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pParagraph;
 
    std::_tstring strYear = (bIgnoreElasticGain ? _T("") : _T("_2005"));
@@ -94,48 +96,48 @@ CFinalPrestressLossTable* CFinalPrestressLossTable::PrepareTable(rptChapter* pCh
    {
       if ( pStrands->GetTemporaryStrandUsage() == pgsTypes::ttsPretensioned ) 
       {
-         *pParagraph << _T("Total Prestress Loss ") << rptNewLine << rptRcEquation(strImagePath + _T("DeltaFpt_PS_TTS") + strYear + _T(".png"), bIgnoreElasticGain ? _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr}") : _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr} + \\Delta f_{pED} + \\Delta f_{pSIDL}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << _T("Total Prestress Loss ") << rptNewLine << Equation(strImagePath + _T("DeltaFpt_PS_TTS") + strYear + _T(".png"), bIgnoreElasticGain ? _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr}") : _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr} + \\Delta f_{pED} + \\Delta f_{pSIDL}"), Equation::DisplayType::Block) << rptNewLine;
       }
       else
       {
-         *pParagraph << _T("Total Prestress Loss ") << rptNewLine << rptRcEquation(strImagePath + _T("DeltaFpt_PT_TTS") + strYear + _T(".png"), bIgnoreElasticGain ? _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pp} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr}") : _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pp} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr} + \\Delta f_{pED} + \\Delta f_{pSIDL}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+         *pParagraph << _T("Total Prestress Loss ") << rptNewLine << Equation(strImagePath + _T("DeltaFpt_PT_TTS") + strYear + _T(".png"), bIgnoreElasticGain ? _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pp} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr}") : _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pp} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{ptr} + \\Delta f_{pED} + \\Delta f_{pSIDL}"), Equation::DisplayType::Block) << rptNewLine;
       }
    }
    else
    {
-      *pParagraph << _T("Total Prestress Loss ") << rptNewLine << rptRcEquation(strImagePath + _T("DeltaFpt") + strYear + _T(".png"), bIgnoreElasticGain ? _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2}") : _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{pED} + \\Delta f_{pSIDL}"), rptRcEquation::DisplayType::Block) << rptNewLine;
+      *pParagraph << _T("Total Prestress Loss ") << rptNewLine << Equation(strImagePath + _T("DeltaFpt") + strYear + _T(".png"), bIgnoreElasticGain ? _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2}") : _T("\\Delta f_{pT} = \\Delta f_{pR1} + \\Delta f_{pES} + \\Delta f_{pSR} + \\Delta f_{pCR} + \\Delta f_{pR2} + \\Delta f_{pED} + \\Delta f_{pSIDL}"), Equation::DisplayType::Block) << rptNewLine;
    }
       
 
    *pParagraph << table << rptNewLine;
 
    ColumnIndexType col = 0;
-   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),rptLengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pR1")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pES")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(_T("Location from")<<rptNewLine<<_T("Left Support"),LengthUnitTag,  pDisplayUnits->GetSpanLengthUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pR1")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pES")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    
    if ( 0 < NtMax && pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned ) 
    {
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pp")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pp")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pSR")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pCR")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pR2")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pSR")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pCR")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pR2")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    if ( 0 < NtMax ) 
    {
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("ptr")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("ptr")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
    if ( !bIgnoreElasticGain )
    {
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pED")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
-      (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pSIDL")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pED")), StressUnitTag, pDisplayUnits->GetStressUnit() );
+      (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pSIDL")), StressUnitTag, pDisplayUnits->GetStressUnit() );
    }
 
 
-   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pT")), rptStressUnitTag, pDisplayUnits->GetStressUnit() );
+   (*table)(0,col++) << COLHDR(symbol(DELTA) << _T("f") << Sub(_T("pT")), StressUnitTag, pDisplayUnits->GetStressUnit() );
 
    table->m_pStrands = pStrands;
    table->m_NtMax = NtMax;
@@ -144,7 +146,7 @@ CFinalPrestressLossTable* CFinalPrestressLossTable::PrepareTable(rptChapter* pCh
    return table;
 }
 
-void CFinalPrestressLossTable::AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
+void CFinalPrestressLossTable::AddRow(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level)
 {
    ColumnIndexType col = 1;
    RowIndexType rowOffset = GetNumberOfHeaderRows() - 1;

@@ -26,7 +26,7 @@
 #include <PsgLib\PointOfInterest.h>
 
 class pgsSplittingCheckEngineer;
-class rptChapter;
+namespace WBFL::Reporter { class Chapter; }
 class IEAFDisplayUnits;
 
 /*****************************************************************************

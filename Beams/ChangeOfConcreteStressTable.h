@@ -34,21 +34,21 @@ class WBFL::LRFD::Losses;
 
 /////////////////////////////////////////////////////////////////////////////
 // CChangeOfConcreteStressTable
-class CChangeOfConcreteStressTable : public rptRcTable
+class CChangeOfConcreteStressTable : public WBFL::Reporter::Table
 {
 public:
-	static CChangeOfConcreteStressTable* PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-   void AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+	static CChangeOfConcreteStressTable* PrepareTable(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+   void AddRow(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
 
 private:
    CChangeOfConcreteStressTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
    DECLARE_UV_PROTOTYPE( rptPointOfInterest,  spanloc );
    DECLARE_UV_PROTOTYPE( rptPointOfInterest,  gdrloc );
-   DECLARE_UV_PROTOTYPE( rptLength4UnitValue, mom_inertia );
-   DECLARE_UV_PROTOTYPE( rptLengthUnitValue,  dim );
-   DECLARE_UV_PROTOTYPE( rptMomentUnitValue,  moment );
-   DECLARE_UV_PROTOTYPE( rptStressUnitValue,  stress );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::Length4UnitValue, mom_inertia );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::LengthUnitValue,  dim );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::MomentUnitValue,  moment );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::StressUnitValue,  stress );
 
    bool m_bHasDeckLoads;
    bool m_bIs2StageComposite;

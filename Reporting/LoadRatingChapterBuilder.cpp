@@ -37,6 +37,8 @@
 #include <PgsExt\RatingArtifact.h>
 #include <PgsExt\CapacityToDemand.h>
 
+using namespace WBFL::Reporter;
+
 CLoadRatingChapterBuilder::CLoadRatingChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
@@ -47,7 +49,7 @@ LPCTSTR CLoadRatingChapterBuilder::GetName() const
    return TEXT("Load Rating");
 }
 
-rptChapter* CLoadRatingChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CLoadRatingChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGirderRptSpec = std::dynamic_pointer_cast<const CBrokerReportSpecification>(pRptSpec);
    auto pBroker = pGirderRptSpec->GetBroker();
@@ -63,10 +65,10 @@ rptChapter* CLoadRatingChapterBuilder::Build(const std::shared_ptr<const WBFL::R
 
    GET_IFACE2(pBroker,IRatingSpecification,pRatingSpec);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
-   rptParagraph* pPara;
-   pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+   Paragraph* pPara;
+   pPara = new Paragraph(StyleManager::GetHeadingStyle());
    (*pChapter) << pPara;
 
    (*pPara) << _T("Controlling Rating Factors for Selected Girders: ") << pGirderRptSpec->GetReportContextString() << rptNewLine;
@@ -79,27 +81,27 @@ rptChapter* CLoadRatingChapterBuilder::Build(const std::shared_ptr<const WBFL::R
 
    if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrDesign_Inventory) || pRatingSpec->IsRatingEnabled(pgsTypes::lrDesign_Operating) )
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       (*pChapter) << pPara;
       pPara->SetName(_T("Design Load Rating"));
       (*pPara) << pPara->GetName() << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
       (*pPara) << CRatingSummaryTable::BuildByLimitState(pBroker,girderKeys,CRatingSummaryTable::Design ) << rptNewLine;
    }
 
    if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Routine) || pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Special) || pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Emergency))
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       (*pChapter) << pPara;
       pPara->SetName(_T("Legal Load Rating"));
       (*pPara) << pPara->GetName() << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
 
       if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Routine) )
       {
-         rptRcTable* pTable = CRatingSummaryTable::BuildByVehicle(pBroker,girderKeys, pgsTypes::lrLegal_Routine);
+         Table* pTable = CRatingSummaryTable::BuildByVehicle(pBroker,girderKeys, pgsTypes::lrLegal_Routine);
          if ( pTable )
          {
             (*pPara) << pTable << rptNewLine;
@@ -119,7 +121,7 @@ rptChapter* CLoadRatingChapterBuilder::Build(const std::shared_ptr<const WBFL::R
 
       if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Special) )
       {
-         rptRcTable* pTable = CRatingSummaryTable::BuildByVehicle(pBroker,girderKeys, pgsTypes::lrLegal_Special);
+         Table* pTable = CRatingSummaryTable::BuildByVehicle(pBroker,girderKeys, pgsTypes::lrLegal_Special);
          if ( pTable )
          {
             (*pPara) << pTable << rptNewLine;
@@ -139,7 +141,7 @@ rptChapter* CLoadRatingChapterBuilder::Build(const std::shared_ptr<const WBFL::R
 
       if (pRatingSpec->IsRatingEnabled(pgsTypes::lrLegal_Emergency))
       {
-         rptRcTable* pTable = CRatingSummaryTable::BuildByVehicle(pBroker, girderKeys, pgsTypes::lrLegal_Emergency);
+         Table* pTable = CRatingSummaryTable::BuildByVehicle(pBroker, girderKeys, pgsTypes::lrLegal_Emergency);
          if (pTable)
          {
             (*pPara) << pTable << rptNewLine;
@@ -155,17 +157,17 @@ rptChapter* CLoadRatingChapterBuilder::Build(const std::shared_ptr<const WBFL::R
 
    if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrPermit_Routine) || pRatingSpec->IsRatingEnabled(pgsTypes::lrPermit_Special) )
    {
-      pPara = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      pPara = new Paragraph(StyleManager::GetHeadingStyle());
       (*pChapter) << pPara;
       pPara->SetName(_T("Permit Load Rating"));
       (*pPara) << pPara->GetName() << rptNewLine;
-      pPara = new rptParagraph;
+      pPara = new Paragraph;
       (*pChapter) << pPara;
       (*pPara) << Super(_T("*")) << _T("MBE 6A.4.5.2 Permit load rating should only be used if the bridge has a rating factor greater than 1.0 when evaluated for AASHTO legal loads.") << rptNewLine;
 
       if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrPermit_Routine) )
       {
-         rptRcTable* pTable = CRatingSummaryTable::BuildByVehicle(pBroker,girderKeys, pgsTypes::lrPermit_Routine);
+         Table* pTable = CRatingSummaryTable::BuildByVehicle(pBroker,girderKeys, pgsTypes::lrPermit_Routine);
          if ( pTable )
          {
             (*pPara) << pTable << rptNewLine;
@@ -180,7 +182,7 @@ rptChapter* CLoadRatingChapterBuilder::Build(const std::shared_ptr<const WBFL::R
 
       if ( pRatingSpec->IsRatingEnabled(pgsTypes::lrPermit_Special) )
       {
-         rptRcTable* pTable = CRatingSummaryTable::BuildByVehicle(pBroker,girderKeys, pgsTypes::lrPermit_Special);
+         Table* pTable = CRatingSummaryTable::BuildByVehicle(pBroker,girderKeys, pgsTypes::lrPermit_Special);
          if ( pTable )
          {
             (*pPara) << pTable << rptNewLine;

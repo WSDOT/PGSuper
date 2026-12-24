@@ -47,6 +47,8 @@
 #include <psgLib/CreepCriteria.h>
 #include <psgLib/LimitsCriteria.h>
 
+using namespace WBFL::Reporter;
+
 
 // return true if more than a single span report so we can add columns for span/girder
 bool ConstrNeedSpanCols(const std::vector<CGirderKey>& girderList, std::shared_ptr<IBridge> pBridge)
@@ -104,7 +106,7 @@ CConstructabilityCheckTable& CConstructabilityCheckTable::operator= (const CCons
 
 
 //======================== OPERATIONS =======================================
-void CConstructabilityCheckTable::BuildSlabOffsetTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderList,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildSlabOffsetTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderList,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,IArtifact,pIArtifact);
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -166,7 +168,7 @@ void CConstructabilityCheckTable::BuildSlabOffsetTable(rptChapter* pChapter,std:
    }
 }
 
-void CConstructabilityCheckTable::BuildMonoSlabOffsetTable(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildMonoSlabOffsetTable(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, IArtifact, pIArtifact);
    GET_IFACE2_NOCHECK(pBroker, IGirderHaunch, pGdrHaunch);
@@ -182,13 +184,13 @@ void CConstructabilityCheckTable::BuildMonoSlabOffsetTable(rptChapter* pChapter,
    {
       nCols++; // add one column for segment
    }
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols, _T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols, _T(""));
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim2, pDisplayUnits->GetComponentDimUnit(), true);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim2, pDisplayUnits->GetComponentDimUnit(), true);
 
-   pTable->SetColumnStyle(nCols - 1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(nCols - 1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(nCols - 1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(nCols - 1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    if (needSpanCols)
@@ -209,8 +211,8 @@ void CConstructabilityCheckTable::BuildMonoSlabOffsetTable(rptChapter* pChapter,
       (*pTable)(0, col++) << _T("Segment");
    }
       
-   (*pTable)(0,col++) << COLHDR(_T("Provided"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Required"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Provided"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Required"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*pTable)(0,col++) << _T("Status");
    (*pTable)(0,col++) << _T("Notes");
 
@@ -333,10 +335,10 @@ void CConstructabilityCheckTable::BuildMonoSlabOffsetTable(rptChapter* pChapter,
    // Only return a table if it has content
    if (0 < row)
    {
-      rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
       *pChapter << pTitle;
       *pTitle << _T("Slab Offset (\"A\" Dimension)");
-      rptParagraph* pBody = new rptParagraph;
+      Paragraph* pBody = new Paragraph;
       *pChapter << pBody;
       *pBody << _T("This table compares the input slab offset to the rounded computed slab offset required to have the least haunch depth be equal to the Fillet dimension. A failed status indicates that the top of the girder will encroach into the deck slab and the Slab Offset dimension should be refined.") << rptNewLine;
       *pBody << pTable << rptNewLine;
@@ -347,7 +349,7 @@ void CConstructabilityCheckTable::BuildMonoSlabOffsetTable(rptChapter* pChapter,
    }
 }
 
-void CConstructabilityCheckTable::BuildMultiSlabOffsetTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderList,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildMultiSlabOffsetTable(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderList,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,IArtifact,pIArtifact);
    GET_IFACE2_NOCHECK(pBroker,IGirderHaunch,pGdrHaunch);
@@ -364,14 +366,14 @@ void CConstructabilityCheckTable::BuildMultiSlabOffsetTable(rptChapter* pChapter
    {
       nCols++; // add one column for segments
    }
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,_T(""));
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, spandim, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim2, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, spandim, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim2, pDisplayUnits->GetComponentDimUnit(), true );
 
-   pTable->SetColumnStyle(nCols-1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(nCols-1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(nCols-1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(nCols-1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    if (needSpanCols)
@@ -392,11 +394,11 @@ void CConstructabilityCheckTable::BuildMultiSlabOffsetTable(rptChapter* pChapter
       (*pTable)(0, col++) << _T("Segment");
    }
 
-   (*pTable)(0,col++) << COLHDR(_T("Slab Offset") << rptNewLine << _T("at Left End") << rptNewLine << _T("CL Brg"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Slab Offset") << rptNewLine << _T("at Right End") << rptNewLine << _T("CL Brg"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Location of") << rptNewLine << _T("Least Haunch") << rptNewLine << _T("Depth From") << rptNewLine << _T("Left CL Brg"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Least Haunch") << rptNewLine << _T("Depth"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Fillet"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Slab Offset") << rptNewLine << _T("at Left End") << rptNewLine << _T("CL Brg"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Slab Offset") << rptNewLine << _T("at Right End") << rptNewLine << _T("CL Brg"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Location of") << rptNewLine << _T("Least Haunch") << rptNewLine << _T("Depth From") << rptNewLine << _T("Left CL Brg"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Least Haunch") << rptNewLine << _T("Depth"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Fillet"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*pTable)(0,col++) << _T("Status");
    (*pTable)(0,col++) << _T("Notes");
 
@@ -504,10 +506,10 @@ void CConstructabilityCheckTable::BuildMultiSlabOffsetTable(rptChapter* pChapter
    // Only return a table if it has content
    if (0 < row)
    {
-      rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
       *pChapter << pTitle;
       *pTitle << _T("Slab Offset (\"A\" Dimension)");
-      rptParagraph* pBody = new rptParagraph;
+      Paragraph* pBody = new Paragraph;
       *pChapter << pBody;
       *pBody << _T("This table compares the least haunch depth with input Fillet dimension to determine if the Slab Offsets are adequate. The least haunch depth typically occurs at the tip of the top flange. A failed status indicates that the top of the girder will encroach into the deck slab, and the Slab Offset and/or Fillet dimension(s) should be increased. An excessive status indicates that the haunch is deeper than required for this girder.") << rptNewLine;
       *pBody << pTable << rptNewLine;
@@ -518,7 +520,7 @@ void CConstructabilityCheckTable::BuildMultiSlabOffsetTable(rptChapter* pChapter
    }
 }
 
-void CConstructabilityCheckTable::BuildMinimumHaunchCLCheck(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildMinimumHaunchCLCheck(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,IArtifact,pIArtifact);
    GET_IFACE2_NOCHECK(pBroker,IBridge,pBridge);
@@ -529,13 +531,13 @@ void CConstructabilityCheckTable::BuildMinimumHaunchCLCheck(rptChapter* pChapter
    bool needSpanCols = true; // ConstrNeedSpanCols(girderList, pBridge);
 
    ColumnIndexType nCols = needSpanCols ? 6 : 4; // put span/girder in table if multi girder
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,_T(""));
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim2, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim2, pDisplayUnits->GetComponentDimUnit(), true );
 
-   pTable->SetColumnStyle(nCols-1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(nCols-1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(nCols-1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(nCols-1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    if (needSpanCols)
@@ -544,9 +546,9 @@ void CConstructabilityCheckTable::BuildMinimumHaunchCLCheck(rptChapter* pChapter
       (*pTable)(0,col++) << _T("Girder");
    }
 
-   (*pTable)(0,col++) << COLHDR(_T("Provided") << rptNewLine << _T("Haunch Depth") << rptNewLine << _T("CL Start Brg"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0,col++) << COLHDR(_T("Provided") << rptNewLine << _T("Haunch Depth") << rptNewLine << _T("CL End Brg"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Required") << rptNewLine << _T("Haunch Depth"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Provided") << rptNewLine << _T("Haunch Depth") << rptNewLine << _T("CL Start Brg"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Provided") << rptNewLine << _T("Haunch Depth") << rptNewLine << _T("CL End Brg"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Required") << rptNewLine << _T("Haunch Depth"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*pTable)(0,col++) << _T("Status");
 
    RowIndexType row = 0;
@@ -600,7 +602,7 @@ void CConstructabilityCheckTable::BuildMinimumHaunchCLCheck(rptChapter* pChapter
    // Only add table if it has content
    if (0 < row)
    {
-      rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
       *pChapter << pTitle;
       if (isPGSuper)
       {
@@ -610,7 +612,7 @@ void CConstructabilityCheckTable::BuildMinimumHaunchCLCheck(rptChapter* pChapter
       {
          *pTitle << _T("Minimum Haunch Depth at Bearing Centerlines at Terminal Ends of Group");
       }
-      rptParagraph* pBody = new rptParagraph;
+      Paragraph* pBody = new Paragraph;
       *pChapter << pBody;
       *pBody << pTable;
    }
@@ -620,7 +622,7 @@ void CConstructabilityCheckTable::BuildMinimumHaunchCLCheck(rptChapter* pChapter
    }
 }
 
-void CConstructabilityCheckTable::BuildMinimumFilletCheck(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildMinimumFilletCheck(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2_NOCHECK(pBroker,IArtifact,pIArtifact);
    GET_IFACE2_NOCHECK(pBroker,IBridge,pBridge);
@@ -645,21 +647,21 @@ void CConstructabilityCheckTable::BuildMinimumFilletCheck(rptChapter* pChapter,s
    {
       nCols++;
    }
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,_T(""));
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Minimum Provided Fillet Depth");
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
    *pBody << _T("This table compares the provided Fillet dimension to the minimum Fillet dimension specified in the girder library. A failed status indicates that the Fillet dimension is too small.") << rptNewLine;
    *pBody << pTable << rptNewLine;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim2, pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim2, pDisplayUnits->GetComponentDimUnit(), true );
 
-   pTable->SetColumnStyle(nCols-1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(nCols-1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(nCols-1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(nCols-1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    if (needSpanCols)
@@ -680,8 +682,8 @@ void CConstructabilityCheckTable::BuildMinimumFilletCheck(rptChapter* pChapter,s
       (*pTable)(0, col++) << _T("Segment");
    }
 
-   (*pTable)(0,col++) << COLHDR(_T("Provided"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Required"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Provided"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Required"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*pTable)(0,col++) << _T("Status");
 
    RowIndexType row = 0;
@@ -730,7 +732,7 @@ void CConstructabilityCheckTable::BuildMinimumFilletCheck(rptChapter* pChapter,s
    }
 }
 
-void CConstructabilityCheckTable::BuildHaunchGeometryComplianceCheck(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildHaunchGeometryComplianceCheck(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,IArtifact,pIArtifact);
    GET_IFACE2_NOCHECK(pBroker,IBridge,pBridge);
@@ -739,12 +741,12 @@ void CConstructabilityCheckTable::BuildHaunchGeometryComplianceCheck(rptChapter*
    bool needSpanCols = true; // ConstrNeedSpanCols(girderList, pBridge);
 
    ColumnIndexType nCols = needSpanCols ? 8 : 6; // put span/girder in table if multi girder
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,_T(""));
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
 
-   pTable->SetColumnStyle(nCols-1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(nCols-1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(nCols-1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(nCols-1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    if (needSpanCols)
@@ -753,10 +755,10 @@ void CConstructabilityCheckTable::BuildHaunchGeometryComplianceCheck(rptChapter*
       (*pTable)(0,col++) << _T("Girder");
    }
 
-   (*pTable)(0,col++) << COLHDR(_T("Computed")<<rptNewLine<<_T("Excess")<<rptNewLine<<_T("Camber"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Assumed") <<rptNewLine<<_T("Excess")<<rptNewLine<<_T("Camber"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Difference"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Allowable")<<rptNewLine<<_T("Difference"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Computed")<<rptNewLine<<_T("Excess")<<rptNewLine<<_T("Camber"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Assumed") <<rptNewLine<<_T("Excess")<<rptNewLine<<_T("Camber"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Difference"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Allowable")<<rptNewLine<<_T("Difference"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
    (*pTable)(0,col++) << _T("Status");
    (*pTable)(0,col++) << _T("Notes");
 
@@ -844,10 +846,10 @@ void CConstructabilityCheckTable::BuildHaunchGeometryComplianceCheck(rptChapter*
    {
       GET_IFACE2(pBroker,ISpecification,pSpec);
 
-      rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
       *pChapter << pTitle;
       *pTitle << _T("Excess Camber Check");
-      rptParagraph* pBody = new rptParagraph;
+      Paragraph* pBody = new Paragraph;
       *pChapter << pBody;
       if (pSpec->IsAssumedExcessCamberForLoad())
       {
@@ -869,7 +871,7 @@ void CConstructabilityCheckTable::BuildHaunchGeometryComplianceCheck(rptChapter*
    }
 }
 
-void CConstructabilityCheckTable::BuildCamberCheck(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildCamberCheck(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,ILossParameters,pLossParams);
    if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
@@ -882,7 +884,7 @@ void CConstructabilityCheckTable::BuildCamberCheck(rptChapter* pChapter,std::sha
    }
 }
 
-void CConstructabilityCheckTable::BuildGlobalGirderStabilityCheck(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildGlobalGirderStabilityCheck(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,IBridge,pBridge);
    bool bIsApplicable = false;
@@ -907,22 +909,22 @@ void CConstructabilityCheckTable::BuildGlobalGirderStabilityCheck(rptChapter* pC
       return;
    }
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Girder Inclination Check");
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
-   *pBody << rptRcImage(std::_tstring(rptStyleManager::GetImagePath()) + _T("GlobalGirderStability.png")) << rptNewLine;
+   *pBody << Image(std::_tstring(StyleManager::GetImagePath()) + _T("GlobalGirderStability.png")) << rptNewLine;
 
-   rptRcScalar slope;
+   Scalar slope;
    slope.SetFormat(pDisplayUnits->GetScalarFormat().Format);
    slope.SetWidth(pDisplayUnits->GetScalarFormat().Width);
    slope.SetPrecision(pDisplayUnits->GetScalarFormat().Precision);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
-   INIT_SCALAR_PROTOTYPE(rptRcScalar, scalar, pDisplayUnits->GetScalarFormat());
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_SCALAR_PROTOTYPE(Scalar, scalar, pDisplayUnits->GetScalarFormat());
 
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
    {
@@ -941,13 +943,13 @@ void CConstructabilityCheckTable::BuildGlobalGirderStabilityCheck(rptChapter* pC
          strTitle = _T("");
       }
 
-      rptRcTable* pTable = rptStyleManager::CreateDefaultTable(7,strTitle);
+      Table* pTable = StyleManager::CreateDefaultTable(7,strTitle);
       std::_tstring strSlopeTag = pDisplayUnits->GetAlignmentLengthUnit().UnitOfMeasure.UnitTag();
 
       ColumnIndexType col = 0;
-      (*pTable)(0, col++) << COLHDR(_T("Brg Width"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("b")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-      (*pTable)(0, col++) << COLHDR(Sub2(_T("z"), _T("o")), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(_T("Brg Width"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("Y"), _T("b")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+      (*pTable)(0, col++) << COLHDR(Sub2(_T("z"), _T("o")), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       (*pTable)(0, col++) << _T("Inclination (") << symbol(theta) << _T(")") << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
       (*pTable)(0, col++) << Sub2(symbol(theta),_T("max")) << rptNewLine << _T("(") << strSlopeTag << _T("/") << strSlopeTag << _T(")");
       (*pTable)(0, col++) << _T("FS");
@@ -987,7 +989,7 @@ void CConstructabilityCheckTable::BuildGlobalGirderStabilityCheck(rptChapter* pC
    } // next segment
 }
 
-void CConstructabilityCheckTable::BuildPrecamberCheck(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildPrecamberCheck(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, IArtifact, pIArtifact);
    GET_IFACE2_NOCHECK(pBroker, IBridge, pBridge);
@@ -997,12 +999,12 @@ void CConstructabilityCheckTable::BuildPrecamberCheck(rptChapter* pChapter, std:
 
                              // Create table - delete it later if we don't need it
    ColumnIndexType nCols = needSpanCols ? 5 : 3; // put span/girder in table if multi girder
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols, _T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols, _T(""));
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false);
 
-   pTable->SetColumnStyle(nCols - 1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(nCols - 1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(nCols - 1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(nCols - 1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    if (needSpanCols)
@@ -1011,8 +1013,8 @@ void CConstructabilityCheckTable::BuildPrecamberCheck(rptChapter* pChapter, std:
       (*pTable)(0, col++) << _T("Girder");
    }
 
-   (*pTable)(0, col++) << COLHDR(_T("Precamber"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
-   (*pTable)(0, col++) << COLHDR(_T("Precamber Limit"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Precamber"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Precamber Limit"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
    (*pTable)(0, col++) << _T("Status");
 
    bool bReportPrecamber = false;
@@ -1068,11 +1070,11 @@ void CConstructabilityCheckTable::BuildPrecamberCheck(rptChapter* pChapter, std:
    // Only add table if it has content
    if (bReportPrecamber)
    {
-      rptParagraph* pTitle = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pTitle = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pTitle;
       *pTitle << _T("Precamber Limits");
 
-      rptParagraph* pBody = new rptParagraph;
+      Paragraph* pBody = new Paragraph;
       *pChapter << pBody;
 
       *pBody << pTable;
@@ -1083,7 +1085,7 @@ void CConstructabilityCheckTable::BuildPrecamberCheck(rptChapter* pChapter, std:
    }
 }
 
-void CConstructabilityCheckTable::BuildBottomFlangeClearanceCheck(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildBottomFlangeClearanceCheck(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, ILibrary, pLib);
    GET_IFACE2(pBroker, ISpecification, pSpec);
@@ -1094,11 +1096,11 @@ void CConstructabilityCheckTable::BuildBottomFlangeClearanceCheck(rptChapter* pC
    const auto& bottom_flange_clearance_criteria = pSpecEntry->GetBottomFlangeClearanceCriteria();
    if (bottom_flange_clearance_criteria.bCheck && ::IsJointSpacing(spacingType))
    {
-      rptParagraph* pTitle = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pTitle = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pTitle;
       *pTitle << _T("Bottom Flange Clearance");
 
-      rptParagraph* pBody = new rptParagraph;
+      Paragraph* pBody = new Paragraph;
       *pChapter << pBody;
       *pBody << _T("Bottom flange clearance is not checked for girder framing based on joint spacing") << rptNewLine;
       return;
@@ -1117,13 +1119,13 @@ void CConstructabilityCheckTable::BuildBottomFlangeClearanceCheck(rptChapter* pC
    {
       nCols++; // add one column for segments
    }
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,_T(""));
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetSpanLengthUnit(), false );
    std::_tstring strSlopeTag = pDisplayUnits->GetAlignmentLengthUnit().UnitOfMeasure.UnitTag();
 
-   pTable->SetColumnStyle(nCols-1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(nCols-1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(nCols-1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(nCols-1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    if (needSpanCols)
@@ -1144,8 +1146,8 @@ void CConstructabilityCheckTable::BuildBottomFlangeClearanceCheck(rptChapter* pC
       (*pTable)(0, col++) << _T("Segment");
    }
 
-   (*pTable)(0,col++) << COLHDR(_T("Clearance"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-   (*pTable)(0,col++) << COLHDR(_T("Min. Clearance"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Clearance"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+   (*pTable)(0,col++) << COLHDR(_T("Min. Clearance"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
    (*pTable)(0,col++) << _T("Status");
 
    RowIndexType row = 0;
@@ -1197,11 +1199,11 @@ void CConstructabilityCheckTable::BuildBottomFlangeClearanceCheck(rptChapter* pC
    // Only add table if it has content
    if (0 < row)
    {
-      rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+      Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
       *pChapter << pTitle;
       *pTitle << _T("Bottom Flange Clearance");
 
-      rptParagraph* pBody = new rptParagraph;
+      Paragraph* pBody = new Paragraph;
       *pChapter << pBody;
 
       *pBody << pTable;
@@ -1212,7 +1214,7 @@ void CConstructabilityCheckTable::BuildBottomFlangeClearanceCheck(rptChapter* pC
    }
 }
 
-void CConstructabilityCheckTable::BuildFinishedElevationCheck(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildFinishedElevationCheck(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, IArtifact, pIArtifact);
    GET_IFACE2_NOCHECK(pBroker, IBridge, pBridge);
@@ -1230,29 +1232,29 @@ void CConstructabilityCheckTable::BuildFinishedElevationCheck(rptChapter* pChapt
       nCols += 1;
    }
                              // Create table - delete it later if we don't need it
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols, _T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols, _T(""));
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,dim,pDisplayUnits->GetSpanLengthUnit(),false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,dim,pDisplayUnits->GetSpanLengthUnit(),false);
+   INIT_UV_PROTOTYPE(LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false);
    std::_tstring strSlopeTag = pDisplayUnits->GetAlignmentLengthUnit().UnitOfMeasure.UnitTag();
 
-   pTable->SetColumnStyle(nCols - 1, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(nCols - 1, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(nCols - 1, StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(nCols - 1, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    (*pTable)(0,col++) << (isPGSuper ? _T("Span") : _T("Segment"));
    (*pTable)(0, col++) << _T("Girder");
-   (*pTable)(0, col++) << COLHDR(_T("Station"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(0, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Station"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
    if (bPrintInterval)
    {
       (*pTable)(0,col++) << _T("Controlling") << rptNewLine << _T("Interval");
    }
 
-   (*pTable)(0, col++) << COLHDR(_T("Design Elevation"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(0, col++) << COLHDR(_T("Finished Elevation"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(0, col++) << COLHDR(_T("Difference"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(0,col++) << COLHDR(_T("Difference"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Design Elevation"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Finished Elevation"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0, col++) << COLHDR(_T("Difference"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Difference"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*pTable)(0, col++) << _T("Status");
 
    RowIndexType row = 0;
@@ -1289,7 +1291,7 @@ void CConstructabilityCheckTable::BuildFinishedElevationCheck(rptChapter* pChapt
 
             Float64 diff = finishedElev - designElev;
 
-            (*pTable)(row, col++) << rptRcStation(station, &pDisplayUnits->GetStationFormat());
+            (*pTable)(row, col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat());
             (*pTable)(row, col++) << RPT_OFFSET(offset,dim);
             if (bPrintInterval)
             {
@@ -1317,7 +1319,7 @@ void CConstructabilityCheckTable::BuildFinishedElevationCheck(rptChapter* pChapt
    // Only add table if it has content
    if (0 < row)
    {
-      rptParagraph* pBody = new rptParagraph;
+      Paragraph* pBody = new Paragraph;
       *pChapter << pBody;
 
       GET_IFACE2(pBroker,ILibrary, pLib);
@@ -1326,8 +1328,8 @@ void CConstructabilityCheckTable::BuildFinishedElevationCheck(rptChapter* pChapt
       const auto& slab_offset_criteria = pSpecEntry->GetSlabOffsetCriteria();
       Float64 tolerance = slab_offset_criteria.FinishedElevationTolerance;
 
-      INIT_UV_PROTOTYPE(rptLengthSectionValue, dim1, pDisplayUnits->GetSpanLengthUnit(), true);
-      INIT_UV_PROTOTYPE(rptLengthSectionValue, dim2, pDisplayUnits->GetComponentDimUnit(), true);
+      INIT_UV_PROTOTYPE(LengthSectionValue, dim1, pDisplayUnits->GetSpanLengthUnit(), true);
+      INIT_UV_PROTOTYPE(LengthSectionValue, dim2, pDisplayUnits->GetComponentDimUnit(), true);
       *pBody << _T("Tolerance: ") << symbol(PLUS_MINUS) << dim1.SetValue(tolerance) << _T(" (") << symbol(PLUS_MINUS) << dim2.SetValue(tolerance) << _T(")") << rptNewLine;
       *pBody << _T("Design Elevation = elevation defined by the alignment, profile, and superelevations") << rptNewLine;
       *pBody << _T("Finished Elevation = top of finished girder, or overlay if applicable, including the effects of camber") << rptNewLine;
@@ -1341,7 +1343,7 @@ void CConstructabilityCheckTable::BuildFinishedElevationCheck(rptChapter* pChapt
    }
 }
 
-void CConstructabilityCheckTable::BuildMinimumHaunchCheck(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderList,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildMinimumHaunchCheck(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const std::vector<CGirderKey>& girderList,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,IArtifact,pIArtifact);
    GET_IFACE2_NOCHECK(pBroker,IBridge,pBridge);
@@ -1360,25 +1362,25 @@ void CConstructabilityCheckTable::BuildMinimumHaunchCheck(rptChapter* pChapter,s
    }
 
    // Create table - delete it later if we don't need it
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(nCols,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(nCols,_T(""));
 
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,dim,pDisplayUnits->GetSpanLengthUnit(),false);
-   INIT_UV_PROTOTYPE(rptLengthUnitValue,cmpdim,pDisplayUnits->GetComponentDimUnit(),false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,dim,pDisplayUnits->GetSpanLengthUnit(),false);
+   INIT_UV_PROTOTYPE(LengthUnitValue,cmpdim,pDisplayUnits->GetComponentDimUnit(),false);
 
-   pTable->SetColumnStyle(nCols - 1,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-   pTable->SetStripeRowColumnStyle(nCols - 1,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetColumnStyle(nCols - 1,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+   pTable->SetStripeRowColumnStyle(nCols - 1,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
 
    ColumnIndexType col = 0;
    (*pTable)(0,col++) << (isPGSuper ? _T("Span") : _T("Segment"));
    (*pTable)(0,col++) << _T("Girder");
-   (*pTable)(0,col++) << COLHDR(_T("Station"),rptLengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(0,col++) << COLHDR(_T("Offset"),rptLengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Station"),LengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Offset"),LengthUnitTag,pDisplayUnits->GetSpanLengthUnit());
    if (bPrintInterval)
    {
       (*pTable)(0,col++) << _T("Controlling") << rptNewLine << _T("Interval");
    }
 
-   (*pTable)(0,col++) << COLHDR(_T("Minimum Haunch Depth"),rptLengthUnitTag,pDisplayUnits->GetComponentDimUnit());
+   (*pTable)(0,col++) << COLHDR(_T("Minimum Haunch Depth"),LengthUnitTag,pDisplayUnits->GetComponentDimUnit());
    (*pTable)(0,col++) << _T("Status");
 
    // Get minimum haunch depth along all girders/segments. Check if it may be excessive
@@ -1420,7 +1422,7 @@ void CConstructabilityCheckTable::BuildMinimumHaunchCheck(rptChapter* pChapter,s
             minOfAllHaunches = min(minOfAllHaunches,minHaunch);
             excessiveWarnTol = artifact.GetExcessSlabOffsetWarningTolerance();
 
-            (*pTable)(row,col++) << rptRcStation(station,&pDisplayUnits->GetStationFormat());
+            (*pTable)(row,col++) << WBFL::Reporter::Station(station,&pDisplayUnits->GetStationFormat());
             (*pTable)(row,col++) << RPT_OFFSET(offset,dim);
             if (bPrintInterval)
             {
@@ -1445,16 +1447,16 @@ void CConstructabilityCheckTable::BuildMinimumHaunchCheck(rptChapter* pChapter,s
    // Only add table if it has content
    if (0 < row)
    {
-      rptParagraph* pTitle = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pTitle = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pTitle;
       *pTitle << _T("Minimum Haunch Depth Check");
 
-      rptParagraph* pBody = new rptParagraph;
+      Paragraph* pBody = new Paragraph;
       *pChapter << pBody;
 
       Float64 fillet = pBridge->GetFillet();
 
-      INIT_UV_PROTOTYPE(rptLengthSectionValue,dimc,pDisplayUnits->GetComponentDimUnit(),true);
+      INIT_UV_PROTOTYPE(LengthSectionValue,dimc,pDisplayUnits->GetComponentDimUnit(),true);
       *pBody << _T("Minimum haunch depth is taken along entire girder length and is compared with a fillet value of ") << dimc.SetValue(fillet) << rptNewLine;
       *pBody << pTable;
 
@@ -1471,7 +1473,7 @@ void CConstructabilityCheckTable::BuildMinimumHaunchCheck(rptChapter* pChapter,s
    }
 }
 
-void CConstructabilityCheckTable::BuildRegularCamberCheck(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildRegularCamberCheck(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,ICamber,pCamber);
 
@@ -1485,24 +1487,24 @@ void CConstructabilityCheckTable::BuildRegularCamberCheck(rptChapter* pChapter,s
    Float64 min_days =  WBFL::Units::ConvertFromSysUnits(creep_criteria.CreepDuration2Min, WBFL::Units::Measure::Day);
    Float64 max_days =  WBFL::Units::ConvertFromSysUnits(creep_criteria.CreepDuration2Max, WBFL::Units::Measure::Day);
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Camber");
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(2,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(2,_T(""));
 
-   pTable->SetColumnStyle(0, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(0, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetColumnStyle(0, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(0, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
    *pBody << pTable << rptNewLine;
 
    (*pTable)(0,0) << _T("");
-   (*pTable)(0,1) << COLHDR(_T("Camber"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,1) << COLHDR(_T("Camber"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
 
@@ -1691,7 +1693,7 @@ void CConstructabilityCheckTable::BuildRegularCamberCheck(rptChapter* pChapter,s
          {
             if (C < 0)
             {
-               rptParagraph* p = new rptParagraph;
+               Paragraph* p = new Paragraph;
                *pChapter << p;
                *p << color(Red) << _T("WARNING: Final camber (") << Sub2(_T("C"),_T("F")) << _T(") is downward. The girder may end up with a sag.") << color(Black) << rptNewLine;
             }
@@ -1719,14 +1721,14 @@ void CConstructabilityCheckTable::BuildRegularCamberCheck(rptChapter* pChapter,s
 
             if (D < C)
             {
-               rptParagraph* p = new rptParagraph;
+               Paragraph* p = new Paragraph;
                *pChapter << p;
 
                *p << color(Red) << _T("WARNING: Screed camber (C) is greater than the ") << camberType.c_str() << _T(" camber at time of deck casting, D. The girder may end up with a sag.") << color(Black) << rptNewLine;
             }
             else if (IsEqual(C, D, WBFL::Units::ConvertToSysUnits(0.25, WBFL::Units::Measure::Inch)))
             {
-               rptParagraph* p = new rptParagraph;
+               Paragraph* p = new Paragraph;
                *pChapter << p;
 
                *p << color(Red) << _T("WARNING: Screed camber (C) is nearly equal to the ") << camberType.c_str() << _T(" camber at time of deck casting, D. The girder may end up with a sag.") << color(Black) << rptNewLine;
@@ -1734,7 +1736,7 @@ void CConstructabilityCheckTable::BuildRegularCamberCheck(rptChapter* pChapter,s
 
             if (Dmin_LowerBound < C && limits_criteria.SagCamber != pgsTypes::SagCamber::LowerBoundCamber)
             {
-               rptParagraph* p = new rptParagraph;
+               Paragraph* p = new Paragraph;
                *pChapter << p;
 
                *p << _T("Screed camber (C) is greater than the lower bound camber at time of deck casting (") << Cfactor * 100 << _T("% of D") << Sub(min_days) << _T("). The girder may end up with a sag if the deck is placed at day ") << min_days << _T(" and the actual camber is a lower bound value.") << rptNewLine;
@@ -1744,7 +1746,7 @@ void CConstructabilityCheckTable::BuildRegularCamberCheck(rptChapter* pChapter,s
    }
 }
 
-void CConstructabilityCheckTable::BuildTimeStepCamberCheck(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CConstructabilityCheckTable::BuildTimeStepCamberCheck(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker,IProductForces, pProductForces);
    GET_IFACE2(pBroker,ILimitStateForces,pLSForces);
@@ -1765,19 +1767,19 @@ void CConstructabilityCheckTable::BuildTimeStepCamberCheck(rptChapter* pChapter,
    pgsTypes::BridgeAnalysisType bat = pProductForces->GetBridgeAnalysisType(pgsTypes::Minimize);
 
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Camber");
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dim, pDisplayUnits->GetComponentDimUnit(), false );
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(3,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(3,_T(""));
 
-   pTable->SetColumnStyle(1, rptStyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
-   pTable->SetStripeRowColumnStyle(1, rptStyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetColumnStyle(1, StyleManager::GetTableCellStyle( CB_NONE | CJ_LEFT) );
+   pTable->SetStripeRowColumnStyle(1, StyleManager::GetTableStripeRowCellStyle( CB_NONE | CJ_LEFT) );
 
    *pBody << pTable << rptNewLine;
 
@@ -1791,7 +1793,7 @@ void CConstructabilityCheckTable::BuildTimeStepCamberCheck(rptChapter* pChapter,
       (*pTable)(0, 0) << _T("Span");
    }
    (*pTable)(0,1) << _T("Description");
-   (*pTable)(0,2) << COLHDR(_T("Camber"), rptLengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
+   (*pTable)(0,2) << COLHDR(_T("Camber"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit() );
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
 
@@ -1840,14 +1842,14 @@ void CConstructabilityCheckTable::BuildTimeStepCamberCheck(rptChapter* pChapter,
 
             if (Dmin < C)
             {
-               rptParagraph* p = new rptParagraph;
+               Paragraph* p = new Paragraph;
                *pChapter << p;
 
                *p << color(Red) << _T("WARNING: Screed Camber, C, is greater than the camber at time of deck casting, D. The girder may end up with a sag.") << color(Black) << rptNewLine;
             }
             else if (IsEqual(C, Dmin, WBFL::Units::ConvertToSysUnits(0.25, WBFL::Units::Measure::Inch)))
             {
-               rptParagraph* p = new rptParagraph;
+               Paragraph* p = new Paragraph;
                *pChapter << p;
 
                *p << color(Red) << _T("WARNING: Screed Camber, C, is nearly equal to the camber at time of deck casting, D. The girder may end up with a sag.") << color(Black) << rptNewLine;
@@ -1895,14 +1897,14 @@ void CConstructabilityCheckTable::BuildTimeStepCamberCheck(rptChapter* pChapter,
 
             if (Dmin < C)
             {
-               rptParagraph* p = new rptParagraph;
+               Paragraph* p = new Paragraph;
                *pChapter << p;
 
                *p << color(Red) << _T("WARNING: Screed Camber, C, is greater than the camber at time of deck casting, D. The girder may end up with a sag.") << color(Black) << rptNewLine;
             }
             else if (IsEqual(C, Dmin, WBFL::Units::ConvertToSysUnits(0.25, WBFL::Units::Measure::Inch)))
             {
-               rptParagraph* p = new rptParagraph;
+               Paragraph* p = new Paragraph;
                *pChapter << p;
 
                *p << color(Red) << _T("WARNING: Screed Camber, C, is nearly equal to the camber at time of deck casting, D. The girder may end up with a sag.") << color(Black) << rptNewLine;

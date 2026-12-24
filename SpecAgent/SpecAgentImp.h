@@ -122,10 +122,10 @@ public:
 public:
    Float64 GetConcreteCompressionStressLimit(const pgsPointOfInterest& poi,pgsTypes::StressLocation stressLocation, const StressCheckTask& task) const override;
    Float64 GetConcreteTensionStressLimit(const pgsPointOfInterest& poi,pgsTypes::StressLocation stressLocation, const StressCheckTask& task,bool bWithBondedReinforcement,bool bInPrecompressedTensileZone) const override;
-   void ReportSegmentConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
-   void ReportSegmentConcreteTensionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
-   void ReportClosureJointConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
-   void ReportClosureJointConcreteTensionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   void ReportSegmentConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   void ReportSegmentConcreteTensionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   void ReportClosureJointConcreteCompressionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   void ReportClosureJointConcreteTensionStressLimit(const pgsPointOfInterest& poi, const StressCheckTask& task, const pgsSegmentArtifact* pSegmentArtifact, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
 
    Float64 GetConcreteTensionStressLimit(pgsTypes::LoadRatingType ratingType,const pgsPointOfInterest& poi,pgsTypes::StressLocation stressLocation) const override;
 
@@ -170,9 +170,9 @@ public:
    bool CheckFinalDeadLoadTensionStress() const override;
 
    Float64 GetSegmentConcreteWebPrincipalTensionStressLimit(const CSegmentKey& segmentKey) const override;
-   void ReportSegmentConcreteWebPrincipalTensionStressLimit(const CSegmentKey& segmentKey, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   void ReportSegmentConcreteWebPrincipalTensionStressLimit(const CSegmentKey& segmentKey, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
    Float64 GetClosureJointConcreteWebPrincipalTensionStressLimit(const CClosureKey& closureKey) const override;
-   void ReportClosureJointConcreteWebPrincipalTensionStressLimit(const CClosureKey& closureKey, rptParagraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
+   void ReportClosureJointConcreteWebPrincipalTensionStressLimit(const CClosureKey& closureKey, WBFL::Reporter::Paragraph* pPara, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
    Float64 GetConcreteWebPrincipalTensionStressLimit(const pgsPointOfInterest& poi) const override;
    Float64 GetConcreteWebPrincipalTensionStressLimitCoefficient() const override;
    Float64 GetPrincipalTensileStressFcThreshold() const override;
@@ -200,8 +200,8 @@ public:
    Float64 GetSplittingZoneLength(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType) const override;
    std::shared_ptr<pgsSplittingCheckArtifact> CheckSplitting(const CSegmentKey& segmentKey, const GDRCONFIG* pConfig = nullptr) const override;
    Float64 GetAsRequired(const pgsSplittingCheckArtifact* pArtifact) const override;
-   void ReportSplittingChecks(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const override;
-   void ReportSplittingCheckDetails(const pgsGirderArtifact* pGirderArtifact, rptChapter* pChapter) const override;
+   void ReportSplittingChecks(const pgsGirderArtifact* pGirderArtifact, WBFL::Reporter::Chapter* pChapter) const override;
+   void ReportSplittingCheckDetails(const pgsGirderArtifact* pGirderArtifact, WBFL::Reporter::Chapter* pChapter) const override;
    std::_tstring GetSplittingCheckName() const override;
 
 // IPrecastIGirderDetailsSpec

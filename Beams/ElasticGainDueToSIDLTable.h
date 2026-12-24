@@ -30,11 +30,11 @@ class WBFL::LRFD::Losses;
 
 /////////////////////////////////////////////////////////////////////////////
 // CElasticGainDueToSIDLTable
-class CElasticGainDueToSIDLTable : public rptRcTable
+class CElasticGainDueToSIDLTable : public WBFL::Reporter::Table
 {
 public:
-	static CElasticGainDueToSIDLTable* PrepareTable(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
-   void AddRow(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+	static CElasticGainDueToSIDLTable* PrepareTable(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
+   void AddRow(WBFL::Reporter::Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsPointOfInterest& poi,RowIndexType row,const LOSSDETAILS* pDetails,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Uint16 level);
 
 private:
    CElasticGainDueToSIDLTable(ColumnIndexType NumColumns, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
@@ -45,16 +45,16 @@ private:
    bool m_bHasUserLoads;
    bool m_bHasSidewalk;
    bool m_bHasOverlay;
-   rptRcScalar scalar;
+   WBFL::Reporter::Scalar scalar;
 
    DECLARE_UV_PROTOTYPE( rptPointOfInterest,  spanloc );
    DECLARE_UV_PROTOTYPE( rptPointOfInterest,  gdrloc );
-   DECLARE_UV_PROTOTYPE( rptLengthUnitValue,  cg );
-   DECLARE_UV_PROTOTYPE( rptStressUnitValue,  mod_e );
-   DECLARE_UV_PROTOTYPE( rptForceUnitValue,   force );
-   DECLARE_UV_PROTOTYPE( rptAreaUnitValue,    area );
-   DECLARE_UV_PROTOTYPE( rptLength4UnitValue, mom_inertia );
-   DECLARE_UV_PROTOTYPE( rptLengthUnitValue,  ecc );
-   DECLARE_UV_PROTOTYPE( rptMomentUnitValue,  moment );
-   DECLARE_UV_PROTOTYPE( rptStressUnitValue,  stress );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::LengthUnitValue,  cg );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::StressUnitValue,  mod_e );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::ForceUnitValue,   force );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::AreaUnitValue,    area );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::Length4UnitValue, mom_inertia );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::LengthUnitValue,  ecc );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::MomentUnitValue,  moment );
+   DECLARE_UV_PROTOTYPE( WBFL::Reporter::StressUnitValue,  stress );
 };

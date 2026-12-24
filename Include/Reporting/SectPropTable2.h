@@ -34,5 +34,5 @@ class REPORTINGCLASS CSectionPropertiesTable2
 public:
    CSectionPropertiesTable2() = default;
    ~CSectionPropertiesTable2() = default;
-   rptRcTable* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,pgsTypes::SectionPropertyType spType,const CSegmentKey& segmentKey,IntervalIndexType intervalIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   WBFL::Reporter::Table* Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,pgsTypes::SectionPropertyType spType,const CSegmentKey& segmentKey,IntervalIndexType intervalIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 };

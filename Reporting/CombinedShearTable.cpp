@@ -35,6 +35,8 @@
 #include <IFace\Intervals.h>
 #include <IFace\ReportOptions.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -70,7 +72,7 @@ CCombinedShearTable& CCombinedShearTable::operator= (const CCombinedShearTable& 
 }
 
 //======================== OPERATIONS =======================================
-void CCombinedShearTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptChapter* pChapter,
+void CCombinedShearTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pChapter,
                                 const CGirderKey& girderKey,
                                 std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                 IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,
@@ -106,7 +108,7 @@ void CCombinedShearTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,rptCh
 }
 
 
-void CCombinedShearTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedShearTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                          const CGirderKey& girderKey,
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                          IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,
@@ -115,12 +117,12 @@ void CCombinedShearTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Brok
 
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    GET_IFACE2(pBroker,ILibrary,pLib);
@@ -131,20 +133,20 @@ void CCombinedShearTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Brok
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
 
-   rptRcTable* p_table = 0;
+   Table* p_table = 0;
 
    GET_IFACE2(pBroker,IBridge,pBridge);
    std::vector<CGirderKey> vGirderKeys;
    pBridge->GetGirderline(girderKey, &vGirderKeys);
    
-   RowIndexType row = CreateCombinedDeadLoadingTableHeading<rptForceUnitTag,WBFL::Units::ForceData>(&p_table,pBroker,_T("Shear"),false,bRating,intervalIdx<liveLoadIntervalIdx,
+   RowIndexType row = CreateCombinedDeadLoadingTableHeading<ForceUnitTag,WBFL::Units::ForceData>(&p_table,pBroker,_T("Shear"),false,bRating,intervalIdx<liveLoadIntervalIdx,
                                  analysisType,pDisplayUnits,pDisplayUnits->GetShearUnit());
    *p << p_table;
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    RowIndexType row2 = 1;
@@ -404,7 +406,7 @@ void CCombinedShearTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Brok
    }
 }
 
-void CCombinedShearTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedShearTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                          const CGirderKey& girderKey,
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                          pgsTypes::AnalysisType analysisType,
@@ -417,7 +419,7 @@ void CCombinedShearTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Brok
 
    // Build table
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -436,11 +438,11 @@ void CCombinedShearTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Brok
 
    LPCTSTR strLabel = bDesign ? _T("Shear - Design Vehicles") : _T("Shear - Rating Vehicles");
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
-   rptRcTable* p_table;
-   RowIndexType Nhrows = CreateCombinedLiveLoadingTableHeading<rptForceUnitTag,WBFL::Units::ForceData>(&p_table,strLabel,false,bDesign,bPermit,bPedLoading,bRating,false,true,
+   Table* p_table;
+   RowIndexType Nhrows = CreateCombinedLiveLoadingTableHeading<ForceUnitTag,WBFL::Units::ForceData>(&p_table,strLabel,false,bDesign,bPermit,bPedLoading,bRating,false,true,
                            analysisType,pRatingSpec,pDisplayUnits,pDisplayUnits->GetShearUnit());
 
    RowIndexType row = Nhrows;
@@ -449,11 +451,11 @@ void CCombinedShearTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Brok
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
-   rptParagraph* pNote = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   Paragraph* pNote = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << pNote;
    *pNote << LIVELOAD_PER_GIRDER << rptNewLine;
 
@@ -703,7 +705,7 @@ void CCombinedShearTable::BuildCombinedLiveTable(std::shared_ptr<WBFL::EAF::Brok
    }
 }
 
-void CCombinedShearTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedShearTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                          const CGirderKey& girderKey,
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                          IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType,
@@ -714,12 +716,12 @@ void CCombinedShearTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker
    GET_IFACE2(pBroker,IIntervals,pIntervals);
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( ForceSectionValue, shear, pDisplayUnits->GetShearUnit(), false );
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -733,14 +735,14 @@ void CCombinedShearTable::BuildLimitStateTable(std::shared_ptr<WBFL::EAF::Broker
    bool bPermit = pLimitStateForces->IsStrengthIIApplicable(girderKey);
    bool bPedLoading = pProductLoads->HasPedestrianLoad(girderKey);
 
-   rptRcTable* p_table2;
-   RowIndexType row2 = CreateLimitStateTableHeading<rptForceUnitTag,WBFL::Units::ForceData>(&p_table2,_T("Shear, Vu"),false,bDesign,bPermit,bRating,false,analysisType,pRatingSpec,pDisplayUnits,pDisplayUnits->GetShearUnit());
+   Table* p_table2;
+   RowIndexType row2 = CreateLimitStateTableHeading<ForceUnitTag,WBFL::Units::ForceData>(&p_table2,_T("Shear, Vu"),false,bDesign,bPermit,bRating,false,analysisType,pRatingSpec,pDisplayUnits,pDisplayUnits->GetShearUnit());
    *p << p_table2;
 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
-      p_table2->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
-      p_table2->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
+      p_table2->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_LEFT));
+      p_table2->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_LEFT));
    }
 
    // Get the interface pointers we need

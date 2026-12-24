@@ -45,11 +45,13 @@
 #include <IFace\Intervals.h>
 #include <IFace/PointOfInterest.h>
 
+using namespace WBFL::Reporter;
+
 
 /// Inline functions
 
 
-static void WriteGirderScheduleTable(rptParagraph* p, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
+static void WriteGirderScheduleTable(Paragraph* p, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                      const std::vector<CSegmentKey>& segments,  const std::vector<txcwStrandLayoutType>& strandLayoutVec,
                                      ColumnIndexType startIdx, ColumnIndexType endIdx,
                                      std::shared_ptr<IStrandGeometry> pStrandGeometry, std::shared_ptr<ISegmentData> pSegmentData, std::shared_ptr<IPointOfInterest> pPointOfInterest,
@@ -64,7 +66,7 @@ static void WriteGirderScheduleTable(rptParagraph* p, std::shared_ptr<WBFL::EAF:
 CLASS	TxDOTIBNSDebondWriter
 ****************************************************************************/
 
-void TxDOTIBNSDebondWriter::WriteDebondData(rptParagraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& optionalName)
+void TxDOTIBNSDebondWriter::WriteDebondData(Paragraph* pPara,std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, const std::_tstring& optionalName)
 {
    *pPara<<rptNewLine; // make some space
 
@@ -107,8 +109,8 @@ void TxDOTIBNSDebondWriter::WriteDebondData(rptParagraph* pPara,std::shared_ptr<
    else
    {
       // All is ok to write table
-      INIT_UV_PROTOTYPE( rptLengthUnitValue, uloc, pDisplayUnits->GetSpanLengthUnit(), true);
-      INIT_UV_PROTOTYPE( rptLengthUnitValue, ucomp,    pDisplayUnits->GetComponentDimUnit(), true );
+      INIT_UV_PROTOTYPE( LengthUnitValue, uloc, pDisplayUnits->GetSpanLengthUnit(), true);
+      INIT_UV_PROTOTYPE( LengthUnitValue, ucomp,    pDisplayUnits->GetComponentDimUnit(), true );
 
       uloc.SetFormat(WBFL::System::NumericFormatTool::Format::Automatic);
 
@@ -123,7 +125,7 @@ void TxDOTIBNSDebondWriter::WriteDebondData(rptParagraph* pPara,std::shared_ptr<
          os <<_T("Debonded Strand Pattern for Span ")<<LABEL_SPAN(m_SegmentKey.groupIndex)<<_T(" Girder ")<<LABEL_GIRDER(m_SegmentKey.girderIndex);
       }
 
-      rptRcTable* p_table = rptStyleManager::CreateDefaultTable(num_cols,os.str());
+      Table* p_table = StyleManager::CreateDefaultTable(num_cols,os.str());
       *pPara << p_table;
 
       // This table has a very special header
@@ -265,13 +267,13 @@ CTexasIBNSParagraphBuilder::CTexasIBNSParagraphBuilder()
 //======================== OPERATIONS =======================================
 
 /*--------------------------------------------------------------------*/
-rptParagraph* CTexasIBNSParagraphBuilder::Build(std::shared_ptr<WBFL::EAF::Broker>	pBroker, const std::vector<CSegmentKey>& segmentKeys,
+Paragraph* CTexasIBNSParagraphBuilder::Build(std::shared_ptr<WBFL::EAF::Broker>	pBroker, const std::vector<CSegmentKey>& segmentKeys,
                                                 std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, Uint16 level, bool& rbEjectPage) const
 {
    rbEjectPage = true; // we can just fit this and the geometry table on a page if there is no additional data
 
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
 
    bool bUnitsSI = IS_SI_UNITS(pDisplayUnits);
 
@@ -433,13 +435,13 @@ rptParagraph* CTexasIBNSParagraphBuilder::Build(std::shared_ptr<WBFL::EAF::Broke
 
             if (strandrows.empty())
             {
-               rptRcTable* p_table = rptStyleManager::CreateDefaultTable(1, os.str().c_str());
+               Table* p_table = StyleManager::CreateDefaultTable(1, os.str().c_str());
                *p << rptNewLine << p_table;
                (*p_table)(0, 0) << _T("The section contains zero strands");
             }
             else
             {
-               rptRcTable* p_table = rptStyleManager::CreateDefaultTable(2, os.str().c_str());
+               Table* p_table = StyleManager::CreateDefaultTable(2, os.str().c_str());
                p_table->SetColumnWidth(0, 1.0);
                p_table->SetColumnWidth(1, 1.8);
                *p << rptNewLine << p_table;
@@ -467,7 +469,7 @@ rptParagraph* CTexasIBNSParagraphBuilder::Build(std::shared_ptr<WBFL::EAF::Broke
    return p;
 }
 
-void CTexasIBNSParagraphBuilder::WriteDebondTable(rptParagraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CTexasIBNSParagraphBuilder::WriteDebondTable(Paragraph* pPara, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    GET_IFACE2(pBroker, IStrandGeometry, pStrandGeometry );
 
@@ -487,7 +489,7 @@ void CTexasIBNSParagraphBuilder::WriteDebondTable(rptParagraph* pPara, std::shar
    tx_writer.WriteDebondData(pPara, pBroker, pDisplayUnits, std::_tstring());
 }
 
-void WriteGirderScheduleTable(rptParagraph* p, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
+void WriteGirderScheduleTable(Paragraph* p, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                               const std::vector<CSegmentKey>& segmentKeys, const std::vector<txcwStrandLayoutType>& strandLayoutVec,
                               ColumnIndexType startIdx, ColumnIndexType endIdx,
                               std::shared_ptr<IStrandGeometry> pStrandGeometry, std::shared_ptr<ISegmentData> pSegmentData, std::shared_ptr<IPointOfInterest> pPointOfInterest,
@@ -504,15 +506,15 @@ void WriteGirderScheduleTable(rptParagraph* p, std::shared_ptr<WBFL::EAF::Broker
 #endif
 
    IndexType ng = endIdx-startIdx+1;
-   rptRcTable* p_table = rptStyleManager::CreateTableNoHeading(ng+1,_T("TxDOT Girder Schedule"));
+   Table* p_table = StyleManager::CreateTableNoHeading(ng+1,_T("TxDOT Girder Schedule"));
 
    *p << p_table;
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, ecc,    pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dia,    pDisplayUnits->GetComponentDimUnit(), true );
-   INIT_UV_PROTOTYPE( rptStressUnitValue, stress, pDisplayUnits->GetStressUnit(),       true );
-   INIT_UV_PROTOTYPE( rptMomentUnitValue, moment, pDisplayUnits->GetMomentUnit(),       true );
-   rptRcScalar df;
+   INIT_UV_PROTOTYPE( LengthUnitValue, ecc,    pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dia,    pDisplayUnits->GetComponentDimUnit(), true );
+   INIT_UV_PROTOTYPE( StressUnitValue, stress, pDisplayUnits->GetStressUnit(),       true );
+   INIT_UV_PROTOTYPE( MomentUnitValue, moment, pDisplayUnits->GetMomentUnit(),       true );
+   Scalar df;
    df.SetFormat(WBFL::System::NumericFormatTool::Format::Fixed);
    df.SetWidth(8);
    df.SetPrecision(5);

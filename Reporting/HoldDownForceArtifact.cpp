@@ -35,6 +35,8 @@
 #include <psgLib/SpecLibraryEntry.h>
 #include <psgLib/HoldDownCriteria.h>
 
+using namespace WBFL::Reporter;
+
 
 
 /****************************************************************************
@@ -71,7 +73,7 @@ CHoldDownForceCheck& CHoldDownForceCheck::operator= (const CHoldDownForceCheck& 
 }
 
 //======================== OPERATIONS =======================================
-void CHoldDownForceCheck::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
+void CHoldDownForceCheck::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker,const pgsGirderArtifact* pGirderArtifact,
                                        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    const CGirderKey& girderKey(pGirderArtifact->GetGirderKey());
@@ -101,13 +103,13 @@ void CHoldDownForceCheck::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
    const auto& hold_down_criteria = pSpecEntry->GetHoldDownCriteria();
 
-   rptParagraph* pTitle = new rptParagraph( rptStyleManager::GetHeadingStyle() );
+   Paragraph* pTitle = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pTitle;
    *pTitle << _T("Hold Down Force");
 
-   INIT_UV_PROTOTYPE( rptForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), false );
 
-   rptParagraph* pBody = new rptParagraph;
+   Paragraph* pBody = new Paragraph;
    *pChapter << pBody;
 
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
@@ -119,27 +121,27 @@ void CHoldDownForceCheck::Build(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::
       {
          if ( 1 < nSegments )
          {
-            pBody = new rptParagraph(rptStyleManager::GetSubheadingStyle());
+            pBody = new Paragraph(StyleManager::GetSubheadingStyle());
             *pChapter << pBody;
             *pBody << _T("Segment ") << LABEL_SEGMENT(segIdx) << rptNewLine;
          }
       
-         pBody = new rptParagraph;
+         pBody = new Paragraph;
          *pChapter << pBody;
       
-         rptRcTable* pTable = rptStyleManager::CreateDefaultTable(3,nullptr);
+         Table* pTable = StyleManager::CreateDefaultTable(3,nullptr);
          *pBody << pTable;
 
          if (hold_down_criteria.type == HoldDownCriteria::Type::Total)
          {
-            (*pTable)(0, 0) << COLHDR(_T("Hold Down Force"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
-            (*pTable)(0, 1) << COLHDR(_T("Hold Down Force Limit"), rptForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+            (*pTable)(0, 0) << COLHDR(_T("Hold Down Force"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
+            (*pTable)(0, 1) << COLHDR(_T("Hold Down Force Limit"), ForceUnitTag, pDisplayUnits->GetGeneralForceUnit());
          }
          else
          {
             CHECK(hold_down_criteria.type == HoldDownCriteria::Type::PerStrand);
-            (*pTable)(0, 0) << _T("Hold Down Force") << rptNewLine << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T("/strand)");
-            (*pTable)(0, 1) << _T("Hold Down Force Limit") << rptNewLine << _T("(") << rptForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T("/strand)");
+            (*pTable)(0, 0) << _T("Hold Down Force") << rptNewLine << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T("/strand)");
+            (*pTable)(0, 1) << _T("Hold Down Force Limit") << rptNewLine << _T("(") << ForceUnitTag(&pDisplayUnits->GetGeneralForceUnit().UnitOfMeasure) << _T("/strand)");
          }
          (*pTable)(0, 2) << _T("Status");
 

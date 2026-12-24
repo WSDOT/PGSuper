@@ -28,6 +28,8 @@
 #include <IFace\PrestressForce.h>
 #include <IFace\Bridge.h>
 
+using namespace WBFL::Reporter;
+
 
 CLossesChapterBuilder::CLossesChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
@@ -39,13 +41,13 @@ LPCTSTR CLossesChapterBuilder::GetName() const
    return TEXT("Prestress Loss Details");
 }
 
-rptChapter* CLossesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CLossesChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    auto pGdrRptSpec  = std::dynamic_pointer_cast<const CGirderReportSpecification>(pRptSpec);
    auto pBroker = pGdrRptSpec->GetBroker();
    const CGirderKey& girderKey(pGdrRptSpec->GetGirderKey());
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
    GET_IFACE2(pBroker, ILosses,          pILosses     );

@@ -50,12 +50,14 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
 
 
-static void haunch_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList,
+
+static void haunch_summary(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList,
                                   ColumnIndexType startIdx, ColumnIndexType endIdx, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
-static void haunch_minimum_note(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
+static void haunch_minimum_note(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits);
 
 
 CTexasHaunchChapterBuilder::CTexasHaunchChapterBuilder(bool bSelect) :
@@ -68,7 +70,7 @@ LPCTSTR CTexasHaunchChapterBuilder::GetName() const
    return TEXT("TxDOT Haunch Summary");
 }
 
-rptChapter* CTexasHaunchChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CTexasHaunchChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    // This can be called for multi or single girders
    std::shared_ptr<WBFL::EAF::Broker> pBroker;
@@ -107,7 +109,7 @@ rptChapter* CTexasHaunchChapterBuilder::Build(const std::shared_ptr<const WBFL::
       return nullptr;
    }
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
@@ -157,13 +159,13 @@ rptChapter* CTexasHaunchChapterBuilder::Build(const std::shared_ptr<const WBFL::
 
 
 
-void haunch_minimum_note(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
+void haunch_minimum_note(Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
    GET_IFACE2(pBroker,IGirderHaunch,pGdrHaunch);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, disp,   pDisplayUnits->GetDeflectionUnit(), true );
+   INIT_UV_PROTOTYPE( LengthUnitValue, disp,   pDisplayUnits->GetDeflectionUnit(), true );
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    bool is_multiple = girderList.size() > 1;
@@ -206,23 +208,23 @@ void haunch_minimum_note(rptChapter* pChapter, std::shared_ptr<WBFL::EAF::Broker
    *p << _T("Refer to the Least Haunch Depth column in the Haunch Details chapter in the Details report for the location of the minimum haunch value.");
 }
 
-void haunch_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList,
+void haunch_summary(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderList,
                            ColumnIndexType startIdx, ColumnIndexType endIdx,
                            std::shared_ptr<IEAFDisplayUnits> pDisplayUnits)
 {
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    ColumnIndexType numCols =  endIdx-startIdx+2;
 
-   rptRcTable* pTable = rptStyleManager::CreateTableNoHeading(numCols);
+   Table* pTable = StyleManager::CreateTableNoHeading(numCols);
    *p << pTable;
 
    // Right justify columns
    for (ColumnIndexType ic=0; ic<numCols; ic++)
    {
-      pTable->SetColumnStyle( ic, rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT) );
-      pTable->SetStripeRowColumnStyle( ic, rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT) );
+      pTable->SetColumnStyle( ic, StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT) );
+      pTable->SetStripeRowColumnStyle( ic, StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT) );
    }
 
    // Setup up some unit value prototypes
@@ -232,9 +234,9 @@ void haunch_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBro
    else
       large_volume_unit.Update(WBFL::Units::Measure::Meter3,0.001,12,2,WBFL::System::NumericFormatTool::Format::Fixed);
 
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, disp,   pDisplayUnits->GetDeflectionUnit(), false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, dispft, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptLength3UnitValue, volume,  large_volume_unit, false);
+   INIT_UV_PROTOTYPE( LengthUnitValue, disp,   pDisplayUnits->GetDeflectionUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, dispft, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( Length3UnitValue, volume,  large_volume_unit, false);
 
    // X, Y, Z rounded up to nearest 1/8"
    Float64 xyzToler = WBFL::Units::ConvertToSysUnits(0.125, WBFL::Units::Measure::Inch); 
@@ -392,7 +394,7 @@ void haunch_summary(rptChapter* pChapter,std::shared_ptr<WBFL::EAF::Broker> pBro
       row++;
 
       const WBFL::Units::LengthData& length_unit(pDisplayUnits->GetSpanLengthUnit()); // feet
-      rptFormattedLengthUnitValue cmpdim(&length_unit.UnitOfMeasure,length_unit.Tol,false,true,8,true,rptFormattedLengthUnitValue::RoundOff);
+      FormattedLengthUnitValue cmpdim(&length_unit.UnitOfMeasure,length_unit.Tol,false,true,8,true,FormattedLengthUnitValue::RoundOff);
       cmpdim.SetFormat(length_unit.Format);
       cmpdim.SetWidth(length_unit.Width);
       cmpdim.SetPrecision(length_unit.Precision);

@@ -34,11 +34,13 @@
 #include <PsgLib\PierData2.h>
 #include <PsgLib\GirderGroupData.h>
 
+using namespace WBFL::Reporter;
+
 
 
 // Function to report rows for combined pedestrian result
 inline void CombineReportPedResult(ILiveLoads::PedestrianLoadApplicationType appType,
-                              rptRcTable* pTable, ReactionUnitValueTool& reaction,
+                              Table* pTable, ReactionUnitValueTool& reaction,
                               RowIndexType row, ColumnIndexType& pedCol,
                               Float64 llMin, Float64 llMax, Float64 pedMin, Float64 pedMax)
 {
@@ -67,7 +69,7 @@ inline void CombineReportPedResult(ILiveLoads::PedestrianLoadApplicationType app
 }
 
 
-void CCombinedReactionTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedReactionTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                           const CGirderKey& girderKey, 
                                           std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                           IntervalIndexType intervalIdx, pgsTypes::AnalysisType analysisType,ReactionTableType tableType,
@@ -102,7 +104,7 @@ void CCombinedReactionTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, r
    }
 }
 
-void CCombinedReactionTable::BuildForBearingDesign(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedReactionTable::BuildForBearingDesign(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                           const CGirderKey& girderKey, 
                                           std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                           IntervalIndexType intervalIdx, pgsTypes::AnalysisType analysisType,bool bIncludeImpact) const
@@ -120,15 +122,15 @@ void CCombinedReactionTable::BuildForBearingDesign(std::shared_ptr<WBFL::EAF::Br
    }
 }
 
-void CCombinedReactionTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedReactionTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                           const CGirderKey& girderKey, 
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                          IntervalIndexType intervalIdx,pgsTypes::AnalysisType analysisType, ReactionTableType tableType,
                                          bool bDesign,bool bRating) const
 {
    // Build table
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false );
 
    // Tricky: the reaction tool below will dump out two lines per cell for bearing reactions with more than one bearing
    ReactionUnitValueTool reaction(tableType, reactu);
@@ -164,20 +166,20 @@ void CCombinedReactionTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::B
    // Use iterator to walk locations
    ReactionLocationIter iter = pForces->GetReactionLocations(pBridge,pPoi);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    bool bDoLimitStates = false; // liveLoadIntervalIdx <= intervalIdx && tableType == BearingReactionsTable;
-   rptRcTable* p_table = nullptr;
+   Table* p_table = nullptr;
 
-   RowIndexType row = CreateCombinedDeadLoadingTableHeading<rptForceUnitTag,WBFL::Units::ForceData>(&p_table,pBroker,(tableType==PierReactionsTable ? _T("Girder Line Pier Reactions"): _T("Girder Bearing Reactions")),
+   RowIndexType row = CreateCombinedDeadLoadingTableHeading<ForceUnitTag,WBFL::Units::ForceData>(&p_table,pBroker,(tableType==PierReactionsTable ? _T("Girder Line Pier Reactions"): _T("Girder Bearing Reactions")),
                                  true ,bRating,bDoLimitStates,
                                  analysisType,pDisplayUnits,pDisplayUnits->GetShearUnit());
 
    *p << p_table;
 
-   p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
-   p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
+   p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
+   p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
 
    GET_IFACE2(pBroker,IProductForces,pProdForces);
    pgsTypes::BridgeAnalysisType minBAT = pProdForces->GetBridgeAnalysisType(analysisType,pgsTypes::Minimize);
@@ -306,7 +308,7 @@ void CCombinedReactionTable::BuildCombinedDeadTable(std::shared_ptr<WBFL::EAF::B
    }
 }
 
-void CCombinedReactionTable::BuildLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedReactionTable::BuildLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                           const CGirderKey& girderKey, 
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,
                                          pgsTypes::AnalysisType analysisType, 
@@ -317,13 +319,13 @@ void CCombinedReactionTable::BuildLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pB
    GET_IFACE2(pBroker,IIntervals,pIntervals);
 
    // Build table
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false );
 
    // Tricky: the reaction tool below will dump out two lines per cell for bearing reactions with more than one bearing
    ReactionUnitValueTool reaction(BearingReactionsTable, reactu);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
@@ -359,13 +361,13 @@ void CCombinedReactionTable::BuildLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pB
    strLabel += std::_tstring(bDesign ? _T(" - Design Vehicles") : _T(" - Rating Vehicles"));
    strLabel += std::_tstring(bIncludeImpact ? _T(" (With Impact)") : _T(" (Without Impact)"));
 
-   rptRcTable* p_table=0;
-   RowIndexType Nhrows = CreateCombinedLiveLoadingTableHeading<rptForceUnitTag,WBFL::Units::ForceData>(&p_table, strLabel.c_str(),
+   Table* p_table=0;
+   RowIndexType Nhrows = CreateCombinedLiveLoadingTableHeading<ForceUnitTag,WBFL::Units::ForceData>(&p_table, strLabel.c_str(),
                                  true,bDesign,bPermit,bPedLoading,bRating,false, bIncludeImpact,analysisType,pRatingSpec,pDisplayUnits,pDisplayUnits->GetShearUnit());
    *p << p_table;
 
-   p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
-   p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
+   p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
+   p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
 
    // Compute start column for pedestrian-combined columns if needed
    ColumnIndexType startPedCol(INVALID_INDEX);
@@ -640,7 +642,7 @@ void CCombinedReactionTable::BuildLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pB
       row++;
    }
 
-   p = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   p = new Paragraph(StyleManager::GetFootnoteStyle());
    *pChapter << p;
    *p << (bIncludeImpact ? LIVELOAD_PER_GIRDER : LIVELOAD_PER_GIRDER_NO_IMPACT) << rptNewLine;
 
@@ -668,7 +670,7 @@ void CCombinedReactionTable::BuildLiveLoad(std::shared_ptr<WBFL::EAF::Broker> pB
    }
 }
 
-void CCombinedReactionTable::BuildBearingLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, rptChapter* pChapter,
+void CCombinedReactionTable::BuildBearingLimitStateTable(std::shared_ptr<WBFL::EAF::Broker> pBroker, Chapter* pChapter,
                                          const CGirderKey& girderKey, bool bIncludeImpact,
                                          std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,IntervalIndexType intervalIdx,
                                          pgsTypes::AnalysisType analysisType,
@@ -677,8 +679,8 @@ void CCombinedReactionTable::BuildBearingLimitStateTable(std::shared_ptr<WBFL::E
    ATLASSERT(!(bDesign&&bRating)); // these are separate tables, can't do both
 
    // Build table
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
-   INIT_UV_PROTOTYPE( rptForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, location, pDisplayUnits->GetSpanLengthUnit(), false );
+   INIT_UV_PROTOTYPE( ForceUnitValue, reactu, pDisplayUnits->GetShearUnit(), false );
 
    // Tricky: the reaction tool below will dump out two lines per cell for bearing reactions with more than one bearing
    ReactionUnitValueTool reaction(BearingReactionsTable, reactu);
@@ -694,19 +696,19 @@ void CCombinedReactionTable::BuildBearingLimitStateTable(std::shared_ptr<WBFL::E
    bool bPermit = pLsForces->IsStrengthIIApplicable(girderKey);
    bool bPedLoading = pProductLoads->HasPedestrianLoad(girderKey);
 
-   rptParagraph* p = new rptParagraph;
+   Paragraph* p = new Paragraph;
    *pChapter << p;
 
    std::_tstring strLabel(_T("Girder Bearing Reactions"));
    strLabel += std::_tstring(bIncludeImpact ? _T(" (With Impact)") : _T(" (Without Impact)"));
 
-   rptRcTable * p_table;
-   RowIndexType row = CreateLimitStateTableHeading<rptForceUnitTag,WBFL::Units::ForceData>(&p_table, strLabel.c_str(),
+   Table * p_table;
+   RowIndexType row = CreateLimitStateTableHeading<ForceUnitTag,WBFL::Units::ForceData>(&p_table, strLabel.c_str(),
                              true,bDesign,bPermit,bRating,false,analysisType,pRatingSpec,pDisplayUnits,pDisplayUnits->GetShearUnit());
    *p << p_table;
 
-   p_table->SetColumnStyle(0,rptStyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
-   p_table->SetStripeRowColumnStyle(0,rptStyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
+   p_table->SetColumnStyle(0,StyleManager::GetTableCellStyle(CB_NONE | CJ_RIGHT));
+   p_table->SetStripeRowColumnStyle(0,StyleManager::GetTableStripeRowCellStyle(CB_NONE | CJ_RIGHT));
 
    GET_IFACE2(pBroker,IProductForces,pProdForces);
    pgsTypes::BridgeAnalysisType maxBAT = pProdForces->GetBridgeAnalysisType(analysisType,pgsTypes::Maximize);

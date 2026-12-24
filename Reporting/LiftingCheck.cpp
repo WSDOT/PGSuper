@@ -44,6 +44,8 @@
 
 #include <EAF/EAFApp.h>
 
+using namespace WBFL::Reporter;
+
 
 /****************************************************************************
 CLASS
@@ -72,7 +74,7 @@ CLiftingCheck& CLiftingCheck::operator= (const CLiftingCheck& rOther)
    return *this;
 }
 
-void CLiftingCheck::Build(rptChapter* pChapter,
+void CLiftingCheck::Build(Chapter* pChapter,
                           std::shared_ptr<WBFL::EAF::Broker> pBroker,const CGirderKey& girderKey,
                           std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
@@ -89,11 +91,11 @@ void CLiftingCheck::Build(rptChapter* pChapter,
    }
    else
    {
-      rptParagraph* pTitle = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pTitle = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pTitle;
       *pTitle << _T("Check for Lifting in Casting Yard") << rptNewLine;
 
-      rptParagraph* p = new rptParagraph;
+      Paragraph* p = new Paragraph;
       *pChapter << p;
 
       *p << color(Red) << _T("Lifting analysis disabled in Project Criteria. No analysis performed.") << color(Black) << rptNewLine;
@@ -104,7 +106,7 @@ void CLiftingCheck::Build(rptChapter* pChapter,
    }
 }
 
-void CLiftingCheck::Build(rptChapter* pChapter,
+void CLiftingCheck::Build(Chapter* pChapter,
    std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,
    std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
@@ -119,12 +121,12 @@ void CLiftingCheck::Build(rptChapter* pChapter,
       {
          std::_tstringstream os;
          os << _T("Segment ") << LABEL_SEGMENT(segmentKey.segmentIndex) << std::endl;
-         rptParagraph* pTitle = new rptParagraph(rptStyleManager::GetHeadingStyle());
+         Paragraph* pTitle = new Paragraph(StyleManager::GetHeadingStyle());
          *pChapter << pTitle;
          pTitle->SetName(os.str().c_str());
          *pTitle << pTitle->GetName() << rptNewLine;
 
-         rptParagraph* p = new rptParagraph;
+         Paragraph* p = new Paragraph;
          *pChapter << p;
       }
       auto pArtifact = pArtifacts->GetLiftingCheckArtifact(segmentKey);
@@ -138,11 +140,11 @@ void CLiftingCheck::Build(rptChapter* pChapter,
    }
    else
    {
-      rptParagraph* pTitle = new rptParagraph(rptStyleManager::GetHeadingStyle());
+      Paragraph* pTitle = new Paragraph(StyleManager::GetHeadingStyle());
       *pChapter << pTitle;
       *pTitle << _T("Check for Lifting in Casting Yard") << rptNewLine;
 
-      rptParagraph* p = new rptParagraph;
+      Paragraph* p = new Paragraph;
       *pChapter << p;
 
       *p << color(Red) << _T("Lifting analysis disabled in Project Criteria. No analysis performed.") << color(Black) << rptNewLine;

@@ -28,6 +28,8 @@
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 
+using namespace WBFL::Reporter;
+
 
 
 CColumnPropertiesTable::CColumnPropertiesTable()
@@ -55,13 +57,13 @@ CColumnPropertiesTable& CColumnPropertiesTable::operator= (const CColumnProperti
 }
 
 //======================== OPERATIONS =======================================
-rptRcTable* CColumnPropertiesTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Table* CColumnPropertiesTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, l, pDisplayUnits->GetSpanLengthUnit(), false);
-   INIT_UV_PROTOTYPE( rptAreaUnitValue, l2, pDisplayUnits->GetAreaUnit(), false );
-   INIT_UV_PROTOTYPE( rptLength4UnitValue, l4, pDisplayUnits->GetMomentOfInertiaUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, l, pDisplayUnits->GetSpanLengthUnit(), false);
+   INIT_UV_PROTOTYPE( AreaUnitValue, l2, pDisplayUnits->GetAreaUnit(), false );
+   INIT_UV_PROTOTYPE( Length4UnitValue, l4, pDisplayUnits->GetMomentOfInertiaUnit(), false );
 
-   rptRcTable* pLayoutTable = rptStyleManager::CreateLayoutTable(1);
+   Table* pLayoutTable = StyleManager::CreateLayoutTable(1);
 
    RowIndexType layoutTableRow = 0;
    GET_IFACE2(pBroker,IBridge,pBridge);
@@ -76,14 +78,14 @@ rptRcTable* CColumnPropertiesTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBr
       CString strLabel;
       strLabel.Format(_T("Pier %s"),LABEL_PIER(pierIdx));
 
-      rptRcTable* xs_table = rptStyleManager::CreateDefaultTable(4,strLabel);
+      Table* xs_table = StyleManager::CreateDefaultTable(4,strLabel);
       (*pLayoutTable)(layoutTableRow++,0) << xs_table;
 
       ColumnIndexType tableColIdx = 0;
       (*xs_table)(0,tableColIdx++) << _T("Column");
-      (*xs_table)(0,tableColIdx++) << COLHDR(_T("Height"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-      (*xs_table)(0,tableColIdx++) << COLHDR(_T("A"), rptLength2UnitTag, pDisplayUnits->GetAreaUnit() );
-      (*xs_table)(0,tableColIdx++) << COLHDR(_T("I"), rptLength4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
+      (*xs_table)(0,tableColIdx++) << COLHDR(_T("Height"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+      (*xs_table)(0,tableColIdx++) << COLHDR(_T("A"), Length2UnitTag, pDisplayUnits->GetAreaUnit() );
+      (*xs_table)(0,tableColIdx++) << COLHDR(_T("I"), Length4UnitTag, pDisplayUnits->GetMomentOfInertiaUnit() );
 
       RowIndexType rowIdx = xs_table->GetNumberOfHeaderRows();
       ColumnIndexType nColumns = pBridge->GetColumnCount(pierIdx);

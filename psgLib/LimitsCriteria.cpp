@@ -25,6 +25,8 @@
 #include "SpecLibraryEntryImpl.h"
 #include <EAF/EAFDisplayUnits.h>
 
+using namespace WBFL::Reporter;
+
 LimitsCriteria::LimitsCriteria()
 {
    bCheckStirrupSpacingCompatibility = true;
@@ -118,7 +120,7 @@ bool LimitsCriteria::Compare(const LimitsCriteria& other, const SpecLibraryEntry
    return bSame;
 }
 
-void LimitsCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void LimitsCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
 }
 

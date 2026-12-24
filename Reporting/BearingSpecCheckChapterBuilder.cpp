@@ -67,6 +67,8 @@
 #include <EngTools/BearingReporter.h>
 #include <AgentTools.h>
 
+using namespace WBFL::Reporter;
+
 
 
 /****************************************************************************
@@ -90,10 +92,10 @@ LPCTSTR CBearingSpecCheckChapterBuilder::GetName() const
    return TEXT("Bearing Specification Check Details");
 }
 
-rptChapter* CBearingSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CBearingSpecCheckChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
-   rptParagraph* pPara = new rptParagraph;
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
    auto pBrgRptSpec = std::dynamic_pointer_cast<const CBearingReportSpecification>(pRptSpec);

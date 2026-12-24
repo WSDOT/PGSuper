@@ -34,6 +34,8 @@
 
 #include <WBFLCogo.h>
 
+using namespace WBFL::Reporter;
+
 
 // The overhang is taken as constant along a span when the spread between the largest and
 // smallest value is within this tolerance. The tolerance is deliberately no finer than the
@@ -41,7 +43,7 @@
 // reported at mid-span.
 static const Float64 g_OverhangTolerance = WBFL::Units::ConvertToSysUnits(0.001,WBFL::Units::Measure::Feet);
 
-void deck_overhangs(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter);
+void deck_overhangs(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter);
 
 /****************************************************************************
 CLASS
@@ -64,7 +66,7 @@ LPCTSTR CDeckOverhangChapterBuilder::GetName() const
    return TEXT("Deck Overhangs");
 }
 
-rptChapter* CDeckOverhangChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
+Chapter* CDeckOverhangChapterBuilder::Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const
 {
    USES_CONVERSION;
 
@@ -74,7 +76,7 @@ rptChapter* CDeckOverhangChapterBuilder::Build(const std::shared_ptr<const WBFL:
 
    GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
 
-   rptChapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
+   Chapter* pChapter = CPGSuperChapterBuilder::Build(pRptSpec,level);
 
    deck_overhangs(pBroker,pDisplayUnits,pChapter);
 
@@ -106,13 +108,13 @@ std::unique_ptr<WBFL::ReportMgr::ChapterBuilder> CDeckOverhangChapterBuilder::Cl
 //======================== ACCESS     =======================================
 //======================== INQUERY    =======================================
 
-void deck_overhangs(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,rptChapter* pChapter)
+void deck_overhangs(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits,Chapter* pChapter)
 {
    GET_IFACE2(pBroker, IBridge,pBridge);
    GET_IFACE2_NOCHECK(pBroker, IRoadway,pAlignment);
    GET_IFACE2_NOCHECK(pBroker, IPointOfInterest,pPoi);
 
-   rptParagraph* pPara = new rptParagraph;
+   Paragraph* pPara = new Paragraph;
    (*pChapter) << pPara;
 
    if ( !pBridge->HasDeckOverhang() )
@@ -129,9 +131,9 @@ void deck_overhangs(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
    }
 
    INIT_UV_PROTOTYPE( rptPointOfInterest, location,  pDisplayUnits->GetSpanLengthUnit(),      false );
-   INIT_UV_PROTOTYPE( rptLengthUnitValue, cogoPoint, pDisplayUnits->GetAlignmentLengthUnit(), false );
+   INIT_UV_PROTOTYPE( LengthUnitValue, cogoPoint, pDisplayUnits->GetAlignmentLengthUnit(), false );
 
-   rptRcTable* pTable = rptStyleManager::CreateDefaultTable(11,_T(""));
+   Table* pTable = StyleManager::CreateDefaultTable(11,_T(""));
    (*pPara) << pTable << rptNewLine;
 
    pTable->SetNumberOfHeaderRows(2);
@@ -150,17 +152,17 @@ void deck_overhangs(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
 
    pTable->SetColumnSpan(0, col, 4);
    (*pTable)(0, col) << _T("Minimum Overhang");
-   (*pTable)(1, col++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Support"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(1, col++) << COLHDR(_T("Overhang"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+   (*pTable)(1, col++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Support"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(1, col++) << COLHDR(_T("Overhang"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
    (*pTable)(1, col++) << _T("Station");
-   (*pTable)(1, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+   (*pTable)(1, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
    pTable->SetColumnSpan(0, col, 4);
    (*pTable)(0, col) << _T("Maximum Overhang");
-   (*pTable)(1, col++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Support"), rptLengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
-   (*pTable)(1, col++) << COLHDR(_T("Overhang"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+   (*pTable)(1, col++) << COLHDR(_T("Location from") << rptNewLine << _T("Left Support"), LengthUnitTag, pDisplayUnits->GetSpanLengthUnit());
+   (*pTable)(1, col++) << COLHDR(_T("Overhang"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
    (*pTable)(1, col++) << _T("Station");
-   (*pTable)(1, col++) << COLHDR(_T("Offset"), rptLengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
+   (*pTable)(1, col++) << COLHDR(_T("Offset"), LengthUnitTag, pDisplayUnits->GetAlignmentLengthUnit());
 
    bool bNoOverhang = false; // set when the 1/2 tw test is not satisfied anywhere in the bridge
 
@@ -256,7 +258,7 @@ void deck_overhangs(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
                }
                col++;
 
-               (*pTable)(row,col++) << rptRcStation(station, &pDisplayUnits->GetStationFormat() );
+               (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
                (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             }
 
@@ -265,7 +267,7 @@ void deck_overhangs(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
       }
    }
 
-   pPara = new rptParagraph(rptStyleManager::GetFootnoteStyle());
+   pPara = new Paragraph(StyleManager::GetFootnoteStyle());
    (*pChapter) << pPara;
    *pPara << _T("The centerline of the exterior web is taken at the top of the girder. This is the same reference the live load distribution factor computations use for ") << Sub2(_T("d"),_T("e")) << _T(".") << rptNewLine;
 

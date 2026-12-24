@@ -22,6 +22,8 @@
 #include "StdAfx.h"
 #include <PsgLib\TransferLengthCriteria.h>
 #include <PsgLib/DifferenceItem.h>
+
+using namespace WBFL::Reporter;
 //#include <EAF/EAFDisplayUnits.h>
 
 bool TransferLengthCriteria::operator==(const TransferLengthCriteria& other) const
@@ -47,11 +49,11 @@ bool TransferLengthCriteria::Compare(const TransferLengthCriteria& other, const 
    return bSame;
 }
 
-void TransferLengthCriteria::Report(rptChapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void TransferLengthCriteria::Report(Chapter* pChapter, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    if (CalculationMethod == pgsTypes::TransferLengthCalculationMethod::MinuteValue)
    {
-      rptParagraph* pPara = new rptParagraph;
+      Paragraph* pPara = new Paragraph;
       *pChapter << pPara;
 
       *pPara << _T("Transfer length assumed to be zero") << rptNewLine;
