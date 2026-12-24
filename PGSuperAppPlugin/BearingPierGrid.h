@@ -22,6 +22,7 @@
 #pragma once
 
 #include <PsgLib\BridgeDescription2.h>
+#include <System\Tokenizer.h>
 #include "BearingDetailsDlg.h"
 
 // Local data structures for Bearing Data at pier

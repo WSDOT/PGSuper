@@ -22,11 +22,9 @@
 
 #include "StdAfx.h"
 #include <Reporting\ProductMomentsTable.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 
-#include <IFace\DocumentType.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <IFace\ReportOptions.h>

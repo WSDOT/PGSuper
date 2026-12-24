@@ -27,7 +27,6 @@
 #include <Graphs/ExportGraphXYTool.h>
 
 #include <EAF\EAFUtilities.h>
-#include <IFace\DocumentType.h>
 #include <IFace\Bridge.h>
 #include <IFace\Intervals.h>
 #include <IFace\Selection.h>

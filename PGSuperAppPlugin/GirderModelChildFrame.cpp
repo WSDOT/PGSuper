@@ -38,7 +38,6 @@
 #include <IFace\Bridge.h>
 #include <IFace\Project.h>
 #include <IFace\DrawBridgeSettings.h>
-#include <IFace\DocumentType.h>
 #include <EAF\EAFDisplayUnits.h>
 #include <IFace\EditByUI.h>
 #include <IFace/PointOfInterest.h>

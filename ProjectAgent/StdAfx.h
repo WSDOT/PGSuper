@@ -34,7 +34,6 @@
 #include <atlbase.h>
 
 // This library uses these WBFL services
-#include <System\System.h>
 #include <Units\Units.h>
 
 #include <WBFLTools.h>

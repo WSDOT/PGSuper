@@ -29,7 +29,6 @@
 
 #include <IFace/Tools.h>
 #include <EAF\EAFDisplayUnits.h>
-#include "PGSuperUnits.h"
 
 
 

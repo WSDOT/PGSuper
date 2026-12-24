@@ -27,12 +27,10 @@
 #include <Graphs/ExportGraphXYTool.h>
 
 #include <EAF\EAFUtilities.h>
-#include <IFace\DocumentType.h>
 #include <IFace\Bridge.h>
 #include <IFace\Intervals.h>
 #include <IFace\Selection.h>
 #include <IFace\EditByUI.h>
-#include <IFace\Transactions.h>
 #include <IFace\Design.h>
 
 #include <Hints.h>

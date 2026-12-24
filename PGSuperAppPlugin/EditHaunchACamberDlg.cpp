@@ -29,10 +29,8 @@
 #include "EditHaunchDlg.h"
 
 #include <EAF\EAFMainFrame.h>
-#include <EAF\EAFDisplayUnits.h>
 #include <EAF\EAFDocument.h>
 
-#include "PGSuperUnits.h"
 #include "PGSuperDoc.h"
 #include "Utilities.h"
 

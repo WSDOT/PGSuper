@@ -22,7 +22,6 @@
 
 #include "stdafx.h"
 #include <Reporting\LibraryUsageTable.h>
-#include <Reporting\ReportNotes.h>
 
 #include <IFace/Tools.h>
 #include <IFace\Project.h>

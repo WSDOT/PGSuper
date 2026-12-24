@@ -31,7 +31,6 @@
 #include <PsgLib\PointLoadData.h>
 #include <PsgLib\DistributedLoadData.h>
 #include <PsgLib\MomentLoadData.h>
-#include <System\System.h>
 
 /////////////////////////////////////////////////////////////////////////////
 // CEditLoadsView form view

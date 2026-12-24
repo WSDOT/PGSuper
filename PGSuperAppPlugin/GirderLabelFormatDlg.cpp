@@ -24,7 +24,6 @@
 //
 
 #include "stdafx.h"
-#include "PGSuperApp.h"
 #include "GirderLabelFormatDlg.h"
 
 

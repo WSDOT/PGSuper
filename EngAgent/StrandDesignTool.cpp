@@ -32,7 +32,6 @@
 
 #include <psgLib/SpecLibraryEntry.h>
 #include <PsgLib\BridgeDescription2.h>
-#include <PsgLib\LoadFactors.h>
 
 #include "PsForceEng.h"
 #include "StrandDesignTool.h"

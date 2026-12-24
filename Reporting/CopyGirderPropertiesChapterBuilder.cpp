@@ -26,7 +26,6 @@
 #include <Reporting\CopyGirderPropertiesReportSpecification.h>
 
 #include <IFace\Project.h>
-#include <IFace\DocumentType.h>
 
 
 

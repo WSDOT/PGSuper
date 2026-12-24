@@ -23,7 +23,6 @@
 #include "StdAfx.h"
 
 #include <Reporting\LongReinfShearCheck.h>
-#include <Reporting\ReportNotes.h>
 
 #include <IFace/Tools.h>
 #include <EAF/EAFDisplayUnits.h>
@@ -41,7 +40,6 @@
 
 #include <PsgLib\SpecLibraryEntry.h>
 
-#include <Reporter\ReportingUtils.h>
 
 
 

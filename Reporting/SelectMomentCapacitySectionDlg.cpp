@@ -30,7 +30,6 @@
 
 #include <IFace/Tools.h>
 #include <IFace\Bridge.h>
-#include <IFace\DocumentType.h>
 #include <IFace/PointOfInterest.h>
 #include <EAF\EAFDisplayUnits.h>
 

@@ -28,10 +28,8 @@
 #include "EditBearingDlg.h"
 
 #include <EAF\EAFMainFrame.h>
-#include <EAF\EAFDisplayUnits.h>
 #include <EAF\EAFDocument.h>
 
-#include "PGSuperUnits.h"
 
 #include <PsgLib\BridgeDescription2.h>
 

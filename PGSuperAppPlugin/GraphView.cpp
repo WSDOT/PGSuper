@@ -31,7 +31,6 @@
 #include "PGSuperCalculationSheet.h"
 #include <IFace\VersionInfo.h>
 
-#include <EAF\PluginApp.h>
 
 #include "Hints.h"
 

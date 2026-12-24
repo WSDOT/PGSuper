@@ -39,7 +39,6 @@
 #include <IFace\AnalysisResults.h>
 #include <IFace\Project.h>
 #include <EAF/AutoProgress.h>
-#include <IFace\DocumentType.h>
 #include <IFace/PointOfInterest.h>
 
 #include <Lrfd/BDSManager.h>

@@ -32,7 +32,6 @@
 #include "PierDetailsDlg.h"
 #include "TimelineEventDlg.h"
 #include "EditHaunchDlg.h"
-#include "Utilities.h"
 
 #include <IFace/Tools.h>
 #include <EAF\EAFDisplayUnits.h>

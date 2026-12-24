@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\LiveLoadDetailsChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 
 #include <IFace/Tools.h>
 #include <EAF\EAFDisplayUnits.h>

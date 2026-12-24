@@ -21,7 +21,6 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
-#include "KDOTExport.h"
 #include "KDOTComponentInfo.h"
 #include "resource.h"
 #include <MFCTools\VersionInfo.h>

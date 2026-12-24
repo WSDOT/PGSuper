@@ -36,7 +36,6 @@
 #include <EAF\EAFDisplayUnits.h>
 #include <EAF/AutoProgress.h>
 #include <IFace\Intervals.h>
-#include <IFace\DocumentType.h>
 #include <IFace\Alignment.h>
 #include <IFace\GirderHandlingSpecCriteria.h>
 

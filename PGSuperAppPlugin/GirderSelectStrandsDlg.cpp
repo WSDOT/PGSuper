@@ -31,7 +31,6 @@
 #include <EAF\EAFDisplayUnits.h>
 
 #include <PgsExt\DesignConfigUtil.h>
-#include "PGSuperColors.h"
 #include "PGSuperUIUtil.h"
 
 #define BORDER 7

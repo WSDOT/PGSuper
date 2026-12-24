@@ -41,7 +41,6 @@
 #include <IFace\Artifact.h>
 #include <IFace\Bridge.h>
 #include <IFace\GirderHandlingSpecCriteria.h>
-#include <IFace\DocumentType.h>
 
 #include <MFCTools\Text.h>
 

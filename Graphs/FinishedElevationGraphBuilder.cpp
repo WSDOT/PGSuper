@@ -37,7 +37,6 @@
 #include <IFace\Intervals.h>
 #include <IFace\Bridge.h>
 #include <IFace\Project.h>
-#include <IFace\DocumentType.h>
 #include <IFace\Alignment.h>
 #include <IFace\EditByUI.h>
 #include <IFace\AnalysisResults.h>

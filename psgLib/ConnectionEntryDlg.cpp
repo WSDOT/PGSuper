@@ -25,7 +25,6 @@
 
 #include "stdafx.h"
 #include <PsgLib\PsgLib.h>
-#include <PsgLib/Helpers.h>
 #include "ConnectionEntryDlg.h"
 #include <MfcTools\CustomDDX.h>
 #include <EAF\EAFApp.h>

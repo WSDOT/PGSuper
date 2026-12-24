@@ -22,7 +22,6 @@
 
 #include "stdafx.h"
 #include "TxDOTAgentApp.h"
-#include "dllmain.h"
 
 #include "TxDOTAppPluginComponentInfo.h"
 #include "resource.h"

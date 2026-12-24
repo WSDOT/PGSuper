@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\InterfaceShearTable.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 #include <PgsExt\GirderArtifact.h>
@@ -30,7 +29,6 @@
 
 #include <IFace/Tools.h>
 #include <EAF/EAFDisplayUnits.h>
-#include <IFace\DocumentType.h>
 #include <IFace\Bridge.h>
 #include <IFace\Project.h>
 #include <IFace\Artifact.h>

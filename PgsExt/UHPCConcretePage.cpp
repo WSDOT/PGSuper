@@ -35,7 +35,6 @@
 #include <EAF\EAFDocument.h>
 #include <IFace\Bridge.h>
 
-#include <PGSuperColors.h>
 #include "..\Documentation\PGSuper.hh"
 
 

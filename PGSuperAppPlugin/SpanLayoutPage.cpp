@@ -26,14 +26,11 @@
 #include "stdafx.h"
 #include "resource.h"
 #include "PGSuperDoc.h"
-#include "PGSuperColors.h"
 #include "SpanLayoutPage.h"
 #include "SpanDetailsDlg.h"
 #include "EditHaunchDlg.h"
-#include "Utilities.h"
 
 #include <IFace/Tools.h>
-#include <IFace\DocumentType.h>
 #include <EAF\EAFDisplayUnits.h>
 
 #include <MFCTools\CustomDDX.h>

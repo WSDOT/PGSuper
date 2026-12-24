@@ -23,7 +23,6 @@
 #include "StdAfx.h"
 #include <Reporting\UserStressTable.h>
 #include <Reporting\UserMomentsTable.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 

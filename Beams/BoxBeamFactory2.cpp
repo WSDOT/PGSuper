@@ -23,9 +23,7 @@
 // BoxBeamFactory2.cpp : Implementation of CBoxBeamFactory2
 #include "stdafx.h"
 #include "Beams.h"
-#include <Plugins\Beams.h>
 
-#include <Plugins\BeamFamilyCLSID.h>
 
 #include "BoxBeamFactory2.h"
 #include "BoxBeamDistFactorEngineer.h"
@@ -42,6 +40,7 @@
 
 #include <EAF/EAFStatusCenter.h>
 #include <PgsExt\StatusItem.h>
+#include <System\XStructuredLoad.h>
 
 using namespace PGS::Beams;
 

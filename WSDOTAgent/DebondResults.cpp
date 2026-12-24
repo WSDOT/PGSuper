@@ -27,7 +27,6 @@
 #include <IFace\Bridge.h>
 #include <IFace/PointOfInterest.h>
 
-#include <Plugins\BeamFamilyCLSID.h>
 
 
 int CDebondResults::GetDebondDetails(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, std::vector<DebondInformation>& debondInfo) const

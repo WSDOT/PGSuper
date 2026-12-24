@@ -60,7 +60,6 @@
 #include "GirderDisplayObjectEvents.h"
 #include "DisplayObjectFactory.h"
 
-#include "PGSuperColors.h"
 
 #include <sstream>
 

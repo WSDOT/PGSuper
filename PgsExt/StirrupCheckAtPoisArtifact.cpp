@@ -400,7 +400,6 @@ CLASS
    pgsVerticalShearArtifact
 ****************************************************************************/
 
-#include <PGSExt\StirrupCheckAtPoisArtifact.h>
 
 bool pgsVerticalShearArtifact::IsApplicable() const
 {

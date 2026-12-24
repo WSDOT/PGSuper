@@ -37,7 +37,6 @@
 #include <WBFLGenericBridgeTools.h>
 
 
-#include <System\System.h>
 #include <PgsExt\ReportPointOfInterest.h>
 #include <Units\Units.h>
 

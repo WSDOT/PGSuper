@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\EffFlangeWidthDetailsChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 

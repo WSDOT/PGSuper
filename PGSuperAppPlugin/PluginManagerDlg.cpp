@@ -23,7 +23,6 @@
 //
 
 #include "stdafx.h"
-#include "PGSuperApp.h"
 #include "PluginManagerDlg.h"
 
 

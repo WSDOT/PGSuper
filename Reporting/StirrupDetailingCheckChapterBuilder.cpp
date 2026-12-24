@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\StirrupDetailingCheckChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 #include <PgsExt\GirderArtifact.h>

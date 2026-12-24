@@ -26,7 +26,6 @@
 #include <Reporting\CopyPierPropertiesReportSpecification.h>
 
 #include <IFace\Project.h>
-#include <IFace\DocumentType.h>
 
 
 

@@ -25,7 +25,6 @@
 #include <numeric>
 
 #include <Reporting\StressChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 #include <Reporting\CastingYardStressTable.h>
 #include <Reporting\ProductStressTable.h>
 #include <Reporting\UserStressTable.h>

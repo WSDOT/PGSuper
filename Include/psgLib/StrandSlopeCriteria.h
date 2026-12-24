@@ -24,6 +24,8 @@
 
 
 #include "PsgLibLib.h"
+#include <System\IStructuredLoad.h>
+#include <System\IStructuredSave.h>
 #include <Materials/PsStrand.h>
 
 class rptChapter;

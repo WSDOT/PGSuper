@@ -26,6 +26,7 @@
 #include <Units\Convert.h>
 #include <WbflAtlExt.h>
 #include <limits>
+#include <System\XStructuredLoad.h>
 
 
 /****************************************************************************

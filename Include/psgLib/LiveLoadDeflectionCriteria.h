@@ -24,6 +24,8 @@
 
 
 #include "PsgLibLib.h"
+#include <System\IStructuredLoad.h>
+#include <System\IStructuredSave.h>
 
 class rptChapter;
 class IEAFDisplayUnits;

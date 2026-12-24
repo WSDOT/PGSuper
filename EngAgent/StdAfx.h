@@ -39,6 +39,5 @@
 #include <WBFLSTL.h>
 #include <Stability\Stability.h>
 
-#include <System\System.h>
 #include <LRFD\Lrfd.h>
 #include <Math\Math.h>

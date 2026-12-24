@@ -31,7 +31,6 @@
 #include "TimelineEventDlg.h"
 #include "SelectItemDlg.h"
 #include "EditHaunchDlg.h"
-#include "Utilities.h"
 
 #include <IFace/Tools.h>
 #include <EAF\EAFDisplayUnits.h>

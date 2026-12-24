@@ -92,7 +92,6 @@
 #include <Reporting\HaulingCheckChapterBuilder.h>
 #include <Reporting\BridgeAnalysisChapterBuilder.h>
 
-#include <Reporting\IntervalChapterBuilder.h>
 #include <Reporting\GirderTendonGeometryChapterBuilder.h>
 #include <Reporting\SegmentTendonGeometryChapterBuilder.h>
 #include <Reporting\TimeStepParametersChapterBuilder.h>

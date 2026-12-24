@@ -33,7 +33,6 @@
 #include <IFace\AnalysisResults.h>
 #include <IFace\Project.h>
 #include <IFace\Intervals.h>
-#include <IFace\DocumentType.h>
 #include <EAF\EAFDisplayUnits.h>
 
 #include <PGSuperException.h>

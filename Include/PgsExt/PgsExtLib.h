@@ -26,7 +26,6 @@
 #include <WBFLAtlExt.h>
 
 #include <Units\Units.h>
-#include <System\System.h>
 #include <LRFD\LRFD.h>
 
 #include <EAF\EAFUtilities.h>

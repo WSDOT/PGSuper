@@ -73,7 +73,6 @@
 #include <System\Flags.h>
 #include <Materials/Materials.h>
 
-#include <IFace\DrawBridgeSettings.h>
 #include <EAF\EAFDisplayUnits.h>
 #include <IFace\ShearCapacity.h>
 #include <IFace\GirderHandling.h>

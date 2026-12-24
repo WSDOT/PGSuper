@@ -24,7 +24,6 @@
 //
 
 #include "stdafx.h"
-#include "PGSuperApp.h"
 #include "GirderEditorSettingsSheet.h"
 #include "IFace\DrawBridgeSettings.h"
 #include <System\Flags.h>

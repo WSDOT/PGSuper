@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\PrestressLossTable.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 #include <PsgLib\StrandData.h>

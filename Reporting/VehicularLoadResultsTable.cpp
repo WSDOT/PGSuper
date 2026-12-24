@@ -22,13 +22,11 @@
 
 #include "StdAfx.h"
 #include <Reporting\VehicularLoadResultsTable.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 
 #include <IFace/Tools.h>
 #include <EAF/EAFDisplayUnits.h>
-#include <IFace\DocumentType.h>
 #include <IFace\Bridge.h>
 #include <IFace\Intervals.h>
 #include <IFace\AnalysisResults.h>

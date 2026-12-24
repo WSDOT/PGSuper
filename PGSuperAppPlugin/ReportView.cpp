@@ -32,7 +32,6 @@
 #include "Hints.h"
 
 #include <IFace/Tools.h>
-#include <IFace\DocumentType.h>
 #include <EAF/AutoProgress.h>
 #include <EAF\EAFStatusCenter.h>
 

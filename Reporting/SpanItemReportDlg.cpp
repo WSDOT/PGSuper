@@ -28,7 +28,6 @@
 
 #include <IFace\Tools.h>
 #include <IFace\Bridge.h>
-#include <IFace\DocumentType.h>
 
 #include <PsgLib\GirderLabel.h>
 #include <EAF\EAFDocument.h>

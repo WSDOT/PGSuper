@@ -34,7 +34,6 @@
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <IFace\PrestressForce.h>
-#include <IFace\DocumentType.h>
 #include <EAF\EAFDisplayUnits.h>
 #include <EAF\EAFDocument.h>
 #include <IFace\Intervals.h>
@@ -45,7 +44,6 @@
 
 #include <PgsExt\CustomDDX.h>
 
-#include "PGSuperColors.h"
 #include <PgsExt\DesignConfigUtil.h>
 
 #include "GirderDescDlg.h" // for ReconcileDebonding

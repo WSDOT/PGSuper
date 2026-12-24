@@ -22,7 +22,6 @@
 
 // PGSuperExporter.cpp : Implementation of CPGSuperExporter
 #include "stdafx.h"
-#include "KDOTExport.h"
 #include "KDOTDataExporter.h"
 #include "ExportDlg.h"
 

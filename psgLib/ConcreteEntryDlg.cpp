@@ -41,7 +41,6 @@
 #include <PsgLib\PsgLib.h>
 #include "ConcreteEntryDlg.h"
 #include <MfcTools\CustomDDX.h>
-#include <Colors.h>
 #include <System\Tokenizer.h>
 
 

@@ -25,7 +25,6 @@
 #include <numeric>
 
 #include <Reporting\MVRChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 #include <Reporting\CastingYardMomentsTable.h>
 #include <Reporting\ProductAxialTable.h>
 #include <Reporting\ProductMomentsTable.h>
@@ -47,7 +46,6 @@
 #include <Reporting\LiveLoadDistributionFactorTable.h>
 #include <Reporting\VehicularLoadResultsTable.h>
 #include <Reporting\VehicularLoadReactionTable.h>
-#include <Reporting\CombinedReactionTable.h>
 
 #include <IFace\Bridge.h>
 #include <EAF\EAFDisplayUnits.h>

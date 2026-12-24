@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\ADimChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 #include <Reporting\DeckElevationChapterBuilder.h>
 
 #include <IFace/Tools.h>

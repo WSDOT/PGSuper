@@ -54,6 +54,7 @@
 #include <psgLib/SpecificationCriteria.h>
 #include <psgLib/SpecLibraryEntry.h>
 #include <psgLib/GirderLibraryEntry.h>
+#include <System\XStructuredLoad.h>
 
 using namespace PGS::Beams;
 

@@ -27,10 +27,8 @@
 #include "PGSuperApp.h"
 #include "resource.h"
 #include "PGSuperDoc.h"
-#include "PGSuperColors.h"
 #include "PGSuperUnits.h"
 #include "GirderDescGeneralPage.h"
-#include "Utilities.h"
 
 #include <IFace/Tools.h>
 #include <IFace\Project.h>
@@ -49,7 +47,6 @@
 #include <Atlddx.h>
 #include <system\tokenizer.h>
 
-#include "PGSuperUnits.h"
 
 
 

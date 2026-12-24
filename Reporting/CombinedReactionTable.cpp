@@ -23,7 +23,6 @@
 #include "StdAfx.h"
 #include <Reporting\CombinedReactionTable.h>
 #include <Reporting\CombinedMomentsTable.h>
-#include <Reporting\ReportNotes.h>
 
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>

@@ -31,7 +31,6 @@
 #include <Reporting\SpanGirderReportSpecificationBuilder.h>
 #include <Reporting\SpecCheckSummaryChapterBuilder.h>
 
-#include <EAF/EAFStatusCenter.h>
 #include <IFace\DocumentType.h>
 #include <EAF/EAFReportManager.h>
 

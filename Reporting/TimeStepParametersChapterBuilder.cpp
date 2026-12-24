@@ -31,7 +31,6 @@
 #include <IFace\PrestressForce.h>
 #include <IFace\AnalysisResults.h>
 #include <IFace\Intervals.h>
-#include <IFace\Project.h>
 #include <IFace\ReportOptions.h>
 
 #include <WBFLGenericBridgeTools.h>

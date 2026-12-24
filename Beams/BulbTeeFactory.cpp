@@ -52,6 +52,7 @@
 
 #include <PgsExt\StatusItem.h>
 #include <PgsExt/PoiMgr.h>
+#include <System\XStructuredLoad.h>
 
 using namespace PGS::Beams;
 

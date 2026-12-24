@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\BridgeAnalysisChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 
 #include <Reporting\BridgeAnalysisReportSpecification.h>
 
@@ -50,7 +49,6 @@
 
 #include <Reporting\VehicularLoadResultsTable.h>
 #include <Reporting\VehicularLoadReactionTable.h>
-#include <Reporting\CombinedReactionTable.h>
 
 #include <IFace\Bridge.h>
 #include <EAF\EAFDisplayUnits.h>

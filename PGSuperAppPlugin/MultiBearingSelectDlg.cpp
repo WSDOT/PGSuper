@@ -22,7 +22,6 @@
 //
 #include "stdafx.h"
 #include "resource.h"
-#include "PGSuperColors.h"
 #include "MultiBearingSelectDlg.h"
 
 #include <IFace\Bridge.h>

@@ -28,7 +28,6 @@
 #include <EAF/AutoProgress.h>
 
 #include <IFace/Tools.h>
-#include <EAF/EAFDisplayUnits.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <IFace\AnalysisResults.h>

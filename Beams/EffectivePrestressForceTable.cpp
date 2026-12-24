@@ -31,10 +31,8 @@
 #include <IFace\Intervals.h>
 #include <PsgLib\SpecLibraryEntry.h>
 #include <PsgLib\GirderData.h>
-#include <PsgLib\LoadFactors.h>
 #include <PsgLib\PrecastSegmentData.h>
 #include <PsgLib\GirderLabel.h>
-#include <IFace\PrestressForce.h>
 
 
 

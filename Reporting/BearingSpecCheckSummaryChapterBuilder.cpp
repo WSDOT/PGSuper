@@ -43,7 +43,6 @@ CLASS
 #include <IFace\Artifact.h>
 #include <IFace\Project.h>
 
-#include <IFace\DocumentType.h>
 #include <IFace\AnalysisResults.h>
 #include <IFace\BearingDesignParameters.h>
 #include <psgLib/BearingCriteria.h>

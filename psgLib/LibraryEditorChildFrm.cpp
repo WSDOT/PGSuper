@@ -25,7 +25,6 @@
 
 #include "stdafx.h"
 #include "resource.h"
-#include <PsgLib\ISupportLibraryManager.h>
 #include <PsgLib\LibraryEditorChildFrm.h>
 #include <EAF\EAFDocument.h>
 

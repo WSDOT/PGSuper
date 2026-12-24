@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\BearingDesignSummaryChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 #include <Reporting\ProductReactionTable.h>
 #include <Reporting\BearingRotationTable.h>
 #include <Reporting\BearingDesignPropertiesTable.h>

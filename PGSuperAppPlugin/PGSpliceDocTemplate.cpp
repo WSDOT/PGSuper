@@ -26,7 +26,6 @@
 #include "PGSpliceDoc.h"
 #include "PGSPluginAppBase.h"
 
-#include "PGSpliceCatCom.h"
 #include "Plugins\PGSuperIEPlugin.h"
 
 

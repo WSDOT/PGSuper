@@ -27,7 +27,6 @@
 #include <Graphs/SegmentAnalysisResultsGraphBuilder.h>
 #include <Graphs/ExportGraphXYTool.h>
 
-#include <IFace\DocumentType.h>
 #include <IFace\Project.h>
 #include <IFace\Intervals.h>
 #include <IFace\Bridge.h>

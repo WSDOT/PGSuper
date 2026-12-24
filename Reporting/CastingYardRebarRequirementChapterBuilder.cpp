@@ -33,7 +33,6 @@
 #include <IFace\Bridge.h>
 #include <IFace\Intervals.h>
 #include <IFace/Limits.h>
-#include <IFace\DocumentType.h>
 #include <IFace\ReportOptions.h>
 #include <IFace/PointOfInterest.h>
 

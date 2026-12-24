@@ -29,7 +29,6 @@
 #include "SpanDetailsDlg.h"
 #include "SelectItemDlg.h"
 #include "ResolveGirderSpacingDlg.h"
-#include "PGSuperColors.h"
 #include "Utilities.h"
 
 #include <PGSuperUnits.h>

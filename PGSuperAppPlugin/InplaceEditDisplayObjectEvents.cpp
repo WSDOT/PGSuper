@@ -24,9 +24,7 @@
 //
 
 #include "stdafx.h"
-#include "PGSuperApp.h"
 #include "InplaceEditDisplayObjectEvents.h"
-#include "mfcdual.h"
 #include "pgsuperdoc.h"
 
 /////////////////////////////////////////////////////////////////////////////

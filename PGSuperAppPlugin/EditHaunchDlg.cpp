@@ -33,7 +33,6 @@
 
 #include "PGSuperUnits.h"
 #include "PGSuperDoc.h"
-#include "Utilities.h"
 
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\TemporarySupportData.h>

@@ -57,6 +57,7 @@
 #include <Plugins\CLSID.h>
 #include <Plugins\ConfigureStrandMover.h>
 #include <WBFLGenericBridgeTools.h>
+#include <System\XStructuredLoad.h>
 
 using namespace PGS::Beams;
 

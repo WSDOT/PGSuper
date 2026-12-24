@@ -23,14 +23,12 @@
 #include "StdAfx.h"
 #include <Reporting\UserAxialTable.h>
 #include <Reporting\UserMomentsTable.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 
 #include <IFace\Bridge.h>
 #include <IFace\AnalysisResults.h>
 #include <IFace\Intervals.h>
-#include <IFace\DocumentType.h>
 #include <IFace\ReportOptions.h>
 #include <IFace/PointOfInterest.h>
 

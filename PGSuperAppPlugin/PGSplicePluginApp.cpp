@@ -22,7 +22,6 @@
 
 #include "stdafx.h"
 #include "PGSplicePluginApp.h"
-#include "PGSpliceCatCom.h"
 #include "resource.h"
 
 #include "PGSpliceDoc.h"

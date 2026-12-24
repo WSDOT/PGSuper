@@ -24,6 +24,8 @@
 
 
 #include "PsgLibLib.h"
+#include <System\IStructuredLoad.h>
+#include <System\IStructuredSave.h>
 #include <PGSuperTypes.h>
 #include <LRFD/RefinedLosses2005.h>
 #include <LRFD/BDSManager.h>

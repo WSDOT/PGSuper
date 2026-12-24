@@ -23,7 +23,6 @@
 #include "StdAfx.h"
 #include <Reporting\VehicularLoadReactionTable.h>
 #include <Reporting\VehicularLoadResultsTable.h>
-#include <Reporting\ReportNotes.h>
 
 #include <IFace/Tools.h>
 #include <EAF/EAFDisplayUnits.h>

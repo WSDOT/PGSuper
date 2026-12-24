@@ -26,8 +26,6 @@
 #include "stdafx.h"
 #include "resource.h"
 #include "PGSuperStatusBar.h"
-#include "PGSuperColors.h"
-#include <EAF/EAFStatusCenter.h>
 
 
 

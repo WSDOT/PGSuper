@@ -38,7 +38,6 @@
 #include "EditHaunchDlg.h"
 #include "CastDeckDlg.h"
 #include "Hints.h"
-#include "Utilities.h"
 
 #include <System\Flags.h>
 

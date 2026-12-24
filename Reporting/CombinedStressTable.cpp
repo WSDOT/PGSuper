@@ -23,11 +23,9 @@
 #include "StdAfx.h"
 #include <Reporting\CombinedStressTable.h>
 #include <Reporting\CombinedMomentsTable.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PsgLib\PointOfInterest.h>
 
-#include <IFace\DocumentType.h>
 #include <IFace\Bridge.h>
 #include <EAF\EAFDisplayUnits.h>
 #include <IFace\AnalysisResults.h>

@@ -23,7 +23,6 @@
 #include "StdAfx.h"
 #include <Reporting\BearingSpecCheckChapterBuilder.h>
 #include <Reporting\SpanGirderBearingReportSpecification.h>
-#include <Reporting\ReportNotes.h>
 #include <Reporting\StrandStressCheckTable.h>
 #include <Reporting\TendonStressCheckTable.h>
 #include <Reporting\FlexuralStressCheckTable.h>
@@ -33,8 +32,6 @@
 #include <Reporting\StrandSlopeCheck.h>
 #include <Reporting\HoldDownForceCheck.h>
 #include <Reporting\PlantHandlingCheck.h>
-#include <Reporting\ConstructabilityCheckTable.h>
-#include <Reporting\CamberTable.h>
 #include <Reporting\GirderDetailingCheck.h>
 #include <Reporting\LiftingCheck.h>
 #include <Reporting\HaulingCheck.h>
@@ -60,8 +57,6 @@
 #include <IFace/Limits.h>
 #include <IFace\RatingSpecification.h>
 #include <IFace\Intervals.h>
-#include <IFace\DocumentType.h>
-#include <IFace\SplittingChecks.h>
 
 #include <psgLib/EndZoneCriteria.h>
 #include <psgLib/SlabOffsetCriteria.h>

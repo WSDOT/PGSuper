@@ -29,10 +29,8 @@
 
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\ClosureJointData.h>
-#include <PsgLib\LoadFactors.h>
 
 
-#include <Reporting\ReportNotes.h>
 #include <PsgLib\GirderLabel.h>
 
 #include <EAF\EAFStatusCenter.h>

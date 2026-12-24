@@ -28,7 +28,6 @@
 #include <IFace\PrestressForce.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
-#include <IFace\DocumentType.h>
 #include <IFace\Intervals.h>
 #include <WBFLGenericBridgeTools.h>
 

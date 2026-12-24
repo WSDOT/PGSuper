@@ -27,7 +27,6 @@
 #include "FillHaunchDlg.h"
 
 #include <IFace/Tools.h>
-#include <IFace\DocumentType.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <EAF\EAFDisplayUnits.h>

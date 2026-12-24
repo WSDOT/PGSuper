@@ -24,11 +24,9 @@
 #include <Reporting\CombinedShearTable.h>
 #include <Reporting\CombinedMomentsTable.h>
 #include <Reporting\MVRChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PsgLib\PointOfInterest.h>
 
-#include <IFace\DocumentType.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <EAF\EAFDisplayUnits.h>

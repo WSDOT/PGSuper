@@ -21,7 +21,6 @@
 ///////////////////////////////////////////////////////////////////////
 //
 #include "stdafx.h"
-#include "PGSuperColors.h"
 #include "resource.h"
 #include "RMultiBearingSelectDlg.h"
 

@@ -51,7 +51,6 @@ extern CComModule _Module;
 #include <WBFLLBAMUtility.h>
 
 // WBFL packages that this agent uses.
-#include <System\System.h>
 #include <LRFD\Lrfd.h>
 
 //{{AFX_INSERT_LOCATION}}

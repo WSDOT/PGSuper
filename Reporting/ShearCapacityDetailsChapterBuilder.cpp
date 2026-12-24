@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\ShearCapacityDetailsChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 #include <Reporting\InterfaceShearDetails.h>
 
 #include <PgsExt\ReportPointOfInterest.h>

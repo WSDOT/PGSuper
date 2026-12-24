@@ -35,7 +35,6 @@
 
 #include <EAF\EAFUtilities.h>
 #include <IFace\Tools.h>
-#include <IFace\DocumentType.h>
 
 #if defined _DEBUG
 #include <IFace\Bridge.h>

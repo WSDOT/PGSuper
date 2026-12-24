@@ -23,6 +23,8 @@
 #pragma once
 
 #include "PsgLibLib.h"
+#include <System\IStructuredLoad.h>
+#include <System\IStructuredSave.h>
 #include <PsgLib\ShearZoneData2.h>
 #include <MathEx.h>
 #include <StrData.h>

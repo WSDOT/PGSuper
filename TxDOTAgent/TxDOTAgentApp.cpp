@@ -30,7 +30,6 @@
 
 #include <MFCTools\VersionInfo.h>
 
-#include "CLSID.h"
 #include "TxDOTCADExporter.h"
 #include "TxDOTAppPluginComponentInfo.h"
 #include "TxDOTComponentInfo.h"

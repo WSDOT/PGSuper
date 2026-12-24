@@ -38,7 +38,6 @@
 
 #include <PsgLib\BridgeDescription2.h>
 #include "PGSuperApp.h"
-#include "PGSuperDoc.h"
 #include "Hints.h"
 
 #include <EAF\TxnManager.h>

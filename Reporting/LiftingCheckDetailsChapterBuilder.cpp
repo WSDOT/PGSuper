@@ -24,7 +24,6 @@
 #include <IFace\Artifact.h>
 
 #include <Reporting\LiftingCheckDetailsChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 #include <PgsExt\GirderArtifact.h>

@@ -22,7 +22,6 @@
 
 // PGSuperExporter.cpp : Implementation of CPGSuperExporter
 #include "stdafx.h"
-#include "IEPluginExample.h"
 #include "PGSuperDataExporter.h"
 
 #include "PGSuperInterfaces.h"

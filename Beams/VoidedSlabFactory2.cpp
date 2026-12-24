@@ -52,6 +52,7 @@
 #include <psgLib/GirderLibraryEntry.h>
 #include <psgLib/SectionPropertiesCriteria.h>
 #include <psgLib/SpecificationCriteria.h>
+#include <System\XStructuredLoad.h>
 
 using namespace PGS::Beams;
 

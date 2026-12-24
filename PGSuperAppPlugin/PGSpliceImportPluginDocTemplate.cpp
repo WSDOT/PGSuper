@@ -21,7 +21,6 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
-#include "PGSuperApp.h"
 #include "PGSpliceImportPluginDocTemplate.h"
 #include "PGSpliceProjectImporterMgr.h"
 

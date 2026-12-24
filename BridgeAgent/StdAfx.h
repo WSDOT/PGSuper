@@ -36,7 +36,6 @@
 extern CComModule _Module;
 #include <atlcom.h>
 
-#include <System\System.h>
 
 #include <WBFLTools.h>
 #include <WBFLGeometry.h>

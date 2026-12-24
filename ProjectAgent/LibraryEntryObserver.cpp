@@ -24,7 +24,6 @@
 #include "LibraryEntryObserver.h"
 #include <EAF/EAFStatusCenter.h>
 #include "ProjectAgent.h"
-#include "CLSID.h"
 #include "ProjectAgentImp.h"
 #include <EAF\EAFUIIntegration.h>
 #include <algorithm>

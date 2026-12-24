@@ -23,7 +23,6 @@
 #include "StdAfx.h"
 
 #include <Reporting\SpanGirderReportSpecification.h>
-#include <Reporting\ReportNotes.h>
 #include <Reporting\ShearCheckTable.h>
 #include <Reporting\InterfaceShearTable.h>
 #include <Reporting\ConfinementCheckTable.h>

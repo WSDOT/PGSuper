@@ -25,7 +25,6 @@
 
 #include "stdafx.h"
 #include "DisplayObjectFactory.h"
-#include "PGSuperApp.h"
 #include "PGSuperDoc.h"
 
 #include "SectionCutDisplayImpl.h"

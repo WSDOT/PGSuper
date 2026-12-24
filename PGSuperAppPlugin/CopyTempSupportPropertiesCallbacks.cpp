@@ -29,11 +29,9 @@
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <IFace\EditByUI.h>
-#include <IFace\DocumentType.h>
 
 #include <PsgLib\BridgeDescription2.h>
 
-#include <Reporter\ReportingUtils.h>
 #include <EAF\EAFDisplayUnits.h>
 
 

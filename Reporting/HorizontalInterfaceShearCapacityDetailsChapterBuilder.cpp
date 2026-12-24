@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\HorizontalInterfaceShearCapacityDetailsChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 #include <Reporting\InterfaceShearDetails.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
@@ -40,7 +39,6 @@
 #include <IFace\BeamFactory.h>
 #include <IFace/PointOfInterest.h>
 
-#include <Reporter\ReportingUtils.h>
 
 #include <PsgLib\SpecLibraryEntry.h>
 

@@ -32,7 +32,6 @@
 #include <IFace\Bridge.h>
 #include <IFace\BearingDesignParameters.h>
 #include <EAF\EAFDisplayUnits.h>
-#include <IFace\DocumentType.h>
 #include <Reporting\ReactionInterfaceAdapters.h>
 #include <AgentTools.h>
 

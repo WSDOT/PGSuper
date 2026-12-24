@@ -24,7 +24,6 @@
 //
 
 #include "stdafx.h"
-#include "PGSuperApp.h"
 #include "ShearSteelPage2.h"
 #include <IFace\Tools.h>
 #include <IFace\Project.h>

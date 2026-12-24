@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 #include "StdAfx.h"
 #include "TxExcelDataExporter.h"
+#include <System\Tokenizer.h>
 
 
    // see http://support.microsoft.com/kb/186120

@@ -29,7 +29,6 @@
 #include "PierGirderSpacingPage.h"
 #include "PierDetailsDlg.h"
 #include "SelectItemDlg.h"
-#include "PGSuperColors.h"
 #include "Utilities.h"
 
 #include <PGSuperUnits.h>

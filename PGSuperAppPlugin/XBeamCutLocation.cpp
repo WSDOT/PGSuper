@@ -21,14 +21,10 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
-#include <AgentTools.h>
 #include "resource.h"
 #include "XBeamCutLocation.h"
 
-#include <IFace\Selection.h>
 
-#include <PsgLib\GirderLabel.h>
-#include <PsgLib\BridgeDescription2.h>
 
 
 

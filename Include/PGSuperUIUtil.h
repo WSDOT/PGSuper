@@ -20,6 +20,8 @@
 // Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
+#include <System\NumericFormatTool.h>
+
 
 // Utility functions for storing floating point values in combo boxes
 inline void StoreFloatInCb(CComboBox* pcb, int idx, Float64 fval)

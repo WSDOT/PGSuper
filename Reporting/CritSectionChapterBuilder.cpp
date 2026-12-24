@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\CritSectionChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 

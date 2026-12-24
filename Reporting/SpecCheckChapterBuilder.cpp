@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\SpecCheckChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 #include <Reporting\StrandStressCheckTable.h>
 #include <Reporting\TendonStressCheckTable.h>
 #include <Reporting\FlexuralStressCheckTable.h>

@@ -23,7 +23,6 @@
 #include "StdAfx.h"
 #include <Reporting\ConcurrentShearTable.h>
 #include <Reporting\MVRChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 

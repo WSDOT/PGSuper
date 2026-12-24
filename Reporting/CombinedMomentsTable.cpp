@@ -23,13 +23,11 @@
 #include "StdAfx.h"
 #include <Reporting\CombinedMomentsTable.h>
 #include <Reporting\MVRChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 
 #include <psgLib/MomentCapacityCriteria.h>
 
-#include <IFace\DocumentType.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <EAF\EAFDisplayUnits.h>

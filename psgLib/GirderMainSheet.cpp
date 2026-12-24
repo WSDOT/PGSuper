@@ -36,7 +36,6 @@
 #include <LRFD\RebarPool.h>
 #include <IFace\BeamFactory.h>
 
-#include <Plugins\BeamFamilyCLSID.h>
 
 
 inline bool B2b(BOOL val) { return val!=0; }

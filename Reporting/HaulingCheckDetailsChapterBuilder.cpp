@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <Reporting\HaulingCheckDetailsChapterBuilder.h>
-#include <Reporting\ReportNotes.h>
 
 #include <PsgLib\PointOfInterest.h>
 #include <PgsExt\GirderArtifact.h>

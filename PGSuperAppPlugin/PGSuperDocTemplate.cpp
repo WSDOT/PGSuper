@@ -26,7 +26,6 @@
 #include "PGSuperDoc.h"
 #include "PGSPluginAppBase.h"
 
-#include "PGSuperCatCom.h"
 #include "Plugins\PGSuperIEPlugin.h"
 
 

@@ -21,7 +21,6 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
-#include "PGSuperApp.h"
 #include "PGSuperImportPluginDocTemplate.h"
 
 

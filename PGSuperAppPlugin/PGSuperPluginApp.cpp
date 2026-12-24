@@ -22,7 +22,6 @@
 
 #include "stdafx.h"
 #include "PGSuperPluginApp.h"
-#include "PGSuperCatCom.h"
 #include "resource.h"
 
 #include "PGSuperDoc.h"
