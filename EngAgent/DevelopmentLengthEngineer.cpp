@@ -196,7 +196,11 @@ Float64 pgsDevelopmentLengthEngineer::GetDevelopmentLengthAdjustment(const pgsPo
 
       if (IsLE(lpx, xfer_length))
       {
-         adjust = (IsLE(fpe, fps) ? (lpx * fpe) / (xfer_length * fps) : 1.0);
+         // The stress the strand can develop varies linearly from zero at the end of the strand to fpe at the transfer length.
+         // When this is more than fps, fps is fully developed. This must not depend on comparing fpe with fps. They can be equal
+         // except for round off, and the adjustment would jump between lpx/xfer_length and 1.0.
+         Float64 developed_stress = fpe * lpx / xfer_length;
+         adjust = (developed_stress < fps ? developed_stress / fps : 1.0);
       }
       else if (IsLE(lpx, dev_length))
       {
