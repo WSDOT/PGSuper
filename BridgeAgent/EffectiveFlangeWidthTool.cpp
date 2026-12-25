@@ -472,10 +472,16 @@ HRESULT CEffectiveFlangeWidthTool::EffectiveFlangeWidthBySegmentDetails(IGeneric
             pgsPointOfInterest poiStartPier = pPoi->GetPierPointOfInterest(segmentKey,startPierIdx);
             pgsPointOfInterest poiEndPier   = pPoi->GetPierPointOfInterest(segmentKey,endPierIdx);
 
-            // Girder spacing normal to the CL girder is the tributary width
-            Float64 S1,S2;
-            TributaryFlangeWidthBySegment(bridge,gdrID,poiStartPier.GetSegmentKey().segmentIndex,poiStartPier.GetDistFromStart(),&S1);
-            TributaryFlangeWidthBySegment(bridge,gdrID,poiEndPier.GetSegmentKey().segmentIndex,  poiEndPier.GetDistFromStart(),  &S2);
+            // Girder spacing normal to the CL girder. For an interior girder this is the tributary width. The tributary width
+            // of an exterior girder has the overhang on one side, which isn't girder spacing, so use twice the interior side.
+            auto get_spacing = [&](const pgsPointOfInterest& poiPier)
+            {
+               Float64 left, right, trib;
+               TributaryFlangeWidthBySegmentEx(bridge, gdrID, poiPier.GetSegmentKey().segmentIndex, poiPier.GetDistFromStart(), &left, &right, &trib);
+               return (locationType == ltLeftExteriorGirder ? 2 * right : (locationType == ltRightExteriorGirder ? 2 * left : trib));
+            };
+            Float64 S1 = get_spacing(poiStartPier);
+            Float64 S2 = get_spacing(poiEndPier);
 
             Float64 Smax = Max(S1,S2);
 
@@ -483,7 +489,7 @@ HRESULT CEffectiveFlangeWidthTool::EffectiveFlangeWidthBySegmentDetails(IGeneric
 	         {
                //  ratio of span length to girder spacing is out of range
                std::_tostringstream os;
-               os << "The ratio of span length to girder spacing (L/S) is less than 2. The effective flange width cannot be computed (LRFD 4.6.2.6.1)" << std::endl;
+               os << "The ratio of span length to girder spacing (L/S) is less than 2. The effective flange width cannot be computed (LRFD 4.6.2.6.1 and C4.6.2.6.1)" << std::endl;
 
                pStatusCenter->Add(std::make_shared<pgsEffectiveFlangeWidthStatusItem>(m_StatusGroupID, m_scidEffectiveFlangeWidthWarning, os.str().c_str()));
 
@@ -521,7 +527,7 @@ HRESULT CEffectiveFlangeWidthTool::EffectiveFlangeWidthBySegmentDetails(IGeneric
 	
 	            // overhang is too big
 	            std::_tostringstream os;
-	            os << SEGMENT_LABEL(segmentKey) << _T(": The deck overhang exceeds S/2. The overhang is taken to be equal to S/2 for purposes of computing the effective flange width and the effect of structurally continuous barriers has been ignored. (LRFD 4.6.2.6.1)") << std::endl;
+	            os << SEGMENT_LABEL(segmentKey) << _T(": The deck overhang exceeds S/2. The overhang is taken to be equal to S/2 for purposes of computing the effective flange width and the effect of structurally continuous barriers has been ignored. (LRFD 4.6.2.6.1 and C4.6.2.6.1)") << std::endl;
 	            pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidInformationalWarning, os.str().c_str()));
 	
 	            wTrib = twLeft + twRight;
