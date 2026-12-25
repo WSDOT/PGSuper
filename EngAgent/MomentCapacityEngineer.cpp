@@ -55,6 +55,26 @@
 
 #include <LRFD\ConcreteUtil.h>
 
+#include <Materials/PCIUHPCModel.h>
+#include <Materials/PSPowerFormulaModel.h>
+#include <Materials/RebarModel.h>
+#include <Materials/UHPCModel.h>
+#include <Materials/UnconfinedConcreteModel.h>
+
+#include <RCSection/CrackedSectionSolver.h>
+#include <RCSection/MomentCapacitySolver.h>
+#include <RCSection/XRCSection.h>
+
+#include <GeomModel/GenericShape.h>
+#include <GeomModel/GeomOp2d.h>
+#include <GeomModel/Plane3d.h>
+#include <GeomModel/Polygon.h>
+#include <GeomModel/Primitives.h>
+#include <GeomModel/Primitives3d.h>
+#include <GeomModel/ShapeProperties.h>
+
+#include <WBFLGeometry/GeomHelpers.h>
+
 #include <algorithm>
 
 // for the diagnostic file dump
@@ -64,142 +84,90 @@
 
 
 
-static const Float64 ANGLE_TOL=1.0e-6;
-static const Float64 D_TOL=1.0e-10;
+using WBFL::RCSection::GeneralSection;
+using WBFL::RCSection::MomentCapacitySolution;
+using WBFL::RCSection::MomentCapacitySolver;
+using WBFL::Materials::StressStrainModel;
 
-void AddShape2Section(CComBSTR bstrName,IGeneralSection *pSection, IShape *pShape, IStressStrain *pfgMaterial, IStressStrain *pbgMaterial, IPlane3d* initialStrain,Float64 Le,bool bPrimaryShape)
+namespace
 {
-#if defined USE_ORIGINAL_SHAPE
-   // Just add shape as is
-   pSection->AddShape(bstrName,pShape, pfgMaterial, pbgMaterial, initialStrain, Le, bPrimaryShape ? VARIANT_TRUE : VARIANT_FALSE);
-#else
-   // Convert shape to a fast polygon (the standard polyshape now uses the faster polyshape implementation)
-   // get points from shape and create a faster poly
-    CComQIPtr<IGenericShape> generic_shape(pShape);
-    if (generic_shape)
-    {
-       pSection->AddShape(bstrName, pShape, pfgMaterial, pbgMaterial, initialStrain, Le, bPrimaryShape ? VARIANT_TRUE : VARIANT_FALSE);
-    }
-    else
-    {
-        CComPtr<IPoint2dCollection> points;
-        pShape->get_PolyPoints(&points);
-
-        CComPtr<IPolyShape> poly;
-        HRESULT hr = poly.CoCreateInstance(CLSID_PolyShape);
-
-        poly->AddPoints(points);
-
-        CComQIPtr<IShape> shape(poly);
-
-       pSection->AddShape(bstrName, shape, pfgMaterial, pbgMaterial, initialStrain, Le, bPrimaryShape ? VARIANT_TRUE : VARIANT_FALSE);
-    }
-#endif
-}
-
-
-void GetControllingSolution(bool bPositiveMoment,MOMENTCAPACITYDETAILS& mcd, IMomentCapacitySolution** ppSolution)
-{
-   // this function finds the controlling solution, assigns the controlling solution type to mcd and returns
-   // the controlling solution object.
-   Float64 Mn_Initial = (bPositiveMoment ? -Float64_Max : Float64_Max);
-   Float64 Mn_ConcreteCrushing = Mn_Initial;
-   Float64 Mn_GirderCrushing = Mn_Initial;
-   Float64 Mn_CrackLocalization = Mn_Initial;
-   Float64 Mn_ReinforcementFracture = Mn_Initial;
-
-   // Notes
-   // 1. There may be cases where the solution has exceeded the strain limit of one or more of the
-   //    materials in the cross section. These are not valid solutions and are not considered
-   //    for the controlling condition. An example is Reinforcement Fracture may require the
-   //    strain in the UHPC to exceed the crushing strain. In this case, the Reinforcement Fracture
-   //    solution is invalid because it cannot physically happen.
-   // 2. Solutions don't have general section solution objects for zero capacity cases. A common case is
-   //    at the face of a member.
-
-   if (mcd.ConcreteCrushingSolution)
+   /// @brief Adds a concrete shape to the section. The shape is modeled with a polygon, which is the fastest shape to slice
+   /// @param initialStrain Initial strain plane, or nullptr if there isn't an initial strain
+   void AddConcreteShape(GeneralSection& section, LPCTSTR strName, IShape* pShape, std::shared_ptr<const StressStrainModel> fgMaterial, std::shared_ptr<const StressStrainModel> bgMaterial, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain, bool bPrimaryShape = false)
    {
-      CComPtr<IGeneralSectionSolution> solution;
-      mcd.ConcreteCrushingSolution->get_GeneralSectionSolution(&solution);
-      VARIANT_BOOL bExceededStrainLimits = VARIANT_FALSE;
-      if(solution) solution->get_ExceededStrainLimits(&bExceededStrainLimits);
-      if (bExceededStrainLimits == VARIANT_FALSE)
+      CComPtr<IPoint2dCollection> points;
+      pShape->get_PolyPoints(&points);
+
+      auto shape = std::make_shared<WBFL::Geometry::Polygon>();
+      shape->AddPoints(geomUtil::CreatePointCollection(points));
+
+      if (initialStrain == nullptr) initialStrain = std::make_shared<WBFL::Geometry::Plane3d>(0.0); // every shape has a strain plane so users of the section don't need to deal with a missing one
+
+      section.AddShape(strName, shape, fgMaterial, bgMaterial, initialStrain, 1.0/*unit elongation length*/, bPrimaryShape);
+   }
+
+   /// @brief Creates the plane of initial strain for a component with its top at Ytop and its bottom at Ybottom
+   std::shared_ptr<const WBFL::Geometry::Plane3d> CreateStrainPlane(Float64 Ytop, Float64 topStrain, Float64 Ybottom, Float64 bottomStrain)
+   {
+      return std::make_shared<WBFL::Geometry::Plane3d>(WBFL::Geometry::Point3d(0, Ytop, topStrain), WBFL::Geometry::Point3d(-1000, Ybottom, bottomStrain), WBFL::Geometry::Point3d(1000, Ybottom, bottomStrain));
+   }
+
+   /// @brief Determines which of the solutions controls the capacity and assigns it to mcd.Controlling
+   void DetermineControllingSolution(bool bPositiveMoment, MOMENTCAPACITYDETAILS& mcd)
+   {
+      // Notes
+      // 1. There may be cases where the solution has exceeded the strain limit of one or more of the
+      //    materials in the cross section. These are not valid solutions and are not considered
+      //    for the controlling condition. An example is Reinforcement Fracture may require the
+      //    strain in the UHPC to exceed the crushing strain. In this case, the Reinforcement Fracture
+      //    solution is invalid because it cannot physically happen.
+      // 2. The solution for a zero capacity case has a zero moment and no slices. A common case is
+      //    at the face of a member.
+      auto moment = [bPositiveMoment](const std::shared_ptr<const MomentCapacitySolution>& solution)
       {
-         mcd.ConcreteCrushingSolution->get_Mx(&Mn_ConcreteCrushing);
-      }
+         bool bIsValid = solution && !solution->GetGeneralSectionSolution()->ExceededStrainLimits();
+         return bIsValid ? solution->GetMx() : (bPositiveMoment ? -Float64_Max : Float64_Max);
+      };
+
+      Float64 Mn_ConcreteCrushing = moment(mcd.ConcreteCrushingSolution);
+      Float64 Mn_GirderCrushing = moment(mcd.UHPCGirderCrushingSolution);
+      Float64 Mn_CrackLocalization = moment(mcd.UHPCCrackLocalizationSolution);
+      Float64 Mn_ReinforcementFracture = moment(mcd.ReinforcementFractureSolution);
+
+      IndexType controllingIdx = bPositiveMoment ?
+         MaxIndex(Mn_ConcreteCrushing, Mn_GirderCrushing, Mn_CrackLocalization, Mn_ReinforcementFracture) :
+         MinIndex(Mn_ConcreteCrushing, Mn_GirderCrushing, Mn_CrackLocalization, Mn_ReinforcementFracture);
+
+      mcd.Controlling = MOMENTCAPACITYDETAILS::ControllingType(controllingIdx);
    }
 
-   if (mcd.UHPCGirderCrushingSolution)
+   /// @brief Finds the shape that exceeds the strain limits of its material the most
+   /// @return Index of the shape, or INVALID_INDEX if none of the strain limits are exceeded
+   IndexType FindMostOverstrainedShape(const WBFL::RCSection::GeneralSectionSolution& solution)
    {
-      CComPtr<IGeneralSectionSolution> solution;
-      mcd.UHPCGirderCrushingSolution->get_GeneralSectionSolution(&solution);
-      VARIANT_BOOL bExceededStrainLimits = VARIANT_FALSE;
-      if (solution) solution->get_ExceededStrainLimits(&bExceededStrainLimits);
-      if (bExceededStrainLimits == VARIANT_FALSE)
+      Float64 max_overstrain_ratio = 0; // (total strain in the slice)/(strain limit)
+      IndexType shapeIdx = INVALID_INDEX;
+
+      IndexType nSlices = solution.GetSliceCount();
+      for (IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++)
       {
-         mcd.UHPCGirderCrushingSolution->get_Mx(&Mn_GirderCrushing);
+         const auto* pSlice = solution.GetSlice(sliceIdx);
+         const auto& fgMaterial = pSlice->GetForegroundMaterial();
+         if (!pSlice->ExceededStrainLimit() || fgMaterial == nullptr) continue; // skip voids, they don't have a foreground material
+
+         auto [emin, emax] = fgMaterial->GetStrainLimits();
+         ATLASSERT(!IsZero(emin) && !IsZero(emax));
+         Float64 overstrain_ratio = Max(pSlice->GetTotalStrain() / emin, pSlice->GetTotalStrain() / emax);
+         if (max_overstrain_ratio < overstrain_ratio)
+         {
+            max_overstrain_ratio = overstrain_ratio;
+            shapeIdx = pSlice->GetShapeIndex();
+         }
       }
-   }
 
-   if (mcd.UHPCCrackLocalizationSolution)
-   {
-      CComPtr<IGeneralSectionSolution> solution;
-      mcd.UHPCCrackLocalizationSolution->get_GeneralSectionSolution(&solution);
-      VARIANT_BOOL bExceededStrainLimits = VARIANT_FALSE;
-      if (solution) solution->get_ExceededStrainLimits(&bExceededStrainLimits);
-      if (bExceededStrainLimits == VARIANT_FALSE)
-      {
-         mcd.UHPCCrackLocalizationSolution->get_Mx(&Mn_CrackLocalization);
-      }
-   }
-
-   if (mcd.ReinforcementFractureSolution)
-   {
-      CComPtr<IGeneralSectionSolution> solution;
-      mcd.ReinforcementFractureSolution->get_GeneralSectionSolution(&solution);
-      VARIANT_BOOL bExceededStrainLimits = VARIANT_FALSE;
-      if (solution) solution->get_ExceededStrainLimits(&bExceededStrainLimits);
-      if (bExceededStrainLimits == VARIANT_FALSE)
-      {
-         mcd.ReinforcementFractureSolution->get_Mx(&Mn_ReinforcementFracture);
-      }
-   }
-
-   IndexType controllingIdx;
-   if (bPositiveMoment)
-   {
-      controllingIdx = MaxIndex(Mn_ConcreteCrushing, Mn_GirderCrushing, Mn_CrackLocalization, Mn_ReinforcementFracture);
-   }
-   else
-   {
-      controllingIdx = MinIndex(Mn_ConcreteCrushing, Mn_GirderCrushing, Mn_CrackLocalization, Mn_ReinforcementFracture);
-   }
-   mcd.Controlling = MOMENTCAPACITYDETAILS::ControllingType(controllingIdx);
-
-   switch (mcd.Controlling)
-   {
-   case MOMENTCAPACITYDETAILS::ControllingType::ConcreteCrushing:
-      mcd.ConcreteCrushingSolution.CopyTo(ppSolution);
-      break;
-
-   case MOMENTCAPACITYDETAILS::ControllingType::GirderConcreteCrushing:
-      mcd.UHPCGirderCrushingSolution.CopyTo(ppSolution);
-      break;
-
-   case MOMENTCAPACITYDETAILS::ControllingType::GirderConcreteLocalization:
-      mcd.UHPCCrackLocalizationSolution.CopyTo(ppSolution);
-      break;
-
-   case MOMENTCAPACITYDETAILS::ControllingType::ReinforcementFracture:
-      mcd.ReinforcementFractureSolution.CopyTo(ppSolution);
-      break;
-
-   default:
-      ASSERT(false); // is there a new controlling type?
-      break;
+      return shapeIdx;
    }
 }
-
 
 pgsMomentCapacityEngineer::pgsMomentCapacityEngineer(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID)
 {
@@ -208,23 +176,6 @@ pgsMomentCapacityEngineer::pgsMomentCapacityEngineer(std::shared_ptr<WBFL::EAF::
    m_pBroker = pBroker;
    m_StatusGroupID = statusGroupID;
    CREATE_LOGFILE("MomentCapacity");
-
-   HRESULT hr = S_OK;
-
-   // create solvers
-   hr = m_MomentCapacitySolver.CoCreateInstance(CLSID_MomentCapacitySolver);
-
-   if ( FAILED(hr) )
-   {
-      THROW_SHUTDOWN(_T("Installation Problem - Unable to create Moment Capacity Solver"),XREASON_COMCREATE_ERROR,true);
-   }
-
-   hr = m_CrackedSectionSolver.CoCreateInstance(CLSID_CrackedSectionSolver);
-
-   if ( FAILED(hr) )
-   {
-      THROW_SHUTDOWN(_T("Installation Problem - Unable to create Cracked Section Solver"),XREASON_COMCREATE_ERROR,true);
-   }
 
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
    m_scidMomentCapacity = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
@@ -626,19 +577,19 @@ std::vector<Float64> pgsMomentCapacityEngineer::GetStrandInitialStrain(IntervalI
    return eps_initial;
 }
 
-void pgsMomentCapacityEngineer::GetGirderInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bPositiveMoment, const GDRCONFIG* pConfig, IPlane3d** ppInitialStrian) const
+std::shared_ptr<const WBFL::Geometry::Plane3d> pgsMomentCapacityEngineer::GetGirderInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bPositiveMoment, const GDRCONFIG* pConfig) const
 {
    const auto& segmentKey = poi.GetSegmentKey();
 
    GET_IFACE(IPointOfInterest, pPoi);
    bool bIsOnSegment = pPoi->IsOnSegment(poi);
    if (!bIsOnSegment)
-      return;
+      return nullptr;
 
    // only UHPC accounts for initial strains in the concrete
    GET_IFACE(IMaterials, pMaterials);
    if (pMaterials->GetSegmentConcreteType(segmentKey) != pgsTypes::UHPC)
-      return;
+      return nullptr;
 
    ATLASSERT(pConfig == nullptr); // pConfig != nullptr when for design and we aren't supporting UHPC design just yet.
    // When we get to supporting UHPC design, I think we need to get Service I without PS and then get Prestress Stress 
@@ -679,38 +630,23 @@ void pgsMomentCapacityEngineer::GetGirderInitialStrain(IntervalIndexType interva
    IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
    Float64 Hg = pSectProps->GetHg(releaseIntervalIdx, poi);
 
-   CComPtr<IPlane3d> initial_strain;
-   initial_strain.CoCreateInstance(CLSID_Plane3d);
-
-   CComPtr<IPoint3d> p1, p2, p3;
-   p1.CoCreateInstance(CLSID_Point3d);
-   p1->Move(0, 0, fTop / Ec);
-
-   p2.CoCreateInstance(CLSID_Point3d);
-   p2->Move(-1000, -Hg, fBot / Ec);
-
-   p3.CoCreateInstance(CLSID_Point3d);
-   p3->Move( 1000, -Hg, fBot / Ec);
-
-   initial_strain->ThroughPoints(p1, p2, p3);
-
-   initial_strain.CopyTo(ppInitialStrian);
+   return CreateStrainPlane(0.0, fTop / Ec, -Hg, fBot / Ec);
 }
 
-void pgsMomentCapacityEngineer::GetDeckInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 Dslab,Float64 Dhaunch, bool bPositiveMoment, IPlane3d** ppInitialStrian) const
+std::shared_ptr<const WBFL::Geometry::Plane3d> pgsMomentCapacityEngineer::GetDeckInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 Dslab,Float64 Dhaunch, bool bPositiveMoment) const
 {
    const auto& segmentKey = poi.GetSegmentKey();
 
    GET_IFACE(IPointOfInterest, pPoi);
    bool bIsOnSegment = pPoi->IsOnSegment(poi);
    if (!bIsOnSegment)
-      return;
+      return nullptr;
 
    // only UHPC accounts for initial strains in the concrete
    // Yes, this is correct - we want to check the segment concrete because the deck is never UHPC
    GET_IFACE(IMaterials, pMaterials);
    if (pMaterials->GetSegmentConcreteType(segmentKey) != pgsTypes::UHPC)
-      return;
+      return nullptr;
 
    // Want dead load stresses only (no live load).
    // Get stresses at the interval just before live load, but not after intervalIdx
@@ -730,22 +666,7 @@ void pgsMomentCapacityEngineer::GetDeckInitialStrain(IntervalIndexType intervalI
    auto castingRegionIdx = pPoi->GetDeckCastingRegion(poi);
    Float64 Ecd = pMaterials->GetDeckEc(castingRegionIdx, iIdx);
 
-   CComPtr<IPlane3d> initial_strain;
-   initial_strain.CoCreateInstance(CLSID_Plane3d);
-
-   CComPtr<IPoint3d> p1, p2, p3;
-   p1.CoCreateInstance(CLSID_Point3d);
-   p1->Move(0, Dslab + Dhaunch, f1 / Ecd);
-
-   p2.CoCreateInstance(CLSID_Point3d);
-   p2->Move(-1000, 0, f2 / Ecd);
-
-   p3.CoCreateInstance(CLSID_Point3d);
-   p3->Move(1000, 0, f2 / Ecd);
-
-   initial_strain->ThroughPoints(p1, p2, p3);
-
-   initial_strain.CopyTo(ppInitialStrian);
+   return CreateStrainPlane(Dslab + Dhaunch, f1 / Ecd, 0.0, f2 / Ecd);
 }
 
 
@@ -788,19 +709,12 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
    bool bIsSplicedGirder = (0 < (nSegmentDucts + nGirderDucts) ? true : false);
 
    // create a problem to solve
-   CComPtr<IPoint2d> pntCompression; // location of the extreme compression face
-   Float64 ec; // compression strain limit for upper-most piece of concrete (typically the deck)
-   Float64 dt; // depth from top of section to extreme layer of tensile reinforcement
-   IndexType gdrIndex = INVALID_INDEX; // index of the shape for the girder
-   IndexType deckIndex = INVALID_INDEX; // index of the shape for the deck
-   IndexType extremeTensionLayerIndex = INVALID_INDEX; // index of the shape for the extreme tension reinforcement
-   Float64 H; // overall height of section
-   Float64 Haunch; // haunch build up that is modeled
-   bool bDevelopmentLengthReducedStress; // indicates if the stress in the reinforcement is reduced because of lack of full development length
-   BuildCapacityProblem(intervalIdx, poi, pConfig, bondTool, bPositiveMoment, &mcd.Section, &pntCompression, &ec, &dt, &gdrIndex,&deckIndex,&extremeTensionLayerIndex, &H, &Haunch, &bDevelopmentLengthReducedStress);
+   CapacityProblem problem = BuildCapacityProblem(intervalIdx, poi, pConfig, bondTool, bPositiveMoment);
+   const auto& section = problem.Section;
 
-   mcd.girderShapeIndex = gdrIndex;
-   mcd.deckShapeIndex = deckIndex;
+   mcd.Section = section;
+   mcd.girderShapeIndex = problem.GirderShapeIndex;
+   mcd.deckShapeIndex = problem.DeckShapeIndex;
 
    GET_IFACE(IMaterials, pMaterial);
    pgsTypes::ConcreteType concreteType = pMaterial->GetSegmentConcreteType(segmentKey);
@@ -812,34 +726,54 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       concreteType = pMaterial->GetDeckConcreteType();
    }
 
-   CComPtr<IMomentCapacitySolution> solution;
-   if (mcd.Section)
+   std::shared_ptr<const MomentCapacitySolution> solution;
+   if (section)
    {
-#if defined _DEBUG_SECTION_DUMP
-      DumpSection(poi, section, bond_factors[0], bond_factors[1], bPositiveMoment);
-#endif // _DEBUG_SECTION_DUMP
-
       GET_IFACE(ILibrary, pLib);
       GET_IFACE(ISpecification, pSpec);
       const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
       const auto& moment_capacity_criteria = pSpecEntry->GetMomentCapacityCriteria();
       IndexType nSlices = moment_capacity_criteria.nMomentCapacitySlices;
 
-      m_MomentCapacitySolver->putref_Section(mcd.Section);
-      m_MomentCapacitySolver->put_Slices((long)nSlices);
-      m_MomentCapacitySolver->put_MaxIterations(50);
+      MomentCapacitySolver solver;
+      solver.SetSection(section);
+      solver.SetSlices(nSlices);
+      solver.SetMaxIterations(50);
 
       // UHPC has tension capacity so we don't want the slices to grow over the tension zone so use a growth factor of 1.0
       // otherwise, we can make the tension slices larger over the depth of the section to speed up processing of slices that don't matter
-      m_MomentCapacitySolver->put_SliceGrowthFactor(concreteType == pgsTypes::UHPC ? 1 : 3);
+      solver.SetSliceGrowthFactor(concreteType == pgsTypes::UHPC ? 1 : 3);
 
       // Set the convergence tolerance to 0.1N. This is more than accurate enough for the
       // output display. Output accuracy for SI = 0.01kN = 10N, for US = 0.01kip = 45N
-      m_MomentCapacitySolver->put_AxialTolerance(0.1);
+      solver.SetTolerance(0.1);
 
       // determine neutral axis angle
       // compression is on the left side of the neutral axis
       Float64 na_angle = (bPositiveMoment ? 0.00 : M_PI);
+
+      // Solves for the capacity with the strain increment e. There isn't a solution (nullptr) if equilibrium can't be found.
+      using SolutionMethod = MomentCapacitySolver::SolutionMethod;
+      std::_tstring strError; // describes why the last solution failed
+      auto solve = [&solver, &strError, na_angle](Float64 e, Float64 Y, SolutionMethod method) -> std::shared_ptr<const MomentCapacitySolution>
+      {
+         try
+         {
+            return solver.Solve(0.0, na_angle, e, Y, method);
+         }
+         catch (const WBFL::RCSection::XRCSection& ex)
+         {
+            strError = ex.GetErrorMessage();
+            WBFL_LOG(_T("PGS.MomentCapacity"), Trace, _T("Moment capacity solution not found: {}"), strError);
+            return nullptr;
+         }
+      };
+
+      // Gets the change in strain, from the initial condition, at a point in a shape when the total strain is "strain"
+      auto strain_increment = [&section](IndexType shapeIdx, Float64 strain, const WBFL::Geometry::Point2d& pnt)
+      {
+         return strain - section->GetInitialStrain(shapeIdx)->GetZ(pnt.X(), pnt.Y());
+      };
 
       auto startTime = std::chrono::steady_clock::now();
 
@@ -853,98 +787,60 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          // doesn't. In order to have the drop off of tension capacity of the UHPC occur at the correct location,
          // smaller slices are needed. If the slices are large, then the UHPC may get too much credit for its tension
          // contribution to the overall section capacity.
-         m_MomentCapacitySolver->put_Slices((long)Max(nSlices,(IndexType)50));
+         solver.SetSlices(Max(nSlices, (IndexType)50));
+
+         IndexType gdrIndex = problem.GirderShapeIndex;
+         IndexType deckIndex = problem.DeckShapeIndex;
+         IndexType extremeTensionLayerIndex = problem.ExtremeTensionLayerIndex;
 
          // Compute capacity for the case of crushing of the deck concrete
          // This case only applies to positive moments
          // There isn't a deck if deckIndex is INVALID_INDEX
-         Float64 ei = 0;
          if (bPositiveMoment && deckIndex != INVALID_INDEX)
          {
-            // there is a deck.... get the initial strain at the top of the deck
-            CComPtr<IPlane3d> initial_strain;
-            mcd.Section->get_InitialStrain(deckIndex, &initial_strain);
-            CComPtr<IShape> deckShape;
-            mcd.Section->get_Shape(deckIndex, &deckShape);
-            CComPtr<IRect2d> bbDeck;
-            deckShape->get_BoundingBox(&bbDeck);
-            Float64 Yt;
-            bbDeck->get_Top(&Yt);
-            initial_strain->GetZ(0, Yt, &ei);
-
-            Float64 e = ec - ei; // this is the amount the strain must increase to get the strain at the top of the section equal to ec
-            m_MomentCapacitySolver->Solve(0.00, na_angle, e, 0.0, smFixedCompressionStrain, &mcd.ConcreteCrushingSolution);
+            // the strain must increase by this amount to get the strain at the top of the deck equal to the strain limit
+            Float64 e = strain_increment(deckIndex, problem.CompressionStrainLimit, WBFL::Geometry::Point2d(0, section->GetShape(deckIndex).GetBoundingBox().Top()));
+            mcd.ConcreteCrushingSolution = solve(e, 0.0, SolutionMethod::FixedCompressionStrain);
          }
 
          // Compute capacity for crushing of UHPC
-         CComPtr<IStressStrain> fgGirder;
-         mcd.Section->get_ForegroundMaterial(gdrIndex, &fgGirder);
-         Float64 emin, emax;
-         fgGirder->StrainLimits(&emin, &emax);
-         Float64 ecr = emin;
-         CComPtr<IShape> gdrShape;
-         mcd.Section->get_Shape(gdrIndex, &gdrShape);
-         CComPtr<IRect2d> bbGirder;
-         gdrShape->get_BoundingBox(&bbGirder);
+         Float64 ecr = section->GetForegroundMaterial(gdrIndex)->GetStrainLimits().first;
+         auto bbGirder = section->GetShape(gdrIndex).GetBoundingBox();
 
-         Float64 Y;
-         if (bPositiveMoment) bbGirder->get_Top(&Y); else bbGirder->get_Bottom(&Y);
-
-         CComPtr<IPlane3d> initial_strain;
-         mcd.Section->get_InitialStrain(gdrIndex, &initial_strain);
-         initial_strain->GetZ(0, Y, &ei);
-         Float64 e = ecr - ei; // this is the amount the strain must change at the face (top or bottom) of the girder to get the girder concrete to the crushing strain
-         m_MomentCapacitySolver->Solve(0.00, na_angle, e, Y, smFixedStrain, &mcd.UHPCGirderCrushingSolution);
+         // the strain must change by this amount at the face (top or bottom) of the girder to get the girder concrete to the crushing strain
+         Float64 Y = (bPositiveMoment ? bbGirder.Top() : bbGirder.Bottom());
+         Float64 e = strain_increment(gdrIndex, ecr, WBFL::Geometry::Point2d(0, Y));
+         mcd.UHPCGirderCrushingSolution = solve(e, Y, SolutionMethod::FixedStrain);
 
          // Compute capacity at UHPC crack localization
-         if (bPositiveMoment) bbGirder->get_Bottom(&Y); else bbGirder->get_Top(&Y);
-         
-         initial_strain->GetZ(0, Y, &ei);
+         // the strain must increase by this amount to get to localization strain at the tension face of the girder
+         Y = (bPositiveMoment ? bbGirder.Bottom() : bbGirder.Top());
          Float64 etloc = pMaterial->GetSegmentConcreteCrackLocalizationStrain(segmentKey);
          Float64 gamma_u = pMaterial->GetSegmentConcreteFiberOrientationReductionFactor(segmentKey);
-         e = gamma_u*etloc - ei; // this is the amount the strain must increase to get to localization strain at the bottom of the girder
-         m_MomentCapacitySolver->Solve(0.0, na_angle, e, Y, smFixedStrain, &mcd.UHPCCrackLocalizationSolution);
+         e = strain_increment(gdrIndex, gamma_u * etloc, WBFL::Geometry::Point2d(0, Y));
+         mcd.UHPCCrackLocalizationSolution = solve(e, Y, SolutionMethod::FixedStrain);
 
          // Solver for the case of reinforcement fracture
          // extremeTensionLayerIndex is INVALID_INDEX if there isn't any reinforcement in the section
          if (extremeTensionLayerIndex != INVALID_INDEX)
          {
-            // get the CG of the shape for the extreme tension layer
-            CComPtr<IShape> shape;
-            mcd.Section->get_Shape(extremeTensionLayerIndex, &shape);
-            CComPtr<IShapeProperties> shape_props;
-            shape->get_ShapeProperties(&shape_props);
-            CComPtr<IPoint2d> pntCG;
-            shape_props->get_Centroid(&pntCG);
-            Float64 Xcg, Ycg;
-            pntCG->Location(&Xcg, &Ycg);
+            auto cg = section->GetShape(extremeTensionLayerIndex).GetProperties().GetCentroid();
+            auto material = section->GetForegroundMaterial(extremeTensionLayerIndex);
 
-            // get the material for the extreme tension reinforcement
-            CComPtr<IStressStrain> fgMaterial;
-            mcd.Section->get_ForegroundMaterial(extremeTensionLayerIndex, &fgMaterial);
-
-            // get the strain limits
-            Float64 emin, emax;
-            fgMaterial->StrainLimits(&emin, &emax);
-            Float64 esr = emax; // this is the rupture strain
-
-            // get the initial strain
-            CComPtr<IPlane3d> initial_strain;
-            mcd.Section->get_InitialStrain(extremeTensionLayerIndex, &initial_strain);
-            Float64 ei;
-            initial_strain->GetZ(Xcg, Ycg, &ei);
-
-            Float64 e = esr - ei; // this is the amount the strain must increase to get to rupture from the initial conditions
-            m_MomentCapacitySolver->Solve(0.0, na_angle, e, Ycg, smFixedStrain, &mcd.ReinforcementFractureSolution);
+            // the strain must increase by this amount to get to rupture from the initial conditions
+            Float64 esr = material->GetStrainLimits().second; // this is the rupture strain
+            e = strain_increment(extremeTensionLayerIndex, esr, cg);
+            mcd.ReinforcementFractureSolution = solve(e, cg.Y(), SolutionMethod::FixedStrain);
 
             // If there is reinforcement, we need to compute capacity at the reinforcement limit state
             // to determine the capacity reduction factor.
             // Compute capacity at the reinforcement limit state
             // assume straight strands are lowest in the cross section
             Float64 esl;
-            if (bPositiveMoment)
+            auto strand = std::dynamic_pointer_cast<const WBFL::Materials::PSPowerFormulaModel>(material);
+            if (bPositiveMoment && strand)
             {
-               // for positive moment, assume reinforcement limit for strands
+               // for positive moment, use reinforcement limit for strands
                pgsTypes::StrandType strandType = pgsTypes::Straight;
                GET_IFACE(IStrandStressLimit, pAllow);
                Float64 fsl = pAllow->GetStrandStressLimitAfterLosses(segmentKey, strandType);
@@ -954,17 +850,17 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
                // and Eps = 28500 ksi, so fsl/Eps = 0.006821. If you plug this into the
                // power formula, you get 191.1 ksi. For this reason, we use a root finder
                // to get the exact strain for fsl.
-               CComPtr<IStressStrain> ssModel;
-               mcd.Section->get_ForegroundMaterial(extremeTensionLayerIndex, &ssModel);
-               CComQIPtr<IPowerFormula> powerFormula(ssModel);
                // if the stress-strain model is reduced do to lack of development length, we need to
                // reduce fsl as well.
-               Float64 K;
-               powerFormula->get_ReductionFactor(&K);
-               fsl *= K;
+               fsl *= strand->GetScalingFactor();
                // solve for the strain.
                WBFL::Math::BrentsRootFinder rootFinder;
-               esl = rootFinder.FindRootInRange([&ssModel, fsl](Float64 strain) {Float64 f; ssModel->ComputeStress(strain, &f); return fsl - f; }, 0.0, esr, 1.0e-8);
+               esl = rootFinder.FindRootInRange([&strand, fsl](Float64 strain) {return fsl - strand->ComputeStress(strain).first; }, 0.0, esr, 1.0e-8);
+            }
+            else if (bPositiveMoment)
+            {
+               // the extreme layer of tension reinforcement is girder rebar
+               esl = 0.8 * material->GetYieldStrain(); // 0.8fy/Es, GS 1.5.2 (last bullet in list)
             }
             else
             {
@@ -982,140 +878,60 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
                Float64 fsl = 0.8 * fy; // GS 1.5.2 (last bullet in list)
                esl = fsl / Es;// this is the strain at the limit state
             }
-            e = esl - ei; // this is the amount the strain must increase to get to the limit state strain from the initial conditions
-            m_MomentCapacitySolver->Solve(0.0, na_angle, e, Ycg, smFixedStrain, &mcd.ReinforcementStressLimitStateSolution);
+            // the strain must increase by this amount to get to the limit state strain from the initial conditions
+            e = strain_increment(extremeTensionLayerIndex, esl, cg);
+            mcd.ReinforcementStressLimitStateSolution = solve(e, cg.Y(), SolutionMethod::FixedStrain);
          }
 
-         GetControllingSolution(bPositiveMoment, mcd, &solution);
+         DetermineControllingSolution(bPositiveMoment, mcd);
+         solution = mcd.GetControllingSolution();
       }
       else
       {
-         HRESULT hr = m_MomentCapacitySolver->Solve(0.00, na_angle, ec, 0.0, smFixedCompressionStrain, &mcd.ConcreteCrushingSolution);
-         if (hr != S_OK && hr != RC_E_MATERIALFAILURE)
+         mcd.Controlling = MOMENTCAPACITYDETAILS::ControllingType::ConcreteCrushing;
+         mcd.ConcreteCrushingSolution = solve(problem.CompressionStrainLimit, 0.0, SolutionMethod::FixedCompressionStrain);
+         if (mcd.ConcreteCrushingSolution == nullptr)
          {
             // if the solution doesn't converge, try using more slices
-            m_MomentCapacitySolver->put_Slices(2 * (long)nSlices);
-            mcd.ConcreteCrushingSolution.Release();
-            hr = m_MomentCapacitySolver->Solve(0.00, na_angle, ec, 0.0, smFixedCompressionStrain, &mcd.ConcreteCrushingSolution);
+            solver.SetSlices(2 * nSlices);
+            mcd.ConcreteCrushingSolution = solve(problem.CompressionStrainLimit, 0.0, SolutionMethod::FixedCompressionStrain);
          }
          solution = mcd.ConcreteCrushingSolution;
-         mcd.Controlling = MOMENTCAPACITYDETAILS::ControllingType::ConcreteCrushing;
 
-         if (hr == RC_E_MATERIALFAILURE)
+         if (solution && solution->GetGeneralSectionSolution()->ExceededStrainLimits())
          {
-            hr = S_OK; // reset
-
             // strain limit of reinforcement was exceeded
             WBFL_LOG(_T("PGS.MomentCapacity"), Trace, _T("Exceeded material strain limit"));
 
-            bool bConsiderReinforcementStrainLimits = moment_capacity_criteria.bConsiderReinforcementStrainLimit;
-            if (bConsiderReinforcementStrainLimits)
+            if (moment_capacity_criteria.bConsiderReinforcementStrainLimit)
             {
                // based on the project criteria, we need to re-evaluate using the strain limit of the reinforcement
-               CComPtr<IGeneralSectionSolution> general_solution;
-               mcd.ConcreteCrushingSolution->get_GeneralSectionSolution(&general_solution);
+               // the shape that exceeds its limit by the most, controls
+               IndexType shapeIdx = FindMostOverstrainedShape(*solution->GetGeneralSectionSolution());
+               ATLASSERT(shapeIdx != INVALID_INDEX); // if this is INVALID_INDEX, we didn't find an over-strained slice but should have
 
-               // search through all the "slices" to figure out which ones exceeded their strain limit
-               // the one that exceeds it's limit by the most, controls
-               Float64 max_overstrain_ratio = 0; // (total strain in the slice)/(strain limit)
-               IndexType controllingOverstrainedSliceIdx = INVALID_INDEX;
-
-               IndexType nSlices;
-               general_solution->get_SliceCount(&nSlices);
-               for (IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++)
-               {
-                  CComPtr<IGeneralSectionSlice> slice;
-                  general_solution->get_Slice(sliceIdx, &slice);
-                  VARIANT_BOOL vbExceededStrainLimit;
-                  slice->ExceededStrainLimit(&vbExceededStrainLimit);
-                  if (vbExceededStrainLimit == VARIANT_TRUE)
-                  {
-                     Float64 total_strain;
-                     slice->get_TotalStrain(&total_strain);
-                     CComPtr<IStressStrain> fgMaterial;
-                     slice->get_ForegroundMaterial(&fgMaterial);
-                     // if fgMaterial is null, slice is a void so we will skip it
-                     if (fgMaterial)
-                     {
-                        Float64 emin, emax;
-                        fgMaterial->StrainLimits(&emin, &emax);
-                        ATLASSERT(!IsZero(emin) && !IsZero(emax));
-                        Float64 overstrain_ratio = Max(total_strain / emin, total_strain / emax);
-
-                        if (max_overstrain_ratio < overstrain_ratio)
-                        {
-                           max_overstrain_ratio = overstrain_ratio;
-                           controllingOverstrainedSliceIdx = sliceIdx;
-                        }
-                     }
-                  }
-               }
-
-               ATLASSERT(controllingOverstrainedSliceIdx != INVALID_INDEX); // if this is INVALID_INDEX, we didn't find an over-strained slice but should have
-
-               CComPtr<IGeneralSectionSlice> slice;
-               general_solution->get_Slice(controllingOverstrainedSliceIdx, &slice);
-
-               IndexType shapeIdx;
-               slice->get_ShapeIndex(&shapeIdx);
-
-               CComPtr<IShape> s;
-               mcd.Section->get_Shape(shapeIdx, &s);
-               CComPtr<IShapeProperties> props;
-               s->get_ShapeProperties(&props);
-               CComPtr<IPoint2d> pntCG;
-               props->get_Centroid(&pntCG);
-               Float64 Xcg, Ycg;
-               pntCG->Location(&Xcg, &Ycg);
-
-               // get the foreground model for the shape and get its max usable strain
-               CComPtr<IStressStrain> ssModel;
-               mcd.Section->get_ForegroundMaterial(shapeIdx, &ssModel);
-               Float64 emin, emax;
-               ssModel->StrainLimits(&emin, &emax); // emax is the fracture strain
-
-               // get the initial strain
-               CComPtr<IPlane3d> initial_strain;
-               mcd.Section->get_InitialStrain(shapeIdx, &initial_strain);
-               Float64 ei;
-               initial_strain->GetZ(Xcg, Ycg, &ei);
-
-               Float64 e = emax - ei; // this is the amount the strain must increase from the initial condition to get to the fracture strain
-               hr = m_MomentCapacitySolver->Solve(0.0, na_angle, e, Ycg, smFixedStrain, &mcd.ReinforcementFractureSolution);
-               ATLASSERT(SUCCEEDED(hr));
-               solution.Release();
+               // the strain must increase by this amount from the initial condition to get to the fracture strain
+               auto cg = section->GetShape(shapeIdx).GetProperties().GetCentroid();
+               Float64 emax = section->GetForegroundMaterial(shapeIdx)->GetStrainLimits().second; // this is the fracture strain
+               Float64 e = strain_increment(shapeIdx, emax, cg);
+               mcd.ReinforcementFractureSolution = solve(e, cg.Y(), SolutionMethod::FixedStrain);
                solution = mcd.ReinforcementFractureSolution;
                mcd.Controlling = MOMENTCAPACITYDETAILS::ControllingType::ReinforcementFracture;
             }
-            mcd.bDevelopmentLengthReducedStress = bDevelopmentLengthReducedStress;
+            mcd.bDevelopmentLengthReducedStress = problem.bDevelopmentLengthReducedStress;
          }
 
-         if (FAILED(hr))
+         if (solution == nullptr)
          {
             GET_IFACE(IEAFStatusCenter, pStatusCenter);
             GET_IFACE(IEAFDisplayUnits, pDisplayUnits);
 
-            CString strErrorCode;
-            switch (hr)
-            {
-            case RC_E_INITCONCRETE:          strErrorCode = _T("RC_E_INITCONCRETE");          break;
-            case RC_E_SOLUTIONNOTFOUND:      strErrorCode = _T("RC_E_SOLUTIONNOTFOUND");      break;
-            case RC_E_BEAMNOTSYMMETRIC:      strErrorCode = _T("RC_E_BEAMNOTSYMMETRIC");      break;
-            case RC_E_MATERIALFAILURE:       strErrorCode = _T("RC_E_MATERIALFAILURE");       break;
-            case RC_E_NEUTRALAXISNOTBOUNDED: strErrorCode = _T("RC_E_NEUTRALAXISNOTBOUNDED"); break;
-            case RC_E_SECTION:               strErrorCode = _T("RC_E_SECTION");               break;
-            case RC_E_FGMATERIAL:            strErrorCode = _T("RC_E_FGMATERIAL");            break;
-            case RC_E_BGMATERIAL:            strErrorCode = _T("RC_E_BGMATERIAL");            break;
-            case E_FAIL:                     strErrorCode = _T("E_FAIL");                     break;
-            default:                         strErrorCode.Format(_T("0x%X"), hr);
-            }
-
             CString msg;
-            msg.Format(_T("An unknown error occurred while computing %s moment capacity for %s at %s from the left end of the girder.\n(hr = %s)\n(Location ID = %d).\nPlease send your file to technical support."),
+            msg.Format(_T("An error occurred while computing %s moment capacity for %s at %s from the left end of the girder.\n(%s)\n(Location ID = %d).\nPlease send your file to technical support."),
                (bPositiveMoment ? _T("positive") : _T("negative")),
                SEGMENT_LABEL(segmentKey),
                FormatDimension(poi.GetDistFromStart(), pDisplayUnits->GetSpanLengthUnit()),
-               strErrorCode,
+               strError.c_str(),
                poi.GetID()
             );
             pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidMomentCapacity, msg));
@@ -1127,22 +943,13 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
 
    // gather up some useful information for the controlling solution
    Float64 Fz(0.0), Mx(0.0), My(0.0), C(0.0), T(0.0);
-   CComPtr<IPoint2d> cgC, cgT;
    if (solution)
    {
-      solution->get_Fz(&Fz);
-      solution->get_Mx(&Mx);
-      solution->get_My(&My);
-      solution->get_CompressionResultant(&C);
-      solution->get_TensionResultant(&T);
-      solution->get_CompressionResultantLocation(&cgC);
-      solution->get_TensionResultantLocation(&cgT);
-   }
-   else
-   {
-      // create some dummy points so cgC and cgT aren't null
-      cgC.CoCreateInstance(CLSID_Point2d);
-      cgT.CoCreateInstance(CLSID_Point2d);
+      Fz = solution->GetFz();
+      Mx = solution->GetMx();
+      My = solution->GetMy();
+      C = solution->GetCompressionResultant();
+      T = solution->GetTensionResultant();
    }
 
    ATLASSERT(IsZero(C + T, 0.5)); // equilibrium within 0.5 Newtons
@@ -1184,30 +991,26 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
    }
    else
    {
-      solution->get_MomentArm(&mcd.MomentArm);
-      solution->get_DepthToNeutralAxis(&mcd.c);
-      solution->get_DepthToCompressionResultant(&mcd.dc);
-      solution->get_DepthToTensionResultant(&mcd.de);
+      mcd.MomentArm = solution->GetMomentArm();
+      mcd.c = solution->GetDepthToNeutralAxis();
+      mcd.dc = solution->GetDepthToCompressionResultant();
+      mcd.de = solution->GetDepthToTensionResultant();
 
 #if defined _DEBUG
       ATLASSERT(IsEqual(mcd.MomentArm, fabs(Mn / T)));
       ATLASSERT(IsEqual(mcd.dc + mcd.MomentArm, mcd.de));
 
       // check depth to neutral axis
-      CComPtr<ILine2d> naLine;
-      solution->get_NeutralAxis(&naLine);
-
-      CComPtr<IGeomUtil2d> geomUtil;
-      geomUtil.CoCreateInstance(CLSID_GeomUtil);
-      Float64 _c2;
-      geomUtil->ShortestOffsetToPoint(naLine, pntCompression, &_c2);
-      _c2 *= -1; // c is < 0 because it is on the left side of the line because compression is on the left side of the neutral axis
+      // c is < 0 because it is on the left side of the line because compression is on the left side of the neutral axis
+      Float64 _c2 = -WBFL::Geometry::GeometricOperations::ShortestOffsetToPoint(solution->GetNeutralAxis(), problem.CompressionPoint);
       ATLASSERT(IsEqual(mcd.c, _c2));
 #endif
 
       // calculate average resultant stress in strands and tendons at ultimate
       // also determine de (see PCI BDM 8.4.1.2).
       // de = resultant of tension force due to reinforcement on the tension half of the beam
+      Float64 H = problem.Height;
+      Float64 Haunch = problem.HaunchDepth;
       Float64 H_over_2 = H / 2;
       GET_IFACE(IBridge, pBridge);
       Float64 tSlab = pBridge->GetStructuralSlabDepth(poi);
@@ -1217,43 +1020,35 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       Float64 Apt_Segment = 0;
       Float64 Apt_Girder = 0;
       enum class ReinforcementType { Strand, SegmentTendon, GirderTendon, GirderRebar, TopMatDeckRebar, BottomMatDeckRebar };
-      CComPtr<IGeneralSectionSolution> general_solution;
-      solution->get_GeneralSectionSolution(&general_solution);
-      IndexType nSlices;
-      general_solution->get_SliceCount(&nSlices);
+      const auto* pGeneralSolution = solution->GetGeneralSectionSolution();
+      IndexType nSlices = pGeneralSolution->GetSliceCount();
       for (IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++)
       {
-         CComPtr<IGeneralSectionSlice> slice;
-         general_solution->get_Slice(sliceIdx, &slice);
-
-         IndexType shapeIdx;
-         slice->get_ShapeIndex(&shapeIdx);
+         const auto* pSlice = pGeneralSolution->GetSlice(sliceIdx);
 
          ReinforcementType reinforcementType;
-         CComBSTR bstrName;
-         mcd.Section->get_Name(shapeIdx, &bstrName);
-         CString strName(bstrName);
-         if (0 <= strName.Find(_T("Strand"), 0))
+         const auto& strName = section->GetName(pSlice->GetShapeIndex());
+         if (strName.find(_T("Strand")) != std::_tstring::npos)
          {
             reinforcementType = ReinforcementType::Strand;
          }
-         else if (CString(bstrName).Left(14) == _T("Segment Tendon"))
+         else if (strName.starts_with(_T("Segment Tendon")))
          {
             reinforcementType = ReinforcementType::SegmentTendon;
          }
-         else if (CString(bstrName).Left(13) == _T("Girder Tendon"))
+         else if (strName.starts_with(_T("Girder Tendon")))
          {
             reinforcementType = ReinforcementType::GirderTendon;
          }
-         else if (CString(bstrName) == _T("Girder Rebar"))
+         else if (strName == _T("Girder Rebar"))
          {
             reinforcementType = ReinforcementType::GirderRebar;
          }
-         else if (CString(bstrName) == _T("Top Mat Deck Rebar"))
+         else if (strName == _T("Top Mat Deck Rebar"))
          {
             reinforcementType = ReinforcementType::TopMatDeckRebar;
          }
-         else if (CString(bstrName) == _T("Bottom Mat Deck Rebar"))
+         else if (strName == _T("Bottom Mat Deck Rebar"))
          {
             reinforcementType = ReinforcementType::BottomMatDeckRebar;
          }
@@ -1262,23 +1057,14 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
             continue;
          }
 
-         Float64 slice_area;
-         slice->get_Area(&slice_area);
-
-         CComPtr<IPoint2d> pntCG;
-         slice->get_CG(&pntCG);
-
-         Float64 cgY;
-         pntCG->get_Y(&cgY);
+         Float64 slice_area = pSlice->GetArea();
+         Float64 cgY = pSlice->GetCentroid().Y();
 
          // We are computing the location of the resultant stress in the reinforcement.
          // The foreground stress times are slice_area is the force in the reinforcement.
          // Subtracting the background stress would be the net stress at the location and 
          // that's not what we need for this calculation.
-         Float64 fgStress;
-         slice->get_ForegroundStress(&fgStress);
-
-         Float64 F = slice_area * fgStress;
+         Float64 F = slice_area * pSlice->GetForegroundStress();
          Float64 d = (Haunch + tSlab) - cgY; // cgY is in girder section coordinates (Y=0 at top of non-composite girder)
          // subtracting from (Haunch+tSlab) makes d a distance from the top of composite girder section
 
@@ -1350,7 +1136,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
    mcd.fps_avg = fps_avg;
    mcd.fpt_avg_segment = fpt_avg_segment;
    mcd.fpt_avg_girder = fpt_avg_girder;
-   mcd.dt = dt;
+   mcd.dt = problem.DepthToExtremeTensionLayer;
 
    WBFL_LOG(_T("PGS.MomentCapacity"), Trace, _T("X = {} ft   Mn = {} kip-ft My/Mx = {} fps_avg = {} KSI"),
       WBFL::Units::ConvertFromSysUnits(poi.GetDistFromStart(), WBFL::Units::Measure::Feet), WBFL::Units::ConvertFromSysUnits(Mn, WBFL::Units::Measure::KipFeet),
@@ -1408,24 +1194,9 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       // The SpecLibrary does not have any UI for the UHPC phi factors.
       if (mcd.ReinforcementStressLimitStateSolution)
       {
-         ATLASSERT(extremeTensionLayerIndex != INVALID_INDEX);
-         Float64 Ysl;
-         mcd.ReinforcementStressLimitStateSolution->get_Curvature(&Ysl);
-
-         Float64 Yn;
-         switch (mcd.Controlling)
-         {
-         case MOMENTCAPACITYDETAILS::ControllingType::ConcreteCrushing:
-            mcd.ConcreteCrushingSolution->get_Curvature(&Yn); break;
-         case MOMENTCAPACITYDETAILS::ControllingType::GirderConcreteCrushing:
-            mcd.UHPCGirderCrushingSolution->get_Curvature(&Yn); break;
-         case MOMENTCAPACITYDETAILS::ControllingType::GirderConcreteLocalization:
-            mcd.UHPCCrackLocalizationSolution->get_Curvature(&Yn); break;
-         case MOMENTCAPACITYDETAILS::ControllingType::ReinforcementFracture:
-            mcd.ReinforcementFractureSolution->get_Curvature(&Yn); break;
-         default:
-            ATLASSERT(false);// is there a new controlling type?
-         }
+         ATLASSERT(problem.ExtremeTensionLayerIndex != INVALID_INDEX);
+         Float64 Ysl = mcd.ReinforcementStressLimitStateSolution->GetCurvature();
+         Float64 Yn = solution ? solution->GetCurvature() : 0.0;
 
          Float64 u = Yn / Ysl; // curvature ductility ratio
          GET_IFACE(IResistanceFactors, pResistanceFactors);
@@ -1438,7 +1209,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       {
          // GS 1.6.3 - The strain compatibility approach defined in 1.6.3 shall be used for UHPC sections with bonded reinforcement.
          // If mcd.ReinforcementStressLimitStateSolution is null, there isn't any reinforcement so take phi to be zero
-         ATLASSERT(extremeTensionLayerIndex == INVALID_INDEX);
+         ATLASSERT(problem.ExtremeTensionLayerIndex == INVALID_INDEX);
          GET_IFACE(IEAFStatusCenter, pStatusCenter);
          GET_IFACE(IEAFDisplayUnits, pDisplayUnits);
          CString msg;
@@ -1639,8 +1410,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
 #if defined _DEBUG
    pgsMomentCapacityEngineer* pThis = const_cast<pgsMomentCapacityEngineer*>(this);
    pThis->m_Log << _T("Dist from end ") << poi.GetDistFromStart() << WBFL::Debug::endl;
-   pThis->m_Log << _T("-------------------------") << WBFL::Debug::endl;
-   pThis->m_Log << WBFL::Debug::endl;
+   pThis->m_Log << _T("-------------------------") << WBFL::Debug::endl << WBFL::Debug::endl;
 #endif
 
    return mcd;
@@ -2231,135 +2001,88 @@ void pgsMomentCapacityEngineer::AnalyzeCrackedSection(const pgsPointOfInterest& 
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
    const MOMENTCAPACITYDETAILS* pmcd = GetMomentCapacityDetails(liveLoadIntervalIdx, poi, bPositiveMoment);
 
-   CComPtr<IGeneralSection> beam_section = pmcd->Section;
+   if (pmcd->Section == nullptr)
+      return; // there isn't any concrete at this location, so there isn't a section to analyze
 
    // determine neutral axis angle
    // compression is on the left side of the neutral axis
    Float64 na_angle = (bPositiveMoment ? 0.00 : M_PI);
 
-   CComPtr<ICrackedSectionSolution> solution;
-   m_CrackedSectionSolver->putref_Section(beam_section);
-   m_CrackedSectionSolver->put_Slices(1);
-   m_CrackedSectionSolver->put_SliceGrowthFactor(2);
-   m_CrackedSectionSolver->put_CGTolerance(0.001);
-   HRESULT hr = m_CrackedSectionSolver->Solve(na_angle,&solution);
-   ATLASSERT(SUCCEEDED(hr));
-
-   pCSD->CrackedSectionSolution = solution;
-  
+   WBFL::RCSection::CrackedSectionSolver solver;
+   solver.SetSection(pmcd->Section);
+   solver.SetSlices(1);
+   solver.SetSliceGrowthFactor(2);
+   solver.SetTolerance(0.001);
+   pCSD->CrackedSectionSolution = solver.Solve(na_angle);
 
    ///////////////////////////////////////////
    // Compute I-crack
    ///////////////////////////////////////////
-   CComPtr<IElasticProperties> elastic_properties;
-   solution->get_ElasticProperties(&elastic_properties);
 
-   // transform properties into girder matieral
+   // transform properties into girder material
    GET_IFACE(IMaterials,pMaterials);
    Float64 Eg = pMaterials->GetSegmentEc(segmentKey,liveLoadIntervalIdx);
+   auto shape_properties = pCSD->CrackedSectionSolution->GetElasticProperties().TransformProperties(Eg);
 
-   CComPtr<IShapeProperties> shape_properties;
-   elastic_properties->TransformProperties(Eg,&shape_properties);
-
-   // Icrack for girder
-   Float64 Icr;
-   shape_properties->get_Ixx(&Icr);
-   pCSD->Icr = Icr;
-
-   // distance from top of section to the cracked centroid
-   Float64 c;
-   shape_properties->get_Ytop(&c);
-   pCSD->c = c;
+   pCSD->Icr = shape_properties.GetIxx(); // Icrack for girder
+   pCSD->c = shape_properties.GetYtop(); // distance from top of section to the cracked centroid
 }
 
-StrandGradeType GetStrandGradeType(WBFL::Materials::PsStrand::Grade grade)
+std::shared_ptr<WBFL::Materials::PSPowerFormulaModel> CreatePowerFormulaModel(const WBFL::Materials::PsStrand* pStrand)
 {
-   StrandGradeType grade_type;
-   switch (grade)
+   using WBFL::Materials::PsStrand;
+   using WBFL::Materials::StrandGrade;
+   using WBFL::Materials::StrandType;
+
+   StrandGrade grade = StrandGrade::Grade270;
+   switch (pStrand->GetGrade())
    {
-   case WBFL::Materials::PsStrand::Grade::Gr1725: grade_type = sgtGrade250; break;
-   case WBFL::Materials::PsStrand::Grade::Gr1860: grade_type = sgtGrade270; break;
-   case WBFL::Materials::PsStrand::Grade::Gr2070: grade_type = sgtGrade300; break;
+   case PsStrand::Grade::Gr1725: grade = StrandGrade::Grade250; break;
+   case PsStrand::Grade::Gr1860: grade = StrandGrade::Grade270; break;
+   case PsStrand::Grade::Gr2070: grade = StrandGrade::Grade300; break;
    default: ATLASSERT(false); // is there a new strand grade?
    }
 
-   return grade_type;
+   auto model = std::make_shared<WBFL::Materials::PSPowerFormulaModel>(_T("Strand"));
+   model->SetStrandGrade(grade);
+   model->SetStrandType(pStrand->GetType() == PsStrand::Type::LowRelaxation ? StrandType::LowRelaxation : StrandType::StressRelieved);
+   return model;
 }
 
-void pgsMomentCapacityEngineer::CreateStrandMaterial(const CSegmentKey& segmentKey,pgsBondTool& bondTool,pgsTypes::StrandType strandType,StrandIndexType strandIdx,Float64 initialStrain,bool* pbDevelopmentLengthReducedStress,IStressStrain** ppSS) const
+std::pair<std::shared_ptr<const StressStrainModel>,bool> pgsMomentCapacityEngineer::CreateStrandMaterial(const CSegmentKey& segmentKey,const pgsBondTool& bondTool,pgsTypes::StrandType strandType,StrandIndexType strandIdx) const
 {
    GET_IFACE(IPointOfInterest, pPoi);
-   *pbDevelopmentLengthReducedStress = false;
    Float64 development_length_factor = 1.0;
    if(pPoi->IsOnSegment(bondTool.GetPOI())) development_length_factor = bondTool.GetDevelopmentLengthFactor(strandIdx, strandType);
 
    ATLASSERT(IsGE(0.0,development_length_factor)); // development length factor can be zero if the POI is at a location where the strand id debonded
 
-   auto found = m_StrandMaterial.find(StrandMaterial(strandType, development_length_factor, false, nullptr));
-   if (found == m_StrandMaterial.end())
+   GET_IFACE(IMaterials, pMaterial);
+   auto model = CreatePowerFormulaModel(pMaterial->GetStrandMaterial(segmentKey, strandType));
+
+   bool bDevelopmentLengthReducedStress = (development_length_factor < 1); // capacity of strand is being reduced because of development length
+   if (bDevelopmentLengthReducedStress)
    {
-      GET_IFACE(IMaterials, pMaterial);
-      const auto* pStrand = pMaterial->GetStrandMaterial(segmentKey, strandType);
-
-      StrandGradeType grade = GetStrandGradeType(pStrand->GetGrade());
-      ProductionMethodType type = pStrand->GetType() == WBFL::Materials::PsStrand::Type::LowRelaxation ? pmtLowRelaxation : pmtStressRelieved;
-
-      CComPtr<IPowerFormula> powerFormula;
-      powerFormula.CoCreateInstance(CLSID_PSPowerFormula);
-      powerFormula->put_Grade(grade);
-      powerFormula->put_ProductionMethod(type);
-
-      CComQIPtr<IStressStrain> ssStrand(powerFormula);
-
-      if (development_length_factor < 1)
-      {
-         // reduced stress per LRFD Fig C5.9.4.3.2-1, development_length_factor = fpx/fps -> fpx = (development_length_factor)*fps
-         *pbDevelopmentLengthReducedStress = true; // capacity of strand is being reduced because of development length
-         powerFormula->put_ReductionFactor(development_length_factor);
-      }
-
-      m_StrandMaterial.insert(StrandMaterial(strandType, development_length_factor, *pbDevelopmentLengthReducedStress, ssStrand));
-
-      ssStrand.CopyTo(ppSS);
+      // reduced stress per LRFD Fig C5.9.4.3.2-1, development_length_factor = fpx/fps -> fpx = (development_length_factor)*fps
+      model->SetScalingFactor(development_length_factor);
    }
-   else
-   {
-      *pbDevelopmentLengthReducedStress = found->bDevelopmentLengthReducedStress;
-      *ppSS = found->ssMaterial;
-      (*ppSS)->AddRef();
-   }
+
+   return { model, bDevelopmentLengthReducedStress };
 }
 
-void pgsMomentCapacityEngineer::CreateSegmentTendonMaterial(const CSegmentKey& segmentKey,IStressStrain** ppSS) const
+std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateSegmentTendonMaterial(const CSegmentKey& segmentKey) const
 {
    GET_IFACE(IMaterials,pMaterial);
-   const auto* pTendon = pMaterial->GetSegmentTendonMaterial(segmentKey);
-
-   CreateTendonMaterial(pTendon, ppSS);
+   return CreatePowerFormulaModel(pMaterial->GetSegmentTendonMaterial(segmentKey));
 }
 
-void pgsMomentCapacityEngineer::CreateGirderTendonMaterial(const CGirderKey& girderKey, IStressStrain** ppSS) const
+std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirderTendonMaterial(const CGirderKey& girderKey) const
 {
    GET_IFACE(IMaterials, pMaterial);
-   const auto* pTendon = pMaterial->GetGirderTendonMaterial(girderKey);
-
-   CreateTendonMaterial(pTendon, ppSS);
+   return CreatePowerFormulaModel(pMaterial->GetGirderTendonMaterial(girderKey));
 }
 
-void pgsMomentCapacityEngineer::CreateTendonMaterial(const WBFL::Materials::PsStrand* pTendon, IStressStrain** ppSS) const
-{
-   StrandGradeType grade = GetStrandGradeType(pTendon->GetGrade());
-   ProductionMethodType type = pTendon->GetType() == WBFL::Materials::PsStrand::Type::LowRelaxation ? pmtLowRelaxation : pmtStressRelieved;
-
-   CComPtr<IPowerFormula> powerFormula;
-   powerFormula.CoCreateInstance(CLSID_PSPowerFormula);
-   powerFormula->put_Grade(grade);
-   powerFormula->put_ProductionMethod(type);
-
-   powerFormula->QueryInterface(ppSS);
-}
-
-void pgsMomentCapacityEngineer::CreateGirderMaterial(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig, IStressStrain** ppSS) const
+std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirderMaterial(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig) const
 {
    GET_IFACE(ILibrary, pLib);
    GET_IFACE(ISpecification, pSpec);
@@ -2382,32 +2105,30 @@ void pgsMomentCapacityEngineer::CreateGirderMaterial(IntervalIndexType intervalI
    if (!bIsInBoundaryPierDiaphragm && concreteType == pgsTypes::PCI_UHPC)
    {
       ASSERT(bIsOnSegment); // can't be in closure joint for UHPC
-      CComPtr<IPCIUHPConcrete> matGirder;
-      matGirder.CoCreateInstance(CLSID_PCIUHPConcrete);
+      auto matGirder = std::make_shared<WBFL::Materials::PCIUHPCModel>(_T("PCI-UHPC"));
 
       if (pConfig)
       {
-         matGirder->put_fc(pConfig->fc28);
+         matGirder->SetFc(pConfig->fc28);
       }
       else
       {
-         matGirder->put_fc(pMaterial->GetSegmentDesignFc(segmentKey, intervalIdx));
+         matGirder->SetFc(pMaterial->GetSegmentDesignFc(segmentKey, intervalIdx));
       }
-      matGirder->QueryInterface(ppSS);
+      return matGirder;
    }
    else if (!bIsInBoundaryPierDiaphragm && concreteType == pgsTypes::UHPC)
    {
       ASSERT(bIsOnSegment); // can't be in closure joint for UHPC
-      CComPtr<IUHPConcrete> matGirder;
-      matGirder.CoCreateInstance(CLSID_UHPConcrete);
+      auto matGirder = std::make_shared<WBFL::Materials::UHPCModel>(_T("UHPC"));
 
       if (pConfig)
       {
-         matGirder->put_fc(pConfig->fc28);
+         matGirder->SetFc(pConfig->fc28);
       }
       else
       {
-         matGirder->put_fc(pMaterial->GetSegmentDesignFc(segmentKey, intervalIdx));
+         matGirder->SetFc(pMaterial->GetSegmentDesignFc(segmentKey, intervalIdx));
       }
 
       GET_IFACE(IConcreteStressLimits,pLimits);
@@ -2418,24 +2139,23 @@ void pgsMomentCapacityEngineer::CreateGirderMaterial(IntervalIndexType intervalI
       Float64 k1, k2;
       pLRFDConcrete->GetEcCorrectionFactors(&k1, &k2);
 
-      matGirder->put_ecu(pLRFDConcrete->GetCompressiveStrainLimit());
-      matGirder->put_K1(k1*k2);
-      matGirder->put_alpha(pLRFDConcrete->GetCompressionResponseReductionFactor());
-      matGirder->put_ftcr(pLRFDConcrete->GetDesignEffectiveCrackingStrength());
-      matGirder->put_ftloc(pLRFDConcrete->GetCrackLocalizationStrength());
-      matGirder->put_etloc(pLRFDConcrete->GetCrackLocalizationStrain());
-      matGirder->put_gamma(pLimits->GetUHPCTensionStressLimitCoefficient(segmentKey));
+      matGirder->SetCompressiveStrainLimit(pLRFDConcrete->GetCompressiveStrainLimit());
+      matGirder->SetK1(k1*k2);
+      matGirder->SetAlpha(pLRFDConcrete->GetCompressionResponseReductionFactor());
+      matGirder->SetFtcr(pLRFDConcrete->GetDesignEffectiveCrackingStrength());
+      matGirder->SetFtloc(pLRFDConcrete->GetCrackLocalizationStrength());
+      matGirder->Set_etloc(pLRFDConcrete->GetCrackLocalizationStrain());
+      matGirder->SetGamma(pLimits->GetUHPCTensionStressLimitCoefficient(segmentKey));
 
 
-      matGirder->QueryInterface(ppSS);
+      return matGirder;
    }
    else
    {
-      CComPtr<IUnconfinedConcrete> matGirder;
-      matGirder.CoCreateInstance(CLSID_UnconfinedConcrete);
+      auto matGirder = std::make_shared<WBFL::Materials::UnconfinedConcreteModel>(_T("Concrete"));
       if (pConfig)
       {
-         matGirder->put_fc(limit_state_concrete_strength_criteria.bUse90DayConcreteStrength ? pConfig->fc28 /*if 90 day strength option is enabled, force fc to the 28 day value*/ : pConfig->fc);
+         matGirder->SetFc(limit_state_concrete_strength_criteria.bUse90DayConcreteStrength ? pConfig->fc28 /*if 90 day strength option is enabled, force fc to the 28 day value*/ : pConfig->fc);
       }
       else
       {
@@ -2444,22 +2164,22 @@ void pgsMomentCapacityEngineer::CreateGirderMaterial(IntervalIndexType intervalI
             // poi is in a closure joint
             if (limit_state_concrete_strength_criteria.bUse90DayConcreteStrength)
             {
-               matGirder->put_fc(pMaterial->GetClosureJointFc28(closureKey));
+               matGirder->SetFc(pMaterial->GetClosureJointFc28(closureKey));
             }
             else
             {
-               matGirder->put_fc(pMaterial->GetClosureJointDesignFc(closureKey, intervalIdx));
+               matGirder->SetFc(pMaterial->GetClosureJointDesignFc(closureKey, intervalIdx));
             }
          }
          else if (bIsOnSegment)
          {
             if (limit_state_concrete_strength_criteria.bUse90DayConcreteStrength)
             {
-               matGirder->put_fc(pMaterial->GetSegmentFc28(segmentKey));
+               matGirder->SetFc(pMaterial->GetSegmentFc28(segmentKey));
             }
             else
             {
-               matGirder->put_fc(pMaterial->GetSegmentDesignFc(segmentKey, intervalIdx));
+               matGirder->SetFc(pMaterial->GetSegmentDesignFc(segmentKey, intervalIdx));
             }
          }
          else
@@ -2472,11 +2192,11 @@ void pgsMomentCapacityEngineer::CreateGirderMaterial(IntervalIndexType intervalI
             {
                if (limit_state_concrete_strength_criteria.bUse90DayConcreteStrength)
                {
-                  matGirder->put_fc(pMaterial->GetSegmentFc28(segmentKey));
+                  matGirder->SetFc(pMaterial->GetSegmentFc28(segmentKey));
                }
                else
                {
-                  matGirder->put_fc(pMaterial->GetSegmentDesignFc(segmentKey, intervalIdx));
+                  matGirder->SetFc(pMaterial->GetSegmentDesignFc(segmentKey, intervalIdx));
                }
             }
             else
@@ -2484,20 +2204,20 @@ void pgsMomentCapacityEngineer::CreateGirderMaterial(IntervalIndexType intervalI
                // assume deck concrete is used for the diaphragm.
                if (limit_state_concrete_strength_criteria.bUse90DayConcreteStrength)
                {
-                  matGirder->put_fc(pMaterial->GetDeckFc28());
+                  matGirder->SetFc(pMaterial->GetDeckFc28());
                }
                else
                {
-                  matGirder->put_fc(pMaterial->GetDeckDesignFc(intervalIdx));
+                  matGirder->SetFc(pMaterial->GetDeckDesignFc(intervalIdx));
                }
             }
          }
       }
-      matGirder->QueryInterface(ppSS);
+      return matGirder;
    }
 }
 
-void pgsMomentCapacityEngineer::CreateGirderRebarMaterial(const pgsPointOfInterest& poi, IStressStrain** ppSS) const
+std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirderRebarMaterial(const pgsPointOfInterest& poi) const
 {
    GET_IFACE(IMaterials,pMaterial);
    GET_IFACE(IPointOfInterest,pPoi);
@@ -2507,8 +2227,6 @@ void pgsMomentCapacityEngineer::CreateGirderRebarMaterial(const pgsPointOfIntere
    bool bIsInClosure   = pPoi->IsInClosureJoint(poi,&closureKey);
    bool bIsOnSegment   = pPoi->IsOnSegment(poi);
 
-   CComPtr<IRebarModel> matGirderRebar;
-   matGirderRebar.CoCreateInstance(CLSID_RebarModel);
    Float64 E, Fy, Fu;
    if (bIsInClosure)
    {
@@ -2527,91 +2245,74 @@ void pgsMomentCapacityEngineer::CreateGirderRebarMaterial(const pgsPointOfIntere
    WBFL::Materials::Rebar::Type barType;
    WBFL::Materials::Rebar::Grade barGrade;
    pMaterial->GetSegmentLongitudinalRebarMaterial(segmentKey, &barType, &barGrade);
-   matGirderRebar->Init(Fy, E, WBFL::Materials::Rebar::GetElongation(barType, barGrade, WBFL::Materials::Rebar::Size::bs3));
-   matGirderRebar->QueryInterface(ppSS);
+   return std::make_shared<WBFL::Materials::RebarModel>(_T("Rebar"), Fy, E, WBFL::Materials::Rebar::GetElongation(barType, barGrade, WBFL::Materials::Rebar::Size::bs3));
 }
 
-void pgsMomentCapacityEngineer::CreateSlabMaterial(IntervalIndexType intervalIdx, IStressStrain** ppSS) const
+std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateSlabMaterial(IntervalIndexType intervalIdx) const
 {
    GET_IFACE(IMaterials, pMaterial);
 
-   CComPtr<IUnconfinedConcrete> matSlab;
-   matSlab.CoCreateInstance(CLSID_UnconfinedConcrete);
-   matSlab->put_fc(pMaterial->GetDeckDesignFc(intervalIdx));
-   matSlab->QueryInterface(ppSS);
+   auto matSlab = std::make_shared<WBFL::Materials::UnconfinedConcreteModel>(_T("Concrete"));
+   matSlab->SetFc(pMaterial->GetDeckDesignFc(intervalIdx));
+   return matSlab;
 }
 
-void pgsMomentCapacityEngineer::CreateSlabRebarMaterial(IStressStrain** ppSS) const
+std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateSlabRebarMaterial() const
 {
    GET_IFACE(IMaterials, pMaterial);
 
    Float64 E, Fy, Fu;
-   CComPtr<IRebarModel> matSlabRebar;
-   matSlabRebar.CoCreateInstance(CLSID_RebarModel);
    pMaterial->GetDeckRebarProperties(&E, &Fy, &Fu);
 
    WBFL::Materials::Rebar::Type barType;
    WBFL::Materials::Rebar::Grade barGrade;
    pMaterial->GetDeckRebarMaterial(&barType, &barGrade);
-   matSlabRebar->Init(Fy, E, WBFL::Materials::Rebar::GetElongation(barType, barGrade, WBFL::Materials::Rebar::Size::bs3));
-
-   matSlabRebar->QueryInterface(ppSS);
+   return std::make_shared<WBFL::Materials::RebarModel>(_T("Rebar"), Fy, E, WBFL::Materials::Rebar::GetElongation(barType, barGrade, WBFL::Materials::Rebar::Size::bs3));
 }
 
-void pgsMomentCapacityEngineer::CreateLongitudinalJointMaterial(IntervalIndexType intervalIdx,IStressStrain** ppSS) const
+std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateLongitudinalJointMaterial(IntervalIndexType intervalIdx) const
 {
    GET_IFACE(IMaterials, pMaterial);
    if (pMaterial->GetLongitudinalJointConcreteType() == pgsTypes::PCI_UHPC)
    {
-      CComPtr<IPCIUHPConcrete> matLongitudinalJoints;
-      matLongitudinalJoints.CoCreateInstance(CLSID_PCIUHPConcrete);
-      matLongitudinalJoints->put_fc(pMaterial->GetLongitudinalJointFc(intervalIdx));
-      matLongitudinalJoints->QueryInterface(ppSS);
+      auto matLongitudinalJoints = std::make_shared<WBFL::Materials::PCIUHPCModel>(_T("PCI-UHPC"));
+      matLongitudinalJoints->SetFc(pMaterial->GetLongitudinalJointFc(intervalIdx));
+      return matLongitudinalJoints;
    }
    else if (pMaterial->GetLongitudinalJointConcreteType() == pgsTypes::UHPC)
    {
-      CComPtr<IUHPConcrete> matLongitudinalJoints;
-      matLongitudinalJoints.CoCreateInstance(CLSID_UHPConcrete);
-      matLongitudinalJoints->put_fc(pMaterial->GetLongitudinalJointFc(intervalIdx));
-      matLongitudinalJoints->QueryInterface(ppSS);
+      auto matLongitudinalJoints = std::make_shared<WBFL::Materials::UHPCModel>(_T("UHPC"));
+      matLongitudinalJoints->SetFc(pMaterial->GetLongitudinalJointFc(intervalIdx));
+      return matLongitudinalJoints;
    }
    else
    {
-      CComPtr<IUnconfinedConcrete> matLongitudinalJoints;
-      matLongitudinalJoints.CoCreateInstance(CLSID_UnconfinedConcrete);
-      matLongitudinalJoints->put_fc(pMaterial->GetLongitudinalJointFc(intervalIdx));
-      matLongitudinalJoints->QueryInterface(ppSS);
+      auto matLongitudinalJoints = std::make_shared<WBFL::Materials::UnconfinedConcreteModel>(_T("Concrete"));
+      matLongitudinalJoints->SetFc(pMaterial->GetLongitudinalJointFc(intervalIdx));
+      return matLongitudinalJoints;
    }
 }
 
-void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,const GDRCONFIG* pConfig,pgsBondTool& bondTool,bool bPositiveMoment,IGeneralSection** ppProblem,IPoint2d** pntCompression,Float64* pec,Float64* pdt, IndexType* pGdrIndex, IndexType* pDeckIndex, IndexType* pExtremeTensionLayerIndex,Float64* pH,Float64* pHaunch, bool* pbDevelopmentLengthReducedStress) const
+pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,const GDRCONFIG* pConfig,const pgsBondTool& bondTool,bool bPositiveMoment) const
 {
-   *pbDevelopmentLengthReducedStress = false;
+   CapacityProblem problem;
 
    // beam shape
    GET_IFACE(IShapes, pShapes);
    CComPtr<IShape> shapeBeam;
-   pShapes->GetSegmentSectionShape(intervalIdx, poi, false, pgsTypes::scGirder, &shapeBeam, pGdrIndex,pDeckIndex);
+   IndexType gdrIndex, deckIndex;
+   pShapes->GetSegmentSectionShape(intervalIdx, poi, false, pgsTypes::scGirder, &shapeBeam, &gdrIndex, &deckIndex);
    if (shapeBeam == nullptr)
    {
       // if the poi is at a location where concrete doesn't exist in the current interval, there isn't a shape to be analyzed
       // this can happen at the centerline of a pier diaphragm before the pier diaphragm is cast
       // there is no moment capacity for this case
-      *ppProblem = nullptr;
-      *pntCompression = nullptr;
-      *pec = 0;
-      *pdt = 0;
-      *pH = 0;
-      *pHaunch = 0;
-      *pExtremeTensionLayerIndex = INVALID_INDEX;
-      *pGdrIndex = INVALID_INDEX;
-      *pDeckIndex = INVALID_INDEX;
-      return;
+      return problem;
    }
+   problem.GirderShapeIndex = gdrIndex;
+   problem.DeckShapeIndex = deckIndex;
 
    GET_IFACE(IPointOfInterest,pPoi);
-
-   CComPtr<IPoint2d> pntTension; // location of the extreme tension face
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
@@ -2626,8 +2327,6 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
 
    GET_IFACE(IGirderTendonGeometry, pGirderTendonGeometry);
    DuctIndexType nGirderDucts = pGirderTendonGeometry->GetDuctCount(segmentKey);
-
-   Float64 dt = 0; // depth from compression face to extreme layer of tensile reinforcement
 
    GET_IFACE(IStrandGeometry, pStrandGeom);
    StrandIndexType Ns = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::Straight,pConfig);
@@ -2644,39 +2343,44 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
    //
    // Build the section
    //
-   CComPtr<IGeneralSection> section;
-   section.CoCreateInstance(CLSID_GeneralSection);
-
+   auto section = std::make_shared<GeneralSection>();
+   problem.Section = section;
 
    // girder concrete 
    // could be girder segment, closure joint, or intermediate pier diaphragm based on location of POI
-   CComQIPtr<IStressStrain> ssGirder;
-   CreateGirderMaterial(intervalIdx, poi, pConfig, &ssGirder);
+   auto ssGirder = CreateGirderMaterial(intervalIdx, poi, pConfig);
+   problem.CompressionStrainLimit = ssGirder->GetStrainLimits().first; // compression strain limit of girder concrete
 
-   Float64 maxStrain;
-   ssGirder->StrainLimits(pec, &maxStrain); // compression strain limit of girder concrete
+   auto girder_initial_strain = GetGirderInitialStrain(intervalIdx, poi, bPositiveMoment, pConfig);
 
-   CComPtr<IPlane3d> girder_initial_strain;
-   GetGirderInitialStrain(intervalIdx, poi, bPositiveMoment, pConfig, &girder_initial_strain);
-
-   ModelShape(section, shapeBeam, ssGirder, girder_initial_strain, VARIANT_FALSE);
+   ModelShape(*section, shapeBeam, ssGirder, girder_initial_strain, false);
 
    // so far there is no deck in the model.... 
    // if this is for positive moment the compression point is top center, otherwise bottom center
+   auto locate = [](IXYPosition* pPosition, LocatorPointType lp)
+   {
+      CComPtr<IPoint2d> pnt;
+      pPosition->get_LocatorPoint(lp, &pnt);
+      return geomUtil::GetPoint(pnt);
+   };
    CComQIPtr<IXYPosition> posBeam(shapeBeam);
-   if ( bPositiveMoment )
-   {
-      posBeam->get_LocatorPoint(lpTopCenter,pntCompression);
-      posBeam->get_LocatorPoint(lpBottomCenter,&pntTension);
-   }
-   else
-   {
-      posBeam->get_LocatorPoint(lpBottomCenter,pntCompression);
-      posBeam->get_LocatorPoint(lpTopCenter,&pntTension);
-   }
+   problem.CompressionPoint = locate(posBeam, bPositiveMoment ? lpTopCenter : lpBottomCenter);
+   WBFL::Geometry::Point2d pntTension = locate(posBeam, bPositiveMoment ? lpBottomCenter : lpTopCenter); // location of the extreme tension face
 
-   Float64 Yc; // elevation of the extreme compression fiber
-   (*pntCompression)->get_Y(&Yc);
+   // Adds reinforcement to the section and keeps track of the layer that is furthest from the compression face
+   Float64 dt = 0; // depth from compression face to extreme layer of tensile reinforcement
+   Float64 Yc = problem.CompressionPoint.Y(); // elevation of the extreme compression fiber
+   auto add_reinforcement = [&section, &problem, &dt, Yc](LPCTSTR strName, Float64 area, const WBFL::Geometry::Point2d& location, std::shared_ptr<const StressStrainModel> fgMaterial, std::shared_ptr<const StressStrainModel> bgMaterial, Float64 initialStrain)
+   {
+      section->AddShape(strName, std::make_shared<WBFL::Geometry::GenericShape>(area, location), fgMaterial, bgMaterial, std::make_shared<WBFL::Geometry::Plane3d>(initialStrain), 1.0/*unit elongation length*/);
+
+      Float64 _dt = fabs(Yc - location.Y());
+      if (dt < _dt)
+      {
+         dt = _dt;
+         problem.ExtremeTensionLayerIndex = section->GetShapeCount() - 1;
+      }
+   };
 
    GET_IFACE(IBridge, pBridge);
    pgsTypes::SupportedDeckType deckType = pBridge->GetDeckType();
@@ -2740,61 +2444,26 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
                Float64 transfer_length_factor = bondTool.GetTransferLengthFactor(strandIdx, strandType);
                if ((bIsDebonded && transfer_length_factor < 0.5) || (IsZero(transfer_length_factor) && !bIsExtendedStrand)) continue;
 
-               CComPtr<IGenericShape> strand_shape;
-               strand_shape.CoCreateInstance(CLSID_GenericShape);
-               strand_shape->put_Area(aps);
-
                // get one strand from the row and get it's Y value (all strands in the row are at the same elevation)
                CComPtr<IPoint2d> point;
                points->get_Item(strandIdx, &point);
-               Float64 X, Y;
-               point->Location(&X, &Y);
-               point.Release();
+               WBFL::Geometry::Point2d location = geomUtil::GetPoint(point);
 
                // this Y value is measured from the top of the precast section
                // if there isn't a deck and we are using a sacrificial wearing surface
                // we need to deducted the sacrificial depth
-               Y += sacDepth;
-
-               // position the "strand" shape
-               CComPtr<IPoint2d> pntCG;
-               strand_shape->get_Centroid(&pntCG);
-               pntCG->Move(X, Y);
-               strand_shape->putref_Centroid(pntCG);
-
-               CComQIPtr<IShape> shape(strand_shape);
-               Float64 Le = 1.0; // elongation length (unity)
+               location.Offset(0, sacDepth);
 
                // if the POI is off the segment and the strand is extended, it's not stressed, use a decompression strain of 0.0
                // otherwise use the provided value
                Float64 epsi = (!bIsOnSegment && bIsExtendedStrand) ? 0.0 : eps_initial[strandType][strandIdx];
 
-               bool bDevelopmentLengthReducedStress;
-               CComPtr<IStressStrain> ssStrand;
-               CreateStrandMaterial(segmentKey, bondTool, strandType, strandIdx, epsi, &bDevelopmentLengthReducedStress, &ssStrand);
-               if (!(*pbDevelopmentLengthReducedStress) && bDevelopmentLengthReducedStress)
-               {
-                  *pbDevelopmentLengthReducedStress = true;
-               }
-
-               CComPtr<IPlane3d> strand_initial_strain;
-               strand_initial_strain.CoCreateInstance(CLSID_Plane3d);
-               strand_initial_strain->ThroughAltitude(epsi);
+               auto [ssStrand, bDevelopmentLengthReducedStress] = CreateStrandMaterial(segmentKey, bondTool, strandType, strandIdx);
+               problem.bDevelopmentLengthReducedStress |= bDevelopmentLengthReducedStress;
 
                CString strName;
                strName.Format(_T("%s%s Strand %d"), bIsExtendedStrand ? _T("Extended ") : _T(""), strStrandType[strandType], LABEL_INDEX(strandIdx));
-               AddShape2Section(CComBSTR(strName), section, shape, ssStrand, ssGirder, strand_initial_strain, Le, false);
-
-               // determine depth to lowest layer of strand
-               Float64 cy;
-               pntCG->get_Y(&cy);
-               Float64 _dt = fabs(Yc - cy);
-               if (dt < _dt)
-               {
-                  dt = _dt;
-                  section->get_ShapeCount(pExtremeTensionLayerIndex);
-                  (*pExtremeTensionLayerIndex)--; // deduct 1. if count is 1, index is 0
-               }
+               add_reinforcement(strName, aps, location, ssStrand, ssGirder, epsi);
             } // next strand
          } // next strand type
       } // bIsOnSegment
@@ -2804,8 +2473,7 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
      // Segment PT Tendons
    if (bIsOnSegment && 0 < nSegmentDucts)
    {
-      CComPtr<IStressStrain> ssSegmentTendon;
-      CreateSegmentTendonMaterial(segmentKey, &ssSegmentTendon);
+      auto ssSegmentTendon = CreateSegmentTendonMaterial(segmentKey);
 
       std::vector<Float64> ept_initial_segment = GetSegmentTendonInitialStrain(intervalIdx, poi);
       ASSERT(ept_initial_segment.size() == nSegmentDucts);
@@ -2818,36 +2486,9 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
 
             Float64 area = pSegmentTendonGeometry->GetSegmentTendonArea(segmentKey, intervalIdx, ductIdx);
 
-            CComPtr<IGenericShape> tendon_shape;
-            tendon_shape.CoCreateInstance(CLSID_GenericShape);
-            tendon_shape->put_Area(area);
-            CComPtr<IPoint2d> pntCG;
-            tendon_shape->get_Centroid(&pntCG);
-            pntCG->MoveEx(point);
-            tendon_shape->putref_Centroid(pntCG);
-
-            CComPtr<IPlane3d> initial_strain;
-            initial_strain.CoCreateInstance(CLSID_Plane3d);
-            initial_strain->ThroughAltitude(ept_initial_segment[ductIdx]);
-            Float64 Le = 1.0; // elongation length (unity)
-
-            CComQIPtr<IShape> shape(tendon_shape);
-
             CString strName;
             strName.Format(_T("Segment Tendon %d"), LABEL_DUCT(ductIdx));
-            AddShape2Section(CComBSTR(strName),section, shape, ssSegmentTendon, ssGirder, initial_strain, Le, false);
-
-
-            // determine depth to lowest layer of strand
-            Float64 cy;
-            pntCG->get_Y(&cy);
-            Float64 _dt = fabs(Yc - cy);
-            if (dt < _dt)
-            {
-               dt = _dt;
-               section->get_ShapeCount(pExtremeTensionLayerIndex);
-               (*pExtremeTensionLayerIndex)--; // deduct 1. if count is 1, index is 0
-            }
+            add_reinforcement(strName, area, geomUtil::GetPoint(point), ssSegmentTendon, ssGirder, ept_initial_segment[ductIdx]);
          }
       }
    }
@@ -2855,8 +2496,7 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
    // Girder PT Tendons
    if ( bIsOnGirder && 0 < nGirderDucts )
    {
-      CComPtr<IStressStrain> ssGirderTendon;
-      CreateGirderTendonMaterial(segmentKey, &ssGirderTendon);
+      auto ssGirderTendon = CreateGirderTendonMaterial(segmentKey);
 
       std::vector<Float64> ept_initial_girder = GetGirderTendonInitialStrain(intervalIdx, poi);
       ATLASSERT(ept_initial_girder.size() == nGirderDucts);
@@ -2869,36 +2509,9 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
 
             Float64 area = pGirderTendonGeometry->GetGirderTendonArea(segmentKey, intervalIdx, ductIdx);
 
-            CComPtr<IGenericShape> tendon_shape;
-            tendon_shape.CoCreateInstance(CLSID_GenericShape);
-            tendon_shape->put_Area(area);
-            CComPtr<IPoint2d> pntCG;
-            tendon_shape->get_Centroid(&pntCG);
-            pntCG->MoveEx(point);
-            tendon_shape->putref_Centroid(pntCG);
-
-            CComPtr<IPlane3d> initial_strain;
-            initial_strain.CoCreateInstance(CLSID_Plane3d);
-            initial_strain->ThroughAltitude(ept_initial_girder[ductIdx]);
-
-            Float64 Le = 1.0; // elongation length (unity)
-
             CString strName;
             strName.Format(_T("Girder Tendon %d"), LABEL_DUCT(ductIdx));
-
-            CComQIPtr<IShape> shape(tendon_shape);
-            AddShape2Section(CComBSTR(strName), section, shape, ssGirderTendon, ssGirder, initial_strain, Le, false);
-
-            // determine depth to lowest layer of strand
-            Float64 cy;
-            pntCG->get_Y(&cy);
-            Float64 _dt = fabs(Yc - cy);
-            if (dt < _dt)
-            {
-               dt = _dt;
-               section->get_ShapeCount(pExtremeTensionLayerIndex);
-               (*pExtremeTensionLayerIndex)--; // deduct 1. if count is 1, index is 0
-            }
+            add_reinforcement(strName, area, geomUtil::GetPoint(point), ssGirderTendon, ssGirder, ept_initial_girder[ductIdx]);
          }
       }
    }
@@ -2940,8 +2553,7 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
          }
       }
 
-      CComPtr<IStressStrain> ssGirderRebar;
-      CreateGirderRebarMaterial(poi, &ssGirderRebar);
+      auto ssGirderRebar = CreateGirderRebarMaterial(poi);
 
       CComPtr<IRebarSection> rebar_section;
       pRebarGeom->GetRebars(barCutPoi,&rebar_section);
@@ -2955,10 +2567,6 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
          CComPtr<IPoint2d> location;
          item->get_Location(&location);
 
-         Float64 x,y;
-         location->get_X(&x);
-         location->get_Y(&y);
-
          CComPtr<IRebar> rebar;
          item->get_Rebar(&rebar);
          Float64 as;
@@ -2968,27 +2576,9 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
 
          if (dev_length_factor > 0) // don't add bars that are cut off
          {
-            CComPtr<IGenericShape> bar_shape;
-            bar_shape.CoCreateInstance(CLSID_GenericShape);
-            bar_shape->put_Area(dev_length_factor * as);
-            CComPtr<IPoint2d> pntCG;
-            bar_shape->get_Centroid(&pntCG);
-            pntCG->MoveEx(location);
-            pntCG->Offset(0, sacDepth);
-
-            CComQIPtr<IShape> shape(bar_shape);
-            AddShape2Section(CComBSTR("Girder Rebar"), section, shape, ssGirderRebar, ssGirder, nullptr, 1.0, false);
-
-            // determine depth to lowest layer of strand
-            Float64 cy;
-            pntCG->get_Y(&cy);
-            Float64 _dt = fabs(Yc - cy);
-            if (dt < _dt)
-            {
-               dt = _dt;
-               section->get_ShapeCount(pExtremeTensionLayerIndex);
-               (*pExtremeTensionLayerIndex)--; // deduct 1. if count is 1, index is 0
-            }
+            WBFL::Geometry::Point2d pntBar = geomUtil::GetPoint(location);
+            pntBar.Offset(0, sacDepth);
+            add_reinforcement(_T("Girder Rebar"), dev_length_factor * as, pntBar, ssGirderRebar, ssGirder, 0.0);
          }
 
          item.Release();
@@ -2999,28 +2589,25 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
    GET_IFACE(IBridgeDescription, pIBridgeDesc);
    if (pIBridgeDesc->GetBridgeDescription()->HasStructuralLongitudinalJoints())
    {
-      CComPtr<IStressStrain> ssLongitudinalJoints;
-      CreateLongitudinalJointMaterial(intervalIdx,&ssLongitudinalJoints);
+      auto ssLongitudinalJoints = CreateLongitudinalJointMaterial(intervalIdx);
 
       CComPtr<IShape> leftJointShape, rightJointShape;
       pShapes->GetJointShapes(intervalIdx, poi, false, pgsTypes::scGirder, &leftJointShape, &rightJointShape);
 
       if (leftJointShape)
       {
-         AddShape2Section(CComBSTR("Left Long. Joint"), section, leftJointShape, ssLongitudinalJoints, nullptr, nullptr/*initial strain needed here*/, 1.0, false);
+         AddConcreteShape(*section, _T("Left Long. Joint"), leftJointShape, ssLongitudinalJoints, nullptr, nullptr/*initial strain needed here*/);
       }
 
       if (rightJointShape)
       {
-         AddShape2Section(CComBSTR("Right Long. Joint"), section, rightJointShape, ssLongitudinalJoints, nullptr, nullptr/*initial strain needed here*/, 1.0, false);
+         AddConcreteShape(*section, _T("Right Long. Joint"), rightJointShape, ssLongitudinalJoints, nullptr, nullptr/*initial strain needed here*/);
       }
 
       if (leftJointShape || rightJointShape)
       {
-         Float64 minStrain, maxStrain;
-         ssLongitudinalJoints->StrainLimits(&minStrain, &maxStrain);
-         if (*pec < minStrain)
-            *pec = minStrain; // longitudinal joint compressive strain limit governs over the girder's limit
+         // longitudinal joint compressive strain limit governs over the girder's limit
+         problem.CompressionStrainLimit = Max(problem.CompressionStrainLimit, ssLongitudinalJoints->GetStrainLimits().first);
       }
    }
 
@@ -3043,7 +2630,7 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
       if ( bPositiveMoment && hatype==pgsTypes::hspZeroHaunch )
       {
          // No haunch. Put the bottom center of the deck rectangle right on the top center of the beam
-         *pHaunch = 0; // not modeling haunch buildup for positive moment
+         problem.HaunchDepth = 0; // not modeling haunch buildup for positive moment
       }
       else
       {
@@ -3074,41 +2661,36 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
            haunch_depth = 0;
         }
 
-        *pHaunch = haunch_depth;
+        problem.HaunchDepth = haunch_depth;
       }
 
-      CComPtr<IStressStrain> ssSlab;
-      CreateSlabMaterial(intervalIdx, &ssSlab);
+      auto ssSlab = CreateSlabMaterial(intervalIdx);
 
       // Get slab shape in girder coordinates
       GET_IFACE_NOCHECK(IGirder, pGirder);
       CComPtr<IShape> shapeDeck;
-      pShapes->GetSlabAnalysisShape(intervalIdx, poi, *pHaunch, pBridge->IsAsymmetricGirder(segmentKey) && IsZero(pGirder->GetOrientation(segmentKey)), &shapeDeck);
+      pShapes->GetSlabAnalysisShape(intervalIdx, poi, problem.HaunchDepth, pBridge->IsAsymmetricGirder(segmentKey) && IsZero(pGirder->GetOrientation(segmentKey)), &shapeDeck);
 
-      CComPtr<IPlane3d> deck_initial_strain;
-      GetDeckInitialStrain(intervalIdx, poi, Dslab, *pHaunch, bPositiveMoment, &deck_initial_strain);
+      auto deck_initial_strain = GetDeckInitialStrain(intervalIdx, poi, Dslab, problem.HaunchDepth, bPositiveMoment);
 
       CComQIPtr<IXYPosition> posDeck(shapeDeck);
       // if this is positive moment and we have a deck, the extreme compression point is top center
       if (bPositiveMoment)
       {
-         (*pntCompression)->Release();
-         posDeck->get_LocatorPoint(lpTopCenter,pntCompression);
+         problem.CompressionPoint = locate(posDeck, lpTopCenter);
 
          // for positive moments, the deck is on top of the girder so
          // the deck is furthest from the neutral axis and it's compression strain limit
          // is what we want
-         ssSlab->StrainLimits(pec, &maxStrain);
+         problem.CompressionStrainLimit = ssSlab->GetStrainLimits().first;
       }
       else
       {
-         pntTension.Release();
-         posDeck->get_LocatorPoint(lpTopCenter,&pntTension);
+         pntTension = locate(posDeck, lpTopCenter);
       }
 
-      AddShape2Section(CComBSTR("Deck"), section, shapeDeck, ssSlab, nullptr, deck_initial_strain, 1.0, false);
-      section->get_ShapeCount(pDeckIndex);
-      (*pDeckIndex)--; // deduct 1, if count is 1, index is 0
+      AddConcreteShape(*section, _T("Deck"), shapeDeck, ssSlab, nullptr, deck_initial_strain);
+      problem.DeckShapeIndex = section->GetShapeCount() - 1;
 
       // deck rebar if this is for negative moment
       if ( !bPositiveMoment )
@@ -3129,76 +2711,36 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
          GET_IFACE(ILongRebarGeometry, pRebarGeom);
          Float64 AsTop = pRebarGeom->GetAsTopMat(poi,pgsTypes::drbAll,pgsTypes::drcAll);
 
-         CComPtr<IStressStrain> ssSlabRebar;
-         CreateSlabRebarMaterial(&ssSlabRebar);
+         auto ssSlabRebar = CreateSlabRebarMaterial();
 
          if ( !IsZero(AsTop) )
          {
             Float64 coverTop = pRebarGeom->GetCoverTopMat();
             
-            CComPtr<IGenericShape> bar_shape;
-            bar_shape.CoCreateInstance(CLSID_GenericShape);
-            bar_shape->put_Area(AsTop);
-
-            // move the center of the rebar shape below the top of the deck rectangle by the cover amount.
+            // the center of the rebar is below the top of the deck rectangle by the cover amount.
             // center it horizontally
-            CComPtr<IPoint2d> pntDeck;
-            posDeck->get_LocatorPoint(lpTopCenter, &pntDeck);
-            pntDeck->Offset(0, -coverTop);
-            bar_shape->putref_Centroid(pntDeck);
-
-            CComQIPtr<IShape> shape(bar_shape);
-            AddShape2Section(CComBSTR("Top Mat Deck Rebar"), section, shape, ssSlabRebar, ssSlab, nullptr, 1.0, false);
-
-            // determine depth to lowest layer of strand
-            Float64 cy;
-            pntDeck->get_Y(&cy);
-            Float64 _dt = fabs(Yc - cy);
-            if (dt < _dt)
-            {
-               dt = _dt;
-               section->get_ShapeCount(pExtremeTensionLayerIndex);
-               (*pExtremeTensionLayerIndex)--; // deduct 1. if count is 1, index is 0
-            }
+            WBFL::Geometry::Point2d pntBar = locate(posDeck, lpTopCenter);
+            pntBar.Offset(0, -coverTop);
+            add_reinforcement(_T("Top Mat Deck Rebar"), AsTop, pntBar, ssSlabRebar, ssSlab, 0.0);
          }
-
 
          Float64 AsBottom = pRebarGeom->GetAsBottomMat(poi,pgsTypes::drbAll,pgsTypes::drcAll);
          if ( !IsZero(AsBottom) )
          {
             Float64 coverBottom = pRebarGeom->GetCoverBottomMat();
 
-            CComPtr<IGenericShape> bar_shape;
-            bar_shape.CoCreateInstance(CLSID_GenericShape);
-            bar_shape->put_Area(AsBottom);
-
-            // move the center of the rebar shape above the bottom of the deck rectangle by the cover amount.
+            // the center of the rebar is above the bottom of the deck rectangle by the cover amount.
             // center it horizontally
-            CComPtr<IPoint2d> pntDeck;
-            posDeck->get_LocatorPoint(lpTopCenter, &pntDeck);
-            pntDeck->Offset(0, -Dslab + coverBottom);
-            bar_shape->putref_Centroid(pntDeck);
-
-            CComQIPtr<IShape> shape(bar_shape);
-            AddShape2Section(CComBSTR("Bottom Mat Deck Rebar"), section, shape, ssSlabRebar, ssSlab, nullptr, 1.0, false);
-
-            // determine depth to lowest layer of strand
-            Float64 cy;
-            pntDeck->get_Y(&cy);
-            Float64 _dt = fabs(Yc - cy);
-            if (dt < _dt)
-            {
-               dt = _dt;
-               section->get_ShapeCount(pExtremeTensionLayerIndex);
-               (*pExtremeTensionLayerIndex)--; // deduct 1. if count is 1, index is 0
-            }
+            WBFL::Geometry::Point2d pntBar = locate(posDeck, lpTopCenter);
+            pntBar.Offset(0, -Dslab + coverBottom);
+            add_reinforcement(_T("Bottom Mat Deck Rebar"), AsBottom, pntBar, ssSlabRebar, ssSlab, 0.0);
          }
       }
    }
    else
    {
       // no deck, or deck is not composite or installed yet
-      *pHaunch = 0.0;
+      problem.HaunchDepth = 0.0;
    }
 
    // so far, dt is measured from top of girder (if positive moment)
@@ -3206,16 +2748,14 @@ void pgsMomentCapacityEngineer::BuildCapacityProblem(IntervalIndexType intervalI
    // If dt is zero, there wasn't any reinforcement so don't add Dslab
    if (bPositiveMoment && !IsZero(dt))
    {
-      dt += Dslab +(*pHaunch);
+      dt += Dslab +(problem.HaunchDepth);
    }
 
    // measure from bottom of beam to top of deck to get height
-   pntTension->DistanceEx(*pntCompression,pH);
+   problem.Height = pntTension.Distance(problem.CompressionPoint);
+   problem.DepthToExtremeTensionLayer = dt;
 
-   *pdt = dt;
-
-   (*ppProblem) = section;
-   (*ppProblem)->AddRef();
+   return problem;
 }
 
 const MINMOMENTCAPDETAILS* pgsMomentCapacityEngineer::ValidateMinMomentCapacity(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi,  bool bPositiveMoment) const
@@ -3589,59 +3129,6 @@ bool pgsMomentCapacityEngineer::IsDiaphragmConfined(const pgsPointOfInterest& po
    return true;
 }
 
-#if defined _DEBUG_SECTION_DUMP
-void pgsMomentCapacityEngineer::DumpSection(const pgsPointOfInterest& poi,IGeneralSection* section, std::map<StrandIndexType,Float64> ssBondFactors,std::map<StrandIndexType,Float64> hsBondFactors,bool bPositiveMoment) const
-{
-   std::_tostringstream os;
-   std::_tstring strMn(bPositiveMoment ? _T("+M") : _T("-M"));
-   os << _T("GeneralSection_") << strMn << _T("_Span_") << LABEL_SPAN(poi.GetSegmentKey().groupIndex) << _T("_Girder_") << LABEL_GIRDER(poi.GetSegmentKey().segmentIndex) << _T("_") << WBFL::Units::ConvertFromSysUnits(poi.GetDistFromStart(),WBFL::Units::Measure::Feet) << ".txt";
-   std::_tofstream file(os.str().c_str());
-
-   IndexType shape_count;
-   section->get_ShapeCount(&shape_count);
-   for (IndexType idx = 0; idx < shape_count; idx++ )
-   {
-      file << (idx+1) << std::endl;
-
-      CComPtr<IShape> shape;
-      section->get_Shape(idx,&shape);
-
-      CComPtr<IPoint2dCollection> points;
-      shape->get_PolyPoints(&points);
-
-      CComPtr<IPoint2d> point;
-      CComPtr<IEnumPoint2d> enum_points;
-      points->get__Enum(&enum_points);
-      while ( enum_points->Next(1,&point,0) == S_OK )
-      {
-         Float64 x,y;
-         point->get_X(&x);
-         point->get_Y(&y);
-
-         file << WBFL::Units::ConvertFromSysUnits(x,WBFL::Units::Measure::Inch) << "," << WBFL::Units::ConvertFromSysUnits(y,WBFL::Units::Measure::Inch) << std::endl;
-
-         point.Release();
-      }
-   }
-
-   file << "done" << std::endl;
-
-   file << "Straight Strand Bond Factors" << std::endl;
-   std::map<long,Float64>::iterator iter;
-   for ( iter = ssBondFactors.begin(); iter != ssBondFactors.end(); iter++ )
-   {
-      file << iter->first << ", " << iter->second << std::endl;
-   }
-
-   file << "Harped Strand Bond Factors" << std::endl;
-   for ( iter = hsBondFactors.begin(); iter != hsBondFactors.end(); iter++ )
-   {
-      file << iter->first << ", " << iter->second << std::endl;
-   }
-
-   file.close();
-}
-#endif // _DEBUG_SECTION_DUMP
 
 
 
@@ -3741,7 +3228,7 @@ bool pgsMomentCapacityEngineer::pgsBondTool::IsDebonded(StrandIndexType strandId
 }
 
 
-void pgsMomentCapacityEngineer::ModelShape(IGeneralSection* pSection, IShape* pShape, IStressStrain* pMaterial, IPlane3d* pInitialStrain, VARIANT_BOOL bIsVoid) const
+void pgsMomentCapacityEngineer::ModelShape(GeneralSection& section, IShape* pShape, std::shared_ptr<const StressStrainModel> material, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain, bool bIsVoid) const
 {
    CComQIPtr<ICompositeShape> compShape(pShape);
    if (compShape)
@@ -3760,20 +3247,20 @@ void pgsMomentCapacityEngineer::ModelShape(IGeneralSection* pSection, IShape* pS
          VARIANT_BOOL bVoid;
          csItem->get_Void(&bVoid);
 
-         ModelShape(pSection, shape, pMaterial, pInitialStrain, bVoid);
+         ModelShape(section, shape, material, initialStrain, bVoid == VARIANT_TRUE);
       } // next shape
    }
    else
    {
       // beam shape isn't composite so just add it
-      if (bIsVoid == VARIANT_TRUE)
+      if (bIsVoid)
       {
          // void shape... use only a background material (backgrounds are subtracted)
-         AddShape2Section(CComBSTR("Void"), pSection, pShape, nullptr, pMaterial, pInitialStrain, 1.0, false);
+         AddConcreteShape(section, _T("Void"), pShape, nullptr, material, initialStrain);
       }
       else
       {
-         AddShape2Section(CComBSTR("Girder"), pSection, pShape, pMaterial, nullptr, pInitialStrain, 1.0, true);
+         AddConcreteShape(section, _T("Girder"), pShape, material, nullptr, initialStrain, true);
       }
    }
 }

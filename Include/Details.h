@@ -27,7 +27,9 @@
 #include <PsgLib\PointOfInterest.h>
 #include <psgLib/PrestressLossCriteria.h>
 #include <LRFD\Lrfd.h>
-#include <WBFLRCCapacity.h>
+#include <RCSection/GeneralSection.h>
+#include <RCSection/MomentCapacitySolution.h>
+#include <RCSection/CrackedSectionSolution.h>
 
 struct PIER_DIAPHRAGM_LOAD_DETAILS
 {
@@ -117,12 +119,12 @@ struct MOMENTCAPACITYDETAILS
    // capacity solution
    IndexType girderShapeIndex{ INVALID_INDEX }; // Index of the girder shape in the general section model
    IndexType deckShapeIndex{ INVALID_INDEX }; // Index of the deck shape in the general section model
-   CComPtr<IGeneralSection> Section; // this is the section that is analyzed
-   CComPtr<IMomentCapacitySolution> ConcreteCrushingSolution; // deck compressive strain at -0.003 (or bottom of girder at concrete strain limit for negative moment)
-   CComPtr<IMomentCapacitySolution> UHPCGirderCrushingSolution; // compressive strain in UHPC girder concrete at it's crushing limit
-   CComPtr<IMomentCapacitySolution> UHPCCrackLocalizationSolution; // tension strain in UHPC girder is at crack localization strain
-   CComPtr<IMomentCapacitySolution> ReinforcementFractureSolution; // reinforcement is at it's fraction strain limit
-   CComPtr<IMomentCapacitySolution> ReinforcementStressLimitStateSolution; // stress in the strand or reinforcement is at its service limit state (0.8fpy or 0.8fy, respectively). This is used for UHPC capacity reduction factor.
+   std::shared_ptr<const WBFL::RCSection::GeneralSection> Section; // this is the section that is analyzed
+   std::shared_ptr<const WBFL::RCSection::MomentCapacitySolution> ConcreteCrushingSolution; // deck compressive strain at -0.003 (or bottom of girder at concrete strain limit for negative moment)
+   std::shared_ptr<const WBFL::RCSection::MomentCapacitySolution> UHPCGirderCrushingSolution; // compressive strain in UHPC girder concrete at it's crushing limit
+   std::shared_ptr<const WBFL::RCSection::MomentCapacitySolution> UHPCCrackLocalizationSolution; // tension strain in UHPC girder is at crack localization strain
+   std::shared_ptr<const WBFL::RCSection::MomentCapacitySolution> ReinforcementFractureSolution; // reinforcement is at it's fraction strain limit
+   std::shared_ptr<const WBFL::RCSection::MomentCapacitySolution> ReinforcementStressLimitStateSolution; // stress in the strand or reinforcement is at its service limit state (0.8fpy or 0.8fy, respectively). This is used for UHPC capacity reduction factor.
    
    enum class ControllingType 
    { 
@@ -132,32 +134,20 @@ struct MOMENTCAPACITYDETAILS
       ReinforcementFracture // ReinforcementFractureSolution is controlling
    };
    ControllingType Controlling{ ControllingType::ConcreteCrushing };
-   void GetControllingSolution(IMomentCapacitySolution** ppSolution)
+
+   /// @brief Returns the solution that controls the capacity, or nullptr if there isn't a solution
+   const std::shared_ptr<const WBFL::RCSection::MomentCapacitySolution>& GetControllingSolution() const
    {
       switch (Controlling)
       {
-      case MOMENTCAPACITYDETAILS::ControllingType::ConcreteCrushing:
-         ConcreteCrushingSolution.CopyTo(ppSolution);
-         break;
-
-      case MOMENTCAPACITYDETAILS::ControllingType::GirderConcreteCrushing:
-         UHPCGirderCrushingSolution.CopyTo(ppSolution);
-         break;
-
-      case MOMENTCAPACITYDETAILS::ControllingType::GirderConcreteLocalization:
-         UHPCCrackLocalizationSolution.CopyTo(ppSolution);
-         break;
-
-      case MOMENTCAPACITYDETAILS::ControllingType::ReinforcementFracture:
-         ReinforcementFractureSolution.CopyTo(ppSolution);
-         break;
-
+      case ControllingType::GirderConcreteCrushing: return UHPCGirderCrushingSolution;
+      case ControllingType::GirderConcreteLocalization: return UHPCCrackLocalizationSolution;
+      case ControllingType::ReinforcementFracture: return ReinforcementFractureSolution;
       default:
-         ASSERT(false); // is there a new controlling type?
-         break;
+         ASSERT(Controlling == ControllingType::ConcreteCrushing); // is there a new controlling type?
+         return ConcreteCrushingSolution;
       }
    }
-
 
    bool bDevelopmentLengthReducedStress{ false };// when true, the section was analyzed with development length reduced stress capability of the strands
 };
@@ -1165,9 +1155,9 @@ struct FABRICATIONOPTIMIZATIONDETAILS
 
 struct CRACKEDSECTIONDETAILS
 {
-   Float64 c;   // distance from top of section to crack (crack depth)
-   Float64 Icr; // based on girder material
-   CComPtr<ICrackedSectionSolution> CrackedSectionSolution;
+   Float64 c{ 0.0 };   // distance from top of section to crack (crack depth)
+   Float64 Icr{ 0.0 }; // based on girder material
+   std::shared_ptr<const WBFL::RCSection::CrackedSectionSolution> CrackedSectionSolution; // nullptr if there isn't any concrete at the location
 };
 
 struct TEMPORARYSUPPORTELEVATIONDETAILS

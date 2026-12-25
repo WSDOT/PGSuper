@@ -35,7 +35,6 @@
 #include <WBFLCogo.h>
 #include <WBFLGenericBridge.h>
 #include <WBFLGenericBridgeTools.h>
-#include <WBFLRCCapacity.h>
 #include <WBFLSTL.h>
 #include <Stability\Stability.h>
 

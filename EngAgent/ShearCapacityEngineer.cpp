@@ -1000,12 +1000,7 @@ bool pgsShearCapacityEngineer::GetInformation(IntervalIndexType intervalIdx,pgsT
          else
          {
             // Reinforcement tension resultant is in the deck, so dv is the distance from the compression resultant to the top of girder
-            CComPtr<IMomentCapacitySolution> solution;
-            (const_cast<MOMENTCAPACITYDETAILS*>(pCapdet))->GetControllingSolution(&solution);
-
-            CComPtr<IPoint2d> cgC;
-            solution->get_CompressionResultantLocation(&cgC);
-            cgC->get_Y(&dv_uhpc);
+            dv_uhpc = pCapdet->GetControllingSolution()->GetCompressionResultantLocation().Y();
             ATLASSERT(dv_uhpc < 0); // should be negative since it is below the Y=0 point at the top of the beam
             dv_uhpc *= -1;
          }

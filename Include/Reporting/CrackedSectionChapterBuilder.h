@@ -27,7 +27,8 @@
 
 #include <atlimage.h>
 
-#include <WBFLRCCapacity.h>
+
+#include <RCSection/CrackedSectionSolution.h>
 
 #include <Graphing/PointMapper.h>
 
@@ -42,9 +43,9 @@ public:
    virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
-   WBFL::Reporter::Image* CreateImage(ICrackedSectionSolution* pSolution,bool bPositiveMoment) const;
-   void DrawSection(CImage& image,ICrackedSectionSolution* pSolution,bool bPositiveMoment) const;
-   void DrawSlice(IShape* pShape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const;
+   WBFL::Reporter::Image* CreateImage(const WBFL::RCSection::CrackedSectionSolution& solution,bool bPositiveMoment) const;
+   void DrawSection(CImage& image,const WBFL::RCSection::CrackedSectionSolution& solution,bool bPositiveMoment) const;
+   void DrawSlice(const WBFL::Geometry::Shape& shape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const;
 
    // This is a list of temporary files that were created on the fly
    // Delete them in the destructor

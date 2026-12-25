@@ -43,6 +43,8 @@
 
 #include <PGSuperColors.h>
 
+#include <Materials/PSPowerFormulaModel.h>
+
 #include <algorithm>
 
 using namespace WBFL::Reporter;
@@ -180,19 +182,19 @@ Chapter* CMomentCapacityChapterBuilder::Build(const std::shared_ptr<const WBFL::
    }
 
    if(pmcd->ConcreteCrushingSolution)
-      ReportSolution(pBroker, _T("Concrete crushing"), pChapter, pmcd->girderShapeIndex,pmcd->deckShapeIndex,pmcd->Section, pmcd->ConcreteCrushingSolution, bPositiveMoment, pDisplayUnits);
+      ReportSolution(pBroker, _T("Concrete crushing"), pChapter, *pmcd, *pmcd->ConcreteCrushingSolution, bPositiveMoment, pDisplayUnits);
 
    if (pmcd->UHPCGirderCrushingSolution)
-      ReportSolution(pBroker, _T("Girder UHPC crushing"), pChapter, pmcd->girderShapeIndex, pmcd->deckShapeIndex, pmcd->Section, pmcd->UHPCGirderCrushingSolution, bPositiveMoment, pDisplayUnits);
+      ReportSolution(pBroker, _T("Girder UHPC crushing"), pChapter, *pmcd, *pmcd->UHPCGirderCrushingSolution, bPositiveMoment, pDisplayUnits);
 
    if (pmcd->UHPCCrackLocalizationSolution)
-      ReportSolution(pBroker, _T("Girder UHPC crack localization"), pChapter, pmcd->girderShapeIndex, pmcd->deckShapeIndex, pmcd->Section, pmcd->UHPCCrackLocalizationSolution, bPositiveMoment, pDisplayUnits);
+      ReportSolution(pBroker, _T("Girder UHPC crack localization"), pChapter, *pmcd, *pmcd->UHPCCrackLocalizationSolution, bPositiveMoment, pDisplayUnits);
 
    if (pmcd->ReinforcementFractureSolution)
-      ReportSolution(pBroker, _T("Reinforcement tension strain limit"), pChapter, pmcd->girderShapeIndex, pmcd->deckShapeIndex, pmcd->Section, pmcd->ReinforcementFractureSolution, bPositiveMoment, pDisplayUnits);
+      ReportSolution(pBroker, _T("Reinforcement tension strain limit"), pChapter, *pmcd, *pmcd->ReinforcementFractureSolution, bPositiveMoment, pDisplayUnits);
 
    if (pmcd->ReinforcementStressLimitStateSolution)
-      ReportSolution(pBroker, _T("Capacity at reinforcement stress limit state"), pChapter, pmcd->girderShapeIndex, pmcd->deckShapeIndex, pmcd->Section, pmcd->ReinforcementStressLimitStateSolution, bPositiveMoment, pDisplayUnits);
+      ReportSolution(pBroker, _T("Capacity at reinforcement stress limit state"), pChapter, *pmcd, *pmcd->ReinforcementStressLimitStateSolution, bPositiveMoment, pDisplayUnits);
 
    std::_tstring strImagePath = StyleManager::GetImagePath();
 
@@ -223,10 +225,10 @@ Chapter* CMomentCapacityChapterBuilder::Build(const std::shared_ptr<const WBFL::
    return pChapter;
 }
 
-Image* CMomentCapacityChapterBuilder::CreateImage(IndexType girderShapeIndex, IndexType deckShapeIndex, CComPtr<IGeneralSection> section, CComPtr<IMomentCapacitySolution> solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+Image* CMomentCapacityChapterBuilder::CreateImage(const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    CImage image;
-   DrawSection(image,girderShapeIndex,deckShapeIndex,section,solution,bPositiveMoment,pDisplayUnits);
+   DrawSection(image,mcd, solution,bPositiveMoment,pDisplayUnits);
 
    // get a temporary file name for the image
    TCHAR temp_path[ _MAX_PATH ];
@@ -289,39 +291,25 @@ Image* CMomentCapacityChapterBuilder::CreateImage(IndexType girderShapeIndex, In
 
 }
 
-void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderShapeIndex,IndexType deckShapeIndex,CComPtr<IGeneralSection> section, CComPtr<IMomentCapacitySolution> solution,bool bPositiveMoment,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CMomentCapacityChapterBuilder::DrawSection(CImage& image, const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   CComPtr<IGeneralSectionSolution> general_solution;
-   solution->get_GeneralSectionSolution(&general_solution);
-   IndexType nSlices;
-   general_solution->get_SliceCount(&nSlices);
+   const auto* pGeneralSolution = solution.GetGeneralSectionSolution();
+   IndexType nSlices = pGeneralSolution->GetSliceCount();
 
    // determine the bounding box
-   CComPtr<IRect2d> bbox;
+   WBFL::Geometry::Rect2d bbox;
    for ( IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++ )
    {
-      CComPtr<IGeneralSectionSlice> slice;
-      general_solution->get_Slice(sliceIdx,&slice);
-
-      CComPtr<IShape> shape;
-      slice->get_Shape(&shape);
-
+      auto box = pGeneralSolution->GetSlice(sliceIdx)->GetShape()->GetBoundingBox();
       if ( sliceIdx == 0 )
-      {
-         shape->get_BoundingBox(&bbox);
-      }
+         bbox = box;
       else
-      {
-         CComPtr<IRect2d> box;
-         shape->get_BoundingBox(&box);
-         bbox->Union(box);
-      }
+         bbox.Union(box);
    }
 
    // select image size
-   Float64 wx,wy;
-   bbox->get_Width(&wx);
-   bbox->get_Height(&wy);
+   Float64 wx = bbox.Width();
+   Float64 wy = bbox.Height();
    Float64 aspect_ratio = wx/wy;
 
    int base_dimension = 400;
@@ -344,12 +332,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    mapper.SetMappingMode(WBFL::Graphing::PointMapper::MapMode::Isotropic);
    mapper.SetWorldExt(mirror_factor*width_scale*wx,mirror_factor*wy);
 
-   Float64 orgY;
-   if ( bPositiveMoment )
-      bbox->get_Top(&orgY);
-   else
-      bbox->get_Bottom(&orgY);
-
+   Float64 orgY = (bPositiveMoment ? bbox.Top() : bbox.Bottom());
    mapper.SetWorldOrg(0,orgY);
 
    mapper.SetDeviceExt(image.GetWidth(),image.GetHeight());
@@ -388,20 +371,10 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
 
    for ( IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++ )
    {
-      CComPtr<IGeneralSectionSlice> slice;
-      general_solution->get_Slice(sliceIdx,&slice);
+      const auto* pSlice = pGeneralSolution->GetSlice(sliceIdx);
+      Float64 stress = pSlice->GetForegroundStress() - pSlice->GetBackgroundStress();
 
-      Float64 fgStress, bgStress;
-      slice->get_ForegroundStress(&fgStress);
-      slice->get_BackgroundStress(&bgStress);
-
-      Float64 stress = fgStress - bgStress;
-
-      CComPtr<IStressStrain> fgMaterial,bgMaterial;
-      slice->get_ForegroundMaterial(&fgMaterial);
-      slice->get_BackgroundMaterial(&bgMaterial);
-
-      if ( fgMaterial == nullptr && bgMaterial != nullptr )
+      if ( pSlice->GetForegroundMaterial() == nullptr && pSlice->GetBackgroundMaterial() != nullptr )
       {
          // this is a void
          // save the slice index and go to the next slice
@@ -428,13 +401,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    pOldPen = pDC->SelectObject(&girderPen);
    for ( auto sliceIdx : neutralIndices)
    {
-      CComPtr<IGeneralSectionSlice> slice;
-      general_solution->get_Slice(sliceIdx,&slice);
-
-      CComPtr<IShape> shape;
-      slice->get_Shape(&shape);
-
-      DrawSlice(shape,pDC,mapper);
+      DrawSlice(*pGeneralSolution->GetSlice(sliceIdx)->GetShape(),pDC,mapper);
    }
 
    // draw compression slices
@@ -442,13 +409,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    pDC->SelectObject(&compressionPen);
    for ( auto sliceIdx : compressionIndices )
    {
-      CComPtr<IGeneralSectionSlice> slice;
-      general_solution->get_Slice(sliceIdx,&slice);
-
-      CComPtr<IShape> shape;
-      slice->get_Shape(&shape);
-
-      DrawSlice(shape,pDC,mapper);
+      DrawSlice(*pGeneralSolution->GetSlice(sliceIdx)->GetShape(),pDC,mapper);
    }
 
    // draw the voids on top of the foreground shape
@@ -456,13 +417,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    pDC->SelectObject(&voidBrush);
    for ( auto sliceIdx : voidIndices)
    {
-      CComPtr<IGeneralSectionSlice> slice;
-      general_solution->get_Slice(sliceIdx,&slice);
-
-      CComPtr<IShape> shape;
-      slice->get_Shape(&shape);
-
-      DrawSlice(shape,pDC,mapper);
+      DrawSlice(*pGeneralSolution->GetSlice(sliceIdx)->GetShape(),pDC,mapper);
    }
 
    // draw tension slices
@@ -470,13 +425,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    pDC->SelectObject(&tensionPen);
    for ( auto sliceIdx : tensionIndices )
    {
-      CComPtr<IGeneralSectionSlice> slice;
-      general_solution->get_Slice(sliceIdx,&slice);
-
-      CComPtr<IShape> shape;
-      slice->get_Shape(&shape);
-
-      DrawSlice(shape,pDC,mapper);
+      DrawSlice(*pGeneralSolution->GetSlice(sliceIdx)->GetShape(),pDC,mapper);
    }
 
    pDC->SelectObject(pOldBrush);
@@ -489,60 +438,29 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    // draw strain profiles
    CPoint p;
 
-   CComPtr<IPlane3d> incremental_strain_plane;
-   solution->get_IncrementalStrainPlane(&incremental_strain_plane);
+   const auto& incremental_strain_plane = solution.GetIncrementalStrainPlane();
+
+   // gets the elevation and the total strain at the top and bottom of a shape
+   auto get_strain_profile = [&mcd, &incremental_strain_plane](IndexType shapeIdx)
+   {
+      auto box = mcd.Section->GetShape(shapeIdx).GetBoundingBox();
+      auto initial_strain = mcd.Section->GetInitialStrain(shapeIdx);
+      auto strain = [&](Float64 Y) { return initial_strain->GetZ(0, Y) + incremental_strain_plane.GetZ(0, Y); };
+      return std::make_tuple(box.Top(), box.Bottom(), strain(box.Top()), strain(box.Bottom()));
+   };
 
    Float64 Ytg{ 0 }, Ybg{ 0 }, Ytd{ 0 }, Ybd{ 0 };
    Float64 etg{ 0 }, ebg{ 0 }, etd{ 0 }, ebd{ 0 };
 
-   if (deckShapeIndex != INVALID_INDEX)
+   if (mcd.deckShapeIndex != INVALID_INDEX)
    {
-      // strain diagram for deck
-      CComPtr<IShape> deck_shape;
-      section->get_Shape(deckShapeIndex, &deck_shape);
-      CComPtr<IRect2d> bbDeck;
-      deck_shape->get_BoundingBox(&bbDeck);
-      CComPtr<IPlane3d> deck_initial_strain;
-      section->get_InitialStrain(deckShapeIndex, &deck_initial_strain);
-
-      bbDeck->get_Top(&Ytd);
-      bbDeck->get_Bottom(&Ybd);
-
-      deck_initial_strain->GetZ(0, Ytd, &etd);
-      deck_initial_strain->GetZ(0, Ybd, &ebd);
-
-      Float64 eTop, eBottom; // strain top and bottom
-      incremental_strain_plane->GetZ(0, Ytd, &eTop);
-      incremental_strain_plane->GetZ(0, Ybd, &eBottom);
-
-      etd += eTop;
-      ebd += eBottom;
+      std::tie(Ytd, Ybd, etd, ebd) = get_strain_profile(mcd.deckShapeIndex);
    }
 
-   if (girderShapeIndex != INVALID_INDEX)
+   if (mcd.girderShapeIndex != INVALID_INDEX)
    {
-      // strain diagram for girder
-      CComPtr<IShape> girder_shape;
-      section->get_Shape(girderShapeIndex, &girder_shape);
-      CComPtr<IRect2d> bbGirder;
-      girder_shape->get_BoundingBox(&bbGirder);
-      CComPtr<IPlane3d> girder_initial_strain;
-      section->get_InitialStrain(girderShapeIndex, &girder_initial_strain);
-
-      bbGirder->get_Top(&Ytg);
-      bbGirder->get_Bottom(&Ybg);
-
-      girder_initial_strain->GetZ(0, Ytg, &etg);
-      girder_initial_strain->GetZ(0, Ybg, &ebg);
-
-      Float64 eTop, eBottom; // strain top and bottom
-      incremental_strain_plane->GetZ(0, Ytg, &eTop);
-      incremental_strain_plane->GetZ(0, Ybg, &eBottom);
-
-      etg += eTop;
-      ebg += eBottom;
+      std::tie(Ytg, Ybg, etg, ebg) = get_strain_profile(mcd.girderShapeIndex);
    }
-
 
    // scale strains so that they plot with the same
    // aspect ratio as the section
@@ -561,7 +479,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    wx *= mirror_factor;
    mapper.SetWorldExt(wx, wy);
 
-   if (deckShapeIndex != INVALID_INDEX)
+   if (mcd.deckShapeIndex != INVALID_INDEX)
    {
       mapper.WPtoDP(0, mirror_factor * Ytd, &p.x, &p.y);
       pDC->MoveTo(p);
@@ -587,7 +505,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
       pDC->LineTo(p);
    }
 
-   if (girderShapeIndex != INVALID_INDEX)
+   if (mcd.girderShapeIndex != INVALID_INDEX)
    {
       mapper.WPtoDP(0, mirror_factor * Ytg, &p.x, &p.y);
       pDC->MoveTo(p);
@@ -617,12 +535,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    CPen cPen(PS_SOLID,5,COMPRESSION_FILL_COLOR);
    pDC->SelectObject(&cPen);
 
-   CComPtr<IPoint2d> pntC;
-   solution->get_CompressionResultantLocation(&pntC);
-   Float64 y;
-   pntC->get_Y(&y);
-
-   y *= mirror_factor;
+   Float64 y = mirror_factor * solution.GetCompressionResultantLocation().Y();
 
    mapper.WPtoDP(strain,y,&p.x,&p.y); 
    pDC->MoveTo(p);   
@@ -636,8 +549,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    pDC->MoveTo(p.x+5,p.y+5);
    pDC->LineTo(p);
 
-   Float64 C;
-   solution->get_CompressionResultant(&C);
+   Float64 C = solution.GetCompressionResultant();
    CString strC;
    strC.Format(_T("%s"), ::FormatDimension(-C, pDisplayUnits->GetGeneralForceUnit()));
    pDC->SetTextAlign(TA_CENTER | TA_BOTTOM);
@@ -648,12 +560,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    CPen tPen(PS_SOLID,5,TENSION_FILL_COLOR);
    pDC->SelectObject(&tPen);
 
-   CComPtr<IPoint2d> pntT;
-   solution->get_TensionResultantLocation(&pntT);
-   pntT->get_Y(&y);
-
-   if ( !bPositiveMoment )
-      y *= -1;
+   y = mirror_factor * solution.GetTensionResultantLocation().Y();
 
    mapper.WPtoDP(0,y,&p.x,&p.y);
    pDC->MoveTo(p);   
@@ -667,8 +574,7 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    pDC->MoveTo(p.x-5,p.y+5);
    pDC->LineTo(p);
 
-   Float64 T;
-   solution->get_TensionResultant(&T);
+   Float64 T = solution.GetTensionResultant();
    CString strT;
    strT.Format(_T("%s"), ::FormatDimension(T, pDisplayUnits->GetGeneralForceUnit()));
    pDC->SetTextAlign(TA_CENTER | TA_BOTTOM);
@@ -681,23 +587,16 @@ void CMomentCapacityChapterBuilder::DrawSection(CImage& image, IndexType girderS
    image.ReleaseDC();
 }
 
-void CMomentCapacityChapterBuilder::DrawSlice(IShape* pShape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const
+void CMomentCapacityChapterBuilder::DrawSlice(const WBFL::Geometry::Shape& shape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const
 {
-   CComPtr<IPoint2dCollection> objPoints;
-   pShape->get_PolyPoints(&objPoints);
-
-   IndexType nPoints;
-   objPoints->get_Count(&nPoints);
-   if (nPoints < 3)
+   auto points = shape.GetPolyPoints();
+   if (points.size() < 3)
    {
-       CComPtr<IPoint2d> pnt;
-       objPoints->get_Item(0, &pnt);
-
-       Float64 x, y;
-       pnt->Location(&x, &y);
+       // the shape is an area without an outline (reinforcement). Mark its location with a small box
+       if (points.empty()) return;
 
        LONG dx, dy;
-       mapper.WPtoDP(x, y, &dx, &dy);
+       mapper.WPtoDP(points.front().X(), points.front().Y(), &dx, &dy);
 
        CRect box(CPoint(dx, dy), CSize(0, 0));
        box.top -= 2;
@@ -709,28 +608,20 @@ void CMomentCapacityChapterBuilder::DrawSlice(IShape* pShape,CDC* pDC, WBFL::Gra
    }
    else
    {
-       CPoint* points = new CPoint[nPoints];
-       for (IndexType pntIdx = 0; pntIdx < nPoints; pntIdx++)
+       std::vector<CPoint> device_points;
+       device_points.reserve(points.size());
+       for (const auto& point : points)
        {
-           CComPtr<IPoint2d> point;
-           objPoints->get_Item(pntIdx, &point);
-           Float64 x, y;
-           point->get_X(&x);
-           point->get_Y(&y);
-
            LONG dx, dy;
-           mapper.WPtoDP(x, y, &dx, &dy);
-
-           points[pntIdx] = CPoint(dx, dy);
+           mapper.WPtoDP(point.X(), point.Y(), &dx, &dy);
+           device_points.emplace_back(dx, dy);
        }
 
-       pDC->Polygon(points, (int)nPoints);
-
-       delete[] points;
+       pDC->Polygon(device_points.data(), (int)device_points.size());
    }
 }
 
-void CMomentCapacityChapterBuilder::ReportSolution(std::shared_ptr<WBFL::EAF::Broker> pBroker,const TCHAR* strTitle,Chapter* pChapter, IndexType girderShapeIndex, IndexType deckShapeIndex, CComPtr<IGeneralSection> section,CComPtr<IMomentCapacitySolution> solution,bool bPositiveMoment,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+void CMomentCapacityChapterBuilder::ReportSolution(std::shared_ptr<WBFL::EAF::Broker> pBroker,const TCHAR* strTitle,Chapter* pChapter, const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), false);
    INIT_UV_PROTOTYPE(LengthUnitValue, cg, pDisplayUnits->GetComponentDimUnit(), false);
@@ -756,23 +647,15 @@ void CMomentCapacityChapterBuilder::ReportSolution(std::shared_ptr<WBFL::EAF::Br
    pPara = new Paragraph;
    (*pChapter) << pPara;
 
-   Float64 Fz(0.0), Mx(0.0), My(0.0), C(0.0), T(0.0);
-   CComPtr<IPoint2d> cgC, cgT;
-   Float64 c, dc, de, moment_arm, k;
-   solution->get_Fz(&Fz);
-   solution->get_Mx(&Mx);
-   solution->get_My(&My);
-   solution->get_CompressionResultant(&C);
-   solution->get_TensionResultant(&T);
-   solution->get_CompressionResultantLocation(&cgC);
-   solution->get_TensionResultantLocation(&cgT);
-   solution->get_DepthToNeutralAxis(&c);
-   solution->get_DepthToCompressionResultant(&dc);
-   solution->get_DepthToTensionResultant(&de);
-   solution->get_MomentArm(&moment_arm);
-   solution->get_Curvature(&k);
+   Float64 C = solution.GetCompressionResultant();
+   Float64 T = solution.GetTensionResultant();
+   Float64 c = solution.GetDepthToNeutralAxis();
+   Float64 dc = solution.GetDepthToCompressionResultant();
+   Float64 de = solution.GetDepthToTensionResultant();
+   Float64 moment_arm = solution.GetMomentArm();
+   Float64 k = solution.GetCurvature();
 
-   Float64 Mn = -Mx;
+   Float64 Mn = -solution.GetMx();
    ATLASSERT(IsEqual(moment_arm, fabs(Mn) / T));
 
    (*pPara) << _T("Depth to neutral axis, c = ") << dist.SetValue(c) << rptNewLine;
@@ -786,7 +669,7 @@ void CMomentCapacityChapterBuilder::ReportSolution(std::shared_ptr<WBFL::EAF::Br
 
 
    // Image
-   *pPara << CreateImage(girderShapeIndex,deckShapeIndex, section, solution, bPositiveMoment, pDisplayUnits);
+   *pPara << CreateImage(mcd, solution, bPositiveMoment, pDisplayUnits);
 
    // Table
    Table* pTable = StyleManager::CreateDefaultTable(16, _T(""));
@@ -818,103 +701,60 @@ void CMomentCapacityChapterBuilder::ReportSolution(std::shared_ptr<WBFL::EAF::Br
    moment.ShowUnitTag(false);
 
 
-   CComPtr<IGeneralSectionSolution> general_solution;
-   solution->get_GeneralSectionSolution(&general_solution);
+   const auto* pGeneralSolution = solution.GetGeneralSectionSolution();
+
+   // slice shapes are in the coordinate system that is rotated to the direction of the neutral axis
+   Float64 cos_angle = cos(solution.GetNeutralAxisDirection());
 
    RowIndexType row = pTable->GetNumberOfHeaderRows();
    Float64 sum_force = 0;
    Float64 sum_moment = 0;
-   IndexType nSlices;
-   general_solution->get_SliceCount(&nSlices);
+   IndexType nSlices = pGeneralSolution->GetSliceCount();
    for (IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++)
    {
       col = 0;
 
-      CComPtr<IGeneralSectionSlice> slice;
-      general_solution->get_Slice(sliceIdx, &slice);
+      const auto* pSlice = pGeneralSolution->GetSlice(sliceIdx);
 
-      IndexType shapeIdx;
-      slice->get_ShapeIndex(&shapeIdx);
-      CComBSTR bstrName;
-      section->get_Name(shapeIdx, &bstrName);
+      Float64 slice_area = pSlice->GetArea();
+      Float64 cgY = pSlice->GetCentroid().Y();
 
-      Float64 slice_area;
-      slice->get_Area(&slice_area);
-
-      CComPtr<IPoint2d> pntCG;
-      slice->get_CG(&pntCG);
-
-      Float64 cgY;
-      pntCG->get_Y(&cgY);
-
-      CComPtr<IShape> shape;
-      slice->get_Shape(&shape);
-      CComQIPtr<IXYPosition> position(shape);
-      CComPtr<IPoint2d> pntTop, pntBottom;
-      position->get_LocatorPoint(lpTopCenter, &pntTop);
-      position->get_LocatorPoint(lpBottomCenter, &pntBottom);
-      Float64 Yt, Yb;
-      pntTop->get_Y(&Yt);
-      pntBottom->get_Y(&Yb);
-
-      CComPtr<ILine2d> naLine;
-      solution->get_NeutralAxis(&naLine);
-      CComPtr<IPoint2d> p;
-      CComPtr<IVector2d> v;
-      naLine->GetExplicit(&p, &v);
-      Float64 angle;
-      v->get_Direction(&angle);
-      Yt *= cos(angle);
-      Yb *= cos(angle);
+      const auto& shape = pSlice->GetShape();
+      Float64 Yt = cos_angle * shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter).Y();
+      Float64 Yb = cos_angle * shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomCenter).Y();
       if (Yt < Yb) std::swap(Yt, Yb);
 
-      Float64 initial_strain;
-      slice->get_InitialStrain(&initial_strain);
+      Float64 initial_strain = pSlice->GetInitialStrain();
+      Float64 incremental_strain = pSlice->GetIncrementalStrain();
+      Float64 total_strain = pSlice->GetTotalStrain();
 
-      Float64 incremental_strain;
-      slice->get_IncrementalStrain(&incremental_strain);
-
-      Float64 total_strain;
-      slice->get_TotalStrain(&total_strain);
-
-      Float64 f = 0;
       Float64 emin = 0, emax = 0;
-      Float64 E = 0;
-
-      CComPtr<IStressStrain> ss;
-      slice->get_ForegroundMaterial(&ss);
-      if (ss)
+      const auto& material = pSlice->GetForegroundMaterial();
+      if (material)
       {
-         ss->ComputeStress(total_strain, &f);
-         ss->StrainLimits(&emin, &emax);
-         ss->get_ModulusOfElasticity(&E);
+         std::tie(emin, emax) = material->GetStrainLimits();
       }
 
-      Float64 fgStress, bgStress, netStress;
-      slice->get_ForegroundStress(&fgStress);
-      slice->get_BackgroundStress(&bgStress);
+      Float64 fgStress = pSlice->GetForegroundStress();
+      Float64 bgStress = pSlice->GetBackgroundStress();
 
-
-      ATLASSERT(IsEqual(f, fgStress));
-
-      netStress = fgStress - bgStress;
+      Float64 netStress = fgStress - bgStress;
 
       Float64 F = slice_area * netStress;
       Float64 M = F * cgY;
 
       Float64 fpe = 0.0;
       Float64 fpx_fps = 0.0;
-      CComQIPtr<IPowerFormula> pf(ss);
-      if (pf)
+      if (const auto* pStrandModel = dynamic_cast<const WBFL::Materials::PSPowerFormulaModel*>(material.get()))
       {
          // this assumes reinforcement is always modeled with the power formula 
          // that might not aways be the case (stainless steel, frp, etc strands???)
-         pf->get_ReductionFactor(&fpx_fps);
-         fpe = E * initial_strain;
+         fpx_fps = pStrandModel->GetScalingFactor();
+         fpe = pStrandModel->GetModulusOfElasticity() * initial_strain;
       }
 
       (*pTable)(row, col++) << row;
-      (*pTable)(row, col++) << OLE2T(bstrName);
+      (*pTable)(row, col++) << mcd.Section->GetName(pSlice->GetShapeIndex());
       (*pTable)(row, col++) << area.SetValue(slice_area);
       (*pTable)(row, col++) << cg.SetValue(Yt);
       (*pTable)(row, col++) << cg.SetValue(Yb);
@@ -930,9 +770,7 @@ void CMomentCapacityChapterBuilder::ReportSolution(std::shared_ptr<WBFL::EAF::Br
       (*pTable)(row, col++) << initial_strain;
       (*pTable)(row, col++) << incremental_strain;
 
-      VARIANT_BOOL vbExceededStrainLimit;
-      slice->ExceededStrainLimit(&vbExceededStrainLimit);
-      if (vbExceededStrainLimit == VARIANT_TRUE)
+      if (pSlice->ExceededStrainLimit())
       {
          (*pTable)(row, col++) << color(Red) << total_strain << _T(" (") << (total_strain < 0 ? emin : emax) << _T(")") << color(Black);
       }

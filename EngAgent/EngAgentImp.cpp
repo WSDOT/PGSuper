@@ -732,7 +732,8 @@ std::vector<CRITSECTDETAILS> CEngAgentImp::CalculateShearCritSection(pgsTypes::L
 
       // create a graph for dv and 0.5d*dv*cot(theta)
       // create intercept lines as well since we are looping on poi.
-      LOG(WBFL::Debug::endl<<_T("Critical Section Intercept graph"));
+      LOG(_T(""));
+      LOG(_T("Critical Section Intercept graph"));
       LOG(_T("Location , Dv, Theta, 0.5*Dv*cotan(theta), Y"));
       for(const pgsPointOfInterest& poi : vPoi)
       {

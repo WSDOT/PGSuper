@@ -482,18 +482,9 @@ void write_moment_data_table(std::shared_ptr<WBFL::EAF::Broker> pBroker,
 
       if (bIsOnSegment && bUHPC_this_poi)
       {
-         CComPtr<IMomentCapacitySolution> solution;
-         const_cast<MOMENTCAPACITYDETAILS*>(pmcd)->GetControllingSolution(&solution);
-         Float64 k;
-         solution->get_Curvature(&k);
-         (*table)(row, col++) << curvature.SetValue(k);
-
-         k = 0;
-         if (pmcd->ReinforcementStressLimitStateSolution)
-         {
-            pmcd->ReinforcementStressLimitStateSolution->get_Curvature(&k);
-         }
-         (*table)(row, col++) << curvature.SetValue(k);
+         auto get_curvature = [](const std::shared_ptr<const WBFL::RCSection::MomentCapacitySolution>& solution) { return solution ? solution->GetCurvature() : 0.0; };
+         (*table)(row, col++) << curvature.SetValue(get_curvature(pmcd->GetControllingSolution()));
+         (*table)(row, col++) << curvature.SetValue(get_curvature(pmcd->ReinforcementStressLimitStateSolution));
       }
       else if (bUHPC && !bUHPC_this_poi)
       {

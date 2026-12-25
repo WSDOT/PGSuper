@@ -26,10 +26,6 @@
 #include <IFace\PrestressForce.h>
 #include <IFace\Bridge.h>
 
-interface IGeneralSection;
-interface IPoint2d;
-interface ISize2d;
-interface IStressStrain;
 namespace WBFL { namespace EAF { class Broker; }; };
 
 /*****************************************************************************
@@ -91,41 +87,13 @@ private:
 
    bool IsDiaphragmConfined(const pgsPointOfInterest& poi) const;
 
-   void ModelShape(IGeneralSection* pSection, IShape* pShape, IStressStrain* pMaterial, IPlane3d* pInitialStrain,VARIANT_BOOL bIsVoid) const;
-
-protected:
-#if defined _DEBUG_SECTION_DUMP
-   void DumpSection(const pgsPointOfInterest& poi,IGeneralSection* section, std::map<StrandIndexType,Float64> ssBondFactors,std::map<StrandIndexType,Float64> hsBondFactors,bool bPositiveMoment) const;
-#endif // _DEBUG_SECTION_DUMP
+   /// @brief Adds a shape made of one material to the section. The parts of a composite shape are added one by one
+   void ModelShape(WBFL::RCSection::GeneralSection& section, IShape* pShape, std::shared_ptr<const WBFL::Materials::StressStrainModel> material, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain, bool bIsVoid) const;
 
 private:
    std::shared_ptr<WBFL::EAF::Broker> m_pBroker;
    StatusGroupIDType m_StatusGroupID;
    StatusCallbackIDType m_scidMomentCapacity;
-
-   CComPtr<IMomentCapacitySolver> m_MomentCapacitySolver;
-   CComPtr<ICrackedSectionSolver> m_CrackedSectionSolver;
-
-   struct StrandMaterial
-   {
-      pgsTypes::StrandType strandType;
-      Float64 bondFactor;
-      bool bDevelopmentLengthReducedStress;
-      CComPtr<IStressStrain> ssMaterial;
-
-      StrandMaterial(pgsTypes::StrandType strandType, Float64 bondFactor, bool bDevelopmentLengthReducedStress, IStressStrain* pMaterial) :
-         strandType(strandType), bondFactor(bondFactor), ssMaterial(pMaterial), bDevelopmentLengthReducedStress(bDevelopmentLengthReducedStress)
-      {
-      }
-      bool operator<(const StrandMaterial& other) const
-      {
-         if (strandType < other.strandType) return true;
-         if (other.strandType < strandType) return false;
-         if (::IsLT(bondFactor, other.bondFactor)) return true;
-         return false;
-      }
-   };
-   mutable std::set<StrandMaterial> m_StrandMaterial;
 
    class pgsBondTool
    {
@@ -152,15 +120,16 @@ private:
    };
 
    // This can all be virtual methods so they can be overridden by specialized engineers
-   void CreateStrandMaterial(const CSegmentKey& segmentKey, pgsBondTool& bondTool, pgsTypes::StrandType strandType,StrandIndexType strandIdx,Float64 initialStrain,bool* pbDevelopmentLengthReducedStress,IStressStrain** ppSS) const;
-   void CreateSegmentTendonMaterial(const CSegmentKey& segmentKey, IStressStrain** ppSS) const;
-   void CreateGirderTendonMaterial(const CGirderKey& girderKey, IStressStrain** ppSS) const;
-   void CreateTendonMaterial(const WBFL::Materials::PsStrand* pTendon, IStressStrain** ppSS) const;
-   void CreateGirderMaterial(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi, const GDRCONFIG* pConfig, IStressStrain** ppSS) const;
-   void CreateGirderRebarMaterial(const pgsPointOfInterest& poi, IStressStrain** ppSS) const;
-   void CreateSlabMaterial(IntervalIndexType intervalIdx,IStressStrain** ppSS) const;
-   void CreateSlabRebarMaterial(IStressStrain** ppSS) const;
-   void CreateLongitudinalJointMaterial(IntervalIndexType intervalIdx, IStressStrain** ppSS) const;
+   /// @brief Creates the stress-strain model for a strand
+   /// @return The model and a flag that is true if the stress in the strand is reduced because it isn't fully developed
+   std::pair<std::shared_ptr<const WBFL::Materials::StressStrainModel>, bool> CreateStrandMaterial(const CSegmentKey& segmentKey, const pgsBondTool& bondTool, pgsTypes::StrandType strandType, StrandIndexType strandIdx) const;
+   std::shared_ptr<const WBFL::Materials::StressStrainModel> CreateSegmentTendonMaterial(const CSegmentKey& segmentKey) const;
+   std::shared_ptr<const WBFL::Materials::StressStrainModel> CreateGirderTendonMaterial(const CGirderKey& girderKey) const;
+   std::shared_ptr<const WBFL::Materials::StressStrainModel> CreateGirderMaterial(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig) const;
+   std::shared_ptr<const WBFL::Materials::StressStrainModel> CreateGirderRebarMaterial(const pgsPointOfInterest& poi) const;
+   std::shared_ptr<const WBFL::Materials::StressStrainModel> CreateSlabMaterial(IntervalIndexType intervalIdx) const;
+   std::shared_ptr<const WBFL::Materials::StressStrainModel> CreateSlabRebarMaterial() const;
+   std::shared_ptr<const WBFL::Materials::StressStrainModel> CreateLongitudinalJointMaterial(IntervalIndexType intervalIdx) const;
 
    void ComputeMinMomentCapacity(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bPositiveMoment,const MOMENTCAPACITYDETAILS* pmcd,const CRACKINGMOMENTDETAILS* pcmd,MINMOMENTCAPDETAILS* pmmcd) const;
    void ComputeCrackingMoment(IntervalIndexType intervalIdx,const GDRCONFIG& config,const pgsPointOfInterest& poi,Float64 fcpe,bool bPositiveMoment,CRACKINGMOMENTDETAILS* pcmd) const;
@@ -177,9 +146,26 @@ private:
    std::vector<Float64> GetStrandInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bPositiveMoment, pgsTypes::StrandType strandType, const GDRCONFIG* pConfig) const;
    std::vector<Float64> GetSegmentTendonInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const;
    std::vector<Float64> GetGirderTendonInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const;
-   void GetGirderInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bPositiveMoment, const GDRCONFIG* pConfig, IPlane3d** ppInitialStrian) const;
-   void GetDeckInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 Dslab,Float64 Dhaunch, bool bPositiveMoment, IPlane3d** ppInitialStrian) const;
-   void BuildCapacityProblem(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig, pgsBondTool& bondTool, bool bPositiveMoment, IGeneralSection** ppProblem, IPoint2d** pntCompression, Float64* pec, Float64* pdt, IndexType* pGdrIdx,IndexType* pDeckIdx,IndexType* pExtremeTensionLayerIndex, Float64* pH, Float64* pHaunch,bool* pbDevelopmentLengthReducedStress) const;
+
+   // Get the plane of initial strain in the concrete. Returns nullptr if there isn't an initial strain to account for
+   std::shared_ptr<const WBFL::Geometry::Plane3d> GetGirderInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bPositiveMoment, const GDRCONFIG* pConfig) const;
+   std::shared_ptr<const WBFL::Geometry::Plane3d> GetDeckInitialStrain(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 Dslab, Float64 Dhaunch, bool bPositiveMoment) const;
+
+   /// @brief The section to analyze, and what is needed to know about it to set up the analysis
+   struct CapacityProblem
+   {
+      std::shared_ptr<const WBFL::RCSection::GeneralSection> Section; ///< nullptr if there isn't any concrete at the location
+      WBFL::Geometry::Point2d CompressionPoint; ///< Location of the extreme compression face
+      Float64 CompressionStrainLimit{ 0.0 }; ///< Compression strain limit for upper-most piece of concrete (typically the deck)
+      Float64 DepthToExtremeTensionLayer{ 0.0 }; ///< Depth from top of section to extreme layer of tensile reinforcement
+      IndexType GirderShapeIndex{ INVALID_INDEX };
+      IndexType DeckShapeIndex{ INVALID_INDEX };
+      IndexType ExtremeTensionLayerIndex{ INVALID_INDEX }; ///< Index of the shape for the extreme tension reinforcement
+      Float64 Height{ 0.0 }; ///< Overall height of section
+      Float64 HaunchDepth{ 0.0 }; ///< Haunch build up that is modeled
+      bool bDevelopmentLengthReducedStress{ false }; ///< Indicates if the stress in the reinforcement is reduced because of lack of full development length
+   };
+   CapacityProblem BuildCapacityProblem(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig, const pgsBondTool& bondTool, bool bPositiveMoment) const;
 
    pgsPointOfInterest GetEquivalentPointOfInterest(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const;
 

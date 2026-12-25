@@ -27,7 +27,8 @@
 
 #include <atlimage.h>
 
-#include <WBFLRCCapacity.h>
+
+#include <Details.h>
 
 #include <Graphing/PointMapper.h>
 
@@ -42,10 +43,10 @@ public:
    virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
-   WBFL::Reporter::Image* CreateImage(IndexType girderShapeIndex, IndexType deckShapeIndex, CComPtr<IGeneralSection> section,CComPtr<IMomentCapacitySolution> solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
-   void DrawSection(CImage& image, IndexType girderShapeIndex, IndexType deckShapeIndex, CComPtr<IGeneralSection> section, CComPtr<IMomentCapacitySolution> solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
-   void DrawSlice(IShape* pShape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const;
-   void ReportSolution(std::shared_ptr<WBFL::EAF::Broker> pBroker, const TCHAR* strTitle,WBFL::Reporter::Chapter* pChapter, IndexType girderShapeIndex, IndexType deckShapeIndex, CComPtr<IGeneralSection> section,CComPtr<IMomentCapacitySolution> solution, bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   WBFL::Reporter::Image* CreateImage(const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void DrawSection(CImage& image, const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   void DrawSlice(const WBFL::Geometry::Shape& shape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const;
+   void ReportSolution(std::shared_ptr<WBFL::EAF::Broker> pBroker, const TCHAR* strTitle,WBFL::Reporter::Chapter* pChapter, const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution, bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
    // This is a list of temporary files that were created on the fly
    // Delete them in the destructor

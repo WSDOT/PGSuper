@@ -114,6 +114,11 @@ Chapter* CCrackedSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::
    (*pPara) << _T("Depth to neutral axis, c = ") << dist.SetValue(pCSD->c) << rptNewLine;
    (*pPara) << _T("Cracked section moment of inertia, ") << Sub2(_T("I"),_T("cr")) << _T(" = ") << momI.SetValue(pCSD->Icr) << rptNewLine;
 
+   if (pCSD->CrackedSectionSolution == nullptr)
+   {
+      return pChapter; // there isn't any concrete at this location so there is nothing else to show
+   }
+
    // Image
    pPara = new Paragraph(StyleManager::GetHeadingStyle());
    (*pChapter) << pPara;
@@ -121,7 +126,7 @@ Chapter* CCrackedSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::
 
    pPara = new Paragraph;
    (*pChapter) << pPara;
-   Image* pImage = CreateImage(pCSD->CrackedSectionSolution,bPositiveMoment);
+   Image* pImage = CreateImage(*pCSD->CrackedSectionSolution,bPositiveMoment);
    (*pPara) << pImage << rptNewLine << rptNewLine;
 
    // Table
@@ -143,25 +148,14 @@ Chapter* CCrackedSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::
    RowIndexType row = pTable->GetNumberOfHeaderRows();
    Float64 EA  = 0;
    Float64 EAY = 0;
-   IndexType nSlices;
-   pCSD->CrackedSectionSolution->get_SliceCount(&nSlices);
+   IndexType nSlices = pCSD->CrackedSectionSolution->GetSliceCount();
    for ( IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++ )
    {
-      CComPtr<ICrackedSectionSlice> slice;
-      pCSD->CrackedSectionSolution->get_Slice(sliceIdx,&slice);
-
-      Float64 slice_area;
-      slice->get_Area(&slice_area);
-
-      CComPtr<IPoint2d> pntCG;
-      slice->get_CG(&pntCG);
-
-      Float64 cgY;
-      pntCG->get_Y(&cgY);
-
-      Float64 Efg, Ebg;
-      slice->get_Efg(&Efg);
-      slice->get_Ebg(&Ebg);
+      const auto& slice = pCSD->CrackedSectionSolution->GetSlice(sliceIdx);
+      Float64 slice_area = slice.GetArea();
+      Float64 cgY = slice.GetCentroid().Y();
+      Float64 Efg = slice.GetForegroundE();
+      Float64 Ebg = slice.GetBackgroundE();
 
       Float64 E = Efg - Ebg;
 
@@ -195,10 +189,10 @@ Chapter* CCrackedSectionChapterBuilder::Build(const std::shared_ptr<const WBFL::
    return pChapter;
 }
 
-Image* CCrackedSectionChapterBuilder::CreateImage(ICrackedSectionSolution* pSolution,bool bPositiveMoment) const
+Image* CCrackedSectionChapterBuilder::CreateImage(const WBFL::RCSection::CrackedSectionSolution& solution,bool bPositiveMoment) const
 {
    CImage image;
-   DrawSection(image,pSolution,bPositiveMoment);
+   DrawSection(image,solution,bPositiveMoment);
 
    // get a temporary file name for the image
    TCHAR temp_path[ _MAX_PATH ];
@@ -261,37 +255,24 @@ Image* CCrackedSectionChapterBuilder::CreateImage(ICrackedSectionSolution* pSolu
 
 }
 
-void CCrackedSectionChapterBuilder::DrawSection(CImage& image,ICrackedSectionSolution* pSolution,bool bPositiveMoment) const
+void CCrackedSectionChapterBuilder::DrawSection(CImage& image,const WBFL::RCSection::CrackedSectionSolution& solution,bool bPositiveMoment) const
 {
-   IndexType nSlices;
-   pSolution->get_SliceCount(&nSlices);
+   IndexType nSlices = solution.GetSliceCount();
 
    // determine the bounding box
-   CComPtr<IRect2d> bbox;
+   WBFL::Geometry::Rect2d bbox;
    for ( IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++ )
    {
-      CComPtr<ICrackedSectionSlice> slice;
-      pSolution->get_Slice(sliceIdx,&slice);
-
-      CComPtr<IShape> shape;
-      slice->get_Shape(&shape);
-
+      auto box = solution.GetSlice(sliceIdx).GetShape().GetBoundingBox();
       if ( sliceIdx == 0 )
-      {
-         shape->get_BoundingBox(&bbox);
-      }
+         bbox = box;
       else
-      {
-         CComPtr<IRect2d> box;
-         shape->get_BoundingBox(&box);
-         bbox->Union(box);
-      }
+         bbox.Union(box);
    }
 
    // select image size
-   Float64 wx,wy;
-   bbox->get_Width(&wx);
-   bbox->get_Height(&wy);
+   Float64 wx = bbox.Width();
+   Float64 wy = bbox.Height();
    Float64 aspect_ratio = wx/wy;
 
    int base_dimension = 400;
@@ -314,12 +295,7 @@ void CCrackedSectionChapterBuilder::DrawSection(CImage& image,ICrackedSectionSol
    mapper.SetMappingMode(WBFL::Graphing::PointMapper::MapMode::Isotropic);
    mapper.SetWorldExt(mirror_factor*width_scale*wx,mirror_factor*wy);
 
-   Float64 orgY;
-   if ( bPositiveMoment )
-      bbox->get_Top(&orgY);
-   else
-      bbox->get_Bottom(&orgY);
-
+   Float64 orgY = (bPositiveMoment ? bbox.Top() : bbox.Bottom());
    mapper.SetWorldOrg(0,orgY);
 
    mapper.SetDeviceExt(image.GetWidth(),image.GetHeight());
@@ -352,12 +328,9 @@ void CCrackedSectionChapterBuilder::DrawSection(CImage& image,ICrackedSectionSol
 
    for ( IndexType sliceIdx = 0; sliceIdx < nSlices; sliceIdx++ )
    {
-      CComPtr<ICrackedSectionSlice> slice;
-      pSolution->get_Slice(sliceIdx,&slice);
-
-      Float64 Efg, Ebg;
-      slice->get_Efg(&Efg);
-      slice->get_Ebg(&Ebg);
+      const auto& slice = solution.GetSlice(sliceIdx);
+      Float64 Efg = slice.GetForegroundE();
+      Float64 Ebg = slice.GetBackgroundE();
 
       if ( IsZero(Efg) && !IsZero(Ebg) )
       {
@@ -383,13 +356,7 @@ void CCrackedSectionChapterBuilder::DrawSection(CImage& image,ICrackedSectionSol
    for ( iter = neutralIndices.begin(); iter != neutralIndices.end(); iter++ )
    {
       IndexType sliceIdx = *iter;
-      CComPtr<ICrackedSectionSlice> slice;
-      pSolution->get_Slice(sliceIdx,&slice);
-
-      CComPtr<IShape> shape;
-      slice->get_Shape(&shape);
-
-      DrawSlice(shape,pDC,mapper);
+      DrawSlice(solution.GetSlice(sliceIdx).GetShape(),pDC,mapper);
    }
 
    // draw compression slices
@@ -397,41 +364,15 @@ void CCrackedSectionChapterBuilder::DrawSection(CImage& image,ICrackedSectionSol
    for ( iter = compressionIndices.begin(); iter != compressionIndices.end(); iter++ )
    {
       IndexType sliceIdx = *iter;
-      CComPtr<ICrackedSectionSlice> slice;
-      pSolution->get_Slice(sliceIdx,&slice);
-
-      CComPtr<IShape> shape;
-      slice->get_Shape(&shape);
-
-      DrawSlice(shape,pDC,mapper);
+      DrawSlice(solution.GetSlice(sliceIdx).GetShape(),pDC,mapper);
    }
-
-   //// draw tension slices
-   //pDC->SelectObject(&tensionBrush);
-   //for ( iter = tensionIndices.begin(); iter != tensionIndices.end(); iter++ )
-   //{
-   //   IndexType sliceIdx = *iter;
-   //   CComPtr<IGeneralSectionSlice> slice;
-   //   general_solution->get_Slice(sliceIdx,&slice);
-
-   //   CComPtr<IShape> shape;
-   //   slice->get_Shape(&shape);
-
-   //   DrawSlice(shape,pDC,mapper);
-   //}
 
    // draw the voids on top of the foreground shape
    pDC->SelectObject(&voidBrush);
    for ( iter = voidIndices.begin(); iter != voidIndices.end(); iter++ )
    {
       IndexType sliceIdx = *iter;
-      CComPtr<ICrackedSectionSlice> slice;
-      pSolution->get_Slice(sliceIdx,&slice);
-
-      CComPtr<IShape> shape;
-      slice->get_Shape(&shape);
-
-      DrawSlice(shape,pDC,mapper);
+      DrawSlice(solution.GetSlice(sliceIdx).GetShape(),pDC,mapper);
    }
 
    pDC->SelectObject(pOldBrush);
@@ -440,23 +381,16 @@ void CCrackedSectionChapterBuilder::DrawSection(CImage& image,ICrackedSectionSol
    image.ReleaseDC();
 }
 
-void CCrackedSectionChapterBuilder::DrawSlice(IShape* pShape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const
+void CCrackedSectionChapterBuilder::DrawSlice(const WBFL::Geometry::Shape& shape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const
 {
-   CComPtr<IPoint2dCollection> objPoints;
-   pShape->get_PolyPoints(&objPoints);
-
-   IndexType nPoints;
-   objPoints->get_Count(&nPoints);
-   if (nPoints < 3)
+   auto points = shape.GetPolyPoints();
+   if (points.size() < 3)
    {
-       CComPtr<IPoint2d> pnt;
-       objPoints->get_Item(0, &pnt);
-
-       Float64 x, y;
-       pnt->Location(&x, &y);
+       // the shape is an area without an outline (reinforcement). Mark its location with a small box
+       if (points.empty()) return;
 
        LONG dx, dy;
-       mapper.WPtoDP(x, y, &dx, &dy);
+       mapper.WPtoDP(points.front().X(), points.front().Y(), &dx, &dy);
 
        CRect box(CPoint(dx, dy), CSize(0, 0));
        box.top -= 2;
@@ -468,23 +402,15 @@ void CCrackedSectionChapterBuilder::DrawSlice(IShape* pShape,CDC* pDC, WBFL::Gra
    }
    else
    {
-       CPoint* points = new CPoint[nPoints];
-       for (IndexType pntIdx = 0; pntIdx < nPoints; pntIdx++)
+       std::vector<CPoint> device_points;
+       device_points.reserve(points.size());
+       for (const auto& point : points)
        {
-           CComPtr<IPoint2d> point;
-           objPoints->get_Item(pntIdx, &point);
-           Float64 x, y;
-           point->get_X(&x);
-           point->get_Y(&y);
-
            LONG dx, dy;
-           mapper.WPtoDP(x, y, &dx, &dy);
-
-           points[pntIdx] = CPoint(dx, dy);
+           mapper.WPtoDP(point.X(), point.Y(), &dx, &dy);
+           device_points.emplace_back(dx, dy);
        }
 
-       pDC->Polygon(points, (int)nPoints);
-
-       delete[] points;
+       pDC->Polygon(device_points.data(), (int)device_points.size());
    }
 }

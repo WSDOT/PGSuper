@@ -55,7 +55,6 @@
 #include <IFace\HorizontalTensionTieChecks.h>
 
 #include <WBFLGeometry_i.c>
-#include <WBFLRCCapacity_i.c>
 
 #include <EAF\ComponentModule.h>
 
