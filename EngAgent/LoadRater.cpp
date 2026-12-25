@@ -1382,13 +1382,24 @@ void pgsLoadRater::CheckReinforcementYielding(const pgsPointOfInterest& poi, boo
    Float64 Mcr = ratingParams.pMcrDetails->Mcr;
 
    Float64 Icr = ratingParams.pCrackedSectionDetails->Icr;
-   Float64 c = ratingParams.pCrackedSectionDetails->c; // measured from tension face to crack
+   Float64 c = ratingParams.pCrackedSectionDetails->c; // depth to the neutral axis of the cracked section, measured from the compression face
 
-   // make sure reinforcement is on the tension side of the crack
-   bRebar = (db  < Hg + ts - c ? false : bRebar);
-   bStrands = (dps < Hg + ts - c ? false : bStrands);
-   bSegmentTendons = (dptSegment < Hg + ts - c ? false : bSegmentTendons);
-   bGirderTendons = (dptGirder < Hg + ts - c ? false : bGirderTendons);
+   // make sure reinforcement is on the tension side of the neutral axis
+   // (the depths to the reinforcement are also measured from the compression face)
+   bRebar = (db < c ? false : bRebar);
+   bStrands = (dps < c ? false : bStrands);
+   bSegmentTendons = (dptSegment < c ? false : bSegmentTendons);
+   bGirderTendons = (dptGirder < c ? false : bGirderTendons);
+
+   // when none of the reinforcement is developed (such as at the ends of a girder) the cracked section doesn't have any stiffness.
+   // There isn't a stress in the reinforcement to compute, so the yield stress check isn't applicable. The moment capacity rating covers this case.
+   if (IsZero(Icr))
+   {
+      bRebar = false;
+      bStrands = false;
+      bSegmentTendons = false;
+      bGirderTendons = false;
+   }
 
    // Stress in reinforcement before cracking
    Float64 fb = 0;
