@@ -470,7 +470,7 @@ void CCastingYardRebarRequirementChapterBuilder::FillTable(std::shared_ptr<WBFL:
 
          if (requirements.tensionForceSolution)
          {
-            Table* pDetailsTable = CreateGeneralSectionDetailsTable(requirements.tensionForceSolution, requirements.Ytg, bSimpleTable, pDisplayUnits);
+            Table* pDetailsTable = CreateGeneralSectionDetailsTable(requirements.tensionForceSolution.get(), requirements.Ytg, bSimpleTable, pDisplayUnits);
             (*pTable)(row, col++) << pDetailsTable;
          }
          else
