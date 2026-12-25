@@ -61,7 +61,7 @@ Chapter* CCopyBearingPropertiesChapterBuilder::Build(const std::shared_ptr<const
    Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
-   ColumnIndexType nCols = 19;
+   ColumnIndexType nCols = 18;
    Table* p_table = StyleManager::CreateDefaultTable(nCols, _T("Bearing Comparison"));
    *pPara << p_table << rptNewLine;
 
@@ -101,7 +101,6 @@ Chapter* CCopyBearingPropertiesChapterBuilder::Build(const std::shared_ptr<const
    GET_IFACE2(pBroker, IIntervals, pIntervals);
    GET_IFACE2(pBroker, IBearingDesign, pBearingDesign);
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
-   const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    GET_IFACE2(pBroker, IPointOfInterest, pPoi);
 
 
@@ -110,7 +109,6 @@ Chapter* CCopyBearingPropertiesChapterBuilder::Build(const std::shared_ptr<const
    for (GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++)
    {
        const CGirderGroupData* pGroup = pIBridgeDesc->GetGirderGroup(grpIdx);
-       const CGirderGroupData* pFromGroup = pIBridgeDesc->GetGirderGroup(m_FromReactionLocation.GirderKey.groupIndex);
 
        GirderIndexType nGirders = pBridge->GetGirderCount(grpIdx);
        for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
@@ -131,7 +129,7 @@ Chapter* CCopyBearingPropertiesChapterBuilder::Build(const std::shared_ptr<const
            {
                const ReactionLocation& reactionLocation(iter.CurrentItem());
 
-               bool isFrom = m_FromReactionLocation == reactionLocation;
+               bool isFrom = m_FromReactionLocation && *m_FromReactionLocation == reactionLocation;
                if (isFrom)
                {
 
@@ -150,25 +148,18 @@ Chapter* CCopyBearingPropertiesChapterBuilder::Build(const std::shared_ptr<const
                str.Format(_T("Girder %s %s"), LABEL_GIRDER(gdrIdx), reactionLocation.PierLabel.c_str());
                (*p_table)(row, col++) << str;
 
-               const auto& pPier = pBridgeDesc->GetPier(reactionLocation.PierIdx);
-
                auto face = pgsTypes::PierFaceType::Ahead;
                if (reactionLocation.Face == PierReactionFaceType::rftBack)
                    face = pgsTypes::PierFaceType::Back;
 
-               const CBearingData2* pBearing = pPier->GetBearingData(gdrIdx, face);
+               const CBearingData2* pBearing = pIBridgeDesc->GetBearingData(reactionLocation.PierIdx, face, gdrIdx);
 
-               auto fromFace = pgsTypes::PierFaceType::Ahead;
-               if (m_FromReactionLocation.Face == PierReactionFaceType::rftBack)
-                   fromFace = pgsTypes::PierFaceType::Back;
-
-
-               const auto& pFromBearing = pIBridgeDesc->GetBearingData(m_FromReactionLocation.PierIdx,
-                   fromFace, m_FromReactionLocation.GirderKey.girderIndex);
-
-
-               if (!isFrom)
+               if (m_FromReactionLocation && !isFrom)
                {
+                   auto fromFace = (m_FromReactionLocation->Face == PierReactionFaceType::rftBack ? pgsTypes::PierFaceType::Back : pgsTypes::PierFaceType::Ahead);
+                   const CBearingData2* pFromBearing = pIBridgeDesc->GetBearingData(m_FromReactionLocation->PierIdx,
+                       fromFace, m_FromReactionLocation->GirderKey.girderIndex);
+
                    if (*pBearing == *pFromBearing)
                    {
                        (*p_table)(row, col++) << color(Green) << _T("Yes") << color(Black);

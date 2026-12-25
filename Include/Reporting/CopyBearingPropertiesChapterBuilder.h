@@ -27,6 +27,7 @@
 #include <Reporting\PGSuperChapterBuilder.h>
 #include <IFace\ExtendUI.h>
 #include <IFace\AnalysisResults.h>
+#include <optional>
 
 
 
@@ -53,10 +54,11 @@ public:
 
    //================================
 // special function to work with control in copy bearing dialog
+   // Without it, the report lists the bearings but doesn't compare them
    void SetCopyBearingProperties(const ReactionLocation& fromReactionLocation);
 
 protected:
-   ReactionLocation m_FromReactionLocation;
+   std::optional<ReactionLocation> m_FromReactionLocation;
 
 private:
    // Prevent accidental copying and assignment
