@@ -129,6 +129,9 @@
     <ClInclude Include="MomentCapacityEngineer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="SolverFailureLog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="PsForceEng.h">
       <Filter>Header Files</Filter>
     </ClInclude>

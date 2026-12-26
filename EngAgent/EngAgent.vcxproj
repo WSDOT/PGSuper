@@ -250,6 +250,7 @@
     <ClInclude Include="KdotGirderHaulingChecker.h" />
     <ClInclude Include="LoadRater.h" />
     <ClInclude Include="MomentCapacityEngineer.h" />
+    <ClInclude Include="SolverFailureLog.h" />
     <ClInclude Include="PrincipalWebStressEngineer.h" />
     <ClInclude Include="PsForceEng.h" />
     <ClInclude Include="RaisedStraightStrandDesignTool.h" />

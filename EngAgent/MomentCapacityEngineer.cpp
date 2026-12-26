@@ -64,6 +64,7 @@
 #include <RCSection/CrackedSectionSolver.h>
 #include <RCSection/MomentCapacitySolver.h>
 #include <RCSection/XRCSection.h>
+#include "SolverFailureLog.h"
 
 #include <GeomModel/GenericShape.h>
 #include <GeomModel/GeomOp2d.h>
@@ -166,6 +167,19 @@ namespace
       }
 
       return shapeIdx;
+   }
+
+   constexpr IndexType MaxFailureDetails = 5; ///< Number of failures, of each type of analysis, that have their details logged in a session
+
+   /// @brief Describes an analysis and its location for the log
+   std::_tstring DescribeAnalysis(const pgsPointOfInterest& poi, bool bPositiveMoment, IntervalIndexType intervalIdx, IEAFDisplayUnits* pDisplayUnits)
+   {
+      return std::format(_T("{} moment, {}, {} from the left end of the girder, interval {}, location ID {}"),
+         bPositiveMoment ? _T("positive") : _T("negative"),
+         SEGMENT_LABEL(poi.GetSegmentKey()),
+         (LPCTSTR)FormatDimension(poi.GetDistFromStart(), pDisplayUnits->GetSpanLengthUnit()),
+         LABEL_INTERVAL(intervalIdx),
+         poi.GetID());
    }
 }
 
@@ -754,8 +768,17 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
 
       // Solves for the capacity with the strain increment e. There isn't a solution (nullptr) if equilibrium can't be found.
       using SolutionMethod = MomentCapacitySolver::SolutionMethod;
-      std::_tstring strError; // describes why the last solution failed
-      auto solve = [&solver, &strError, na_angle](Float64 e, Float64 Y, SolutionMethod method) -> std::shared_ptr<const MomentCapacitySolution>
+      struct FailedSolution
+      {
+         LPCTSTR Stage; // what was being solved
+         std::_tstring Error; // why there isn't a solution
+         IndexType Slices;
+         Float64 e;
+         Float64 Y;
+         SolutionMethod Method;
+      };
+      std::vector<FailedSolution> vFailures;
+      auto solve = [&solver, &vFailures, na_angle](LPCTSTR stage, Float64 e, Float64 Y, SolutionMethod method) -> std::shared_ptr<const MomentCapacitySolution>
       {
          try
          {
@@ -763,8 +786,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          }
          catch (const WBFL::RCSection::XRCSection& ex)
          {
-            strError = ex.GetErrorMessage();
-            WBFL_LOG(_T("PGS.MomentCapacity"), Trace, _T("Moment capacity solution not found: {}"), strError);
+            vFailures.push_back({ stage, ex.GetErrorMessage(), solver.GetSlices(), e, Y, method });
             return nullptr;
          }
       };
@@ -800,7 +822,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          {
             // the strain must increase by this amount to get the strain at the top of the deck equal to the strain limit
             Float64 e = strain_increment(deckIndex, problem.CompressionStrainLimit, WBFL::Geometry::Point2d(0, section->GetShape(deckIndex).GetBoundingBox().Top()));
-            mcd.ConcreteCrushingSolution = solve(e, 0.0, SolutionMethod::FixedCompressionStrain);
+            mcd.ConcreteCrushingSolution = solve(_T("deck crushing"), e, 0.0, SolutionMethod::FixedCompressionStrain);
          }
 
          // Compute capacity for crushing of UHPC
@@ -810,7 +832,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          // the strain must change by this amount at the face (top or bottom) of the girder to get the girder concrete to the crushing strain
          Float64 Y = (bPositiveMoment ? bbGirder.Top() : bbGirder.Bottom());
          Float64 e = strain_increment(gdrIndex, ecr, WBFL::Geometry::Point2d(0, Y));
-         mcd.UHPCGirderCrushingSolution = solve(e, Y, SolutionMethod::FixedStrain);
+         mcd.UHPCGirderCrushingSolution = solve(_T("UHPC girder crushing"), e, Y, SolutionMethod::FixedStrain);
 
          // Compute capacity at UHPC crack localization
          // the strain must increase by this amount to get to localization strain at the tension face of the girder
@@ -818,7 +840,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          Float64 etloc = pMaterial->GetSegmentConcreteCrackLocalizationStrain(segmentKey);
          Float64 gamma_u = pMaterial->GetSegmentConcreteFiberOrientationReductionFactor(segmentKey);
          e = strain_increment(gdrIndex, gamma_u * etloc, WBFL::Geometry::Point2d(0, Y));
-         mcd.UHPCCrackLocalizationSolution = solve(e, Y, SolutionMethod::FixedStrain);
+         mcd.UHPCCrackLocalizationSolution = solve(_T("UHPC crack localization"), e, Y, SolutionMethod::FixedStrain);
 
          // Solver for the case of reinforcement fracture
          // extremeTensionLayerIndex is INVALID_INDEX if there isn't any reinforcement in the section
@@ -830,7 +852,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
             // the strain must increase by this amount to get to rupture from the initial conditions
             Float64 esr = material->GetStrainLimits().second; // this is the rupture strain
             e = strain_increment(extremeTensionLayerIndex, esr, cg);
-            mcd.ReinforcementFractureSolution = solve(e, cg.Y(), SolutionMethod::FixedStrain);
+            mcd.ReinforcementFractureSolution = solve(_T("reinforcement fracture"), e, cg.Y(), SolutionMethod::FixedStrain);
 
             // If there is reinforcement, we need to compute capacity at the reinforcement limit state
             // to determine the capacity reduction factor.
@@ -880,7 +902,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
             }
             // the strain must increase by this amount to get to the limit state strain from the initial conditions
             e = strain_increment(extremeTensionLayerIndex, esl, cg);
-            mcd.ReinforcementStressLimitStateSolution = solve(e, cg.Y(), SolutionMethod::FixedStrain);
+            mcd.ReinforcementStressLimitStateSolution = solve(_T("reinforcement stress limit state"), e, cg.Y(), SolutionMethod::FixedStrain);
          }
 
          DetermineControllingSolution(bPositiveMoment, mcd);
@@ -889,12 +911,12 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       else
       {
          mcd.Controlling = MOMENTCAPACITYDETAILS::ControllingType::ConcreteCrushing;
-         mcd.ConcreteCrushingSolution = solve(problem.CompressionStrainLimit, 0.0, SolutionMethod::FixedCompressionStrain);
+         mcd.ConcreteCrushingSolution = solve(_T("concrete crushing"), problem.CompressionStrainLimit, 0.0, SolutionMethod::FixedCompressionStrain);
          if (mcd.ConcreteCrushingSolution == nullptr)
          {
             // if the solution doesn't converge, try using more slices
             solver.SetSlices(2 * nSlices);
-            mcd.ConcreteCrushingSolution = solve(problem.CompressionStrainLimit, 0.0, SolutionMethod::FixedCompressionStrain);
+            mcd.ConcreteCrushingSolution = solve(_T("concrete crushing, twice the slices"), problem.CompressionStrainLimit, 0.0, SolutionMethod::FixedCompressionStrain);
          }
          solution = mcd.ConcreteCrushingSolution;
 
@@ -914,7 +936,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
                auto cg = section->GetShape(shapeIdx).GetProperties().GetCentroid();
                Float64 emax = section->GetForegroundMaterial(shapeIdx)->GetStrainLimits().second; // this is the fracture strain
                Float64 e = strain_increment(shapeIdx, emax, cg);
-               mcd.ReinforcementFractureSolution = solve(e, cg.Y(), SolutionMethod::FixedStrain);
+               mcd.ReinforcementFractureSolution = solve(_T("reinforcement fracture"), e, cg.Y(), SolutionMethod::FixedStrain);
                solution = mcd.ReinforcementFractureSolution;
                mcd.Controlling = MOMENTCAPACITYDETAILS::ControllingType::ReinforcementFracture;
             }
@@ -931,10 +953,46 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
                (bPositiveMoment ? _T("positive") : _T("negative")),
                SEGMENT_LABEL(segmentKey),
                FormatDimension(poi.GetDistFromStart(), pDisplayUnits->GetSpanLengthUnit()),
-               strError.c_str(),
+               vFailures.empty() ? _T("") : vFailures.back().Error.c_str(),
                poi.GetID()
             );
             pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidMomentCapacity, msg));
+         }
+      }
+
+      if (solution == nullptr || !vFailures.empty())
+      {
+         GET_IFACE(IEAFDisplayUnits, pDisplayUnits);
+         const auto description = DescribeAnalysis(poi, bPositiveMoment, intervalIdx, pDisplayUnits.get()) + (pConfig ? _T(", trial design") : _T(""));
+
+         std::_tstring reasons;
+         for (const auto& failure : vFailures)
+         {
+            reasons += std::format(_T("\nNo solution for {}: {}"), failure.Stage, failure.Error);
+         }
+
+         if (solution && pPoi->IsOnSegment(poi) && concreteType == pgsTypes::UHPC)
+         {
+            // This is normal. Some of the UHPC conditions can't occur, for example the reinforcement doesn't fracture if the concrete crushes first
+            WBFL_LOG(_T("PGS.MomentCapacity"), Debug, _T("Some conditions can't occur: {}{}"), description, reasons);
+         }
+         else if (solution)
+         {
+            WBFL_LOG(_T("PGS.MomentCapacity"), Warning, _T("The first moment capacity analysis failed, a second one with more slices worked and is used: {}{}"), description, reasons);
+         }
+         else
+         {
+            WBFL_LOG(_T("PGS.MomentCapacity"), Error, _T("The moment capacity analysis failed, the capacity is taken as zero: {}{}"), description, vFailures.empty() ? std::_tstring(_T("\nA strain limit is exceeded in every solution")) : reasons);
+            if (!vFailures.empty())
+            {
+               static PGS::SolverFailureLog failureLog(MaxFailureDetails);
+               const auto& failure = vFailures.back();
+               failureLog.LogDetails(_T("PGS.MomentCapacity"), std::format(_T("{}, {}"), failure.Stage, description), [&]
+               {
+                  solver.SetSlices(failure.Slices);
+                  solver.Solve(0.0, na_angle, failure.e, failure.Y, failure.Method);
+               });
+            }
          }
       }
 
@@ -2013,7 +2071,20 @@ void pgsMomentCapacityEngineer::AnalyzeCrackedSection(const pgsPointOfInterest& 
    solver.SetSlices(1);
    solver.SetSliceGrowthFactor(2);
    solver.SetTolerance(0.001);
-   pCSD->CrackedSectionSolution = solver.Solve(na_angle);
+   try
+   {
+      pCSD->CrackedSectionSolution = solver.Solve(na_angle);
+   }
+   catch (WBFL::RCSection::XRCSection& ex)
+   {
+      // There isn't an answer to continue with. Whoever stops the request logs the exception, so tell it where this happened
+      GET_IFACE(IEAFDisplayUnits, pDisplayUnits);
+      const auto description = DescribeAnalysis(poi, bPositiveMoment, liveLoadIntervalIdx, pDisplayUnits.get());
+      static PGS::SolverFailureLog failureLog(MaxFailureDetails);
+      failureLog.LogDetails(_T("PGS.CrackedSection"), _T("cracked section, ") + description, [&] {solver.Solve(na_angle); });
+      ex.AddContext(_T("location"), description);
+      throw;
+   }
 
    ///////////////////////////////////////////
    // Compute I-crack
