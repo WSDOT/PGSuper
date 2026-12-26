@@ -722,6 +722,8 @@ private:
 
 void CBridgeAgentImp::InvalidateSectionProperties(pgsTypes::SectionPropertyType sectPropType)
 {
+   m_AsymmetricGirders = Unknown; // depends on Ixy
+
    SectPropContainer* pOldSectProps = m_pSectProps[sectPropType].release();
    m_pSectProps[sectPropType] = std::make_unique<SectPropContainer>();
 
@@ -821,6 +823,8 @@ void CBridgeAgentImp::Invalidate( Uint16 level )
 
       m_AsymmetricPrestressing = Unknown;
       m_BiaxialBendingIgnored = Unknown;
+      m_AsymmetricGirders = Unknown;
+      m_DebondConfigurations.clear();
 
       m_ConcreteManager.Reset();
 
@@ -7737,6 +7741,17 @@ bool CBridgeAgentImp::IsBiaxialBendingIgnored() const
 
 bool CBridgeAgentImp::HasAsymmetricGirders() const
 {
+   // Called for every stress and eccentricity, so the answer is determined once and cached until the bridge model
+   // or the section properties are invalidated
+   if (m_AsymmetricGirders == Unknown)
+   {
+      m_AsymmetricGirders = (DetermineAsymmetricGirders() ? Yes : No);
+   }
+   return m_AsymmetricGirders == Yes;
+}
+
+bool CBridgeAgentImp::DetermineAsymmetricGirders() const
+{
    // Asymmetric sections are only taken into account for girders that implement the IAsymmetricSection interface
    if (!IsAsymmetricGirder(CGirderKey(0, 0)) || IsBiaxialBendingIgnored())
    {
@@ -10249,6 +10264,66 @@ bool CBridgeAgentImp::GetSpan(Float64 station,SpanIndexType* pSpanIdx) const
 }
 
 //-----------------------------------------------------------------------------
+const DebondConfigCollection& CBridgeAgentImp::GetDebondConfiguration(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType) const
+{
+   VALIDATE(GIRDER);
+
+   const auto key = std::make_pair(segmentKey, strandType);
+   const auto found = m_DebondConfigurations.find(key);
+   if (found != m_DebondConfigurations.end())
+   {
+      return found->second;
+   }
+
+   GET_IFACE(ISegmentData, pSegmentData);
+   const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
+   if (pStrands->GetDebonding(strandType).empty())
+   {
+      return m_DebondConfigurations[key];
+   }
+
+   CComPtr<IPrecastGirder> girder;
+   GetGirder(segmentKey, &girder);
+   CComPtr<IStrandModel> strandModel;
+   girder->get_StrandModel(&strandModel);
+   CComQIPtr<IStrandGridModel> strandGridModel(strandModel);
+   ATLASSERT(strandGridModel); // must be using a grid based model
+
+   CComPtr<IIndexArray> fill;
+   strandGridModel->get_StrandFill((StrandType)strandType, &fill);
+   ConfigStrandFillVector fillVec;
+   IndexArray2ConfigStrandFillVec(fill, fillVec);
+   return m_DebondConfigurations[key] = GetDebondConfiguration(*pStrands, strandType, ConfigStrandFillTool(fillVec));
+}
+
+DebondConfigCollection CBridgeAgentImp::GetDebondConfiguration(const CStrandData& strands, pgsTypes::StrandType strandType, const ConfigStrandFillTool& fillTool)
+{
+   DebondConfigCollection debonding;
+   for (const auto& debond_data : strands.GetDebonding(strandType))
+   {
+      // convert grid index to strands index
+      StrandIndexType index1, index2;
+      fillTool.GridIndexToStrandPositionIndex(debond_data.strandTypeGridIdx, &index1, &index2);
+
+      DEBONDCONFIG di;
+      ATLASSERT(index1 != INVALID_INDEX);
+      di.strandIdx = index1;
+      di.DebondLength[pgsTypes::metStart] = debond_data.Length[pgsTypes::metStart];
+      di.DebondLength[pgsTypes::metEnd] = debond_data.Length[pgsTypes::metEnd];
+      debonding.push_back(di);
+
+      if (index2 != INVALID_INDEX)
+      {
+         di.strandIdx = index2;
+         debonding.push_back(di);
+      }
+   }
+
+   // sorts based on strand index
+   std::sort(debonding.begin(), debonding.end());
+   return debonding;
+}
+
 GDRCONFIG CBridgeAgentImp::GetSegmentConfiguration(const CSegmentKey& segmentKey) const
 {
    // Make sure girder is properly modeled before beginning
@@ -10309,33 +10384,7 @@ GDRCONFIG CBridgeAgentImp::GetSegmentConfiguration(const CSegmentKey& segmentKey
       // Use tool to compute strand position index from grid index used by CDebondInfo
       ConfigStrandFillTool fillTool(fillVec[strandType]);
 
-      auto vDebond = pStrands->GetDebonding(strandType);
-      for (const auto& debond_data : vDebond)
-      {
-         // convert grid index to strands index
-         StrandIndexType index1, index2;
-         fillTool.GridIndexToStrandPositionIndex(debond_data.strandTypeGridIdx, &index1, &index2);
-
-         DEBONDCONFIG di;
-         ATLASSERT(index1 != INVALID_INDEX);
-         di.strandIdx = index1;
-         di.DebondLength[pgsTypes::metStart] = debond_data.Length[pgsTypes::metStart];
-         di.DebondLength[pgsTypes::metEnd] = debond_data.Length[pgsTypes::metEnd];
-
-         config.PrestressConfig.Debond[i].push_back(di);
-
-         if (index2 != INVALID_INDEX)
-         {
-            di.strandIdx = index2;
-            di.DebondLength[pgsTypes::metStart] = debond_data.Length[pgsTypes::metStart];
-            di.DebondLength[pgsTypes::metEnd] = debond_data.Length[pgsTypes::metEnd];
-
-            config.PrestressConfig.Debond[i].push_back(di);
-         }
-      }
-
-      // sorts based on strand index
-      std::sort(config.PrestressConfig.Debond[strandType].begin(), config.PrestressConfig.Debond[strandType].end());
+      config.PrestressConfig.Debond[i] = GetDebondConfiguration(*pStrands, strandType, fillTool);
 
       for (Uint16 j = 0; j < 2; j++)
       {
@@ -20061,7 +20110,17 @@ bool CBridgeAgentImp::IsExtendedStrand(const CSegmentKey& segmentKey,pgsTypes::M
    }
    else
    {
-      const GDRCONFIG& config(pConfig == nullptr ? GetSegmentConfiguration(segmentKey) : *pConfig);
+      if (pConfig == nullptr && pSegment->Strands.GetExtendedStrands(strandType, endType).empty())
+      {
+         return false; // no need to build the complete segment configuration
+      }
+
+      GDRCONFIG segmentConfig;
+      if (pConfig == nullptr)
+      {
+         segmentConfig = GetSegmentConfiguration(segmentKey);
+      }
+      const GDRCONFIG& config(pConfig == nullptr ? segmentConfig : *pConfig);
       if (config.PrestressConfig.GetExtendedStrands(strandType, endType).size() == 0)
       {
          return false;
@@ -20095,9 +20154,6 @@ bool CBridgeAgentImp::IsStrandDebonded(const CSegmentKey& segmentKey,StrandIndex
 
    VALIDATE( GIRDER );
 
-   CComPtr<IPrecastGirder> girder;
-   GetGirder(segmentKey,&girder);
-
    Float64 length = GetSegmentLength(segmentKey);
 
    bool bDebonded = false;
@@ -20128,8 +20184,9 @@ bool CBridgeAgentImp::IsStrandDebonded(const CSegmentKey& segmentKey,StrandIndex
    }
    else
    {
-      const GDRCONFIG& config(pConfig == nullptr ? GetSegmentConfiguration(segmentKey) : *pConfig);
-      for(const auto& di : config.PrestressConfig.Debond[strandType])
+      // this is called for every strand: get only the debonding, not the complete segment configuration
+      const DebondConfigCollection& debonding(pConfig == nullptr ? GetDebondConfiguration(segmentKey, strandType) : pConfig->PrestressConfig.Debond[strandType]);
+      for(const auto& di : debonding)
       {
          if (strandIdx == di.strandIdx)
          {
@@ -20169,6 +20226,24 @@ bool CBridgeAgentImp::IsStrandDebonded(const pgsPointOfInterest& poi, StrandInde
    VALIDATE( GIRDER );
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
+
+   // this is called for every strand. If no strand of this type is debonded, there is no need for the segment length and other data
+   if (pConfig)
+   {
+      if (pConfig->PrestressConfig.Debond[strandType].empty())
+      {
+         return false;
+      }
+   }
+   else
+   {
+      GET_IFACE(IBridgeDescription, pIBridgeDesc);
+      if (pIBridgeDesc->GetPrecastSegmentData(segmentKey)->Strands.GetStrandDefinitionType() != pgsTypes::sdtDirectStrandInput &&
+         GetDebondConfiguration(segmentKey, strandType).empty())
+      {
+         return false;
+      }
+   }
 
    Float64 debond_left, debond_right;
    if ( !IsStrandDebonded(segmentKey,strandIdx,strandType,pConfig,&debond_left,&debond_right) )

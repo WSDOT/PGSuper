@@ -28,7 +28,7 @@
 #include <System\Flags.h>
 
 
-#if defined _DEBUG || defined _BETA_VERSION
+#if defined _DEBUG
 #define UPDATE_ATTRIBUTES UpdateAttributeString()
 #else
 #define UPDATE_ATTRIBUTES
@@ -46,7 +46,7 @@ static PoiAttributeType gs_RefAttributes[] = {
 
 static IndexType gs_nRefAttributes = sizeof(gs_RefAttributes)/sizeof(gs_RefAttributes[0]);
 
-#if defined _DEBUG || defined _BETA_VERSION
+#if defined _DEBUG
 
 static LPCTSTR gs_strRefAttributes[] = { 
    _T("POI_RELEASED_SEGMENT"), 
@@ -491,7 +491,7 @@ void pgsPointOfInterest::SetDistFromStart(Float64 Xpoi,bool bRetainAttributes)
       m_RefAttributes.fill(0);
       m_Attributes = 0;
 
-#if defined _DEBUG || defined _BETA_VERSION
+#if defined _DEBUG
       m_strAttributes = _T("");
 #endif // _DEBUG
    }
@@ -1397,7 +1397,7 @@ std::_tstring pgsPointOfInterest::GetAttributes(PoiAttributeType reference,bool 
    return strAttrib;
 }
 
-#if defined _DEBUG || defined _BETA_VERSION
+#if defined _DEBUG
 void pgsPointOfInterest::UpdateAttributeString()
 {
    m_strAttributes.clear();

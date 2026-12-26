@@ -53,6 +53,8 @@
 #endif
 
 class gmTrafficBarrier;
+class ConfigStrandFillTool;
+class CStrandData;
 
 namespace WBFL
 {
@@ -1348,6 +1350,16 @@ private:
 
    // Cache of IsBiaxialBendingIgnored. It is called for every stress and eccentricity, and reading the registry each time is costly
    mutable AsymmetricPrestressing m_BiaxialBendingIgnored{ Unknown };
+
+   // Cache of HasAsymmetricGirders, for the same reason
+   mutable AsymmetricPrestressing m_AsymmetricGirders{ Unknown };
+   bool DetermineAsymmetricGirders() const;
+
+   // Gets the debonding of one strand type, sorted by strand index
+   // They are cached until the bridge model is invalidated, because they are needed for every strand
+   const DebondConfigCollection& GetDebondConfiguration(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType) const;
+   mutable std::map<std::pair<CSegmentKey, pgsTypes::StrandType>, DebondConfigCollection> m_DebondConfigurations;
+   static DebondConfigCollection GetDebondConfiguration(const CStrandData& strands, pgsTypes::StrandType strandType, const ConfigStrandFillTool& fillTool);
 
    // Returns true if biaxial bending is ignored, by the girder section (IAsymmetricSection::IgnoreBiaxialBending) or the IgnoreBiaxialBending registry setting
    bool IsBiaxialBendingIgnored() const;

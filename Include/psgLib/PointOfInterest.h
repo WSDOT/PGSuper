@@ -364,7 +364,7 @@ protected:
    CSegmentKey m_SegmentKey;
    Float64 m_Xpoi; // distance from left end of segment (left face of the actual bridge member), AKA Segment Coordinate
    
-#if defined _DEBUG || defined _BETA_VERSION
+#if defined _DEBUG
    // NOTE: this is a weird place to put this, but it makes it easy to see the attributes string in the debugger
    std::_tstring m_strAttributes;
    void UpdateAttributeString();
