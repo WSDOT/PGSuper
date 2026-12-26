@@ -390,6 +390,9 @@
     <ClInclude Include="..\Include\PgsExt\MomentRatingArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\MomentRatingFactor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\PgsExt.h">
       <Filter>Header Files</Filter>
     </ClInclude>

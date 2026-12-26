@@ -341,6 +341,7 @@
     <ClInclude Include="..\Include\PgsExt\LiftHaulConstants.h" />
     <ClInclude Include="..\Include\PgsExt\MacroTxn.h" />
     <ClInclude Include="..\Include\PgsExt\MomentRatingArtifact.h" />
+    <ClInclude Include="..\Include\PgsExt\MomentRatingFactor.h" />
     <ClInclude Include="..\Include\PgsExt\PCIUHPCConcretePage.h" />
     <ClInclude Include="..\Include\PgsExt\PgsExt.h" />
     <ClInclude Include="..\Include\PgsExt\PgsExtExp.h" />

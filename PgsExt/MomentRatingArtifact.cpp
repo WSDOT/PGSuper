@@ -22,6 +22,7 @@
 
 #include <PgsExt\PgsExtLib.h>
 #include <PgsExt\MomentRatingArtifact.h>
+#include <PgsExt\MomentRatingFactor.h>
 
 
 /****************************************************************************
@@ -173,10 +174,16 @@ Float64 pgsMomentRatingArtifact::GetMinimumReinforcementFactor() const
    return m_MinimumReinforcementFactor;
 }
 
-void pgsMomentRatingArtifact::SetNominalMomentCapacity(Float64 Mn)
+void pgsMomentRatingArtifact::SetNominalMomentCapacity(Float64 Mn, bool bPositiveMoment)
 {
    m_Mn = Mn;
+   m_bPositiveMoment = bPositiveMoment;
    m_bRFComputed = false;
+}
+
+bool pgsMomentRatingArtifact::IsPositiveMoment() const
+{
+   return m_bPositiveMoment;
 }
 
 Float64 pgsMomentRatingArtifact::GetNominalMomentCapacity() const
@@ -349,34 +356,10 @@ Float64 pgsMomentRatingArtifact::GetRatingFactor() const
    Float64 p = Max(m_SystemFactor*m_ConditionFactor,0.85); // MBE 6A.4.2.1-3
 
    Float64 C = p * m_CapacityRedutionFactor * m_MinimumReinforcementFactor * m_Mn;
-   Float64 RFtop = C - m_gDC*m_Mdc - m_gDW*m_Mdw - m_gCR*m_Mcr - m_gSH*m_Msh - m_gRE*m_Mre - m_gPS*m_Mps;
-   Float64 RFbot = m_gLL*m_Mllim;
+   Float64 D = m_gDC*m_Mdc + m_gDW*m_Mdw + m_gCR*m_Mcr + m_gSH*m_Msh + m_gRE*m_Mre + m_gPS*m_Mps;
+   Float64 L = m_gLL*m_Mllim;
 
-   if (IsZero(C) && IsZero(RFtop) && IsZero(RFbot))
-   {
-      m_RF = DBL_MAX;
-   }
-   else if ( IsZero(C) || (0 < C && RFtop < 0) || (C < 0 && 0 < RFtop) )
-   {
-      // There isn't any capacity remaining for live load
-      m_RF = 0;
-   }
-   else if ( ::BinarySign(RFtop) != ::BinarySign(RFbot) && !IsZero(RFtop) )
-   {
-      // (C - DL) and LL have opposite signs
-      // this case probably shouldn't happen, but if does,
-      // the rating is great
-      m_RF = DBL_MAX;
-   }
-   else if (IsZero(m_Mllim) || IsZero(m_gLL))
-   {
-      m_RF = DBL_MAX;
-   }
-   else
-   {
-      m_RF = RFtop/RFbot;
-   }
-
+   m_RF = PGS::ComputeMomentRatingFactor(m_bPositiveMoment, C, D, L);
    m_bRFComputed = true;
    return m_RF;
 }
@@ -395,6 +378,7 @@ void pgsMomentRatingArtifact::MakeCopy(const pgsMomentRatingArtifact& rOther)
    m_MinimumReinforcementFactor = rOther.m_MinimumReinforcementFactor;
    m_CapacityRedutionFactor     = rOther.m_CapacityRedutionFactor;
    m_Mn                         = rOther.m_Mn;
+   m_bPositiveMoment            = rOther.m_bPositiveMoment;
    m_gDC                        = rOther.m_gDC;
    m_gDW                        = rOther.m_gDW;
    m_gCR                        = rOther.m_gCR;

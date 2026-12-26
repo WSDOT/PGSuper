@@ -487,7 +487,7 @@ void pgsLoadRater::MomentRating(const pgsPointOfInterest& poi, bool bPositiveMom
    momentArtifact.SetConditionFactor(condition_factor);
    momentArtifact.SetCapacityReductionFactor(phi_moment);
    momentArtifact.SetMinimumReinforcementFactor(K);
-   momentArtifact.SetNominalMomentCapacity(Mn);
+   momentArtifact.SetNominalMomentCapacity(Mn, bPositiveMoment);
    momentArtifact.SetDeadLoadFactor(ratingParams.gDC);
    momentArtifact.SetDeadLoadMoment(moments.DC);
    momentArtifact.SetWearingSurfaceFactor(ratingParams.gDW);

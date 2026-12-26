@@ -106,6 +106,7 @@
     <ClCompile Include="CatalogServersTests.cpp" />
     <ClCompile Include="ConfigurationManifestTests.cpp" />
     <ClCompile Include="GirderScheduleDimensionsTests.cpp" />
+    <ClCompile Include="MomentRatingFactorTests.cpp" />
     <ClCompile Include="..\WSDOTAgent\GirderScheduleDimensions.cpp" />
     <ClCompile Include="..\ConfigPackager\ConfigurationManifest.cpp" />
     <ClCompile Include="..\ConfigPackager\unzip.cpp" />

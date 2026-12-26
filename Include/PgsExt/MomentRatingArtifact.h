@@ -76,8 +76,10 @@ public:
    void SetMinimumReinforcementFactor(Float64 K);
    Float64 GetMinimumReinforcementFactor() const;
 
-   void SetNominalMomentCapacity(Float64 Mn);
+   /// bPositiveMoment is the direction that is rated. The sign of Mn doesn't tell when there isn't any capacity
+   void SetNominalMomentCapacity(Float64 Mn, bool bPositiveMoment);
    Float64 GetNominalMomentCapacity() const;
+   bool IsPositiveMoment() const;
 
    void SetDeadLoadFactor(Float64 gDC);
    Float64 GetDeadLoadFactor() const;
@@ -143,6 +145,7 @@ protected:
    Float64 m_MinimumReinforcementFactor;
    Float64 m_CapacityRedutionFactor;
    Float64 m_Mn;
+   bool m_bPositiveMoment = true;
    Float64 m_gDC;
    Float64 m_gDW;
    Float64 m_gCR;
