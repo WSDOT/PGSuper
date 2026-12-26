@@ -2783,6 +2783,7 @@ bool CTestAgentImp::RunDesignTest(std::_tofstream& resultsFile, std::_tofstream&
    }
    catch(...)
    {
+      WBFL::System::Logger::Exception(_T("PGS.TestAgent"), std::current_exception());
       resultsFile << "Design Failed for span " << spanIdx << " girder " << gdrIdx << std::endl;
       return false;
    }
@@ -3440,6 +3441,7 @@ bool CTestAgentImp::DoTestReport(const CString& outputFileName, const CString& e
          catch (...)
          {
             CString msg = CString(_T("Error - running geometry test for input file:")) + txInfo.m_strFileName;
+            msg += CString(_T("\n")) + WBFL::System::XBase::DescribeException(std::current_exception()).c_str();
             ::AfxMessageBox(msg);
             return false;
          }
@@ -3506,6 +3508,7 @@ bool CTestAgentImp::DoTestReport(const CString& outputFileName, const CString& e
             }
             catch (...)
             {
+               WBFL::System::Logger::Exception(_T("PGS.TestAgent"), std::current_exception());
                err_file << _T("Design Failed for span") << span << _T(" girder ") << girder << std::endl;
                return false;
             }
@@ -3571,6 +3574,7 @@ bool CTestAgentImp::DoTestReport(const CString& outputFileName, const CString& e
          catch(...)
          {
             CString msg = CString(_T("Error - running test for input file:"))+txInfo.m_strFileName;
+            msg += CString(_T("\n")) + WBFL::System::XBase::DescribeException(std::current_exception()).c_str();
             ::AfxMessageBox(msg);
             return false;
          }
