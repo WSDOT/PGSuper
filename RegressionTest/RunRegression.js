@@ -27,14 +27,15 @@ var RunLabel = "PGSUPER";        // names the run in the RegTiming file: PGSUPER
 var PoolSize = 1;                // programs running at once: 1 without /M; /M = physical cores, at most DefaultMaxPoolSize; /M:n = n
 var DefaultMaxPoolSize = 12;     // the most /M runs at once: 24 at once on a 24-core i9-13900 took longer than 4 (2026-12-15)
 var PoolSizeRequested = 0;       // n from /M:n (0 = not given)
-var MemoryBudgetMB = 0;          // /L:n = n; otherwise 85% of the memory available when the run starts (0 = unknown: no limit)
+var MemoryBudgetMB = 0;          // /L:n = n; otherwise the memory available when the run starts less ReserveMB (0 = unknown: no limit)
+var ReserveMB = 6000;            // memory left free for the computer. 85% of what was free left 2.7 GB with the two largest
+                                 // models running, and the run was stopped for low memory (2026-12-26, 31.7 GB computer)
 var MemoryLimitRequestedMB = 0;  // n from /L:n (0 = not given)
 var DefaultPeakMB = 600;         // assumed for a model with no recorded peak (about the 95th percentile on 2026-12-11)
 var CpuName = "";                // from WMI, for the RegTiming header
 var PhysicalCores = 0;
 var MemoryGB = "";
 var AvailableMB = 0;
-var TotalMB = 0;                 // total physical memory: the limit while a model over the budget runs
 
 
 // Continuing an interrupted run (/C): the models that finished in it are skipped and their results are kept
@@ -597,8 +598,8 @@ function RunPool(jobs)
    // unless nothing else is running; a smaller model that fits may start ahead of it.
    // A model whose own peak is over the budget would never fit: it would wait while smaller models kept the pool
    // busy and then run alone at the very end (WebThickening, 2026-12-14). Such a model goes first of all, and
-   // while one runs (or is about to start) the limit is the computer's total physical memory instead of the
-   // budget, so other models share the computer with it. (Peaks are only a guide: a model's working set grows
+   // while one runs (or is about to start) half of the reserve may be used, so that small models can share the
+   // computer with it. (Peaks are only a guide: a model's working set grows
    // when memory is free and is trimmed when it isn't. Duckabush_1 peaked at 4.7 GB on 2026-12-11 and 7.4 GB on
    // 2026-12-14.)
    var pending = jobs.slice(0);
@@ -616,7 +617,7 @@ function RunPool(jobs)
 
       for (var i = 0; i < pending.length && IsOversize(pending[i]); i++)
       {
-         DisplayMessage("Starts first, limited by total memory (recorded peak " + JobMB(pending[i]).toFixed(0) + " MB is over the memory budget): " + pending[i].file);
+         DisplayMessage("Starts first, using half of the memory reserve (recorded peak " + JobMB(pending[i]).toFixed(0) + " MB is over the memory budget): " + pending[i].file);
       }
    }
 
@@ -648,9 +649,9 @@ function RunPool(jobs)
          for (var i = 0; i < pending.length; i++)
          {
             var limit = MemoryBudgetMB;
-            if ((oversizeRunning || IsOversize(pending[i])) && 0 < TotalMB)
+            if (oversizeRunning || IsOversize(pending[i]))
             {
-               limit = TotalMB;
+               limit = Math.max(MemoryBudgetMB, AvailableMB - ReserveMB / 2);
             }
             if (RunningModels.length == 0 || MemoryBudgetMB <= 0 || runningMB + JobMB(pending[i]) <= limit)
             {
@@ -1101,9 +1102,10 @@ function ParseCommandLine()
          DisplayMessage("    /M:<n>         - Run n models at once.");
          DisplayMessage("                     The slowest models (times recorded by earlier runs) start first, and a model");
          DisplayMessage("                     doesn't start if the recorded peak memory of the running models plus its own");
-         DisplayMessage("                     would pass 85% of the memory available when the run started. A model whose own");
-         DisplayMessage("                     peak is over that starts first, and while it runs the limit is total physical memory.");
-         DisplayMessage("    /L:<MB>        - Memory limit for the models running at once with /M, instead of the 85%, to leave");
+         DisplayMessage("                     would pass the memory available when the run started, less " + ReserveMB + " MB for the");
+         DisplayMessage("                     computer. A model whose own peak is over that starts first, and half of the " + ReserveMB + " MB");
+         DisplayMessage("                     may be used while it runs.");
+         DisplayMessage("    /L:<MB>        - Memory limit for the models running at once with /M, instead of the one above, to leave");
          DisplayMessage("                     memory for other programs. A model whose own peak is over it runs alone.");
          DisplayMessage("    /C             - Continue the last run if it was interrupted. Finished models are skipped and their");
          DisplayMessage("                     results kept. Use the same /A, /V and /P. Not possible if the programs have changed.");
@@ -1386,8 +1388,7 @@ function GetMachineInfo()
       var systems = new Enumerator(wmi.ExecQuery("SELECT TotalPhysicalMemory FROM Win32_ComputerSystem"));
       if (!systems.atEnd())
       {
-         TotalMB = Number(systems.item().TotalPhysicalMemory) / (1024 * 1024);
-         MemoryGB = (TotalMB / 1024).toFixed(1);
+         MemoryGB = (Number(systems.item().TotalPhysicalMemory) / (1024 * 1024 * 1024)).toFixed(1);
       }
       var os = new Enumerator(wmi.ExecQuery("SELECT FreePhysicalMemory FROM Win32_OperatingSystem"));
       if (!os.atEnd()) { AvailableMB = Number(os.item().FreePhysicalMemory) / 1024; } // reported in KB
@@ -1424,10 +1425,11 @@ function SetPoolSize()
    }
    else
    {
-      MemoryBudgetMB = (0 < AvailableMB ? Math.floor(0.85 * AvailableMB) : 0);
+      // at least half of what is free, for a computer with little memory
+      MemoryBudgetMB = (0 < AvailableMB ? Math.floor(Math.max(AvailableMB - ReserveMB, 0.5 * AvailableMB)) : 0);
    }
    DisplayMessage("Running " + PoolSize + " model" + (PoolSize == 1 ? "" : "s") + " at once" +
-                  (1 < PoolSize ? (0 < MemoryBudgetMB ? ", memory budget " + MemoryBudgetMB + " MB (" + (0 < MemoryLimitRequestedMB ? "from /L; " : "85% of ") + AvailableMB.toFixed(0) + " MB available)" : ", no memory budget (available memory unknown)") : ""));
+                  (1 < PoolSize ? (0 < MemoryBudgetMB ? ", memory budget " + MemoryBudgetMB + " MB (" + (0 < MemoryLimitRequestedMB ? "from /L; " : "") + AvailableMB.toFixed(0) + " MB available)" : ", no memory budget (available memory unknown)") : ""));
 }
 
 function OpenTimingFile()
