@@ -752,11 +752,6 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       MomentCapacitySolver solver;
       solver.SetSection(section);
       solver.SetSlices(nSlices);
-      solver.SetMaxIterations(50);
-
-      // UHPC has tension capacity so we don't want the slices to grow over the tension zone so use a growth factor of 1.0
-      // otherwise, we can make the tension slices larger over the depth of the section to speed up processing of slices that don't matter
-      solver.SetSliceGrowthFactor(concreteType == pgsTypes::UHPC ? 1 : 3);
 
       // Set the convergence tolerance to 0.1N. This is more than accurate enough for the
       // output display. Output accuracy for SI = 0.01kN = 10N, for US = 0.01kip = 45N
@@ -801,16 +796,6 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
 
       if (pPoi->IsOnSegment(poi) && concreteType == pgsTypes::UHPC)
       {
-         // use a minimum of 50 slices for UHPC. There is an abrupt change in the UHPC tension
-         // model that doesn't get directly identified by the moment capacity solver. The moment capacity
-         // solver identifies where the neutral axis is located and subdivides any slices that cross over the neutral axis.
-         // For UHPC, the tension stress-strain model drops to zero at the localization strain. Ideally, the moment
-         // capacity solver would identify this point and subdivide any slices that cross over that point, but it
-         // doesn't. In order to have the drop off of tension capacity of the UHPC occur at the correct location,
-         // smaller slices are needed. If the slices are large, then the UHPC may get too much credit for its tension
-         // contribution to the overall section capacity.
-         solver.SetSlices(Max(nSlices, (IndexType)50));
-
          IndexType gdrIndex = problem.GirderShapeIndex;
          IndexType deckIndex = problem.DeckShapeIndex;
          IndexType extremeTensionLayerIndex = problem.ExtremeTensionLayerIndex;
@@ -2068,8 +2053,6 @@ void pgsMomentCapacityEngineer::AnalyzeCrackedSection(const pgsPointOfInterest& 
 
    WBFL::RCSection::CrackedSectionSolver solver;
    solver.SetSection(pmcd->Section);
-   solver.SetSlices(1);
-   solver.SetSliceGrowthFactor(2);
    solver.SetTolerance(0.001);
    try
    {
