@@ -9,7 +9,7 @@ Longitudinal Reinforcement for Shear check failed for Strength I Limit State
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 48.00    6   9.00                     1     2    BT-72    *     48  1/2  270  29.69  17.19   8.50   8.50                                              12  70.0 20.0  5.800  6.500   3.786    -4.681     9280   0.726  0.884   4.523 -1.574 -0.166 -0.083 -1.822 130.42  245.85    4.00   14.00   14.00    1.63    1.52    2.12    1.98    1.68 
+ 48.00    6   9.00                     1     2    BT-72    *     48  1/2  270  29.69  17.19   8.50   8.50                                              12  70.0 20.0  5.800  6.500   3.786    -4.681     9280   0.726  0.884   4.523 -1.574 -0.166 -0.083 -1.822 130.42  245.85    4.00   14.00   14.00    1.63    1.52    2.11    1.98    1.68 
 
 
 The Specification Check was Not Successful
@@ -18,7 +18,7 @@ Longitudinal Reinforcement for Shear check failed for Strength I Limit State
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 48.00    6   9.00                     1     4    BT-72    *     48  1/2  270  29.69  17.19   8.50   8.50                                              12  70.0 20.0  5.800  6.500   3.786    -4.681     9280   0.726  0.884   4.523 -1.574 -0.166 -0.083 -1.822 130.42  245.85    4.00   14.00   14.00    1.63    1.52    2.12    1.98    1.68 
+ 48.00    6   9.00                     1     4    BT-72    *     48  1/2  270  29.69  17.19   8.50   8.50                                              12  70.0 20.0  5.800  6.500   3.786    -4.681     9280   0.726  0.884   4.523 -1.574 -0.166 -0.083 -1.822 130.42  245.85    4.00   14.00   14.00    1.63    1.52    2.11    1.98    1.68 
 
 
 The Specification Check was Not Successful

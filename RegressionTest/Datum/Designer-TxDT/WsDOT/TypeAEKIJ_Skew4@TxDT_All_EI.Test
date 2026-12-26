@@ -12,7 +12,7 @@ Stirrup detailing checks failed for the Strength I Limit State.
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 28.25    5   6.00                     1     2    WF66G    *     36  0.6  270  28.69  11.03  11.50  11.50                                              12  62.0  4.0  4.300  5.600   3.578    -3.653     8878   0.509  0.757   4.447 -1.627 -0.146 -0.209 -1.982 149.08  286.83    3.00    5.50    5.50    0.00    1.71    0.00    2.27    1.86 
+ 28.25    5   6.00                     1     2    WF66G    *     36  0.6  270  28.69  11.03  11.50  11.50                                              12  62.0  4.0  4.300  5.600   3.578    -3.653     8878   0.509  0.757   4.447 -1.627 -0.146 -0.209 -1.982 149.08  286.83    3.00    5.50    5.50    0.00    1.70    0.00    2.27    1.86 
 
 
 The Specification Check was Not Successful
@@ -79,7 +79,7 @@ Longitudinal Reinforcement for Shear check failed for Strength I Limit State
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 28.25    5   6.00                     3     2    WF66G    *     40  0.6  270  28.60  12.70  11.75  11.75                                              12  62.0  4.0  4.800  6.300   4.027    -4.118     9728   0.545  0.671   5.075 -1.915 -0.176 -0.251 -2.342 172.24  310.34    3.00    6.50    6.50    0.00    1.92    0.00    2.57    1.76 
+ 28.25    5   6.00                     3     2    WF66G    *     40  0.6  270  28.60  12.70  11.75  11.75                                              12  62.0  4.0  4.800  6.300   4.027    -4.118     9728   0.545  0.671   5.075 -1.915 -0.176 -0.251 -2.342 172.24  310.34    3.00    6.50    6.50    0.00    1.92    0.00    2.56    1.76 
 
 
 The Specification Check was Not Successful
