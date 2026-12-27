@@ -162,6 +162,55 @@ unregistering it.
 (`TestGraphBuilder.h`). See \ref WBFL_EAF_Graphing "Graphing" in the WBFL EAF devdocs for the full
 `IEAFGraphManager` API.
 
+## Data of your own
+An extension that adds data to the project keeps it in a class derived from `WBFL::EAF::EditableInput`,
+and joins the edits of the project. `ExampleInput.h` has the whole class of the example:
+~~~
+class CExampleInput : public WBFL::EAF::EditableInput
+{
+public:
+   WBFL::EAF::EditPart<ExampleData> Data{ *this };
+
+protected:
+   void Validate(WBFL::System::ValidationReport& report) const override
+   {
+      if (Data->Answer.empty()) report.AddError(_T("Example.Answer"), _T("Enter some text."));
+   }
+};
+~~~
+The agent joins in `Init`, and leaves in `IntegrateWithUI(false)`:
+~~~
+GET_IFACE(IEAFTransactions,pTransactions);
+pTransactions->JoinEdits(m_Input);    // Init
+
+pTransactions->LeaveEdits(m_Input);   // IntegrateWithUI(false): clears the Undo list, which has your data
+~~~
+From then on:
+- **An edit is all or nothing.** If the change of the bridge or the change of your data fails, both are put back.
+- **Your rules are checked** when an edit that changes your data is committed. An edit that adds an error is refused,
+  and nothing changes.
+- **Undo and Redo put back your data too**, in the same step as the bridge.
+
+There are two ways to make a change:
+
+What | How | In the example
+-----|-----|---------------
+A page in one of PGSuper's dialogs | `OnOK(...)` returns a transaction. Its `Execute` opens an `EditScope`, changes the data and commits. Don't write an `Undo`. | `txnEditExample`
+Your own command or dialog | Open an `EditScope`, change the data and commit. There is no transaction class. | `SimulateUserInput`
+
+Rules to follow:
+- **Don't change the data in `OnOK`.** It is called before the edit starts, so a failed edit wouldn't put the data back.
+- **Return `nullptr` from `OnOK` if the page wasn't changed.** Your data then isn't part of the edit.
+- **An extension can't refuse a change to the bridge.** Your rules aren't checked in an edit that changes only the
+  bridge. If the new bridge makes your data wrong, show that in the Status Center and don't give results until it is
+  corrected.
+- **Don't start an edit in an event handler** when PGSuper tells you that the bridge changed. In the handler, clear the
+  results you calculated.
+- **Results aren't data.** Undo puts back everything that is in an `EditPart`. If you keep results there, clear them in
+  `FireHeldEvents`.
+
+See "Changing state" in \ref WBFL_Error_Handling "Error Handling" for edit scopes.
+
 ## Persisting data
 Implement `IAgentPersist::Load`/`Save` (`Include\EAF\Agent.h`) using the native
 `WBFL::System::IStructuredLoad`/`IStructuredSave` interfaces:
@@ -174,7 +223,11 @@ WBFL::EAF::Broker::LoadResult CExampleExtensionAgent::Load(WBFL::System::IStruct
    std::_tstring answer;
    if (!pStrLoad->Property(_T("SampleData"), &answer))
       return WBFL::EAF::Broker::LoadResult::Error;
-   m_Answer = answer.c_str();
+
+   // Load() isn't an edit: a file with a problem must open, so nothing is checked and there is no Undo step
+   ExampleData data;
+   data.Answer = answer;
+   m_Input.Data.Load(data);
 
    if (!pStrLoad->EndUnit())
       return WBFL::EAF::Broker::LoadResult::Error;
@@ -185,7 +238,7 @@ WBFL::EAF::Broker::LoadResult CExampleExtensionAgent::Load(WBFL::System::IStruct
 bool CExampleExtensionAgent::Save(WBFL::System::IStructuredSave* pStrSave)
 {
    pStrSave->BeginUnit(_T("ExampleExtensionAgent"), 1.0);
-   pStrSave->Property(_T("SampleData"), m_Answer);
+   pStrSave->Property(_T("SampleData"), m_Input.Data->Answer.c_str());
    pStrSave->EndUnit();
    return true;
 }

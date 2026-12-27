@@ -45,6 +45,9 @@
     <ClInclude Include="EditPierPage.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="ExampleInput.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ExampleExtensionAgent.h">
       <Filter>Header Files</Filter>
     </ClInclude>

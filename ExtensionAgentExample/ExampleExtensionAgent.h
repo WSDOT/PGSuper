@@ -29,6 +29,7 @@
 
 #include <IFace\ExtendUI.h>
 #include "EditPierPage.h"
+#include "ExampleInput.h"
 #include "ExtensionPage.h"
 
 
@@ -57,8 +58,7 @@ class CExampleExtensionAgent : public CCmdTarget, // it's very important CCmdTar
    public WBFL::EAF::ICommandCallback
 {
 public:
-   CExampleExtensionAgent() :
-      m_Answer("User input")
+   CExampleExtensionAgent()
 	{
 	}
 
@@ -84,7 +84,7 @@ public:
 
    void SimulateUserInput();
 
-   CString m_Answer; // sample data for persistence
+   CExampleInput m_Input; // the data this extension adds to the project
 
 // IAgentEx
 public:
@@ -212,5 +212,4 @@ private:
    IDType m_EditSplicedGirderCallbackID;
    IDType m_EditGirderCallbackID;
    IDType m_EditAlignmentCallbackID;
-   bool m_bCheck = true; // dummy data
 };

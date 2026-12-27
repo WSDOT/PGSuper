@@ -40,8 +40,8 @@ class IEditPierData;
 //  - OnBnClickedCheck() responds to a normal control notification the same way any
 //    other MFC dialog would.
 //  CExampleExtensionAgent::OnOK(CPropertyPage*, IEditPierData*) is the other half of
-//  this pattern - it casts pPage back to CEditPierPage* and reads m_bCheck to hand
-//  the result back to the agent.
+//  this pattern - it casts pPage back to CEditPierPage*, reads m_bCheck, and returns
+//  a transaction that changes the agent's data (ExampleInput.h).
 //
 // Every other callback on CExampleExtensionAgent instead returns a plain
 // CExtensionPage (see ExtensionPage.h) - a deliberately simpler page that does NOT

@@ -34,6 +34,7 @@
 #include <EAF\EAFStatusCenter.h>
 #include <EAF\Menu.h>
 #include <EAF\EAFDisplayUnits.h>
+#include <EAF\EAFTransactions.h>
 #include <EAF\Transaction.h>
 
 // Includes for reporting
@@ -262,9 +263,13 @@ void CExampleExtensionAgent::UnregisterUIExtensions()
 void CExampleExtensionAgent::SimulateUserInput()
 {
    CString answer;
-   if (AfxQuestion(_T("Input Dialog"),_T("This is an input dialog from a PGSuper Extension Agent.\nType some input text."),m_Answer,answer) && m_Answer != answer)
+   if (AfxQuestion(_T("Input Dialog"),_T("This is an input dialog from a PGSuper Extension Agent.\nType some input text."),m_Input.Data->Answer.c_str(),answer) && m_Input.Data->Answer != answer.GetString())
    {
-      m_Answer = answer;
+      // A change that isn't made with a dialog of PGSuper needs no transaction class: the edit is a step in the Undo list by itself.
+      // If the text is refused, Commit throws, and BridgeLink shows the message of the rule.
+      WBFL::EAF::EditScope edit(m_Input,_T("Edit Example Text"));
+      m_Input.Data.Edit().Answer = answer.GetString();
+      edit.Commit();
 
       GET_IFACE(IEAFDocument,pDoc);
       pDoc->SetModified(TRUE);
@@ -292,6 +297,10 @@ bool CExampleExtensionAgent::Init()
    // Attach to connection points
    //
    m_dwExtendUICookie = REGISTER_EVENT_SINK(IExtendUIEventSink);
+
+   // Our data is edited, put back and undone together with the project's (ExampleInput.h)
+   GET_IFACE(IEAFTransactions,pTransactions);
+   pTransactions->JoinEdits(m_Input);
 
    return true;
 }
@@ -332,7 +341,11 @@ WBFL::EAF::Broker::LoadResult CExampleExtensionAgent::Load(WBFL::System::IStruct
    if ( !pStrLoad->Property(_T("SampleData"),&answer) )
       return WBFL::EAF::Broker::LoadResult::Error;
 
-   m_Answer = answer.c_str();
+
+   // Load() isn't an edit: a file with a problem must open, so nothing is checked and there is no Undo step
+   ExampleData data;
+   data.Answer = answer;
+   m_Input.Data.Load(data);
 
    if ( !pStrLoad->EndUnit() )
       return WBFL::EAF::Broker::LoadResult::Error;
@@ -343,7 +356,7 @@ WBFL::EAF::Broker::LoadResult CExampleExtensionAgent::Load(WBFL::System::IStruct
 bool CExampleExtensionAgent::Save(WBFL::System::IStructuredSave* pStrSave)
 {
    pStrSave->BeginUnit(_T("ExampleExtensionAgent"),1.0);
-   pStrSave->Property(_T("SampleData"),m_Answer);
+   pStrSave->Property(_T("SampleData"),m_Input.Data->Answer.c_str());
    pStrSave->EndUnit();
    return true;
 }
@@ -366,6 +379,10 @@ bool CExampleExtensionAgent::IntegrateWithUI(bool bIntegrate)
       RemoveToolBar();
       UnregisterViews();
       UnregisterUIExtensions();
+
+      // joined in Init. The Undo list has our data, so it is cleared while our DLL is still loaded
+      GET_IFACE(IEAFTransactions,pTransactions);
+      pTransactions->LeaveEdits(m_Input);
    }
 
    return true;
@@ -433,7 +450,7 @@ CPropertyPage* CExampleExtensionAgent::CreatePropertyPage(IEditPierData* pEditPi
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
    CEditPierPage* pPage = new CEditPierPage(pEditPierData);
-   pPage->m_bCheck = m_bCheck;
+   pPage->m_bCheck = m_Input.Data->bCheck;
    return pPage;
 }
 
@@ -446,8 +463,16 @@ CPropertyPage* CExampleExtensionAgent::CreatePropertyPage(IEditPierData* pEditPi
 std::unique_ptr<WBFL::EAF::Transaction> CExampleExtensionAgent::OnOK(CPropertyPage* pPage,IEditPierData* pEditPierData)
 {
    CEditPierPage* pMyPage = (CEditPierPage*)pPage;
-   m_bCheck = pMyPage->m_bCheck;
-   return nullptr;
+   ExampleData data = m_Input.Data.Get();
+   data.bCheck = pMyPage->m_bCheck;
+
+   // Don't change m_Input here: the edit of the dialog hasn't started yet. A page that wasn't changed isn't part of it.
+   if ( data == m_Input.Data.Get() )
+   {
+      return nullptr;
+   }
+
+   return std::make_unique<txnEditExample>(m_Input,data);
 }
 
 IDType CExampleExtensionAgent::GetEditBridgeCallbackID()
