@@ -36,6 +36,7 @@
 #include <EAF\EAFApp.h>
 #include <Graphing/GraphXY.h>
 #include <atlimage.h>
+#include <Reporter\PngImage.h>
 
 using namespace WBFL::Reporter;
 
@@ -1150,7 +1151,8 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
    sectCG->Location(&xcg, &ycg);
    const std::pair<Float64, Float64> cg_pair = { xcg, ycg };
 
-   *pPara << CreateImage(vGrossGirderShapeXYPoints, secondaryPoints, vSteelProperties, cg_pair) << rptNewLine;
+   if (auto image = CreateImage(vGrossGirderShapeXYPoints, secondaryPoints, vSteelProperties, cg_pair))
+      *pPara << image.release() << rptNewLine;
 
    // Export coordinates to CSV (FOR DEBUGGING PURPOSE ONLY)
    //TCHAR szPath[MAX_PATH];
@@ -1205,7 +1207,7 @@ void CSectionPropertiesChapterBuilder::WriteSectionProperties(Paragraph& para, C
 }
 
 
-Image* CSectionPropertiesChapterBuilder::CreateImage(const std::vector<Points2D>& primaryPoints, const Points2D& secondaryPoints,
+std::unique_ptr<Image> CSectionPropertiesChapterBuilder::CreateImage(const std::vector<Points2D>& primaryPoints, const Points2D& secondaryPoints,
     const std::vector<SteelProps>& steelProps,
     const std::pair<Float64, Float64>& cg) const
 {
@@ -1400,56 +1402,5 @@ Image* CSectionPropertiesChapterBuilder::CreateImage(const std::vector<Points2D>
     image.ReleaseDC();
 
 
-    // get a temporary file name for the image
-    TCHAR temp_path[_MAX_PATH];
-    TCHAR temp_file[_MAX_PATH];
-    bool should_delete = true;
-
-    if (::GetTempPath(_MAX_PATH, temp_path) == 0)
-        _tcscpy_s(temp_path, _MAX_PATH, _T("C:\\")); // Couldn't establish a temp path, just use the root drive.
-
-    //
-    // Make sure the temp path actually exists
-    // We do this by looking for any file in the directory.  If nothing shows up, then the
-    // path doesn't exist. (Well, this isn't exactly true, but its the best I can come up
-    // with).
-    CFileFind finder;
-    BOOL bExist;
-    CString path(temp_path);
-    if (path[path.GetLength() - 1] != '\\')
-        path += _T("\\");
-    path += _T("*.*");
-    bExist = finder.FindFile(path);
-    if (!bExist)
-        _tcscpy_s(temp_path, _MAX_PATH, _T("C:\\"));
-
-    // This creates a file called _T("temp_file").TMP
-    if (::GetTempFileName(temp_path, _T("sectprop_"), 0, temp_file) == 0)
-    {
-        // We could not get a temp name, so just use this default
-        // (Use a tmp extension so it is in the same format as the one
-        //  the OS would have created for us)
-        _tcscpy_s(temp_file, _MAX_PATH, _T("sectprop.tmp"));
-        should_delete = false;
-    }
-
-    // Replace the TMP extension with png
-    std::_tstring strFilename;
-    strFilename.assign(temp_file);
-    strFilename.replace(strFilename.end() - 3, strFilename.end(), _T("png"));
-
-    // We don't want the file Windows created for us
-    if (should_delete)
-        ::DeleteFile(temp_file);
-
-    make_upper(strFilename.begin(), strFilename.end());
-
-    // this is a const function so we have to cast away const-ness to save
-    // the file name
-    m_TemporaryFiles.push_back(strFilename);
-
-    image.Save(strFilename.c_str(), Gdiplus::ImageFormatPNG);
-
-    Image* pImage = new Image(strFilename.c_str(), Image::Baseline, Image::None);
-    return pImage;
+    return CreatePngImage(image, Image::Baseline, Image::None);
 }

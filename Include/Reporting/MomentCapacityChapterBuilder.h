@@ -37,18 +37,13 @@ class REPORTINGCLASS CMomentCapacityChapterBuilder :
 {
 public:
    CMomentCapacityChapterBuilder(bool bSelect = true);
-   ~CMomentCapacityChapterBuilder(void);
 
    virtual LPCTSTR GetName() const override;
    virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
-   WBFL::Reporter::Image* CreateImage(const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
+   std::unique_ptr<WBFL::Reporter::Image> CreateImage(const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
    void DrawSection(CImage& image, const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
    void DrawSlice(const WBFL::Geometry::Shape& shape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const;
    void ReportSolution(std::shared_ptr<WBFL::EAF::Broker> pBroker, const TCHAR* strTitle,WBFL::Reporter::Chapter* pChapter, const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution, bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
-
-   // This is a list of temporary files that were created on the fly
-   // Delete them in the destructor
-   std::vector<std::_tstring> m_TemporaryImageFiles;
 };

@@ -46,6 +46,7 @@
 #include <Materials/PSPowerFormulaModel.h>
 
 #include <algorithm>
+#include <Reporter\PngImage.h>
 
 using namespace WBFL::Reporter;
 
@@ -61,15 +62,6 @@ static const COLORREF TENSION_BORDER_COLOR = ROYALBLUE;
 CMomentCapacityChapterBuilder::CMomentCapacityChapterBuilder(bool bSelect) :
 CPGSuperChapterBuilder(bSelect)
 {
-}
-
-CMomentCapacityChapterBuilder::~CMomentCapacityChapterBuilder(void)
-{
-   std::vector<std::_tstring>::iterator iter;
-   for(const auto& file : m_TemporaryImageFiles)
-   {
-      ::DeleteFile( file.c_str() );
-   }
 }
 
 LPCTSTR CMomentCapacityChapterBuilder::GetName() const
@@ -225,70 +217,12 @@ Chapter* CMomentCapacityChapterBuilder::Build(const std::shared_ptr<const WBFL::
    return pChapter;
 }
 
-Image* CMomentCapacityChapterBuilder::CreateImage(const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
+std::unique_ptr<Image> CMomentCapacityChapterBuilder::CreateImage(const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
    CImage image;
    DrawSection(image,mcd, solution,bPositiveMoment,pDisplayUnits);
 
-   // get a temporary file name for the image
-   TCHAR temp_path[ _MAX_PATH ];
-   TCHAR temp_file[ _MAX_PATH ];
-   bool should_delete = true;
-
-   if ( ::GetTempPath( _MAX_PATH, temp_path ) == 0 )
-      _tcscpy_s(temp_path,_MAX_PATH,_T("\\")); // Couldn't establish a temp path, just use the root drive.
-
-   //
-   // Make sure the temp path actually exists
-   // We do this by looking for any file in the directory.  If nothing shows up, then the
-   // path doesn't exist. (Well, this isn't exactly true, but its the best I can come up
-   // with).
-   CFileFind finder;
-   BOOL bExist;
-   CString path(temp_path);
-   if ( path[path.GetLength()-1] != '\\' )
-   {
-      path += _T("\\");
-   }
-
-   path += _T("*.*");
-   bExist = finder.FindFile(path);
-   if ( !bExist )
-   {
-      _tcscpy_s( temp_path,_MAX_PATH, _T("\\") );
-   }
-
-   // This creates a file called "temp_file".TMP
-   if ( ::GetTempFileName( temp_path, _T("bsexp_"), 0, temp_file ) == 0 )
-   {
-      // We could not get a temp name, so just use this default
-      // (Use a tmp extension so it is in the same format as the one
-      //  the OS would have created for us)
-      _tcscpy_s( temp_file, _MAX_PATH, _T("bsexp.tmp") );
-      should_delete = false;
-   }
-
-   // Replace the TMP extension with png
-   std::_tstring strFilename;
-   strFilename.assign( temp_file );
-   strFilename.replace( strFilename.end() - 3, strFilename.end(), _T("png") );
-
-   // We don't want the file Windows created for us
-   if ( should_delete )
-      ::DeleteFile( temp_file );
-
-   std::transform(std::begin(strFilename), std::end(strFilename), std::begin(strFilename), [](auto& c) {return toupper(c); });
-
-   // this is a const function so we have to cast away const-ness to save
-   // the file name
-   CMomentCapacityChapterBuilder* pMe = const_cast<CMomentCapacityChapterBuilder*>(this);
-   pMe->m_TemporaryImageFiles.push_back(strFilename);
-
-   image.Save(strFilename.c_str(),Gdiplus::ImageFormatPNG);
-
-   Image* pImage = new Image(strFilename.c_str(),Image::Baseline);
-   return pImage;
-
+   return CreatePngImage(image);
 }
 
 void CMomentCapacityChapterBuilder::DrawSection(CImage& image, const MOMENTCAPACITYDETAILS& mcd, const WBFL::RCSection::MomentCapacitySolution& solution,bool bPositiveMoment,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
@@ -669,7 +603,8 @@ void CMomentCapacityChapterBuilder::ReportSolution(std::shared_ptr<WBFL::EAF::Br
 
 
    // Image
-   *pPara << CreateImage(mcd, solution, bPositiveMoment, pDisplayUnits);
+   if (auto image = CreateImage(mcd, solution, bPositiveMoment, pDisplayUnits))
+      *pPara << image.release();
 
    // Table
    Table* pTable = StyleManager::CreateDefaultTable(16, _T(""));

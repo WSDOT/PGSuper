@@ -37,17 +37,12 @@ class REPORTINGCLASS CCrackedSectionChapterBuilder :
 {
 public:
    CCrackedSectionChapterBuilder(bool bSelect = true);
-   ~CCrackedSectionChapterBuilder(void);
 
    virtual LPCTSTR GetName() const override;
    virtual WBFL::Reporter::Chapter* Build(const std::shared_ptr<const WBFL::ReportMgr::ReportSpecification>& pRptSpec,Uint16 level) const override;
 
 private:
-   WBFL::Reporter::Image* CreateImage(const WBFL::RCSection::CrackedSectionSolution& solution,bool bPositiveMoment) const;
+   std::unique_ptr<WBFL::Reporter::Image> CreateImage(const WBFL::RCSection::CrackedSectionSolution& solution,bool bPositiveMoment) const;
    void DrawSection(CImage& image,const WBFL::RCSection::CrackedSectionSolution& solution,bool bPositiveMoment) const;
    void DrawSlice(const WBFL::Geometry::Shape& shape,CDC* pDC, WBFL::Graphing::PointMapper& mapper) const;
-
-   // This is a list of temporary files that were created on the fly
-   // Delete them in the destructor
-   std::vector<std::_tstring> m_TemporaryImageFiles;
 };

@@ -42,9 +42,6 @@ public:
 private:
    bool m_SimplifiedVersion;
 
-   // This is a list of temporary files that were created on the fly
-// Delete them in the destructor
-   mutable std::vector<std::_tstring> m_TemporaryFiles;
 
    void ExportCoordinatesToExcel(
        const std::vector<std::vector<std::pair<Float64, Float64>>>& primaryPoints,
@@ -67,9 +64,8 @@ private:
        Float64 Y;
    };
 
-   WBFL::Reporter::Image* CreateImage(const std::vector<Points2D>& primaryPoints, 
+   std::unique_ptr<WBFL::Reporter::Image> CreateImage(const std::vector<Points2D>& primaryPoints, 
        const Points2D& secondaryPoints,
        const std::vector<SteelProps>& steelProps,
        const std::pair<Float64, Float64>& cg) const;
-
 };
