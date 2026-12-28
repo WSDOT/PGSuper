@@ -728,7 +728,7 @@ void CBridgeDescGeneralPage::EnableLongitudinalJointMaterial()
 
    CBridgeDescDlg* pParent = (CBridgeDescDlg*)GetParent();
 
-   int nShowCommand = (pParent->m_BridgeDesc.HasStructuralLongitudinalJoints() ? SW_SHOW : SW_HIDE);
+   int nShowCommand = (pParent->m_BridgeDesc.CanHaveStructuralLongitudinalJoints() ? SW_SHOW : SW_HIDE); // UHPC can make a joint structural
 
    pGroupBox->ShowWindow(nShowCommand);
    pConcreteTypeLabel->ShowWindow(nShowCommand);

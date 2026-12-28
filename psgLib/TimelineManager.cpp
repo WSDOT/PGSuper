@@ -1858,7 +1858,7 @@ int CTimelineManager::SetCastLongitudinalJointEventByIndex(EventIndexType eventI
       if (result != TLM_SUCCESS)
       {
          // there was a problem... roll back the edit
-         pOldCastLongitudinalJointEvent->GetCastLongitudinalJointActivity().Enable(true);
+         if (pOldCastLongitudinalJointEvent) pOldCastLongitudinalJointEvent->GetCastLongitudinalJointActivity().Enable(true);
          return result;
       }
    }

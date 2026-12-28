@@ -414,7 +414,8 @@ void PCIDeckedBulbTeeFactory::ConfigureSegment(std::shared_ptr<WBFL::EAF::Broker
    CComQIPtr<ILongitudinalJoints> lj(thickenedFlangeSegment);
    lj->putref_JointMaterial(jointMaterial);
 
-   lj->put_CrossSection(jstFromAdjacentBeams);
+   // UHPC fills the keyway between beams that touch. With other materials it is a grout key, which is not structural.
+   lj->put_CrossSection(IsUHPC(pBridgeDesc->GetLongitudinalJointMaterial().Type) ? jstFromAdjacentBeamsWithKeyway : jstFromAdjacentBeams);
 
    // the code below shows what to do for constant depth longitudinal joint
    //Float64 tj;
@@ -1190,6 +1191,12 @@ void PCIDeckedBulbTeeFactory::GetShearKeyAreas(const BeamFactory::Dimensions& di
 bool PCIDeckedBulbTeeFactory::HasLongitudinalJoints() const
 {
    return true;
+}
+
+bool PCIDeckedBulbTeeFactory::HasLongitudinalJointKeyway(const BeamFactory::Dimensions& dimensions) const
+{
+   // the upper part of the flange is behind the lip
+   return IsLT(GetDimension(dimensions, _T("W4")), GetDimension(dimensions, _T("W5")));
 }
 
 bool PCIDeckedBulbTeeFactory::IsLongitudinalJointStructural(pgsTypes::SupportedDeckType deckType,pgsTypes::AdjacentTransverseConnectivity connectivity) const

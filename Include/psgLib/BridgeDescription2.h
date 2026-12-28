@@ -464,6 +464,8 @@ public:
    // Longitudinal joints (note, joint spacing is in the GirderSpacing data above)
    bool HasLongitudinalJoints() const; // has a joint with a shape
    bool HasStructuralLongitudinalJoints() const; // the joint is also structural
+   bool CanHaveStructuralLongitudinalJoints() const; // the joint is structural, or would be if its concrete was UHPC
+   void AddMissingCastLongitudinalJointEvent(); // casts structural joints with the intermediate diaphragms, if the timeline doesn't cast them yet
    const CConcreteMaterial& GetLongitudinalJointMaterial() const;
    void SetLongitudinalJointMaterial(const CConcreteMaterial& material);
 
@@ -481,6 +483,8 @@ protected:
    void MakeAssignment(const CBridgeDescription2& rOther);
 
 private:
+   bool HasStructuralLongitudinalJoints(pgsTypes::ConcreteType jointConcreteType) const;
+
    SupportIDType m_TempSupportID; // generates unique ID's for temporary supports
    void UpdateNextTemporarySupportID(SupportIDType tsID);
    SupportIDType GetNextTemporaryID(bool bIncrement = true);

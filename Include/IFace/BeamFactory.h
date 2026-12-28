@@ -326,6 +326,8 @@ namespace PGS
          virtual bool HasLongitudinalJoints() const = 0;
          // returns true if the longitudinal joint is structural
          virtual bool IsLongitudinalJointStructural(pgsTypes::SupportedDeckType deckType,pgsTypes::AdjacentTransverseConnectivity connectivity) const = 0;
+         // returns true if there is an open keyway between beams that touch. Filled with UHPC it is a structural joint.
+         virtual bool HasLongitudinalJointKeyway(const BeamFactory::Dimensions& dimensions) const { return false; }
 
          // Return true if beam supports top flange thickening
          virtual bool HasTopFlangeThickening() const = 0;

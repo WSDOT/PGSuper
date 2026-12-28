@@ -101,6 +101,7 @@ namespace PGS
          void GetShearKeyAreas(const BeamFactory::Dimensions& dimensions, pgsTypes::SupportedBeamSpacing spacingType,Float64* uniformArea, Float64* areaPerJoint) const override;
          bool HasLongitudinalJoints() const override;
          bool IsLongitudinalJointStructural(pgsTypes::SupportedDeckType deckType,pgsTypes::AdjacentTransverseConnectivity connectivity) const override;
+         bool HasLongitudinalJointKeyway(const BeamFactory::Dimensions& dimensions) const override;
          bool HasTopFlangeThickening() const override;
          bool CanPrecamber() const override;
          GirderIndexType GetMinimumBeamCount() const override;

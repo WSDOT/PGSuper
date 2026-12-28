@@ -14,6 +14,7 @@ Girder Spacing |  Enter the girder spacing, locate the girders transversely, and
 Joint Spacing | Enter the joint width between adjacent girders, locate the girders transversly, and select the measurement datum. See @ref ug_bridge_modeling in the @ref user_guide and @ref tg_girder_spacing in the @ref technical_guide for additional details.
 Top Width | Select a top width type and enter the top width dimensions. Top width types are Symmetric (the top flange is symmetric about the centerline of the girder), Centered CG (the length of the top flange on the left and right side of the girder centerline are automatically computed such that the center of gravity of the girder is coincident with the girder centerline), and Asymmetric (the top flange is asymmetric and defined by unique left and right overhangs measured from the girder centerline).
 Girder Connectivity | For adjacent girders, select the transverse connectivity. The girder connectivity influences the live load distribution factor calculations.
+Longitudinal Joint Material | Enter the concrete of the longitudinal joints between the girders. This group is shown if the joints are structural, or would be with a UHPC material. See Longitudinal Joints below.
 Girder Orientation | Select the girder orientation datum for all girders in the bridge. Orientation can be set plumb; oriented such that top flanges are parallel the roadway surface at the start, middle, or end of spans; or the orientations can be balanced to minimize the haunch depth at both ends of each girder.
 Deck Type | Select the type of deck to be used
 
@@ -22,6 +23,16 @@ A description of the bridge, along with the assumed cross section type for live 
 Bridge Line
 -----------
 The Bridge Line is an arbitrary line that parallels the alignment. This line can represent anything, though it is most commonly used for the centerline of the bridge. Many of the bridge geometry parameters, such as transverse location of girders and the edge of deck, can be located by an offset from the Alignment or the Bridge Line. 
+
+Longitudinal Joints
+-------------------
+A longitudinal joint between decked girders is structural if the girders are connected as a unit and there isn't a composite cast-in-place deck. The concrete of a structural joint is part of the dead load, the section properties, and the moment capacity.
+
+The joint of PCI Decked Bulb Tee girders fills the entire keyway between the girders, from the top of the girder to the bottom of its flange.
+
+If the joint spacing is zero, the girders touch. The connection is then a welded shear tab with a grout key, which is not structural. The exception is a PCI Decked Bulb Tee girder with an open keyway (dimension W5 greater than W4) and a joint material of PCI-UHPC or UHPC: the UHPC in the keyway is a structural joint.
+
+> NOTE: Enter the actual unit weight of the joint concrete. Before the joint filled the entire keyway, its weight was too small. If the unit weight in a project was increased to make up for that, change it back.
 
 Deck Type
 ---------

@@ -7115,6 +7115,7 @@ void CProjectAgentImp::SetBridgeDescription(const CBridgeDescription2& desc)
       ReleaseBridgeLibraryEntries();
 
       m_BridgeDescription = desc; // make an assignment... copies everything including IDs and Indices
+      m_BridgeDescription.AddMissingCastLongitudinalJointEvent();
       m_LoadManager.SetTimelineManager(m_BridgeDescription.GetTimelineManager());
 
       UseBridgeLibraryEntries();
@@ -7133,6 +7134,7 @@ void CProjectAgentImp::SetDeckDescription(const CDeckDescription2& deck)
    if ( deck != (*m_BridgeDescription.GetDeckDescription()) )
    {
       m_BridgeDescription.GetDeckDescription()->CopyDeckData(&deck);
+      m_BridgeDescription.AddMissingCastLongitudinalJointEvent();
       Fire_BridgeChanged();
    }
 }
@@ -8798,6 +8800,7 @@ void CProjectAgentImp::SetGirderSpacingType(pgsTypes::SupportedBeamSpacing sbs)
    if ( m_BridgeDescription.GetGirderSpacingType() != sbs )
    {
       m_BridgeDescription.SetGirderSpacingType(sbs);
+      m_BridgeDescription.AddMissingCastLongitudinalJointEvent();
       Fire_BridgeChanged();
    }
 }
@@ -8814,6 +8817,7 @@ void CProjectAgentImp::SetGirderSpacing(Float64 spacing)
       m_BridgeDescription.SetGirderSpacing(spacing);
       if ( IsBridgeSpacing(m_BridgeDescription.GetGirderSpacingType()) )
       {
+         m_BridgeDescription.AddMissingCastLongitudinalJointEvent();
          Fire_BridgeChanged();
       }
    }

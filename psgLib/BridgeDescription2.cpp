@@ -4978,6 +4978,27 @@ bool CBridgeDescription2::HasLongitudinalJoints() const
 
 bool CBridgeDescription2::HasStructuralLongitudinalJoints() const
 {
+   return HasStructuralLongitudinalJoints(m_LongitudinalJointConcrete.Type);
+}
+
+bool CBridgeDescription2::CanHaveStructuralLongitudinalJoints() const
+{
+   return HasStructuralLongitudinalJoints() || HasStructuralLongitudinalJoints(pgsTypes::UHPC);
+}
+
+void CBridgeDescription2::AddMissingCastLongitudinalJointEvent()
+{
+   if (!HasStructuralLongitudinalJoints() || m_TimelineManager.IsLongitudinalJointCast()) return;
+
+   EventIndexType eventIdx = m_TimelineManager.GetIntermediateDiaphragmsLoadEventIndex();
+   if (eventIdx == INVALID_INDEX) eventIdx = m_TimelineManager.GetCastDeckEventIndex();
+   if (eventIdx == INVALID_INDEX) return; // the timeline isn't complete yet
+
+   m_TimelineManager.SetCastLongitudinalJointEventByIndex(eventIdx, true);
+}
+
+bool CBridgeDescription2::HasStructuralLongitudinalJoints(pgsTypes::ConcreteType jointConcreteType) const
+{
    if (IsJointSpacing(m_GirderSpacingType))
    {
       // bridge has a joint spacing type... ask the factory
@@ -4999,7 +5020,9 @@ bool CBridgeDescription2::HasStructuralLongitudinalJoints() const
          // the bridge has longitudinal joints and the joints are structural
          if (IsBridgeSpacing(m_GirderSpacingType))
          {
-            return IsZero(m_GirderSpacing) ? false : true; // if joint width is zero, then we don't have structural joints
+            // If the joint width is zero, the connection is a welded shear tab with a grout key, which isn't structural.
+            // The exception is a keyway that is filled with UHPC.
+            return !IsZero(m_GirderSpacing) || (beamFactory->HasLongitudinalJointKeyway(pGirderLibraryEntry->GetDimensions()) && IsUHPC(jointConcreteType));
          }
          else
          {
