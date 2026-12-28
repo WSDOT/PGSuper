@@ -97,6 +97,10 @@ public:
 // registered (see GetEditXxxCallbacks()), not the left-to-right order their tabs appear on
 // screen. Undo reverses whatever order Execute used. Fixing this properly would require splitting
 // each dialog's core transaction into one piece per built-in page, which is a larger change.
+//
+// The order doesn't matter to an extension that keeps its data in a WBFL::EAF::EditableInput and joins the edits of the
+// project (IEAFTransactions::JoinEdits). Its OnOK returns EditPart::CreateTransaction, which only sets a new value, and all
+// of the edit is kept or put back together. See "Data of your own" in devdocs, Creating an Extension Agent.
 
 class CPierData2;
 namespace WBFL::Reporter { class Paragraph; }

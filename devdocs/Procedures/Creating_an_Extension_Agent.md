@@ -162,6 +162,20 @@ unregistering it.
 (`TestGraphBuilder.h`). See \ref WBFL_EAF_Graphing "Graphing" in the WBFL EAF devdocs for the full
 `IEAFGraphManager` API.
 
+## With and without windows
+An extension can be loaded by a program that has no windows, such as a command line program or a script. `Init` is always
+called. `IntegrateWithUI` is called only when there are windows:
+
+Where | What belongs there
+------|-------------------
+`Init` | Your data (`JoinEdits`), and events about the project
+`IntegrateWithUI(true)` | Menus, toolbars, views, bitmaps, pages in dialogs, `IExtendUIEventSink`
+`IntegrateWithReporting(true)` | Reports. They are also made without windows
+
+- Interfaces for windows, such as `IEAFMainMenu` and `IExtendPGSuperUI`, don't exist without them. Don't ask for them in `Init`.
+- Don't show a message box or a dialog while your data is loaded, checked or calculated. Report the problem from `Validate`,
+  or throw.
+
 ## Data of your own
 An extension that adds data to the project keeps it in a class derived from `WBFL::EAF::EditableInput`,
 and joins the edits of the project. `ExampleInput.h` has the whole class of the example:
@@ -190,20 +204,27 @@ From then on:
 - **Your rules are checked** when an edit that changes your data is committed. An edit that adds an error is refused,
   and nothing changes.
 - **Undo and Redo put back your data too**, in the same step as the bridge.
+- **The Status Center lists your problems**, errors and warnings, when the project is opened and after every edit, Undo and Redo.
+  `IEAFValidation::Validate` returns the same list, with those of the other extensions, for commands and scripts. Say in the
+  message what the problem is about: the list has the problems of everyone.
 
 There are two ways to make a change:
 
 What | How | In the example
 -----|-----|---------------
-A page in one of PGSuper's dialogs | `OnOK(...)` returns a transaction. Its `Execute` opens an `EditScope`, changes the data and commits. Don't write an `Undo`. | `txnEditExample`
+A page in one of PGSuper's dialogs | `OnOK(...)` returns `m_Input.Data.CreateTransaction(name, newValue)`. There is no transaction class to write. | `OnOK(CPropertyPage*,IEditPierData*)`
 Your own command or dialog | Open an `EditScope`, change the data and commit. There is no transaction class. | `SimulateUserInput`
 
 Rules to follow:
 - **Don't change the data in `OnOK`.** It is called before the edit starts, so a failed edit wouldn't put the data back.
 - **Return `nullptr` from `OnOK` if the page wasn't changed.** Your data then isn't part of the edit.
+  `CreateTransaction` does this for you, if your data has an `operator==`.
+- **Give the transaction values, not the page.** It is executed after the dialog has closed, and again for Redo. If a page
+  changes several `EditPart`s, put their transactions in a `WBFL::EAF::MacroTxn` and return that. Leave out the ones that
+  are `nullptr`.
 - **An extension can't refuse a change to the bridge.** Your rules aren't checked in an edit that changes only the
-  bridge. If the new bridge makes your data wrong, show that in the Status Center and don't give results until it is
-  corrected.
+  bridge. If the new bridge makes your data wrong, `Validate` reports it, and the Status Center lists it. Don't give
+  results until it is corrected.
 - **Don't start an edit in an event handler** when PGSuper tells you that the bridge changed. In the handler, clear the
   results you calculated.
 - **Results aren't data.** Undo puts back everything that is in an `EditPart`. If you keep results there, clear them in

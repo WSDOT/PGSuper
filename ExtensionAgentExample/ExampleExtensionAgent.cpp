@@ -290,13 +290,7 @@ bool CExampleExtensionAgent::Init()
    EAF_AGENT_INIT;
    CREATE_LOGFILE(_T("ExtensionAgent"));
 
-   AFX_MANAGE_STATE(AfxGetStaticModuleState());
-   VERIFY(m_bmpMenu.LoadBitmap(IDB_LOGO));
-
-   //
-   // Attach to connection points
-   //
-   m_dwExtendUICookie = REGISTER_EVENT_SINK(IExtendUIEventSink);
+   // Init is also called when there are no windows (a command line program or a script). What is only for windows is in IntegrateWithUI.
 
    // Our data is edited, put back and undone together with the project's (ExampleInput.h)
    GET_IFACE(IEAFTransactions,pTransactions);
@@ -308,18 +302,13 @@ bool CExampleExtensionAgent::Init()
 bool CExampleExtensionAgent::Reset()
 {
    EAF_AGENT_RESET;
-   m_bmpMenu.DeleteObject();
+   m_bmpMenu.DeleteObject(); // does nothing if it wasn't loaded
    return true;
 }
 
 bool CExampleExtensionAgent::ShutDown()
 {
    EAF_AGENT_SHUTDOWN;
-
-   //
-   // Detach to connection points
-   //
-   UNREGISTER_EVENT_SINK(IExtendUIEventSink, m_dwExtendUICookie);
 
    return true;
 }
@@ -368,6 +357,12 @@ bool CExampleExtensionAgent::IntegrateWithUI(bool bIntegrate)
 {
    if ( bIntegrate )
    {
+      {
+         AFX_MANAGE_STATE(AfxGetStaticModuleState());
+         VERIFY(m_bmpMenu.LoadBitmap(IDB_LOGO));
+      }
+      m_dwExtendUICookie = REGISTER_EVENT_SINK(IExtendUIEventSink);
+
       CreateMenus();
       CreateToolBar();
       RegisterViews();
@@ -379,6 +374,7 @@ bool CExampleExtensionAgent::IntegrateWithUI(bool bIntegrate)
       RemoveToolBar();
       UnregisterViews();
       UnregisterUIExtensions();
+      UNREGISTER_EVENT_SINK(IExtendUIEventSink, m_dwExtendUICookie);
 
       // joined in Init. The Undo list has our data, so it is cleared while our DLL is still loaded
       GET_IFACE(IEAFTransactions,pTransactions);
@@ -466,13 +462,9 @@ std::unique_ptr<WBFL::EAF::Transaction> CExampleExtensionAgent::OnOK(CPropertyPa
    ExampleData data = m_Input.Data.Get();
    data.bCheck = pMyPage->m_bCheck;
 
-   // Don't change m_Input here: the edit of the dialog hasn't started yet. A page that wasn't changed isn't part of it.
-   if ( data == m_Input.Data.Get() )
-   {
-      return nullptr;
-   }
-
-   return std::make_unique<txnEditExample>(m_Input,data);
+   // Don't change m_Input here: the edit of the dialog hasn't started yet. The transaction changes it, in the same Undo step
+   // as the dialog. If the page wasn't changed there is no transaction (nullptr), and it isn't part of the edit.
+   return m_Input.Data.CreateTransaction(_T("Edit Example Data"),data);
 }
 
 IDType CExampleExtensionAgent::GetEditBridgeCallbackID()
