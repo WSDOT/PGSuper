@@ -30935,7 +30935,7 @@ std::shared_ptr<WBFL::Math::Function> CBridgeAgentImp::CreateGirderProfile(const
                )
             {
                // parabola ends in this segment
-               Float64 xParabolaEnd = xStart + segment_length - variation_length[pgsTypes::sztRightPrismatic];
+               Float64 xParabolaEnd = xSegmentStart + segment_length - variation_length[pgsTypes::sztRightPrismatic]; // xStart is already past the left prismatic part
                Float64 yParabolaEnd = h2;
 
                if (yParabolaEnd < yParabolaStart)
@@ -30994,7 +30994,7 @@ std::shared_ptr<WBFL::Math::Function> CBridgeAgentImp::CreateGirderProfile(const
             {
                // create a line segment between parabolas
                Float64 taper_length = segment_length - std::accumulate(std::begin(variation_length), std::end(variation_length), 0.0);
-               Float64 slope = -(h4 - h3) / taper_length;
+               Float64 slope = (h4 - h3) / taper_length;
                Float64 b = h3 - slope*xParabolaEnd;
 
                WBFL::Math::LinearFunction middle_func(slope, b);
