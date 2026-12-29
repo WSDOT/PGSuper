@@ -1,16 +1,6 @@
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 118.4   13   5.88       JBLM          1     1    Stran    *     38  0.6  270  20.92  15.03  11.00  11.00                                               8  35.0  4.0  7.500  9.000   1.184    -1.094     4508   0.924  0.909   0.898 -0.069 -0.006  0.000 -0.075 111.99  271.86    3.00    6.00    6.00    3.70    2.24    4.79    3.08    1.16 
-
-
-The Specification Check was Not Successful
-Tension stress check failed for Service III Limit State in Interval 19 Open to Traffic, Roadway Geometry Control
-Ultimate moment capacity (negative moment) check failed for Strength I Limit State
-
-
- RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 118.4   13  11.17       JBLM          1     2    Stran    *     38  0.6  270  20.92  15.03  11.00  11.00                                               8  35.0  4.0  7.500  9.000   1.216    -1.150     4773   0.977  0.959   0.892 -0.073 -0.006  0.000 -0.080 111.94  270.73    3.00    6.00    6.00    4.47    2.09    5.80    2.86    1.08 
+ 118.4   13   5.88       JBLM          1     1    Stran    *     38  0.6  270  20.92  15.03  11.00  11.00                                               8  35.0  4.0  7.500  9.000   1.173    -1.078     4458   0.924  0.909   0.898 -0.065 -0.007  0.000 -0.072 111.99  272.52    3.00    6.00    6.00    3.60    2.21    4.66    3.06    1.05 
 
 
 The Specification Check was Not Successful
@@ -19,7 +9,16 @@ Tension stress check failed for Service III Limit State in Interval 19 Open to T
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 118.4   13  11.17       JBLM          1     7    Stran    *     38  0.6  270  20.92  15.03  11.00  11.00                                               8  35.0  4.0  7.500  9.000   1.211    -1.162     4905   1.031  1.009   0.889 -0.068 -0.006  0.000 -0.074 111.97  271.29    3.00    6.00    6.00    4.26    1.95    5.52    2.66    0.99 
+ 118.4   13  11.17       JBLM          1     2    Stran    *     38  0.6  270  20.92  15.03  11.00  11.00                                               8  35.0  4.0  7.500  9.000   1.205    -1.135     4727   0.977  0.959   0.892 -0.070 -0.006  0.000 -0.076 111.94  271.33    3.00    6.00    6.00    4.47    2.09    5.79    2.88    1.06 
+
+
+The Specification Check was Not Successful
+Tension stress check failed for Service III Limit State in Interval 19 Open to Traffic, Roadway Geometry Control
+
+
+ RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 118.4   13  11.17       JBLM          1     7    Stran    *     38  0.6  270  20.92  15.03  11.00  11.00                                               8  35.0  4.0  7.500  9.000   1.213    -1.165     4914   1.031  1.009   0.889 -0.068 -0.006  0.000 -0.074 111.97  271.17    3.00    6.00    6.00    4.26    1.94    5.52    2.65    0.99 
 
 
 The Specification Check was Not Successful
@@ -33,14 +32,13 @@ Tension stress check failed for Service III Limit State in Interval 19 Open to T
 
 The Specification Check was Not Successful
 Tension stress check failed for Service III Limit State in Interval 19 Open to Traffic, Roadway Geometry Control
-Ultimate moment capacity (negative moment) check failed for Strength I Limit State
 Ultimate vertical shear capacity check failed for Strength I Limit State
 Slab Offset ("A" Dimension) check failed
 
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 118.4    8  10.75       JBLM          2     2    Stran          66  0.6  270  30.90  14.32  11.00  11.00                                              20  70.0  7.0  8.500 10.000   5.551    -5.977    17043   0.812  1.003   5.078 -3.310 -0.490  0.000 -3.800 342.87  470.51    5.00    6.17    6.17    2.08    1.32    2.70    1.77    1.74 
+ 118.4    8  10.75       JBLM          2     2    Stran          66  0.6  270  30.90  14.32  11.00  11.00                                              20  70.0  7.0  8.500 10.000   5.551    -5.977    17043   0.812  1.003   5.078 -3.310 -0.490  0.000 -3.800 342.87  470.51    5.00    6.17    6.17    2.08    1.32    2.70    1.78    1.74 
 
 
 The Specification Check was Not Successful

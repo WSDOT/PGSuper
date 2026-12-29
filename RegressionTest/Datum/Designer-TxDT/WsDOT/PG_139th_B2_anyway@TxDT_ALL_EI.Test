@@ -93,7 +93,7 @@ Longitudinal Reinforcement for Shear check failed for Strength I Limit State
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn  Astart  Aend                                              Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 93.29   12   8.00 SR 5/205 NE 139t    3     7    WF74G    *     51  0.6  270  32.01  14.64  12.25  12.25                                              15  70.0  6.0  5.800  8.000   5.079    -4.743    13479   0.647  0.820   5.400 -2.655  0.000  0.000 -2.655 238.54  417.58    1.75   19.67   19.67    0.00    1.61    0.00    2.13    1.77 
+ 93.29   12   8.00 SR 5/205 NE 139t    3     7    WF74G    *     51  0.6  270  32.01  14.64  12.25  12.25                                              15  70.0  6.0  5.800  8.000   5.079    -4.743    13479   0.647  0.820   5.400 -2.655  0.000  0.000 -2.655 238.54  417.57    1.75   19.67   19.67    0.00    1.61    0.00    2.13    1.77 
 
 
 The Specification Check was Not Successful
