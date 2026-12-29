@@ -52,7 +52,6 @@ WM_USER + 101;
 #include <WBFLTools.h>
 #include <WBFLGeometry.h>
 #include <WBFLCogo.h>
-#include <WBFLGenericBridge.h>
 #include <WBFLSTL.h>
 #include <Math\Math.h>
 

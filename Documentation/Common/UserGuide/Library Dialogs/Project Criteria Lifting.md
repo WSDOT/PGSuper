@@ -27,7 +27,7 @@ Impact Up/Down | Enter the factor in percent that dead load force effects are to
 Height of Pick Point Above Top of Girder | Enter the height of the rigid pick point of the top of the girder. Stability during lifting can be improved by increasing this value. The height can be increased by the use of gussets or other lifting devices. The lifting device must be rigid.
 Lifting Loop Placement Tolerance | Enter the lateral tolerance for placement of lifting loops at the centerline of the top flange of the girder.
 Sweep | Enter the girder sweep expected for manufacturers in your area. The sweep is the horizontal deviation of the girder from end to end along the total length of the girder.
-Min Angle of Inclination of Lifting Cable | Enter the minimum expected angle of inclination for the lifting cables as measured from the horizontal. Angled lifting cables induce compression and moment into the girder. This effect is accounted for in the lifting analysis.
+Min Angle of Inclination of Lifting Cable | Enter the minimum expected angle of inclination for the lifting cables as measured from the horizontal. The angle must be more than 0 and not more than 90 degrees. Angled lifting cables induce compression and moment into the girder. This effect is accounted for in the lifting analysis. If the compression, including impact, is not less than the critical load of the girder, the girder buckles laterally and is reported as unstable for lifting.
 
 Allowable Concrete Stresses
 ------------------------------

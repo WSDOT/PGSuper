@@ -29,7 +29,6 @@
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <IFace\Intervals.h>
-#include <WBFLGenericBridgeTools.h>
 
 #include <PsgLib\BridgeDescription2.h>
 
@@ -64,7 +63,14 @@ Table* CreateDevelopmentTable(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, b
    {
       (*pTable)(0, col++) << COLHDR(_T("Distance from") << rptNewLine << _T("Bottom"), LengthUnitTag, pDisplayUnits->GetComponentDimUnit());
       (*pTable)(0, col++) << symbol(lambda) << Sub(_T("rl"));
-      (*pTable)(0, col++) << symbol(lambda);
+      if (is_2016)
+      {
+         (*pTable)(0, col++) << symbol(lambda); // the development length is divided by lambda
+      }
+      else
+      {
+         (*pTable)(0, col++) << symbol(lambda) << Sub(_T("lw")); // the development length is multiplied by the lightweight factor
+      }
    }
    else if (is_2016)
    {
@@ -83,7 +89,7 @@ Table* CreateDevelopmentTable(std::shared_ptr<IEAFDisplayUnits> pDisplayUnits, b
    return pTable;
 }
 
-void WriteRowToDevelopmentTable(Table* pTable, RowIndexType row, CComBSTR barname, const WBFL::LRFD::REBARDEVLENGTHDETAILS& devDetails,
+void WriteRowToDevelopmentTable(Table* pTable, RowIndexType row, const std::_tstring& barname, const WBFL::LRFD::REBARDEVLENGTHDETAILS& devDetails,
                                        AreaUnitValue& area, LengthUnitValue& length, StressUnitValue& stress, Scalar& scalar, bool is_LocationFactor)
 {
    bool is_2015 = WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims == WBFL::LRFD::BDSManager::GetEdition();
@@ -162,8 +168,6 @@ Chapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL
    GET_IFACE2(pBroker, IMaterials, pMaterials);
 
    GET_IFACE2(pBroker, IPretensionForce, pPSForce);
-   GET_IFACE2(pBroker, ISpecification, pSpec);
-   bool is_LocationFactor = pSpec->ConsiderReinforcementDevelopmentLocationFactor();
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    std::vector<CGirderKey> vGirderKeys;
@@ -219,11 +223,8 @@ Chapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL
 
 #pragma Reminder("UPDATE: need to report this for closure joint rebar also")
 
-         CComPtr<IRebarLayout> rebarLayout;
-         pLongRebarGeometry->GetRebarLayout(segmentKey, &rebarLayout);
-         IndexType nRebars;
-         rebarLayout->get_Count(&nRebars);
-         if (nRebars == 0)
+         const auto& rebarRows = pLongRebarGeometry->GetRebarLayout(segmentKey).GetRows();
+         if (rebarRows.empty())
          {
             (*pParagraph) << _T("No longitudinal reinforcement defined") << rptNewLine;
          }
@@ -261,6 +262,8 @@ Chapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL
                   {
                      (*pParagraph) << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LongitudinalRebarDevelopment_SI.png")) << rptNewLine;
                   }
+                  // the pictures don't show the modification factors
+                  (*pParagraph) << _T("The development length is multiplied by the modification factors of LRFD 5.11.2.1.2: ") << symbol(lambda) << Sub(_T("rl")) << _T(" is 1.4 for top bars, with more than 12 in (300 mm) of concrete cast below them, and ") << symbol(lambda) << Sub(_T("lw")) << _T(" is the factor for lightweight concrete.") << rptNewLine;
                }
             }
 
@@ -270,7 +273,7 @@ Chapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL
                (*pParagraph) << Sub2(symbol(lambda),_T("rl")) << _T(" is taken to be 1.0 for UHPC (GS 1.10.8.2.1)") << rptNewLine;
             }
 
-            Table* pTable = CreateDevelopmentTable(pDisplayUnits, is_LocationFactor);
+            Table* pTable = CreateDevelopmentTable(pDisplayUnits, true);
             (*pParagraph) << pTable << rptNewLine;
    
             IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
@@ -280,78 +283,22 @@ Chapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL
             bool hasFct = pMaterials->DoesSegmentConcreteHaveAggSplittingStrength(segmentKey);
             Float64 Fct = hasFct ? pMaterials->GetSegmentConcreteAggSplittingStrength(segmentKey) : 0.0;
 
-            if (WBFL::LRFD::BDSManager::Edition::TenthEdition2024 <= WBFL::LRFD::BDSManager::GetEdition())
+            // Every row is reported. Rows with the same bars can have different development lengths, because it depends on the distance from the bottom.
+            RowIndexType row(1);
+            for (const auto& rebarRow : rebarRows)
             {
-               // With 10th edition, we have to report development length for all rows since they can have unique elevations
-               RowIndexType row(1);
-               for (IndexType rebarIdx = 0; rebarIdx < nRebars; rebarIdx++)
-               {
-                  CComPtr<IRebarLayoutItem> layoutItem;
-                  rebarLayout->get_Item(rebarIdx, &layoutItem);
-                  IndexType nPatterns;
-                  layoutItem->get_Count(&nPatterns);
-                  for (IndexType patternIdx = 0; patternIdx < nPatterns; patternIdx++)
-                  {
-                     CComPtr<IRebarPattern> rebarPattern;
-                     layoutItem->get_Item(patternIdx, &rebarPattern);
-                     CComPtr<IRebar> rebar;
-                     rebarPattern->get_Rebar(&rebar);
+               const auto barname = rebarRow->GetBars().Rebar->GetName();
 
-                     CComBSTR barname;
-                     rebar->get_Name(&barname);
+               // development length in fresh concrete
+               WBFL::LRFD::REBARDEVLENGTHDETAILS devDetails = pLongRebarGeometry->GetSegmentRebarDevelopmentLengthDetails(segmentKey, *rebarRow, concType, fci, hasFct, Fct, false/*not epoxy coated*/, true/*meets cover requirements*/);
+               WriteRowToDevelopmentTable(pTable, row, barname, devDetails, area, length, stress, scalar, true/*distance from bottom*/);
+               row++;
 
-                     // development length in fresh concrete
-                     WBFL::LRFD::REBARDEVLENGTHDETAILS devDetails = pLongRebarGeometry->GetSegmentRebarDevelopmentLengthDetails(segmentKey, layoutItem, patternIdx, concType, fci, hasFct, Fct, false/*not epoxy coated*/, true/*meets cover requirements*/);
-                     WriteRowToDevelopmentTable(pTable, row, barname, devDetails, area, length, stress, scalar, is_LocationFactor);
-                     row++;
-
-                     // development length in mature concrete
-                     devDetails = pLongRebarGeometry->GetSegmentRebarDevelopmentLengthDetails(segmentKey, layoutItem, patternIdx, concType, fc, hasFct, Fct, false/*not epoxy coated*/, true/*meets cover requirements*/);
-                     WriteRowToDevelopmentTable(pTable, row, barname, devDetails, area, length, stress, scalar, is_LocationFactor);
-                     row++;
-                  } // next patternIdx
-               } // next rebarIdx
-            }
-            else
-            {
-               // Cycle over all rebar in section and output development details for each unique size
-               RowIndexType row(1);
-               std::set<Float64> diamSet;
-               for (IndexType rebarIdx = 0; rebarIdx < nRebars; rebarIdx++)
-               {
-                  CComPtr<IRebarLayoutItem> layoutItem;
-                  rebarLayout->get_Item(rebarIdx, &layoutItem);
-                  IndexType nPatterns;
-                  layoutItem->get_Count(&nPatterns);
-                  for (IndexType patternIdx = 0; patternIdx < nPatterns; patternIdx++)
-                  {
-                     CComPtr<IRebarPattern> rebarPattern;
-                     layoutItem->get_Item(patternIdx, &rebarPattern);
-                     CComPtr<IRebar> rebar;
-                     rebarPattern->get_Rebar(&rebar);
-                     Float64 diam;
-                     rebar->get_NominalDiameter(&diam);
-                     if (diamSet.end() == diamSet.find(diam))
-                     {
-                        // We have a unique bar
-                        diamSet.insert(diam);
-
-                        CComBSTR barname;
-                        rebar->get_Name(&barname);
-
-                        // development length in fresh concrete
-                        WBFL::LRFD::REBARDEVLENGTHDETAILS devDetails = pLongRebarGeometry->GetSegmentRebarDevelopmentLengthDetails(segmentKey, layoutItem, patternIdx, concType, fci, hasFct, Fct, false/*not epoxy coated*/, true/*meets cover requirements*/);
-                        WriteRowToDevelopmentTable(pTable, row, barname, devDetails, area, length, stress, scalar, is_LocationFactor);
-                        row++;
-
-                        // development length in mature concrete
-                        devDetails = pLongRebarGeometry->GetSegmentRebarDevelopmentLengthDetails(segmentKey, layoutItem, patternIdx, concType, fc, hasFct, Fct, false/*not epoxy coated*/, true/*meets cover requirements*/);
-                        WriteRowToDevelopmentTable(pTable, row, barname, devDetails, area, length, stress, scalar, is_LocationFactor);
-                        row++;
-                     } // end if
-                  } // next patternIdx
-               } // next rebarIdx
-            }
+               // development length in mature concrete
+               devDetails = pLongRebarGeometry->GetSegmentRebarDevelopmentLengthDetails(segmentKey, *rebarRow, concType, fc, hasFct, Fct, false/*not epoxy coated*/, true/*meets cover requirements*/);
+               WriteRowToDevelopmentTable(pTable, row, barname, devDetails, area, length, stress, scalar, true/*distance from bottom*/);
+               row++;
+            } // next row
          }// end if
       } // next segment
    } // next girder
@@ -395,9 +342,6 @@ Chapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL
       bool hasFct = pMaterials->DoesDeckConcreteHaveAggSplittingStrength();
       Float64 Fct = hasFct ? pMaterials->GetDeckConcreteAggSplittingStrength() : 0.0;
 
-      CComPtr<IRebar> rebar; // need one of these to feed our dev length function
-      rebar.CoCreateInstance(CLSID_Rebar);
-
       std::set<Float64> diamSet; // only report unique bars
 
       RowIndexType row(1);
@@ -426,21 +370,9 @@ Chapter* CDevLengthDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL
                   barst.erase(sit, barst.size()-1);
                }
 
-               CComBSTR barname(barst.c_str());
-               Float64 Es = pRebar->GetE();
-               Float64 density = 0.0;
-               Float64 fpu = pRebar->GetUltimateStrength();
-               Float64 fpy = pRebar->GetYieldStrength();
-               Float64 Ab  = pRebar->GetNominalArea();
+               WBFL::LRFD::REBARDEVLENGTHDETAILS devDetails = pLongRebarGeometry->GetDeckRebarDevelopmentLengthDetails(*pRebar, concType, fc, hasFct, Fct,false,true);
 
-               rebar->Init(barname, Es, density, fpu, fpy, db, Ab, INVALID_INDEX);
-               // NOTE: using INVALID_INDEX above because it doesn't matter what Generic Bridge Model
-               // stage this rebar is introduced for purposes of computing development length. The
-               // next line of code computes the development length on the lfy
-
-               WBFL::LRFD::REBARDEVLENGTHDETAILS devDetails = pLongRebarGeometry->GetDeckRebarDevelopmentLengthDetails(rebar, concType, fc, hasFct, Fct,false,true);
-
-               WriteRowToDevelopmentTable(pTable, row, barname, devDetails, area, length, stress, scalar, false);
+               WriteRowToDevelopmentTable(pTable, row, barst, devDetails, area, length, stress, scalar, false);
                row++;
             }
          }

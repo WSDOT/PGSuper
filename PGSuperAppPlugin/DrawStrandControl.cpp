@@ -28,7 +28,6 @@
 #include "PGSuperColors.h"
 #include "DrawStrandControl.h"
 
-#include <GenericBridge\Helpers.h>
 
 #include <PsgLib\SplicedGirderData.h>
 
@@ -41,6 +40,7 @@
 #include <PsgLib\GirderLibraryEntry.h>
 #include <psgLib/DuctLibraryEntry.h>
 #include <psgLib/LibraryManager.h>
+#include <PsgLib/SectionDrawing.h>
 
 
 // CDrawStrandControl
@@ -69,8 +69,6 @@ END_MESSAGE_MAP()
 // CDrawStrandControl message handlers
 void CDrawStrandControl::CustomInit(const CPrecastSegmentData* pSegment,const CStrandData* pStrands, const CSegmentPTData* pTendons)
 {
-   m_Shape[pgsTypes::metStart].Release();
-   m_Shape[pgsTypes::metEnd].Release();
    m_Profile.Release();
    m_BottomFlangeProfile.Release();
 
@@ -138,19 +136,17 @@ void CDrawStrandControl::CustomInit(const CPrecastSegmentData* pSegment,const CS
    const pgsPointOfInterest& endPoi(vPoi.back());
 
    GET_IFACE2(pBroker, IShapes, pShapes);
-   pShapes->GetSegmentShape(pSegment,startPoi.GetDistFromStart(), pgsTypes::sbRight, &m_Shape[pgsTypes::metStart]);
-   pShapes->GetSegmentShape(pSegment,endPoi.GetDistFromStart(), pgsTypes::sbLeft, &m_Shape[pgsTypes::metEnd]);
+   m_Section[pgsTypes::metStart] = pShapes->CreateSegmentSection(*pSegment, startPoi.GetDistFromStart(), pgsTypes::sbRight);
+   m_Section[pgsTypes::metEnd] = pShapes->CreateSegmentSection(*pSegment, endPoi.GetDistFromStart(), pgsTypes::sbLeft);
 
    // If the girder is asymmetric, compute the horizontal offset for the strand positions
    for (int i = 0; i < 2; i++)
    {
       pgsTypes::MemberEndType endType = (pgsTypes::MemberEndType)(i);
-      CComQIPtr<IAsymmetricSection> asymmetric(m_Shape[endType]);
-      if (asymmetric)
+      if (dynamic_cast<const WBFL::GenericBridge::AsymmetricSection*>(m_Section[endType].get()))
       {
-         Float64 wLeft, wRight;
-         asymmetric->GetTopWidth(&wLeft, &wRight);
-         m_Xoffset[endType] = 0.5*(wRight - wLeft);
+         const auto width = m_Section[endType]->GetTopWidth();
+         m_Xoffset[endType] = 0.5*(width.Right - width.Left);
       }
    }
 
@@ -200,6 +196,8 @@ void CDrawStrandControl::OnPaint()
    dc.SelectClipRgn(&rgn);
 
 
+   if (!m_Section[pgsTypes::metStart] || !m_Section[pgsTypes::metEnd]) return; // the segment can't be modeled with the input
+
    //
    // Set up coordinate mapping
    //
@@ -207,15 +205,8 @@ void CDrawStrandControl::OnPaint()
    for ( int i = 0; i < 2; i++ )
    {
       pgsTypes::MemberEndType end = pgsTypes::MemberEndType(i);
-      CComPtr<IRect2d> bounding_box;
-      m_Shape[end]->get_BoundingBox(&bounding_box);
-      Float64 left,right,top,bottom;
-      bounding_box->get_Left(&left);
-      bounding_box->get_Right(&right);
-      bounding_box->get_Top(&top);
-      bounding_box->get_Bottom(&bottom);
-
-      box[end].Set(left,bottom,right,top);
+      const auto bounding_box = m_Section[end]->GetShape().GetBoundingBox();
+      box[end].Set(bounding_box.Left(), bounding_box.Bottom(), bounding_box.Right(), bounding_box.Top());
    }
 
    CComPtr<IRect2d> bounding_box;
@@ -319,14 +310,16 @@ void CDrawStrandControl::OnPaint()
 
    CPen pen(PS_SOLID,1,SEGMENT_BORDER_COLOR);
    CBrush brush(SEGMENT_FILL_COLOR);
+   CBrush void_brush(::GetSysColor(COLOR_WINDOW));
 
    CPen* pOldPen = dc.SelectObject(&pen);
    CBrush* pOldBrush = dc.SelectObject(&brush);
 
-   DrawShape(&dc,leftMapper, m_Shape[pgsTypes::metStart]);
+   const SectionDrawingTools tools{ nullptr, nullptr, nullptr, &void_brush };
+   DrawSection(&dc, leftMapper, m_Section[pgsTypes::metStart]->GetShape(), tools);
    DrawShape(&dc,centerMapper,m_Profile);
    Draw(&dc,centerMapper,m_BottomFlangeProfile,FALSE);
-   DrawShape(&dc,rightMapper,m_Shape[pgsTypes::metEnd]);
+   DrawSection(&dc, rightMapper, m_Section[pgsTypes::metEnd]->GetShape(), tools);
 
    DrawStrands(&dc, leftMapper, centerMapper, rightMapper);
    DrawTendons(&dc, leftMapper, centerMapper, rightMapper);

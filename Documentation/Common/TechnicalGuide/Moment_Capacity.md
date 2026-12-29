@@ -59,6 +59,12 @@ For sections where strand are not fully developed, the stress determined by the 
 ### Mild Steel Reinforcement (Rebar)
 The stress/strain material model for mild reinforcement is the traditional elastic-perfectly plastic model.
 
+Near the end of a bar that isn't hooked, the effective area is reduced to the part that can be developed, which is the distance to the nearest end divided by the development length (LRFD 5.10.8.2.1, 5.11.2.1 before the 8th Edition 2017).
+
+Top bars have more than 12 in (300 mm) of concrete cast below them. Their development length is multiplied by 1.3, or by 1.4 before the 2015 interim provisions. The location of each bar is used for every edition of the LRFD specifications. For example, if a bottom bar needs 30 in and is cut 15 in from its end, its effective area is 15/30 = 50% of its area. The same bar at the top needs 1.3 x 30 = 39 in, and its effective area is 15/39 = 38%.
+
+The report chapter "Transfer and Development Length Details" lists the development length of every row of bars.
+
 > NOTE: mild reinforcement is only used in the capacity analysis if permitted by the Project Criteria.
 > NOTE: for bridge systems without a cast in place deck or overlay, the mild reinforcement in the girder is used in the negative moment capacity analysis, regardless of the settings in the Project Criteria.
 

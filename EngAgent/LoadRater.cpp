@@ -1116,30 +1116,14 @@ void pgsLoadRater::CheckReinforcementYielding(const pgsPointOfInterest& poi, boo
    if (bPositiveMoment)
    {
       // extreme tension rebar is going to be in the girder, furthest from the top of the girder
-      CComPtr<IRebarSection> rebarSection;
-      ratingParams.pRebarGeom.lock()->GetRebars(poi, &rebarSection);
-
-      IndexType count;
-      rebarSection->get_Count(&count);
-      if (0 < count)
-      {
-         bRebar = true;
-      }
-
-      CComPtr<IEnumRebarSectionItem> enumRebarSectionItem;
-      rebarSection->get__EnumRebarSectionItem(&enumRebarSectionItem);
+      const auto bars = ratingParams.pRebarGeom.lock()->GetRebars(poi);
+      bRebar = !bars.empty();
 
       Float64 Y = DBL_MAX;
-      CComPtr<IRebarSectionItem> rebarSectionItem;
-      while (enumRebarSectionItem->Next(1, &rebarSectionItem, nullptr) != S_FALSE)
+      for (const auto& bar : bars)
       {
-         CComPtr<IPoint2d> location;
-         rebarSectionItem->get_Location(&location);
-         Float64 y;
-         location->get_Y(&y); // this is in girder section coordinates so (0,0) is at top center... y should be < 0
-         ATLASSERT(y < 0);
-         Y = Min(Y, y);
-         rebarSectionItem.Release();
+         CHECK(bar.Location.Y() < 0); // in girder section coordinates (0,0) is at top center
+         Y = Min(Y, bar.Location.Y());
       }
 
       db = ts - Y;

@@ -23,6 +23,7 @@
 // VoidedSlabFactory.cpp : Implementation of CVoidedSlabFactory
 #include "stdafx.h"
 #include "Beams.h"
+#include "resource.h"
 #include <Plugins\Beams.h>
 #include <Plugins\BeamFamilyCLSID.h>
 #include "VoidedSlabFactory.h"
@@ -32,7 +33,6 @@
 #include <Beams/UBeamDistFactorEngineer.h>
 #include <Beams/PsBeamLossEngineer.h>
 #include <Beams/TimeStepLossEngineer.h>
-#include "StrandMoverImpl.h"
 #include <GeomModel\PrecastBeam.h>
 #include <MathEx.h>
 #include <sstream>
@@ -42,7 +42,6 @@
 #include <IFace\Bridge.h>
 #include <EAF/EAFStatusCenter.h>
 #include <IFace\Intervals.h>
-#include <IFace\AgeAdjustedMaterial.h>
 
 #include <Beams\Helper.h>
 
@@ -55,6 +54,10 @@
 #include <psgLib/SpecLibraryEntry.h>
 #include <psgLib/GirderLibraryEntry.h>
 #include <System\XStructuredLoad.h>
+
+#include <GenericBridgeModel/GenericBridgeModel.h>
+#include <Beams/SegmentFactory.h>
+#include <Beams/HarpedStrandMoverFactory.h>
 
 using namespace PGS::Beams;
 
@@ -94,82 +97,32 @@ VoidedSlabFactory::VoidedSlabFactory() : BeamFactory()
    m_DimUnits[1].emplace_back(&WBFL::Units::Measure::Inch); // Max joint size
 }
 
-void VoidedSlabFactory::CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const BeamFactory::Dimensions& dimensions,Float64 overallHeight,Float64 bottomFlangeHeight,IGirderSection** ppSection) const
+void VoidedSlabFactory::DimensionAndPositionBeam(const BeamFactory::Dimensions& dimensions, WBFL::Geometry::VoidedSlab& beam) const
 {
-   CComPtr<IVoidedSlabSection> gdrSection;
-   gdrSection.CoCreateInstance(CLSID_VoidedSlabSection);
-   CComPtr<IVoidedSlab> beam;
-   gdrSection->get_Beam(&beam);
+   Float64 H, W, D, S, J;
+   WebIndexType N;
+   GetDimensions(dimensions, H, W, D, S, N, J);
 
-   DimensionAndPositionBeam(dimensions, beam);
+   beam.SetHeight(H);
+   beam.SetWidth(W);
+   beam.SetVoidDiameter(D);
+   beam.SetVoidSpacing(S);
+   beam.SetVoidCount(N);
 
-   gdrSection.QueryInterface(ppSection);
+   beam.Offset(0, -beam.GetHeight()); // top center at (0,0)
 }
 
-void VoidedSlabFactory::CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const CSegmentKey& segmentKey,ISuperstructureMemberSegment** ppSegment) const
+std::unique_ptr<WBFL::GenericBridge::GirderSection> VoidedSlabFactory::CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::Dimensions& dimensions, Float64 overallHeight, Float64 bottomFlangeDepth) const
 {
-   CComPtr<IPrismaticSuperstructureMemberSegment> segment;
-   segment.CoCreateInstance(CLSID_PrismaticSuperstructureMemberSegment);
-
-   // Build up the beam shape
-   GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
-   const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
-   const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(segmentKey.groupIndex);
-   const CSplicedGirderData*  pGirder     = pGroup->GetGirder(segmentKey.girderIndex);
-   const CPrecastSegmentData* pSegment    = pGirder->GetSegment(segmentKey.segmentIndex);
-
-   const GirderLibraryEntry* pGdrEntry = pGirder->GetGirderLibraryEntry();
-   const GirderLibraryEntry::Dimensions& dimensions = pGdrEntry->GetDimensions();
-
-   CComPtr<IGirderSection> gdrSection;
-   CreateGirderSection(pBroker,statusGroupID,dimensions,-1,-1,&gdrSection);
-
-   // Beam materials
-   GET_IFACE2(pBroker,ILossParameters,pLossParams);
-   CComPtr<IMaterial> material;
-   if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-   {
-      CComPtr<IAgeAdjustedMaterial> aaMaterial;
-      BuildAgeAdjustedGirderMaterialModel(pBroker,pSegment,segment,&aaMaterial);
-      aaMaterial.QueryInterface(&material);
-   }
-   else
-   {
-      GET_IFACE2(pBroker,IIntervals,pIntervals);
-      GET_IFACE2(pBroker,IMaterials,pMaterial);
-      material.CoCreateInstance(CLSID_Material);
-
-      IntervalIndexType nIntervals = pIntervals->GetIntervalCount();
-      for ( IntervalIndexType intervalIdx = 0; intervalIdx < nIntervals; intervalIdx++ )
-      {
-         Float64 E = pMaterial->GetSegmentEc(segmentKey,intervalIdx);
-         Float64 D = pMaterial->GetSegmentWeightDensity(segmentKey,intervalIdx);
-
-         material->put_E(intervalIdx,E);
-         material->put_Density(intervalIdx,D);
-      }
-   }
-
-   CComQIPtr<IShape> shape(gdrSection);
-   ATLASSERT(shape);
-   segment->AddShape(shape,material,nullptr);
-
-   CComQIPtr<ISuperstructureMemberSegment> ssmbrSegment(segment);
-   ssmbrSegment.CopyTo(ppSegment);
-}
-
-void VoidedSlabFactory::CreateSegmentShape(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs, pgsTypes::SectionBias sectionBias, IShape** ppShape) const
-{
-   CComPtr<IVoidedSlab> beam;
-   beam.CoCreateInstance(CLSID_VoidedSlab);
-
-   const CSplicedGirderData* pGirder = pSegment->GetGirder();
-   const GirderLibraryEntry* pGirderEntry = pGirder->GetGirderLibraryEntry();
-   const auto& dimensions = pGirderEntry->GetDimensions();
-
+   WBFL::Geometry::VoidedSlab beam;
    DimensionAndPositionBeam(dimensions, beam);
 
-   beam.QueryInterface(ppShape);
+   return std::make_unique<WBFL::GenericBridge::VoidedSlabSection>(beam);
+}
+
+std::unique_ptr<WBFL::GenericBridge::GirderSegment> VoidedSlabFactory::CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::SegmentDescription& description) const
+{
+   return CreatePrismaticSegment(*this, pBroker, description);
 }
 
 Float64 VoidedSlabFactory::GetSegmentHeight(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs) const
@@ -179,11 +132,6 @@ Float64 VoidedSlabFactory::GetSegmentHeight(std::shared_ptr<WBFL::EAF::Broker> p
    const auto& dimensions = pGirderEntry->GetDimensions();
    Float64 H = GetDimension(dimensions, _T("H"));
    return H;
-}
-
-void VoidedSlabFactory::ConfigureSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, StatusItemIDType statusID, const CSegmentKey& segmentKey, ISuperstructureMemberSegment* pSSMbrSegment) const
-{
-   // do nothing... all the configuration was done in CreateSegment
 }
 
 void VoidedSlabFactory::LayoutSectionChangePointsOfInterest(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,pgsPoiMgr* pPoiMgr) const
@@ -259,84 +207,23 @@ std::unique_ptr<PsLossEngineerBase> VoidedSlabFactory::CreatePsLossEngineer(std:
    }
 }
 
-void VoidedSlabFactory::CreateStrandMover(const BeamFactory::Dimensions& dimensions,  Float64 Hg,
-                                  BeamFactory::BeamFace endTopFace, Float64 endTopLimit, BeamFactory::BeamFace endBottomFace, Float64 endBottomLimit, 
-                                  BeamFactory::BeamFace hpTopFace, Float64 hpTopLimit, BeamFactory::BeamFace hpBottomFace, Float64 hpBottomLimit, 
-                                  Float64 endIncrement, Float64 hpIncrement, IStrandMover** strandMover) const
+std::shared_ptr<const WBFL::GenericBridge::HarpedStrandMover> VoidedSlabFactory::CreateHarpedStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg) const
 {
-   HRESULT hr = S_OK;
-
-   CComObject<CStrandMoverImpl>* pStrandMover;
-   CComObject<CStrandMoverImpl>::CreateInstance(&pStrandMover);
-
-   CComPtr<IStrandMover> sm = pStrandMover;
-
-   CComQIPtr<IConfigureStrandMover> configurer(sm);
-
-   // Set the shapes for harped strand bounds 
-   // Voided slabs don't normally support harped strands, so the question
    Float64 H,W,D,S,J;
    WebIndexType N;
    GetDimensions(dimensions,H,W,D,S,N,J);
+   const Float64 depth = Hg < 0.0 ? H : Hg;
+   if (N == 0) return CreateVerticalWebMover({ 0.0 }, W, depth);
 
-   Float64 width = W;
-   Float64 depth = (Hg < 0 ? H : Hg);
-
-   if (N==0)
-   {
-      // easy part, no voids
-      Float64 hook_offset = 0.0;
-
-      CComPtr<IShape> shape;
-      MakeRectangle(width, depth, hook_offset, 0.0, &shape);
-
-      hr = configurer->AddRegion(shape, 0.0);
-      ATLASSERT (SUCCEEDED(hr));
-   }
-   else
-   {
-      // multiple voids, put rectangles between them
-      Float64 voids_w = (N-1)*S + D;
-      Float64 end_width = (width-voids_w)/2.0;
-      Float64 end_loc = (width-end_width)/2.0; 
-
-      // rectangles at ends
-      CComPtr<IShape> shapel, shaper;
-      MakeRectangle(end_width, depth, -end_loc, 0.0, &shapel);
-      MakeRectangle(end_width, depth,  end_loc, 0.0, &shaper);
-
-      hr = configurer->AddRegion(shapel, 0.0);
-      ATLASSERT (SUCCEEDED(hr));
-      hr = configurer->AddRegion(shaper, 0.0);
-      ATLASSERT (SUCCEEDED(hr));
-
-      // retangles between voids
-      voids_w = S - D;
-      Float64 loc = -(end_loc - end_width/2.0 - D - voids_w/2.0);
-      for(IndexType iv=0; iv<N-1; iv++)
-      {
-
-         CComPtr<IShape> shape;
-         MakeRectangle(voids_w, depth, loc, 0.0, &shape);
-
-         hr = configurer->AddRegion(shape, 0.0);
-         ATLASSERT (SUCCEEDED(hr));
-
-         loc += S;
-      }
-   }
-
-   // set vertical offset bounds and increments
-   Float64 hptb  = hpTopFace     == BeamFactory::BeamFace::Bottom ? hpTopLimit     - depth : -hpTopLimit;
-   Float64 hpbb  = hpBottomFace  == BeamFactory::BeamFace::Bottom ? hpBottomLimit  - depth : -hpBottomLimit;
-   Float64 endtb = endTopFace    == BeamFactory::BeamFace::Bottom ? endTopLimit    - depth : -endTopLimit;
-   Float64 endbb = endBottomFace == BeamFactory::BeamFace::Bottom ? endBottomLimit - depth : -endBottomLimit;
-
-   hr = configurer->SetHarpedStrandOffsetBounds(0, depth, endtb, endbb, hptb, hpbb, hptb, hpbb, endtb, endbb, endIncrement, hpIncrement);
-   ATLASSERT (SUCCEEDED(hr));
-
-   hr = sm.CopyTo(strandMover);
-   ATLASSERT (SUCCEEDED(hr));
+   // the strands are beside the voids and between them
+   auto mover = std::make_shared<WBFL::GenericBridge::HarpedStrandMover>();
+   const Float64 edge = (W - (N - 1) * S - D) / 2;
+   const Float64 Xedge = (W - edge) / 2;
+   AddVerticalWeb(*mover, -Xedge, edge, depth);
+   AddVerticalWeb(*mover, Xedge, edge, depth);
+   const Float64 gap = S - D;
+   for (IndexType i = 0; i < N - 1; i++) AddVerticalWeb(*mover, -W / 2 + edge + D + gap / 2 + i * S, gap, depth);
+   return mover;
 }
 
 const std::vector<std::_tstring>& VoidedSlabFactory::GetDimensionNames() const
@@ -1028,24 +915,3 @@ GirderIndexType VoidedSlabFactory::GetMinimumBeamCount() const
    return 1;
 }
 
-void VoidedSlabFactory::DimensionAndPositionBeam(const BeamFactory::Dimensions& dimensions, IVoidedSlab* pBeam) const
-{
-   Float64 H, W, D, S, J;
-   WebIndexType N;
-   GetDimensions(dimensions, H, W, D, S, N, J);
-
-   pBeam->put_Height(H);
-   pBeam->put_Width(W);
-   pBeam->put_VoidDiameter(D);
-   pBeam->put_VoidSpacing(S);
-   pBeam->put_VoidCount(N);
-
-   // Hook point is at bottom center of bounding box.
-   // Adjust hook point so top center of bounding box is at (0,0)
-   Float64 Hg;
-   pBeam->get_Height(&Hg);
-
-   CComPtr<IPoint2d> hookPt;
-   pBeam->get_HookPoint(&hookPt);
-   hookPt->Offset(0, -Hg);
-}

@@ -44,7 +44,6 @@
 #include <IFace\EditByUI.h>
 #include <IFace/PointOfInterest.h>
 
-#include <WBFLGenericBridgeTools.h>
 #include <WBFLGeometry/GeomHelpers.h>
 
 #include <PsgLib\BridgeDescription2.h>
@@ -462,6 +461,7 @@ void CGirderModelSectionView::BuildSectionDisplayObjects(CPGSDocBase* pDoc,std::
    girderShape->get_BoundingBox(&boxGirder);
 
    GET_IFACE2(pBroker, IGirder, pGirder);
+   const auto section = pGirder->GetGirderSection(poi); // in girder section coordinates, too
    // Get top and bottom girder flange widths. These are in nominal girder coordinates, they will need to be converted to girder coord's
    Float64 twLeft, twRight, bwLeft, bwRight;
    Float64 top_width    = pGirder->GetTopWidth(poi, &twLeft, &twRight);
@@ -488,12 +488,9 @@ void CGirderModelSectionView::BuildSectionDisplayObjects(CPGSDocBase* pDoc,std::
       txRight = xNCL + twRight;
       tyCL = 0.0;
 
-      CComQIPtr<IFlangePoints> flange_points(girderShape);
-      if (flange_points)
+      if (const auto* pFlangePoints = dynamic_cast<const WBFL::GenericBridge::FlangePoints*>(section.get()))
       {
-         CComPtr<IPoint2d> tl, bl, tcl, tc, tr, br;
-         flange_points->GetTopFlangePoints(&tl, &bl, &tcl, &tc, &tr, &br);
-         tcl->get_Y(&tyCL);
+         tyCL = pFlangePoints->GetTopFlangePoints().Centerline.Y();
       }
    }
    else
@@ -547,27 +544,23 @@ void CGirderModelSectionView::BuildSectionDisplayObjects(CPGSDocBase* pDoc,std::
    pntNCL->get_Y(&byCL);
    auto socketBC = connectable->AddSocket(SOCKET_BC, {xNCL,byCL});
 
-   CComQIPtr<IGirderSection> section(girderShape);
-   FlangeIndexType nBottomFlanges, nWebs;
-   section->get_BottomFlangeCount(&nBottomFlanges);
-   section->get_WebCount(&nWebs);
+   const FlangeIndexType nBottomFlanges = section->GetBottomFlangeCount();
+   const WebIndexType nWebs = section->GetWebCount();
 
    Float64 Hg = pSectProps->GetHg(releaseIntervalIdx, poi); // CL height of girder
 
    std::shared_ptr<WBFL::DManip::iSocket> socketBL, socketBR;
    if (0 < nBottomFlanges)
    {
-      Float64 x;
-      section->get_BottomFlangeLocation(0, &x);
-      Float64 wx;
-      section->get_BottomFlangeWidth(0, &wx);
+      Float64 x = section->GetBottomFlangeLocation(0);
+      Float64 wx = section->GetBottomFlangeWidth(0);
       //CComPtr<IPoint2d> pntBL;
       //pntBL.CoCreateInstance(CLSID_Point2d);
       //pntBL->Move(x - 0.5*(bwLeft - bwRight + wx), -Hg);
       socketBL = connectable->AddSocket(SOCKET_BL, { x - 0.5 * (bwLeft - bwRight + wx), -Hg });
 
-      section->get_BottomFlangeLocation(nBottomFlanges - 1, &x);
-      section->get_BottomFlangeWidth(nBottomFlanges - 1, &wx);
+      x = section->GetBottomFlangeLocation(nBottomFlanges - 1);
+      wx = section->GetBottomFlangeWidth(nBottomFlanges - 1);
       //CComPtr<IPoint2d> pntBR;
       //pntBR.CoCreateInstance(CLSID_Point2d);
       //pntBR->Move(x - 0.5*(bwLeft - bwRight - wx), -Hg);
@@ -575,17 +568,15 @@ void CGirderModelSectionView::BuildSectionDisplayObjects(CPGSDocBase* pDoc,std::
    }
    else if (0 < nWebs)
    {
-      Float64 x;
-      section->get_WebLocation(0, &x);
-      Float64 wx;
-      section->get_WebThickness(0, &wx);
+      Float64 x = section->GetWebLocation(0);
+      Float64 wx = section->GetWebThickness(0);
       //CComPtr<IPoint2d> pntBL;
       //pntBL.CoCreateInstance(CLSID_Point2d);
       //pntBL->Move(x - 0.5*(bwLeft - bwRight + wx), -Hg);
       socketBL = connectable->AddSocket(SOCKET_BL, { x - 0.5 * (bwLeft - bwRight + wx), -Hg });
 
-      section->get_WebLocation(nWebs-1, &x);
-      section->get_WebThickness(nWebs - 1, &wx);
+      x = section->GetWebLocation(nWebs-1);
+      wx = section->GetWebThickness(nWebs - 1);
       //CComPtr<IPoint2d> pntBR;
       //pntBR.CoCreateInstance(CLSID_Point2d);
       //pntBR->Move(x - 0.5*(bwLeft - bwRight - wx), -Hg);
@@ -942,29 +933,17 @@ void CGirderModelSectionView::BuildLongReinfDisplayObjects(CPGSDocBase* pDoc,std
 
    GET_IFACE2(pBroker,ILongRebarGeometry,pLongRebarGeom);
 
-   CComPtr<IRebarSection> rebar_section;
-   pLongRebarGeom->GetRebars(poi,&rebar_section);
-
-   CComPtr<IEnumRebarSectionItem> enum_items;
-   rebar_section->get__EnumRebarSectionItem(&enum_items);
-
    IDType id = 0;
 
    // Bars are measured in Girder Section Coordinates
-   CComPtr<IRebarSectionItem> item;
-   while ( enum_items->Next(1,&item,nullptr) != S_FALSE )
+   for (const auto& bar : pLongRebarGeom->GetRebars(poi))
    {
-      CComPtr<IPoint2d> p;
-      item->get_Location(&p);
-
       auto doPnt = WBFL::DManip::PointDisplayObject::Create();
-      doPnt->SetPosition(geomUtil::GetPoint(p),false,false);
+      doPnt->SetPosition(bar.Location,false,false);
       doPnt->SetID(id++);
       doPnt->SetDrawingStrategy(strategy);
 
       pDL->AddDisplayObject(doPnt);
-
-      item.Release();
    }
 }
 

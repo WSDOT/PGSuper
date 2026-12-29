@@ -23,14 +23,13 @@
 // SplicedBeamFactory.cpp : Implementation of CSplicedIBeamFactory
 #include "stdafx.h"
 #include "Beams.h"
+#include "resource.h"
 #include <Plugins\Beams.h>
 #include <Plugins\BeamFamilyCLSID.h>
 #include <Beams/SplicedIBeamFactoryImpl.h>
 #include <Beams/IBeamDistFactorEngineer.h>
 #include <Beams/TimeStepLossEngineer.h>
-#include "StrandMoverImpl.h"
 #include <GeomModel\PrecastBeam.h>
-#include <GenericBridge\Helpers.h>
 #include <MathEx.h>
 #include <sstream>
 #include <algorithm>
@@ -38,7 +37,6 @@
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <IFace\Intervals.h>
-#include <IFace\AgeAdjustedMaterial.h>
 
 #include <Beams\Helper.h>
 #include <PgsExt/PoiMgr.h>
@@ -49,6 +47,10 @@
 #include <psgLib/SpecificationCriteria.h>
 #include <psgLib/GirderLibraryEntry.h>
 #include <System\XStructuredLoad.h>
+
+#include <GenericBridgeModel/GenericBridgeModel.h>
+#include <Beams/SegmentFactory.h>
+#include <Beams/HarpedStrandMoverFactory.h>
 
 using namespace PGS::Beams;
 
@@ -121,188 +123,55 @@ SplicedIBeamFactory::SplicedIBeamFactory() : SplicedBeamFactory()
    m_DimUnits[1].emplace_back(&WBFL::Units::Measure::Inch); // W4
 }
 
-void SplicedIBeamFactory::CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const BeamFactory::Dimensions& dimensions,Float64 overallHeight,Float64 bottomFlangeHeight,IGirderSection** ppSection) const
+void SplicedIBeamFactory::DimensionAndPositionBeam(const BeamFactory::Dimensions& dimensions, WBFL::Geometry::PrecastBeam& beam) const
 {
-   CComPtr<IFlangedGirderSection> gdrSection;
-   gdrSection.CoCreateInstance(CLSID_FlangedGirderSection);
+   Float64 c1;
+   Float64 d1, d2, d3, d4, d5, d6, d7;
+   Float64 w1, w2, w3, w4;
+   Float64 t1, t2;
+   GetDimensions(dimensions, d1, d2, d3, d4, d5, d6, d7, w1, w2, w3, w4, t1, t2, c1);
+   beam.SetW2(w1);
+   beam.SetW3(w2);
+   beam.SetW5(w3);
+   beam.SetW4(w4);
+   beam.SetD1(d1);
+   beam.SetD2(d2);
+   beam.SetD3(d3);
+   beam.SetD6(d4);
+   beam.SetD5(d5);
+   beam.SetD4(d6);
+   beam.SetHeight(d7 + d1 + d2 + d3 + d6 + d5 + d4);
+   beam.SetT1(t1);
+   beam.SetT2(t2);
+   beam.SetC1(c1);
 
-   CComPtr<IPrecastBeam> beam;
-   gdrSection->get_Beam(&beam);
 
-   DimensionAndPositionBeam(dimensions, overallHeight, bottomFlangeHeight, beam);
-
-   gdrSection.QueryInterface(ppSection);
+   beam.Offset(0, -beam.GetHeight()); // top center at (0,0)
 }
 
-void SplicedIBeamFactory::CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const CSegmentKey& segmentKey,ISuperstructureMemberSegment** ppSegment) const
+std::unique_ptr<WBFL::GenericBridge::GirderSection> SplicedIBeamFactory::CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::Dimensions& dimensions, Float64 overallHeight, Float64 bottomFlangeDepth) const
 {
-   CComPtr<ISplicedGirderSegment> segment;
-   segment.CoCreateInstance(CLSID_FlangedSplicedGirderSegment);
+   WBFL::Geometry::PrecastBeam beam;
+   DimensionAndPositionBeam(dimensions, beam);
 
-   ATLASSERT(segment != nullptr);
-
-   // Build up the beam shape
-   GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
-   const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
-   const CGirderGroupData*    pGroup      = pBridgeDesc->GetGirderGroup(segmentKey.groupIndex);
-   const CSplicedGirderData*  pGirder     = pGroup->GetGirder(segmentKey.girderIndex);
-   const CPrecastSegmentData* pSegment    = pGirder->GetSegment(segmentKey.segmentIndex);
-
-   const GirderLibraryEntry* pGdrEntry = pGirder->GetGirderLibraryEntry();
-   const GirderLibraryEntry::Dimensions& dimensions = pGdrEntry->GetDimensions();
-
-   CComPtr<IGirderSection> gdrSection;
-   CreateGirderSection(pBroker,statusGroupID,dimensions,-1,-1,&gdrSection);
-
-   // define end blocks at both ends
-   segment->put_EndBlockLength(          etStart,pSegment->EndBlockLength[pgsTypes::metStart]);
-   segment->put_EndBlockTransitionLength(etStart,pSegment->EndBlockTransitionLength[pgsTypes::metStart]);
-   segment->put_EndBlockWidth(           etStart,pSegment->EndBlockWidth[pgsTypes::metStart]);
-
-   segment->put_EndBlockLength(          etEnd,pSegment->EndBlockLength[pgsTypes::metEnd]);
-   segment->put_EndBlockTransitionLength(etEnd,pSegment->EndBlockTransitionLength[pgsTypes::metEnd]);
-   segment->put_EndBlockWidth(           etEnd,pSegment->EndBlockWidth[pgsTypes::metEnd]);
-
-   // set the segment parameters
-   pgsTypes::SegmentVariationType variationType = pSegment->GetVariationType();
-   segment->put_VariationType((SegmentVariationType)variationType);
-
-   for ( int i = 0; i < 4; i++ )
-   {
-      Float64 length, height, bottomFlangeDepth;
-      pSegment->GetVariationParameters((pgsTypes::SegmentZoneType)i,false,&length,&height,&bottomFlangeDepth);
-      segment->SetVariationParameters((SegmentZoneType)i,length,height,bottomFlangeDepth);
-   }
-
-   CComPtr<IAgeAdjustedMaterial> material;
-   BuildAgeAdjustedGirderMaterialModel(pBroker,pSegment,segment,&material);
-   CComQIPtr<IShape> shape(gdrSection);
-   ATLASSERT(shape);
-   segment->AddShape(shape,material,nullptr);
-
-   CComQIPtr<ISuperstructureMemberSegment> ssmbrSegment(segment);
-   ssmbrSegment.CopyTo(ppSegment);
+   auto section = std::make_unique<WBFL::GenericBridge::FlangedGirderSection>(beam);
+   if (0.0 < overallHeight) SetSectionDepths(*section, overallHeight, bottomFlangeDepth);
+   return section;
 }
 
-void SplicedIBeamFactory::CreateSegmentShape(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs, pgsTypes::SectionBias sectionBias, IShape** ppShape) const
+std::unique_ptr<WBFL::GenericBridge::GirderSegment> SplicedIBeamFactory::CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::SegmentDescription& description) const
 {
-   const CSplicedGirderData*  pGirder = pSegment->GetGirder();
-   const GirderLibraryEntry* pGdrEntry = pGirder->GetGirderLibraryEntry();
-   const GirderLibraryEntry::Dimensions& dimensions = pGdrEntry->GetDimensions();
-
-   CComPtr<IPrecastBeam> beam;
-   beam.CoCreateInstance(CLSID_PrecastBeam);
-
-   Float64 Hg = GetSegmentHeight(pBroker, pSegment, Xs);
-   Float64 Hbf = GetBottomFlangeDepth(pBroker, pSegment, Xs);
-
-   DimensionAndPositionBeam(dimensions, Hg, Hbf, beam);
-
-   // Adjust width of section for end blocks
-   GET_IFACE2(pBroker, IBridge, pBridge);
-   Float64 Ls = pBridge->GetSegmentLength(pSegment->GetSegmentKey());
-
-   Float64 Wb, Wt;
-   ::GetEndBlockWidth(Xs, Ls, (SectionBias)sectionBias, beam, pSegment->EndBlockWidth,pSegment->EndBlockLength,pSegment->EndBlockTransitionLength,&Wt,&Wb);
-   ::AdjustForEndBlocks(beam, Wt, Wb);
-
-   if (!IsZero(pSegment->WebThickeningWidth))
-   {
-      Float64 T1; beam->get_T1(&T1);
-      Float64 T2; beam->get_T2(&T2);
-      Float64 T = max(T1, T2);
-      Float64 maxDeltaW = (pSegment->WebThickeningWidth - T) / 2.0;
-      if (maxDeltaW > 0.0)
-      {
-         const CSegmentKey& sk = pSegment->GetSegmentKey();
-         Float64 segmentLength = pBridge->GetSegmentLength(sk);
-         const CSegmentKey& segmentKey = pSegment->GetSegmentKey();
-         GET_IFACE2(pBroker, IBridge, pBridge);
-         Float64 segment_length = pBridge->GetSegmentLength(segmentKey);
-         Float64 Xpier = PGS::Beams::GetWebThickeningPierLocation(pBridge, segmentKey, segment_length);
-         if (Xpier > 0.0)
-         {
-            Float64 deltaW;
-            ::GetWebThickeningWidth(Xs, Xpier, (SectionBias)sectionBias, maxDeltaW,
-               pSegment->WebThickeningLength, pSegment->WebThickeningTransitionLength, &deltaW);
-            ::AdjustForWebThickening(beam, deltaW);
-         }
-      }
-   }
-
-   beam.QueryInterface(ppShape);
+   return CreateSplicedSegment(*this, pBroker, description);
 }
 
 Float64 SplicedIBeamFactory::GetSegmentHeight(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs) const
 {
-   GET_IFACE2(pBroker, IBridge, pBridge);
-   Float64 Ls = pBridge->GetSegmentLength(pSegment->GetSegmentKey());
-
-   std::array<Float64, 4> X;
-   pBridge->ResolveSegmentVariation(pSegment, X);
-   std::array<Float64, 4> Y;
-   Y[pgsTypes::sztLeftPrismatic] = pSegment->GetVariationHeight(pgsTypes::sztLeftPrismatic);
-   Y[pgsTypes::sztLeftTapered] = pSegment->GetVariationHeight(pgsTypes::sztLeftTapered);
-   Y[pgsTypes::sztRightTapered] = pSegment->GetVariationHeight(pgsTypes::sztRightTapered);
-   Y[pgsTypes::sztRightPrismatic] = pSegment->GetVariationHeight(pgsTypes::sztRightPrismatic);
-
-   pgsTypes::SegmentVariationType variationType = pSegment->GetVariationType();
-   bool bParabolas = IsParabolicVariation(variationType);
-
-   Float64 Xl, Yl, Xr, Yr;
-   ZoneType zone = ::GetControlPoints(Xs, Ls, X, Y, &Xl, &Yl, &Xr, &Yr);
-   return ::GetSectionDepth(Xs, Xl, Yl, Xr, Yr, TransitionTypeFromZone(zone, Yl, Yr, bParabolas));
+   return PGS::Beams::GetSegmentHeight(pBroker, *pSegment, Xs);
 }
 
 Float64 SplicedIBeamFactory::GetBottomFlangeDepth(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs) const
 {
-   GET_IFACE2(pBroker, IBridge, pBridge);
-   Float64 Ls = pBridge->GetSegmentLength(pSegment->GetSegmentKey());
-
-   std::array<Float64, 4> X;
-   pBridge->ResolveSegmentVariation(pSegment, X);
-   std::array<Float64, 4> Y;
-   Y[pgsTypes::sztLeftPrismatic] = pSegment->GetVariationBottomFlangeDepth(pgsTypes::sztLeftPrismatic);
-   Y[pgsTypes::sztLeftTapered] = pSegment->GetVariationBottomFlangeDepth(pgsTypes::sztLeftTapered);
-   Y[pgsTypes::sztRightTapered] = pSegment->GetVariationBottomFlangeDepth(pgsTypes::sztRightTapered);
-   Y[pgsTypes::sztRightPrismatic] = pSegment->GetVariationBottomFlangeDepth(pgsTypes::sztRightPrismatic);
-
-   pgsTypes::SegmentVariationType variationType = pSegment->GetVariationType();
-   bool bParabolas = IsParabolicVariation(variationType);
-
-   Float64 Xl, Yl, Xr, Yr;
-   ZoneType zone = ::GetControlPoints(Xs, Ls, X, Y, &Xl, &Yl, &Xr, &Yr);
-   return ::GetSectionDepth(Xs, Xl, Yl, Xr, Yr, TransitionTypeFromZone(zone, Yl, Yr, bParabolas));
-}
-
-void SplicedIBeamFactory::ConfigureSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, StatusItemIDType statusID, const CSegmentKey& segmentKey, ISuperstructureMemberSegment* pSSMbrSegment) const
-{
-   // Set web thickening at interior pier
-   // NOTE: CreateSegment is called during bridge model construction, before girder line geometry
-   // is available, so this call must be made here.
-   GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
-   const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
-   const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(segmentKey.groupIndex);
-   const CSplicedGirderData* pGirder = pGroup->GetGirder(segmentKey.girderIndex);
-   const CPrecastSegmentData* pSegment = pGirder->GetSegment(segmentKey.segmentIndex);
-
-   Float64 segStartStation, segEndStation;
-   pSegment->GetStations(&segStartStation, &segEndStation);
-
-   GET_IFACE2(pBroker, IBridge, pBridge);
-   Float64 segment_length = pBridge->GetSegmentLength(segmentKey);
-
-   Float64 Xpier = GetWebThickeningPierLocation(pBridge, segmentKey, segment_length);
-   if (Xpier > 0.0)
-   {
-      CComPtr<ISplicedGirderSegment> segment;
-      pSSMbrSegment->QueryInterface(&segment);
-
-      segment->put_InteriorPierXs(Xpier);
-      segment->put_WebThickeningWidth(pSegment->WebThickeningWidth);
-      segment->put_WebThickeningLength(pSegment->WebThickeningLength);
-      segment->put_WebThickeningTransitionLength(pSegment->WebThickeningTransitionLength);
-   }
+   return PGS::Beams::GetSegmentBottomFlangeDepth(pBroker, *pSegment, Xs);
 }
 
 void SplicedIBeamFactory::LayoutSectionChangePointsOfInterest(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,pgsPoiMgr* pPoiMgr) const
@@ -432,59 +301,14 @@ std::unique_ptr<PsLossEngineerBase> SplicedIBeamFactory::CreatePsLossEngineer(st
    return std::make_unique<TimeStepLossEngineer>(pBroker,statusGroupID);
 }
 
-void SplicedIBeamFactory::CreateStrandMover(const BeamFactory::Dimensions& dimensions,  Float64 Hg,
-                                  BeamFactory::BeamFace endTopFace, Float64 endTopLimit, BeamFactory::BeamFace endBottomFace, Float64 endBottomLimit, 
-                                  BeamFactory::BeamFace hpTopFace, Float64 hpTopLimit, BeamFactory::BeamFace hpBottomFace, Float64 hpBottomLimit, 
-                                  Float64 endIncrement, Float64 hpIncrement, IStrandMover** strandMover) const
+std::shared_ptr<const WBFL::GenericBridge::HarpedStrandMover> SplicedIBeamFactory::CreateHarpedStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg) const
 {
-   HRESULT hr = S_OK;
-
-   CComObject<CStrandMoverImpl>* pStrandMover;
-   CComObject<CStrandMoverImpl>::CreateInstance(&pStrandMover);
-
-   CComPtr<IStrandMover> sm = pStrandMover;
-
-   // set the shape for harped strand bounds - only in the thinnest part of the web
-   CComPtr<IRectangle> harp_rect;
-   hr = harp_rect.CoCreateInstance(CLSID_Rect);
-   ATLASSERT (SUCCEEDED(hr));
-
    Float64 c1;
    Float64 d1,d2,d3,d4,d5,d6,d7;
    Float64 w1,w2,w3,w4;
    Float64 t1,t2;
    GetDimensions(dimensions,d1,d2,d3,d4,d5,d6,d7,w1,w2,w3,w4,t1,t2,c1);
-
-   Float64 width = Min(t1,t2);
-   Float64 depth = (Hg < 0 ? d1 + d2 + d3 + d4 + d5 + d6 + d7 : Hg);
-
-   harp_rect->put_Width(width);
-   harp_rect->put_Height(depth);
-
-   CComPtr<IPoint2d> hook;
-   hook.CoCreateInstance(CLSID_Point2d);
-   hook->Move(0, -depth/2.0);
-
-   harp_rect->putref_HookPoint(hook);
-
-   CComPtr<IShape> shape;
-   harp_rect->get_Shape(&shape);
-
-   CComQIPtr<IConfigureStrandMover> configurer(sm);
-   hr = configurer->AddRegion(shape, 0.0);
-   ATLASSERT (SUCCEEDED(hr));
-
-   // set vertical offset bounds and increments
-   Float64 hptb  = hpTopFace     == BeamFactory::BeamFace::Bottom ? hpTopLimit     - depth : -hpTopLimit;
-   Float64 hpbb  = hpBottomFace  == BeamFactory::BeamFace::Bottom ? hpBottomLimit  - depth : -hpBottomLimit;
-   Float64 endtb = endTopFace    == BeamFactory::BeamFace::Bottom ? endTopLimit    - depth : -endTopLimit;
-   Float64 endbb = endBottomFace == BeamFactory::BeamFace::Bottom ? endBottomLimit - depth : -endBottomLimit;
-
-   hr = configurer->SetHarpedStrandOffsetBounds(0, depth, endtb, endbb, hptb, hpbb, hptb, hpbb, endtb, endbb, endIncrement, hpIncrement);
-   ATLASSERT (SUCCEEDED(hr));
-
-   hr = sm.CopyTo(strandMover);
-   ATLASSERT (SUCCEEDED(hr));
+   return CreateVerticalWebMover({ 0.0 }, Min(t1, t2), Hg < 0.0 ? d1 + d2 + d3 + d4 + d5 + d6 + d7 : Hg);
 }
 
 const std::vector<std::_tstring>& SplicedIBeamFactory::GetDimensionNames() const
@@ -1187,36 +1011,3 @@ bool SplicedIBeamFactory::SupportsWebThickening() const
    return true;
 }
 
-void SplicedIBeamFactory::DimensionAndPositionBeam(const BeamFactory::Dimensions& dimensions, Float64 Hg, Float64 Hbf, IPrecastBeam* pBeam) const
-{
-   Float64 c1;
-   Float64 d1, d2, d3, d4, d5, d6, d7;
-   Float64 w1, w2, w3, w4;
-   Float64 t1, t2;
-   GetDimensions(dimensions, d1, d2, d3, d4, d5, d6, d7, w1, w2, w3, w4, t1, t2, c1);
-   pBeam->put_W1(w1);
-   pBeam->put_W2(w2);
-   pBeam->put_W3(w3);
-   pBeam->put_W4(w4);
-   pBeam->put_D1(d1);
-   pBeam->put_D2(d2);
-   pBeam->put_D3(d3);
-   pBeam->put_D4(d4);
-   pBeam->put_D5(d5);
-   pBeam->put_D6(d6);
-   pBeam->put_D7(d7);
-   pBeam->put_T1(t1);
-   pBeam->put_T2(t2);
-   pBeam->put_C1(c1);
-
-   ::AdjustForVariableDepth(pBeam, Hg, Hbf);
-
-   Float64 H;
-   pBeam->get_Height(&H);
-
-   // Hook point is at bottom center of bounding box.
-   // Adjust hook point so top center of bounding box is at (0,0)
-   CComPtr<IPoint2d> hookPt;
-   pBeam->get_HookPoint(&hookPt);
-   hookPt->Move(0, -H);
-}

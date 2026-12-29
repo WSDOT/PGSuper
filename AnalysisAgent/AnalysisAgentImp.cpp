@@ -6768,7 +6768,10 @@ CREEPCOEFFICIENTDETAILS CAnalysisAgentImp::GetCreepCoefficientDetails(const CSeg
        details.kf = cc->GetKf();
        details.VSratio = cc->GetVolume() / cc->GetSurfaceArea();
        details.CuringMethod = (pgsTypes::CuringMethod)cc->GetCuringMethod();
-       details.ktd = cc->GetKtd(t);
+
+       // GetKtd needs the time under load. For the 2005 interims and later t is the time under load,
+       // before 2005 t is the age of the concrete and ktd is the size factor kc
+       details.ktd = cc->GetKtd(details.Spec == pgsTypes::CreepSpecification::LRFDPre2005 ? Max(t - cc->GetAdjustedInitialAge(ti), 0.0) : t);
 
        details.Ct = cc->GetCreepCoefficient(t, ti);
    }

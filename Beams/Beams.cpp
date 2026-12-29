@@ -59,7 +59,6 @@
 #include "SplicedNUBeamFactoryImpl.h"
 #include "SplicedUBeamFactory.h"
 
-#include "AgeAdjustedMaterial.h"
 
 #include "NUDeckedBulbTeeFactory.h"
 #include "PCIDeckedBulbTeeFactory.h"
@@ -84,14 +83,11 @@
 #include <EAF/EAFProgress.h>
 #include <EAF\EAFStatusCenter.h>
 
-#include "StrandMoverImpl.h"
 
 #include <Beams\Helper.h>
 
 
 #include <WBFLGeometry_i.c>
-#include <WBFLGenericBridge_i.c>
-#include <WBFLGenericBridgeTools_i.c>
 
 #if defined _BETA_VERSION
 #include <EAF\EAFUIIntegration.h>
@@ -160,8 +156,6 @@ CATID PGS::Beams::GetBeamCATID(IndexType index)
 }
 
 BEGIN_OBJECT_MAP(ObjectMap)
-   OBJECT_ENTRY(CLSID_StrandMoverImpl, CStrandMoverImpl)
-   OBJECT_ENTRY(CLSID_AgeAdjustedMaterial, CAgeAdjustedMaterial)
 END_OBJECT_MAP()
 
 

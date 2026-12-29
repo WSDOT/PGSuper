@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include "DefaultDuctName.h"
 #include <PsgLib\PTData.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\SplicedGirderData.h>
@@ -1035,15 +1036,21 @@ HRESULT COffsetDuctGeometry::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
 //////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////
+std::_tstring GetDefaultDuctName()
+{
+   auto pBroker = EAFGetBroker();
+   if (pBroker == nullptr) return std::_tstring();
+   GET_IFACE2(pBroker, ILibraryNames, pLibNames);
+   std::vector<std::_tstring> names;
+   pLibNames->EnumDuctNames(&names);
+   return names.empty() ? std::_tstring() : names.front();
+}
+
 CDuctData::CDuctData()
 {
    m_pPTData = nullptr;
 
-   auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker,ILibraryNames,pLibNames);
-   std::vector<std::_tstring> vNames;
-   pLibNames->EnumDuctNames(&vNames);
-   Name = vNames.front();
+   Name = GetDefaultDuctName();
 
    pDuctLibEntry = nullptr;
 
@@ -1060,11 +1067,7 @@ CDuctData::CDuctData(const CSplicedGirderData* pGirder)
 {
    m_pPTData = nullptr;
 
-   auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker,ILibraryNames,pLibNames);
-   std::vector<std::_tstring> vNames;
-   pLibNames->EnumDuctNames(&vNames);
-   Name = vNames.front();
+   Name = GetDefaultDuctName();
 
    pDuctLibEntry = nullptr;
 

@@ -215,18 +215,13 @@ bool CStabilityGraphBuilder::UpdateNow()
    m_Graph.DrawGrid(bShowGrid);
 
    IndexType seriesFS1 = m_Graph.CreateDataSeries(_T("FS Against Cracking (FScr)"), CURVE_STYLE, CURVE_PEN_WEIGHT, CURVE1_COLOR);
-   IndexType seriesFS2 = m_Graph.CreateDataSeries(_T("FS Against Failure (FSf)"), CURVE_STYLE, CURVE_PEN_WEIGHT, CURVE2_COLOR);
-   IndexType seriesFS3 = m_Graph.CreateDataSeries(_T("FS Against Rollover (FSro)"), CURVE_STYLE, CURVE_PEN_WEIGHT, CURVE3_COLOR);
+
+   // The failure of a hanging girder is lateral bending of the cracked girder. The failure of a girder on a truck is rollover.
+   const bool bLifting = (graphType == GT_LIFTING);
+   const COLORREF failureColor = bLifting ? CURVE2_COLOR : CURVE3_COLOR;
+   IndexType seriesFS2 = m_Graph.CreateDataSeries(bLifting ? _T("FS Against Failure (FSf)") : _T("FS Against Rollover (FSro)"), CURVE_STYLE, CURVE_PEN_WEIGHT, failureColor);
    IndexType limitFS1 = m_Graph.CreateDataSeries(_T("Min FScr"), LIMIT_STYLE, CURVE_PEN_WEIGHT, CURVE1_COLOR);
-   IndexType limitFS2;
-   if (m_pGraphController->GetGraphType() == GT_LIFTING)
-   {
-      limitFS2 = m_Graph.CreateDataSeries(_T("Min FSf"), LIMIT_STYLE, CURVE_PEN_WEIGHT, CURVE2_COLOR);
-   }
-   else
-   {
-      limitFS2 = m_Graph.CreateDataSeries(_T("Min FSf/FSro"), LIMIT_STYLE, CURVE_PEN_WEIGHT, CURVE2_COLOR);
-   }
+   IndexType limitFS2 = m_Graph.CreateDataSeries(bLifting ? _T("Min FSf") : _T("Min FSro"), LIMIT_STYLE, CURVE_PEN_WEIGHT, failureColor);
 
    GET_IFACE_NOCHECK(IArtifact,pArtifact);
    GET_IFACE(IStrandGeometry,pStrandGeom);
@@ -309,12 +304,10 @@ bool CStabilityGraphBuilder::UpdateNow()
             if ( pArtifact )
             {
                Float64 FScr = Min(pArtifact->GetMinFsForCracking(WBFL::Stability::HaulingSlope::CrownSlope),pArtifact->GetMinFsForCracking(WBFL::Stability::HaulingSlope::Superelevation));
-               Float64 FSf  = Min(pArtifact->GetFsFailure(WBFL::Stability::HaulingSlope::CrownSlope),pArtifact->GetFsFailure(WBFL::Stability::HaulingSlope::Superelevation));
                Float64 FSro = Min(pArtifact->GetFsRollover(WBFL::Stability::HaulingSlope::CrownSlope), pArtifact->GetFsRollover(WBFL::Stability::HaulingSlope::Superelevation));
 
                AddGraphPoint(seriesFS1,loc,FScr);
-               AddGraphPoint(seriesFS2,loc,FSf );
-               AddGraphPoint(seriesFS3,loc,FSro);
+               AddGraphPoint(seriesFS2,loc,FSro);
 
                AddGraphPoint(limitFS1,loc,FS1);
                AddGraphPoint(limitFS2,loc,FS2);

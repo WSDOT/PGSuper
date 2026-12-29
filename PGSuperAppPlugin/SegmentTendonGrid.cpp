@@ -32,7 +32,6 @@
 
 #include <system\tokenizer.h>
 
-#include <GenericBridge\Helpers.h>
 
 #include <IFace/Tools.h>
 #include <IFace\Bridge.h>

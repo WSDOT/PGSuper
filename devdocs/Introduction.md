@@ -5,6 +5,8 @@ PGSuper/PGSplice Developer Documentation
 
 @subpage handling_of_input_errors
 
+@subpage error_handling
+
 @subpage build_environment_setup
 
 @subpage extensibility

@@ -1,9 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <ClCompile Include="AgeAdjustedMaterial.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="BeamFamilyImpl.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -79,6 +76,12 @@
     <ClCompile Include="Helper.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="SegmentFactory.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="HarpedStrandMoverFactory.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="IBeamDistFactorEngineer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -137,9 +140,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SplicedUBeamFactory.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="StrandMoverImpl.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="TaperedIBeamFactory.cpp">
@@ -225,10 +225,10 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\Include\IFace\AgeAdjustedMaterial.h">
-      <Filter>IFace</Filter>
+    <ClInclude Include="..\Include\Beams\SegmentFactory.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="AgeAdjustedMaterial.h">
+    <ClInclude Include="..\Include\Beams\HarpedStrandMoverFactory.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\Beams\AutoLib.h">
@@ -360,9 +360,6 @@
     <ClInclude Include="SplicedUBeamFactory.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="StrandMoverImpl.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="TaperedIBeamFactory.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -433,9 +430,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\Plugins\Beams.h">
-      <Filter>IFace</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\Plugins\ConfigureStrandMover.h">
       <Filter>IFace</Filter>
     </ClInclude>
     <ClInclude Include="TxDOTSpreadSlabBeamDistFactorEngineer.h">
@@ -548,9 +542,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Beams.def" />
-    <None Include="AgeAdjustedMaterial.rgs">
-      <Filter>Resource Files</Filter>
-    </None>
     <None Include="Res\BoxBeam.emf">
       <Filter>Resource Files</Filter>
     </None>
@@ -582,9 +573,6 @@
       <Filter>Resource Files</Filter>
     </None>
     <None Include="Res\SplicedNUBeam.emf">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="StrandMoverImpl.rgs">
       <Filter>Resource Files</Filter>
     </None>
     <None Include="Res\TaperedIBeam.emf">

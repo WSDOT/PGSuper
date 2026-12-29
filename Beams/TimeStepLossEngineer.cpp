@@ -41,7 +41,6 @@
 #include <psgLib/SpecLibraryEntry.h>
 
 
-#include <WBFLGenericBridgeTools.h>
 
 #include <Details.h>
 
@@ -1606,14 +1605,7 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
    }
 
    // Girder/Closure Rebar
-   CComPtr<IRebarSection> rebar_section;
-   m_pRebarGeom->GetRebars(poi,&rebar_section);
-
-   // POI is in a precast segment....
-   CComPtr<IEnumRebarSectionItem> enum_items;
-   rebar_section->get__EnumRebarSectionItem(&enum_items);
-   CComPtr<IRebarSectionItem> item;
-   while ( enum_items->Next(1,&item,nullptr) != S_FALSE )
+   for (const auto& bar : m_pRebarGeom->GetRebars(poi))
    {
       TIME_STEP_REBAR tsRebar;
 
@@ -1631,25 +1623,11 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
       }
       else
       {
-         CComPtr<IRebar> rebar;
-         item->get_Rebar(&rebar);
-         Float64 Ab;
-         rebar->get_NominalArea(&Ab);
-
-         tsRebar.As = Ab;
-
-         CComPtr<IPoint2d> p;
-         item->get_Location(&p);
-
-         Float64 y;
-         p->get_Y(&y); // this is in Girder Section Coordinates.. that's exactly what we want
-
-         tsRebar.Ys = y;
+         tsRebar.As = bar.Rebar->GetNominalArea();
+         tsRebar.Ys = bar.Location.Y(); // in Girder Section Coordinates
 
          tsRebar.E  = EGirderRebar;
       }
-
-      item.Release();
 
       tsDetails.GirderRebar.push_back(tsRebar);
    }

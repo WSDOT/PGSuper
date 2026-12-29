@@ -48,13 +48,13 @@
 #include <WBFLSTL.h>
 
 #include <WBFLGeometry.h>
-#include <WBFLGenericBridge.h>
-#include <WBFLGenericBridgeTools.h>
 
 #include <LRFD\RebarPool.h>
 
 #include <EAF\EAFApp.h>
 #include <PsgLib\DifferenceItem.h>
+#include <GenericBridgeModel/GirderSection.h>
+#include <GenericBridgeModel/HarpedStrandMover.h>
 
 
 #define DUMMY_AGENT_ID INVALID_ID
@@ -177,8 +177,6 @@ m_pCompatibilityData(nullptr),
 m_bWarnTransReinfLibraryEquality(true),
 m_bWarnLongReinfLibraryEquality(true)
 {
-	CWaitCursor cursor;
-
    m_bSupportsVariableDepthSection = false;
    m_bIsVariableDepthSectionEnabled = false;
 
@@ -3304,56 +3302,12 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
   }
 
    // check if strands are in girder and other possible issues
-   CComPtr<IGirderSection> gdrSection;
-   m_pBeamFactory->CreateGirderSection(nullptr,DUMMY_AGENT_ID,m_Dimensions,-1.0,-1.0,&gdrSection);
+   const auto gdrSection = CreateGirderSection();
 
    Float64 end_increment = this->IsVerticalAdjustmentAllowedEnd() ? this->GetEndStrandIncrement() : -1.0;
    Float64 hp_increment  = this->IsVerticalAdjustmentAllowedHP()  ? this->GetHPStrandIncrement() : -1.0;
 
-   pgsTypes::FaceType endTopFace, endBottomFace;
-   Float64 endTopLimit, endBottomLimit;
-   this->GetEndAdjustmentLimits(&endTopFace, &endTopLimit, &endBottomFace, &endBottomLimit);
-
-   PGS::Beams::BeamFactory::BeamFace etf = endTopFace==pgsTypes::BottomFace ? PGS::Beams::BeamFactory::BeamFace::Bottom : PGS::Beams::BeamFactory::BeamFace::Top;
-   PGS::Beams::BeamFactory::BeamFace ebf = endBottomFace==pgsTypes::BottomFace ? PGS::Beams::BeamFactory::BeamFace::Bottom : PGS::Beams::BeamFactory::BeamFace::Top;
-
-   pgsTypes::FaceType hpTopFace, hpBottomFace;
-   Float64 hpTopLimit, hpBottomLimit;
-   this->GetHPAdjustmentLimits(&hpTopFace, &hpTopLimit, &hpBottomFace, &hpBottomLimit);
- 
-   PGS::Beams::BeamFactory::BeamFace htf = hpTopFace==pgsTypes::BottomFace ? PGS::Beams::BeamFactory::BeamFace::Bottom : PGS::Beams::BeamFactory::BeamFace::Top;
-   PGS::Beams::BeamFactory::BeamFace hbf = hpBottomFace==pgsTypes::BottomFace ? PGS::Beams::BeamFactory::BeamFace::Bottom : PGS::Beams::BeamFactory::BeamFace::Top;
-
-   CComPtr<IStrandMover> strand_mover;
-   m_pBeamFactory->CreateStrandMover(m_Dimensions, -1,
-                                     etf, endTopLimit, ebf, endBottomLimit,
-                                     htf, hpTopLimit,  hbf, hpBottomLimit,
-                                     end_increment, hp_increment, &strand_mover);
-
-
-   // Need separate strand mover for all-straight adjustable strand case
-   CComPtr<IStrandMover> straight_strand_mover;
-   bool do_all_straight = (IsVerticalAdjustmentAllowedStraight() && m_AdjustableStrandType != pgsTypes::asHarped ? true : false);
-   if (do_all_straight)
-   {
-      Float64 straight_increment = this->GetStraightStrandIncrement();
-
-      pgsTypes::FaceType straightTopFace, straightBottomFace;
-      Float64 straightTopLimit, straightBottomLimit;
-      this->GetStraightAdjustmentLimits(&straightTopFace, &straightTopLimit, &straightBottomFace, &straightBottomLimit);
-
-      PGS::Beams::BeamFactory::BeamFace strtf = straightTopFace==pgsTypes::BottomFace ? PGS::Beams::BeamFactory::BeamFace::Bottom : PGS::Beams::BeamFactory::BeamFace::Top;
-      PGS::Beams::BeamFactory::BeamFace strbf = straightBottomFace==pgsTypes::BottomFace ? PGS::Beams::BeamFactory::BeamFace::Bottom : PGS::Beams::BeamFactory::BeamFace::Top;
-
-      m_pBeamFactory->CreateStrandMover(m_Dimensions, -1,
-                                        strtf, straightTopLimit, strbf, straightBottomLimit,
-                                        strtf, straightTopLimit, strbf, straightBottomLimit,
-                                        straight_increment, straight_increment, &straight_strand_mover);
-   }
-
-
-   Float64 height;
-   gdrSection->get_OverallHeight(&height);
+   const Float64 height = gdrSection->GetOverallHeight();
 
    if (IsZero(height))
    {
@@ -3363,33 +3317,41 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
       return;
    }
 
-   Float64 lftwidth, rgtwidth;
-   gdrSection->get_BottomWidth(&lftwidth,&rgtwidth);
-   if (IsZero(lftwidth + rgtwidth))
+   if (IsZero(gdrSection->GetBottomWidth().Total()))
    {
       pvec->push_back(GirderEntryDataError(BottomFlangeWidthIsZero,
          _T("The width of the girder bottom flange must be greater than zero.")));
       return;
    }
 
-   gdrSection->get_TopWidth(&lftwidth,&rgtwidth);
-   if (IsZero(lftwidth + rgtwidth))
+   if (IsZero(gdrSection->GetTopWidth().Total()))
    {
       pvec->push_back(GirderEntryDataError(TopFlangeWidthIsZero,
          _T("The width of the girder must be greater than zero.")));
       return;
    }
 
-   CComQIPtr<IShape> shape(gdrSection);
-   ATLASSERT(shape != nullptr); // girder section must support the shape interface
+   const auto& shape = gdrSection->GetShape();
 
-   // establish top and bottom bounds
-   Float64 max_y_loc = height;
-   Float64 min_y_loc = 0.0;
+   // Elevations are measured from the top of the girder. The strands can be anywhere in the height of the web if they can't be adjusted.
+   const auto get_limits = [height](Float64 increment, pgsTypes::FaceType topFace, Float64 topLimit, pgsTypes::FaceType bottomFace, Float64 bottomLimit)
+   {
+      if (increment < 0.0) return WBFL::GenericBridge::HarpedStrandMover::Range{ -height, 0.0 };
+      const auto get_elevation = [height](pgsTypes::FaceType face, Float64 limit) { return face == pgsTypes::BottomFace ? limit - height : -limit; };
+      return WBFL::GenericBridge::HarpedStrandMover::Range{ get_elevation(bottomFace, bottomLimit), get_elevation(topFace, topLimit) };
+   };
+   const auto strand_mover = m_pBeamFactory->CreateHarpedStrandMover(m_Dimensions, -1);
+   pgsTypes::FaceType topFace, bottomFace;
+   Float64 topLimit, bottomLimit;
+   GetEndAdjustmentLimits(&topFace, &topLimit, &bottomFace, &bottomLimit);
+   const auto end_limits = get_limits(end_increment, topFace, topLimit, bottomFace, bottomLimit);
+   GetHPAdjustmentLimits(&topFace, &topLimit, &bottomFace, &bottomLimit);
+   const auto hp_limits = get_limits(hp_increment, topFace, topLimit, bottomFace, bottomLimit);
+   GetStraightAdjustmentLimits(&topFace, &topLimit, &bottomFace, &bottomLimit);
+   const auto straight_limits = get_limits(GetStraightStrandIncrement(), topFace, topLimit, bottomFace, bottomLimit);
+   const bool do_all_straight = IsVerticalAdjustmentAllowedStraight() && m_AdjustableStrandType != pgsTypes::asHarped;
 
-   // a utility point
-   CComPtr<IPoint2d> point;
-   point.CoCreateInstance(CLSID_Point2d);
+   WBFL::Geometry::Point2d point;
 
    // loop around global strand sequence
    // straight strands
@@ -3406,11 +3368,9 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
          // straight strands
          const StraightStrandLocation& strandLocation = m_StraightStrands[permStrand.m_GridIdx];
 
-         point->Move(strandLocation.m_Xstart, strandLocation.m_Ystart - height);
+         point.Move(strandLocation.m_Xstart, strandLocation.m_Ystart - height);
 
-         VARIANT_BOOL bPointInShape;
-         shape->PointInShape( point,&bPointInShape );
-         if ( bPointInShape == VARIANT_FALSE )
+         if (!shape.PointInShape(point))
          {
             std::_tostringstream os;
             os << _T("Straight strand #")<<total_num<<_T(" is outside of the girder section");
@@ -3426,11 +3386,9 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
 
          bool cantBeHarped = this->m_AdjustableStrandType!=pgsTypes::asHarped;
 
-         point->Move(strandLocation.m_Xhp, strandLocation.m_Yhp - height);
+         point.Move(strandLocation.m_Xhp, strandLocation.m_Yhp - height);
 
-         VARIANT_BOOL bPointInShape;
-         shape->PointInShape( point,&bPointInShape );
-         if ( bPointInShape == VARIANT_FALSE )
+         if (!shape.PointInShape(point))
          {
             std::_tostringstream os;
             if (cantBeHarped)
@@ -3446,9 +3404,7 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
          }
 
 
-         VARIANT_BOOL is_within;
-         strand_mover->TestHpStrandLocation(etStart,height,strandLocation.m_Xhp, strandLocation.m_Yhp-height, 0.0, &is_within);
-         if (is_within!=VARIANT_TRUE)
+         if (!strand_mover->CanMove(point, 0.0, hp_limits))
          {
             std::_tostringstream os;
             if (cantBeHarped)
@@ -3466,8 +3422,7 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
          // All straight case, if pertinant
          if (do_all_straight)
          {
-            straight_strand_mover->TestHpStrandLocation(etStart,height,strandLocation.m_Xhp, strandLocation.m_Yhp-height, 0.0, &is_within);
-            if (is_within!=VARIANT_TRUE)
+            if (!strand_mover->CanMove(point, 0.0, straight_limits))
             {
                std::_tostringstream os;
                os << LABEL_HARP_TYPE(true)<<_T(" strand #")<<total_num<<_T(" must be located within vertical straight strand adjustment bounds and lie within the thinnest portion of a web");
@@ -3495,10 +3450,9 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
             }
 
             // check locations of zero X
-            point->Move(0.0, strandLocation.m_Yhp-height);
+            point.Move(0.0, strandLocation.m_Yhp-height);
 
-            shape->PointInShape( point,&bPointInShape );
-            if ( bPointInShape == VARIANT_FALSE )
+            if (!shape.PointInShape(point))
             {
                std::_tostringstream os;
                if (cantBeHarped)
@@ -3513,8 +3467,7 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
                pvec->push_back(GirderEntryDataError(HarpedStrandOutsideOfGirder, os.str(), total_num));
             }
 
-            strand_mover->TestHpStrandLocation(etStart,height, 0.0, strandLocation.m_Yhp-height, 0.0, &is_within);
-            if (is_within!=VARIANT_TRUE)
+            if (!strand_mover->CanMove(point, 0.0, hp_limits))
             {
                std::_tostringstream os;
                if (cantBeHarped)
@@ -3534,11 +3487,9 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
          if (m_bUseDifferentHarpedGridAtEnds && !cantBeHarped)
          {
             // start
-            point->Move(strandLocation.m_Xstart, strandLocation.m_Ystart-height);
+            point.Move(strandLocation.m_Xstart, strandLocation.m_Ystart-height);
 
-            VARIANT_BOOL bPointInShape;
-            shape->PointInShape( point,&bPointInShape );
-            if ( bPointInShape == VARIANT_FALSE )
+            if (!shape.PointInShape(point))
             {
                std::_tostringstream os;
                os << LABEL_HARP_TYPE(cantBeHarped)<<_T(" strand #")<<total_num<<_T(" at girder end is outside of the girder section");
@@ -3546,8 +3497,7 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
             }
 
 
-            strand_mover->TestEndStrandLocation(etStart,height,strandLocation.m_Xstart, strandLocation.m_Ystart-height, 0.0, &is_within);
-            if (is_within!=VARIANT_TRUE)
+            if (!strand_mover->CanMove(point, 0.0, end_limits))
             {
                std::_tostringstream os;
                os << LABEL_HARP_TYPE(cantBeHarped)<<_T(" strand #")<<total_num<<_T(" at girder end must be within offset bounds and lie within the thinnest portion of a web");
@@ -3557,11 +3507,10 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
             // next check zero value if odd number of strands is allowed
             if (this->OddNumberOfHarpedStrands())
             {
-               point->Move(0.0, strandLocation.m_Ystart-height);
+               point.Move(0.0, strandLocation.m_Ystart-height);
 
                bool didMsg = false;
-               shape->PointInShape( point,&bPointInShape );
-               if ( bPointInShape == VARIANT_FALSE )
+               if (!shape.PointInShape(point))
                {
                   std::_tostringstream os;
                   os << _T("Odd")<<LABEL_HARP_TYPE(cantBeHarped)<<_T(" strand #")<<total_num<<_T(" at girder end is outside of the girder section. Disable odd strands");
@@ -3569,8 +3518,7 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
                   didMsg = true;
                }
 
-               strand_mover->TestEndStrandLocation(etStart,height,0.0, strandLocation.m_Ystart-height, 0.0, &is_within);
-               if (is_within!=VARIANT_TRUE)
+               if (!strand_mover->CanMove(point, 0.0, end_limits))
                {
                   std::_tostringstream os;
                   os << _T("Odd ")<<LABEL_HARP_TYPE(cantBeHarped)<<_T(" strand #")<<total_num<<_T(" at girder end must be within offset bounds and lie within the thinnest portion of a web. Disable odd strands");
@@ -3581,9 +3529,7 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
                if (didMsg)
                {
                   // Coerce number of harped strands should probably not be on for multi-web sections
-                  WebIndexType wc;
-                  gdrSection->get_WebCount(&wc);
-                  if (wc > 1)
+                  if (1 < gdrSection->GetWebCount())
                   {
                      pvec->push_back(GirderEntryDataError(HarpedStrandOutsideOfGirder, _T("\"Coerce Odd Number of Harped Strands\" is enabled and this girder has more than one web - Could this be the problem?"), total_num));
                   }
@@ -3594,48 +3540,6 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
             // check the strands at the end... let's just assume they are ok for now
             
             // TODO: Validate strands at end of girder
-
-            //// end
-            //point->Move(strandLocation.m_Xend, strandLocation.m_Yend);
-
-            //shape->PointInShape( point,&bPointInShape );
-            //if ( bPointInShape == VARIANT_FALSE )
-            //{
-            //   std::_tostringstream os;
-            //   os << _T("Harped strand #")<<total_num<<_T(" at girder end is outside of the girder section");
-            //   pvec->push_back(GirderEntryDataError(HarpedStrandOutsideOfGirder, os.str(), total_num));
-            //}
-
-
-            //strand_mover->TestEndStrandLocation(strandLocation.m_Xend, strandLocation.m_Yend, 0.0, &is_within);
-            //if (is_within!=VARIANT_TRUE)
-            //{
-            //   std::_tostringstream os;
-            //   os << _T("Harped strand #")<<total_num<<_T(" at girder end must be within offset bounds and lie within the thinnest portion of a web");
-            //   pvec->push_back(GirderEntryDataError(HarpedStrandOutsideOfGirder, os.str(), total_num));
-            //}
-
-            //// next check zero value if odd number of strands is allowed
-            //if (this->OddNumberOfHarpedStrands())
-            //{
-            //   point->Move(0.0, strandLocation.m_Yend);
-
-            //   shape->PointInShape( point,&bPointInShape );
-            //   if ( bPointInShape == VARIANT_FALSE )
-            //   {
-            //      std::_tostringstream os;
-            //      os << _T("Odd Harped strand #")<<total_num<<_T(" at girder end is outside of the girder section. Disable odd strands");
-            //      pvec->push_back(GirderEntryDataError(HarpedStrandOutsideOfGirder, os.str(), total_num));
-            //   }
-
-            //   strand_mover->TestEndStrandLocation(0.0, strandLocation.m_Yend, 0.0, &is_within);
-            //   if (is_within!=VARIANT_TRUE)
-            //   {
-            //      std::_tostringstream os;
-            //      os << _T("Odd Harped strand #")<<total_num<<_T(" at girder end must be within offset bounds and lie within the thinnest portion of a web. Disable odd strands");
-            //      pvec->push_back(GirderEntryDataError(HarpedStrandOutsideOfGirder, os.str(), total_num));
-            //   }
-            //}
          }
 
          total_num += ( (0<strandLocation.m_Xhp || 0<strandLocation.m_Xstart || 0<strandLocation.m_Xend) ? 2 : 1);
@@ -3645,11 +3549,9 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
          // temporary strands
          const StraightStrandLocation& strandLocation = m_TemporaryStrands[permStrand.m_GridIdx];
 
-         point->Move(strandLocation.m_Xstart, strandLocation.m_Ystart-height);
+         point.Move(strandLocation.m_Xstart, strandLocation.m_Ystart-height);
 
-         VARIANT_BOOL bPointInShape;
-         shape->PointInShape( point,&bPointInShape );
-         if ( bPointInShape == VARIANT_FALSE )
+         if (!shape.PointInShape(point))
          {
             std::_tostringstream os;
             os << _T("Temporary strand #")<<total_num<<_T(" is outside of the girder section");
@@ -3723,8 +3625,6 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
    }
 
    // long bars
-   point.Release(); // I think it is already nullptr, but do it again here just to be sure
-   point.CoCreateInstance(CLSID_Point2d); // recycle point object
    num=1;
    for(LongSteelInfoVec::iterator itl=m_LongSteelInfo.begin(); itl!=m_LongSteelInfo.end(); itl++)
    {
@@ -3761,10 +3661,8 @@ void GirderLibraryEntry::ValidateData(GirderLibraryEntry::GirderEntryDataErrorVe
          testpnt.Y() = height-(*itl).Cover;
       }
 
-      point->Move(testpnt.X(),testpnt.Y()-height);
-      VARIANT_BOOL bPointInShape;
-      shape->PointInShape( point,&bPointInShape );
-      if ( bPointInShape == VARIANT_FALSE )
+      point.Move(testpnt.X(),testpnt.Y()-height);
+      if (!shape.PointInShape(point))
       {
          std::_tostringstream os;
          os << _T("Longitudinal rebar row #")<<num<<_T(" is outside of the girder section");
@@ -3887,6 +3785,11 @@ void GirderLibraryEntry::SetBeamFactory(std::shared_ptr<PGS::Beams::BeamFactory>
 std::shared_ptr<PGS::Beams::BeamFactory> GirderLibraryEntry::GetBeamFactory() const
 {
    return m_pBeamFactory;
+}
+
+std::unique_ptr<WBFL::GenericBridge::GirderSection> GirderLibraryEntry::CreateGirderSection() const
+{
+   return m_pBeamFactory->CreateGirderSection(nullptr, m_Dimensions, -1.0, -1.0);
 }
 
 std::_tstring GirderLibraryEntry::GetGirderName() const
@@ -4838,126 +4741,6 @@ HICON  GirderLibraryEntry::GetIcon() const
    {
       return ::LoadIcon(AfxGetInstanceHandle(), MAKEINTRESOURCE(IDI_GIRDER_ENTRY) );
    }
-}
-
-void GirderLibraryEntry::ConfigureStraightStrandGrid(Float64 HgStart,Float64 HgEnd,IStrandGrid* pStartGrid,IStrandGrid* pEndGrid) const
-{
-   // need to break local data structures into IPoints
-   CComPtr<IPoint2dCollection> startPoints, endPoints;
-   startPoints.CoCreateInstance(CLSID_Point2dCollection);
-   endPoints.CoCreateInstance(CLSID_Point2dCollection);
-
-   ConstStraightStrandIterator iter(m_StraightStrands.begin());
-   ConstStraightStrandIterator end(m_StraightStrands.end());
-   for ( ; iter != end; iter++ )
-   {
-      const StraightStrandLocation& strandLocation = *iter; // located up from the bottom of the girder
-
-      CComPtr<IPoint2d> startPoint, endPoint;
-      startPoint.CoCreateInstance(CLSID_Point2d);
-      endPoint.CoCreateInstance(CLSID_Point2d);
-
-      // Adjust Y elevation so that the strand point is in Girder Section Coordinates (0,0 at top center of girder)
-      startPoint->Move(strandLocation.m_Xstart,strandLocation.m_Ystart-HgStart);
-      startPoints->Add(startPoint);
-
-      endPoint->Move(strandLocation.m_Xend,strandLocation.m_Yend-HgEnd);
-      endPoints->Add(endPoint);
-   }
-
-   pStartGrid->ClearGridPoints();
-   pStartGrid->AddGridPoints(startPoints);
-
-   pEndGrid->ClearGridPoints();
-   pEndGrid->AddGridPoints(endPoints);
-}
-
-void GirderLibraryEntry::ConfigureHarpedStrandGrids(Float64 HgStart,Float64 HgHP1,Float64 HgHP2,Float64 HgEnd,IStrandGrid* pEndGridAtStart, IStrandGrid* pHPGridAtStart, IStrandGrid* pHPGridAtEnd, IStrandGrid* pEndGridAtEnd) const
-{
-   // need to break local data structures into IPoints
-   CComPtr<IPoint2dCollection> start_pts, hp1_pts, hp2_pts, end_pts;
-   end_pts.CoCreateInstance(CLSID_Point2dCollection);
-   start_pts.CoCreateInstance(CLSID_Point2dCollection);
-   hp1_pts.CoCreateInstance(CLSID_Point2dCollection);
-   hp2_pts.CoCreateInstance(CLSID_Point2dCollection);
-
-   ConstHarpedStrandIterator iter(m_HarpedStrands.begin());
-   ConstHarpedStrandIterator end(m_HarpedStrands.end());
-   for ( ; iter != end; iter++ )
-   {
-      const HarpedStrandLocation& strandLocation = *iter;
-
-      CComPtr<IPoint2d> start_point, hp1_point, hp2_point, end_point;
-      start_point.CoCreateInstance(CLSID_Point2d);
-      hp1_point.CoCreateInstance(CLSID_Point2d);
-      hp2_point.CoCreateInstance(CLSID_Point2d);
-      end_point.CoCreateInstance(CLSID_Point2d);
-
-      // Adjust Y elevation so that the strand point is in Girder Section Coordinates (0,0 at top center of girder)
-
-      // assume harped points are used at the ends as well
-      start_point->Move(strandLocation.m_Xhp,strandLocation.m_Yhp-HgStart);
-      hp1_point->Move(strandLocation.m_Xhp,strandLocation.m_Yhp-HgHP1);
-      hp2_point->Move(strandLocation.m_Xhp,strandLocation.m_Yhp-HgHP2);
-      end_point->Move(strandLocation.m_Xhp,strandLocation.m_Yhp-HgEnd);
-
-      hp1_pts->Add(hp1_point);
-      hp2_pts->Add(hp2_point);
-
-      if (m_AdjustableStrandType==pgsTypes::asHarped && m_bUseDifferentHarpedGridAtEnds)
-      {
-         // different points are used at the end of the girder
-         start_point->Move(strandLocation.m_Xstart,strandLocation.m_Ystart-HgStart);
-         end_point->Move(strandLocation.m_Xend,strandLocation.m_Yend-HgEnd);
-      }
-
-      start_pts->Add(start_point);
-      end_pts->Add(end_point);
-   }
-
-   pEndGridAtStart->ClearGridPoints();
-   pEndGridAtStart->AddGridPoints(start_pts);
-
-   pHPGridAtStart->ClearGridPoints();
-   pHPGridAtStart->AddGridPoints(hp1_pts);
-
-   pHPGridAtEnd->ClearGridPoints();
-   pHPGridAtEnd->AddGridPoints(hp2_pts);
-
-   pEndGridAtEnd->ClearGridPoints();
-   pEndGridAtEnd->AddGridPoints(end_pts);
-}
-
-void GirderLibraryEntry::ConfigureTemporaryStrandGrid(Float64 HgStart,Float64 HgEnd,IStrandGrid* pStartGrid,IStrandGrid* pEndGrid) const
-{
-   // need to break local data structures into IPoints
-   CComPtr<IPoint2dCollection> startPoints, endPoints;
-   startPoints.CoCreateInstance(CLSID_Point2dCollection);
-   endPoints.CoCreateInstance(CLSID_Point2dCollection);
-
-   ConstStraightStrandIterator iter(m_TemporaryStrands.begin());
-   ConstStraightStrandIterator end(m_TemporaryStrands.end());
-   for ( ; iter != end; iter++ )
-   {
-      const StraightStrandLocation& strandLocation = *iter;
-
-      CComPtr<IPoint2d> startPoint, endPoint;
-      startPoint.CoCreateInstance(CLSID_Point2d);
-      endPoint.CoCreateInstance(CLSID_Point2d);
-
-      // Adjust Y elevation so that the strand point is in Girder Section Coordinates (0,0 at top center of girder)
-      startPoint->Move(strandLocation.m_Xstart,strandLocation.m_Ystart-HgStart);
-      startPoints->Add(startPoint);
-
-      endPoint->Move(strandLocation.m_Xend,strandLocation.m_Yend-HgEnd);
-      endPoints->Add(endPoint);
-   }
-
-   pStartGrid->ClearGridPoints();
-   pStartGrid->AddGridPoints(startPoints);
-
-   pEndGrid->ClearGridPoints();
-   pEndGrid->AddGridPoints(endPoints);
 }
 
 //======================== ACCESS     =======================================

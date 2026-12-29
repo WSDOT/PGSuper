@@ -30,6 +30,7 @@
 #include <EAF\EAFDisplayUnits.h>
 #include <EAF\EAFDocument.h>
 #include <IFace\BeamFactory.h>
+#include <GenericBridgeModel/GirderSection.h>
 
 
 
@@ -75,8 +76,6 @@ void CClosureJointLongitudinalReinforcementPage::DoDataExchange(CDataExchange* p
       const CPrecastSegmentData* pRightSegment = pParent->m_ClosureJoint.GetRightSegment();
 
       CString strMsg;
-      CComPtr<IPoint2d> point;
-      point.CoCreateInstance(CLSID_Point2d);
       int rowIdx = 1;
       for (const auto& row : rebarData.RebarRows)
       {
@@ -121,20 +120,12 @@ void CClosureJointLongitudinalReinforcementPage::DoDataExchange(CDataExchange* p
                testpnt.Y() = -(height - row.Cover);
             }
 
-            point->Move(testpnt.X(), testpnt.Y());
-
             const GirderLibraryEntry* pGdrEntry = pSegment->GetGirder()->GetGirderLibraryEntry();
             auto factory = pGdrEntry->GetBeamFactory();
 
 
-            CComPtr<IGirderSection> gdrSection;
-            factory->CreateGirderSection(pBroker, INVALID_ID, pGdrEntry->GetDimensions(), height, tbf, &gdrSection);
-
-            CComQIPtr<IShape> shape(gdrSection);
-
-            VARIANT_BOOL bPointInShape;
-            shape->PointInShape(point, &bPointInShape);
-            if (bPointInShape == VARIANT_FALSE)
+            const auto gdrSection = factory->CreateGirderSection(pBroker, pGdrEntry->GetDimensions(), height, tbf);
+            if (!gdrSection->GetShape().PointInShape(testpnt))
             {
                strMsg.Format(_T("One or more of the bars in row %d are outside of the girder section."), rowIdx);
                AfxMessageBox(strMsg);

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include "DefaultDuctName.h"
 #include <PsgLib\SegmentPTData.h>
 #include <LRFD\StrandPool.h>
 #include <IFace\Project.h>
@@ -31,11 +32,7 @@ CSegmentDuctData::CSegmentDuctData()
    m_pPTData = nullptr;
    m_pSegment = nullptr;
 
-   auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker, ILibraryNames, pLibNames);
-   std::vector<std::_tstring> vNames;
-   pLibNames->EnumDuctNames(&vNames);
-   Name = vNames.front();
+   Name = GetDefaultDuctName();
 
    pDuctLibEntry = nullptr;
 
@@ -61,11 +58,7 @@ CSegmentDuctData::CSegmentDuctData(const CPrecastSegmentData* pSegment)
 {
    m_pPTData = nullptr;
 
-   auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker, ILibraryNames, pLibNames);
-   std::vector<std::_tstring> vNames;
-   pLibNames->EnumDuctNames(&vNames);
-   Name = vNames.front();
+   Name = GetDefaultDuctName();
 
    pDuctLibEntry = nullptr;
 

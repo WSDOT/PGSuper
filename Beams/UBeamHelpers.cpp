@@ -25,26 +25,6 @@
 #include "UBeamHelpers.h"
 
 
-void GetSlope(IUBeam* beam,Float64* slope)
-{
-   Float64 d1, d4, d5;
-   Float64 w1, w2, w5;
-   beam->get_D1(&d1);
-   beam->get_D4(&d4);
-   beam->get_D5(&d5);
-   beam->get_W1(&w1);
-   beam->get_W2(&w2);
-   beam->get_W5(&w5);
-
-   Float64 rise = d1 - d4 - d5;
-   Float64 run = (w2 - w1)/2 - w5;
-
-   if ( IsZero(run) )
-      *slope = DBL_MAX;
-   else
-      *slope = rise/run;
-}
-
 Float64 ComputeSlope(Float64 t,Float64 d1,Float64 d6,Float64 w1,Float64 w2,Float64 w4)
 {
    WBFL::Math::BrentsRootFinder rootfinder;

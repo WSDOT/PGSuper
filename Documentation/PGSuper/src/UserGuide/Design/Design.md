@@ -96,7 +96,7 @@ When stress analysis is based on transformed section properties, the girder desi
 To further optimize your design, 
 1. Use the Girder Designer to design a girder. The design will be based on the transformed section properties computed from current concrete strengths and prestressing defined for the girder.
 2. Create a Spec Check report
-3. Review the section titled "Required Concrete Strengths". This section lists the minimum concrete strengths required to satisfy the allowable concrete stress limitations.
+3. Review the section titled "Required Concrete Strengths". This section lists the minimum concrete strengths required to satisfy the allowable concrete stress limitations. For lifting and hauling, the strength is based on the tension stress limit that applies at each section: the higher limit where there is sufficient bonded reinforcement, otherwise the limit without reinforcement. If the tension at a section can't be satisfied with any concrete strength, the report says so.
 4. Update the concrete strength in your girder to the minimum required values obtained from Step 3.
 5. Design the girder again. The design will be based on the transformed section properties computed from the concrete strengths defined in Step 4 and the strands determined in Step 1.
 6. Repeat until the design as converged.

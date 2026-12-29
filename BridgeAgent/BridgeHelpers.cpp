@@ -32,36 +32,6 @@
 
 #define TEMPORARY_SUPPORT_ID_OFFSET 10000
 
-HRESULT GetSuperstructureMember(IGenericBridge* pBridge,const CGirderKey& girderKey,ISuperstructureMember* *ssmbr)
-{
-   GirderIDType gdrID = ::GetSuperstructureMemberID(girderKey.groupIndex,girderKey.girderIndex);
-   return pBridge->get_SuperstructureMember(gdrID,ssmbr);
-}
-
-HRESULT GetSegment(IGenericBridge* pBridge,const CSegmentKey& segmentKey,ISuperstructureMemberSegment** segment)
-{
-   CComPtr<ISuperstructureMember> ssmbr;
-   GetSuperstructureMember(pBridge,segmentKey,&ssmbr);
-
-   return ssmbr->get_Segment(segmentKey.segmentIndex,segment);
-}
-
-HRESULT GetGirder(IGenericBridge* pBridge,const CSegmentKey& segmentKey,IPrecastGirder** girder)
-{
-   CComPtr<ISuperstructureMemberSegment> segment;
-   ::GetSegment(pBridge,segmentKey,&segment);
-
-   CComQIPtr<IItemData> itemdata(segment);
-   CComPtr<IUnknown> punk;
-   itemdata->GetItemData(CComBSTR("Precast Girder"),&punk);
-   CComQIPtr<IPrecastGirder> gdr(punk);
-
-   (*girder) = gdr;
-   (*girder)->AddRef();
-
-   return S_OK;
-}
-
 PierIDType GetPierLineID(PierIndexType pierIdx)
 {
    return pierIdx;

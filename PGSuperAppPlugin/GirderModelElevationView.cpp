@@ -63,7 +63,6 @@
 
 #include <sstream>
 
-#include <WBFLGenericBridgeTools.h>
 #include <WBFLGeometry/GeomHelpers.h>
 #include <System\Flags.h>
 
@@ -1731,23 +1730,10 @@ void CGirderModelElevationView::BuildRebarDisplayObjects(CPGSDocBase* pDoc, std:
             continue;
          }
 
-         CComPtr<IRebarLayout> rebarLayout;
-         pLongRebarGeometry->GetRebarLayout(segmentKey, &rebarLayout);
-
-         CComPtr<IEnumRebarLayoutItems> enumItems;
-         rebarLayout->get__EnumRebarLayoutItems(&enumItems);
-   
-         CComPtr<IRebarLayoutItem> rebarLayoutItem;
-         while ( enumItems->Next(1,&rebarLayoutItem,nullptr) != S_FALSE )
+         for (const auto& row : pLongRebarGeometry->GetRebarLayout(segmentKey).GetRows())
          {
-            Float64 startLoc, layoutLength, endLoc;
-            rebarLayoutItem->get_Start(&startLoc);
-            rebarLayoutItem->get_Length(&layoutLength);
-
-            startLoc = pPoi->ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey,startLoc); 
+            Float64 startLoc = pPoi->ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, row->GetStart());
             startLoc = pPoi->ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey,startLoc);
-
-            endLoc = startLoc + layoutLength;
 
             if ( running_segment_length+segment_length <= startLoc )
             {
@@ -1755,36 +1741,17 @@ void CGirderModelElevationView::BuildRebarDisplayObjects(CPGSDocBase* pDoc, std:
                // only draw rebar in the closure joint if it has been cast
                if ( eventIdx < pIBridgeDesc->GetCastClosureJointEventIndex(segmentKey.groupIndex,segmentKey.segmentIndex) )
                {
-                  rebarLayoutItem.Release();
                   running_segment_length += segment_layout_length - start_offset;
                   continue;
                }
             }
 
-            CComPtr<IEnumRebarPatterns> enumPatterns;
-            rebarLayoutItem->get__EnumRebarPatterns(&enumPatterns);
-
-            CComPtr<IRebarPattern> rebarPattern;
-            while ( enumPatterns->Next(1,&rebarPattern,nullptr) != S_FALSE )
-            {
-               // Currently, we only enter rebars in horizontal rows. If this is not the case,
-               // bars at each elevation must be drawn. Since the rebar rows are horizontal
-               // we only need to draw one.
-               IndexType nbars;
-               rebarPattern->get_Count(&nbars);
-               if (0 < nbars)
-               {
-                  CComPtr<IPoint2dCollection> profile;
-                  rebarPattern->get_Profile(0,&profile);
-                  profile->Offset(group_offset + running_segment_length,0);
-                  BuildLine(pDL, geomUtil::CreatePointCollection(profile), REBAR_COLOR);
-               }
-
-               rebarPattern.Release();
-            } // next rebar pattern
-
-            rebarLayoutItem.Release();
-        
+            // Currently, we only enter rebars in horizontal rows. If this is not the case,
+            // bars at each elevation must be drawn. Since the rebar rows are horizontal
+            // we only need to draw one.
+            auto profile = row->GetProfile();
+            for (auto& point : profile) point.Offset(group_offset + running_segment_length, 0);
+            BuildLine(pDL, profile, REBAR_COLOR);
          } // next rebar layout
    
          running_segment_length += segment_layout_length - start_offset;

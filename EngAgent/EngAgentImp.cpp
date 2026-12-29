@@ -1526,16 +1526,8 @@ Float64 CEngAgentImp::GetPrestressForcePerStrand(const pgsPointOfInterest& poi,p
    GET_IFACE(IBridge,pBridge);
    Float64 gdr_length = pBridge->GetSegmentLength(segmentKey);
 
-   const GDRCONFIG* pTheConfig;
-   if (pConfig)
-   {
-      pTheConfig = pConfig;
-   }
-   else
-   {
-      GDRCONFIG config = pBridge->GetSegmentConfiguration(segmentKey);
-      pTheConfig = &config;
-   }
+   const GDRCONFIG segmentConfig = pConfig ? GDRCONFIG() : pBridge->GetSegmentConfiguration(segmentKey);
+   const GDRCONFIG* pTheConfig = pConfig ? pConfig : &segmentConfig;
 
    // permanent option must cycle through for both straight and harped strands
    IndexType ntypes = 1;
@@ -3532,12 +3524,7 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
    
       Float64 fci;
 
-      Float64 fci_comp = artifact1->RequiredFcCompression();
-      Float64 fci_tens = artifact1->RequiredFcTensionWithoutRebar();
-      Float64 fci_tens_wrebar = artifact1->RequiredFcTensionWithRebar();
-
-      bool minRebarRequired = fci_tens<0;
-      fci = Max(fci_tens, fci_comp, fci_tens_wrebar);
+      fci = artifact1->RequiredFc(); // negative if no strength is enough
       pDetails->Fci[PS_TTS] = fci;
 
       // without TTS
@@ -3552,12 +3539,7 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       auto [result2,artifact2] = lifting_checker.DesignLifting(segmentKey,lift_config,pSegmentLiftingPointsOfInterest,&pStabilityProblem,AGENT_LOGGER_FOR_DESIGN_TOOLS);
       pDetails->L[NO_TTS] = lift_config.LeftOverhang;
    
-      fci_comp = artifact2->RequiredFcCompression();
-      fci_tens = artifact2->RequiredFcTensionWithoutRebar();
-      fci_tens_wrebar = artifact2->RequiredFcTensionWithRebar();
-
-      minRebarRequired = fci_tens<0;
-      fci = Max(fci_tens, fci_comp, fci_tens_wrebar);
+      fci = artifact2->RequiredFc(); // negative if no strength is enough
       pDetails->Fci[NO_TTS] = fci;
 
 
@@ -3576,12 +3558,7 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       auto artifact3 = lifting_checker.AnalyzeLifting(segmentKey,lift_config,pSegmentLiftingPointsOfInterest);
       pDetails->L[PT_TTS_OPTIONAL] = lift_config.LeftOverhang;
 
-      fci_comp = artifact3->RequiredFcCompression();
-      fci_tens = artifact3->RequiredFcTensionWithoutRebar();
-      fci_tens_wrebar = artifact3->RequiredFcTensionWithRebar();
-
-      minRebarRequired = fci_tens < 0 ? true : false;
-      fci = Max(fci_tens, fci_comp, fci_tens_wrebar);
+      fci = artifact3->RequiredFc(); // negative if no strength is enough
       pDetails->Fci[PT_TTS_OPTIONAL] = fci;
 
       // lifting at location for PS_TTS (required TTS)
@@ -3596,12 +3573,7 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       auto artifact4 = lifting_checker.AnalyzeLifting(segmentKey,lift_config,pSegmentLiftingPointsOfInterest);
       pDetails->L[PT_TTS_REQUIRED] = lift_config.LeftOverhang;
    
-      fci_comp = artifact4->RequiredFcCompression();
-      fci_tens = artifact4->RequiredFcTensionWithoutRebar();
-      fci_tens_wrebar = artifact4->RequiredFcTensionWithRebar();
-
-      minRebarRequired = fci_tens < 0 ? true : false;
-      fci = Max(fci_tens, fci_comp, fci_tens_wrebar);
+      fci = artifact4->RequiredFc(); // negative if no strength is enough
       pDetails->Fci[PT_TTS_REQUIRED] = fci;
    }
 
@@ -3767,20 +3739,9 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
 
       auto hauling_artifact2( hauling_checker->AnalyzeHauling(segmentKey,hauling_config,pSegmentHaulingPointsOfInterest) );
    
-      Float64 fc;
-      Float64 fc_tens1, fc_comp1, fc_tens_wrebar1;
-      hauling_artifact2->GetRequiredConcreteStrength(WBFL::Stability::HaulingSlope::CrownSlope, &fc_comp1, &fc_tens1, &fc_tens_wrebar1);
-      Float64 fc_tens2, fc_comp2, fc_tens_wrebar2;
-      hauling_artifact2->GetRequiredConcreteStrength(WBFL::Stability::HaulingSlope::Superelevation, &fc_comp2, &fc_tens2, &fc_tens_wrebar2);
+      Float64 fc = hauling_artifact2->GetRequiredConcreteStrength(); // negative if no strength is enough
 
-      Float64 fc_tens = Max(fc_tens1, fc_tens2);
-      Float64 fc_comp = Max(fc_comp1, fc_comp2);
-      Float64 fc_tens_wrebar = Max(fc_tens_wrebar1, fc_tens_wrebar2);
-
-      bool minRebarRequired = fc_tens < 0;
-      fc = Max(fc_tens, fc_comp, fc_tens_wrebar);
-
-      if ( fcMax < fc )
+      if ( fc < 0 || fcMax < fc )
       {
          // went too far
          L -= inc; // back up
@@ -3844,18 +3805,7 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
          return false;
       }
 
-      Float64 fc;
-      Float64 fc_tens1, fc_comp1, fc_tens_wrebar1;
-      hauling_artifact2->GetRequiredConcreteStrength(WBFL::Stability::HaulingSlope::CrownSlope, &fc_comp1, &fc_tens1, &fc_tens_wrebar1);
-      Float64 fc_tens2, fc_comp2, fc_tens_wrebar2;
-      hauling_artifact2->GetRequiredConcreteStrength(WBFL::Stability::HaulingSlope::Superelevation, &fc_comp2, &fc_tens2, &fc_tens_wrebar2);
-
-      Float64 fc_tens = Max(fc_tens1, fc_tens2);
-      Float64 fc_comp = Max(fc_comp1, fc_comp2);
-      Float64 fc_tens_wrebar = Max(fc_tens_wrebar1, fc_tens_wrebar2);
-
-      bool minRebarRequired = fc_tens < 0;
-      fc = Max(fc_tens, fc_comp, fc_tens_wrebar);
+      Float64 fc = hauling_artifact2->GetRequiredConcreteStrength(); // negative if no strength is enough
 
       // check factors of safety
       Float64 FScr = Min(hauling_artifact2->GetMinFsForCracking(WBFL::Stability::HaulingSlope::CrownSlope),hauling_artifact2->GetMinFsForCracking(WBFL::Stability::HaulingSlope::Superelevation));
@@ -3864,7 +3814,7 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       bool bFS = ( FSrMin <= FSr && FScrMin <= FScr );
 
       // check concrete stress
-      bool bFc = (fc <= fcMax );
+      bool bFc = (0 <= fc && fc <= fcMax );
 
 
       if ( bFS && bFc )

@@ -59,11 +59,11 @@ in `Include\Plugins\BeamFactoryCATID.h`; the families themselves register under 
 `PGS::Beams::BeamFactory` (`Include\IFace\BeamFactory.h`) is a large interface - a beam factory is
 responsible for everything the application needs to work with a cross section. In broad groups:
 
-- **Geometry** - `CreateGirderSection`, `CreateSegment`/`ConfigureSegment`, `CreateSegmentShape`,
-  `GetSegmentHeight`, `LayoutSectionChangePointsOfInterest`.
+- **Geometry** - `CreateGirderSection`, `CreateSegment`, `GetSegmentHeight`,
+  `LayoutSectionChangePointsOfInterest`. See \ref beam_type_geometry "The geometry of a beam".
 - **Structural analysis integration** - `CreateDistFactorEngineer` (LRFD live-load distribution
-  factors), `CreatePsLossEngineer` (prestress losses), `CreateStrandMover` (harped strand
-  relocation).
+  factors), `CreatePsLossEngineer` (prestress losses), `CreateHarpedStrandMover` (harped
+  strand relocation).
 - **Dimensions** - `GetDimensionNames`/`GetDimensionUnits`/`GetDefaultDimensions`,
   `ValidateDimensions`, `SaveSectionDimensions`/`LoadSectionDimensions`.
 - **UI integration** - `GetImage`/`GetIcon`/`GetImageResourceName` and the various schematic-image
@@ -82,6 +82,50 @@ once via `T::GetInstance()` rather than per-use, since they hold no per-document
 spliced-girder construction (variable-depth sections, end blocks, web thickening) - implement this
 instead of plain `BeamFactory` if your shape supports being built up from segments joined by
 closure joints.
+
+# The geometry of a beam {#beam_type_geometry}
+The geometry is made of ordinary C++ objects from the `WBFL::GenericBridge` library
+(`GenericBridgeModel\GenericBridgeModel.h`). There are three of them.
+
+- **The section** - `CreateGirderSection` returns a `GirderSection` made from the dimensions. The
+  library has sections for the usual shapes (flanged girders, boxes, U-girders, multi-web girders,
+  voided slabs). Derive your own class from `GirderSection` if none of them fits. Things only some
+  sections can do are separate base classes, such as `VariableDepthSection`, `WidenableWebSection`
+  and `JointedSection`. A section says what it can do by deriving from them.
+- **The segment** - `CreateSegment` returns a `GirderSegment`: the section along the length of the
+  segment. Everything it needs is in the `BeamFactory::SegmentDescription` that it is given. Use
+  only that, and don't ask the bridge agent for the segment, because the segment can be one that a
+  dialog is still editing.
+- **The harped strand mover** - `CreateHarpedStrandMover` returns a `HarpedStrandMover`: the regions
+  of the section where harped strands can be.
+
+`Include\Beams\SegmentFactory.h` and `Include\Beams\HarpedStrandMoverFactory.h` have the parts that
+are the same for many beams. A beam with the same section from end to end needs only this:
+~~~
+std::unique_ptr<WBFL::GenericBridge::GirderSegment> CMyBeamFactory::CreateSegment(
+   std::shared_ptr<WBFL::EAF::Broker> pBroker, const SegmentDescription& description) const
+{
+   return PGS::Beams::CreatePrismaticSegment(*this, pBroker, description);
+}
+
+std::shared_ptr<const WBFL::GenericBridge::HarpedStrandMover> CMyBeamFactory::CreateHarpedStrandMover(
+   const BeamFactory::Dimensions& dimensions, Float64 Hg) const
+{
+   // One web in the center of the girder. Hg is negative when the height is the one in the dimensions.
+   const Float64 webWidth = GetDimension(dimensions, _T("T1")); // GetDimension is this factory's own look-up by name
+   const Float64 height = Hg < 0.0 ? GetBeamHeight(dimensions, pgsTypes::metStart) : Hg;
+   return PGS::Beams::CreateVerticalWebMover({ 0.0 }, webWidth, height);
+}
+~~~
+Spliced beams use `CreateSplicedSegment`, `GetSegmentHeight` and `GetSegmentBottomFlangeDepth` from the
+same header.
+
+Dimensions that can't be built are reported by an exception (`XGenericBridge`). Don't return a null
+pointer. `ValidateDimensions` is where the user is told about bad dimensions, before that happens.
+
+If your beam was written for an earlier version, its COM classes for the section and the segment are
+replaced by these C++ classes. `ConfigureSegment` and `CreateSegmentShape` are gone: the segment is
+complete when `CreateSegment` returns it, and its shape comes from the segment.
 
 # Version compatibility
 Two optional interfaces exist specifically because a beam factory's data outlives any one version

@@ -116,10 +116,7 @@ void CConcreteManager::ValidateConcrete() const
             pDeck->Concrete.StrengthDensity,
             false /* ignore LRFD range checks */);
 
-         if (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition())
-         {
-            modE *= (pDeck->Concrete.EcK1*pDeck->Concrete.EcK2);
-         }
+         modE *= WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(pDeck->Concrete.EcK1, pDeck->Concrete.EcK2);
       }
 
       // save these parameters for later so we don't have to look them up every time they are needed
@@ -184,10 +181,7 @@ void CConcreteManager::ValidateConcrete() const
                                     pLeftRailingSystem->Concrete.StrengthDensity, 
                                     false /* ignore LRFD range checks */ );
 
-      if ( WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition() )
-      {
-         modE *= pLeftRailingSystem->Concrete.EcK1*pLeftRailingSystem->Concrete.EcK2;
-      }
+      modE *= WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(pLeftRailingSystem->Concrete.EcK1, pLeftRailingSystem->Concrete.EcK2);
    }
 
    Float64 time_step = time_at_casting + cure_time;
@@ -205,10 +199,7 @@ void CConcreteManager::ValidateConcrete() const
                                     pRightRailingSystem->Concrete.StrengthDensity, 
                                     false /* ignore LRFD range checks */ );
 
-      if ( WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition() )
-      {
-         modE *= pRightRailingSystem->Concrete.EcK1*pRightRailingSystem->Concrete.EcK2;
-      }
+      modE *= WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(pRightRailingSystem->Concrete.EcK1, pRightRailingSystem->Concrete.EcK2);
    }
 
    m_pRailingConcrete[pgsTypes::tboRight] = CreateConcreteModel(_T("Right Railing Concrete"), pRightRailingSystem->Concrete,time_at_casting,cure_time,age_at_initial_loading,time_step);
@@ -298,10 +289,7 @@ void CConcreteManager::ValidateConcrete() const
             LJConcrete.StrengthDensity,
             false /* ignore LRFD range checks */);
 
-         if (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition())
-         {
-            modE *= (LJConcrete.EcK1*LJConcrete.EcK2);
-         }
+         modE *= WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(LJConcrete.EcK1, LJConcrete.EcK2);
       }
 
       // save these parameters for later so we don't have to look them up every time they are needed
@@ -348,10 +336,7 @@ void CConcreteManager::ValidateConcrete() const
                                            concrete.StrengthDensity, 
                                            false /* ignore LRFD range checks */ );
 
-            if ( WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition() )
-            {
-               modE *= (concrete.EcK1 * concrete.EcK2);
-            }
+            modE *= WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(concrete.EcK1, concrete.EcK2);
          }
 
          std::unique_ptr<WBFL::Materials::SimpleConcrete> pPierConcrete = std::make_unique<WBFL::Materials::SimpleConcrete>(_T("Pier Concrete"),concrete.Fc,concrete.StrengthDensity, concrete.WeightDensity,modE,0.0/*dummy frShear*/, 0.0/*dummy frMoment*/);
@@ -1138,6 +1123,9 @@ std::unique_ptr<WBFL::Materials::ConcreteBase> CConcreteManager::CreateConcreteM
 
 void CConcreteManager::CreateConcrete(const CConcreteMaterial& concrete,LPCTSTR strName,WBFL::Materials::SimpleConcrete* pReleaseConc,WBFL::Materials::SimpleConcrete* pConcrete) const
 {
+   // K1 and K2 are part of the LRFD equation that estimates Ec from the strength and unit weight, so they are only applied to
+   // the computed values of Eci and Ec. Values that the user gave aren't estimates. They are used as given.
+   // LRFDTimeDependentConcrete::GetEc does the same for the time-step method.
    Float64 modE;
    if ( concrete.bUserEci )
    {
@@ -1149,10 +1137,7 @@ void CConcreteManager::CreateConcrete(const CConcreteMaterial& concrete,LPCTSTR 
                                      concrete.StrengthDensity, 
                                      false /* ignore LRFD range checks */ );
 
-      if ( WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition() )
-      {
-         modE *= (concrete.EcK1 * concrete.EcK2);
-      }
+      modE *= WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(concrete.EcK1, concrete.EcK2);
    }
 
    Float64 lambda = WBFL::LRFD::ConcreteUtil::ComputeConcreteDensityModificationFactor((WBFL::Materials::ConcreteType)concrete.Type,concrete.StrengthDensity,concrete.bHasFct,concrete.Fct,concrete.Fc);
@@ -1184,10 +1169,7 @@ void CConcreteManager::CreateConcrete(const CConcreteMaterial& concrete,LPCTSTR 
                                      concrete.StrengthDensity, 
                                      false /* ignore LRFD range checks */ );
 
-      if ( WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims <= WBFL::LRFD::BDSManager::GetEdition() )
-      {
-         modE *= (concrete.EcK1 * concrete.EcK2);
-      }
+      modE *= WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(concrete.EcK1, concrete.EcK2);
    }
 
    // get the modulus of rupture.
@@ -1914,7 +1896,8 @@ Float64 CConcreteManager::GetShearModRupture(Float64 fc,pgsTypes::ConcreteType t
 
 Float64 CConcreteManager::GetEconc(pgsTypes::ConcreteType type, Float64 fc,Float64 density,Float64 K1,Float64 K2) const
 {
-   return K1*K2*WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)type, fc,density, false ); // ignore LRFD limits
+   // K1 and K2 count only for the 2005 interims and later
+   return WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(K1, K2)*WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)type, fc,density, false ); // ignore LRFD limits
 }
 
 bool CConcreteManager::HasUHPC() const
@@ -2694,6 +2677,7 @@ std::unique_ptr<WBFL::LRFD::LRFDTimeDependentConcrete> CConcreteManager::CreateT
    if ( concrete.bBasePropertiesOnInitialValues )
    {
       // back out Fc28 and Ec28 based on properties at time of casting
+      // If the user gave Eci, the modulus changes with time by ACI 209 so that it is Eci at this age. See LRFDTimeDependentConcrete::GetEc
       pConcrete->SetFc28(concrete.Fci,ageAtInitialLoading);
       pConcrete->UserEc28(concrete.bUserEci);
       pConcrete->SetEc28(concrete.Eci,ageAtInitialLoading);

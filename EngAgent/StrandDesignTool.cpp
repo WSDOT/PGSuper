@@ -221,6 +221,7 @@ void pgsStrandDesignTool::Initialize(std::weak_ptr<WBFL::EAF::Broker> pBroker, S
    conc.SetAggSplittingStrength(pSegmentMaterial->Concrete.Fct);
 
    m_pArtifact->SetConcrete(conc);
+   m_pArtifact->SetEcCorrectionFactors(pSegmentMaterial->Concrete.EcK1, pSegmentMaterial->Concrete.EcK2); // also updates Ec of the concrete
 
    if (pSegmentMaterial->Concrete.bUserEc)
    {

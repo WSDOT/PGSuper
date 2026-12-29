@@ -39,7 +39,6 @@ namespace PGS {namespace Library{class DifferenceItem;};};
 #pragma warning(disable:4231)
 PSGLIBTPL WBFL::System::SubjectT<TrafficBarrierEntryObserver, TrafficBarrierEntry>;
 
-interface ISidewalkBarrier;
 
 /*****************************************************************************
 CLASS 

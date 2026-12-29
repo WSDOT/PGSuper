@@ -36,7 +36,6 @@
 #include <PsgLib\PrecastSegmentData.h>
 #include <PsgLib\SplicedGirderData.h>
 #include <PsgLib\GirderGroupData.h>
-#include <IFace\AgeAdjustedMaterial.h>
 
 // String for interior girder override and macro to report it
 #define LLDF_INTOVERRIDE_STR _T("Note: Using distribution factor for interior girder. Project Criteria set so exterior girder factor cannot be less than interior.")
@@ -59,10 +58,7 @@ namespace PGS
       CLSID BEAMSFUNC GetBeamCLSID(IndexType idx);
       CATID BEAMSFUNC GetBeamCATID(IndexType idx);
 
-      void BEAMSFUNC BuildAgeAdjustedGirderMaterialModel(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CPrecastSegmentData* pSegment,ISuperstructureMemberSegment* segment,IAgeAdjustedMaterial** ppMaterial);
-      void BEAMSFUNC BuildAgeAdjustedJointMaterialModel(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, ISuperstructureMemberSegment* segment, IAgeAdjustedMaterial** ppMaterial);
 
-      void BEAMSFUNC MakeRectangle(Float64 width, Float64 depth, Float64 xOffset, Float64 yOffset,IShape** ppShape);
 
       bool BEAMSFUNC IsInEndBlock(Float64 Xs, pgsTypes::SectionBias sectionBias, Float64 leftEndBlockLength, Float64 rightEndBlockLength, Float64 Lg);
       bool BEAMSFUNC IsInEndBlock(Float64 Xs, pgsTypes::SectionBias sectionBias, Float64 endBlockLength, Float64 Lg);

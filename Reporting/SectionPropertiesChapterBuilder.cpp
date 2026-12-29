@@ -37,6 +37,7 @@
 #include <Graphing/GraphXY.h>
 #include <atlimage.h>
 #include <Reporter\PngImage.h>
+#include <WBFLGeometry/GeomHelpers.h>
 
 using namespace WBFL::Reporter;
 
@@ -413,9 +414,6 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
    std::vector<CComPtr<IShapeProperties>> voidShapeProperties;
 
    GET_IFACE2(pBroker, ISectionProperties, pSectProp);
-
-   SectProp steelElasticProp = pSectProp->GetSectionProperties(intervalIdx, poi, pgsTypes::SectionPropertyType::sptTransformed);
-   CComQIPtr<ICompositeSectionEx> steelCompositeAdapter(steelElasticProp.Section);
 
    bool bNetProps = false;
 
@@ -820,9 +818,6 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
 
        GET_IFACE2(pBroker, ILongRebarGeometry, pRebarGeom);
        pgsPointOfInterest barCutPoi(poi);
-       CComPtr<IRebarSection> rebar_section;
-       pRebarGeom->GetRebars(barCutPoi, &rebar_section);
-
        IndexType idx = 0;
 
        if (0 < secondaryPoints.size())
@@ -854,33 +849,18 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
            }
        }
 
-       CComPtr<IEnumRebarSectionItem> enumItems;
-       rebar_section->get__EnumRebarSectionItem(&enumItems);
-
-       CComPtr<IRebarSectionItem> item;
-       while (enumItems->Next(1, &item, nullptr) != S_FALSE)
+       for (const auto& bar : pRebarGeom->GetRebars(barCutPoi))
        {
-           CComPtr<IPoint2d> location;
-           item->get_Location(&location);
-
-           location->get_X(&x);
-           location->get_Y(&y);
-
+           x = bar.Location.X();
+           y = bar.Location.Y();
            vSteelProperties.emplace_back(Rebar, x, y);
-
-           CComPtr<IRebar> rebar;
-           item->get_Rebar(&rebar);
-           Float64 as;
-           rebar->get_NominalArea(&as);
 
            (*pRebarPropertiesTable)(row + idx, 0) << length.SetValue(x);
            (*pRebarPropertiesTable)(row + idx, 1) << length.SetValue(y);
            area.ShowUnitTag(false);
-           (*pRebarPropertiesTable)(row + idx, 2) << area.SetValue(as);
+           (*pRebarPropertiesTable)(row + idx, 2) << area.SetValue(bar.Rebar->GetNominalArea());
 
            idx++;
-
-           item.Release();
        }
        
 
@@ -1168,6 +1148,22 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
 
 void CSectionPropertiesChapterBuilder::WriteSectionProperties(Paragraph& para, CComPtr<IShapeProperties>& shapeProps) const
 {
+    Float64 area, Ixx, Iyy, Ixy, xLeft, yBottom, xRight, yTop;
+    shapeProps->get_Area(&area);
+    shapeProps->get_Ixx(&Ixx);
+    shapeProps->get_Iyy(&Iyy);
+    shapeProps->get_Ixy(&Ixy);
+    shapeProps->get_Xleft(&xLeft);
+    shapeProps->get_Ybottom(&yBottom);
+    shapeProps->get_Xright(&xRight);
+    shapeProps->get_Ytop(&yTop);
+    CComPtr<IPoint2d> centroid;
+    shapeProps->get_Centroid(&centroid);
+    WriteSectionProperties(para, WBFL::Geometry::ShapeProperties(area, geomUtil::GetPoint(centroid), Ixx, Iyy, Ixy, xLeft, yBottom, xRight, yTop));
+}
+
+void CSectionPropertiesChapterBuilder::WriteSectionProperties(Paragraph& para, const WBFL::Geometry::ShapeProperties& shapeProps) const
+{
     CEAFApp* pApp = EAFGetApp();
     const WBFL::Units::IndirectMeasure* pDispUnits = pApp->GetDisplayUnits();
 
@@ -1175,35 +1171,12 @@ void CSectionPropertiesChapterBuilder::WriteSectionProperties(Paragraph& para, C
     INIT_UV_PROTOTYPE(Length2UnitValue, area, pDispUnits->Area, true);
     INIT_UV_PROTOTYPE(Length4UnitValue, momentOfInertia, pDispUnits->MomentOfInertia, true);
 
-    Float64 Area;
-    shapeProps->get_Area(&Area);
-    Float64 Ixx;
-    shapeProps->get_Ixx(&Ixx);
-    Float64 Iyy;
-    shapeProps->get_Iyy(&Iyy);
-    Float64 Ixy;
-    shapeProps->get_Ixy(&Ixy);
-    Float64 yt;
-    shapeProps->get_Ytop(&yt);
-    Float64 yb;
-    shapeProps->get_Ybottom(&yb);
-    Float64 xl;
-    shapeProps->get_Xleft(&xl);
-    Float64 xr;
-    shapeProps->get_Xright(&xr);
-
-    CComPtr<IPoint2d> pntCG;
-    shapeProps->get_Centroid(&pntCG);
-
-    Float64 xcg, ycg;
-    pntCG->Location(&xcg, &ycg);
-
-    para << _T("A")<< _T(" = ") << area.SetValue(Area) << rptNewLine;
-    para << Overline(_T("x")) << _T(" = ") << length.SetValue(xcg) << rptNewLine;
-    para << Overline(_T("y")) << _T(" = ") << length.SetValue(ycg) << rptNewLine;
-    para << Sub2(_T("I"), _T("x")) << _T(" = ") << momentOfInertia.SetValue(Ixx) << rptNewLine;
-    para << Sub2(_T("I"), _T("y")) << _T(" = ") << momentOfInertia.SetValue(Iyy) << rptNewLine;
-    para << Sub2(_T("I"), _T("xy")) << _T(" = ") << momentOfInertia.SetValue(Ixy) << rptNewLine;
+    para << _T("A")<< _T(" = ") << area.SetValue(shapeProps.GetArea()) << rptNewLine;
+    para << Overline(_T("x")) << _T(" = ") << length.SetValue(shapeProps.GetCentroid().X()) << rptNewLine;
+    para << Overline(_T("y")) << _T(" = ") << length.SetValue(shapeProps.GetCentroid().Y()) << rptNewLine;
+    para << Sub2(_T("I"), _T("x")) << _T(" = ") << momentOfInertia.SetValue(shapeProps.GetIxx()) << rptNewLine;
+    para << Sub2(_T("I"), _T("y")) << _T(" = ") << momentOfInertia.SetValue(shapeProps.GetIyy()) << rptNewLine;
+    para << Sub2(_T("I"), _T("xy")) << _T(" = ") << momentOfInertia.SetValue(shapeProps.GetIxy()) << rptNewLine;
 }
 
 

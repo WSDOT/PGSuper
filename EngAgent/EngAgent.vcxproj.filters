@@ -37,6 +37,9 @@
     <ClCompile Include="RaisedStraightStrandDesignTool.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="StrandResequencer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ShearCapacityEngineer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -136,6 +139,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="RaisedStraightStrandDesignTool.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="StrandResequencer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Resource.h">

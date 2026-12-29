@@ -210,6 +210,7 @@
   <ItemGroup>
     <ClInclude Include="..\Include\IFace\GirderHandling.h" />
     <ClInclude Include="..\Include\IFace\Project.h" />
+    <ClInclude Include="..\Include\IFace\RoadwayData.h" />
     <ClInclude Include="..\Include\IFace\RatingSpecification.h" />
     <ClInclude Include="CLSID.h" />
     <ClInclude Include="CPProjectAgent.h" />

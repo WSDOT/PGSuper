@@ -28,11 +28,11 @@
 #include "GirderSegmentTendonsPage.h"
 #include "GirderSegmentDlg.h"
 
-#include <GenericBridge\Helpers.h>
 
 #include <IFace/Tools.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
+#include <GenericBridgeModel/GirderSection.h>
 #include <IFace\PrestressForce.h>
 #include <EAF\EAFDisplayUnits.h>
 #include <EAF\EAFDocument.h>
@@ -162,17 +162,15 @@ void CGirderSegmentTendonsPage::UpdateSectionDepth()
    ATLASSERT(vPoi.size() == 3);
 
    GET_IFACE2(pBroker, IShapes, pShapes);
-   std::array<CComPtr<IShape>, 3> shape;
-   std::array<CComPtr<IRect2d>, 3> bounding_box;
    std::array<UINT, 3> nIDC{ IDC_HG_START,IDC_HG_MIDDLE,IDC_HG_END };
    for (int i = 0; i < 3; i++)
    {
 	   const pgsPointOfInterest& poi(vPoi[i]);
-       pShapes->GetSegmentShape(m_pSegment, poi.GetDistFromStart(), (i == 0 ? pgsTypes::sbRight : pgsTypes::sbLeft), &shape[i]);
-      shape[i]->get_BoundingBox(&bounding_box[i]);
-      Float64 Hg;
-      bounding_box[i]->get_Height(&Hg);
-      GetDlgItem(nIDC[i])->SetWindowText(::FormatDimension(Hg, pDisplayUnits->GetComponentDimUnit()));
+      const auto section = pShapes->CreateSegmentSection(*m_pSegment, poi.GetDistFromStart(), i == 0 ? pgsTypes::sbRight : pgsTypes::sbLeft);
+      if (section)
+         GetDlgItem(nIDC[i])->SetWindowText(::FormatDimension(section->GetShape().GetBoundingBox().Height(), pDisplayUnits->GetComponentDimUnit()));
+      else
+         GetDlgItem(nIDC[i])->SetWindowText(_T("")); // the segment can't be modeled with the input
    }
 }
 

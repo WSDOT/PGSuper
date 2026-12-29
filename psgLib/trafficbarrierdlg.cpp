@@ -28,7 +28,6 @@
 #include "TrafficBarrierDlg.h"
 #include "TrafficBarrierViewDialog.h"
 #include <MfcTools\CustomDDX.h>
-#include <WBFLGenericBridge.h>
 
 #include <LRFD\ConcreteUtil.h>
 

@@ -2609,33 +2609,18 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
 
       auto ssGirderRebar = CreateGirderRebarMaterial(poi);
 
-      CComPtr<IRebarSection> rebar_section;
-      pRebarGeom->GetRebars(barCutPoi,&rebar_section);
-      
-      CComPtr<IEnumRebarSectionItem> enumItems;
-      rebar_section->get__EnumRebarSectionItem(&enumItems);
-
-      CComPtr<IRebarSectionItem> item;
-      while ( enumItems->Next(1,&item,nullptr) != S_FALSE )
+      for (const auto& bar : pRebarGeom->GetRebars(barCutPoi))
       {
-         CComPtr<IPoint2d> location;
-         item->get_Location(&location);
+         const Float64 as = bar.Rebar->GetNominalArea();
 
-         CComPtr<IRebar> rebar;
-         item->get_Rebar(&rebar);
-         Float64 as;
-         rebar->get_NominalArea(&as);
-
-         Float64 dev_length_factor = pRebarGeom->GetDevLengthFactor(barCutPoi,item);
+         Float64 dev_length_factor = pRebarGeom->GetDevLengthFactor(barCutPoi, bar);
 
          if (dev_length_factor > 0) // don't add bars that are cut off
          {
-            WBFL::Geometry::Point2d pntBar = geomUtil::GetPoint(location);
+            WBFL::Geometry::Point2d pntBar = bar.Location;
             pntBar.Offset(0, sacDepth);
             add_reinforcement(_T("Girder Rebar"), dev_length_factor * as, pntBar, ssGirderRebar, ssGirder, 0.0);
          }
-
-         item.Release();
       }
    }
 

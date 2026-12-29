@@ -23,12 +23,12 @@
 // BoxBeamFactory2.cpp : Implementation of CBoxBeamFactory2
 #include "stdafx.h"
 #include "Beams.h"
+#include "resource.h"
 
 
 #include "BoxBeamFactory2.h"
 #include "BoxBeamDistFactorEngineer.h"
 #include <Beams/PsBeamLossEngineer.h>
-#include "StrandMoverImpl.h"
 #include <GeomModel\PrecastBeam.h>
 #include <MathEx.h>
 #include <sstream>
@@ -41,6 +41,10 @@
 #include <EAF/EAFStatusCenter.h>
 #include <PgsExt\StatusItem.h>
 #include <System\XStructuredLoad.h>
+
+#include <GenericBridgeModel/GenericBridgeModel.h>
+#include <Beams/SegmentFactory.h>
+#include <Beams/HarpedStrandMoverFactory.h>
 
 using namespace PGS::Beams;
 
@@ -378,73 +382,12 @@ BeamFactory::Dimensions BoxBeamFactory2::LoadSectionDimensions(WBFL::System::ISt
    return dimensions;
 }
 
-void BoxBeamFactory2::CreateStrandMover(const BeamFactory::Dimensions& dimensions,  Float64 Hg,
-                                  BeamFactory::BeamFace endTopFace, Float64 endTopLimit, BeamFactory::BeamFace endBottomFace, Float64 endBottomLimit, 
-                                  BeamFactory::BeamFace hpTopFace, Float64 hpTopLimit, BeamFactory::BeamFace hpBottomFace, Float64 hpBottomLimit, 
-                                  Float64 endIncrement, Float64 hpIncrement, IStrandMover** strandMover) const
+std::shared_ptr<const WBFL::GenericBridge::HarpedStrandMover> BoxBeamFactory2::CreateHarpedStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg) const
 {
-   HRESULT hr = S_OK;
-
-   CComObject<CStrandMoverImpl>* pStrandMover;
-   CComObject<CStrandMoverImpl>::CreateInstance(&pStrandMover);
-
-   CComPtr<IStrandMover> sm = pStrandMover;
-
-   // set the shapes for harped strand bounds - only in the thinnest part of the webs
-   Float64 H1 = GetDimension(dimensions,_T("H1"));
-   Float64 H2 = GetDimension(dimensions,_T("H2"));
-   Float64 H3 = GetDimension(dimensions,_T("H3"));
-   Float64 W1 = GetDimension(dimensions,_T("W1"));
-   Float64 W2 = GetDimension(dimensions,_T("W2"));
-   Float64 W4 = GetDimension(dimensions,_T("W4"));
-
-   Float64 width = W1-W4;
-   Float64 depth = (Hg < 0 ? H1+H2+H3 : Hg);
-
-   CComPtr<IRectangle> lft_harp_rect, rgt_harp_rect;
-   hr = lft_harp_rect.CoCreateInstance(CLSID_Rect);
-   ATLASSERT (SUCCEEDED(hr));
-   hr = rgt_harp_rect.CoCreateInstance(CLSID_Rect);
-   ATLASSERT (SUCCEEDED(hr));
-
-   lft_harp_rect->put_Width(width);
-   lft_harp_rect->put_Height(depth);
-   rgt_harp_rect->put_Width(width);
-   rgt_harp_rect->put_Height(depth);
-
-   Float64 hook_offset = (W2 + width)/2.0;
-
-   CComPtr<IPoint2d> lft_hook, rgt_hook;
-   lft_hook.CoCreateInstance(CLSID_Point2d);
-   rgt_hook.CoCreateInstance(CLSID_Point2d);
-
-   lft_hook->Move(-hook_offset, -depth/2.0);
-   rgt_hook->Move( hook_offset, -depth/2.0);
-
-   lft_harp_rect->putref_HookPoint(lft_hook);
-   rgt_harp_rect->putref_HookPoint(rgt_hook);
-
-   CComPtr<IShape> lft_shape, rgt_shape;
-   lft_harp_rect->get_Shape(&lft_shape);
-   rgt_harp_rect->get_Shape(&rgt_shape);
-
-   CComQIPtr<IConfigureStrandMover> configurer(sm);
-   hr = configurer->AddRegion(lft_shape, 0.0);
-   ATLASSERT (SUCCEEDED(hr));
-   hr = configurer->AddRegion(rgt_shape, 0.0);
-   ATLASSERT (SUCCEEDED(hr));
-
-   // set vertical offset bounds and increments
-   Float64 hptb  = hpTopFace     == BeamFactory::BeamFace::Bottom ? hpTopLimit     - depth : -hpTopLimit;
-   Float64 hpbb  = hpBottomFace  == BeamFactory::BeamFace::Bottom ? hpBottomLimit  - depth : -hpBottomLimit;
-   Float64 endtb = endTopFace    == BeamFactory::BeamFace::Bottom ? endTopLimit    - depth : -endTopLimit;
-   Float64 endbb = endBottomFace == BeamFactory::BeamFace::Bottom ? endBottomLimit - depth : -endBottomLimit;
-
-   hr = configurer->SetHarpedStrandOffsetBounds(0, depth, endtb, endbb, hptb, hpbb, hptb, hpbb, endtb, endbb, endIncrement, hpIncrement);
-   ATLASSERT (SUCCEEDED(hr));
-
-   hr = sm.CopyTo(strandMover);
-   ATLASSERT (SUCCEEDED(hr));
+   const Float64 depth = Hg < 0.0 ? GetDimension(dimensions, _T("H1")) + GetDimension(dimensions, _T("H2")) + GetDimension(dimensions, _T("H3")) : Hg;
+   const Float64 width = GetDimension(dimensions, _T("W1")) - GetDimension(dimensions, _T("W4"));
+   const Float64 Xweb = (GetDimension(dimensions, _T("W2")) + width) / 2;
+   return CreateVerticalWebMover({ -Xweb, Xweb }, width, depth);
 }
 
 std::_tstring BoxBeamFactory2::GetImage() const
@@ -581,36 +524,36 @@ void BoxBeamFactory2::GetBeamTopWidth(const BeamFactory::Dimensions& dimensions,
    *pRightWidth = top;
 }
 
-void BoxBeamFactory2::DimensionBeam(const BeamFactory::Dimensions& dimensions, IBoxBeam* pBeam) const
+void BoxBeamFactory2::DimensionBeam(const BeamFactory::Dimensions& dimensions, WBFL::Geometry::BoxBeam& beam) const
 {
    Float64 H1, H2, H3, H4, H5, W1, W2, W3, W4, F1, F2, C1, J, endBlockLength;
    GetDimensions(dimensions, H1, H2, H3, H4, H5, W1, W2, W3, W4, F1, F2, C1, J, endBlockLength);
 
    Float64 ht = H1 + H2 + H3;
 
-   pBeam->put_H1(H1);
-   pBeam->put_H2(H2);
-   pBeam->put_H3(H3);
-   pBeam->put_H4(H4);
+   beam.SetH1(H1);
+   beam.SetH2(H2);
+   beam.SetH3(H3);
+   beam.SetH4(H4);
 
    if (0.0 < H4)
    {
-      pBeam->put_H5(W4 - W3); // 45 deg chamfer
+      beam.SetH5(W4 - W3); // 45 deg chamfer
    }
    else
    {
-      pBeam->put_H5(0.0); // 45 deg chamfer
+      beam.SetH5(0.0); // 45 deg chamfer
    }
 
-   pBeam->put_H6(W4);
-   pBeam->put_H7(ht - H5 - H4);
-   pBeam->put_W1(W4 - W3);
-   pBeam->put_W2(W1 - W4);
-   pBeam->put_W3(W2);
-   pBeam->put_W4(W4);
-   pBeam->put_F1(F1);
-   pBeam->put_F2(F2);
-   pBeam->put_C1(C1);
+   beam.SetH6(W4);
+   beam.SetH7(ht - H5 - H4);
+   beam.SetW1(W4 - W3);
+   beam.SetW2(W1 - W4);
+   beam.SetW3(W2);
+   beam.SetW4(W4);
+   beam.SetF1(F1);
+   beam.SetF2(F2);
+   beam.SetC1(C1);
 
-   __super::DimensionBeam(dimensions, pBeam);
+   __super::DimensionBeam(dimensions, beam);
 }

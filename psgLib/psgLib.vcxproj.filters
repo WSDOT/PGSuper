@@ -157,6 +157,9 @@
     <ClCompile Include="RenameLibraryEntry.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="SectionDrawing.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="SectionViewDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -424,6 +427,9 @@
     <ClCompile Include="LongitudinalRebarData.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="PGSExceptions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="PierData.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -619,6 +625,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PsgLib\GirderLibraryEntry.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PsgLib\SectionDrawing.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="GirderMainSheet.h">
@@ -1018,6 +1027,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\psgLib\DistributedLoadData.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\psgLib\PGSExceptions.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\psgLib\PierData2.h">

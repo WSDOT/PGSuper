@@ -198,11 +198,17 @@ void pgsKdotHaulingStressAnalysisArtifact::GetAlternativeTensileStressParameters
    *fLimit   = m_fLimit;
 }
 
-void pgsKdotHaulingStressAnalysisArtifact::SetRequiredConcreteStrength(Float64 fciComp,Float64 fciTensNoRebar,Float64 fciTensWithRebar)
+void pgsKdotHaulingStressAnalysisArtifact::SetRequiredConcreteStrength(Float64 fciComp,Float64 fciTensNoRebar,Float64 fciTensWithRebar,bool bIsAdequateRebar)
 {
    m_ReqdCompConcreteStrength = fciComp;
    m_ReqdTensConcreteStrengthNoRebar = fciTensNoRebar;
    m_ReqdTensConcreteStrengthWithRebar = fciTensWithRebar;
+   m_bIsAdequateRebar = bIsAdequateRebar;
+}
+
+Float64 pgsKdotHaulingStressAnalysisArtifact::GetRequiredConcreteStrengthForTension() const
+{
+   return m_bIsAdequateRebar ? m_ReqdTensConcreteStrengthWithRebar : m_ReqdTensConcreteStrengthNoRebar;
 }
 
 void pgsKdotHaulingStressAnalysisArtifact::GetRequiredConcreteStrength(Float64* pfciComp,Float64 *pfciTensNoRebar,Float64 *pfciTensWithRebar) const
@@ -293,6 +299,17 @@ void pgsKdotHaulingAnalysisArtifact::GetRequiredConcreteStrength(WBFL::Stability
    *pfciComp = maxFciComp;
    *pfciTensNoRebar = maxFciTensnobar;
    *pfciTensWithRebar = maxFciTenswithbar;
+}
+
+Float64 pgsKdotHaulingAnalysisArtifact::GetRequiredConcreteStrengthForTension(WBFL::Stability::HaulingSlope slope) const
+{
+   // the KDOT analysis is the same for both slopes
+   Float64 fcReqd = 0;
+   for (const auto& [poi, artifact] : m_HaulingStressAnalysisArtifacts)
+   {
+      fcReqd = CompareConcreteStrength(fcReqd, artifact.GetRequiredConcreteStrengthForTension());
+   }
+   return fcReqd;
 }
 
 Float64 pgsKdotHaulingAnalysisArtifact::GetLeadingOverhang() const

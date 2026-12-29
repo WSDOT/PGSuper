@@ -26,7 +26,6 @@
 #include "stdafx.h"
 #include "resource.h"
 #include "GirderSelectStrandsDlg.h"
-#include <WBFLGenericBridgeTools.h>
 
 #include <EAF\EAFDisplayUnits.h>
 

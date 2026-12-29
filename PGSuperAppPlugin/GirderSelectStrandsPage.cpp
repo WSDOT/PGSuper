@@ -26,7 +26,6 @@
 #include "stdafx.h"
 #include "resource.h"
 #include "GirderSelectStrandsPage.h"
-#include <WBFLGenericBridgeTools.h>
 
 #include <EAF\EAFDocument.h>
 
@@ -38,6 +37,9 @@
 #include <PgsExt\DesignConfigUtil.h>
 #include "PGSuperColors.h"
 #include "PGSuperUIUtil.h"
+#include <GenericBridgeModel/GirderSection.h>
+#include <GenericBridgeModel/HarpedStrandMover.h>
+#include <PsgLib/SectionDrawing.h>
 
 #define BORDER 7
 
@@ -407,36 +409,16 @@ void CGirderSelectStrandsPage::OnPaint()
 
    GirderLibraryEntry::Dimensions dimensions = m_pGdrEntry->GetDimensions();
 
-   CComPtr<IGirderSection> gdrSection;
-   factory->CreateGirderSection(nullptr,INVALID_ID,dimensions,-1,-1,&gdrSection);
-
-   CComQIPtr<IShape> shape(gdrSection);
-
-   CComQIPtr<IXYPosition> position(shape);
-   CComPtr<IPoint2d> lp;
-   position->get_LocatorPoint(lpBottomCenter,&lp);
-   lp->Move(0,0);
-   position->put_LocatorPoint(lpBottomCenter,lp);
-
    // Anchor bottom of drawing at bottom center of section shape
-   Float64 wleft, wright;
-   gdrSection->get_BottomWidth(&wleft, &wright);
-   Float64 bottom_width = wleft + wright;
+   const auto gdrSection = m_pGdrEntry->CreateGirderSection();
+   gdrSection->Move(WBFL::Geometry::Shape::LocatorPoint::BottomCenter, WBFL::Geometry::Point2d(0, 0));
+   const auto& shape = gdrSection->GetShape();
+   const Float64 bottom_width = gdrSection->GetBottomWidth().Total();
+   const Float64 top_width = gdrSection->GetTopWidth().Total();
+   const Float64 height = gdrSection->GetOverallHeight();
 
-   gdrSection->get_TopWidth(&wleft, &wright);
-   Float64 top_width = wleft + wright;
-
-   Float64 height;
-   gdrSection->get_OverallHeight(&height);
-
-   CComPtr<IRect2d> shape_box;
-   shape->get_BoundingBox(&shape_box);
-
-   CComPtr<IPoint2d> objOrg;
-   shape_box->get_BottomCenter(&objOrg);
-
-   WBFL::Graphing::Point orgin;
-   objOrg->Location(&orgin.X(), &orgin.Y());
+   const auto objOrg = shape.GetBoundingBox().BottomCenter();
+   WBFL::Graphing::Point orgin(objOrg.X(), objOrg.Y());
 
    // Get height and width of the area occupied by all possible strand locations
 
@@ -461,16 +443,9 @@ void CGirderSelectStrandsPage::OnPaint()
    }
 
    // We need a strand mover to adjust harped strands
-   Float64 end_incr = m_bAllowEndAdjustment ? 0.0 : -1.0;
-   Float64 hp_incr  = m_bAllowHpAdjustment  ? 0.0 : -1.0;
+   const auto strand_mover = factory->CreateHarpedStrandMover(dimensions, -1);
 
-   CComPtr<IStrandMover> strand_mover;
-   factory->CreateStrandMover(dimensions, -1,
-                              PGS::Beams::BeamFactory::BeamFace::Top, 0.0, PGS::Beams::BeamFactory::BeamFace::Bottom, 0.0,
-                              PGS::Beams::BeamFactory::BeamFace::Top, 0.0, PGS::Beams::BeamFactory::BeamFace::Bottom, 0.0, 
-                              end_incr, hp_incr, &strand_mover);
-
-   auto strand_bounds = ComputeStrandBounds(strand_mover, absol_end_offset, absol_hp_offset);
+   auto strand_bounds = ComputeStrandBounds(*strand_mover, absol_end_offset, absol_hp_offset);
 
    WBFL::Graphing::Size world_size;
    world_size.Dx() = Max(top_width,bottom_width,strand_bounds.Width());
@@ -510,42 +485,9 @@ void CGirderSelectStrandsPage::OnPaint()
    CPen* pOldPen     = pDC->SelectObject(&solid_pen);
    CBrush* pOldBrush = pDC->SelectObject(&solid_brush);
 
-   CComQIPtr<ICompositeShape> compshape(shape);
-   if ( compshape )
-   {
-      IndexType nShapes;
-      compshape->get_Count(&nShapes);
-      for ( IndexType idx = 0; idx < nShapes; idx++ )
-      {
-         CComPtr<ICompositeShapeItem> item;
-         compshape->get_Item(idx,&item);
+   DrawSection(pDC, mapper, shape, { &solid_pen, &solid_brush, &void_pen, &void_brush });
 
-         CComPtr<IShape> s;
-         item->get_Shape(&s);
-
-         VARIANT_BOOL bVoid;
-         item->get_Void(&bVoid);
-
-         if ( bVoid )
-         {
-            pDC->SelectObject(&void_pen);
-            pDC->SelectObject(&void_brush);
-         }
-         else
-         {
-            pDC->SelectObject(&solid_pen);
-            pDC->SelectObject(&solid_brush);
-         }
-
-         DrawShape(pDC,s,mapper);
-      }
-   }
-   else
-   {
-      DrawShape(pDC,shape,mapper);
-   }
-
-   DrawStrands(pDC,mapper, strand_mover, absol_end_offset, absol_hp_offset);
+   DrawStrands(pDC,mapper, *strand_mover, absol_end_offset, absol_hp_offset);
 
    pDC->SelectObject(pOldBrush);
    pDC->SelectObject(pOldPen);
@@ -553,40 +495,7 @@ void CGirderSelectStrandsPage::OnPaint()
    pWnd->ReleaseDC(pDC);
 }
 
-void CGirderSelectStrandsPage::DrawShape(CDC* pDC,IShape* shape, WBFL::Graphing::PointMapper& mapper)
-{
-   CComPtr<IPoint2dCollection> objPoints;
-   shape->get_PolyPoints(&objPoints);
-
-   IndexType nPoints;
-   objPoints->get_Count(&nPoints);
-
-   CPoint* points = new CPoint[nPoints];
-
-   CComPtr<IPoint2d> point;
-   long dx,dy;
-
-   long i = 0;
-   CComPtr<IEnumPoint2d> enumPoints;
-   objPoints->get__Enum(&enumPoints);
-   while ( enumPoints->Next(1,&point,nullptr) != S_FALSE )
-   {
-      WBFL::Graphing::Point pnt;
-      point->Location(&pnt.X(), &pnt.Y());
-      mapper.WPtoDP(pnt,&dx,&dy);
-
-      points[i] = CPoint(dx,dy);
-
-      point.Release();
-      i++;
-   }
-
-   pDC->Polygon(points,(int)nPoints);
-
-   delete[] points;
-}
-
-void CGirderSelectStrandsPage::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& Mapper, IStrandMover* strand_mover, Float64 absol_end_offset, Float64 absol_hp_offset)
+void CGirderSelectStrandsPage::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& Mapper, const WBFL::GenericBridge::HarpedStrandMover& strand_mover, Float64 absol_end_offset, Float64 absol_hp_offset)
 {
    pDC->SetTextAlign(TA_CENTER);
    CFont font;
@@ -680,15 +589,9 @@ void CGirderSelectStrandsPage::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper
             offset = absol_end_offset;
          }
 
-         Float64 xnew, ynew;
-         if ( m_IsMidSpan )
-         {
-            strand_mover->TranslateHpStrand((EndType)pgsTypes::metStart, x, y, offset, &xnew, &ynew);
-         }
-         else
-         {
-            strand_mover->TranslateEndStrand((EndType)pgsTypes::metStart, x, y, offset, &xnew, &ynew);
-         }
+         const auto moved = strand_mover.Move(WBFL::Geometry::Point2d(x, y), offset);
+         const Float64 xnew = moved.X();
+         const Float64 ynew = moved.Y();
 
          bool is_filled = m_pStrands->GetDirectStrandFillHarped()->IsStrandFilled(strand_idx);
 
@@ -800,7 +703,7 @@ StrandIndexType CGirderSelectStrandsPage::DrawStrand(CDC* pDC, WBFL::Graphing::P
    return index;
 }
 
-WBFL::Geometry::Rect2d CGirderSelectStrandsPage::ComputeStrandBounds(IStrandMover* strand_mover, Float64 absol_end_offset, Float64 absol_hp_offset)
+WBFL::Geometry::Rect2d CGirderSelectStrandsPage::ComputeStrandBounds(const WBFL::GenericBridge::HarpedStrandMover& strand_mover, Float64 absol_end_offset, Float64 absol_hp_offset)
 {
    Float64 xmax(0.0), ymax(0.0);
 
@@ -837,15 +740,9 @@ WBFL::Geometry::Rect2d CGirderSelectStrandsPage::ComputeStrandBounds(IStrandMove
          offset = absol_end_offset;
       }
 
-      Float64 xnew, ynew;
-      if ( m_IsMidSpan )
-      {
-         strand_mover->TranslateHpStrand((EndType)pgsTypes::metStart, x, y, offset, &xnew, &ynew);
-      }
-      else
-      {
-         strand_mover->TranslateEndStrand((EndType)pgsTypes::metStart, x, y, offset, &xnew, &ynew);
-      }
+      const auto moved = strand_mover.Move(WBFL::Geometry::Point2d(x, y), offset);
+      const Float64 xnew = moved.X();
+      const Float64 ynew = moved.Y();
 
       xmax = Max(xmax, xnew);
       ymax = Max(ymax, ynew);

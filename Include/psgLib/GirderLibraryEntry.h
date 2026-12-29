@@ -49,13 +49,13 @@
 
 class pgsCompatibilityData;
 class CGirderMainSheet;
+namespace WBFL { namespace GenericBridge { class GirderSection; } }
 class GirderLibraryEntry;
 class GirderLibraryEntryObserver;
 namespace PGS {namespace Library{class DifferenceItem;};};
 
 PSGLIBTPL WBFL::System::SubjectT<GirderLibraryEntryObserver, GirderLibraryEntry>;
 
-interface IStrandGrid;
 
 
 
@@ -316,6 +316,9 @@ public:
    void SetBeamFactory(std::shared_ptr<PGS::Beams::BeamFactory> pFactory);
    std::shared_ptr<PGS::Beams::BeamFactory> GetBeamFactory() const;
 
+   /// @brief Creates the cross section of the girder with the dimensions of this entry. The top center is at (0,0).
+   std::unique_ptr<WBFL::GenericBridge::GirderSection> CreateGirderSection() const;
+
    std::_tstring GetGirderName() const;
    std::_tstring GetGirderFamilyName() const;
 
@@ -550,9 +553,6 @@ public:
    pgsTypes::AdjustableStrandType GetAdjustableStrandType() const;
    void SetAdjustableStrandType(pgsTypes::AdjustableStrandType type);
 
-   void ConfigureStraightStrandGrid(Float64 HgStart,Float64 HgEnd,IStrandGrid* pStartGrid,IStrandGrid* pEndGrid) const;
-   void ConfigureHarpedStrandGrids(Float64 HgStart,Float64 HgHP1,Float64 HgHP2,Float64 HgEnd,IStrandGrid* pEndGridAtStart, IStrandGrid* pHPGridAtStart, IStrandGrid* pHPGridAtEnd, IStrandGrid* pEndGridAtEnd) const;
-   void ConfigureTemporaryStrandGrid(Float64 HgStart,Float64 HgEnd,IStrandGrid* pStartGrid,IStrandGrid* pEndGrid) const;
 
    bool CanDebondStraightStrands() const;
 

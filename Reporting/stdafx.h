@@ -40,8 +40,6 @@
 #include <PsgLib\GirderLabel.h>
 #include <PgsExt\ReportPointOfInterest.h>
 
-#include <WBFLGenericBridge.h>
-#include <WBFLGenericBridgeTools.h>
 
 #if defined _NOGRID
 #include <NoGrid.h>

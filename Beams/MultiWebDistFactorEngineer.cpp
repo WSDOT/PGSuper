@@ -40,6 +40,7 @@
 #include <IFace\Intervals.h>
 #include <Beams\Helper.h>
 
+
 using namespace WBFL::Reporter;
 
 using namespace PGS::Beams;
@@ -534,53 +535,9 @@ WBFL::LRFD::LiveLoadDistributionFactorBase* MultiWebDistFactorEngineer::GetLLDFP
       plldf->ts = pGirder->GetMinTopFlangeThickness(spPoi);
       plldf->eg = plldf->Yt - plldf->ts/2;
 
-      if (m_BeamType == BeamType::DeckBulbTee || m_BeamType == BeamType::MultiWebTee)
-      {
-         // Ag and Ig is just the stem
-         // Get the top flange shape and subtract it from the total girder shape to get the stem by itself
-         GET_IFACE2(GetBroker(), IShapes, pShapes);
-         CComPtr<IShape> segment_shape;
-         pShapes->GetSegmentShape(releaseIntervalIdx, spPoi, false, pgsTypes::scGirder, &segment_shape);
-
-         CComQIPtr<IFlangePoints> flangePoints(segment_shape);
-         if (flangePoints)
-         {
-            CComPtr<IPoint2d> leftTop, leftBottom, topCL, topCentral, rightTop, rightBottom;
-            flangePoints->GetTopFlangePoints(&leftTop, &leftBottom, &topCL, &topCentral, &rightTop, &rightBottom);
-
-            CComPtr<IPolyShape> flangeShape;
-            flangeShape.CoCreateInstance(CLSID_PolyShape);
-            flangeShape->AddPointEx(rightBottom);
-            flangeShape->AddPointEx(rightTop);
-            flangeShape->AddPointEx(topCentral);
-            flangeShape->AddPointEx(leftTop);
-            flangeShape->AddPointEx(leftBottom);
-
-            CComQIPtr<IShape> shape(flangeShape);
-            CComPtr<IShapeProperties> shape_props;
-            shape->get_ShapeProperties(&shape_props);
-
-            Float64 Aflange, Iflange, Ytflange, Ybflange;
-            shape_props->get_Area(&Aflange);
-            shape_props->get_Ixx(&Iflange);
-            shape_props->get_Ytop(&Ytflange);
-            shape_props->get_Ybottom(&Ybflange);
-            Float64 Hflange = Ytflange + Ybflange;
-
-            // Stem = Girder - Flange
-            Float64 Astem = plldf->Ag - Aflange;
-            Float64 Ystem = (plldf->Ag*plldf->Yt - Aflange*Ytflange) / Astem; // Treat Aflange as a "hole"... hence the subtraction.... Ystem is measured from top of original section
-
-            // Use parallel axis theorem to get Istem about stem CGx axis
-            Float64 Istem = plldf->Ig + plldf->Ag*(plldf->Yt - Ystem)*(plldf->Yt - Ystem) - (Iflange + Aflange*(Ytflange - Ystem)*(Ytflange - Ystem));
-
-            plldf->Ag = Astem;
-            plldf->Ig = Istem;
-            plldf->Yt = Ystem - Hflange; // measured from the top of the stem
-            plldf->ts = (plldf->ts + Hflange) / 2; // average top flange thickness
-            plldf->eg = plldf->Yt + plldf->ts / 2;
-         }
-      }
+      // Ag, Ig, and eg are for the whole girder.
+      // PGSuper/Depreciated/Beams/StemProperties.cpp has the calculation for the stem. It never had an effect because the query for the
+      // points of the top flange always failed. Using it changes the distribution factors of deck bulb tees.
    }
    else
    {

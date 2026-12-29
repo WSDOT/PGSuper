@@ -41,7 +41,6 @@
 
 #include <System\Flags.h>
 
-#include <WBFLGenericBridge.h>
 
 #include <IFace/Tools.h>
 #include <IFace\Bridge.h>

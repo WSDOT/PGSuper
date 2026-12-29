@@ -28,11 +28,11 @@
 #include "GirderSegmentStrandsPage.h"
 #include "GirderSegmentDlg.h"
 
-#include <GenericBridge\Helpers.h>
 
 #include <IFace/Tools.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
+#include <GenericBridgeModel/GirderSection.h>
 #include <IFace\PrestressForce.h>
 #include <IFace\DocumentType.h>
 #include <EAF\EAFDisplayUnits.h>
@@ -391,8 +391,6 @@ void CGirderSegmentStrandsPage::UpdateSectionDepth()
    GET_IFACE2(pBroker, IShapes, pShapes);
    std::array<Float64, 4> Xhp;
    GetHarpPointLocations(&Xhp[ZoneBreakType::Start], &Xhp[ZoneBreakType::LeftBreak], &Xhp[ZoneBreakType::RightBreak], &Xhp[ZoneBreakType::End]);
-   std::array<CComPtr<IShape>, 4> shape;
-   std::array<CComPtr<IRect2d>, 4> bounding_box;
    std::array<UINT, 4> nIDC{ IDC_HG_X1,IDC_HG_X2,IDC_HG_X3,IDC_HG_X4 };
    for (int i = 0; i < 4; i++)
    {
@@ -400,11 +398,11 @@ void CGirderSegmentStrandsPage::UpdateSectionDepth()
       {
          Xhp[i] *= -L;
       }
-      pShapes->GetSegmentShape(m_pSegment, Xhp[i], (i == 0 ? pgsTypes::sbRight : pgsTypes::sbLeft), &shape[i]);
-      shape[i]->get_BoundingBox(&bounding_box[i]);
-      Float64 Hg;
-      bounding_box[i]->get_Height(&Hg);
-      GetDlgItem(nIDC[i])->SetWindowText(::FormatDimension(Hg, pDisplayUnits->GetComponentDimUnit()));
+      const auto section = pShapes->CreateSegmentSection(*m_pSegment, Xhp[i], i == 0 ? pgsTypes::sbRight : pgsTypes::sbLeft);
+      if (section)
+         GetDlgItem(nIDC[i])->SetWindowText(::FormatDimension(section->GetShape().GetBoundingBox().Height(), pDisplayUnits->GetComponentDimUnit()));
+      else
+         GetDlgItem(nIDC[i])->SetWindowText(_T("")); // the segment can't be modeled with the input
    }
 }
 

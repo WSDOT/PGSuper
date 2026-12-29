@@ -33,7 +33,6 @@
 #include <IFace\Intervals.h>
 #include <IFace\ReportOptions.h>
 
-#include <WBFLGenericBridgeTools.h>
 
 #include <PsgLib\TimelineEvent.h>
 #include <PsgLib\CastDeckActivity.h>
@@ -388,11 +387,7 @@ Chapter* CTimeStepParametersChapterBuilder::Build(const std::shared_ptr<const WB
 
       *pPara << location.SetValue(POI_SPAN,poi) << _T(" (ID = " ) << poi.GetID() << _T(")") << rptNewLine;
 
-      CComPtr<IRebarSection> rebar_section;
-      pRebarGeom->GetRebars(poi,&rebar_section);
-
-      IndexType nRebar = 0;
-      rebar_section->get_Count(&nRebar);
+      const IndexType nRebar = pRebarGeom->GetRebars(poi).size();
 
       ColumnIndexType nColumns = 126 + 4*nRebar;
       Table* pTable2 = StyleManager::CreateDefaultTable(nColumns,_T("Time Step Parameters"));

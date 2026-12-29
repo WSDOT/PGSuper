@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <WBFLCogo.h>
 #include <Beams/BeamsExp.h>
 
 #include <IFace/Tools.h>

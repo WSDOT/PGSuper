@@ -38,7 +38,6 @@ CLASS
 #include <Units\Convert.h>
 
 #include <MathEx.h>
-#include <WBFLGenericBridge.h>
 
 #include <LRFD\ConcreteUtil.h>
 #include <Lrfd/BDSManager.h>

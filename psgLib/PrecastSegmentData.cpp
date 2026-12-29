@@ -28,9 +28,9 @@
 #include <WBFLTools/StructuredStorageComAdapter.h>
 #include <psgLib/GirderLibraryEntry.h>
 
-#include <WBFLGenericBridge.h>
 #include <IFace/BeamFactory.h>
 #include <IFace/Project.h>
+#include <GenericBridgeModel/GirderSection.h>
 
 
 CPrecastSegmentData::CPrecastSegmentData()
@@ -1483,22 +1483,18 @@ Float64 CPrecastSegmentData::GetSegmentHeight(bool bSegmentHeight) const
    auto broker = EAFGetBroker();
    GET_IFACE2(broker, ILibrary, pLibrary);
    auto pGdrEntry = pLibrary->GetGirderEntry(GetGirder()->GetGirderName());
-   auto factory = pGdrEntry->GetBeamFactory();
-
-   auto pBroker = EAFGetBroker();
-   CComPtr<IGirderSection> gdrSection;
-   factory->CreateGirderSection(pBroker,INVALID_ID,pGdrEntry->GetDimensions(),-1,-1,&gdrSection);
+   const auto gdrSection = pGdrEntry->CreateGirderSection();
    Float64 height;
    if ( bSegmentHeight )
    {
       m_bHeightComputed = true;
-      gdrSection->get_OverallHeight(&m_Height);
+      m_Height = gdrSection->GetOverallHeight();
       height = m_Height;
    }
    else
    {
       m_bBottomFlangeThicknessComputed = true;
-      gdrSection->get_MinBottomFlangeThickness(&m_BottomFlangeThickness);
+      m_BottomFlangeThickness = gdrSection->GetMinBottomFlangeThickness();
       height = m_BottomFlangeThickness;
    }
 

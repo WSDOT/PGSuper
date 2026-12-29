@@ -359,21 +359,11 @@ void CGirderDescDebondPage::OnPaint()
    // strand points are defined in the girder library relative to a centerline. 
    // this centerline can be shifted horizontally for asymmetric girders
    // this adjustment compensates (to see the effect, make Xadjustment equal to zero for a deck bulb tee with unequal overhangs)
-   CComQIPtr<IAsymmetricSection> asymmetric(shape);
-   if (!asymmetric && compshape)
-   {
-      CComPtr<ICompositeShapeItem> shapeItem;
-      compshape->get_Item(gdrShapeIdx, &shapeItem);
-      CComPtr<IShape> gdrShape;
-      shapeItem->get_Shape(&gdrShape);
-      gdrShape.QueryInterface(&asymmetric);
-   }
-
    Float64 Xadjustment = 0;
-   if (asymmetric)
+   const auto girder_section = pGirder->GetGirderSection(poi);
+   if (dynamic_cast<const WBFL::GenericBridge::AsymmetricSection*>(girder_section.get()))
    {
-      Float64 wLeft, wRight;
-      asymmetric->GetTopWidth(&wLeft, &wRight);
+      const auto [wLeft, wRight] = girder_section->GetTopWidth();
       Xadjustment = -0.5*(wRight - wLeft);
    }
 

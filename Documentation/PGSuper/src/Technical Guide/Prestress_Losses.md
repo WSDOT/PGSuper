@@ -438,7 +438,7 @@ Notation
 </tr>
 <tr>
 <td>![](N23.png)</td>
-<td>= average change in stress in the temporary strands due to installation of subsequent temporary strands</td>
+<td>= average change in stress in the temporary strands due to installation of subsequent temporary strands. The strands are tensioned one at a time. The first of N strands is affected by the N-1 strands that follow and the last strand is not affected, so the average is (N-1)/2 times the change in stress due to one strand. It is included in the force in the temporary strands immediately before they are removed</td>
 </tr>
 <tr>
 <td>![](N24.png)</td>

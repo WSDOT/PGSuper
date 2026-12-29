@@ -48,7 +48,6 @@
 #include <MfcTools\Text.h>
 #include <sstream>
 
-#include <WBFLGenericBridgeTools.h>
 #include <WBFLGeometry/GeomHelpers.h>
 #include <System\Flags.h>
 
@@ -816,32 +815,12 @@ void CTogaGirderModelElevationView::BuildRebarDisplayObjects(CTxDOTOptionalDesig
    if ( poiEnd.GetID() < 0 )
       poiEnd.SetDistFromStart(gdr_length);
 
-   CComPtr<IRebarSection> rebar_section_start, rebar_section_end;
-   pLongRebarGeometry->GetRebars(poiStart,&rebar_section_start);
-   pLongRebarGeometry->GetRebars(poiEnd,  &rebar_section_end);
-
-   CComPtr<IEnumRebarSectionItem> enum_start, enum_end;
-   rebar_section_start->get__EnumRebarSectionItem(&enum_start);
-   rebar_section_end->get__EnumRebarSectionItem(&enum_end);
-
-   CComPtr<IRebarSectionItem> startItem, endItem;
-   while ( enum_start->Next(1,&startItem,nullptr) != S_FALSE && enum_end->Next(1,&endItem,nullptr) != S_FALSE )
+   const auto startBars = pLongRebarGeometry->GetRebars(poiStart);
+   const auto endBars = pLongRebarGeometry->GetRebars(poiEnd);
+   for (IndexType i = 0; i < Min(startBars.size(), endBars.size()); i++)
    {
-      CComPtr<IPoint2d> startLocation, endLocation;
-      startItem->get_Location(&startLocation);
-      endItem->get_Location(&endLocation);
-
-      Float64 yStart;
-      startLocation->get_Y(&yStart);
-
-      Float64 yEnd;
-      endLocation->get_Y(&yEnd);
-
-      startItem.Release();
-      endItem.Release();
-
-      WBFL::Geometry::Point2d from_point(0.0, yStart);
-      WBFL::Geometry::Point2d to_point(gdr_length, yEnd);
+      WBFL::Geometry::Point2d from_point(0.0, startBars[i].Location.Y());
+      WBFL::Geometry::Point2d to_point(gdr_length, endBars[i].Location.Y());
       
       BuildLine(pDL, start_offset, from_point, to_point, REBAR_COLOR);
    }

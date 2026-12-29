@@ -250,6 +250,7 @@
     <ClCompile Include="LongitudinalRebarData.cpp" />
     <ClCompile Include="LongRebarInstance.cpp" />
     <ClCompile Include="MomentLoadData.cpp" />
+    <ClCompile Include="PGSExceptions.cpp" />
     <ClCompile Include="PierData.cpp" />
     <ClCompile Include="PierData2.cpp" />
     <ClCompile Include="PierPointData.cpp" />
@@ -340,6 +341,7 @@
     <ClCompile Include="RatingDialog.cpp" />
     <ClCompile Include="RatingLibraryEntry.cpp" />
     <ClCompile Include="RenameLibraryEntry.cpp" />
+    <ClCompile Include="SectionDrawing.cpp" />
     <ClCompile Include="SectionViewDialog.cpp" />
     <ClCompile Include="ShearBarsLegsGrid.cpp" />
     <ClCompile Include="ShearDesignPage.cpp" />
@@ -449,6 +451,7 @@
     <ClInclude Include="..\Include\psgLib\LongitudinalRebarData.h" />
     <ClInclude Include="..\Include\psgLib\LongRebarInstance.h" />
     <ClInclude Include="..\Include\psgLib\MomentLoadData.h" />
+    <ClInclude Include="..\Include\psgLib\PGSExceptions.h" />
     <ClInclude Include="..\Include\psgLib\PierData2.h" />
     <ClInclude Include="..\Include\psgLib\PierPointData.h" />
     <ClInclude Include="..\Include\psgLib\PointLoadData.h" />
@@ -472,6 +475,7 @@
     <ClInclude Include="..\Include\psgLib\ThermalMovementCriteria.h" />
     <ClInclude Include="..\Include\psgLib\GirderInclinationCriteria.h" />
     <ClInclude Include="..\Include\PsgLib\GirderLibraryEntry.h" />
+    <ClInclude Include="..\Include\PsgLib\SectionDrawing.h" />
     <ClInclude Include="..\Include\psgLib\HarpedStrandDesignCriteria.h" />
     <ClInclude Include="..\Include\psgLib\HaulTruckLibraryEntry.h" />
     <ClInclude Include="..\Include\psgLib\HaunchCriteria.h" />
@@ -518,6 +522,7 @@
     <ClInclude Include="..\Include\PsgLib\TrafficBarrierEntry.h" />
     <ClInclude Include="..\Include\psgLib\TransferLengthCriteria.h" />
     <ClInclude Include="..\Include\psgLib\UnitServer.h" />
+    <ClInclude Include="DefaultDuctName.h" />
     <ClInclude Include="AASHTOConcretePage.h" />
     <ClInclude Include="ACIConcretePage.h" />
     <ClInclude Include="AdditionalInterfaceShearBarDlg.h" />

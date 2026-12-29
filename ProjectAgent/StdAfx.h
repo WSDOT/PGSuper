@@ -38,7 +38,6 @@
 
 #include <WBFLTools.h>
 
-#include <WBFLGenericBridge.h>
 
 
 //{{AFX_INSERT_LOCATION}}

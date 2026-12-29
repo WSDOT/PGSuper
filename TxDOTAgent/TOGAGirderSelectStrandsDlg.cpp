@@ -25,7 +25,6 @@
 #include "stdafx.h"
 #include "resource.h"
 #include "TOGAGirderSelectStrandsDlg.h"
-#include <WBFLGenericBridgeTools.h>
 
 #include <EAF\EAFDisplayUnits.h>
 #include <EAF\EAFDocument.h>
@@ -34,6 +33,8 @@
 #include <PgsExt\DesignConfigUtil.h>
 #include "PGSuperColors.h"
 #include "PGSuperUIUtil.h"
+#include <GenericBridgeModel/GirderSection.h>
+#include <PsgLib/SectionDrawing.h>
 
 
 
@@ -228,38 +229,14 @@ void CTOGAGirderSelectStrandsDlg::OnPaint()
    pWnd->UpdateWindow();
 
    // Get girder shape
-   auto factory = m_pGdrEntry->GetBeamFactory();
-
-   GirderLibraryEntry::Dimensions dimensions = m_pGdrEntry->GetDimensions();
-
-   CComPtr<IGirderSection> gdrSection;
-   factory->CreateGirderSection(pBroker,INVALID_ID,dimensions,-1,-1,&gdrSection);
-
-   CComQIPtr<IShape> shape(gdrSection);
-
-   CComQIPtr<IXYPosition> position(shape);
-   CComPtr<IPoint2d> lp;
-   position->get_LocatorPoint(lpBottomCenter,&lp);
-   lp->Move(0,0);
-   position->put_LocatorPoint(lpBottomCenter,lp);
-
    // Anchor bottom of drawing at bottom center of section shape
-   Float64 wleft, wright;
-   gdrSection->get_BottomWidth(&wleft, &wright);
-   Float64 bottom_width = wleft + wright;
+   const auto gdrSection = m_pGdrEntry->CreateGirderSection();
+   gdrSection->Move(WBFL::Geometry::Shape::LocatorPoint::BottomCenter, WBFL::Geometry::Point2d(0, 0));
+   const auto& shape = gdrSection->GetShape();
+   const Float64 bottom_width = gdrSection->GetBottomWidth().Total();
 
-   CComPtr<IRect2d> shape_box;
-   shape->get_BoundingBox(&shape_box);
-
-   CComPtr<IPoint2d> objOrg;
-   shape_box->get_BottomCenter(&objOrg);
-
-   WBFL::Graphing::Point orgin;
-   Float64 x,y;
-   objOrg->get_X(&x);
-   objOrg->get_Y(&y);
-   orgin.X() = x;
-   orgin.Y() = y;
+   const auto objOrg = shape.GetBoundingBox().BottomCenter();
+   WBFL::Graphing::Point orgin(objOrg.X(), objOrg.Y());
 
    // Get height and width of the area occupied by all possible strand locations
    // straight strands
@@ -313,40 +290,7 @@ void CTOGAGirderSelectStrandsDlg::OnPaint()
    CPen* pOldPen     = pDC->SelectObject(&solid_pen);
    CBrush* pOldBrush = pDC->SelectObject(&solid_brush);
 
-   CComQIPtr<ICompositeShape> compshape(shape);
-   if ( compshape )
-   {
-      IndexType nShapes;
-      compshape->get_Count(&nShapes);
-      for ( IndexType idx = 0; idx < nShapes; idx++ )
-      {
-         CComPtr<ICompositeShapeItem> item;
-         compshape->get_Item(idx,&item);
-
-         CComPtr<IShape> s;
-         item->get_Shape(&s);
-
-         VARIANT_BOOL bVoid;
-         item->get_Void(&bVoid);
-
-         if ( bVoid )
-         {
-            pDC->SelectObject(&void_pen);
-            pDC->SelectObject(&void_brush);
-         }
-         else
-         {
-            pDC->SelectObject(&solid_pen);
-            pDC->SelectObject(&solid_brush);
-         }
-
-         DrawShape(pDC,s,mapper);
-      }
-   }
-   else
-   {
-      DrawShape(pDC,shape,mapper);
-   }
+   DrawSection(pDC, mapper, shape, { &solid_pen, &solid_brush, &void_pen, &void_brush });
 
    DrawStrands(pDC,mapper);
 
@@ -354,39 +298,6 @@ void CTOGAGirderSelectStrandsDlg::OnPaint()
    pDC->SelectObject(pOldPen);
 
    pWnd->ReleaseDC(pDC);
-}
-
-void CTOGAGirderSelectStrandsDlg::DrawShape(CDC* pDC,IShape* shape, WBFL::Graphing::PointMapper& mapper)
-{
-   CComPtr<IPoint2dCollection> objPoints;
-   shape->get_PolyPoints(&objPoints);
-
-   IndexType nPoints;
-   objPoints->get_Count(&nPoints);
-
-   CPoint* points = new CPoint[nPoints];
-
-   CComPtr<IPoint2d> point;
-   long dx,dy;
-
-   long i = 0;
-   CComPtr<IEnumPoint2d> enumPoints;
-   objPoints->get__Enum(&enumPoints);
-   while ( enumPoints->Next(1,&point,nullptr) != S_FALSE )
-   {
-      WBFL::Graphing::Point pnt;
-      point->Location(&pnt.X(), &pnt.Y());
-      mapper.WPtoDP(pnt,&dx,&dy);
-
-      points[i] = CPoint(dx,dy);
-
-      point.Release();
-      i++;
-   }
-
-   pDC->Polygon(points,(int)nPoints);
-
-   delete[] points;
 }
 
 void CTOGAGirderSelectStrandsDlg::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& Mapper)

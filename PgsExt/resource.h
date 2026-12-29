@@ -56,6 +56,7 @@
 #define IDC_SHRINKAGE_K1                326
 #define IDC_SHRINKAGE_K2_LABEL          327
 #define IDC_SHRINKAGE_K2                328
+#define IDC_K1K2_NOT_USED               990
 #define IDC_HAS_AGG_STRENGTH            329
 #define IDC_AGG_STRENGTH                330
 #define IDC_AGG_STRENGTH_T              331

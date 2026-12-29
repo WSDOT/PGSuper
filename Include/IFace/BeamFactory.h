@@ -37,19 +37,22 @@
 #pragma once
 
 #include <Units\Units.h>
+#include <memory>
+#include <optional>
+#include <vector>
 #include <PGSuperTypes.h>
 
 
 #include <EAF\Broker.h>
 #include <EAF/ComponentManager.h>
+#include <GenericBridgeModel/GirderSegment.h>
+#include <GenericBridgeModel/HarpedStrandMover.h>
+#include <GenericBridgeModel/SplicedGirderProfile.h>
 
 class IEffFlangeEngineer;
 class pgsPoiMgr;
 
 interface IShape;
-interface ISuperstructureMemberSegment;
-interface IGirderSection;
-interface IStrandMover;
 
 class CBridgeDescription2;
 class GirderLibraryEntry;
@@ -108,26 +111,34 @@ namespace PGS
          using Dimension = std::pair<std::_tstring,Float64>;
          using Dimensions = std::vector<Dimension>;
 
-         enum class BeamFace {Top, Bottom};
+         /// @brief Creates the section of a girder, with the top center of the girder at (0,0)
+         /// @param pBroker nullptr if there isn't a project, such as in the library editor. The girder then has its greatest top width.
+         /// @param dimensions the dimensions from the girder library
+         /// @param overallHeight height of the girder. Use -1 for the height from the dimensions.
+         /// @param bottomFlangeDepth depth of the bottom flange. Use -1 for the depth from the dimensions.
+         /// The last two are for girders with a variable depth. Other girders ignore them.
+         virtual std::unique_ptr<WBFL::GenericBridge::GirderSection> CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::Dimensions& dimensions, Float64 overallHeight, Float64 bottomFlangeDepth) const = 0;
 
-         // Creates a new girder section using the supplied dimensions.
-         // The overall height and top flange height parameters alter the dimensions of the section
-         // Use -1 to use the actual dimensions. These parameters are typically used for spliced girders
-         virtual void CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const BeamFactory::Dimensions& dimensions,Float64 overallHeight,Float64 bottomFlangeHeight,IGirderSection** ppSection) const = 0;
+         /// @brief What a factory needs to know to create a segment
+         struct SegmentDescription
+         {
+            const CPrecastSegmentData* pSegment{ nullptr }; ///< the input. It can be a proposed change that isn't in the project.
+            std::vector<WBFL::GenericBridge::SegmentLayout> Layouts; ///< the length of each segment of the girder
+            std::shared_ptr<const WBFL::GenericBridge::Material> Material; ///< of the segment
+            std::shared_ptr<const WBFL::GenericBridge::Material> LongitudinalJointMaterial; ///< of the joints between the girders, or nullptr if they aren't modeled
+            std::shared_ptr<const WBFL::GenericBridge::Material> StartClosureMaterial; ///< of the closure joint or diaphragm before the segment, or nullptr
+            std::shared_ptr<const WBFL::GenericBridge::Material> EndClosureMaterial; ///< of the closure joint or diaphragm after the segment, or nullptr
+            std::optional<Float64> InteriorPierLocation; ///< distance from the start of the segment to a pier under it
+         };
 
-         // Lays out the girder along the given superstructure member. This function must
-         // create the segments that describe the girder line... ConfigureSegment will then be called to do the actual configuration
-         virtual void CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID, const CSegmentKey& segmentKey, ISuperstructureMemberSegment** ppSSMbrSegment) const = 0;
+         /// @brief Creates a segment: the shape of the girder along its length, with its materials
+         virtual std::unique_ptr<WBFL::GenericBridge::GirderSegment> CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, const SegmentDescription& description) const = 0;
 
-         // Creates the shape of a segment at the specified location Xs, using the parameters defined in pSegment
-         // This method is useful to getting shapes for the UI associated with proposed changes to the segment data
-         virtual void CreateSegmentShape(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs, pgsTypes::SectionBias sectionBias, IShape** ppShape) const = 0;
+         /// @brief Returns true if the segment has an age adjusted modulus of elasticity in a time-step analysis
+         virtual bool UseAgeAdjustedMaterial() const { return true; }
 
          // Returns the height of the segment at the specified location based on parameters defined in pSegment
          virtual Float64 GetSegmentHeight(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs) const = 0;
-
-         // Configures the segment including cross section and material models... called after CreateSegment is called
-         virtual void ConfigureSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID, const CSegmentKey& segmentKey, ISuperstructureMemberSegment* pSSMbrSegment) const = 0;
 
          // Adds Points of interest at all cross section changes.
          // Note to implementer: use the <section change type> | attribute. Add other attributes as needed.
@@ -149,15 +160,10 @@ namespace PGS
          // it with the pointer to the broker object provided by the caller.
          virtual std::unique_ptr<PsLossEngineerBase> CreatePsLossEngineer(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const CGirderKey& girderKey) const = 0;
 
-         // The StrandMover object knows how to move harped strands within the section when
-         // the group elevation is changed.
-         // Hg is the height of the girder at the location where the strand mover is being created
-         // if Hg is < 0, height is computed based on dimensions
-         // Hg is typically only used for variable depth (non-prismatic) girders
-         virtual void CreateStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg,
-                                        BeamFactory::BeamFace endTopFace, Float64 endTopLimit, BeamFactory::BeamFace endBottomFace, Float64 endBottomLimit, 
-                                        BeamFactory::BeamFace hpTopFace, Float64 hpTopLimit, BeamFactory::BeamFace hpBottomFace, Float64 hpBottomLimit, 
-                                        Float64 endIncrement, Float64 hpIncrement, IStrandMover** strandMover) const = 0;
+         /// @brief Creates the object that moves harped strands up and down in the webs of the girder
+         /// @param dimensions the dimensions of the beam
+         /// @param Hg height of the girder where the strands are, or less than zero for the height from the dimensions
+         virtual std::shared_ptr<const WBFL::GenericBridge::HarpedStrandMover> CreateHarpedStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg) const = 0;
 
          // Returns a vector of strings representing the names of the dimensions that are used
          // to describe the cross section.

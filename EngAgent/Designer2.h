@@ -541,10 +541,10 @@ private:
                                Float64 fLimitStateMin, Float64 fLimitStateMax, Float64 k, Float64 fPosttension, const GDRCONFIG* pConfig,
                                std::vector<Float64>* pvfStress, IndexType* pStressPointIdx, Float64* pfLimitState, Float64* pfPretension) const;
 
-   // Sets the corner points and stresses at the top and bottom of the girder for gbtComputeAlternativeStressRequirements.
+   // Sets the corner points and stresses at the top and bottom of the girder for CalculateAlternativeTensileStressRequirements.
    // vfStressPoint are the stresses at the top and bottom stress points from GetStressPointStresses. If they weren't computed (empty vector),
    // fTop and fBot are used across the width of the girder. Returns true if the stresses are biaxial.
-   bool SetAlternativeTensileStressPoints(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 fTop, Float64 fBot, const std::array<std::vector<Float64>, 2>& vfStressPoint, gbtAlternativeTensileStressRequirements* pRequirements) const;
+   bool SetAlternativeTensileStressPoints(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 fTop, Float64 fBot, const std::array<std::vector<Float64>, 2>& vfStressPoint, WBFL::GenericBridgeTools::AlternativeTensileStressInput* pRequirements) const;
 
    void GetEndZoneMinMaxRawStresses(const CSegmentKey& segmentKey,const WBFL::Stability::LiftingResults& liftingResults,const HANDLINGCONFIG& liftConfig,Float64* pftop, Float64* pfbot, Float64* ptop_loc,Float64* pbot_loc) const;
 

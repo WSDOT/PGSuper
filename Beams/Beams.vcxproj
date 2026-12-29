@@ -195,7 +195,6 @@
     <ClInclude Include="..\Include\Beams\VoidedSlab2DistFactorEngineer.h" />
     <ClInclude Include="..\Include\Beams\VoidedSlabDistFactorEngineer.h" />
     <ClInclude Include="..\Include\Beams\VoidedSlabDistFactorEngineerTypes.h" />
-    <ClInclude Include="..\Include\IFace\AgeAdjustedMaterial.h" />
     <ClInclude Include="..\Include\IFace\BeamFactory.h" />
     <ClInclude Include="..\Include\IFace\BeamFamily.h" />
     <ClInclude Include="..\Include\IFace\DistFactorEngineer.h" />
@@ -204,8 +203,8 @@
     <ClInclude Include="..\Include\Plugins\BeamFamilyCLSID.h" />
     <ClInclude Include="..\Include\Plugins\Beams.h" />
     <ClInclude Include="..\Include\Plugins\CLSID.h" />
-    <ClInclude Include="..\Include\Plugins\ConfigureStrandMover.h" />
-    <ClInclude Include="AgeAdjustedMaterial.h" />
+    <ClInclude Include="..\Include\Beams\SegmentFactory.h" />
+    <ClInclude Include="..\Include\Beams\HarpedStrandMoverFactory.h" />
     <ClInclude Include="AutogenousShrinkageTable.h" />
     <ClInclude Include="BeamFamilyImpl.h" />
     <ClInclude Include="Beams.h" />
@@ -250,7 +249,6 @@
     <ClInclude Include="SplicedNUBeamFactoryImpl.h" />
     <ClInclude Include="SplicedUBeamFactory.h" />
     <ClInclude Include="StdAfx.h" />
-    <ClInclude Include="StrandMoverImpl.h" />
     <ClInclude Include="TaperedIBeamFactory.h" />
     <ClInclude Include="TemporaryStrandRemovalTable.h" />
     <ClInclude Include="TimeDependentLossesAtDeckPlacementTable.h" />
@@ -271,7 +269,6 @@
     <ClInclude Include="VoidedSlabFactory2.h" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="AgeAdjustedMaterial.rgs" />
     <None Include="Beams.def" />
     <None Include="Res\BoxBeam.emf" />
     <None Include="Res\BoxBeam2.emf" />
@@ -292,7 +289,6 @@
     <None Include="Res\UBeam2.emf" />
     <None Include="Res\VoidedSlab.emf" />
     <None Include="Res\VoidedSlab2.emf" />
-    <None Include="StrandMoverImpl.rgs" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="Res\boxbeam.ico" />
@@ -313,7 +309,6 @@
     <Image Include="Res\voided_slab2.ico" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="AgeAdjustedMaterial.cpp" />
     <ClCompile Include="AutogenousShrinkageTable.cpp" />
     <ClCompile Include="BeamFamilyImpl.cpp" />
     <ClCompile Include="Beams.cpp" />
@@ -341,6 +336,8 @@
     <ClCompile Include="FinalPrestressLossTable.cpp" />
     <ClCompile Include="FrictionLossTable.cpp" />
     <ClCompile Include="Helper.cpp" />
+    <ClCompile Include="SegmentFactory.cpp" />
+    <ClCompile Include="HarpedStrandMoverFactory.cpp" />
     <ClCompile Include="IBeamDistFactorEngineer.cpp" />
     <ClCompile Include="IBeamFactoryImp.cpp" />
     <ClCompile Include="MultiWeb2Factory.cpp" />
@@ -367,7 +364,6 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="StrandMoverImpl.cpp" />
     <ClCompile Include="TaperedIBeamFactory.cpp" />
     <ClCompile Include="TemporaryStrandRemovalTable.cpp" />
     <ClCompile Include="TimeDependentLossesAtDeckPlacementTable.cpp" />

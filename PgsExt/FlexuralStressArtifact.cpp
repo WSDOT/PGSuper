@@ -204,17 +204,39 @@ Float64 pgsFlexuralStressArtifact::GetRequiredConcreteStrength(pgsTypes::StressT
    return m_FcReqd[stressType][stressLocation];
 }
 
+Float64 pgsFlexuralStressArtifact::GetRequiredConcreteStrength(pgsTypes::StressLocation topLocation, pgsTypes::StressLocation bottomLocation) const
+{
+   // Only the strengths for the stress type of this check, at the locations where it applies, were calculated. The others still have the initial value, which is
+   // also NO_AVAILABLE_CONCRETE_STRENGTH. That's why they must be skipped, and why the greatest of all values can't be used: it hides that there isn't a strength that works.
+   Float64 fcReqd = 0;
+   for (auto stressLocation : { topLocation, bottomLocation })
+   {
+      if (!m_bIsApplicable[stressLocation])
+      {
+         continue;
+      }
+
+      Float64 fc = m_FcReqd[m_Task.stressType][stressLocation];
+      if (fc < 0)
+      {
+         return fc;
+      }
+      fcReqd = Max(fcReqd, fc);
+   }
+   return fcReqd;
+}
+
 Float64 pgsFlexuralStressArtifact::GetRequiredBeamConcreteStrength() const
 {
-   return Max(m_FcReqd[pgsTypes::Compression][pgsTypes::TopGirder],m_FcReqd[pgsTypes::Compression][pgsTypes::BottomGirder],m_FcReqd[pgsTypes::Tension][pgsTypes::TopGirder], m_FcReqd[pgsTypes::Tension][pgsTypes::BottomGirder]);
+   return GetRequiredConcreteStrength(pgsTypes::TopGirder, pgsTypes::BottomGirder);
 }
 
 Float64 pgsFlexuralStressArtifact::GetRequiredDeckConcreteStrength() const
 {
-   return Max(m_FcReqd[pgsTypes::Compression][pgsTypes::TopDeck],m_FcReqd[pgsTypes::Compression][pgsTypes::BottomDeck], m_FcReqd[pgsTypes::Tension][pgsTypes::TopDeck], m_FcReqd[pgsTypes::Tension][pgsTypes::BottomDeck]);
+   return GetRequiredConcreteStrength(pgsTypes::TopDeck, pgsTypes::BottomDeck);
 }
 
-void pgsFlexuralStressArtifact::SetAlternativeTensileStressRequirements(pgsTypes::StressLocation stressLocation, const gbtAlternativeTensileStressRequirements& requirements,Float64 fHigherAllowable,bool bBiaxialStresses)
+void pgsFlexuralStressArtifact::SetAlternativeTensileStressRequirements(pgsTypes::StressLocation stressLocation, const WBFL::GenericBridgeTools::AlternativeTensileStressRequirements& requirements,Float64 fHigherAllowable,bool bBiaxialStresses)
 {
    m_AltTensileStressRequirements[stressLocation] = requirements;
    m_fAltAllowableStress[stressLocation] = fHigherAllowable;
@@ -222,7 +244,7 @@ void pgsFlexuralStressArtifact::SetAlternativeTensileStressRequirements(pgsTypes
    m_bBiaxialStresses[stressLocation] = bBiaxialStresses;
 }
 
-const gbtAlternativeTensileStressRequirements& pgsFlexuralStressArtifact::GetAlternativeTensileStressRequirements(pgsTypes::StressLocation stressLocation) const
+const WBFL::GenericBridgeTools::AlternativeTensileStressRequirements& pgsFlexuralStressArtifact::GetAlternativeTensileStressRequirements(pgsTypes::StressLocation stressLocation) const
 {
    return m_AltTensileStressRequirements[stressLocation];
 }

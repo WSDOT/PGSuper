@@ -33,8 +33,6 @@
 #include <WBFLTools.h>
 #include <WBFLGeometry.h>
 #include <WBFLCogo.h>
-#include <WBFLGenericBridge.h>
-#include <WBFLGenericBridgeTools.h>
 #include <WBFLSTL.h>
 #include <Stability\Stability.h>
 

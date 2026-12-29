@@ -1429,12 +1429,8 @@ void pgsBearingDesignEngineer::GetThermalExpansionDetails(BEARINGSHEARDEFORMATIO
 
          const auto& spec = WBFL::LRFD::BDSManager::GetEdition();
 
-         const auto& llDef = brgCalc.GetInstantaneousLiveLoadDeflectionMethodA(*pBearing, *pLoads, spec);
-
-         if (criteria.AnalysisMethod == WBFL::EngTools::BearingAnalysisMethod::MethodB)
-         {
-             const auto& llDef = brgCalc.GetInstantaneousLiveLoadDeflectionMethodB(*pBearing, *pLoads, spec);
-         }
+         // the deflection depends on the method, and the bearing specification check uses the selected one too
+         const Float64 llDef = brgCalc.GetInstantaneousLiveLoadDeflection(*pBearing, *pLoads, spec, criteria.AnalysisMethod);
 
          //Float64 computedHeight = brgCalc.ComputeBearingHeight(*pBearing);
          //if (!IsEqual(brgData.Height, computedHeight, 0.0001))
@@ -1448,7 +1444,7 @@ void pgsBearingDesignEngineer::GetThermalExpansionDetails(BEARINGSHEARDEFORMATIO
          //    m_CurrentBearingDesignStatusItems.emplace_back(pStatusItem->GetID());
          //}
 
-         if (llDef > criteria.MaximumLiveLoadDeflection)
+         if (criteria.IsLiveLoadDeflectionExceeded(llDef))
          {
              CString msg;
              msg.Format(_T("Instantaneous live load deflection (%s) exceeds the recommended limit."), 
@@ -1459,7 +1455,7 @@ void pgsBearingDesignEngineer::GetThermalExpansionDetails(BEARINGSHEARDEFORMATIO
              m_CurrentBearingDesignStatusItems.emplace_back(pStatusItem->GetID());
          }
 
-         if (reactionDetails.totalReaction > criteria.MaximumTotalLoad)
+         if (criteria.IsTotalLoadExceeded(reactionDetails.totalReaction))
          {
              CString msg;
              msg.Format(_T("The total vertical load (%s) exceeds the maximum limit."), reactionLocation.PierLabel.c_str());

@@ -395,7 +395,9 @@ void CSpecMainSheet::ExchangeLiftingData(CDataExchange* pDX)
    DDX_UnitValueAndTag(pDX, IDC_LIFTING_LOOP_TOLERANCE, IDC_LIFTING_LOOP_TOLERANCE_UNITS, m_Entry.m_pImpl->m_LiftingCriteria.LiftingLoopTolerance, pDisplayUnits->ComponentDim );
    DDV_UnitValueZeroOrMore(pDX, IDC_LIFTING_LOOP_TOLERANCE,m_Entry.m_pImpl->m_LiftingCriteria.LiftingLoopTolerance, pDisplayUnits->ComponentDim );
    DDX_UnitValueAndTag(pDX, IDC_MIN_CABLE_ANGLE, IDC_MIN_CABLE_ANGLE_UNITS, m_Entry.m_pImpl->m_LiftingCriteria.MinCableInclination, pDisplayUnits->Angle);
-   DDV_UnitValueRange(pDX, IDC_MIN_CABLE_ANGLE,m_Entry.m_pImpl->m_LiftingCriteria.MinCableInclination, 0.0, 90., pDisplayUnits->Angle );
+   // the horizontal force in the cables is infinite for an angle of zero. the angle is in radians here
+   DDV_UnitValueGreaterThanZero(pDX, IDC_MIN_CABLE_ANGLE, m_Entry.m_pImpl->m_LiftingCriteria.MinCableInclination, pDisplayUnits->Angle );
+   DDV_UnitValueLimitOrLess(pDX, IDC_MIN_CABLE_ANGLE, m_Entry.m_pImpl->m_LiftingCriteria.MinCableInclination, PI_OVER_2, pDisplayUnits->Angle );
 
    Float64 sweepTolerance = m_Entry.m_pImpl->m_LiftingCriteria.SweepTolerance;
    if ( pApp->GetUnitsMode() == WBFL::EAF::UnitMode::SI )
@@ -1515,6 +1517,7 @@ void CSpecMainSheet::ExchangeBearingsData(CDataExchange* pDX)
 
    DDX_UnitValueAndTag(pDX, IDC_MAX_LL_DEF_LIMIT, IDC_MAX_LL_DEF_LIMIT_UNIT,
        m_Entry.m_pImpl->m_BearingCriteria.MaximumLiveLoadDeflection, pDisplayUnits->ComponentDim);
+   DDV_UnitValueGreaterThanZero(pDX, IDC_MAX_LL_DEF_LIMIT, m_Entry.m_pImpl->m_BearingCriteria.MaximumLiveLoadDeflection, pDisplayUnits->ComponentDim);
 
    DDX_Check_Bool(pDX, IDC_MAX_TOTAL_BEARING_LOAD_CHECK, m_Entry.m_pImpl->m_BearingCriteria.bMaximumTotalLoad);
    DDX_UnitValueAndTag(pDX, IDC_MAX_BEARING_TL, IDC_MAX_TL_UNIT,

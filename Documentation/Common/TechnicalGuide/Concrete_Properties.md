@@ -27,4 +27,8 @@ The modulus of elasticity, creep, and shrinkage equations all include two aggreg
 
 A correction factor K1 = 1.0 corresponds to an equal average of all predicted values and all measured values. The correction factor K2 is based on the 90th percentile upper-bound and the 10th percentile lower-bound of a set of measured data.
 
+The factors K1 and K2 for modulus of elasticity adjust the value computed from the concrete strength and unit weight. They are not applied to a modulus of elasticity that is input.
+
+The correction factors were added to the AASHTO LRFD Bridge Design Specifications with the 2005 interim revisions to the 3rd Edition. They are not used for the modulus of elasticity, creep, or shrinkage when the project uses an earlier edition. For example, with f'c = 8 ksi, a unit weight of 0.150 kcf and K1 = 0.9, Ec is 5422 ksi for the 3rd Edition, 2004 and 0.9(5422) = 4880 ksi for the 2005 interims.
+
 NCHRP Report 496 provides modulus of elasticity aggregate correction factors for Nebraska, New Hampshire, Texas, and Washington.

@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <GeomModel/BoxBeam.h>
 #include <IFace/BeamFactory.h>
 #include "BoxBeamFactoryImpl.h"
 
@@ -42,10 +43,7 @@ namespace PGS
          bool ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,std::_tstring* strErrMsg) const override;
          void SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const override;
          BeamFactory::Dimensions LoadSectionDimensions(WBFL::System::IStructuredLoad* pLoad) const override;
-         void CreateStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg,
-                                BeamFactory::BeamFace endTopFace, Float64 endTopLimit, BeamFactory::BeamFace endBottomFace, Float64 endBottomLimit, 
-                                BeamFactory::BeamFace hpTopFace, Float64 hpTopLimit, BeamFactory::BeamFace hpBottomFace, Float64 hpBottomLimit, 
-                                Float64 endIncrement, Float64 hpIncrement, IStrandMover** strandMover) const override;
+         std::shared_ptr<const WBFL::GenericBridge::HarpedStrandMover> CreateHarpedStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg) const override;
          std::_tstring GetImage() const override;
          CLSID GetCLSID() const override;
          LPCTSTR GetImageResourceName() const override;
@@ -60,7 +58,7 @@ namespace PGS
 
       protected:
          bool ExcludeExteriorBeamShearKeys(const BeamFactory::Dimensions& dimensions) const override { return true; }
-         void DimensionBeam(const BeamFactory::Dimensions& dimensions, IBoxBeam* pBeam) const override;
+         void DimensionBeam(const BeamFactory::Dimensions& dimensions, WBFL::Geometry::BoxBeam& beam) const;
 
       private:
          void GetDimensions(const BeamFactory::Dimensions& dimensions,

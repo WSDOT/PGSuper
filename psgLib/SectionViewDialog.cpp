@@ -34,18 +34,15 @@
 #include <GeomModel/Circle.h>
 #include <GeomModel/Polygon.h>
 
-#include <WBFLGeometry.h>
-#include <WBFLGenericBridge.h>
+#include <GenericBridgeModel/HarpedStrandMover.h>
+#include <PsgLib/SectionDrawing.h>
 
 #include <EAF\EAFApp.h>
 
 #include <IFace\BeamFactory.h>
+#include <GeomModel/ShapeProperties.h>
 
 
-#ifdef _DEBUG
-#include <Plugins\ConfigureStrandMover.h> // including here is a bit of a hack, but drawing the strand mover is debug only
-#include <WBFLGenericBridgeTools.h>
-#endif
 
 
 #define BORDER 7
@@ -55,7 +52,6 @@
 #define BACKGROUND_COLOR  RGB(255,255,255)
 
 
-#define DUMMY_AGENT_ID INVALID_ID
 
 /////////////////////////////////////////////////////////////////////////////
 // CSectionViewDialog dialog
@@ -71,65 +67,18 @@ CSectionViewDialog::CSectionViewDialog(const GirderLibraryEntry* pEntry,bool isE
    // assume 0.6" diameter
    m_Radius = WBFL::Units::ConvertToSysUnits(0.3,WBFL::Units::Measure::Inch);
 
-   // first get outer shape
-   auto pFactory = m_pGirderEntry->GetBeamFactory();
-   GirderLibraryEntry::Dimensions dimensions = m_pGirderEntry->GetDimensions();
-
-   CComPtr<IGirderSection> gdrSection;
-   pFactory->CreateGirderSection(nullptr,DUMMY_AGENT_ID,dimensions,-1.0,-1.0,&gdrSection);
-
-   gdrSection.QueryInterface(&m_pShape);
-   ATLASSERT(m_pShape != nullptr);
-
+   m_pSection = m_pGirderEntry->CreateGirderSection();
 #ifdef _DEBUG
    // only use strand mover view for debugging
-   CComPtr<IStrandMover> strand_mover;
-   pFactory->CreateStrandMover(dimensions, -1,
-                               PGS::Beams::BeamFactory::BeamFace::Top, 0.0, PGS::Beams::BeamFactory::BeamFace::Bottom, 0.0,
-                               PGS::Beams::BeamFactory::BeamFace::Top, 0.0, PGS::Beams::BeamFactory::BeamFace::Bottom, 0.0,
-                               0.0, 0.0, &strand_mover);
-
-   CComQIPtr<IConfigureStrandMover> config(strand_mover);
-
-   IndexType num_shapes;
-   config->GetRegionCount(&num_shapes);
-   for (IndexType is=0; is<num_shapes; is++)
-   {
-      CComPtr<IShape> rshape;
-      Float64 slope;
-      config->GetRegion(is, &rshape, &slope);
-      m_RegionShapes.push_back(rshape);
-   }
+   m_RegionShapes = m_pGirderEntry->GetBeamFactory()->CreateHarpedStrandMover(m_pGirderEntry->GetDimensions(), -1)->GetRegionShapes();
 #endif
 
-   m_pShape->get_ShapeProperties(&m_ShapeProps);
-
-   Float64 Yt, Yb;
-   m_ShapeProps->get_Ytop(&Yt);
-   m_ShapeProps->get_Ybottom(&Yb);
-   m_Hg = Yt + Yb;
-
-   Float64 Xl, Xr;
-   m_ShapeProps->get_Xleft(&Xl);
-   m_ShapeProps->get_Xright(&Xr);
-   m_Wg = Xl + Xr;
+   const auto properties = m_pSection->GetShape().GetProperties();
+   m_Hg = properties.GetYtop() + properties.GetYbottom();
+   m_Wg = properties.GetXleft() + properties.GetXright();
    m_bDrawWebSections = true;
-
-   CComQIPtr<IPrestressedGirderSection> psgSection(gdrSection);
-   psgSection->GetWebSections(&m_Y, &m_W, &m_Desc);
-
-
-   HRESULT hr = psgSection->GetWebWidthProjectionsForDebonding(&m_WebWidthProjections);
-   if (SUCCEEDED(hr) && m_WebWidthProjections)
-   {
-      m_bDrawWebWidthProjections = true;
-   }
-   else
-   {
-      // there aren't any web width projections to show
-      m_bDrawWebWidthProjections = false;
-   }
-
+   m_WebWidthProjections = m_pSection->GetWebWidthProjectionsForDebonding();
+   m_bDrawWebWidthProjections = !m_WebWidthProjections.empty();
 
 	//{{AFX_DATA_INIT(CSectionViewDialog)
 		// NOTE: the ClassWizard will add member initialization here
@@ -201,15 +150,8 @@ void CSectionViewDialog::OnPaint()
    csize.cx -= childRect.Width();
 
 
-   CComPtr<IRect2d> bbox;
-   m_pShape->get_BoundingBox(&bbox);
-   Float64 left,right,top,bottom;
-   bbox->get_Left(&left);
-   bbox->get_Right(&right);
-   bbox->get_Top(&top);
-   bbox->get_Bottom(&bottom);
-
-   WBFL::Graphing::Rect box(left,bottom,right,top);
+   const auto bbox = m_pSection->GetShape().GetBoundingBox();
+   WBFL::Graphing::Rect box(bbox.Left(), bbox.Bottom(), bbox.Right(), bbox.Top());
    WBFL::Graphing::Size size = box.Size();
    WBFL::Graphing::Point org = box.BottomCenter();
 
@@ -220,7 +162,9 @@ void CSectionViewDialog::OnPaint()
    mapper.SetDeviceExt(csize.cx,csize.cy);
    mapper.SetDeviceOrg(csize.cx / 2 + 2 * BORDER + childRect.Width(), csize.cy + 2 * BORDER);
 
-   DrawShape(&dc,mapper);
+   CBrush solid_brush(SHAPE_COLOR);
+   CBrush void_brush(VOID_COLOR);
+   DrawSection(&dc, mapper, m_pSection->GetShape(), { nullptr, &solid_brush, nullptr, &void_brush });
    DrawStrands(&dc,mapper,m_bIsEnd);
 
    if (m_bDrawWebSections)
@@ -240,7 +184,7 @@ void CSectionViewDialog::OnPaint()
 
    for ( const auto& shape : m_RegionShapes)
    {
-      DrawShape(&dc,mapper,shape);
+      DrawSection(&dc, mapper, *shape);
    }
 
    dc.SelectObject(pOldBrush);
@@ -256,98 +200,6 @@ void PrintNumber(CDC* pDC, WBFL::Graphing::PointMapper& Mapper, const WBFL::Grap
    str.Format(_T("%d"),strandIdx);
 
    pDC->TextOut(x, y, str);
-}
-
-void CSectionViewDialog::DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& Mapper)
-{
-   CComQIPtr<ICompositeShape> compshape(m_pShape);
-
-   CBrush shape_brush(SHAPE_COLOR);
-   CBrush void_brush(VOID_COLOR);
-
-   CBrush* pOldBrush = pDC->SelectObject(&shape_brush);
-
-   if ( compshape )
-   {
-      DrawShape(pDC,Mapper,compshape,shape_brush,void_brush);
-   }
-   else
-   {
-      DrawShape(pDC,Mapper,m_pShape);
-   }
-
-   pDC->SelectObject(pOldBrush);
-}
-
-void CSectionViewDialog::DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& mapper,ICompositeShape* pCompositeShape,CBrush& solidBrush,CBrush& voidBrush)
-{
-   IndexType nShapes;
-   pCompositeShape->get_Count(&nShapes);
-   for ( IndexType idx = 0; idx < nShapes; idx++ )
-   {
-      CComPtr<ICompositeShapeItem> item;
-      pCompositeShape->get_Item(idx,&item);
-
-      CComPtr<IShape> shape;
-      item->get_Shape(&shape);
-
-      VARIANT_BOOL bVoid;
-      item->get_Void(&bVoid);
-
-      if ( bVoid == VARIANT_TRUE )
-      {
-         pDC->SelectObject(&voidBrush);
-      }
-      else
-      {
-         pDC->SelectObject(&solidBrush);
-      }
-
-      CComQIPtr<ICompositeShape> composite(shape);
-      if ( composite )
-      {
-         DrawShape(pDC,mapper,composite,solidBrush,voidBrush);
-      }
-      else
-      {
-         DrawShape(pDC,mapper,shape);
-      }
-   }
-}
-
-void CSectionViewDialog::DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& Mapper,IShape* pShape)
-{
-   CComPtr<IPoint2dCollection> polypoints;
-   pShape->get_PolyPoints(&polypoints);
-
-   IndexType nPoints;
-   polypoints->get_Count(&nPoints);
-
-   IPoint2d** points = new IPoint2d*[nPoints];
-
-   CComPtr<IEnumPoint2d> enum_points;
-   polypoints->get__Enum(&enum_points);
-
-   ULONG nFetched;
-   enum_points->Next((ULONG)nPoints,points,&nFetched);
-   ATLASSERT(nFetched == nPoints);
-
-   CPoint* dev_points = new CPoint[nPoints];
-   for ( IndexType i = 0; i < nPoints; i++ )
-   {
-      long dx,dy;
-      WBFL::Graphing::Point point;
-      points[i]->Location(&point.X(), &point.Y());
-      Mapper.WPtoDP(point,&dx,&dy);
-      dev_points[i] = CPoint(dx,dy);
-
-      points[i]->Release();
-   }
-
-   pDC->Polygon(dev_points,(int)nPoints);
-
-   delete[] points;
-   delete[] dev_points;
 }
 
 void CSectionViewDialog::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& Mapper, bool isEnd)
@@ -490,7 +342,6 @@ StrandIndexType CSectionViewDialog::DrawStrand(CDC* pDC, WBFL::Graphing::PointMa
 
 void CSectionViewDialog::DrawWebSections(CDC* pDC, WBFL::Graphing::PointMapper& Mapper)
 {
-   USES_CONVERSION;
    CPen pen(1, PS_DASH, BROWN);
    CPen* pOldPen = pDC->SelectObject(&pen);
 
@@ -500,22 +351,16 @@ void CSectionViewDialog::DrawWebSections(CDC* pDC, WBFL::Graphing::PointMapper& 
 
    auto old_align = pDC->SetTextAlign(TA_CENTER | TA_BOTTOM);
 
-   IndexType nItems;
-   m_Y->get_Count(&nItems);
-   for (IndexType i = 0; i < nItems; i++)
+   for (const auto& section : m_pSection->GetWebSections())
    {
-      Float64 Yg;
-      m_Y->get_Item(i, &Yg);
       LONG x, y;
-      Mapper.WPtoDP(-m_Wg / 2, Yg, &x, &y);
+      Mapper.WPtoDP(-m_Wg / 2, section.Elevation, &x, &y);
       pDC->MoveTo(x, y);
-      Mapper.WPtoDP(m_Wg / 2, Yg, &x, &y);
+      Mapper.WPtoDP(m_Wg / 2, section.Elevation, &x, &y);
       pDC->LineTo(x, y);
 
-      Mapper.WPtoDP(0, Yg, &x, &y);
-      CComBSTR bstrDesc;
-      m_Desc->get_Item(i, &bstrDesc);
-      pDC->TextOut(x, y, OLE2T(bstrDesc));
+      Mapper.WPtoDP(0, section.Elevation, &x, &y);
+      pDC->TextOut(x, y, section.Description.c_str());
    }
    pDC->SelectObject(pOldPen);
    pDC->SelectObject(pOldFont);
@@ -524,40 +369,16 @@ void CSectionViewDialog::DrawWebSections(CDC* pDC, WBFL::Graphing::PointMapper& 
 
 void CSectionViewDialog::DrawWebWidthProjections(CDC* pDC, WBFL::Graphing::PointMapper& Mapper)
 {
-   if (m_WebWidthProjections)
+   CBrush shape_brush(HS_BDIAGONAL, RED);
+   CBrush* pOldBrush = pDC->SelectObject(&shape_brush);
+   for (const auto& rect : m_WebWidthProjections)
    {
-      CBrush shape_brush(HS_BDIAGONAL, RED);
-      CBrush* pOldBrush = pDC->SelectObject(&shape_brush);
-
-      CComPtr<IEnumUnkArray> enumElements;
-      m_WebWidthProjections->get__EnumElements(&enumElements);
-      CComPtr<IUnknown> unk;
-      while (enumElements->Next(1, &unk, nullptr) != S_FALSE)
-      {
-         CComQIPtr<IRect2d> rect(unk);
-
-         CComPtr<IPoint2d> pnt;
-         rect->get_TopLeft(&pnt);
-
-         Float64 x, y;
-         pnt->Location(&x, &y);
-
-         LONG Xtl, Ytl;
-         Mapper.WPtoDP(x, y, &Xtl, &Ytl);
-
-         pnt.Release();
-         rect->get_BottomRight(&pnt);
-         pnt->Location(&x, &y);
-         LONG Xbr, Ybr;
-         Mapper.WPtoDP(x, y, &Xbr, &Ybr);
-
-         pDC->Rectangle(Xtl, Ytl, Xbr, Ybr);
-
-         unk.Release();
-      }
-
-      pDC->SelectObject(pOldBrush);
+      LONG Xtl, Ytl, Xbr, Ybr;
+      Mapper.WPtoDP(rect.Left(), rect.Top(), &Xtl, &Ytl);
+      Mapper.WPtoDP(rect.Right(), rect.Bottom(), &Xbr, &Ybr);
+      pDC->Rectangle(Xtl, Ytl, Xbr, Ybr);
    }
+   pDC->SelectObject(pOldBrush);
 }
 
 void CSectionViewDialog::OnSize(UINT nType, int cx, int cy) 
@@ -627,7 +448,7 @@ BOOL CSectionViewDialog::OnInitDialog()
    pBtn = (CButton*)GetDlgItem(IDC_SHOW_WEB_WIDTH_PROJECTIONS);
    pBtn->SetCheck(m_bDrawWebWidthProjections ? BST_CHECKED : BST_UNCHECKED);
 
-   if (m_WebWidthProjections == nullptr)
+   if (m_WebWidthProjections.empty())
    {
       GetDlgItem(IDC_SHOW_WEB_WIDTH_PROJECTIONS)->EnableWindow(FALSE);
    }
@@ -640,22 +461,20 @@ BOOL CSectionViewDialog::OnInitDialog()
 
    CStatic* pShapeProps = (CStatic*)GetDlgItem(IDC_SECTION_PROPERTIES);
 
-   Float64 Area, Ix, Iy, Ytop, Ybot, Xleft, Xright, Stop, Sbot;
-   m_ShapeProps->get_Area(&Area);
-   m_ShapeProps->get_Ixx(&Ix);
-   m_ShapeProps->get_Iyy(&Iy);
-   m_ShapeProps->get_Ytop(&Ytop);
-   m_ShapeProps->get_Ybottom(&Ybot);
-   m_ShapeProps->get_Xleft(&Xleft);
-   m_ShapeProps->get_Xright(&Xright);
-   Stop = Ix/Ytop;
-   Sbot = Ix/Ybot;
+   const auto properties = m_pSection->GetShape().GetProperties();
+   const Float64 Area = properties.GetArea();
+   const Float64 Ix = properties.GetIxx();
+   const Float64 Iy = properties.GetIyy();
+   const Float64 Ytop = properties.GetYtop();
+   const Float64 Ybot = properties.GetYbottom();
+   const Float64 Stop = Ix/Ytop;
+   const Float64 Sbot = Ix/Ybot;
 
    Float64 Kt = Sbot/Area;
    Float64 Kb = Stop/Area;
 
    Float64 H = Ytop + Ybot;
-   Float64 W = Xleft + Xright;
+   Float64 W = properties.GetXleft() + properties.GetXright();
 
    CString strProps;
    strProps.Format(_T("Nominal Properties\r\nArea = %s\r\nYt = %s\r\nYb = %s\r\nIx = %s\r\nIy = %s\r\nSt = %s\r\nSb = %s\r\nH = %s\r\nW = %s\r\nKt = %s\r\nKb = %s"),

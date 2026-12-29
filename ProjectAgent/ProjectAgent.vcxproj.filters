@@ -60,6 +60,9 @@
     <ClInclude Include="..\Include\IFace\Project.h">
       <Filter>IFace</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\IFace\RoadwayData.h">
+      <Filter>IFace</Filter>
+    </ClInclude>
     <ClInclude Include="Resource.h">
       <Filter>Header Files</Filter>
     </ClInclude>

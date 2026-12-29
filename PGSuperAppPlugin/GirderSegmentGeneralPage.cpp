@@ -677,6 +677,7 @@ void CGirderSegmentGeneralPage::UpdateEc()
       Float64 Ec;
       if ( m_TimeDependentModel == PrestressLossCriteria::TimeDependentConcreteModelType::AASHTO || m_TimeDependentModel == PrestressLossCriteria::TimeDependentConcreteModelType::ACI209 )
       {
+         // Also for the AASHTO model. The LRFD doesn't have an equation for this, so LRFDTimeDependentConcrete::ComputeEc28 is the ACI 209 equation
          Ec = WBFL::Materials::ACI209Concrete::ComputeEc28(Eci,m_AgeAtRelease,pSegment->Material.Concrete.A,pSegment->Material.Concrete.B);
       }
       else

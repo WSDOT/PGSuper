@@ -35,7 +35,6 @@
 #include "CLSID.h"
 
 
-#include <WBFLGenericBridge_i.c>
 
 #include <WBFLCogo_i.c>
 

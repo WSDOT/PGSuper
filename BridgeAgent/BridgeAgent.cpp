@@ -37,8 +37,6 @@
 #include <WBFLTools_i.c>
 #include <WBFLGeometry_i.c>
 #include <WBFLCogo_i.c>
-#include <WBFLGenericBridge_i.c>
-#include <WBFLGenericBridgeTools_i.c>
 #include <WBFLUnitServer_i.c>
 
 #include "BridgeAgentImp.h"
@@ -50,7 +48,6 @@
 #include <IFace\EditByUI.h>
 #include <IFace\DocumentType.h>
 #include <IFace\MomentCapacity.h>
-#include <IFace\AgeAdjustedMaterial.h>
 #include <IFace/Limits.h>
 
 #include "PGSuperCatCom.h"

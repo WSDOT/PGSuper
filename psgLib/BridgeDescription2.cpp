@@ -29,9 +29,9 @@
 
 #include <IFace\Project.h>
 #include <IFace\BeamFactory.h>
-#include <WBFLGenericBridge.h>
 
 #include "BridgeDescription.h"
+#include <GenericBridgeModel/GirderSection.h>
 
 #define FILE_VERSION 14
 // Version 14 - added new Direct haunch depth input options
@@ -4392,17 +4392,8 @@ Float64 CBridgeDescription2::GetBridgeWidth() const
                   // beams are adjacent so spacing is actually a joint spacing...
 
                   // get the width of the girder
-                  auto factory = m_pGirderLibraryEntry->GetBeamFactory();
-                  
-                  CComPtr<IGirderSection> gdrSection;
-                  factory->CreateGirderSection(nullptr, INVALID_ID, m_pGirderLibraryEntry->GetDimensions(), -1, -1, &gdrSection);
-
-                  // Width is max of top and bottom.
-                  Float64 Width, wleft, wrght;
-                  gdrSection->get_TopWidth(&wleft,&wrght);
-                  Width = wleft + wrght;
-                  gdrSection->get_BottomWidth(&wleft,&wrght);
-                  Width = max(Width, wleft + wrght);
+                  const auto gdrSection = m_pGirderLibraryEntry->CreateGirderSection();
+                  const Float64 Width = Max(gdrSection->GetTopWidth().Total(), gdrSection->GetBottomWidth().Total());
 
                   if ( 1 < nGirders )
                   {
@@ -4441,16 +4432,8 @@ Float64 CBridgeDescription2::GetBridgeWidth() const
                      {
                         // get the width of the girder
                         const GirderLibraryEntry* pGdrLibEntry = pGroup->GetGirderLibraryEntry(gdrIdx);
-                        auto factory = pGdrLibEntry->GetBeamFactory();
-                        
-                        CComPtr<IGirderSection> gdrSection;
-                        factory->CreateGirderSection(nullptr,INVALID_ID,pGdrLibEntry->GetDimensions(),-1,-1,&gdrSection);
-
-                        Float64 Width, wleft, wrght;
-                        gdrSection->get_TopWidth(&wleft,&wrght);
-                        Width = wleft + wrght;
-                        gdrSection->get_BottomWidth(&wleft,&wrght);
-                        Width = max(Width, wleft + wrght);
+                        const auto gdrSection = pGdrLibEntry->CreateGirderSection();
+                        const Float64 Width = Max(gdrSection->GetTopWidth().Total(), gdrSection->GetBottomWidth().Total());
 
                         w += Width;
                      } // next girder
@@ -4490,16 +4473,8 @@ Float64 CBridgeDescription2::GetBridgeWidth() const
                      const GirderLibraryEntry* pGdrLibEntry = pGroup->GetGirderLibraryEntry(gdrIdx);
 
                      // get the width of the girder
-                     auto factory = pGdrLibEntry->GetBeamFactory();
-                     
-                     CComPtr<IGirderSection> gdrSection;
-                     factory->CreateGirderSection(nullptr,INVALID_ID,pGdrLibEntry->GetDimensions(),-1,-1,&gdrSection);
-
-                     Float64 Width, wleft, wrght;
-                     gdrSection->get_TopWidth(&wleft,&wrght);
-                     Width = wleft + wrght;
-                     gdrSection->get_BottomWidth(&wleft,&wrght);
-                     Width = max(Width, wleft + wrght);
+                     const auto gdrSection = pGdrLibEntry->CreateGirderSection();
+                     const Float64 Width = Max(gdrSection->GetTopWidth().Total(), gdrSection->GetBottomWidth().Total());
 
                      w += Width;
                      if ( gdrIdx < nGirders-1 )

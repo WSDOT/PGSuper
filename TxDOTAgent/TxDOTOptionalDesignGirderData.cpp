@@ -31,12 +31,13 @@
 #include <WbflAtlExt.h>
 #include <limits>
 #include <GeomModel/Shape.h>
-#include <WBFLGenericBridge.h>
 
 #include <IFace\BeamFactory.h>
 
 #include <psgLib/LibraryManager.h>
 #include <System\Flags.h>
+#include <GenericBridgeModel/GirderSection.h>
+#include <GeomModel/ShapeProperties.h>
 
 /****************************************************************************/
 // free functions
@@ -712,21 +713,9 @@ bool CTxDOTOptionalDesignGirderData::ComputeEccentricities(GirderLibrary* pLib, 
    else
    {
       // first need cg location of outer shape - this requires some work
-      auto pFactory = pGdrEntry->GetBeamFactory();
-      GirderLibraryEntry::Dimensions dimensions = pGdrEntry->GetDimensions();
-
-      CComPtr<IGirderSection> gdrSection;
-      pFactory->CreateGirderSection(nullptr,INVALID_ID,dimensions,-1,-1,&gdrSection);
-
-      CComPtr<IShape>  pShape;
-      gdrSection.QueryInterface(&pShape);
-
-      CComPtr<IShapeProperties> pShapeProps;
-      pShape->get_ShapeProperties(&pShapeProps);
-
-      Float64 ybot,ytop;
-      pShapeProps->get_Ybottom(&ybot);
-      pShapeProps->get_Ytop(&ytop);
+      const auto properties = pGdrEntry->CreateGirderSection()->GetShape().GetProperties();
+      const Float64 ybot = properties.GetYbottom();
+      const Float64 ytop = properties.GetYtop();
 
       Float64 height = ybot+ytop;
 
@@ -832,21 +821,9 @@ bool CTxDOTOptionalDesignGirderData::ComputeDirectFillEccentricity(const GirderL
    else
    {
       // first need cg location of outer shape - this requires some work
-      auto pFactory = pGdrEntry->GetBeamFactory();
-      GirderLibraryEntry::Dimensions dimensions = pGdrEntry->GetDimensions();
-
-      CComPtr<IGirderSection> gdrSection;
-      pFactory->CreateGirderSection(nullptr,INVALID_ID,dimensions,-1,-1,&gdrSection);
-
-      CComPtr<IShape>  pShape;
-      gdrSection.QueryInterface(&pShape);
-
-      CComPtr<IShapeProperties> pShapeProps;
-      pShape->get_ShapeProperties(&pShapeProps);
-
-      Float64 ybot,ytop;
-      pShapeProps->get_Ybottom(&ybot);
-      pShapeProps->get_Ytop(&ytop);
+      const auto properties = pGdrEntry->CreateGirderSection()->GetShape().GetProperties();
+      const Float64 ybot = properties.GetYbottom();
+      const Float64 ytop = properties.GetYtop();
 
       Float64 height = ybot+ytop;
 

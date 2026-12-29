@@ -24,7 +24,6 @@
 #include <PsgLib\StrandData.h>
 #include <psgLib/GirderLibraryEntry.h>
 #include <LRFD\StrandPool.h>
-#include <GenericBridge\Helpers.h>
 #include <System\Flags.h>
 
 HRESULT CDirectStrandFillInfo::Load(IStructuredLoad* pStrLoad)

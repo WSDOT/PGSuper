@@ -602,6 +602,7 @@ void CClosureJointGeneralPage::UpdateEc()
       Float64 Ec;
       if ( m_TimeDependentModel == PrestressLossCriteria::TimeDependentConcreteModelType::AASHTO || m_TimeDependentModel == PrestressLossCriteria::TimeDependentConcreteModelType::ACI209 )
       {
+         // Also for the AASHTO model. The LRFD doesn't have an equation for this, so LRFDTimeDependentConcrete::ComputeEc28 is the ACI 209 equation
          Ec = WBFL::Materials::ACI209Concrete::ComputeEc28(Eci,m_AgeAtContinuity,pParent->m_ClosureJoint.GetConcrete().A,pParent->m_ClosureJoint.GetConcrete().B);
       }
       else

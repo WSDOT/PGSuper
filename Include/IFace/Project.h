@@ -35,6 +35,8 @@
 #include <Materials/Materials.h>
 #include <chrono>
 
+#include <IFace/RoadwayData.h>
+
 #include <EAF\EAFProjectLog.h> // IEAFProjectLog was moved... do the include here so other files don't have to change
 
 class CShearData;
@@ -334,130 +336,6 @@ struct AlignmentData2
    }
 };
 
-struct VertCurveData
-{
-   Float64 PVIStation{ 0.0 };
-   Float64 ExitGrade{ 0.0 };
-   Float64 L1{ 0.0 };
-   Float64 L2{ 0.0 };
-
-   bool operator==(const VertCurveData& other) const
-   {
-      return (PVIStation == other.PVIStation) && 
-             (ExitGrade == other.ExitGrade) && 
-             (L1 == other.L1) && 
-             (L2 == other.L2);
-   }
-};
-
-struct ProfileData2
-{
-   Float64 Station{ 0.0 };
-   Float64 Elevation{ 0.0 };
-   Float64 Grade{ 0.0 };
-   std::vector<VertCurveData> VertCurves;
-
-   bool operator==(const ProfileData2& other) const
-   {
-      if ( Station != other.Station)
-      {
-         return false;
-      }
-
-      if ( Elevation != other.Elevation)
-      {
-         return false;
-      }
-
-      if ( Grade != other.Grade)
-      {
-         return false;
-      }
-
-      if ( VertCurves != other.VertCurves )
-      {
-         return false;
-      }
-
-      return true;
-   }
-
-   bool operator!=(const ProfileData2& other) const
-   {
-      return !operator==(other);
-   }
-};
-
-struct RoadwaySegmentData
-{
-   Float64 Length{ 0.0 };
-   Float64 Slope{ 0.0 };
-
-   bool operator==(const RoadwaySegmentData& other) const
-   {
-      if (Length != other.Length)
-      {
-         return false;
-      }
-
-      if (Slope != other.Slope)
-      {
-         return false;
-      }
-
-      return true;
-   }
-};
-
-struct RoadwaySectionTemplate
-{
-   Float64 Station{ 0.0 };
-   Float64 LeftSlope{ 0.0 };
-   Float64 RightSlope{ 0.0 };
-   std::vector<RoadwaySegmentData> SegmentDataVec; // only used if number of slope segments > 2
-
-   bool operator==(const RoadwaySectionTemplate& other) const
-   {
-      return (Station == other.Station) &&
-             (LeftSlope == other.LeftSlope) &&
-             (RightSlope == other.RightSlope) &&
-             (SegmentDataVec == other.SegmentDataVec);
-   }
-};
-
-struct RoadwaySectionData
-{
-   enum SlopeMeasure {RelativeToAlignmentPoint,FromLeftEdge};
-   SlopeMeasure slopeMeasure{ RelativeToAlignmentPoint };
-   IndexType NumberOfSegmentsPerSection{ 2 }; // Always have at least 2 outer infinite segments. Inner segments add to this
-   IndexType AlignmentPointIdx{ 0 };   // Not zero based. No ridge points at ends of outer segments. For 2 segment case, this value is 1.
-   IndexType ProfileGradePointIdx{ 0 }; // Not zero based. No ridge points at ends of outer segments. For 2 segment case, this value is 1. If PGL and Alignment are the same, this is equal to AlignmentRidgePointIdx
-
-   std::vector<RoadwaySectionTemplate> RoadwaySectionTemplates;
-
-   bool operator==(const RoadwaySectionData& other) const
-   {
-      if (slopeMeasure != other.slopeMeasure)
-         return false;
-
-      if (NumberOfSegmentsPerSection != other.NumberOfSegmentsPerSection)
-         return false;
-
-      if (AlignmentPointIdx != other.AlignmentPointIdx)
-         return false;
-
-      if (ProfileGradePointIdx != other.ProfileGradePointIdx)
-         return false;
-
-      return RoadwaySectionTemplates == other.RoadwaySectionTemplates;
-   }
-
-   bool operator!=(const RoadwaySectionData& other) const
-   {
-      return !operator==(other);
-   }
-};
-
 // {77D1CD00-2F90-11d2-8D11-94FA07C10000}
 DEFINE_GUID(IID_IRoadwayData,
 0x77D1CD00, 0x2F90, 0x11d2, 0x8D, 0x11, 0x94, 0xFA, 0x07, 0xC1, 0x00, 0x00);
@@ -619,10 +497,6 @@ public:
    typedef enum PrincipalWebStressCheckType { pwcNotApplicable, pwcAASHTOMethod, pwcNCHRPMethod, pwcNCHRPTimeStepMethod } PrincipalWebStressCheckType;
 
    virtual PrincipalWebStressCheckType GetPrincipalWebStressCheckType(const CSegmentKey& segmentKey) const = 0;
-
-   // Older versions of PGSuper did not consider the reinforcement location factor in 5.10.8.2.1b for development length. This setting 
-   // enables it to be turned off for backward compatibility.
-   virtual bool ConsiderReinforcementDevelopmentLocationFactor() const = 0;
 
    virtual WBFL::LRFD::BDSManager::Edition GetSpecificationType() const = 0;
 };

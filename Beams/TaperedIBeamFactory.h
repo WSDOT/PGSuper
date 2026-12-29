@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <GeomModel/PrecastBeam.h>
 #include <IFace/BeamFactory.h>
 #include <Beams\Helper.h>
 
@@ -41,24 +42,20 @@ namespace PGS
 
       public:
          // BeamFactory
-         void CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const BeamFactory::Dimensions& dimensions,Float64 overallHeight,Float64 bottomFlangeHeight,IGirderSection** ppSection) const override;
-         void CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, StatusItemIDType statusID, const CSegmentKey& segmentKey, ISuperstructureMemberSegment** ppSegment) const override;
-         void CreateSegmentShape(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs, pgsTypes::SectionBias sectionBias, IShape** ppShape) const override;
+         std::unique_ptr<WBFL::GenericBridge::GirderSection> CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::Dimensions& dimensions, Float64 overallHeight, Float64 bottomFlangeDepth) const override;
+         std::unique_ptr<WBFL::GenericBridge::GirderSegment> CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::SegmentDescription& description) const override;
          Float64 GetSegmentHeight(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs) const override;
-         void ConfigureSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, StatusItemIDType statusID, const CSegmentKey& segmentKey, ISuperstructureMemberSegment* pSSMbrSegment) const override;
          void LayoutSectionChangePointsOfInterest(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,pgsPoiMgr* pPoiMgr) const override;
          std::unique_ptr<DistFactorEngineer> CreateDistFactorEngineer(std::shared_ptr<WBFL::EAF::Broker> pBroker, StatusItemIDType statusID, const pgsTypes::SupportedBeamSpacing* pSpacingType, const pgsTypes::SupportedDeckType* pDeckType, const pgsTypes::AdjacentTransverseConnectivity* pConnect) const override;
          std::unique_ptr<PsLossEngineerBase> CreatePsLossEngineer(std::shared_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID, const CGirderKey& girderKey) const override;
-         void CreateStrandMover(const BeamFactory::Dimensions& dimensions,  Float64 Hg,
-                                BeamFactory::BeamFace endTopFace, Float64 endTopLimit, BeamFactory::BeamFace endBottomFace, Float64 endBottomLimit, 
-                                BeamFactory::BeamFace hpTopFace, Float64 hpTopLimit, BeamFactory::BeamFace hpBottomFace, Float64 hpBottomLimit, 
-                                Float64 endIncrement, Float64 hpIncrement, IStrandMover** strandMover) const override;
+         std::shared_ptr<const WBFL::GenericBridge::HarpedStrandMover> CreateHarpedStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg) const override;
          const std::vector<std::_tstring>& GetDimensionNames() const override;
          const std::vector<const WBFL::Units::Length*>& GetDimensionUnits(bool bSIUnits) const override;
          const std::vector<Float64>& GetDefaultDimensions() const override;
          bool ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,std::_tstring* strErrMsg) const override;
          void SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const override;
          BeamFactory::Dimensions LoadSectionDimensions(WBFL::System::IStructuredLoad* pLoad) const override;
+         WBFL::Geometry::PrecastBeam CreateBeam(pgsTypes::MemberEndType end, const BeamFactory::Dimensions& dimensions) const;
          bool IsPrismatic(const BeamFactory::Dimensions& dimensions) const override;
          bool IsPrismatic(const CSegmentKey& segmentKey) const override;
          bool IsSymmetric(const CSegmentKey& segmentKey) const override;
@@ -109,7 +106,6 @@ namespace PGS
          std::vector<Float64> m_DefaultDims;
          std::vector<const WBFL::Units::Length*> m_DimUnits[2];
 
-         void CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,pgsTypes::MemberEndType end,const BeamFactory::Dimensions& dimensions,IGirderSection** ppSection) const;
 
          void GetDimensions(const BeamFactory::Dimensions& dimensions,
                             Float64& d1,Float64& d2,Float64& d3,Float64& d4,Float64& d5,Float64& d6,Float64& d7s,Float64& d7e,

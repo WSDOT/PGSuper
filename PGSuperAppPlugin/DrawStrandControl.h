@@ -24,6 +24,7 @@
 
 #include <PsgLib\PrecastSegmentData.h>
 #include <Graphing/PointMapper.h>
+#include <GenericBridgeModel/GirderSection.h>
 
 
 // CDrawStrandControl
@@ -56,7 +57,7 @@ protected:
 
    std::array<Float64,2> m_Xoffset; // horizontal offset needed for asymmetric girder sections
 
-   std::array<CComPtr<IShape>,2> m_Shape; // segment shape at start and end of segment (use pgsTypes::MemberEndType to access array)
+   std::array<std::unique_ptr<WBFL::GenericBridge::GirderSection>,2> m_Section; // section at start and end of segment, nullptr if the segment can't be modeled with the input (use pgsTypes::MemberEndType to access array)
    CComPtr<IShape> m_Profile; // profile of segment
    CComPtr<IPoint2dCollection> m_BottomFlangeProfile; // top of bottom flange line
 

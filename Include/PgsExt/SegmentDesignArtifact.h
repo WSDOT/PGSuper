@@ -277,6 +277,13 @@ public:
    void SetUserEc(Float64 Ec);
    void SetUserEci(Float64 Eci);
 
+   // K1 and K2 for the modulus of elasticity computed with the LRFD equation. They aren't applied to a modulus defined by the user.
+   void SetEcCorrectionFactors(Float64 K1, Float64 K2);
+
+   // Modulus of elasticity for the concrete strength of the design: the user's value, or computed with K1 and K2
+   Float64 GetEci() const;
+   Float64 GetEc() const;
+
    void SetTemporaryStrandUsage(pgsTypes::TTSUsage usage);
    pgsTypes::TTSUsage GetTemporaryStrandUsage() const;
 
@@ -350,10 +357,14 @@ private:
    Float64 m_ShipLocRight;
    std::_tstring m_strHaulTruck;
 
+   Float64 ComputeModE(Float64 fc) const;
+
    bool  m_IsUserEc;
    Float64 m_UserEc;
    bool  m_IsUserEci;
    Float64 m_UserEci;
+   Float64 m_EcK1;
+   Float64 m_EcK2;
 
    WBFL::Materials::SimpleConcrete m_Concrete;
 

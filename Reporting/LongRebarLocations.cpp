@@ -30,7 +30,6 @@
 
 #include <LRFD\RebarPool.h>
 
-#include <WBFLGenericBridgeTools.h>
 
 #include <PsgLib\LongitudinalRebarData.h>
 

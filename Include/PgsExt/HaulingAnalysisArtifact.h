@@ -41,6 +41,16 @@ public:
    virtual bool PassedStressCheck(WBFL::Stability::HaulingSlope slope) const = 0;
    virtual void GetRequiredConcreteStrength(WBFL::Stability::HaulingSlope slope,Float64 *pfcCompression,Float64 *pfcTension,Float64* pfcTensionWithRebar) const = 0;
 
+   /// Returns the concrete strength needed for the tension stress limit that applies at each section: the higher limit where the reinforcement is
+   /// sufficient, otherwise the limit without reinforcement. This is the strength that agrees with the stress check. The function above returns the strengths
+   /// as if one of the limits applied at all sections.
+   /// Returns NO_AVAILABLE_CONCRETE_STRENGTH if there is a section where no strength is enough
+   virtual Float64 GetRequiredConcreteStrengthForTension(WBFL::Stability::HaulingSlope slope) const = 0;
+
+   /// Returns the concrete strength needed for compression and tension for both slopes, with the tension stress limit that applies at each section.
+   /// Returns NO_AVAILABLE_CONCRETE_STRENGTH if there is a section where no strength is enough. Don't use Max with this value and another strength, it would be ignored.
+   Float64 GetRequiredConcreteStrength() const;
+
    virtual void BuildHaulingCheckReport(const CSegmentKey& segmentKey, WBFL::Reporter::Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
    virtual void BuildHaulingDetailsReport(const CSegmentKey& segmentKey, WBFL::Reporter::Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
 
@@ -81,6 +91,8 @@ public:
    bool Passed(WBFL::Stability::HaulingSlope slope) const override;
    bool PassedStressCheck(WBFL::Stability::HaulingSlope slope) const override;
    void GetRequiredConcreteStrength(WBFL::Stability::HaulingSlope slope,Float64 *pfcCompression,Float64 *pfcTension, Float64* pfcTensionWithRebar) const override;
+   using pgsHaulingAnalysisArtifact::GetRequiredConcreteStrength; // for both slopes
+   Float64 GetRequiredConcreteStrengthForTension(WBFL::Stability::HaulingSlope slope) const override;
 
    void BuildHaulingCheckReport(const CSegmentKey& segmentKey,WBFL::Reporter::Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
    void BuildHaulingDetailsReport(const CSegmentKey& segmentKey, WBFL::Reporter::Chapter* pChapter, std::shared_ptr<WBFL::EAF::Broker> pBroker, std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
@@ -91,7 +103,6 @@ public:
 
    Float64 GetMinFsForCracking(WBFL::Stability::HaulingSlope slope) const;
    Float64 GetFsRollover(WBFL::Stability::HaulingSlope slope) const;
-   Float64 GetFsFailure(WBFL::Stability::HaulingSlope slope) const;
 
    void SetHaulingCheckArtifact(const WBFL::Stability::HaulingCheckArtifact& haulingArtifact);
    const WBFL::Stability::HaulingCheckArtifact& GetHaulingCheckArtifact() const;

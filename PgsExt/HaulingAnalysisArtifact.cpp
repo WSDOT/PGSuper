@@ -135,11 +135,6 @@ void pgsWsdotHaulingAnalysisArtifact::Write1250Data(const CSegmentKey& segmentKe
       resultsFile << bridgeId << _T(", ") << pid << _T(", 100011d, ") << +haulingResults.FScrWindDirection[+slope] << _T(", 50, ") << gdr << std::endl;
       resultsFile << bridgeId << _T(", ") << pid << _T(", 100011e, ") << +haulingResults.FScrCorner[+slope] << _T(", 50, ") << gdr << std::endl;
 
-      resultsFile << bridgeId << _T(", ") << pid << _T(", 100012a, ") << haulingResults.MinFsFailure[+slope] << _T(", 50, ") << gdr << std::endl;
-      resultsFile << bridgeId << _T(", ") << pid << _T(", 100012b, ") << haulingResults.MinAdjFsFailure[+slope] << _T(", 50, ") << gdr << std::endl;
-      resultsFile << bridgeId << _T(", ") << pid << _T(", 100012c, ") << +haulingResults.FSfImpactDirection[+slope] << _T(", 50, ") << gdr << std::endl;
-      resultsFile << bridgeId << _T(", ") << pid << _T(", 100012d, ") << +haulingResults.FSfWindDirection[+slope] << _T(", 50, ") << gdr << std::endl;
-
       resultsFile << bridgeId << _T(", ") << pid << _T(", 100013a, ") << haulingResults.MinFsRollover[+slope] << _T(", 50, ") << gdr << std::endl;
       resultsFile << bridgeId << _T(", ") << pid << _T(", 100013b, ") << +haulingResults.FSroImpactDirection[+slope] << _T(", 50, ") << gdr << std::endl;
       resultsFile << bridgeId << _T(", ") << pid << _T(", 100013c, ") << +haulingResults.FSroWindDirection[+slope] << _T(", 50, ") << gdr << std::endl;
@@ -156,9 +151,22 @@ Float64 pgsWsdotHaulingAnalysisArtifact::GetFsRollover(WBFL::Stability::HaulingS
    return m_HaulingArtifact.GetHaulingResults().MinFsRollover[+slope];
 }
 
-Float64 pgsWsdotHaulingAnalysisArtifact::GetFsFailure(WBFL::Stability::HaulingSlope slope) const
+Float64 pgsHaulingAnalysisArtifact::GetRequiredConcreteStrength() const
 {
-   return m_HaulingArtifact.GetHaulingResults().MinFsFailure[+slope];
+   Float64 fcReqd = 0;
+   for (auto slope : { WBFL::Stability::HaulingSlope::CrownSlope, WBFL::Stability::HaulingSlope::Superelevation })
+   {
+      const Float64 fcTension = GetRequiredConcreteStrengthForTension(slope);
+      if (fcTension < 0)
+      {
+         return fcTension;
+      }
+
+      Float64 fcCompression, unusedWithoutRebar, unusedWithRebar;
+      GetRequiredConcreteStrength(slope, &fcCompression, &unusedWithoutRebar, &unusedWithRebar);
+      fcReqd = Max(fcReqd, fcCompression, fcTension);
+   }
+   return fcReqd;
 }
 
 void pgsWsdotHaulingAnalysisArtifact::GetRequiredConcreteStrength(WBFL::Stability::HaulingSlope slope,Float64 *pfciComp,Float64 *pfcTension, Float64* pfcTensionWithRebar) const
@@ -166,6 +174,11 @@ void pgsWsdotHaulingAnalysisArtifact::GetRequiredConcreteStrength(WBFL::Stabilit
    *pfciComp = m_HaulingArtifact.RequiredFcCompression((WBFL::Stability::HaulingSlope)slope);
    *pfcTension = m_HaulingArtifact.RequiredFcTensionWithoutRebar((WBFL::Stability::HaulingSlope)slope);
    *pfcTensionWithRebar = m_HaulingArtifact.RequiredFcTensionWithRebar((WBFL::Stability::HaulingSlope)slope);
+}
+
+Float64 pgsWsdotHaulingAnalysisArtifact::GetRequiredConcreteStrengthForTension(WBFL::Stability::HaulingSlope slope) const
+{
+   return m_HaulingArtifact.RequiredFcTension(slope);
 }
 
 void pgsWsdotHaulingAnalysisArtifact::SetHaulingCheckArtifact(const WBFL::Stability::HaulingCheckArtifact& haulingArtifact)

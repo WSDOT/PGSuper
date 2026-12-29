@@ -103,8 +103,6 @@ PCIDECKEDBULBTEE        METAFILE                "res\\PCIDeckedBulbTee.emf"
 // REGISTRY
 //
 
-IDR_STRANDMOVERIMPL     REGISTRY                "StrandMoverImpl.rgs"
-IDR_AGE_ADJUSTED_MATERIAL REGISTRY                "AgeAdjustedMaterial.rgs"
 
 
 /////////////////////////////////////////////////////////////////////////////

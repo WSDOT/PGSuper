@@ -31,6 +31,7 @@
 #include <System\Tokenizer.h>
 #include "CopyConcreteEntry.h"
 #include <LRFD\Lrfd.h>
+#include <LRFD\ConcreteUtil.h>
 #include <EAF\EAFDisplayUnits.h>
 #include <EAF\EAFDocument.h>
 #include <IFace\Bridge.h>
@@ -112,6 +113,16 @@ void CAASHTOConcretePage::OnHelp()
 BOOL CAASHTOConcretePage::OnInitDialog() 
 {
 	CPropertyPage::OnInitDialog();
+
+   // Specifications before the 2005 interims don't have the factors K1 and K2, so they aren't used for the modulus of elasticity,
+   // creep, or shrinkage. Show this by disabling the fields. The values are kept for when a later specification is selected.
+   const BOOL bHasFactors = WBFL::LRFD::ConcreteUtil::HasAggregateCorrectionFactors() ? TRUE : FALSE;
+   for (UINT nID : { IDC_EC_K1_LABEL, IDC_EC_K1, IDC_EC_K2_LABEL, IDC_EC_K2, IDC_CREEP_K1_LABEL, IDC_CREEP_K1, IDC_CREEP_K2_LABEL, IDC_CREEP_K2,
+                     IDC_SHRINKAGE_K1_LABEL, IDC_SHRINKAGE_K1, IDC_SHRINKAGE_K2_LABEL, IDC_SHRINKAGE_K2 })
+   {
+      GetDlgItem(nID)->EnableWindow(bHasFactors);
+   }
+   GetDlgItem(IDC_K1K2_NOT_USED)->ShowWindow(bHasFactors ? SW_HIDE : SW_SHOW);
 
 	return TRUE;  // return TRUE unless you set the focus to a control
 	              // EXCEPTION: OCX Property Pages should return FALSE

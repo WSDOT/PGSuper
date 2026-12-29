@@ -11,6 +11,8 @@ AASHTO does not define a time-dependent model for concrete compressive strength.
 ### Modulus of Elasticity ###
 Modulus of elasticity is defined by a modified version of LRFD Equation 5.4.2.4-1. See @ref tg_concrete_properties for details.
 
+When the initial modulus of elasticity, Eci, is input, the ACI 209R-92 model is used for the change of the modulus with time. The modulus is proportional to the square root of the compressive strength, for all editions of the LRFD specifications, and it equals the input value at the age of the concrete when Eci applies.
+
 ### Shrinkage Strain ###
 Shrinkage strain is defined by a modified version of LRFD Equation 5.4.2.3.3-1. See @ref tg_concrete_properties for details.
 

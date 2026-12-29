@@ -1,0 +1,279 @@
+Error Handling {#error_handling}
+================================
+> **Status (December 2026): decided, and being implemented.** This page describes how PGSuper and PGSplice will handle errors. The names marked *(planned)* don't exist yet. The exceptions do, but most of the code doesn't use them yet. "Today and after the change" says what the program does until then.
+
+This page covers what PGSuper and PGSplice add to WBFL's page "Error Handling", which has the general rules and tools. @ref handling_of_input_errors explains how input problems are presented to the user, and @ref logging describes the log. "PGSuper" on this page means both programs.
+
+# What can go wrong
+Everything PGSuper does is either a change to the input or a request for a result. Four things can happen when it doesn't work:
+
+What happened | Example | What PGSuper does | Is the project changed?
+---|---|---|---
+**Bad input** | A span length of -10 ft | Refuses the change and says why | No
+**A problem in the input** | An 85 degree skew | Keeps the change and lists the problem in the Status Center | Yes, as requested
+**A calculation can't be done** | The span is less than twice the girder spacing, so the effective flange width equation doesn't apply | Stops that request, says why, and carries on | No
+**An unexpected error** | A mistake in the program | Writes a crash report, offers to save, and closes | No, but the program can't be sure
+
+The same rules apply to the windows, the command line, scripts, plug-ins and servers. Only the way the message arrives is different:
+
+&nbsp; | Bad input | A calculation can't be done | An unexpected error
+---|---|---|---
+**Window** | A message at the field. The dialog stays open | A message, or the text in the report or graph window | A message with the location of the log, an offer to save, then the program closes
+**Command line** | The problem in the `.err` file, exit code 4 | The same | The `.err` file and the log, exit code 2
+**Script** *(planned)* | `InputError` | `RequestFailed` | `ProgrammingError`; `FatalError` if the project can't be used any more
+**Server (MCP)** *(planned)* | An error result with the reason, the field and the value | An error result with the reason | An error result, `InternalError`
+
+A command line, script or server never waits for someone to press OK. "The command-line host's boundary" in WBFL's page has all exit codes.
+
+# Bad input
+## One place decides
+The ProjectAgent holds the input, and it is the only place that accepts or refuses a change. Dialogs, scripts, importers, extension agents and TOGA all change the project through its interfaces, so all of them get the same checks.
+
+## Three cases
+Case | Examples | When | Result
+---|---|---|---
+**1. The value is wrong on its own** | A negative span length. A project criteria name that isn't in the library. A strand count of -2 | At once | Refused with `PGS::XInput`. Nothing changes
+**2. The bridge can't be built from it** | Pier 2 is before pier 1. A girder orientation the girder type doesn't have. A segment without a length | When the edit is complete | The whole edit is refused with `PGS::XInput`, and everything is put back
+**3. The bridge can be built, but something is wrong or unusual** | An 85 degree skew. L/S less than 2 | After the edit | Kept. The Status Center lists it
+
+The difference between cases 2 and 3 is whether there is a bridge to draw and analyze. Because of case 2, the bridge can always be built after an edit, so the views, AutoCalc and the exporters don't have to check it.
+
+A problem in case 3 may still prevent a calculation. See "When a calculation can't be done".
+
+An index or a key that doesn't exist, such as span 12 of a 3 span bridge, isn't bad input. The calling code made a mistake, and gets `XProgrammingError` from a `PRECONDITION`. A program that takes the index from its user has to check it first.
+
+## Changes that are only right together
+Moving pier 1 past pier 2 is wrong, unless pier 2 moves too. Put changes like this in one edit. The bridge is checked once, at the end.
+
+C++:
+~~~{.cpp}
+EditScope edit(*pProjectEdit, _T("Shift piers"));   // (planned for PGSuper)
+pBridgeDesc->MovePier(1, 350, pgsTypes::AdjustAdjacentSpans); // past pier 2 for a moment
+pBridgeDesc->MovePier(2, 450, pgsTypes::AdjustAdjacentSpans);
+edit.Commit();   // checked here: kept as a whole, or put back as a whole
+~~~
+
+Script *(planned)*:
+~~~{.py}
+with project.edit("Shift piers"):
+    project.bridge.piers[1].station = 350.0
+    project.bridge.piers[2].station = 450.0
+~~~
+
+- The edit is one step in the Undo list, and the other agents are told once. See "Undo, Redo and transactions".
+- If any step fails, or the script stops with an error, all of it is put back.
+- Results, reports and exports can't be requested inside an edit, because the bridge may be incomplete.
+- When a single change is refused because of the order of the piers, the message suggests an edit.
+
+"Changing state" in WBFL's page has more, such as several owners of input.
+
+## Old files
+A file from an earlier version can have input that is refused today. The file opens, and the Status Center lists the errors. An edit is only refused for errors that it **adds**, so the user can correct them one at a time. A file that can't be read at all isn't opened, and the message says where the problem is.
+
+## Checking the project
+`IEAFValidation::Validate` checks the whole project and returns every problem as a `ValidationReport`. The Status Center shows the same list. Scripts use `project.validate()` *(planned)*. Problems that are only found by calculating appear when the calculation runs, and aren't in this list.
+
+# Undo, Redo and transactions
+An **edit** makes a change safe: all of it is kept, or none of it. A **transaction** is a step in the Undo list. **Every edit that is kept is a transaction.** It is made from the input as it was before and after the edit. So a change from a dialog, a script or an importer can be undone in the same way, and nobody has to write the code to undo it.
+
+## What happens when something fails
+What fails | The project | The Undo and Redo lists
+---|---|---
+An edit is refused, or a step of it fails | As it was before the edit | As they were. The edit isn't added, and what could be redone still can be
+A transaction fails while it is executed | As it was before the transaction | As they were
+Undo or Redo fails | As it was before Undo or Redo | As they were, so the user can try again
+One transaction of a group fails (`MacroTxn`) | As it was before the group. The ones that were done are put back | As they were
+The edit is complete, but a calculation, report or view fails afterwards | Changed, as requested | The edit is in the list. The user can correct the input, or undo the edit
+An unexpected error during an edit, Undo or Redo | Put back. "Unexpected errors" says when the program carries on and when it closes | As they were
+
+In every case that is put back, the other agents aren't told of a change, because there wasn't one.
+
+## What Undo and Redo do
+- **One edit is one step,** no matter how many changes it has or which dialog pages, extensions or scripts took part. If the user changes the girder and the cross beam in one dialog, one Undo puts back both.
+- **Undo puts back the input exactly as it was,** also if it had problems. An old file with an error can be corrected, and the correction can be undone. That is why Undo and Redo don't check the bridge or refuse. The Status Center is brought up to date afterwards.
+- **Only input is put back.** Results are cleared and calculated again when they are needed.
+- **A new edit empties the Redo list.** What was undone belongs to a project that no longer exists.
+- **Undo never skips a step.** That is why there is no edit "without Undo": Undo couldn't go back past it, and all the older steps would be lost. A large import is one step like any other.
+- **Undo and Redo aren't possible while an edit is open.** A script that calls Undo inside an edit gets an error.
+- **Opening a file starts with empty lists.** Saving doesn't change them.
+
+## Trying a change
+A trial is always put back, and leaves nothing in the lists:
+
+~~~{.py}
+with project.try_edit("Longer span") as trial:    # (planned)
+    project.bridge.piers[1].station = 350.0
+    for problem in trial.validate():
+        print(problem.severity, problem.message)
+~~~
+
+## Transactions that are still needed
+PGSuper has about 30 transaction classes today. Most of them store the old and the new data and only exist for Undo. They go away as the input they change is moved into edits. A class derived from `WBFL::EAF::Transaction` is still right for:
+
+- plug-ins and extensions that have one now. They keep working
+- a change to something that isn't project input.
+
+`Execute` and `Undo` either do their job or throw. They return nothing. Each one runs inside an edit *(planned for PGSuper's own input; today the steps that ran before the failure stay)*, so a transaction that throws leaves nothing behind, even if its own code to undo is incomplete.
+
+~~~{.cpp}
+void txnMyChange::Execute()
+{
+   m_pBridgeDesc->SetSpanLength(0, m_NewLength);   // throws if the length is refused
+   m_pLoads->UpdatePointLoad(0, m_NewLoad);        // if this throws, the span length is put back too
+}
+~~~
+
+An extension that adds a page to a dialog returns a transaction from `OnOK`. `EditPart::CreateTransaction` makes one from the new data, so the extension doesn't write a class. It becomes part of the edit of the dialog: if the extension's change fails, the bridge change is put back too.
+
+The transaction runs after the dialog has closed, so the user would have to enter everything again if it were refused then. That is why a dialog checks the same rules before it closes (see "Dialogs"). A refusal after that is a mistake in the program, not the normal way to report bad input.
+
+## The log
+Every edit, Undo and Redo is in the log with its name, in the category `PGS.Edits`. One that was refused or put back is a warning. After a problem report, this shows what the user did.
+
+# When a calculation can't be done
+An agent that can't complete a request throws `PGS::XUnwind`. The request ends, partial results are discarded, and the project isn't changed. The user can correct the input and try again.
+
+Reason | Meaning | Example of the message
+---|---|---
+`ModelHasErrors` | The input has errors, so nothing is calculated from it | "The bridge has errors. Span 2, Girder B, Segment 1 does not have a positive length."
+`Unstable` | The bridge isn't stable in one of its construction stages | "The bridge can't be analyzed because it isn't stable. Check the connections at the piers and temporary supports."
+`RefinedAnalysisRequired` | The approximate methods of the specification don't apply | "The effective flange width can't be computed. The ratio of span length to girder spacing is less than 2 (LRFD 4.6.2.6.1)."
+`OutsideSpecification` | A value is outside the range of an equation | "Span 1, Girder A: Prestress losses can't be computed because fpj isn't more than 0.5fpu. Increase the jacking force."
+`SpecificationEdition` | The method needs another edition of the specification | "This loss method requires the 3rd Edition with 2005 interims, or later."
+`ProjectCriteria` | The project criteria doesn't have a setting the calculation needs | "PGSplice requires the time-step method for prestress losses. Change it in the project criteria."
+`AnalysisFailed` | The structural analysis or an iteration didn't give an answer | "The moment capacity at 45.0 ft in Span 1, Girder A didn't converge."
+`Cancelled` | The user pressed Cancel | No message
+
+These replace the `XREASON_...` values and the reasons -1 and -3.
+
+## Writing the message
+PGSuper writes the message, never a library. The user doesn't know that WBFL exists.
+
+- Say what couldn't be done, where, and why. Say what to do about it if that is known.
+- Name the span, girder and segment with the labels the user sees, and use the display units.
+- Give the article of the specification that applies, in the numbers of the selected edition.
+- Don't mention the Status Center in the message. The program adds that in a window, where there is one.
+
+~~~{.cpp}
+catch (const WBFL::LRFD::XPsLosses& e)
+{
+   // keep e as the cause. The log shows both
+   if (e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fpjOutOfRange)
+      PGS_THROW_UNWIND(OutsideSpecification, GetJackingStressMessage(segmentKey));
+   throw; // not a problem with the input
+}
+~~~
+
+`TRANSLATE_LIBRARY_ERRORS` *(planned)* does this from a table, one for each library.
+
+## Partial results
+A result that is only half calculated must not stay in a cache. `InvalidateOnException` clears the cache if the calculation doesn't complete:
+
+~~~{.cpp}
+InvalidateOnException guard([&]() noexcept { InvalidateReactions(); });
+... calculate and store the reactions ...
+guard.Release();   // complete, keep them
+~~~
+
+It replaces `catch (...) { Invalidate(false); throw; }`.
+
+# Unexpected errors
+An unexpected error is one that nobody planned for: a failed `PRECONDITION`, an exception that wasn't translated, or no memory. In a window the program:
+
+1. writes the error to the log, with what the program did just before it, and a crash report
+2. tells the user that an internal error occurred, and where the log is
+3. offers to save the project
+4. closes.
+
+The program closes because it can't tell whether the project in memory is still right. A wrong result is worse than a closed program.
+
+**Later (decided 2026-12-28, step G17 of the plan).** Edits that are put back as a whole, and caches that are cleared, make it possible to know that nothing was damaged. After those are in place and tested:
+
+Where the error happened | What the program does
+---|---
+Inside an edit that was put back completely | Say that the change couldn't be made, and carry on
+In a report, graph or other request that only reads the project | Show the error in that window, clear the calculated results, and carry on
+Anywhere else, or when putting back fails | As above: offer to save, and close
+
+The save goes to a recovery file next to the original, so a damaged project never replaces a good file.
+
+`PGS::XShutDown` is for a failure after which the program can't go on, such as an agent that can't be created. It is rare. A bridge with errors is never a reason for it.
+
+# For developers
+## Exceptions
+Class | Meaning | In the log
+---|---|---
+`PGS::XInput` | A change was refused. Has the reason, the place (span, girder, field) and the value | Warning
+`PGS::XUnwind` | A request can't be completed. Has the reason and the cause | Error
+`PGS::XShutDown` | The program can't go on | Critical, and a crash report
+
+Throw them with `PGS_THROW_INPUT`, `PGS_THROW_UNWIND` and `PGS_THROW_SHUTDOWN` (`psgLib/PGSExceptions.h`). They are built on EAF's `XUnwind` and `XShutDown`, and don't need MFC. Don't log what you throw: the code that ends the request logs it, once.
+
+These go away: `THROW_UNWIND`, `THROW_SHUTDOWN`, `XREASON_...`, `throw E_INVALIDARG`, `throw E_FAIL`, `CCatalogServerException` and TOGA's `TxDOTBrokerRetrieverException`.
+
+## A function in the ProjectAgent that changes input
+Check first, then change.
+
+~~~{.cpp}
+void CProjectAgentImp::SetSpanLength(SpanIndexType spanIdx, Float64 length)
+{
+   PRECONDITION_INDEX(spanIdx, GetSpanCount());              // the caller's mistake
+   if (length <= 0)
+      PGS_THROW_INPUT(InvalidValue, _T("The span length must be greater than zero"), {{_T("span"), spanIdx}, {_T("length"), length}}); // the user's
+
+   EditScope edit(*this, _T("Set span length"));
+   m_Bridge.Edit().SetSpanLength(spanIdx, length);
+   edit.Commit();                                            // checks the bridge, then tells the other agents
+}
+~~~
+
+## Adding a rule
+1. Put the rule with the data: the bridge description, the timeline, the library entry or the beam factory. Don't put it in a dialog, because scripts would not have it.
+2. Add it to the `Validate(ValidationReport&)` of that data *(planned)*, and give it a name, such as `PGS.Bridge.Pier.Order`. Scripts can look for the name, so don't change it later.
+3. Add an **error** if the bridge can't be built (case 2). Add a **warning** for anything else (case 3).
+4. Say which field, row or girder it is about, so the dialog can go there.
+5. Write a test with a value that passes and one that doesn't, and a test that a refused edit leaves the project as it was.
+
+~~~{.cpp}
+if (nextPier.GetStation() <= pier.GetStation())
+   report.AddError(_T("PGS.Bridge.Pier.Order"), GetPierOrderMessage(pier, nextPier));
+~~~
+
+## Dialogs
+A dialog works on its own copy of the data. On OK, or when a page is left, it asks the rules, shows the **first** problem, puts the cursor in that field (or selects the row of the grid) and stays open. A small table in the dialog says which rule belongs to which field. DDV functions stay for the format of a number and simple limits. XBeamRate's `DDV_Rules` is an example.
+
+## Functions that return true or false
+A function returns only if it did its job. Otherwise it throws. `bool` is only for an answer to a question (`IsExteriorGirder`, `Passed`), not for success. The error codes of the timeline (`TLM_...`), which the ProjectAgent ignores today, become rules.
+
+## Plug-ins and extension agents
+- **Importers** run in one edit. If the import fails, the project is as it was.
+- **An error in a plug-in** is reported with the name of the plug-in. `Import` and `Export` return nothing if they worked, and throw if they didn't *(planned; they return an `HRESULT` today)*. If the user cancels, that is an answer, not an error.
+- **An extension agent never refuses a change to the bridge.** If a change makes the extension's own input wrong, the change is kept and the Status Center shows the problem. The extension's results aren't available until it is corrected.
+- **Exporters** that need a complete model, such as IFC, refuse a project with errors.
+
+## Events
+Events are sent after an edit is complete, never for an edit that was put back. An agent that receives one only clears its results. It doesn't calculate, show a message or change input, and it doesn't throw. `CIEventsHolder` goes away: it sends the events even when the edit failed.
+
+## Messages outside dialogs
+An agent, a loader or a library must not call `AfxMessageBox`, because nobody may be there. Use the notification service (`INotificationService`): it shows a message in a window and writes to the log and the `.err` file otherwise.
+
+# Today and after the change
+&nbsp; | Today | After
+---|---|---
+Input from scripts and plug-ins | Hardly checked. A wrong library name crashes the program later | The same checks as the dialogs
+An edit of several steps that fails | The steps already done stay | Everything is put back
+Errors from the timeline | Ignored by the ProjectAgent | Refused, or listed in the Status Center
+An agent finds errors in the bridge | "Fatal Error in Bridge Agent", and the program closes | The request fails with the reason, and the program carries on
+A failed request | The same failure is worded in several places, some with the reason -1 | One message, a reason, and one record in the log
+What a script gets | A `RuntimeError` with a text | An error with the reason, the place and the value
+
+# Checklist
+- [ ] Bad values are refused before anything is changed
+- [ ] The rule is with the data, and has a name and a test
+- [ ] Changes of several steps are in one edit, with the name the user sees in the Undo list
+- [ ] A test undoes and redoes the edit, and a test makes it fail and finds the project and the Undo list as they were
+- [ ] The message says what, where and why, in the user's words and units
+- [ ] The cause is kept when an exception is translated
+- [ ] A calculation that fails leaves nothing in a cache
+- [ ] No message boxes outside dialogs, and nothing logged that is also thrown
+- [ ] "Checklist for every change" in WBFL's page

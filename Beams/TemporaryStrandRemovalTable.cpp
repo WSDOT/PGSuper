@@ -129,7 +129,7 @@ CTemporaryStrandRemovalTable* CTemporaryStrandRemovalTable::PrepareTable(Chapter
 
    if ( pStrands->GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned )
    {
-      *pParagraph << Equation(strImagePath + _T("LossEq_Ptr_PT.png"), _T("P_{tr} = A_{t}\\left(f_{pj} - \\Delta f_{pF} - \\Delta f_{pA} - \\Delta f_{pt} - \\Delta f_{pH}\\right)"), Equation::DisplayType::Block) << rptNewLine;
+      *pParagraph << Equation(strImagePath + _T("LossEq_Ptr_PT.png"), _T("P_{tr} = A_{t}\\left(f_{pj} - \\Delta f_{pF} - \\Delta f_{pA} - \\Delta f_{pt\\,avg} - \\Delta f_{pH}\\right)"), Equation::DisplayType::Block) << rptNewLine;
    }
    else
    {

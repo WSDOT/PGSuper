@@ -90,27 +90,6 @@
 
 #define ALIGNMENT_ID -200
 
-inline void GetGirderSection(IShape* pShape, IGirderSection** ppSection)
-{
-   CComQIPtr<IGirderSection> section(pShape);
-   if (!section)
-   {
-      CComQIPtr<ICompositeShape> compShape(pShape);
-      if (compShape)
-      {
-         CComPtr<ICompositeShapeItem> shapeItem;
-         compShape->get_Item(0, &shapeItem);
-         CComPtr<IShape> gdrShape;
-         shapeItem->get_Shape(&gdrShape);
-         gdrShape.QueryInterface(ppSection);
-      }
-   }
-   else
-   {
-      section.CopyTo(ppSection);
-   }
-}
-
 /////////////////////////////////////////////////////////////////////////////
 // CBridgeSectionView
 
@@ -806,7 +785,7 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
 
    GET_IFACE2(pBroker, IRoadway, pAlignment);
    GET_IFACE2(pBroker, IBridge, pBridge);
-   GET_IFACE2_NOCHECK(pBroker, IGirder, pGirder);
+   GET_IFACE2(pBroker, IGirder, pGirder);
    GET_IFACE2(pBroker, ISegmentTendonGeometry, pTendonGeom);
 
    std::vector<pgsPointOfInterest> vPoi = GetPointsOfInterest();
@@ -876,21 +855,17 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
          shape = skewedShape;
       }
 
-      CComPtr<IPoint2d> pntWorkPoint; // note that the section work point is always the top CL girder and not the pgsuper-level WP
-      CComPtr<IGirderSection> section;
-      GetGirderSection(shape, &section);
-
       CComQIPtr<IXYPosition> position(shape);
       CComPtr<IPoint2d> pntTopCenter;
       position->get_LocatorPoint(lpTopCenter,&pntTopCenter);
-      if (section)
-      {
-         section->get_WorkPoint(&pntWorkPoint);
-      }
-      else
-      {
-         pntWorkPoint = pntTopCenter;
-      }
+
+      // the work point is on the top flange at the centerline of the girder. This isn't the top center of a girder with a sloped top flange, or with different overhangs
+      const auto girder_section = pGirder->GetGirderSection(poi);
+      const auto workPoint = girder_section->GetWorkPoint();
+      const auto topCenter = girder_section->GetShape().GetBoundingBox().TopCenter();
+      CComPtr<IPoint2d> pntWorkPoint;
+      pntTopCenter->Clone(&pntWorkPoint);
+      pntWorkPoint->Offset(workPoint.X() - topCenter.X(), workPoint.Y() - topCenter.Y());
       dispObj->SetPosition(geomUtil::GetPoint(pntWorkPoint), false, false);
 
       // Drawing object for girder shape

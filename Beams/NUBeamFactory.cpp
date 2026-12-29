@@ -23,13 +23,13 @@
 // NUBeamFactory.cpp : Implementation of CNUBeamFactory
 #include "stdafx.h"
 #include "Beams.h"
+#include "resource.h"
 #include <Plugins\Beams.h>
 #include <Plugins\BeamFamilyCLSID.h>
 #include "NUBeamFactory.h"
 #include <Beams/IBeamDistFactorEngineer.h>
 #include <Beams/PsBeamLossEngineer.h>
 #include <Beams/TimeStepLossEngineer.h>
-#include "StrandMoverImpl.h"
 #include <GeomModel\NUBeam.h>
 #include <MathEx.h>
 #include <sstream>
@@ -38,7 +38,6 @@
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <IFace\Intervals.h>
-#include <IFace\AgeAdjustedMaterial.h>
 
 #include <Beams\Helper.h>
 #include <PgsExt/PoiMgr.h>
@@ -48,6 +47,10 @@
 #include <psgLib/SpecificationCriteria.h>
 #include <psgLib/GirderLibraryEntry.h>
 #include <System\XStructuredLoad.h>
+
+#include <GenericBridgeModel/GenericBridgeModel.h>
+#include <Beams/SegmentFactory.h>
+#include <Beams/HarpedStrandMoverFactory.h>
 
 using namespace PGS::Beams;
 
@@ -116,82 +119,44 @@ NUBeamFactory::NUBeamFactory() : BeamFactory()
    m_DimUnits[1].emplace_back(&WBFL::Units::Measure::Inch); // C1
 }
 
-void NUBeamFactory::CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const BeamFactory::Dimensions& dimensions,Float64 overallHeight,Float64 bottomFlangeHeight,IGirderSection** ppSection) const
+void NUBeamFactory::DimensionAndPositionBeam(const BeamFactory::Dimensions& dimensions, WBFL::Geometry::NUBeam& beam) const
 {
-   CComPtr<INUGirderSection> gdrSection;
-   gdrSection.CoCreateInstance(CLSID_NUGirderSection);
-   CComPtr<INUBeam> beam;
-   gdrSection->get_Beam(&beam);
+   Float64 d1, d2, d3, d4, d5;
+   Float64 r1, r2, r3, r4;
+   Float64 t;
+   Float64 w1, w2;
+   Float64 c1;
 
-   DimensionAndPositionBeam(dimensions, beam);
+   GetDimensions(dimensions, d1, d2, d3, d4, d5, r1, r2, r3, r4, t, w1, w2, c1);
+   beam.SetW1(w1);
+   beam.SetW2(w2);
+   beam.SetD1(d1);
+   beam.SetD2(d2);
+   beam.SetD3(d3);
+   beam.SetD4(d4);
+   beam.SetD5(d5);
+   beam.SetT(t);
+   beam.SetR1(r1);
+   beam.SetR2(r2);
+   beam.SetR3(r3);
+   beam.SetR4(r4);
+   beam.SetC1(c1);
 
-   gdrSection.QueryInterface(ppSection);
+
+   beam.Offset(0, -beam.GetHeight()); // top center at (0,0)
 }
 
-void NUBeamFactory::CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const CSegmentKey& segmentKey,ISuperstructureMemberSegment** ppSegment) const
+std::unique_ptr<WBFL::GenericBridge::GirderSection> NUBeamFactory::CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::Dimensions& dimensions, Float64 overallHeight, Float64 bottomFlangeDepth) const
 {
-   CComPtr<IPrismaticSuperstructureMemberSegment> segment;
-   segment.CoCreateInstance(CLSID_PrismaticSuperstructureMemberSegment);
-
-   // Build up the beam shape
-   GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
-   const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
-   const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(segmentKey.groupIndex);
-   const CSplicedGirderData*  pGirder     = pGroup->GetGirder(segmentKey.girderIndex);
-   const CPrecastSegmentData* pSegment    = pGirder->GetSegment(segmentKey.segmentIndex);
-
-   const GirderLibraryEntry* pGdrEntry = pGirder->GetGirderLibraryEntry();
-   const GirderLibraryEntry::Dimensions& dimensions = pGdrEntry->GetDimensions();
-
-   CComPtr<IGirderSection> gdrSection;
-   CreateGirderSection(pBroker,statusGroupID,dimensions,-1,-1,&gdrSection);
-
-   // Beam materials
-   GET_IFACE2(pBroker,ILossParameters,pLossParams);
-   CComPtr<IMaterial> material;
-   if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-   {
-      CComPtr<IAgeAdjustedMaterial> aaMaterial;
-      BuildAgeAdjustedGirderMaterialModel(pBroker,pSegment,segment,&aaMaterial);
-      aaMaterial.QueryInterface(&material);
-   }
-   else
-   {
-      GET_IFACE2(pBroker,IIntervals,pIntervals);
-      GET_IFACE2(pBroker,IMaterials,pMaterial);
-      material.CoCreateInstance(CLSID_Material);
-
-      IntervalIndexType nIntervals = pIntervals->GetIntervalCount();
-      for ( IntervalIndexType intervalIdx = 0; intervalIdx < nIntervals; intervalIdx++ )
-      {
-         Float64 E = pMaterial->GetSegmentEc(segmentKey,intervalIdx);
-         Float64 D = pMaterial->GetSegmentWeightDensity(segmentKey,intervalIdx);
-
-         material->put_E(intervalIdx,E);
-         material->put_Density(intervalIdx,D);
-      }
-   }
-
-   CComQIPtr<IShape> shape(gdrSection);
-   ATLASSERT(shape);
-   segment->AddShape(shape,material,nullptr);
-
-   CComQIPtr<ISuperstructureMemberSegment> ssmbrSegment(segment);
-   ssmbrSegment.CopyTo(ppSegment);
-}
-
-void NUBeamFactory::CreateSegmentShape(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs, pgsTypes::SectionBias sectionBias, IShape** ppShape) const
-{
-   CComPtr<INUBeam> beam;
-   beam.CoCreateInstance(CLSID_NUBeam);
-
-   const CSplicedGirderData* pGirder = pSegment->GetGirder();
-   const GirderLibraryEntry* pGirderEntry = pGirder->GetGirderLibraryEntry();
-   const auto& dimensions = pGirderEntry->GetDimensions();
-
+   WBFL::Geometry::NUBeam beam;
    DimensionAndPositionBeam(dimensions, beam);
 
-   beam.QueryInterface(ppShape);
+   return std::make_unique<WBFL::GenericBridge::NUGirderSection>(beam);
+}
+
+std::unique_ptr<WBFL::GenericBridge::GirderSegment> NUBeamFactory::CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::SegmentDescription& description) const
+{
+   return CreatePrismaticSegment(*this, pBroker, description);
 }
 
 Float64 NUBeamFactory::GetSegmentHeight(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs) const
@@ -209,11 +174,6 @@ Float64 NUBeamFactory::GetSegmentHeight(std::shared_ptr<WBFL::EAF::Broker> pBrok
    GetDimensions(dimensions, d1, d2, d3, d4, d5, r1, r2, r3, r4, t, w1, w2, c1);
 
    return d1 + d2 + d3 + d4 + d5;
-}
-
-void NUBeamFactory::ConfigureSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, StatusItemIDType statusID, const CSegmentKey& segmentKey, ISuperstructureMemberSegment* pSSMbrSegment) const
-{
-   // do nothing... all the configuration was done in CreateSegment
 }
 
 void NUBeamFactory::LayoutSectionChangePointsOfInterest(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,pgsPoiMgr* pPoiMgr) const
@@ -247,10 +207,7 @@ std::unique_ptr<PsLossEngineerBase> NUBeamFactory::CreatePsLossEngineer(std::sha
    }
 }
 
-void NUBeamFactory::CreateStrandMover(const BeamFactory::Dimensions& dimensions,  Float64 Hg,
-                                  BeamFactory::BeamFace endTopFace, Float64 endTopLimit, BeamFactory::BeamFace endBottomFace, Float64 endBottomLimit, 
-                                  BeamFactory::BeamFace hpTopFace, Float64 hpTopLimit, BeamFactory::BeamFace hpBottomFace, Float64 hpBottomLimit, 
-                                  Float64 endIncrement, Float64 hpIncrement, IStrandMover** strandMover) const
+std::shared_ptr<const WBFL::GenericBridge::HarpedStrandMover> NUBeamFactory::CreateHarpedStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg) const
 {
    Float64 d1,d2,d3,d4,d5;
    Float64 r1,r2,r3,r4;
@@ -258,46 +215,7 @@ void NUBeamFactory::CreateStrandMover(const BeamFactory::Dimensions& dimensions,
    Float64 w1,w2;
    Float64 c1;
    GetDimensions(dimensions,d1,d2,d3,d4,d5,r1,r2,r3,r4,t,w1,w2,c1);
-
-   // set the shape for harped strand bounds - only in the thinnest part of the web
-   CComPtr<IRectangle> harp_rect;
-   HRESULT hr = harp_rect.CoCreateInstance(CLSID_Rect);
-   ATLASSERT (SUCCEEDED(hr));
-
-   Float64 width = t;
-   Float64 depth = (Hg < 0 ? d1 + d2 + d3 + d4 + d5 : Hg);
-
-   harp_rect->put_Width(width);
-   harp_rect->put_Height(depth);
-
-   CComPtr<IPoint2d> hook;
-   hook.CoCreateInstance(CLSID_Point2d);
-   hook->Move(0, -depth/2.0);
-
-   harp_rect->putref_HookPoint(hook);
-
-   CComPtr<IShape> shape;
-   harp_rect->get_Shape(&shape);
-
-   CComObject<CStrandMoverImpl>* pStrandMover;
-   CComObject<CStrandMoverImpl>::CreateInstance(&pStrandMover);
-   CComPtr<IStrandMover> sm = pStrandMover;
-
-   CComQIPtr<IConfigureStrandMover> configurer(sm);
-   hr = configurer->AddRegion(shape, 0.0);
-   ATLASSERT (SUCCEEDED(hr));
-
-   // set vertical offset bounds and increments
-   Float64 hptb  = hpTopFace     == BeamFactory::BeamFace::Bottom ? hpTopLimit     - depth : -hpTopLimit;
-   Float64 hpbb  = hpBottomFace  == BeamFactory::BeamFace::Bottom ? hpBottomLimit  - depth : -hpBottomLimit;
-   Float64 endtb = endTopFace    == BeamFactory::BeamFace::Bottom ? endTopLimit    - depth : -endTopLimit;
-   Float64 endbb = endBottomFace == BeamFactory::BeamFace::Bottom ? endBottomLimit - depth : -endBottomLimit;
-
-   hr = configurer->SetHarpedStrandOffsetBounds(0, depth, endtb, endbb, hptb, hpbb, hptb, hpbb, endtb, endbb, endIncrement, hpIncrement);
-   ATLASSERT (SUCCEEDED(hr));
-
-   hr = sm.CopyTo(strandMover);
-   ATLASSERT (SUCCEEDED(hr));
+   return CreateVerticalWebMover({ 0.0 }, t, Hg < 0.0 ? d1 + d2 + d3 + d4 + d5 : Hg);
 }
 
 const std::vector<std::_tstring>& NUBeamFactory::GetDimensionNames() const
@@ -915,36 +833,3 @@ GirderIndexType NUBeamFactory::GetMinimumBeamCount() const
    return 2;
 }
 
-void NUBeamFactory::DimensionAndPositionBeam(const BeamFactory::Dimensions& dimensions, INUBeam* pBeam) const
-{
-   Float64 d1, d2, d3, d4, d5;
-   Float64 r1, r2, r3, r4;
-   Float64 t;
-   Float64 w1, w2;
-   Float64 c1;
-
-   GetDimensions(dimensions, d1, d2, d3, d4, d5, r1, r2, r3, r4, t, w1, w2, c1);
-   pBeam->put_W1(w1);
-   pBeam->put_W2(w2);
-   pBeam->put_D1(d1);
-   pBeam->put_D2(d2);
-   pBeam->put_D3(d3);
-   pBeam->put_D4(d4);
-   pBeam->put_D5(d5);
-   pBeam->put_T(t);
-   pBeam->put_R1(r1);
-   pBeam->put_R2(r2);
-   pBeam->put_R3(r3);
-   pBeam->put_R4(r4);
-   pBeam->put_C1(c1);
-
-
-   // Hook point is at bottom center of bounding box.
-   // Adjust hook point so top center of bounding box is at (0,0)
-   Float64 Hg;
-   pBeam->get_Height(&Hg);
-
-   CComPtr<IPoint2d> hookPt;
-   pBeam->get_HookPoint(&hookPt);
-   hookPt->Offset(0, -Hg);
-}

@@ -151,6 +151,7 @@ BEGIN
     EDITTEXT        IDC_AGG_STRENGTH,113,125,53,14,ES_RIGHT | ES_AUTOHSCROLL
     LTEXT           "Static",IDC_AGG_STRENGTH_T,175,127,35,8
     LTEXT           "Modulus of Elasticity",IDC_STATIC,7,4,66,8
+    LTEXT           "K1 and K2 aren't used before the 2005 interims",IDC_K1K2_NOT_USED,75,4,140,8
 END
 
 IDD_ACI_CONCRETE DIALOGEX 0, 0, 188, 121

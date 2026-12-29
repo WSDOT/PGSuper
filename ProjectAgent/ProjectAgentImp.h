@@ -414,7 +414,6 @@ public:
    void GetTaperedSolePlateRequirements(bool* pbCheckTaperedSolePlate, Float64* pTaperedSolePlateThreshold) const override;
    void GetBearingCheckRequirements() const override;
    ISpecification::PrincipalWebStressCheckType GetPrincipalWebStressCheckType(const CSegmentKey& segmentKey) const override;
-   bool ConsiderReinforcementDevelopmentLocationFactor() const override;
    WBFL::LRFD::BDSManager::Edition GetSpecificationType() const override;
 
 // IRatingSpecification

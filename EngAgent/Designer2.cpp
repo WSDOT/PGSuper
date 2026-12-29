@@ -60,7 +60,7 @@
 #include <PgsExt\StabilityAnalysisPoint.h>
 #include <PgsExt\EngUtil.h>
 
-#include <WBFLGenericBridgeTools\AlternativeTensileStressCalculator.h>
+#include <GenericBridgeModel/AlternativeTensileStress.h>
 
 #include "StatusItems.h"
 #include <PgsExt\StatusItem.h>
@@ -2735,7 +2735,7 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	            // Use calculator object to deal with allowable tensile stresses if there is adequate rebar
 	            Float64 fsMax = (bSISpec ? WBFL::Units::ConvertToSysUnits(206.0,WBFL::Units::Measure::MPa) : WBFL::Units::ConvertToSysUnits(30.0,WBFL::Units::Measure::KSI) );
 	
-	            gbtAlternativeTensileStressRequirements altTensionRequirements;
+	            WBFL::GenericBridgeTools::AlternativeTensileStressRequirements altTensionRequirements;
 
                Float64 Es, fu; // rebar parameters that we aren't using but get anyway
 	            if (i == 0)
@@ -2846,17 +2846,12 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	               }
 
 	
-                  CComPtr<IShape> shape;
-                  pShapes->GetSegmentShape(task.intervalIdx, poi, false, pgsTypes::scCentroid, &shape);
-                  altTensionRequirements.shape = shape;
-
-                  CComPtr<IRebarSection> rebarSection;
-	               pRebarGeom->GetRebars(poi, &rebarSection);
-	               altTensionRequirements.rebarSection = rebarSection;
+                  altTensionRequirements.shape = pShapes->CreateSegmentShape(task.intervalIdx, poi, pgsTypes::scCentroid);
+                  altTensionRequirements.rebarSection = pRebarGeom->GetRebars(poi);
 	
 	               bool bBiaxialStresses = SetAlternativeTensileStressPoints(task.intervalIdx, poi, fTop, fBot, vfStressPoint, &altTensionRequirements);
 
-	               gbtComputeAlternativeStressRequirements(&altTensionRequirements);
+	               altTensionRequirements = WBFL::GenericBridgeTools::CalculateAlternativeTensileStressRequirements(altTensionRequirements);
 	               IsAdequateRebar[TOP] = altTensionRequirements.bIsAdequateRebar;
 	               artifact.SetAlternativeTensileStressRequirements(topStressLocation, altTensionRequirements, fLimit[TOP][WITH_REBAR], bBiaxialStresses);
 	            }
@@ -2874,17 +2869,12 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	
 	
 	
-	               CComPtr<IShape> shape;
-	               pShapes->GetSegmentShape(task.intervalIdx, poi, false, pgsTypes::scCentroid, &shape);
-	               CComPtr<IRebarSection> rebarSection;
-	               pRebarGeom->GetRebars(poi, &rebarSection);
-	
-	               altTensionRequirements.shape = shape;
-	               altTensionRequirements.rebarSection = rebarSection;
+	               altTensionRequirements.shape = pShapes->CreateSegmentShape(task.intervalIdx, poi, pgsTypes::scCentroid);
+	               altTensionRequirements.rebarSection = pRebarGeom->GetRebars(poi);
 	
 	               bool bBiaxialStresses = SetAlternativeTensileStressPoints(task.intervalIdx, poi, fTop, fBot, vfStressPoint, &altTensionRequirements);
 
-	               gbtComputeAlternativeStressRequirements(&altTensionRequirements);
+	               altTensionRequirements = WBFL::GenericBridgeTools::CalculateAlternativeTensileStressRequirements(altTensionRequirements);
 	               IsAdequateRebar[BOT] = altTensionRequirements.bIsAdequateRebar;
 	               artifact.SetAlternativeTensileStressRequirements(botStressLocation, altTensionRequirements, fLimit[BOT][WITH_REBAR], bBiaxialStresses);
 	            }
@@ -2892,52 +2882,28 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	            artifact.SetCapacity(topStressLocation,fTopLimits);
 	            artifact.SetCapacity(botStressLocation,fBotAllowable);
 	
-	            //
-	            // Get the controlling stress
-	            //
-	
 	            // parameters for tension with rebar
                std::array<TensionStressLimit, 2> tension_stress_limit;
 	            tension_stress_limit[TOP] = pLimits->GetConcreteTensionStressLimitParameters(poi,topStressLocation,task,true/*with rebar*/, bIsInPTZ[TOP]);
                tension_stress_limit[BOT] = pLimits->GetConcreteTensionStressLimitParameters(poi,botStressLocation,task,true/*with rebar*/, bIsInPTZ[BOT]);
 	
-	            Float64 f;
-	            IndexType face;
-	            if ( bIsTopApplicable && bIsBotApplicable )
-	            {
-	               face = MaxIndex(fTop,fBot);
-	               f = Max(fTop,fBot);
-	            }
-	            else if ( bIsTopApplicable && !bIsBotApplicable )
-	            {
-	               face = TOP;
-	               f = fTop;
-	            }
-	            else if ( !bIsTopApplicable && bIsBotApplicable )
-	            {
-	               face = BOT;
-	               f = fBot;
-	            }
-	            else
-	            {
-	               ATLASSERT(false); // why are neither applicable
-	               // there are legit cases of this... need to deal with them
-	               face = MaxIndex(fTop,fBot);
-	               f = Max(fTop,fBot);
-	            }
-	
 	            // Compute concrete strength required to satisfy stress limit when there is adequate reinforcement to use the secondary tension stress limit
-               // This method is needed because ComputeConcreteStrength above only considers the first limit.
-	            if (0.0 < f && IsAdequateRebar[face])
+               // This is needed because ComputeConcreteStrength above only considers the first limit. The reinforcement is evaluated for each face, as in the
+               // check of the stresses, so the strength must be computed for each face too. Otherwise a face with less tension than the other keeps the strength
+               // for the first limit, which can be that no strength is enough.
+	            for (auto face : { TOP, BOT })
 	            {
-	               // stress is tensile and there is adequate reinforcement to use the 
-	               // alternative limit... compute the required strength here... otherwise
-	               // don't change anything because the "without rebar" case governs and it
-	               // is done
-	               Float64 fc_reqd;
-	               ATLASSERT(tension_stress_limit[face].bHasMaxValue == false); // alternate stress doesn't use limiting value
-	               fc_reqd = pow(f/(lambda*tension_stress_limit[face].Coefficient),2);
-	               artifact.SetRequiredConcreteStrength(pgsTypes::Tension,face == TOP ? topStressLocation : botStressLocation,fc_reqd);
+	               const Float64 f = (face == TOP ? fTop : fBot);
+	               if ((face == TOP ? bIsTopApplicable : bIsBotApplicable) && 0.0 < f && IsAdequateRebar[face])
+	               {
+	                  // stress is tensile and there is adequate reinforcement to use the
+	                  // alternative limit... compute the required strength here... otherwise
+	                  // don't change anything because the "without rebar" case governs and it
+	                  // is done
+	                  ATLASSERT(tension_stress_limit[face].bHasMaxValue == false); // alternate stress doesn't use limiting value
+	                  Float64 fc_reqd = pow(f/(lambda*tension_stress_limit[face].Coefficient),2);
+	                  artifact.SetRequiredConcreteStrength(pgsTypes::Tension,face == TOP ? topStressLocation : botStressLocation,fc_reqd);
+	               }
 	            }
 	         } // if is tension
 	      } // next section
@@ -3042,7 +3008,7 @@ bool pgsDesigner2::GetStressPointStresses(const pgsPointOfInterest& poi, const S
    return true;
 }
 
-bool pgsDesigner2::SetAlternativeTensileStressPoints(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 fTop, Float64 fBot, const std::array<std::vector<Float64>, 2>& vfStressPoint, gbtAlternativeTensileStressRequirements* pRequirements) const
+bool pgsDesigner2::SetAlternativeTensileStressPoints(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 fTop, Float64 fBot, const std::array<std::vector<Float64>, 2>& vfStressPoint, WBFL::GenericBridgeTools::AlternativeTensileStressInput* pRequirements) const
 {
    GET_IFACE2(GetBroker(), ISectionProperties, pSectProps);
    GET_IFACE2(GetBroker(), IGirder, pGirder);
@@ -3158,7 +3124,7 @@ void pgsDesigner2::CheckSegmentStressesAtRelease(const CSegmentKey& segmentKey, 
 
    bool bSISpec = WBFL::LRFD::BDSManager::GetUnits() == WBFL::LRFD::BDSManager::Units::SI ? true : false;
 
-   gbtAlternativeTensileStressRequirements altTensionRequirements;
+   WBFL::GenericBridgeTools::AlternativeTensileStressRequirements altTensionRequirements;
    altTensionRequirements.concreteType = (WBFL::Materials::ConcreteType)pMaterials->GetSegmentConcreteType(segmentKey);
    altTensionRequirements.density = pMaterials->GetSegmentStrengthDensity(segmentKey);
    altTensionRequirements.bHasFct = pMaterials->DoesSegmentConcreteHaveAggSplittingStrength(segmentKey);
@@ -3289,24 +3255,14 @@ void pgsDesigner2::CheckSegmentStressesAtRelease(const CSegmentKey& segmentKey, 
          Float64 fc_reqd_top = pLimits->ComputeRequiredConcreteStrength(poi,pgsTypes::TopGirder,fTop,task,false/*without rebar*/,bIsInPTZ[pgsTypes::TopGirder]);
          Float64 fc_reqd_bot = pLimits->ComputeRequiredConcreteStrength(poi, pgsTypes::BottomGirder, fBot, task, false/*without rebar*/, bIsInPTZ[pgsTypes::BottomGirder]);
 
-         if (fc_reqd_top > fc_reqd_bot)
-         {
-            artifact.SetRequiredConcreteStrength(task.stressType,pgsTypes::TopGirder,fc_reqd_top);
-         }
-         else
-         {
-            artifact.SetRequiredConcreteStrength(task.stressType, pgsTypes::BottomGirder,fc_reqd_bot);
-         }
+         // store both, the greater one isn't enough: NO_AVAILABLE_CONCRETE_STRENGTH is a negative number
+         artifact.SetRequiredConcreteStrength(task.stressType,pgsTypes::TopGirder,fc_reqd_top);
+         artifact.SetRequiredConcreteStrength(task.stressType, pgsTypes::BottomGirder,fc_reqd_bot);
       }
       else // tension
       {
-         CComPtr<IShape> shape;
-         pShapes->GetSegmentShape(task.intervalIdx, poi, false, pgsTypes::scCentroid, &shape);
-         altTensionRequirements.shape = shape;
-
-         CComPtr<IRebarSection> rebarSection;
-         pRebarGeom->GetRebars(poi, &rebarSection);
-         altTensionRequirements.rebarSection = rebarSection;
+         altTensionRequirements.shape = pShapes->CreateSegmentShape(task.intervalIdx, poi, pgsTypes::scCentroid);
+         altTensionRequirements.rebarSection = pRebarGeom->GetRebars(poi);
 
          altTensionRequirements.MaxCoverToUseHigherTensionStressLimit = pLimits->GetMaxCoverToUseHigherTensionStressLimit();
 
@@ -3315,7 +3271,7 @@ void pgsDesigner2::CheckSegmentStressesAtRelease(const CSegmentKey& segmentKey, 
          bool bBiaxialStresses = SetAlternativeTensileStressPoints(task.intervalIdx, poi, fTop, fBot, vfStressPoint, &altTensionRequirements);
 
          altTensionRequirements.Ytg = pSectProps->GetY(task.intervalIdx, poi, pgsTypes::TopGirder);
-         gbtComputeAlternativeStressRequirements(&altTensionRequirements);
+         altTensionRequirements = WBFL::GenericBridgeTools::CalculateAlternativeTensileStressRequirements(altTensionRequirements);
          artifact.SetAlternativeTensileStressRequirements(pgsTypes::BottomGirder, altTensionRequirements, fLimitWithRebar, bBiaxialStresses);
 
          if (altTensionRequirements.AsRequired <= altTensionRequirements.AsProvided)
@@ -3333,14 +3289,9 @@ void pgsDesigner2::CheckSegmentStressesAtRelease(const CSegmentKey& segmentKey, 
          Float64 fc_reqd_top = pLimits->ComputeRequiredConcreteStrength(poi,pgsTypes::TopGirder,fTop,task,altTensionRequirements.bIsAdequateRebar,bIsInPTZ[pgsTypes::TopGirder]);
          Float64 fc_reqd_bot = pLimits->ComputeRequiredConcreteStrength(poi, pgsTypes::BottomGirder, fBot, task, altTensionRequirements.bIsAdequateRebar, bIsInPTZ[pgsTypes::BottomGirder]);
 
-         if (fc_reqd_top > fc_reqd_bot)
-         {
-            artifact.SetRequiredConcreteStrength(task.stressType,pgsTypes::TopGirder,fc_reqd_top);
-         }
-         else
-         {
-            artifact.SetRequiredConcreteStrength(task.stressType,pgsTypes::BottomGirder,fc_reqd_bot);
-         }
+         // store both, the greater one isn't enough: NO_AVAILABLE_CONCRETE_STRENGTH is a negative number
+         artifact.SetRequiredConcreteStrength(task.stressType,pgsTypes::TopGirder,fc_reqd_top);
+         artifact.SetRequiredConcreteStrength(task.stressType,pgsTypes::BottomGirder,fc_reqd_bot);
       }
 
       artifact.SetCapacity(pgsTypes::TopGirder,   fLimit);

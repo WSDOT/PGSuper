@@ -27,6 +27,8 @@
 #include <IFace\Project.h>
 #include <IFace/PointOfInterest.h>
 #include <EAF\EAFUtilities.h>
+#include <GeomModel/Line2d.h>
+#include <GeomModel/ShapeProperties.h>
 
 /****************************************************************************
 CLASS
@@ -177,22 +179,13 @@ Float64 pgsAlternativeTensileStressCalculator::ComputeAlternativeStressRequireme
       if (m_bGirderStresses )
       {
          // Clip shape to determine concrete tension area
-         CComPtr<IShape> shape;
-         m_pShapes->GetSegmentShape(m_IntervalIdx,poi,false,pgsTypes::scGirder,&shape);
-
-         CComQIPtr<IXYPosition> position(shape);
-         CComPtr<IPoint2d> bc;
-         position->get_LocatorPoint(lpBottomCenter,&bc);
-         Float64 Y;
-         bc->get_Y(&Y);
-
-         CComPtr<ILine2d> line;
-         line.CoCreateInstance(CLSID_Line2d);
-         CComPtr<IPoint2d> p1, p2;
-         p1.CoCreateInstance(CLSID_Point2d);
-         p2.CoCreateInstance(CLSID_Point2d);
-         p1->Move(-10000,Y+Yna);
-         p2->Move( 10000,Y+Yna);
+         using WBFL::Geometry::Line2d;
+         const auto shape = m_pShapes->CreateSegmentShape(m_IntervalIdx, poi, pgsTypes::scGirder);
+         PRECONDITION_NOT_NULL(shape);
+         const Float64 Y = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomCenter).Y() + Yna;
+         const WBFL::Geometry::Point2d left(-10000, Y);
+         const WBFL::Geometry::Point2d right(10000, Y);
+         std::unique_ptr<WBFL::Geometry::Shape> clipped_shape; // the part on the right side of the clipping line
 
          Float64 fAvg;
 
@@ -200,7 +193,7 @@ Float64 pgsAlternativeTensileStressCalculator::ComputeAlternativeStressRequireme
          {
              // Tension top, compression bottom
              // line needs to go right to left
-            line->ThroughPoints(p2,p1);
+            clipped_shape = shape->CreateClippedShape(Line2d(right, left), Line2d::Side::Left);
 
             fAvg = fTop / 2;
          }
@@ -209,25 +202,12 @@ Float64 pgsAlternativeTensileStressCalculator::ComputeAlternativeStressRequireme
             // Compression Top, Tension Bottom
             // line needs to go left to right
             ATLASSERT(stressLoc==slBotTens);
-            line->ThroughPoints(p1,p2);
+            clipped_shape = shape->CreateClippedShape(Line2d(left, right), Line2d::Side::Left);
 
             fAvg = fBot / 2;
          }
 
-         CComPtr<IShape> clipped_shape;
-         shape->ClipWithLine(line,&clipped_shape);
-
-         if ( clipped_shape )
-         {
-            CComPtr<IShapeProperties> props;
-            clipped_shape->get_ShapeProperties(&props);
-
-            props->get_Area(&AreaTens);
-         }
-         else
-         {
-            AreaTens = 0.0;
-         }
+         AreaTens = clipped_shape ? clipped_shape->GetProperties().GetArea() : 0.0;
 
          T = fAvg * AreaTens;
       }
@@ -266,9 +246,6 @@ Float64 pgsAlternativeTensileStressCalculator::ComputeAlternativeStressRequireme
    {
       if (m_bGirderStresses )
       {
-         CComPtr<IRebarSection> rebar_section;
-         m_pRebarGeom->GetRebars(poi,&rebar_section);
-
          pgsTypes::ConcreteType conc_type;
          Float64 fci, fct;
          bool isfct;
@@ -298,19 +275,12 @@ Float64 pgsAlternativeTensileStressCalculator::ComputeAlternativeStressRequireme
             fct       = pConfig->Fct;
          }
 
-         CComPtr<IEnumRebarSectionItem> enumItems;
-         rebar_section->get__EnumRebarSectionItem(&enumItems);
-
-         CComPtr<IRebarSectionItem> item;
-         while ( enumItems->Next(1,&item,nullptr) != S_FALSE )
+         for (const auto& bar : m_pRebarGeom->GetRebars(poi))
          {
-            CComPtr<IRebar> rebar;
-            item->get_Rebar(&rebar);
-            Float64 as;
-            rebar->get_NominalArea(&as);
+            Float64 as = bar.Rebar->GetNominalArea();
 
             // Adjust bar area for development
-            Float64 dev_length_factor = m_pRebarGeom->GetDevLengthFactor(poi, item, conc_type, fci, isfct, fct);
+            Float64 dev_length_factor = m_pRebarGeom->GetDevLengthFactor(poi, bar, conc_type, fci, isfct, fct);
 
             as *= dev_length_factor;
 
@@ -321,14 +291,7 @@ Float64 pgsAlternativeTensileStressCalculator::ComputeAlternativeStressRequireme
             }
             else
             {
-               CComPtr<IPoint2d> location;
-               item->get_Location(&location);
-
-               Float64 x,y;
-               location->get_X(&x);
-               location->get_Y(&y); // measured from top of girder in Girder Section Coordinates
-               // need y to be measured from bottom of girder
-               y += H;
+               const Float64 y = bar.Location.Y() + H; // from the bottom of the girder
 
                // Add bar if it's on right side of NA
                if ( stressLoc == slTopTens && Yna < y)
@@ -341,7 +304,6 @@ Float64 pgsAlternativeTensileStressCalculator::ComputeAlternativeStressRequireme
                }
             }
 
-            item.Release();
          }
       }
       else

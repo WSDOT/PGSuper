@@ -23,7 +23,7 @@
 #include "StdAfx.h"
 #include <Reporting\CastingYardRebarRequirementChapterBuilder.h>
 #include <Reporting\ReportNotes.h>
-#include <WBFLGenericBridgeTools\GeneralSectionDetailsTable.h>
+#include <Stability/TensionAreaTable.h>
 
 #include <PgsExt\ReportPointOfInterest.h>
 #include <PgsExt\GirderArtifact.h>
@@ -35,6 +35,7 @@
 #include <IFace/Limits.h>
 #include <IFace\ReportOptions.h>
 #include <IFace/PointOfInterest.h>
+#include <EAF/EAFDisplayUnits.h>
 
 using namespace WBFL::Reporter;
 
@@ -437,7 +438,7 @@ void CCastingYardRebarRequirementChapterBuilder::FillTable(std::shared_ptr<WBFL:
 
          (*pTable)(row,col++) << location.SetValue( intervalIdx == releaseIntervalIdx ? POI_RELEASED_SEGMENT : POI_ERECTED_SEGMENT, thisPoi );
 
-         const gbtAlternativeTensileStressRequirements& requirements = pArtifact->GetAlternativeTensileStressRequirements(botLocation);
+         const WBFL::GenericBridgeTools::AlternativeTensileStressRequirements& requirements = pArtifact->GetAlternativeTensileStressRequirements(botLocation);
 
          (*pTable)(row, col++) << dim.SetValue(requirements.Yna);
          if (bSimpleTable)
@@ -470,7 +471,8 @@ void CCastingYardRebarRequirementChapterBuilder::FillTable(std::shared_ptr<WBFL:
 
          if (requirements.tensionForceSolution)
          {
-            Table* pDetailsTable = CreateGeneralSectionDetailsTable(requirements.tensionForceSolution.get(), requirements.Ytg, bSimpleTable, pDisplayUnits);
+            Table* pDetailsTable = WBFL::Stability::CreateTensionAreaTable(*requirements.tensionForceSolution, requirements.Ytg, bSimpleTable,
+               { pDisplayUnits->GetGeneralForceUnit(), pDisplayUnits->GetComponentDimUnit(), pDisplayUnits->GetStressUnit(), pDisplayUnits->GetAreaUnit() });
             (*pTable)(row, col++) << pDetailsTable;
          }
          else

@@ -16,10 +16,10 @@ The jacking stress is computed as \f$ f_{pj} = f_{pt} + \Delta f_{pES} + \Delta 
 
 Substituting the stress limits for low relaxation strand and re-arranging
 \f[
-\left[ \frac{log(24.0 t)}{K}\right]\frac{f^2_{pj}}{f_{py}}- \left[1 + 0.55\left(\frac{log(24.0 t)}{K} \right) \right] + 0.75 f_{pu} = 0
+\left[ \frac{log(24.0 t)}{K}\right]\frac{f^2_{pj}}{f_{py}}- \left[1 + 0.55\left(\frac{log(24.0 t)}{K} \right) \right] f_{pj} + 0.75 f_{pu} = 0
 \f]
 
-This equation is solved for \f$ f_{pj} \f$. Note that the last term is \f$ 0.70 f_{pu} \f$ for stress relieved strands.
+This equation is solved for \f$ f_{pj} \f$. The smaller root is the jacking stress. The larger root is many times the strength of the strand. Note that the last term is \f$ 0.70 f_{pu} \f$ for stress relieved strands.
 
 Jacking Stress - 3rd Edition 2004 with 2005 Interim Provisions and Later
 ------------------------------------------------------------------------------

@@ -27,7 +27,6 @@
 
 #include <Materials/PsStrand.h>
 #include <PsgLib\GirderLibraryEntry.h>
-#include <WBFLGenericBridgeTools.h>
 
 #include <MfcTools\WideDropDownComboBox.h>
 

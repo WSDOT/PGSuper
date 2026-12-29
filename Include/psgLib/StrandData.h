@@ -29,6 +29,15 @@
 
 #include <array>
 
+// Index into the arrays of a harped strand row: its two ends, and its harping points
+enum ZoneBreakType
+{
+   Start,
+   LeftBreak,
+   RightBreak,
+   End
+};
+
 namespace WBFL
 {
    namespace Materials

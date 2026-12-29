@@ -2458,7 +2458,7 @@ bool CTestAgentImp::RunFlexuralStressTest(std::_tofstream& resultsFile, const CS
 
                if (bWithRebar)
                {
-                  const gbtAlternativeTensileStressRequirements& requirements = pArtifact->GetAlternativeTensileStressRequirements(stressLocation);
+                  const WBFL::GenericBridgeTools::AlternativeTensileStressRequirements& requirements = pArtifact->GetAlternativeTensileStressRequirements(stressLocation);
 
                   // AsRequired is -1 (not an area) when the entire section is in compression. Don't convert units.
                   Float64 AsRequired = requirements.AsRequired < 0 ? -1.0 : WBFL::Units::ConvertFromSysUnits(requirements.AsRequired, WBFL::Units::Measure::Millimeter2);

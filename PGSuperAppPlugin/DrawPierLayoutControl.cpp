@@ -31,7 +31,6 @@
 
 #include "XBeamDisplayObjectFactory.h"
 
-#include <WBFLGenericBridge.h>
 
 #include "XBeamSectionCut.h"
 
@@ -354,7 +353,7 @@ void CDrawPierLayoutControl::UpdateXBeamDisplayObjects()
     // Model Upper Cross Beam (Elevation)
     WBFL::Geometry::Point2d point(0, 0);
 
-    if (pBridge->GetPierType(*pPier) != ptExpansion)
+    if (pBridge->GetPierType(*pPier) != pgsTypes::pctExpansion)
     {
         auto doUpperXBeam = WBFL::DManip::PointDisplayObject::Create(m_DisplayObjectID++);
         doUpperXBeam->SetPosition(point, false, false);

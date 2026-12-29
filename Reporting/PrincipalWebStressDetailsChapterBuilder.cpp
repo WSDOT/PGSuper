@@ -35,7 +35,6 @@
 #include <IFace\PrincipalWebStress.h>
 #include <IFace\ReportOptions.h>
 
-#include <WBFLGenericBridgeTools.h>
 
 #include <psgLib/PrincipalTensionStressCriteria.h>
 #include <psgLib/SpecLibraryEntry.h>

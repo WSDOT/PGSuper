@@ -29,7 +29,7 @@
 // SectionViewDialog.h : header file
 //
 
-#include <GeomModel\CompositeShape.h>
+#include <GenericBridgeModel/GirderSection.h>
 
 namespace WBFL
 {
@@ -66,8 +66,7 @@ public:
 
 // Implementation
 protected:
-   CComPtr<IShape>     m_pShape;
-   CComPtr<IShapeProperties> m_ShapeProps;
+   std::unique_ptr<WBFL::GenericBridge::GirderSection> m_pSection;
    const GirderLibraryEntry* m_pGirderEntry;
    Float64 m_Hg;
    bool                m_bIsEnd;
@@ -76,20 +75,14 @@ protected:
 
    Float64 m_Wg;
    bool m_bDrawWebSections;
-   CComPtr<IDblArray> m_Y;
-   CComPtr<IDblArray> m_W;
-   CComPtr<IBstrArray> m_Desc;
 
    bool m_bDrawWebWidthProjections;
-   CComPtr<IUnkArray> m_WebWidthProjections;
+   std::vector<WBFL::Geometry::Rect2d> m_WebWidthProjections;
 
 #ifdef _DEBUG
-   std::vector< CComPtr<IShape> > m_RegionShapes; // for debugging the strandmover
+   std::vector<std::shared_ptr<const WBFL::Geometry::Shape>> m_RegionShapes; // for debugging the strandmover
 #endif
 
-   void DrawShape(CDC* pDC,WBFL::Graphing::PointMapper& Mapper);
-   void DrawShape(CDC* pDC,WBFL::Graphing::PointMapper& Mapper,IShape* pShape);
-   void DrawShape(CDC* pDC,WBFL::Graphing::PointMapper& mapper,ICompositeShape* pCompositeShape,CBrush& solidBrush,CBrush& voidBrush);
    void DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& Mapper, bool isEnd);
    StrandIndexType DrawStrand(CDC* pDC, WBFL::Graphing::PointMapper& Mapper, Float64 x, Float64 y, StrandIndexType index,StrandIndexType strandInc=1);
    void DrawWebSections(CDC* pDC, WBFL::Graphing::PointMapper& Mapper);

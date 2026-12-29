@@ -34,7 +34,6 @@
 #include <IFace\Intervals.h>
 #include <IFace\ReportOptions.h>
 
-#include <WBFLGenericBridgeTools.h>
 
 #include <PsgLib\TimelineEvent.h>
 

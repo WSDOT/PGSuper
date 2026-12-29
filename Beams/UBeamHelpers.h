@@ -23,7 +23,6 @@
 #include <Math\Math.h>
 
 
-void GetSlope(IUBeam* beam,Float64* slope);
 
 class SlopeFn : public WBFL::Math::Function
 {

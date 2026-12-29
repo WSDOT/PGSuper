@@ -206,6 +206,7 @@
     <ClCompile Include="PrincipalWebStressEngineer.cpp" />
     <ClCompile Include="PsForceEng.cpp" />
     <ClCompile Include="RaisedStraightStrandDesignTool.cpp" />
+    <ClCompile Include="StrandResequencer.cpp" />
     <ClCompile Include="ShearCapacityEngineer.cpp" />
     <ClCompile Include="ShearDesignTool.cpp" />
     <ClCompile Include="StatusItems.cpp" />
@@ -254,6 +255,7 @@
     <ClInclude Include="PrincipalWebStressEngineer.h" />
     <ClInclude Include="PsForceEng.h" />
     <ClInclude Include="RaisedStraightStrandDesignTool.h" />
+    <ClInclude Include="StrandResequencer.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="ShearCapacityEngineer.h" />
     <ClInclude Include="ShearDesignTool.h" />

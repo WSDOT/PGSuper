@@ -34,9 +34,19 @@
 #include <PsgLib\ConcreteMaterial.h>
 #include <PsgLib\PTData.h>
 
-#include "EffectiveFlangeWidthTool.h"
-#include "ContinuousStandFiller.h"
 #include "BridgeGeometryModelBuilder.h"
+#include "BridgeModelBuilder.h"
+#include "FlangeWidthCalculator.h"
+#include "GirderSectionCalculator.h"
+#include <GenericBridgeModel/BridgePlanGeometry.h>
+#include <GenericBridgeModel/DeckShapeModel.h>
+#include "BridgeStrands.h"
+#include "DeckQuantityCalculator.h"
+#include "SegmentQuantities.h"
+#include "HarpedStrandOffsetCalculator.h"
+#include "PermanentStrandSequence.h"
+#include "StrandFillPattern.h"
+#include "StrandModelBuilder.h"
 
 #include <memory>
 
@@ -90,7 +100,6 @@ class CBridgeAgentImp : public WBFL::EAF::Agent,
    public ISegmentTendonGeometry,
    public IIntervals
 {
-   friend class CStrandMoverSwapper;
 public:
    CBridgeAgentImp() : WBFL::EAF::Agent(),
       m_LOTFSectionPropertiesKey(CSegmentKey(INVALID_INDEX,INVALID_INDEX,INVALID_INDEX),0.0,INVALID_INDEX)
@@ -635,13 +644,13 @@ public:
 
 // ILongRebarGeometry
 public:
-   void GetRebars(const pgsPointOfInterest& poi,IRebarSection** rebarSection) const override;
+   WBFL::GenericBridge::RebarSection GetRebars(const pgsPointOfInterest& poi) const override;
    Float64 GetAsBottomHalf(const pgsPointOfInterest& poi,bool bDevAdjust) const override;
    Float64 GetAsTopHalf(const pgsPointOfInterest& poi,bool bDevAdjust) const override;
    Float64 GetAsGirderTopHalf(const pgsPointOfInterest& poi,bool bDevAdjust) const override;
    Float64 GetAsDeckTopHalf(const pgsPointOfInterest& poi,bool bDevAdjust) const override;
-   Float64 GetDevLengthFactor(const pgsPointOfInterest& poi,IRebarSectionItem* rebarItem) const override;
-   Float64 GetDevLengthFactor(const pgsPointOfInterest& poi,IRebarSectionItem* rebarItem, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct) const override;
+   Float64 GetDevLengthFactor(const pgsPointOfInterest& poi,const WBFL::GenericBridge::RebarInSection& bar) const override;
+   Float64 GetDevLengthFactor(const pgsPointOfInterest& poi,const WBFL::GenericBridge::RebarInSection& bar, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct) const override;
    Float64 GetPPRTopHalf(const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
    Float64 GetPPRBottomHalf(const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
    Float64 GetCoverTopMat() const override;
@@ -651,10 +660,10 @@ public:
    Float64 GetBottomMatLocation(const pgsPointOfInterest& poi,pgsTypes::DeckRebarBarType barType,pgsTypes::DeckRebarCategoryType barCategory) const override;
    Float64 GetAsBottomMat(const pgsPointOfInterest& poi,pgsTypes::DeckRebarBarType barType,pgsTypes::DeckRebarCategoryType barCategory) const override;
    void GetDeckReinforcing(const pgsPointOfInterest& poi,pgsTypes::DeckRebarMatType matType,pgsTypes::DeckRebarBarType barType,pgsTypes::DeckRebarCategoryType barCategory,bool bAdjForDevLength,Float64* pAs,Float64* pYb) const override;
-   void GetRebarLayout(const CSegmentKey& segmentKey, IRebarLayout** rebarLayout) const override;
-   void GetClosureJointRebarLayout(const CClosureKey& closureKey, IRebarLayout** rebarLayout) const override;
-   WBFL::LRFD::REBARDEVLENGTHDETAILS GetSegmentRebarDevelopmentLengthDetails(const CSegmentKey& segmentKey, IRebarLayoutItem* rebarItem, IndexType patternIdx, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, bool bEpoxyCoated, bool bMeetsCoverRequirements) const override;
-   WBFL::LRFD::REBARDEVLENGTHDETAILS GetDeckRebarDevelopmentLengthDetails(IRebar* rebar, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, bool bEpoxyCoated, bool bMeetsCoverRequirements) const override;
+   const WBFL::GenericBridge::RebarLayout& GetRebarLayout(const CSegmentKey& segmentKey) const override;
+   const WBFL::GenericBridge::RebarLayout& GetClosureJointRebarLayout(const CClosureKey& closureKey) const override;
+   WBFL::LRFD::REBARDEVLENGTHDETAILS GetSegmentRebarDevelopmentLengthDetails(const CSegmentKey& segmentKey, const WBFL::GenericBridge::RebarRow& row, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, bool bEpoxyCoated, bool bMeetsCoverRequirements) const override;
+   WBFL::LRFD::REBARDEVLENGTHDETAILS GetDeckRebarDevelopmentLengthDetails(const WBFL::Materials::Rebar& rebar, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, bool bEpoxyCoated, bool bMeetsCoverRequirements) const override;
    bool IsAnchored(const pgsPointOfInterest& poi) const;
 
 // IStirrupGeometry
@@ -1001,7 +1010,8 @@ public:
 // IShapes
 public:
    void GetSegmentShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bOrient,pgsTypes::SectionCoordinateType coordinateType,IShape** ppShape, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const override;
-   void GetSegmentShape(const CPrecastSegmentData* pSegment, Float64 Xs, pgsTypes::SectionBias sectionBias,IShape** ppShape) const override;
+   std::unique_ptr<WBFL::GenericBridge::GirderSection> CreateSegmentSection(const CPrecastSegmentData& segment, Float64 Xs, pgsTypes::SectionBias sectionBias) const override;
+   std::unique_ptr<WBFL::Geometry::Shape> CreateSegmentShape(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionCoordinateType coordinateType) const override;
    void GetSegmentSectionShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi, bool bOrient,pgsTypes::SectionCoordinateType csType, IShape** ppShape, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const override;
    void GetSlabShape(Float64 station,IDirection* pDirection,bool bIncludeHaunchbool,IShape** ppShape) const override;
    void GetSlabShapeWithoutHaunches(Float64 station,IDirection* pDirection,IShape** ppShape) const override;
@@ -1089,6 +1099,7 @@ public:
    bool    IsPrismatic(IntervalIndexType intervalIdx,const CSegmentKey& segmentKey) const override;
    bool    IsSymmetricSegment(const CSegmentKey& segmentKey) const override;
    bool    IsSymmetric(IntervalIndexType intervalIdx,const CGirderKey& girderKey) const override; 
+   std::shared_ptr<const WBFL::GenericBridge::GirderSection> GetGirderSection(const pgsPointOfInterest& poi) const override;
    MatingSurfaceIndexType  GetMatingSurfaceCount(const CGirderKey& girderKey) const override;
    Float64 GetMatingSurfaceLocation(const pgsPointOfInterest& poi,MatingSurfaceIndexType msIdx, bool bGirderOnly = false) const override;
    Float64 GetMatingSurfaceWidth(const pgsPointOfInterest& poi,MatingSurfaceIndexType msIdx, bool bGirderOnly = false) const override;
@@ -1330,13 +1341,16 @@ private:
 
    CComPtr<ICogoEngine> m_CogoEngine; // this is not the cogo model!!! just an engine to do computations with
    CComPtr<ICogoModel> m_CogoModel;
-   CComPtr<IGenericBridge> m_Bridge;
+   std::shared_ptr<WBFL::GenericBridge::Bridge> m_pBridgeModel;
+   std::shared_ptr<CFlangeWidthCalculator> m_pFlangeWidthCalculator;
+   std::unique_ptr<CGirderSectionCalculator> m_pSectionCalculator;
+   CBridgeStrands m_Strands;
+   CComPtr<IBridgeGeometry> m_BridgeGeometry; // the framing plan
 
    // Add these values to local coordinates to get global coordinates
    Float64 m_DeltaX;
    Float64 m_DeltaY;
 
-   CComPtr<IBridgeGeometryTool> m_BridgeGeometryTool;
 
    std::map<IndexType,std::pair<IndexType,IDType>> m_CompoundCurveKeys; // key is hc index in cogo model. value is (input hc index,cogomodel curve id)... if an input curve has zero radius it is not created in the curve collection in the cogo model
    std::map<IndexType,std::pair<IndexType,IDType>> m_VertCurveKeys;
@@ -1371,7 +1385,7 @@ private:
    // Returns the girder stress points for biaxial bending, in Centroidal coordinates. Sections that implement IAsymmetricSection
    // provide the stress points. Other sections are taken to be symmetric, and the stress points are the left and right corners
    // at the top or bottom of the girder, half of the top or bottom width from the centroid.
-   std::vector<WBFL::Geometry::Point2d> GetBiaxialStressPoints(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, IShapeProperties* pShapeProps, IShape* pGirderShape) const;
+   std::vector<WBFL::Geometry::Point2d> GetBiaxialStressPoints(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig, const WBFL::Geometry::ShapeProperties& shapeProps, const WBFL::GenericBridge::GirderSection* pGirder) const;
 
    // Returns the X coordinate of the origin of Girder Section coordinates in Centroidal coordinates. Add it to an X coordinate in
    // Girder Section coordinates to get the Centroidal coordinate. The centroid is for the section in this interval, which can be composite.
@@ -1433,8 +1447,6 @@ private:
 
    // for ISectionProperties
    // Section Properties
-   CComPtr<ISectionCutTool> m_SectCutTool;
-   CComPtr<IEffectiveFlangeWidthTool> m_EffFlangeWidthTool;
 
    typedef std::map<PoiIntervalKey,SectProp> SectPropContainer; // Key = PoiIntervalKey object
    std::array<std::unique_ptr<SectPropContainer>, pgsTypes::sptSectionPropertyTypeCount> m_pSectProps; // index = one of the pgsTypes::SectionPropertyType constants
@@ -1450,9 +1462,10 @@ private:
    pgsTypes::SectionPropertyType GetSectionPropertiesType() const; // returns the section properties types for the current section properties mode
    PoiIntervalKey GetSectionPropertiesKey(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::SectionPropertyType sectPropType) const;
 
-   HRESULT CreateSection(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::SectionPropertyType sectPropType,pgsTypes::SectionCoordinateType coordinateType,IndexType* pGdrIdx,IndexType* pSlabIdx,ISection** ppSection) const;
-   Float64 ComputeY(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation location,IShapeProperties* sprops) const;
-   Float64 ComputeYtopGirder(IShapeProperties* compositeProps,IShape* pShape) const;
+   CGirderSectionCalculator::Cut GetCut(const pgsPointOfInterest& poi) const;
+   WBFL::GenericBridgeTools::HaunchMethod GetHaunchMethod() const;
+   void CreateGirderShape(const SectProp& props, IShape** ppShape) const;
+   Float64 ComputeY(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation location,const WBFL::Geometry::ShapeProperties& sprops) const;
 
    // Points of interest for precast segments (precast girders/spliced girder segments)
    std::unique_ptr<pgsPoiMgr> m_pPoiMgr;
@@ -1463,15 +1476,6 @@ private:
 
    // keeps track of which girders have had critical sections locations determined
    mutable std::array<std::set<CGirderKey>,9> m_CriticalSectionState; // use the LimitStateToShearIndex method to map limit state to array index
-
-   // Adapter for working with strand fills
-   // DON'T ACCESS THIS COLLECTION DIRECTLY - USE ACCESS FUNCTIONS BELOW
-   typedef std::map<CSegmentKey, CStrandFiller>  StrandFillerCollection;
-   mutable StrandFillerCollection  m_StrandFillers; // a filler for every girder
-
-   CContinuousStrandFiller* GetContinuousStrandFiller(const CSegmentKey& segmentKey) const;
-   CDirectStrandFiller* GetDirectStrandFiller(const CSegmentKey& segmentKey) const;
-   void InitializeStrandFiller(const GirderLibraryEntry* pGirderEntry, const CSegmentKey& segmentKey) const;
 
    class CUserLoadKey : public CSpanKey
    {
@@ -1506,8 +1510,8 @@ private:
 
    mutable std::map<Float64,Float64> m_LeftSlabEdgeOffset;
    mutable std::map<Float64,Float64> m_RightSlabEdgeOffset;
-   Float64 GetSlabEdgeOffset(std::map<Float64, Float64>& slabEdgeOffset, DirectionType side, Float64 Xb) const;
-   Float64 GetCurbOffset(DirectionType side, Float64 Xb) const;
+   Float64 GetSlabEdgeOffset(std::map<Float64, Float64>& slabEdgeOffset, WBFL::GenericBridge::BridgeSide side, Float64 Xb) const;
+   Float64 GetCurbOffset(WBFL::GenericBridge::BridgeSide side, Float64 Xb) const;
 
    // Stability Modeling
    mutable std::map<CSegmentKey, WBFL::Stability::Girder> m_LiftingStabilityModels;
@@ -1532,25 +1536,27 @@ private:
 
    // helper functions for building the bridge model
    bool LayoutPiers();
-   bool LayoutGirders(const CBridgeDescription2* pBridgeDesc);
+   void CheckSegmentLengths(const CBridgeDescription2& bridgeDesc);
    bool LayoutSsmHaunches();
-   void GetHaunchDepth4ADimInput(const CPrecastSegmentData* pSegment,CComPtr<IDblArray>& pHaunchDepths);
-   void GetHaunchDepth4BySpanInput(const CPrecastSegmentData* pSegment,const CBridgeDescription2* pBridgeDesc, CComPtr<IHaunchDepthFunction>& pHaunchFunction);
-   bool LayoutDeck(const CBridgeDescription2* pBridgeDesc);
-   bool LayoutOverlayDeck(const CBridgeDescription2* pBridgeDesc,IBridgeDeck** ppDeck);
-   bool LayoutSimpleDeck(const CBridgeDescription2* pBridgeDesc,IBridgeDeck** ppDeck);
-   bool LayoutFullDeck(const CBridgeDescription2* pBridgeDesc,IBridgeDeck** ppDeck);
-   bool LayoutCompositeCIPDeck(const CBridgeDescription2* pBridgeDesc,IDeckBoundary* pBoundary,IBridgeDeck** ppDeck);
-   bool LayoutCompositeSIPDeck(const CBridgeDescription2* pBridgeDesc,IDeckBoundary* pBoundary,IBridgeDeck** ppDeck);
-   bool LayoutDeckCastingRegions(const CBridgeDescription2* pBridgeDesc, ICastingRegions* pCastingRegions);
-   bool AssignDeckMaterial(const CBridgeDescription2* pBridgeDesc, IBridgeDeck* pDeck);
-
-   bool LayoutTrafficBarriers(const CBridgeDescription2* pBridgeDesc);
-   bool LayoutTrafficBarrier(const CBridgeDescription2* pBridgeDesc,const CRailingSystem* pRailingSystem,pgsTypes::TrafficBarrierOrientation orientation,ISidewalkBarrier** ppBarrier);
-   void CreateBarrierObject(IBarrier** pBarrier, const TrafficBarrierEntry*  pBarrierEntry, pgsTypes::TrafficBarrierOrientation orientation);
-   void LayoutDeckRebar(const CDeckDescription2* pDeck,IBridgeDeck* deck);
-   void LayoutSegmentRebar(const CSegmentKey& segmentKey);
-   void LayoutClosureJointRebar(const CClosureKey& closureKey);
+   std::vector<Float64> GetHaunchDepth4ADimInput(const CPrecastSegmentData* pSegment);
+   void UpdateStrands(const CPrecastSegmentData& input);
+   void CreateStrandProfile(const CSegmentKey& segmentKey, std::vector<WBFL::Geometry::Point2d> profile, IPoint2dCollection** ppProfilePoints) const;
+   CSegmentKey GetExistingSegment(const CSegmentKey& segmentKey) const;
+   const WBFL::GenericBridge::SuperstructureMember& GetMemberModel(const CGirderKey& girderKey) const;
+   const WBFL::GenericBridge::GirderSegment& GetSegmentModel(const CSegmentKey& segmentKey) const;
+   const WBFL::GenericBridge::Tendon& GetTendonModel(const CGirderKey& girderKey, DuctIndexType ductIdx) const;
+   const WBFL::GenericBridge::Tendon& GetTendonModel(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const;
+   const WBFL::GenericBridge::RailingSystem& GetRailingSystemModel(pgsTypes::TrafficBarrierOrientation orientation) const;
+   WBFL::GenericBridgeTools::BridgePlanGeometry GetPlanGeometry() const;
+   Float64 GetOffsetFromStation(Float64 station, const WBFL::GenericBridgeTools::BridgePlanGeometry::StationOffset& point) const;
+   std::vector<WBFL::Geometry::Point2d> GetStrandPoints(const pgsPointOfInterest& poi, pgsTypes::StrandType strandType, const GDRCONFIG* pConfig = nullptr) const;
+   CSegmentStrands::Row GetStrandRow(const pgsPointOfInterest& poi, RowIndexType rowIdx, pgsTypes::StrandType strandType) const;
+   std::vector<CSegmentStrands::Row> GetStrandRows(const pgsPointOfInterest& poi, StrandIndexType nStrands, pgsTypes::StrandType strandType) const;
+   CSegmentStrands::DebondSection GetStrandDebondSection(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType, SectionIndexType sectionIdx, pgsTypes::StrandType strandType) const;
+   CHarpedStrandOffsetCalculator CreateHarpedStrandOffsetCalculator(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType, bool isEnd, const ConfigStrandFillVector& fill) const;
+   CHarpedStrandOffsetCalculator CreateHarpedStrandOffsetCalculator(LPCTSTR strGirderName, pgsTypes::AdjustableStrandType adjType, pgsTypes::MemberEndType endType, bool isEnd, Float64 Hg, const ConfigStrandFillVector& fill) const;
+   CStrandFillPattern GetStrandFillPattern(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType) const;
+   CStrandFillPattern GetStrandFillPattern(LPCTSTR strGirderName, pgsTypes::StrandType strandType) const;
    void UpdatePrestressing(GroupIndexType groupIdx,GirderIndexType girderIdx,SegmentIndexType segmentIdx);
 
    // functions for building the new CBridgeGeometry model
@@ -1577,7 +1583,6 @@ private:
    void LayoutPoiForPiers(const CSegmentKey& segmentKey);
    void LayoutPoiForTendons(const CGirderKey& girderKey);
 
-   void ValidateSegmentOrientation(const CSegmentKey& segmentKey) const;
 
    void LayoutLiftingPoi(const CSegmentKey& segmentKey,Uint16 nPnts);
    void LayoutHaulingPoi(const CSegmentKey& segmentKey,Uint16 nPnts);
@@ -1627,11 +1632,6 @@ private:
 
    HRESULT GetSlabOverhangs(Float64 distance,Float64* pLeft,Float64* pRight) const;
    Float64 ConvertSegmentToBridgeLineCoordinate(const CSegmentKey& segmentKey,Float64 Xs) const;
-   HRESULT GetGirderSection(const pgsPointOfInterest& poi,IGirderSection** gdrSection) const; // section is in girder section coordiantes
-   HRESULT GetSuperstructureMember(const CGirderKey& girderKey,ISuperstructureMember* *ssmbr) const;
-   HRESULT GetSegment(const CSegmentKey& segmentKey,ISuperstructureMemberSegment** segment) const;
-   HRESULT GetGirder(const CSegmentKey& segmentKey,IPrecastGirder** girder) const;
-   HRESULT GetGirder(const pgsPointOfInterest& poi,IPrecastGirder** girder) const;
    Float64 GetGrossSlabDepth() const;
    Float64 GetCastDepth() const;
    Float64 GetPanelDepth() const;
@@ -1657,10 +1657,6 @@ private:
    StrandIndexType GetPrevNumTempStrands(const CSegmentKey& segmentKeyr,StrandIndexType curNum) const;
    StrandIndexType GetPrevNumTempStrands(LPCTSTR strGirderName,StrandIndexType curNum) const;
 
-   void GetSegmentShapeDirect(const pgsPointOfInterest& poi,IShape** ppShape) const;
-   BarSize GetBarSize(WBFL::Materials::Rebar::Size size) const;
-   RebarGrade GetRebarGrade(WBFL::Materials::Rebar::Grade grade) const;
-   MaterialSpec GetRebarSpecification(WBFL::Materials::Rebar::Type type) const;
 
 
    Float64 GetAsTensionSideOfGirder(const pgsPointOfInterest& poi,bool bDevAdjust,bool bTensionTop) const;
@@ -1674,17 +1670,14 @@ private:
    Float64 GetLocationDeckMats(const pgsPointOfInterest& poi,pgsTypes::DeckRebarBarType barType,pgsTypes::DeckRebarCategoryType barCategory,bool bTopMat,bool bBottomMat) const;
    void GetDeckMatData(const pgsPointOfInterest& poi,pgsTypes::DeckRebarBarType barType,pgsTypes::DeckRebarCategoryType barCategory,bool bTopMat,bool bBottomMat,bool bAdjForDevLength,Float64* pAs,Float64* pYb) const;
 
-   void GetShapeProperties(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,Float64 Ecgdr,IShapeProperties** ppShapeProps) const;
-   void GetShapeProperties(pgsTypes::SectionPropertyType sectPropType,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,Float64 Ecgdr,IShapeProperties** ppShapeProps) const;
+   WBFL::Geometry::ShapeProperties GetShapeProperties(pgsTypes::SectionPropertyType sectPropType,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,Float64 Ecgdr) const;
    Float64 GetCutLocation(const pgsPointOfInterest& poi) const;
 
-   void NoDeckEdgePoint(GroupIndexType grpIdx,SegmentIndexType segIdx,pgsTypes::MemberEndType end,DirectionType side,IPoint2d** ppPoint) const;
 
-   void GetSlabEdgePoint(Float64 station, IDirection* direction,DirectionType side,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const;
-   void GetSlabEdgePoint(Float64 station, IDirection* direction,DirectionType side,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const;
-   void GetCurbLinePoint(Float64 station, IDirection* direction,DirectionType side,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const;
-   void GetCurbLinePoint(Float64 station, IDirection* direction,DirectionType side,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const;
-   void CreateOverlayDeckEdgePaths(const CBridgeDescription2* pBridgeDesc,IPath** ppLeftPath,IPath** ppRightPath);
+   void GetSlabEdgePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const;
+   void GetSlabEdgePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const;
+   void GetCurbLinePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const;
+   void GetCurbLinePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const;
 
    std::shared_ptr<WBFL::Math::Function> CreateGirderProfile(const CSplicedGirderData* pGirder) const;
    std::shared_ptr<WBFL::Math::Function> CreateGirderBottomFlangeProfile(const CSplicedGirderData* pGirder) const;
@@ -1705,29 +1698,14 @@ private:
    SegmentIndexType GetSegmentIndex(const CGirderKey& girderKey,ILine2d* pLine,IPoint2d** ppIntersection) const;
 
    SpanIndexType GetSpanIndex(Float64 Xb) const;
-   PierIndexType GetGenericBridgePierIndex(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType) const;
-   void GetGenericBridgePier(PierIndexType pierIdx,IBridgePier** ppPier) const;
+   const WBFL::GenericBridge::Pier& GetPierModel(PierIndexType pierIdx) const;
    void GetGirderLine(const CSegmentKey& segmentKey,IGirderLine** ppGirderLine) const;
-   void GetSegmentAtPier(PierIndexType pierIdx,const CGirderKey& girderKey,ISuperstructureMemberSegment** ppSegment) const;
    void GetPierLine(PierIndexType pierIdx,IPierLine** ppPierLine) const;
    void GetTemporarySupportLine(SupportIndexType tsIdx,IPierLine** ppPierLine) const;
    void GetSupports(const CSegmentKey& segmentKey, IPierLine** ppStartLine, IPierLine** ppEndLine) const;
 
    const GirderLibraryEntry* GetGirderLibraryEntry(const CGirderKey& girderKey) const;
    GroupIndexType GetGirderGroupAtPier(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace) const;
-
-   // methods for plant installed tendons
-   bool CreateTendons(const CPrecastSegmentData* pSegment, ISuperstructureMemberSegment* pSSMbrSegment, ITendonCollection** ppTendons) const;
-   void CreateParabolicTendon(const CSegmentKey& segmentKey, DuctIndexType ductIdx, ISuperstructureMemberSegment* pSSMbrSegment, const CSegmentDuctData* pDuctGeometry, ITendonCollection** ppTendons) const;
-   void CreateLinearTendon(const CSegmentKey& segmentKey, DuctIndexType ductIdx, ISuperstructureMemberSegment* pSSMbrSegment, const CSegmentDuctData* pDuctGeometry, ITendonCollection** ppTendons) const;
-
-   // methods for field installed tendons
-   bool CreateTendons(const CBridgeDescription2* pBridgeDesc,const CGirderKey& girderKey,ISuperstructureMember* pSSMbr,ITendonCollection** ppTendons) const;
-   void CreateParabolicTendon(const CGirderKey& girderKey,DuctIndexType ductIdx,ISuperstructureMember* pSSMbr,const CParabolicDuctGeometry& ductGeometry,ITendonCollection** ppTendons) const;
-   void CreateLinearTendon(const CGirderKey& girderKey, DuctIndexType ductIdx, ISuperstructureMember* pSSMbr,const CLinearDuctGeometry& ductGeometry,ITendonCollection** ppTendons) const;
-   void CreateOffsetTendon(const CGirderKey& girderKey, DuctIndexType ductIdx, ISuperstructureMember* pSSMbr,const COffsetDuctGeometry& ductGeometry,ITendonCollection* tendons,ITendonCollection** ppTendons) const;
-
-   void CreateStrandMover(LPCTSTR strGirderName,Float64 Hg,pgsTypes::AdjustableStrandType adjType,IStrandMover** ppStrandMover) const;
 
    INCREMENTALRELAXATIONDETAILS GetIncrementalRelaxationDetails(Float64 fpi,const WBFL::Materials::PsStrand* pStrand,Float64 tStart,Float64 tEnd,Float64 tStress) const;
 
@@ -1741,18 +1719,12 @@ private:
    bool GirderLineIntersect(const CGirderKey& girderKey,ILine2d* pLine,SegmentIndexType segIdxHint,SegmentIndexType* pSegIdx,Float64* pXs) const;
    bool SegmentLineIntersect(const CSegmentKey& segmentKey,ILine2d* pLine,Float64* pXs) const;
 
-   void ComputeHpFill(const GirderLibraryEntry* pGdrEntry,IStrandGridFiller* pStrandGridFiller, IIndexArray* pFill, IIndexArray** ppHPfill) const;
-
    Float64 ComputePierDiaphragmHeight(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace) const;
    Float64 ComputePierDiaphragmWidth(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace) const;
    Float64 ComputePierDiaphragmWidth(const CPierData2& pierData, pgsTypes::PierFaceType pierFace) const;
 
-   WBFL::LRFD::REBARDEVLENGTHDETAILS GetRebarDevelopmentLengthDetails(const CSegmentKey& segmentKey, IRebar* rebar,pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, Float64 distFromBottom, bool bEpoxyCoated, bool bMeetsCoverRequirements) const;
-
-   void ApplyDebonding(const CPrecastSegmentData* pSegment, IStrandGridModel* pStrandGridModel) const;
-
-   void ResolveStrandRowElevations(const CSegmentKey& segmentKey, const CStrandRow& strandRow, const std::array<Float64, 4>& Xhp, std::array<Float64, 4>& Y) const;
-   void CreateStrandModel(IPrecastGirder* girder,ISuperstructureMemberSegment* segment, const CPrecastSegmentData* pSegment, const GirderLibraryEntry* pGirderEntry) const;
+   WBFL::LRFD::REBARDEVLENGTHDETAILS GetRebarDevelopmentLengthDetails(const CSegmentKey& segmentKey, const WBFL::GenericBridge::Rebar& rebar, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, Float64 distFromBottom, bool bEpoxyCoated, bool bMeetsCoverRequirements) const;
+   WBFL::LRFD::REBARDEVLENGTHDETAILS GetRebarDevelopmentLengthDetails(const CSegmentKey& segmentKey, WBFL::Materials::Rebar::Size size, Float64 Ab, Float64 db, Float64 fy, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, Float64 distFromBottom, bool bEpoxyCoated, bool bMeetsCoverRequirements) const;
 
    Float64 GetOverallHeight(const pgsPointOfInterest& poi) const;
 

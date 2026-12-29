@@ -40,7 +40,6 @@
 #include <MfcTools\Text.h>
 #include <IFace\Intervals.h>
 
-#include <WBFLGenericBridgeTools.h>
 #include <WBFLGeometry/GeomHelpers.h>
 #include <System\Flags.h>
 
@@ -387,30 +386,11 @@ void CTogaGirderModelSectionView::BuildLongReinfDisplayObjects(CTxDOTOptionalDes
 
    GET_IFACE2(pBroker,ILongRebarGeometry,pLongRebarGeom);
 
-   CComPtr<IRebarSection> rebar_section;
-   pLongRebarGeom->GetRebars(poi,&rebar_section);
-
-   CComPtr<IEnumRebarSectionItem> enum_items;
-   rebar_section->get__EnumRebarSectionItem(&enum_items);
-
    long id = 0;
-
-   CComPtr<IRebarSectionItem> item;
-   while ( enum_items->Next(1,&item,nullptr) != S_FALSE )
+   for (const auto& bar : pLongRebarGeom->GetRebars(poi))
    {
-      CComPtr<IPoint2d> location;
-      item->get_Location(&location);
-
-      Float64 x, y;
-      location->get_X(&x);
-      location->get_Y(&y);
-
-      item.Release();
-
-      WBFL::Geometry::Point2d p(x, y);
-
       auto doPnt = WBFL::DManip::PointDisplayObject::Create(id++);
-      doPnt->SetPosition(p,false,false);
+      doPnt->SetPosition(bar.Location,false,false);
       doPnt->SetDrawingStrategy(strategy);
 
       pDL->AddDisplayObject(doPnt);

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{7D3C1C0A-6B8E-4B57-9A34-2F0E51C7A6D1}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>BridgeAgentUnitTests</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectSubType>NativeUnitTestProject</ProjectSubType>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseOfMfc>Dynamic</UseOfMfc>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseOfMfc>Dynamic</UseOfMfc>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\..\BridgeLink\BridgeLink.props" />
+    <Import Project="..\..\WBFL\WBFL.props" />
+    <Import Project="..\PGSuper.props" />
+    <Import Project="$(GRID_PROPS)" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="..\..\BridgeLink\BridgeLink.props" />
+    <Import Project="..\..\WBFL\WBFL.props" />
+    <Import Project="..\PGSuper.props" />
+    <Import Project="$(GRID_PROPS)" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>$(ARPDIR)\BridgeLink\RegFreeCOM\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(Platform)\$(Configuration)\</IntDir>
+    <LinkIncremental>true</LinkIncremental>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>$(ARPDIR)\BridgeLink\RegFreeCOM\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(Platform)\$(Configuration)\</IntDir>
+    <LinkIncremental>false</LinkIncremental>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <AdditionalIncludeDirectories>$(VCInstallDir)UnitTest\include;..\Include;..\BridgeAgent;$(ARPDIR)\WBFL\GenericBridgeModel\GenericBridgeModelUnitTests;$(ARPDIR)\BridgeLink\Include;$(BOOSTDIR);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_DEBUG;WIN32;_WINDOWS;_USRDLL;ENABLE_LOGGING;_ATL_NO_UUIDOF;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <UseFullPaths>true</UseFullPaths>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalLibraryDirectories>$(VCInstallDir)UnitTest\lib;$(ARPDIR)\WBFL\RegFreeCOM\$(Platform)\$(Configuration);$(ARPDIR)\BridgeLink\RegFreeCOM\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <AdditionalIncludeDirectories>$(VCInstallDir)UnitTest\include;..\Include;..\BridgeAgent;$(ARPDIR)\WBFL\GenericBridgeModel\GenericBridgeModelUnitTests;$(ARPDIR)\BridgeLink\Include;$(BOOSTDIR);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>NDEBUG;WIN32;_WINDOWS;_USRDLL;_ATL_NO_UUIDOF;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <UseFullPaths>true</UseFullPaths>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalLibraryDirectories>$(VCInstallDir)UnitTest\lib;$(ARPDIR)\WBFL\RegFreeCOM\$(Platform)\$(Configuration);$(ARPDIR)\BridgeLink\RegFreeCOM\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="StrandFixture.h" />
+    <ClCompile Include="ModuleInitialize.cpp" />
+    <ClCompile Include="StrandFillPatternTests.cpp" />
+    <ClCompile Include="SegmentStrandModelTests.cpp" />
+    <ClCompile Include="SegmentStrandsTests.cpp" />
+    <ClCompile Include="HarpedStrandOffsetCalculatorTests.cpp" />
+    <ClCompile Include="HaulingRequiredStrengthTests.cpp" />
+    <ClCompile Include="PermanentStrandSequenceTests.cpp" />
+    <ClCompile Include="GirderSectionCalculatorTests.cpp" />
+    <ClCompile Include="PierBuilderTests.cpp" />
+    <ClCompile Include="BridgeStrandsTests.cpp" />
+    <ClCompile Include="TendonBuilderTests.cpp" />
+    <ClCompile Include="GirderReinforcementBuilderTests.cpp" />
+    <ClCompile Include="SegmentDesignArtifactTests.cpp" />
+    <ClCompile Include="SegmentQuantitiesTests.cpp" />
+    <ClCompile Include="DeckQuantityCalculatorTests.cpp" />
+    <ClCompile Include="FlexuralStressArtifactTests.cpp" />
+    <ClCompile Include="GirderRebarCheckerTests.cpp" />
+    <ClCompile Include="DeckCastingRegionsTests.cpp" />
+    <ClCompile Include="ExteriorWebsTests.cpp" />
+    <ClCompile Include="StrandPoiOrderTests.cpp" />
+    <ClCompile Include="StrandResequencerTests.cpp" />
+    <ClCompile Include="..\BridgeAgent\StrandFillPattern.cpp" />
+    <ClCompile Include="..\BridgeAgent\SegmentStrandModel.cpp" />
+    <ClCompile Include="..\BridgeAgent\SegmentStrands.cpp" />
+    <ClCompile Include="..\BridgeAgent\HarpedStrandOffsetCalculator.cpp" />
+    <ClCompile Include="..\BridgeAgent\PermanentStrandSequence.cpp" />
+    <ClCompile Include="..\BridgeAgent\StrandModelBuilder.cpp" />
+    <ClCompile Include="..\BridgeAgent\GirderSectionCalculator.cpp" />
+    <ClCompile Include="..\BridgeAgent\BondedReinforcementProvider.cpp" />
+    <ClCompile Include="..\BridgeAgent\PierBuilder.cpp" />
+    <ClCompile Include="..\BridgeAgent\BridgeStrands.cpp" />
+    <ClCompile Include="..\BridgeAgent\TendonBuilder.cpp" />
+    <ClCompile Include="..\BridgeAgent\GirderReinforcementBuilder.cpp" />
+    <ClCompile Include="..\BridgeAgent\SegmentQuantities.cpp" />
+    <ClCompile Include="..\BridgeAgent\DeckQuantityCalculator.cpp" />
+    <ClCompile Include="..\BridgeAgent\GirderRebarChecker.cpp" />
+    <ClCompile Include="..\BridgeAgent\DeckCastingRegions.cpp" />
+    <ClCompile Include="..\BridgeAgent\ExteriorWebs.cpp" />
+    <ClCompile Include="..\BridgeAgent\StrandPoiOrder.cpp" />
+    <ClCompile Include="..\EngAgent\StrandResequencer.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

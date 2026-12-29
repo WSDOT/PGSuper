@@ -12,10 +12,24 @@ Simple Errors are straightforward and can be detected and prevented directly at 
 
 Suspicious Errors represent data that is possible, but not within the normal range expected. An example of this would be an 85 degree skew angle, or an elastic modulus of concrete of 30ksi. These values may be mathematically possible, but are not practical in the real world. In these cases, we will want to inform the user that something may be wrong, but still allow him to continue his work.
 
-Complex Errors stem from problems caused by dependencies on other data. An example of this could occur if a user wants to move his entire bridge by changing the stationing of each pier. During this process, he might place pier 1 down station from pier 3. This is clearly an error, but it is only temporary - he will soon get around to moving the other piers, and he should not be harassed by the program getting in his face about it.
+Complex Errors stem from problems caused by dependencies on other data. An example is a temporary support that is removed before the segments it carries are connected. Each input is fine on its own, but they don't fit together. The user may be about to change the other one, and should not be harassed by the program getting in his face about it.
+
+Some complex errors leave a bridge that can't be built at all, such as pier 1 down station from pier 3. The views and analyses have nothing to work with then. These are only allowed while an edit is in progress: a user who moves the entire bridge changes the station of every pier in the bridge dialog, and the order of the piers is checked when the dialog is closed.
+
+# What the Program Does with Each Type
+This table connects the types of errors to the rules in @ref error_handling, which has the details for developers.
+
+Type | Example | When it is checked | What happens
+-----|---------|--------------------|-------------
+Simple | A negative span length, "abc" for a number | When it is entered | Refused. Nothing changes
+Complex, and the bridge can't be built | Piers out of order | When the edit is complete, such as OK in a dialog | The edit is refused as a whole
+Complex, and the bridge can be built | A temporary support that is removed too early | After the edit | Kept, and listed in the Status Center
+Suspicious | An 85 degree skew angle | After the edit | Kept, and listed in the Status Center
+
+The rules are the same for a dialog, a script, an importer and a plug-in. *(The program is being changed to work this way. Until then, most of the checks for simple errors are only in the dialogs.)*
 
 # Dealing With Simple Errors
-The program should deal with simple errors immediately. It should not be possible to close a dialog if it has "abc" in a field that requires a floating-point number, or a negative value is input where it makes no sense. These types of errors are trapped directly at the dialog level.
+The program should deal with simple errors immediately. It should not be possible to close a dialog if it has "abc" in a field that requires a floating-point number, or a negative value is input where it makes no sense. These types of errors are trapped directly at the dialog level. The ProjectAgent refuses the same values from scripts and plug-ins, which don't have a dialog.
 
 # Dealing with Suspicious and Complex Errors - The Status Center
 In the preceding paragraphs, we have decided that users should not be forced into dealing with suspicious and complex errors immediately. This means that we need a user interface element that serves to remind users that problem(s) exist, but does not force them to fix them immediately if they don't want to. This is the purpose of the Status Center.

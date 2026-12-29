@@ -37,7 +37,6 @@
 
 #include <WBFLGeometry.h>
 
-#include <WBFLGenericBridge.h>
 
 
 

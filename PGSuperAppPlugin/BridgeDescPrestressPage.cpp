@@ -37,7 +37,6 @@
 #include <PgsExt\DesignConfigUtil.h>
 #include <PsgLib\Helpers.h>
 
-#include <GenericBridge\Helpers.h>
 
 #include <Materials/PsStrand.h>
 #include <LRFD\StrandPool.h>

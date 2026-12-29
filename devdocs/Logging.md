@@ -1,26 +1,76 @@
 Logging {#logging}
 ==================
-# Introduction
-PGSuper has two kinds of diagnostic log.
+> **Status (December 2026): decided, and being implemented.** "The session log" works today. The categories of PGSuper are planned. Until they are in place, the agent logs and the environment variables of the designer log, described at the end, are still in use.
 
-Log | Compiled into | Default | How to turn it on or off
-----|---------------|---------|-------------------------
-Agent logs | Debug builds (`ENABLE_LOGGING`) | On in Debug builds | Change the `ENABLE_LOGGING` preprocessor definition and rebuild
-Designer log | All builds (`ENABLE_DESIGN_LOGGING`) | On in Debug builds, **off in Release builds** | Set the `PGS_DESIGN_LOG` environment variable
+# The session log
+BridgeLink writes a log for every session, in Release builds too:
 
-Release builds don't write any log unless `PGS_DESIGN_LOG=1` is set.
+`%APPDATA%\BridgeLink\Logs\BridgeLink_<date>_<time>_<process>.log`
+
+Help > Open Log Folder shows it. Command line runs write to the `CommandLine` folder inside `Logs`. WBFL's page "Logging" describes the files, the severities, the macros and the settings.
+
+When a request fails, the log also gets the details that were recorded just before it, even if they weren't asked for. So a user only has to send the log, and doesn't have to repeat the problem with more logging turned on.
 
 Logging doesn't change analysis or design results.
 
-# Agent Logs
-## Enabling the Agent Logs
+# Categories (planned)
+Every line has a category, so details can be turned on for one part of the program.
+
+Category | What it has
+---------|------------
+`PGS.Project` | Opening and saving
+`PGS.Edits` | Changes to the input. Refused changes are warnings
+`PGS.Events` | Which events were sent, and to how many receivers
+`PGS.Status` | Problems that appear in the Status Center, or are corrected
+`PGS.Bridge`, `PGS.Analysis`, `PGS.Engineer`, `PGS.Spec`, ... | One for each agent
+`PGS.Designer` | How a design was reached
+`PGS.Plugins` | Importers, exporters, extension agents and beam factories
+`TOGA` | TOGA
+
+# Turning on details
+On the command line of BridgeLink:
+
+Setting | Effect
+--------|-------
+`/v` | Everything at Debug
+`/v:PGS.Analysis=Debug` | Only the analysis agent
+`/v:PGS.Designer=Trace` | The designer, with all calculations
+
+The environment variable `WBFL_LOG` takes the same settings: `WBFL_LOG=PGS.Analysis=Debug;PGS.Designer=Trace`.
+
+# Writing to the log
+~~~{.cpp}
+WBFL_LOG(_T("PGS.Analysis"), Debug, _T("{} load cases for girder line {}"), nCases, gdrLineIdx);
+WBFL_LOG_TIMED(_T("PGS.Analysis"), _T("BuildModel"));   // how long the block took
+~~~
+
+- Use the category of your agent.
+- Don't log an exception that you throw. The code that ends the request logs it.
+- Put what is repeated many times, such as every POI, at Trace.
+
+# Designer log (planned)
+The designer writes to `PGS.Designer`. It keeps a file for each project, in the format that @ref designer_log describes.
+
+Level | What it has | For
+------|-------------|----
+Info | Decisions and their reasons: a check that failed, a changed concrete strength, a restart, giving up | Engineers. The "Design history" section of the design outcome report shows these
+Debug | How the design got there | Developers and support
+Trace | Detailed calculations | Developers, when asked for
+
+`PGS_DESIGN_LOG`, `PGS_DESIGN_LOG_FILE` and `PGS_DESIGN_LOG_DETAIL` keep working.
+
+# Until then: agent logs and the designer log
+The agent logs will be removed. Their useful lines become Debug lines in the category of the agent.
+
+## Agent Logs
+### Enabling the Agent Logs
 Agent logs are compiled in when `ENABLE_LOGGING` is defined. It is defined in the Debug configuration of these projects:
 
 AnalysisAgent, Beams, BridgeAgent, EngAgent, GraphingAgent, PgsExt, ProjectAgent, psgLib, ReportAgent, SpecAgent, TestAgent, TxDOTAgent, WSDOTAgent
 
 It isn't defined in any Release configuration. The EngAgent Release configuration has `xENABLE_LOGGING`, which is turned off by the leading `x`. To turn on the agent logs in a Release build, remove the `x` or add `ENABLE_LOGGING` to the project's preprocessor definitions. Rebuild the project after changing it. There is no run-time setting for the agent logs.
 
-## Log Files
+### Log Files
 Each object that calls `CREATE_LOGFILE(name)` writes `name.log`. The name has no folder, so the file is in the current working folder. It is replaced each time it is opened.
 
 File | Written by
@@ -34,7 +84,7 @@ File | Written by
 `TxDOTAgent.log` | `CTxDOTAgentImp`
 `WSDOTAgent.log` | `CWSDOTAgentImp`
 
-## Writing to an Agent Log
+### Writing to an Agent Log
 The macros are in `IFace/Tools.h`. When `ENABLE_LOGGING` isn't defined, they do nothing, and `LOG_EXECUTION_TIME(x)` runs `x` without timing it.
 
 Macro | Use
@@ -49,10 +99,10 @@ Macro | Use
 
 Code that only exists for an agent log should be inside `#if defined ENABLE_LOGGING`.
 
-# Designer Log
+## Designer Log
 The girder designer writes its own log. See @ref designer_log for the log format, how to read it, and how to write to it.
 
-## Enabling the Designer Log
+### Enabling the Designer Log
 The designer log is compiled into all builds when `ENABLE_DESIGN_LOGGING` is defined. It is defined in `EngAgent/DesignLog.h`. Comment out that line to remove designer logging from the build.
 
 It is controlled at run time with environment variables. The log is opened when the first design starts, so set the variables before starting PGSuper or BridgeLink. The commands are different in Command Prompt (`set PGS_DESIGN_LOG=1`) and PowerShell (`$env:PGS_DESIGN_LOG = "1"`). In PowerShell, `set` doesn't set an environment variable. See @ref designer_log for examples.

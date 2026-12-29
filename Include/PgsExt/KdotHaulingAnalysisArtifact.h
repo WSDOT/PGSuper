@@ -90,8 +90,10 @@ public:
    void SetCompressiveCapacity(Float64 fLimitCompression);
    Float64 GetCompressiveCapacity() const;
 
-   void SetRequiredConcreteStrength(Float64 fciComp,Float64 fciTensNoRebar,Float64 fciTensWithRebar);
+   // bIsAdequateRebar is the result of pgsAlternativeTensileStressCalculator. If it is true, the higher tension stress limit applies to this section
+   void SetRequiredConcreteStrength(Float64 fciComp,Float64 fciTensNoRebar,Float64 fciTensWithRebar,bool bIsAdequateRebar);
    void GetRequiredConcreteStrength(Float64 *pfciComp,Float64 *pfciTensNoRebar,Float64 *pfciTensWithRebar) const;
+   Float64 GetRequiredConcreteStrengthForTension() const; // for the tension stress limit that applies to this section
 
    #if defined _DEBUG
    virtual void Dump(WBFL::Debug::LogContext& os) const;
@@ -120,6 +122,7 @@ private:
    Float64 m_ReqdCompConcreteStrength;
    Float64 m_ReqdTensConcreteStrengthNoRebar;
    Float64 m_ReqdTensConcreteStrengthWithRebar;
+   bool m_bIsAdequateRebar = false;
    bool m_WasRebarReqd;
 };
 
@@ -138,6 +141,8 @@ public:
    bool Passed(WBFL::Stability::HaulingSlope slope) const override;
    bool PassedStressCheck(WBFL::Stability::HaulingSlope slope) const override;
    void GetRequiredConcreteStrength(WBFL::Stability::HaulingSlope slope,Float64 *pfcCompression,Float64 *pfcTension, Float64* pfcTensionWithRebar) const override;
+   using pgsHaulingAnalysisArtifact::GetRequiredConcreteStrength; // for both slopes
+   Float64 GetRequiredConcreteStrengthForTension(WBFL::Stability::HaulingSlope slope) const override;
 
    Float64 GetLeadingOverhang() const;
    Float64 GetTrailingOverhang() const;

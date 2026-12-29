@@ -823,39 +823,18 @@ Float64 pgsSegmentArtifact::GetRequiredSegmentConcreteStrength() const
             continue;
          }
 
-         for ( int i = 0; i < 2; i++ )
+         Float64 fc = artifact.GetRequiredBeamConcreteStrength();
+         if ( fc < 0 ) // there is no concrete strength that will work
          {
-            pgsTypes::StressLocation stressLocation = (i == 0 ? pgsTypes::TopGirder : pgsTypes::BottomGirder );
-            if ( artifact.IsApplicable(stressLocation) )
-            {
-               Float64 fc = Max(artifact.GetRequiredConcreteStrength(pgsTypes::Compression,stressLocation),artifact.GetRequiredConcreteStrength(pgsTypes::Tension,stressLocation));
-
-               if ( fc < 0 ) 
-               {
-                  return fc;
-               }
-
-               if ( 0 < fc )
-               {
-                  fc_reqd = Max(fc,fc_reqd);
-               }
-            }
+            return fc;
          }
+         fc_reqd = Max(fc,fc_reqd);
       }
    }
 
    if (m_pHaulingAnalysisArtifact != nullptr)
    {
-       Float64 fc_reqd_hauling_comp1, fc_reqd_hauling_tens1, fc_reqd_hauling_tens_wbar1;
-       m_pHaulingAnalysisArtifact->GetRequiredConcreteStrength(WBFL::Stability::HaulingSlope::CrownSlope, &fc_reqd_hauling_comp1, &fc_reqd_hauling_tens1, &fc_reqd_hauling_tens_wbar1);
-       Float64 fc_reqd_hauling_1 = Max(fc_reqd_hauling_comp1, fc_reqd_hauling_tens1, fc_reqd_hauling_tens_wbar1);
-
-       Float64 fc_reqd_hauling_comp2, fc_reqd_hauling_tens2, fc_reqd_hauling_tens_wbar2;
-       m_pHaulingAnalysisArtifact->GetRequiredConcreteStrength(WBFL::Stability::HaulingSlope::Superelevation, &fc_reqd_hauling_comp2, &fc_reqd_hauling_tens2, &fc_reqd_hauling_tens_wbar2);
-       Float64 fc_reqd_hauling_2 = Max(fc_reqd_hauling_comp2, fc_reqd_hauling_tens2, fc_reqd_hauling_tens_wbar2);
-
-       Float64 fc_reqd_hauling = Max(fc_reqd_hauling_1,fc_reqd_hauling_2);
-
+      Float64 fc_reqd_hauling = m_pHaulingAnalysisArtifact->GetRequiredConcreteStrength();
       if ( fc_reqd_hauling < 0 ) // there is no concrete strength that will work
       {
          return fc_reqd_hauling;
@@ -895,24 +874,12 @@ Float64 pgsSegmentArtifact::GetRequiredClosureJointConcreteStrength() const
          CClosureKey closureKey;
          if ( pPoi->IsInClosureJoint(poi,&closureKey) )
          {
-            for ( int i = 0; i < 2; i++ )
+            Float64 fc = artifact.GetRequiredBeamConcreteStrength();
+            if ( fc < 0 ) // there is no concrete strength that will work
             {
-               pgsTypes::StressLocation stressLocation = (i == 0 ? pgsTypes::TopGirder : pgsTypes::BottomGirder );
-               if ( artifact.IsApplicable(stressLocation) )
-               {
-                  Float64 fc = Max(artifact.GetRequiredConcreteStrength(pgsTypes::Compression,stressLocation), artifact.GetRequiredConcreteStrength(pgsTypes::Tension,stressLocation));
-
-                  if ( fc < 0 ) 
-                  {
-                     return fc;
-                  }
-
-                  if ( 0 < fc )
-                  {
-                     fc_reqd = Max(fc,fc_reqd);
-                  }
-               }
+               return fc;
             }
+            fc_reqd = Max(fc,fc_reqd);
          }
       }
    }
@@ -945,24 +912,12 @@ Float64 pgsSegmentArtifact::GetRequiredDeckConcreteStrength() const
             continue; // don't check if this is before the deck is composite.
          }
 
-         for ( int i = 0; i < 2; i++ )
+         Float64 fc = artifact.GetRequiredDeckConcreteStrength();
+         if ( fc < 0 ) // there is no concrete strength that will work
          {
-            pgsTypes::StressLocation stressLocation = (i == 0 ? pgsTypes::TopDeck : pgsTypes::BottomDeck);
-            if ( artifact.IsApplicable(stressLocation) )
-            {
-               Float64 fc = Max(artifact.GetRequiredConcreteStrength(pgsTypes::Compression,stressLocation), artifact.GetRequiredConcreteStrength(pgsTypes::Tension,stressLocation));
-
-               if ( fc < 0 ) 
-               {
-                  return fc;
-               }
-
-               if ( 0 < fc )
-               {
-                  fc_reqd = Max(fc,fc_reqd);
-               }
-            }
+            return fc;
          }
+         fc_reqd = Max(fc,fc_reqd);
       }
    }
 
@@ -1004,11 +959,11 @@ Float64 pgsSegmentArtifact::GetRequiredReleaseStrength() const
  
    if (m_pLiftingCheckArtifact != nullptr)
    {
-       Float64 fc_reqd_lifting_comp = m_pLiftingCheckArtifact->RequiredFcCompression();
-       Float64 fc_reqd_lifting_tens_norebar = m_pLiftingCheckArtifact->RequiredFcTension();
-       Float64 fc_reqd_lifting_tens_withrebar = m_pLiftingCheckArtifact->RequiredFcTensionWithRebar();
-
-       Float64 fc_reqd_lifting = Max(fc_reqd_lifting_comp, fc_reqd_lifting_tens_norebar, fc_reqd_lifting_tens_withrebar);
+      Float64 fc_reqd_lifting = m_pLiftingCheckArtifact->RequiredFc();
+      if ( fc_reqd_lifting < 0 ) // there is no concrete strength that will work
+      {
+         return fc_reqd_lifting;
+      }
 
       fc_reqd = Max(fc_reqd,fc_reqd_lifting);
    }

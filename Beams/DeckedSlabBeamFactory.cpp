@@ -23,6 +23,7 @@
 // DeckedSlabBeamFactory.cpp : Implementation of CDeckedSlabBeamFactory
 #include "stdafx.h"
 #include "Beams.h"
+#include "resource.h"
 #include <Plugins\Beams.h>
 #include <Plugins\BeamFamilyCLSID.h>
 #include "DeckedSlabBeamFactory.h"
@@ -30,7 +31,6 @@
 #include "MultiWebDistFactorEngineer.h"
 #include <Beams/PsBeamLossEngineer.h>
 #include <Beams/TimeStepLossEngineer.h>
-#include "StrandMoverImpl.h"
 #include <GeomModel\PrecastBeam.h>
 #include <MathEx.h>
 #include <sstream>
@@ -41,7 +41,6 @@
 #include <EAF/EAFStatusCenter.h>
 #include <IFace\Intervals.h>
 
-#include <IFace\AgeAdjustedMaterial.h>
 #include <Beams\Helper.h>
 
 #include <PsgLib\BridgeDescription2.h>
@@ -52,6 +51,10 @@
 #include <psgLib/SpecificationCriteria.h>
 #include <psgLib/GirderLibraryEntry.h>
 #include <System\XStructuredLoad.h>
+
+#include <GenericBridgeModel/GenericBridgeModel.h>
+#include <Beams/SegmentFactory.h>
+#include <Beams/HarpedStrandMoverFactory.h>
 
 using namespace PGS::Beams;
 
@@ -104,142 +107,36 @@ DeckedSlabBeamFactory::DeckedSlabBeamFactory() :
    m_DimUnits[1].emplace_back(&WBFL::Units::Measure::Inch); // End Block Length
 }
 
-void DeckedSlabBeamFactory::CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const BeamFactory::Dimensions& dimensions,Float64 overallHeight,Float64 bottomFlangeHeight,IGirderSection** ppSection) const
+std::unique_ptr<WBFL::GenericBridge::GirderSection> DeckedSlabBeamFactory::CreateGirderSection(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::Dimensions& dimensions, Float64 overallHeight, Float64 bottomFlangeDepth) const
 {
-   CComPtr<IDeckedSlabBeamSection> gdrSection;
-   gdrSection.CoCreateInstance(CLSID_DeckedSlabBeamSection);
-   CComPtr<IDeckedSlabBeam> beam;
-   gdrSection->get_Beam(&beam);
+   WBFL::Geometry::DeckedSlabBeam beam;
 
    Float64 A,B,C,F,W,Tt,Tb,J,EndBlockLength;
    GetDimensions(dimensions,A,B,C,F,W,Tt,Tb,J,EndBlockLength);
 
-   beam->put_A(A);
-   beam->put_B(B);
-   beam->put_C(C);
-   beam->put_F(F);
-   beam->put_W(W);
-   beam->put_Tt(Tt);
-   beam->put_Tb(Tb);
+   beam.SetA(A);
+   beam.SetB(B);
+   beam.SetC(C);
+   beam.SetF(F);
+   beam.SetW(W);
+   beam.SetTt(Tt);
+   beam.SetTb(Tb);
 
-   PositionBeam(beam);
+   beam.Offset(0, -beam.GetHeight()); // top center at (0,0)
 
-   gdrSection.QueryInterface(ppSection);
+   return std::make_unique<WBFL::GenericBridge::DeckedSlabBeamSection>(beam);
 }
 
-void DeckedSlabBeamFactory::CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID,const CSegmentKey& segmentKey,ISuperstructureMemberSegment** ppSegment) const
+std::unique_ptr<WBFL::GenericBridge::GirderSegment> DeckedSlabBeamFactory::CreateSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, const BeamFactory::SegmentDescription& description) const
 {
-   CComPtr<IDeckedSlabBeamEndBlockSegment> segment;
-   segment.CoCreateInstance(CLSID_DeckedSlabBeamEndBlockSegment);
-
-   // Build up the beam shape
-   GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
-   const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
-   const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(segmentKey.groupIndex);
-   const CSplicedGirderData*  pGirder     = pGroup->GetGirder(segmentKey.girderIndex);
-   const CPrecastSegmentData* pSegment    = pGirder->GetSegment(segmentKey.segmentIndex);
-
-   const GirderLibraryEntry* pGdrEntry = pGirder->GetGirderLibraryEntry();
-   const GirderLibraryEntry::Dimensions& dimensions = pGdrEntry->GetDimensions();
-
-   Float64 endBlockLength = GetDimension(dimensions,_T("EndBlockLength"));
-   segment->put_EndBlockLength(etStart,endBlockLength);
-   segment->put_EndBlockLength(etEnd,endBlockLength);
-
-   CComPtr<IGirderSection> gdrSection;
-   CreateGirderSection(pBroker,statusGroupID,dimensions,-1,-1,&gdrSection);
-   CComQIPtr<IDeckedSlabBeamSection> section(gdrSection);
-
-   // if this is an exterior girder, remove the shear key block outs
-   CComPtr<IDeckedSlabBeam> deckedSlabShape;
-   section->get_Beam(&deckedSlabShape);
-   if ( segmentKey.girderIndex == 0 )
-   {
-      deckedSlabShape->put_LeftBlockOut(VARIANT_FALSE);
-   }
-
-   if ( segmentKey.girderIndex == pGroup->GetGirderCount()-1 )
-   {
-      deckedSlabShape->put_RightBlockOut(VARIANT_FALSE);
-   }
-
-   // Beam materials
-   GET_IFACE2(pBroker,ILossParameters,pLossParams);
-   CComPtr<IMaterial> material;
-   if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-   {
-      CComPtr<IAgeAdjustedMaterial> aaMaterial;
-      BuildAgeAdjustedGirderMaterialModel(pBroker,pSegment,segment,&aaMaterial);
-      aaMaterial.QueryInterface(&material);
-   }
-   else
-   {
-      GET_IFACE2(pBroker,IIntervals,pIntervals);
-      GET_IFACE2(pBroker,IMaterials,pMaterial);
-      material.CoCreateInstance(CLSID_Material);
-
-      IntervalIndexType nIntervals = pIntervals->GetIntervalCount();
-      for ( IntervalIndexType intervalIdx = 0; intervalIdx < nIntervals; intervalIdx++ )
-      {
-         Float64 E = pMaterial->GetSegmentEc(segmentKey,intervalIdx);
-         Float64 D = pMaterial->GetSegmentWeightDensity(segmentKey,intervalIdx);
-
-         material->put_E(intervalIdx,E);
-         material->put_Density(intervalIdx,D);
-      }
-   }
-
-   CComQIPtr<IShape> shape(section);
-   segment->AddShape(shape,material,nullptr);
-
-   CComQIPtr<ISuperstructureMemberSegment> ssmbrSegment(segment);
-   ssmbrSegment.CopyTo(ppSegment);
-}
-
-void DeckedSlabBeamFactory::CreateSegmentShape(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs, pgsTypes::SectionBias sectionBias, IShape** ppShape) const
-{
-   CComPtr<IDeckedSlabBeam> beam;
-   beam.CoCreateInstance(CLSID_DeckedSlabBeam);
-
-   const CSplicedGirderData* pGirder = pSegment->GetGirder();
-   const GirderLibraryEntry* pGirderEntry = pGirder->GetGirderLibraryEntry();
-   const auto& dimensions = pGirderEntry->GetDimensions();
-
-   const CSegmentKey& segmentKey(pSegment->GetSegmentKey());
-
-   Float64 A, B, C, F, W, Tt, Tb, J, endBlockLength;
-   GetDimensions(dimensions, A, B, C, F, W, Tt, Tb, J, endBlockLength);
-
-   beam->put_A(A);
-   beam->put_B(B);
-   beam->put_C(C);
-   beam->put_F(F);
-   beam->put_W(W);
-   beam->put_Tt(Tt);
-   beam->put_Tb(Tb);
-
-   if (segmentKey.girderIndex == 0)
-   {
-      beam->put_LeftBlockOut(VARIANT_FALSE);
-   }
-
-   const CGirderGroupData* pGroup = pSegment->GetGirder()->GetGirderGroup();
-   if (segmentKey.girderIndex == pGroup->GetGirderCount() - 1)
-   {
-      beam->put_RightBlockOut(VARIANT_FALSE);
-   }
-
-   GET_IFACE2(pBroker, IBridge, pBridge);
-   Float64 Lg = pBridge->GetSegmentLength(segmentKey);
-   if (IsInEndBlock(Xs, sectionBias, endBlockLength, Lg))
-   {
-      // Xs is in the end block region
-      beam->put_VoidCount(0);
-   }
-
-   PositionBeam(beam);
-
-   beam.QueryInterface(ppShape);
+   const auto& dimensions = GetGirderDimensions(description);
+   const auto endBlockLength = GetDimension(dimensions, _T("EndBlockLength"));
+   const auto section = CreateGirderSection(pBroker, dimensions, -1, -1);
+   auto beam = static_cast<const WBFL::GenericBridge::DeckedSlabBeamSection&>(*section).GetBeam();
+   // the girders at the edges of the bridge don't have a shear key on the outside
+   if (IsLeftExterior(description)) beam.SetLeftBlockout(false);
+   if (IsRightExterior(description)) beam.SetRightBlockout(false);
+   return std::make_unique<WBFL::GenericBridge::SolidEndBlockSegment>(GetSegmentLayout(description), WBFL::GenericBridge::DeckedSlabBeamSection(beam), description.Material, endBlockLength, endBlockLength);
 }
 
 Float64 DeckedSlabBeamFactory::GetSegmentHeight(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CPrecastSegmentData* pSegment, Float64 Xs) const
@@ -250,11 +147,6 @@ Float64 DeckedSlabBeamFactory::GetSegmentHeight(std::shared_ptr<WBFL::EAF::Broke
    Float64 C = GetDimension(dimensions, _T("C"));
    Float64 Tt = GetDimension(dimensions, _T("Tt"));
    return C + Tt;
-}
-
-void DeckedSlabBeamFactory::ConfigureSegment(std::shared_ptr<WBFL::EAF::Broker> pBroker, StatusItemIDType statusID, const CSegmentKey& segmentKey, ISuperstructureMemberSegment* pSSMbrSegment) const
-{
-   // do nothing... all the configuration was done in CreateSegment
 }
 
 void DeckedSlabBeamFactory::LayoutSectionChangePointsOfInterest(std::shared_ptr<WBFL::EAF::Broker> pBroker,const CSegmentKey& segmentKey,pgsPoiMgr* pPoiMgr) const
@@ -313,70 +205,13 @@ std::unique_ptr<PsLossEngineerBase> DeckedSlabBeamFactory::CreatePsLossEngineer(
    }
 }
 
-void DeckedSlabBeamFactory::CreateStrandMover(const BeamFactory::Dimensions& dimensions,  Float64 Hg,
-                                  BeamFactory::BeamFace endTopFace, Float64 endTopLimit, BeamFactory::BeamFace endBottomFace, Float64 endBottomLimit, 
-                                  BeamFactory::BeamFace hpTopFace, Float64 hpTopLimit, BeamFactory::BeamFace hpBottomFace, Float64 hpBottomLimit, 
-                                  Float64 endIncrement, Float64 hpIncrement, IStrandMover** strandMover) const
+std::shared_ptr<const WBFL::GenericBridge::HarpedStrandMover> DeckedSlabBeamFactory::CreateHarpedStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg) const
 {
-   HRESULT hr = S_OK;
-
-   CComObject<CStrandMoverImpl>* pStrandMover;
-   CComObject<CStrandMoverImpl>::CreateInstance(&pStrandMover);
-
-   CComPtr<IStrandMover> sm = pStrandMover;
-
-   // set the shapes for harped strand bounds - only in the thinnest part of the webs
    Float64 A,B,C,F,W,Tt,Tb,J,EndBlockLength;
    GetDimensions(dimensions,A,B,C,F,W,Tt,Tb,J,EndBlockLength);
-
-   Float64 width = W;
-   Float64 depth = (Hg < 0 ? C + Tt : Hg);
-   Float64 bf_wid = A - 2*B;
-
-   CComPtr<IRectangle> lft_harp_rect, rgt_harp_rect;
-   hr = lft_harp_rect.CoCreateInstance(CLSID_Rect);
-   ATLASSERT (SUCCEEDED(hr));
-   hr = rgt_harp_rect.CoCreateInstance(CLSID_Rect);
-   ATLASSERT (SUCCEEDED(hr));
-
-   lft_harp_rect->put_Width(width);
-   lft_harp_rect->put_Height(depth);
-   rgt_harp_rect->put_Width(width);
-   rgt_harp_rect->put_Height(depth);
-
-   Float64 hook_offset = bf_wid/2.0 - W/2.0;
-
-   CComPtr<IPoint2d> lft_hook, rgt_hook;
-   lft_hook.CoCreateInstance(CLSID_Point2d);
-   rgt_hook.CoCreateInstance(CLSID_Point2d);
-
-   lft_hook->Move(-hook_offset, -depth/2.0);
-   rgt_hook->Move( hook_offset, -depth/2.0);
-
-   lft_harp_rect->putref_HookPoint(lft_hook);
-   rgt_harp_rect->putref_HookPoint(rgt_hook);
-
-   CComPtr<IShape> lft_shape, rgt_shape;
-   lft_harp_rect->get_Shape(&lft_shape);
-   rgt_harp_rect->get_Shape(&rgt_shape);
-
-   CComQIPtr<IConfigureStrandMover> configurer(sm);
-   hr = configurer->AddRegion(lft_shape, 0.0);
-   ATLASSERT (SUCCEEDED(hr));
-   hr = configurer->AddRegion(rgt_shape, 0.0);
-   ATLASSERT (SUCCEEDED(hr));
-
-   // set vertical offset bounds and increments
-   Float64 hptb  = hpTopFace     == BeamFactory::BeamFace::Bottom ? hpTopLimit     - depth : -hpTopLimit;
-   Float64 hpbb  = hpBottomFace  == BeamFactory::BeamFace::Bottom ? hpBottomLimit  - depth : -hpBottomLimit;
-   Float64 endtb = endTopFace    == BeamFactory::BeamFace::Bottom ? endTopLimit    - depth : -endTopLimit;
-   Float64 endbb = endBottomFace == BeamFactory::BeamFace::Bottom ? endBottomLimit - depth : -endBottomLimit;
-
-   hr = configurer->SetHarpedStrandOffsetBounds(0, depth, endtb, endbb, hptb, hpbb, hptb, hpbb, endtb, endbb, endIncrement, hpIncrement);
-   ATLASSERT (SUCCEEDED(hr));
-
-   hr = sm.CopyTo(strandMover);
-   ATLASSERT (SUCCEEDED(hr));}
+   const Float64 Xweb = (A - 2 * B - W) / 2;
+   return CreateVerticalWebMover({ -Xweb, Xweb }, W, Hg < 0.0 ? C + Tt : Hg);
+}
 
 const std::vector<std::_tstring>& DeckedSlabBeamFactory::GetDimensionNames() const
 {
@@ -932,14 +767,3 @@ GirderIndexType DeckedSlabBeamFactory::GetMinimumBeamCount() const
    return 1;
 }
 
-void DeckedSlabBeamFactory::PositionBeam(IDeckedSlabBeam* pBeam) const
-{
-   // Hook point is at bottom center of bounding box.
-   // Adjust hook point so top center of bounding box is at (0,0)
-   Float64 Hg;
-   pBeam->get_Height(&Hg);
-
-   CComPtr<IPoint2d> hookPt;
-   pBeam->get_HookPoint(&hookPt);
-   hookPt->Offset(0, -Hg);
-}

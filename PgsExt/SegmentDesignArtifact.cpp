@@ -350,9 +350,7 @@ void pgsSegmentDesignArtifact::SetConcreteStrength(Float64 fc)
    // update Ec if not input by user
    if (!m_IsUserEc)
    {
-      Float64 density = m_Concrete.GetDensity();
-      Float64 Ec = WBFL::LRFD::ConcreteUtil::ModE(m_Concrete.GetType(),fc,density,false);
-      m_Concrete.SetE(Ec);
+      m_Concrete.SetE(ComputeModE(fc));
    }
 }
 
@@ -481,24 +479,10 @@ GDRCONFIG pgsSegmentDesignArtifact::GetSegmentConfiguration() const
 
    // allow moduli to be computed
    config.bUserEci = m_IsUserEci;
-   if(m_IsUserEci)
-   {
-      config.Eci      = m_UserEci;
-   }
-   else
-   {
-      config.Eci = WBFL::LRFD::ConcreteUtil::ModE( (WBFL::Materials::ConcreteType)config.ConcType, config.fci, m_Concrete.GetDensity(), false);
-   }
+   config.Eci      = GetEci();
 
    config.bUserEc  = m_IsUserEc;
-   if(m_IsUserEc)
-   {
-      config.Ec       = m_UserEc;
-   }
-   else
-   {
-      config.Ec = WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)config.ConcType, config.fc, m_Concrete.GetDensity(), false);
-   }
+   config.Ec       = GetEc();
 
    config.SlabOffset[pgsTypes::metStart] = GetSlabOffset(pgsTypes::metStart);
    config.SlabOffset[pgsTypes::metEnd]   = GetSlabOffset(pgsTypes::metEnd);
@@ -587,6 +571,37 @@ void pgsSegmentDesignArtifact::SetUserEci(Float64 Eci)
    PRECONDITION(Eci>0.0);
    m_IsUserEci = true;
    m_UserEci   = Eci;
+}
+
+void pgsSegmentDesignArtifact::SetEcCorrectionFactors(Float64 K1, Float64 K2)
+{
+   PRECONDITION(0 < K1);
+   PRECONDITION(0 < K2);
+   m_EcK1 = K1;
+   m_EcK2 = K2;
+
+   // the concrete was created before the factors were known
+   if (!m_IsUserEc && 0 < m_Concrete.GetFc())
+   {
+      m_Concrete.SetE(ComputeModE(m_Concrete.GetFc()));
+   }
+}
+
+Float64 pgsSegmentDesignArtifact::GetEci() const
+{
+   return m_IsUserEci ? m_UserEci : ComputeModE(GetReleaseStrength());
+}
+
+Float64 pgsSegmentDesignArtifact::GetEc() const
+{
+   return m_IsUserEc ? m_UserEc : ComputeModE(GetConcreteStrength());
+}
+
+Float64 pgsSegmentDesignArtifact::ComputeModE(Float64 fc) const
+{
+   // The same as CConcreteManager, so that the girder has the same stiffness while it is designed and when the design is checked.
+   // GetEcCorrectionFactor is 1.0 before the 2005 interims, when the equation didn't have K1.
+   return WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(m_EcK1, m_EcK2) * WBFL::LRFD::ConcreteUtil::ModE(m_Concrete.GetType(), fc, m_Concrete.GetDensity(), false/*ignore LRFD range checks*/);
 }
 
 
@@ -803,6 +818,8 @@ void pgsSegmentDesignArtifact::MakeCopy(const pgsSegmentDesignArtifact& rOther)
    m_UserEc              = rOther.m_UserEc;
    m_IsUserEci           = rOther.m_IsUserEci;
    m_UserEci             = rOther.m_UserEci;
+   m_EcK1                = rOther.m_EcK1;
+   m_EcK2                = rOther.m_EcK2;
 
    m_ConcreteReleaseDesignState = rOther.m_ConcreteReleaseDesignState;
    m_ConcreteFinalDesignState = rOther.m_ConcreteFinalDesignState;
@@ -867,6 +884,8 @@ void pgsSegmentDesignArtifact::Init()
    m_UserEc              = 0.0;
    m_IsUserEci           = false;
    m_UserEci             = 0.0;
+   m_EcK1                = 1.0;
+   m_EcK2                = 1.0;
 
    m_ConcreteReleaseDesignState.Init();
    m_ConcreteFinalDesignState.Init();
@@ -1085,7 +1104,7 @@ void pgsSegmentDesignArtifact::ModSegmentDataForFlexureDesign(std::shared_ptr<WB
       pSegmentData->Material.Concrete.Eci = WBFL::LRFD::ConcreteUtil::ModE( (WBFL::Materials::ConcreteType)pSegmentData->Material.Concrete.Type,pSegmentData->Material.Concrete.Fci, 
                                                              pSegmentData->Material.Concrete.StrengthDensity, 
                                                              false  ); // ignore LRFD range checks 
-      pSegmentData->Material.Concrete.Eci *= (pSegmentData->Material.Concrete.EcK1*pSegmentData->Material.Concrete.EcK2);
+      pSegmentData->Material.Concrete.Eci *= WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(pSegmentData->Material.Concrete.EcK1, pSegmentData->Material.Concrete.EcK2);
    }
 
    pSegmentData->Material.Concrete.Fc  = GetConcreteStrength();
@@ -1094,7 +1113,7 @@ void pgsSegmentDesignArtifact::ModSegmentDataForFlexureDesign(std::shared_ptr<WB
       pSegmentData->Material.Concrete.Ec = WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)pSegmentData->Material.Concrete.Type, pSegmentData->Material.Concrete.Fc,
                                                             pSegmentData->Material.Concrete.StrengthDensity, 
                                                             false );// ignore LRFD range checks 
-      pSegmentData->Material.Concrete.Ec *= (pSegmentData->Material.Concrete.EcK1*pSegmentData->Material.Concrete.EcK2);
+      pSegmentData->Material.Concrete.Ec *= WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(pSegmentData->Material.Concrete.EcK1, pSegmentData->Material.Concrete.EcK2);
    }
 
    // lifting
@@ -1147,7 +1166,7 @@ void pgsSegmentDesignArtifact::ModSegmentDataForShearDesign(std::shared_ptr<WBFL
          pSegmentData->Material.Concrete.Ec = WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)pSegmentData->Material.Concrete.Type, pSegmentData->Material.Concrete.Fc,
                                                                pSegmentData->Material.Concrete.StrengthDensity, 
                                                                false );// ignore LRFD range checks 
-         pSegmentData->Material.Concrete.Ec *= (pSegmentData->Material.Concrete.EcK1*pSegmentData->Material.Concrete.EcK2);
+         pSegmentData->Material.Concrete.Ec *= WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(pSegmentData->Material.Concrete.EcK1, pSegmentData->Material.Concrete.EcK2);
       }
    }
 }

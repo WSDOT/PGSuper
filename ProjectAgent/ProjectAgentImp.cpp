@@ -93,6 +93,7 @@
 #include <psgLib/PrincipalTensionStressCriteria.h>
 #include <psgLib/MomentCapacityCriteria.h>
 #include <System\Flags.h>
+#include <GenericBridgeModel/GirderSection.h>
 
 
 // set a tolerance for IsEqual's in this class. Main reason for having the 
@@ -5590,6 +5591,16 @@ void CProjectAgentImp::UpdateConcreteMaterial()
 
    // Also, LRFD changed the equation for modulus of elasticity. If Mod E is computed, recompute the value
 
+   // K1 and K2 are part of the LRFD equation, so they are applied to a computed modulus but not to a modulus given by the user.
+   // GetEcCorrectionFactor is 1.0 before the 2005 interims.
+   const auto update_modulus = [](CConcreteMaterial& concrete)
+   {
+      const auto type = (WBFL::Materials::ConcreteType)concrete.Type;
+      const Float64 K = WBFL::LRFD::ConcreteUtil::GetEcCorrectionFactor(concrete.EcK1, concrete.EcK2);
+      if (!concrete.bUserEci) concrete.Eci = K * WBFL::LRFD::ConcreteUtil::ModE(type, concrete.Fci, concrete.StrengthDensity, false);
+      if (!concrete.bUserEc)  concrete.Ec  = K * WBFL::LRFD::ConcreteUtil::ModE(type, concrete.Fc,  concrete.StrengthDensity, false);
+   };
+
    GroupIndexType nGroups = m_BridgeDescription.GetGirderGroupCount();
    for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
    {
@@ -5602,15 +5613,7 @@ void CProjectAgentImp::UpdateConcreteMaterial()
          for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
          {
             CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
-            if ( !pSegment->Material.Concrete.bUserEci )
-            {
-               pSegment->Material.Concrete.Eci = WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)(pSegment->Material.Concrete.Type),pSegment->Material.Concrete.Fci,pSegment->Material.Concrete.StrengthDensity,false);
-            }
-
-            if ( !pSegment->Material.Concrete.bUserEc )
-            {
-               pSegment->Material.Concrete.Ec = WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)(pSegment->Material.Concrete.Type),pSegment->Material.Concrete.Fc,pSegment->Material.Concrete.StrengthDensity,false);
-            }
+            update_modulus(pSegment->Material.Concrete);
 
             if ( bAfter2015 && pSegment->Material.Concrete.Type == pgsTypes::AllLightweight )
             {
@@ -5620,15 +5623,7 @@ void CProjectAgentImp::UpdateConcreteMaterial()
             CClosureJointData* pClosureJoint = pSegment->GetClosureJoint(pgsTypes::metEnd);
             if ( pClosureJoint )
             {
-               if ( !pClosureJoint->GetConcrete().bUserEci )
-               {
-                  pClosureJoint->GetConcrete().Eci = WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)(pClosureJoint->GetConcrete().Type),pClosureJoint->GetConcrete().Fci,pClosureJoint->GetConcrete().StrengthDensity,false);
-               }
-
-               if ( !pClosureJoint->GetConcrete().bUserEc )
-               {
-                  pClosureJoint->GetConcrete().Ec = WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)(pClosureJoint->GetConcrete().Type), pClosureJoint->GetConcrete().Fc,pClosureJoint->GetConcrete().StrengthDensity,false);
-               }
+               update_modulus(pClosureJoint->GetConcrete());
 
                if ( bAfter2015 && pClosureJoint->GetConcrete().Type == pgsTypes::AllLightweight )
                {
@@ -5642,15 +5637,7 @@ void CProjectAgentImp::UpdateConcreteMaterial()
    CDeckDescription2* pDeck = m_BridgeDescription.GetDeckDescription();
    if ( pDeck )
    {
-      if ( !pDeck->Concrete.bUserEci )
-      {
-         pDeck->Concrete.Eci = WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)(pDeck->Concrete.Type),pDeck->Concrete.Fci,pDeck->Concrete.StrengthDensity,false);
-      }
-
-      if ( !pDeck->Concrete.bUserEc )
-      {
-         pDeck->Concrete.Ec = WBFL::LRFD::ConcreteUtil::ModE((WBFL::Materials::ConcreteType)(pDeck->Concrete.Type), pDeck->Concrete.Fc,pDeck->Concrete.StrengthDensity,false);
-      }
+      update_modulus(pDeck->Concrete);
 
       if ( bAfter2015 && pDeck->Concrete.Type == pgsTypes::AllLightweight )
       {
@@ -6158,17 +6145,10 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
          // the result will be the joint width
 
          // NOTE: The problem this code is correcting occur in versions prior to the TopWidth input for deck bulb tee and other similar girders,
-         // therefore we don't have to worry that CreateGirderSection and get_TopWidth and get_BottomWidth only give nominal values for these
+         // therefore we don't have to worry that the widths of the girder section only give nominal values for these
          // girder types.
-         GirderLibraryEntry::Dimensions dimensions = pEntry->GetDimensions();
-         CComPtr<IGirderSection> gdrSection;
-         beamFactory->CreateGirderSection(nullptr,0,dimensions,-1,-1,&gdrSection);
-         Float64 wleft, wright;
-         gdrSection->get_TopWidth(&wleft, &wright);
-         Float64 topWidth = wleft + wright;
-         gdrSection->get_BottomWidth(&wleft, &wright);
-         Float64 botWidth = wleft + wright;
-         Float64 width = Max(topWidth,botWidth);
+         const auto gdrSection = pEntry->CreateGirderSection();
+         const Float64 width = Max(gdrSection->GetTopWidth().Total(), gdrSection->GetBottomWidth().Total());
          Float64 jointWidth = m_BridgeDescription.GetGirderSpacing() - width;
          jointWidth = IsZero(jointWidth) ? 0 : jointWidth;
 
@@ -10133,12 +10113,6 @@ ISpecification::PrincipalWebStressCheckType CProjectAgentImp::GetPrincipalWebStr
       }
    }
 
-}
-
-bool CProjectAgentImp::ConsiderReinforcementDevelopmentLocationFactor() const
-{
-   // Versions before this did not consider the factor in pgsuper
-   return WBFL::LRFD::BDSManager::Edition::EighthEdition2017 <= WBFL::LRFD::BDSManager::GetEdition();
 }
 
 WBFL::LRFD::BDSManager::Edition CProjectAgentImp::GetSpecificationType() const

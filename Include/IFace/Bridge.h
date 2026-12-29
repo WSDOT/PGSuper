@@ -33,6 +33,11 @@
 
 #include <PsgLib\LongRebarInstance.h>
 #include <PsgLib\CastDeckActivity.h>
+#include <GenericBridgeModel/GirderSection.h>
+#include <GenericBridgeModel/RebarLayout.h>
+#include <GeomModel/ElasticProperties.h>
+#include <GeomModel/Section.h>
+#include <GeomModel/ShapeProperties.h>
 //#include <IFace\PointOfInterest.h>
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -66,12 +71,6 @@ class IEAFDisplayUnits;
 
 interface IDirection;
 interface IAngle;
-
-interface IRebar;
-interface IRebarSection;
-interface IRebarSectionItem;
-interface IRebarLayout;
-interface IRebarLayoutItem;
 
 class ISegmentLiftingDesignPointsOfInterest;
 class ISegmentHaulingDesignPointsOfInterest;
@@ -1063,13 +1062,14 @@ DEFINE_GUID(IID_ILongRebarGeometry,
 class ILongRebarGeometry
 {
 public:
-   virtual void GetRebars(const pgsPointOfInterest& poi,IRebarSection** rebarSection) const = 0;
+   /// @brief The bars at a section of the segment or the closure joint, in girder section coordinates
+   virtual WBFL::GenericBridge::RebarSection GetRebars(const pgsPointOfInterest& poi) const = 0;
    virtual Float64 GetAsBottomHalf(const pgsPointOfInterest& poi,bool bDevAdjust) const = 0; // Fig. 5.7.3.4.2-3 (pre2017: 5.8.3.4.2-3)
    virtual Float64 GetAsTopHalf(const pgsPointOfInterest& poi,bool bDevAdjust) const = 0; // Fig. 5.7.3.4.2-3
    virtual Float64 GetAsGirderTopHalf(const pgsPointOfInterest& poi,bool bDevAdjust) const = 0; // Fig. 5.7.3.4.2-3
    virtual Float64 GetAsDeckTopHalf(const pgsPointOfInterest& poi,bool bDevAdjust) const = 0; // Fig. 5.7.3.4.2-3
-   virtual Float64 GetDevLengthFactor(const pgsPointOfInterest& poi,IRebarSectionItem* rebarItem) const = 0;
-   virtual Float64 GetDevLengthFactor(const pgsPointOfInterest& poi,IRebarSectionItem* rebarItem, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct) const = 0;
+   virtual Float64 GetDevLengthFactor(const pgsPointOfInterest& poi,const WBFL::GenericBridge::RebarInSection& bar) const = 0;
+   virtual Float64 GetDevLengthFactor(const pgsPointOfInterest& poi,const WBFL::GenericBridge::RebarInSection& bar, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct) const = 0;
 
    virtual Float64 GetPPRTopHalf(const pgsPointOfInterest& poi,const GDRCONFIG* pConfig=nullptr) const = 0;
    virtual Float64 GetPPRBottomHalf(const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
@@ -1097,13 +1097,15 @@ public:
    virtual void GetDeckReinforcing(const pgsPointOfInterest& poi,pgsTypes::DeckRebarMatType matType,pgsTypes::DeckRebarBarType barType,pgsTypes::DeckRebarCategoryType barCategory,bool bAdjForDevLength,Float64* pAs,Float64* pYb) const = 0;
 
 
-   virtual void GetRebarLayout(const CSegmentKey& segmentKey, IRebarLayout** rebarLayout) const = 0;
+   /// @brief The bars of a segment. The bridge model owns them. Locations are measured from the start of the segment.
+   virtual const WBFL::GenericBridge::RebarLayout& GetRebarLayout(const CSegmentKey& segmentKey) const = 0;
 
-   virtual void GetClosureJointRebarLayout(const CClosureKey& closureKey, IRebarLayout** rebarLayout) const = 0;
+   /// @brief The bars of the closure joint after a segment. Locations are measured from the start of the segment.
+   virtual const WBFL::GenericBridge::RebarLayout& GetClosureJointRebarLayout(const CClosureKey& closureKey) const = 0;
 
    // distFromBottom below is used to determine whether the rebar location factor per LRFD 5.10.8.2.1b should be increased. This used to be a bool (isTopBar), but is now a float to allow the LRFD module to make the determination.
-   virtual WBFL::LRFD::REBARDEVLENGTHDETAILS GetSegmentRebarDevelopmentLengthDetails(const CSegmentKey& segmentKey, IRebarLayoutItem* rebarItem, IndexType patternIdx, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, bool bEpoxyCoated, bool bMeetsCoverRequirements) const = 0;
-   virtual WBFL::LRFD::REBARDEVLENGTHDETAILS GetDeckRebarDevelopmentLengthDetails(IRebar* rebar,pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, bool bEpoxyCoated, bool bMeetsCoverRequirements) const = 0;
+   virtual WBFL::LRFD::REBARDEVLENGTHDETAILS GetSegmentRebarDevelopmentLengthDetails(const CSegmentKey& segmentKey, const WBFL::GenericBridge::RebarRow& row, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, bool bEpoxyCoated, bool bMeetsCoverRequirements) const = 0;
+   virtual WBFL::LRFD::REBARDEVLENGTHDETAILS GetDeckRebarDevelopmentLengthDetails(const WBFL::Materials::Rebar& rebar, pgsTypes::ConcreteType type, Float64 fc, bool isFct, Float64 Fct, bool bEpoxyCoated, bool bMeetsCoverRequirements) const = 0;
 
    virtual bool IsAnchored(const pgsPointOfInterest& poi) const = 0;
 };
@@ -1427,29 +1429,30 @@ DESCRIPTION
    Interface for obtaining section properties.
 ****************************************************************************/
 
-typedef struct SectProp
+/// @brief A section of a girder and its properties
+///
+/// If the concrete isn't there yet, or can't carry load, there isn't a section and all properties are zero.
+struct SectProp
 {
-    CComPtr<ISection> Section; // this is going to be a composite section, in girder section coordinates
-    IndexType GirderShapeIndex; // index into the composite for the girder shape
-    IndexType SlabShapeIndex; // index into the composite for the slab shape
+   std::shared_ptr<const WBFL::Geometry::Section> Section; ///< in girder section coordinates. nullptr if there isn't a section.
+   std::shared_ptr<const WBFL::GenericBridge::GirderSection> Girder; ///< the girder, in girder section coordinates. nullptr if there isn't a section, for the deck alone, and if the top of the girder is clipped.
+   IndexType GirderShapeIndex{ INVALID_INDEX }; ///< the component of the section that is the girder
+   IndexType SlabShapeIndex{ INVALID_INDEX }; ///< the component of the section that is the slab
 
-    Float64 dx, dy; // these are the offset values to get the section into bridge section coordinates
+   Float64 dx{ -99999 }; ///< moves the section to bridge section coordinates
+   Float64 dy{ -99999 }; ///< moves the section to bridge section coordinates
 
-    CComPtr<IElasticProperties> ElasticProps; // Elastic Properties (EA, EI, etc)
-    CComPtr<IShapeProperties> ShapeProps; // Shape Properties (Area, I, CG, etc)
+   WBFL::Geometry::ElasticProperties ElasticProps; ///< EA, EI, etc
+   WBFL::Geometry::ShapeProperties ShapeProps; ///< area, moments of inertia, etc, transformed to the material of the girder. For the deck alone, to the material of the deck.
 
-    Float64 YtopGirder; // distance from centroid to the top of the basic girder
-    Float64 Perimeter; // perimeter of the basic girder
+   Float64 YtopGirder{ 0 }; ///< from the centroid to the top of the girder
+   Float64 Perimeter{ 0 }; ///< of the girder without the deck
+   Float64 Qslab{ 0 }; ///< first moment of area of the slab
+   Float64 AcBottomHalf{ 0 }; ///< for LRFD Fig 5.7.3.4.2-3 (pre2017: 5.8.3.4.2-3)
+   Float64 AcTopHalf{ 0 }; ///< for LRFD Fig 5.7.3.4.2-3 (pre2017: 5.8.3.4.2-3)
 
-    bool bComposite; // If false, Qslab is undefined
-    Float64 Qslab; // first moment of aread
-    Float64 AcBottomHalf; // for LRFD Fig 5.7.3.4.2-3 (pre2017: 5.8.3.4.2-3)
-    Float64 AcTopHalf;    // for LRFD Fig 5.7.3.4.2-3 (pre2017: 5.8.3.4.2-3)
-
-    mutable std::map<Float64, Float64> Q; // key is Yclip and value is Q
-
-    SectProp() { GirderShapeIndex = INVALID_INDEX; SlabShapeIndex = INVALID_INDEX; dx = -99999; dy = -99999; YtopGirder = 0; Perimeter = 0; bComposite = false; Qslab = 0; AcBottomHalf = 0; AcTopHalf = 0; }
-} SectProp;
+   mutable std::map<Float64, Float64> Q; ///< first moments of area that are already calculated, by elevation
+};
 
 
 // {28D53414-E8FD-4b53-A9B7-B395EB1E11E7}
@@ -1594,8 +1597,13 @@ public:
    // returns the raw shape of the segment. Indices are locations for main girder shape and slab in the composite shape
    virtual void GetSegmentShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bOrient,pgsTypes::SectionCoordinateType coordinateType,IShape** ppShape, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const = 0;
 
-   // returns the raw segment shape based on the provided segment data. the shape will be in the girder section coordinate system
-   virtual void GetSegmentShape(const CPrecastSegmentData* pSegment, Float64 Xs, pgsTypes::SectionBias sectionBias, IShape** ppShape) const = 0;
+   /// @brief Creates the shape of the segment, with the deck if it is composite. Voids and the other components of the section are cut out of it.
+   /// @return the shape. nullptr if there isn't concrete at this location yet.
+   virtual std::unique_ptr<WBFL::Geometry::Shape> CreateSegmentShape(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionCoordinateType coordinateType) const = 0;
+
+   /// @brief Creates the section of a segment with input that can be a proposed change, such as in a dialog. The section is in girder section coordinates.
+   /// @return nullptr if the segment can't be modeled with this input. The reason is in the log.
+   virtual std::unique_ptr<WBFL::GenericBridge::GirderSection> CreateSegmentSection(const CPrecastSegmentData& segment, Float64 Xs, pgsTypes::SectionBias sectionBias) const = 0;
 
    // returns the shape of the segment with any section removal (such as clipping for sacrificial depth)
    virtual void GetSegmentSectionShape(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType csType, IShape** ppShape, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const = 0;
@@ -1765,6 +1773,9 @@ DEFINE_GUID(IID_IGirder,
 class IGirder
 {
 public:
+   /// @brief The girder at a point of interest, in girder section coordinates. The top isn't worn.
+   virtual std::shared_ptr<const WBFL::GenericBridge::GirderSection> GetGirderSection(const pgsPointOfInterest& poi) const = 0;
+
    // Returns true if the segment is prismatic in the specified interval
    virtual bool    IsPrismatic(IntervalIndexType intervalIdx,const CSegmentKey& segmentKey) const = 0;
 

@@ -26,11 +26,12 @@
 #include "stdafx.h"
 #include "resource.h"
 #include "TxDOTOptionalDesignNonStandardFillDlg.h"
-#include <WBFLGenericBridge.h>
 
 #include <IFace\BeamFactory.h>
 
 #include <psgLib/LibraryManager.h>
+#include <GenericBridgeModel/GirderSection.h>
+#include <GeomModel/ShapeProperties.h>
 
 
 
@@ -64,20 +65,7 @@ void CTxDOTOptionalDesignNonStandardFillDlg::Init(CTxDOTOptionalDesignGirderData
    const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->FindEntry(girder_name));
 
    // first need cg location of outer shape - this requires some work
-   auto pFactory = pGdrEntry->GetBeamFactory();
-   GirderLibraryEntry::Dimensions dimensions = pGdrEntry->GetDimensions();
-
-   long DUMMY_AGENT_ID = -1;
-   CComPtr<IGirderSection> gdrSection;
-   pFactory->CreateGirderSection(nullptr,INVALID_ID,dimensions,-1,-1,&gdrSection);
-
-   CComPtr<IShape>  pShape;
-   gdrSection.QueryInterface(&pShape);
-
-   CComPtr<IShapeProperties> pShapeProps;
-   pShape->get_ShapeProperties(&pShapeProps);
-
-   pShapeProps->get_Ybottom(&m_yBottom);
+   m_yBottom = pGdrEntry->CreateGirderSection()->GetShape().GetProperties().GetYbottom();
 
    m_yBottom = WBFL::Units::ConvertFromSysUnits(m_yBottom,WBFL::Units::Measure::Inch);
 }

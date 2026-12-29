@@ -25,9 +25,10 @@
 #include "HaunchDepthInputConversionTool.h"
 
 #include <MathEx.h>
-#include <GenericBridge\Helpers.h>
 
 #include <psgLib\GirderLibraryEntry.h>
+
+#include <GenericBridgeModel/HaunchDepthFunction.h>
 
 #include <IFace/Bridge.h>
 #include <IFace/PointOfInterest.h>
@@ -1292,7 +1293,7 @@ void HaunchDepthInputConversionTool::InitializeGeometrics(bool bSingleGirderLine
                         Float64 segLoc = segLength * (Float64)iLoc / 10.0;
                         Float64 segLocGirderLine = segLoc + segStartLoc;
 
-                        Float64 haunch = ::ComputeHaunchDepthAlongSegment(segLoc, segLength,segmentHaunches);
+                        Float64 haunch = WBFL::GenericBridge::SimpleHaunchDepthFunction(0.0, segLength, segmentHaunches).GetHaunchDepth(segLoc);
 
                         pPwFunc->AddPoint(segLocGirderLine,haunch);
                      }
@@ -1336,7 +1337,7 @@ void HaunchDepthInputConversionTool::InitializeGeometrics(bool bSingleGirderLine
                      Float64 spanLoc = spanLength * (Float64)iLoc / (Float64)numparts;
                      Float64 spanLocGirderLine = spanLoc + spanStartLoc;
 
-                     Float64 haunch = ::ComputeHaunchDepthAlongSegment(spanLoc,spanLength,spanHaunches);
+                     Float64 haunch = WBFL::GenericBridge::SimpleHaunchDepthFunction(0.0, spanLength, spanHaunches).GetHaunchDepth(spanLoc);
 
                      pPwFunc->AddPoint(spanLocGirderLine,haunch);
                   }

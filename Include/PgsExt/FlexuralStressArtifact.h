@@ -24,7 +24,7 @@
 
 #include <PgsExt\PgsExtExp.h>
 #include <PsgLib\PointOfInterest.h>
-#include <WBFLGenericBridgeTools\AlternativeTensileStressCalculator.h>
+#include <GenericBridgeModel/AlternativeTensileStress.h>
 
 
 /*****************************************************************************
@@ -98,11 +98,13 @@ public:
 
    void SetRequiredConcreteStrength(pgsTypes::StressType stressType,pgsTypes::StressLocation stressLocation,Float64 fcReqd);
    Float64 GetRequiredConcreteStrength(pgsTypes::StressType stressType,pgsTypes::StressLocation stressLocation) const;
+
+   // Returns the concrete strength required at the applicable locations of the girder or deck, or NO_AVAILABLE_CONCRETE_STRENGTH if no strength is enough at one of them
    Float64 GetRequiredBeamConcreteStrength() const;
    Float64 GetRequiredDeckConcreteStrength() const;
 
-   void SetAlternativeTensileStressRequirements(pgsTypes::StressLocation stressLocation, const gbtAlternativeTensileStressRequirements& requirements,Float64 fHigherAllowable,bool bBiaxialStresses);
-   const gbtAlternativeTensileStressRequirements& GetAlternativeTensileStressRequirements(pgsTypes::StressLocation stressLocation) const;
+   void SetAlternativeTensileStressRequirements(pgsTypes::StressLocation stressLocation, const WBFL::GenericBridgeTools::AlternativeTensileStressRequirements& requirements,Float64 fHigherAllowable,bool bBiaxialStresses);
+   const WBFL::GenericBridgeTools::AlternativeTensileStressRequirements& GetAlternativeTensileStressRequirements(pgsTypes::StressLocation stressLocation) const;
    bool BiaxialStresses(pgsTypes::StressLocation stressLocation) const;
    Float64 GetAlternativeAllowableTensileStress(pgsTypes::StressLocation stressLocation) const;
    bool IsWithRebarAllowableStressApplicable(pgsTypes::StressLocation stressLocation) const;
@@ -120,6 +122,8 @@ private:
    pgsPointOfInterest m_Poi;
    StressCheckTask m_Task;
 
+   Float64 GetRequiredConcreteStrength(pgsTypes::StressLocation topLocation, pgsTypes::StressLocation bottomLocation) const;
+
    // In the following arrays, use the pgsTypes::StressLocation enum to access the values
    std::array<bool,4>    m_bIsApplicable; // Applicability of the stress check
    std::array<Float64,4> m_fPretension;   // Stresses caused by pre-tensioning
@@ -134,7 +138,7 @@ private:
    // access array with pgsTypes::StressLocation constant
    std::array<bool, 4> m_bIsAltTensileStressApplicable;
    std::array<Float64, 4> m_fAltAllowableStress;
-   std::array<gbtAlternativeTensileStressRequirements, 4> m_AltTensileStressRequirements;
+   std::array<WBFL::GenericBridgeTools::AlternativeTensileStressRequirements, 4> m_AltTensileStressRequirements;
    std::array<bool, 4> m_bBiaxialStresses; // if true, the alternative tensile stress requirements are reported for biaxial stresses
 
    // Other

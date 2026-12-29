@@ -107,6 +107,9 @@
     <ClCompile Include="ConfigurationManifestTests.cpp" />
     <ClCompile Include="GirderScheduleDimensionsTests.cpp" />
     <ClCompile Include="MomentRatingFactorTests.cpp" />
+    <ClCompile Include="PGSExceptionsTests.cpp">
+      <PreprocessorDefinitions>PSGLIBLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
     <ClCompile Include="SolverFailureLogTests.cpp" />
     <ClCompile Include="..\WSDOTAgent\GirderScheduleDimensions.cpp" />
     <ClCompile Include="..\ConfigPackager\ConfigurationManifest.cpp" />
@@ -117,10 +120,14 @@
     <ClCompile Include="..\PgsExt\CatalogServer.cpp" />
     <ClCompile Include="..\PgsExt\CatalogServers.cpp" />
     <ClCompile Include="..\PgsExt\TemplateManager.cpp" />
+    <ClCompile Include="..\psgLib\PGSExceptions.cpp">
+      <PreprocessorDefinitions>PSGLIBLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\ConfigPackager\ConfigurationManifest.h" />
     <ClInclude Include="..\Include\PgsExt\CatalogServers.h" />
+    <ClInclude Include="..\Include\psgLib\PGSExceptions.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

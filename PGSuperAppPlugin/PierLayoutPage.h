@@ -34,7 +34,6 @@
 #include "CommonPierLayoutDlg.h"
 #include "ScallopedPierLayoutDlg.h"
 #include "UserDefinedPierLayoutDlg.h"
-#include <WBFLGenericBridge.h>
 
 /////////////////////////////////////////////////////////////////////////////
 // CPierLayoutPage dialog

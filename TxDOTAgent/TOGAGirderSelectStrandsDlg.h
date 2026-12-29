@@ -106,7 +106,6 @@ private:
    CSize m_FirstSize;
 
 private:
-   void DrawShape(CDC* pDC,IShape* shape, WBFL::Graphing::PointMapper& mapper);
    void DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& mapper);
    StrandIndexType DrawStrand(CDC* pDC, WBFL::Graphing::PointMapper& Mapper, Float64 x, Float64 y, StrandIndexType index, bool isFilled, ROWCOL gridRow);
 
