@@ -912,6 +912,58 @@ namespace PGSuperUnitTests
          Assert::AreEqual(length + 2, pBridge->GetLength(), 1e-6);
       }
 
+      TEST_METHOD(AnUnexpectedErrorInAnEdit_IsPutBack_UnlessAnAgentCantBeToldOfIt)
+      {
+         struct Listener : IBridgeDescriptionEventSink
+         {
+            bool bFail = false;
+            HRESULT OnBridgeChanged(CBridgeChangedHint*) override { PRECONDITION(!bFail); return S_OK; }
+            HRESULT OnGirderFamilyChanged() override { return S_OK; }
+            HRESULT OnGirderChanged(const CGirderKey&, Uint32) override { return S_OK; }
+            HRESULT OnLiveLoadChanged() override { return S_OK; }
+            HRESULT OnLiveLoadNameChanged(LPCTSTR, LPCTSTR) override { return S_OK; }
+            HRESULT OnConstructionLoadChanged() override { return S_OK; }
+         };
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         MakeFirstEdit(session);
+         const auto& pBroker = session.GetBroker();
+         const auto pListener = std::make_shared<Listener>();
+         const auto id = pBroker->RegisterEventSink<IBridgeDescriptionEventSink>(pListener);
+         GET_IFACE2(pBroker, IBridgeDescription, pBridge);
+         GET_IFACE2(pBroker, IProjectEdit, pEdit);
+         const Float64 offset = pBridge->GetBridgeDescription()->GetAlignmentOffset();
+
+         auto failingEdit = [&](bool bListenerFails) -> std::exception_ptr
+         {
+            try
+            {
+               auto edit = pEdit->Edit(_T("Failing edit"));
+               pBridge->SetAlignmentOffset(offset + 1);
+               pEdit->UpdateAgents(); // the listener hears of the new bridge, and has to hear that it is put back
+               pListener->bFail = bListenerFails;
+               PRECONDITION(offset != offset);
+               edit.Commit();
+            }
+            catch (const WBFL::System::XProgrammingError&)
+            {
+               return std::current_exception();
+            }
+            return nullptr;
+         };
+
+         // The program can go on after this one
+         Assert::IsTrue(WBFL::EAF::EditScope::WasPutBack(failingEdit(false)));
+         Assert::AreEqual(offset, pBridge->GetBridgeDescription()->GetAlignmentOffset(), 1e-6);
+
+         // Here the input is put back too, but the listener may still have results of the edit
+         const auto ex = failingEdit(true);
+         Assert::IsTrue(ex != nullptr);
+         Assert::IsFalse(WBFL::EAF::EditScope::WasPutBack(ex));
+         Assert::AreEqual(offset, pBridge->GetBridgeDescription()->GetAlignmentOffset(), 1e-6);
+
+         pBroker->UnregisterEventSink<IBridgeDescriptionEventSink>(id);
+      }
+
       TEST_METHOD(AnEvent_ReachesEveryListener_AlsoWhenOneFailsOrIsGone)
       {
          struct Listener : IBridgeDescriptionEventSink

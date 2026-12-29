@@ -80,6 +80,7 @@ protected:
    void HoldEvents() override;
    void FireHeldEvents(const std::vector<const WBFL::EAF::EditPartBase*>& changed) override;
    void CancelHeldEvents() noexcept override;
+   bool IsRollbackComplete() const noexcept override { return !m_RollbackFailure; }
 
 private:
    CProjectAgentImp& m_Agent;

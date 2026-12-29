@@ -12,13 +12,13 @@ What happened | Example | What PGSuper does | Is the project changed?
 **Bad input** | A span length of -10 ft | Refuses the change and says why | No
 **A problem in the input** | An 85 degree skew | Keeps the change and lists the problem in the Status Center | Yes, as requested
 **A calculation can't be done** | The span is less than twice the girder spacing, so the effective flange width equation doesn't apply | Stops that request, says why, and carries on | No
-**An unexpected error** | A mistake in the program | Writes a crash report, offers to save, and closes | No, but the program can't be sure
+**An unexpected error** | A mistake in the program | Puts the change back and carries on, if it happened inside a change. Otherwise writes it to the log, offers to save in a recovery file, and closes | No, but outside a change the program can't be sure
 
 The same rules apply to the windows, the command line, scripts, plug-ins and servers. Only the way the message arrives is different:
 
 &nbsp; | Bad input | A calculation can't be done | An unexpected error
 ---|---|---|---
-**Window** | A message at the field. The dialog stays open | A message, or the text in the report or graph window | A message with the location of the log, an offer to save, then the program closes
+**Window** | A message at the field. The dialog stays open | A message, or the text in the report or graph window | A message with the location of the log. If the change couldn't be put back, or the error wasn't in a change: an offer to save in a recovery file, then the program closes
 **Command line** | The problem in the `.err` file, exit code 4 | The same | The `.err` file and the log, exit code 2
 **Script** *(planned)* | `InputError` | `RequestFailed` | `ProgrammingError`; `FatalError` if the project can't be used any more
 **Server (MCP)** *(planned)* | An error result with the reason, the field and the value | An error result with the reason | An error result, `InternalError`
@@ -222,24 +222,22 @@ After an unexpected error in a window, the agents discard all their results (`IP
 For a new window: derive an input view from `WBFL::EAF::UI::IInputView`, and let `OnUpdate` keep and draw the message that comes with `EAF_HINT_UPDATEERROR`. `CBridgeViewPane` is an example. Reports and graphs have it from their base classes.
 
 # Unexpected errors
-An unexpected error is one that nobody planned for: a failed `PRECONDITION`, an exception that wasn't translated, or no memory. While a window is updated or drawn, it stays in that window ("Input views and output views"). Anywhere else, such as in a command or a dialog, the program:
-
-1. writes the error to the log, with what the program did just before it, and a crash report
-2. tells the user that an internal error occurred, and where the log is
-3. offers to save the project
-4. closes.
-
-The program closes because it can't tell whether the project in memory is still right. A wrong result is worse than a closed program.
-
-**Later (decided 2026-12-28, step G17 of the plan).** Edits that are put back as a whole, and caches that are cleared, make it possible to know that nothing was damaged. After those are in place and tested:
+An unexpected error is one that nobody planned for: a failed `PRECONDITION`, an exception that wasn't translated, or no memory. It is always written to the log, with what the program did just before it. The program then carries on only where it is known that nothing was damaged:
 
 Where the error happened | What the program does
 ---|---
-Inside an edit that was put back completely | Say that the change couldn't be made, and carry on
-In a report, graph or other window that only reads the project | Show the error in that window, clear the calculated results, and carry on. **Done** ("Input views and output views")
-Anywhere else, or when putting back fails | As above: offer to save, and close
+Inside an edit that was put back completely | Clears the calculated results, says that the change couldn't be made, and carries on
+In a report, graph or other window that only reads the project | Shows the error in that window, clears the calculated results, and carries on ("Input views and output views")
+In a dialog, but not in an edit | As below. The dialog ends as if it were canceled
+Anywhere else, or when putting back fails | Tells the user that an internal error occurred and where the log is, offers to save, and closes
 
-The save goes to a recovery file next to the original, so a damaged project never replaces a good file.
+The program closes because it can't tell whether the project in memory is still right. A wrong result is worse than a closed program.
+
+The project is saved in a recovery file next to the original, for example "Bridge (recovered).pgs", so a damaged project never replaces a good file. If that folder can't be written, or the project has no file yet, the recovery file goes in the Documents folder. The user should check it before using it.
+
+An unexpected error in an importer or exporter always closes the program, and the message names the plug-in: it runs outside an edit, and can have changed anything.
+
+The rules are in EAF, the same for every application: "After an unexpected error" in WBFL's Error Handling page.
 
 `PGS::XShutDown` is for a failure after which the program can't go on, such as an agent that can't be created. It is rare. A bridge with errors is never a reason for it.
 

@@ -10,4 +10,5 @@ Topics
 * @subpage ug_projects_opening_projects
 * @subpage ug_projects_saving_projects
 * @subpage ug_projects_project_properties
+* @subpage ug_projects_recovery_files
 
