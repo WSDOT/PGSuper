@@ -32,14 +32,30 @@
 #include <IFace/Limits.h>
 
 #include <LRFD\ConcreteUtil.h>
+#include <System/InvalidateOnException.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\ClosureJointData.h>
 #include <PsgLib\GirderLabel.h>
+#include <PsgLib/PGSExceptions.h>
 
 #include <psgLib/MomentCapacityCriteria.h>
 #include <psgLib/ShearCapacityCriteria.h>
 #include <psgLib/LimitStateConcreteStrengthCriteria.h>
 #include <psgLib/SpecLibraryEntry.h>
+
+namespace
+{
+   // The concrete's age and strength start with the event in which it is cast. An old or damaged file can have a timeline without that event.
+   // The Status Center tells about it, too.
+   EventIndexType RequireEvent(EventIndexType eventIdx, const std::_tstring& what)
+   {
+      if (eventIdx == INVALID_INDEX)
+      {
+         PGS_THROW_UNWIND(ModelHasErrors, what + _T(": The timeline doesn't have the event in which the concrete is cast. Add the activity to the timeline."));
+      }
+      return eventIdx;
+   }
+}
 
 CConcreteManager::CConcreteManager()
 {
@@ -95,6 +111,9 @@ void CConcreteManager::ValidateConcrete() const
       return;
    }
 
+   // If a material can't be created, don't keep the ones that were: the next call would add them again
+   WBFL::System::InvalidateOnException guard([this]() noexcept { const_cast<CConcreteManager*>(this)->Reset(); });
+
    const CTimelineManager* pTimelineMgr = m_pBridgeDesc->GetTimelineManager();
 
    //////////////////////////////////////////////////////////////////////////////
@@ -128,7 +147,7 @@ void CConcreteManager::ValidateConcrete() const
       m_DeckShrinkageK2 = pDeck->Concrete.ShrinkageK2;
 
       // Time dependent model
-      EventIndexType castDeckEventIdx = pTimelineMgr->GetCastDeckEventIndex();
+      EventIndexType castDeckEventIdx = RequireEvent(pTimelineMgr->GetCastDeckEventIndex(), _T("Deck"));
       Float64   initial_time_at_casting = pTimelineMgr->GetStart(castDeckEventIdx);
       const auto* pTimelineEvent = pTimelineMgr->GetEventByIndex(castDeckEventIdx);
       ATLASSERT(pTimelineEvent && pTimelineEvent->GetCastDeckActivity().IsEnabled());
@@ -232,7 +251,7 @@ void CConcreteManager::ValidateConcrete() const
 
             SegmentIDType segmentID = pSegment->GetID();
 
-            EventIndexType segConstructEventIdx = pTimelineMgr->GetSegmentConstructionEventIndex(segmentID);
+            EventIndexType segConstructEventIdx = RequireEvent(pTimelineMgr->GetSegmentConstructionEventIndex(segmentID), pgsGirderLabel::GetSegmentLabel(segmentKey));
             Float64 segment_casting_time        = pTimelineMgr->GetStart(segConstructEventIdx);
             Float64 segment_age_at_release      = pTimelineMgr->GetEventByIndex(segConstructEventIdx)->GetConstructSegmentsActivity().GetTotalCuringDuration();
             Float64 segment_cure_time           = segment_age_at_release;
@@ -249,7 +268,7 @@ void CConcreteManager::ValidateConcrete() const
             if ( segIdx < nSegments-1 )
             {
                const CClosureJointData* pClosure  = pGirder->GetClosureJoint(segIdx);
-               EventIndexType castClosureEventIdx = pTimelineMgr->GetCastClosureJointEventIndex(pClosure);
+               EventIndexType castClosureEventIdx = RequireEvent(pTimelineMgr->GetCastClosureJointEventIndex(pClosure), pgsGirderLabel::GetClosureLabel(pClosure->GetClosureKey()));
                Float64 closure_casting_time       = pTimelineMgr->GetStart(castClosureEventIdx);
                Float64 closure_age_at_continuity  = pTimelineMgr->GetEventByIndex(castClosureEventIdx)->GetCastClosureJointActivity().GetTotalCuringDuration();
                Float64 closure_cure_time          = closure_age_at_continuity;
@@ -301,7 +320,7 @@ void CConcreteManager::ValidateConcrete() const
       m_LongitudinalJointShrinkageK2 = LJConcrete.ShrinkageK2;
 
       // Time dependent model
-      EventIndexType castLongitudinalJointEventIdx = pTimelineMgr->GetCastLongitudinalJointEventIndex();
+      EventIndexType castLongitudinalJointEventIdx = RequireEvent(pTimelineMgr->GetCastLongitudinalJointEventIndex(), _T("Longitudinal joints"));
       time_at_casting = pTimelineMgr->GetStart(castLongitudinalJointEventIdx);
       age_at_initial_loading = pTimelineMgr->GetEventByIndex(castLongitudinalJointEventIdx)->GetCastLongitudinalJointActivity().GetTotalCuringDuration();
       cure_time = pTimelineMgr->GetEventByIndex(castLongitudinalJointEventIdx)->GetCastLongitudinalJointActivity().GetActiveCuringDuration();
@@ -645,6 +664,7 @@ void CConcreteManager::ValidateConcrete() const
    }
 
    m_bIsValidated = true;
+   guard.Release();
 }
 
 void CConcreteManager::ValidateSegmentConcrete() const

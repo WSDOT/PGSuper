@@ -59,7 +59,7 @@ HICON CPGSuperProjectImporter::GetIcon() const
    return AfxGetApp()->LoadIcon(IDI_IMPORTER);
 }
 
-HRESULT CPGSuperProjectImporter::Import(std::shared_ptr<WBFL::EAF::Broker> pBroker)
+bool CPGSuperProjectImporter::Import(std::shared_ptr<WBFL::EAF::Broker> pBroker)
 {
    AfxMessageBox(_T("This project importer simulates importing data from an external source by creating a default bridge. A real project importer would connect to an external data source and programmatically create a PGSuper model."), MB_OK);
 
@@ -78,7 +78,7 @@ HRESULT CPGSuperProjectImporter::Import(std::shared_ptr<WBFL::EAF::Broker> pBrok
    pProgress->UpdateMessage(_T("Setting Project Criteria"));
    SetSpecification(pBroker);
 
-   return S_OK;
+   return true;
 }
 
 void CPGSuperProjectImporter::BuildBridge(std::shared_ptr<WBFL::EAF::Broker> pBroker)

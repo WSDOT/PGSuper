@@ -331,15 +331,17 @@ namespace PGSuperUnitTests
    }
 
    // Changes the time from stressing to release and the curing time of the segments, in days
-   void SetCuringTime(const ProjectSession& session, Float64 days)
+   void SetCuringTime(const ProjectSession& session, Float64 relaxationTime, Float64 curingTime)
    {
       GET_IFACE2(session.GetBroker(), IBridgeDescription, pBridge);
       auto event = *pBridge->GetEventByIndex(0);
       Assert::IsTrue(event.GetConstructSegmentsActivity().IsEnabled());
-      event.GetConstructSegmentsActivity().SetRelaxationTime(days);
-      event.GetConstructSegmentsActivity().SetTotalCuringDuration(days);
+      event.GetConstructSegmentsActivity().SetRelaxationTime(relaxationTime);
+      event.GetConstructSegmentsActivity().SetTotalCuringDuration(curingTime);
       pBridge->SetEventByIndex(0, event);
    }
+
+   void SetCuringTime(const ProjectSession& session, Float64 days) { SetCuringTime(session, days, days); }
 
    // The change is refused because of this rule
    void CheckRefused(const std::_tstring& rule, const std::function<void()>& change)
@@ -670,7 +672,7 @@ namespace PGSuperUnitTests
       TEST_METHOD(AnOldFileWithAProblem_CanBeSavedAndOpenedAgain)
       {
          // from before there were rules
-         ChangedModel model(L"SimpleSpan.pgs", "<ProjectSettings version=\"2\">(<Units>[0-9]+</Units>)<InputRuleSet>1</InputRuleSet>", "<ProjectSettings version=\"1\">$1");
+         ChangedModel model(L"SimpleSpan.pgs", "<ProjectSettings version=\"2\">(<Units>[0-9]+</Units>)<InputRuleSet>2</InputRuleSet>", "<ProjectSettings version=\"1\">$1");
          ChangedModel old(model.GetPath().c_str(), "<Fci>[^<]*</Fci>", "<Fci>99000000</Fci>", L"Old");
          const auto path = std::filesystem::temp_directory_path() / (L"OldFile" + std::to_wstring(::GetCurrentProcessId()) + L".pgs");
          {
@@ -689,7 +691,7 @@ namespace PGSuperUnitTests
                for (GirderIndexType i = 0; i < bridge.GetGirderGroup(g)->GetGirderCount(); i++)
                   bridge.GetGirderGroup(g)->GetGirder(i)->GetSegment(0)->Material.Concrete.Fci = 20000000;
             pBridge->SetBridgeDescription(bridge);
-            Assert::IsTrue(GetFile(again).find("<InputRuleSet>1<") != std::string::npos);
+            Assert::IsTrue(GetFile(again).find("<InputRuleSet>2<") != std::string::npos);
          }
          std::filesystem::remove(path);
       }
@@ -701,7 +703,7 @@ namespace PGSuperUnitTests
          std::stringstream original;
          original << stream.rdbuf();
          auto content = std::regex_replace(original.str(), std::regex("<Fci>[^<]*</Fci>"), "<Fci>99000000</Fci>");
-         content = std::regex_replace(content, std::regex("<InputRuleSet>1<"), "<InputRuleSet>0<"); // it is an old file
+         content = std::regex_replace(content, std::regex("<InputRuleSet>2<"), "<InputRuleSet>0<"); // it is an old file
          const auto path = std::filesystem::temp_directory_path() / (L"FileWithProblem" + std::to_wstring(::GetCurrentProcessId()) + L".pgs");
          std::ofstream(path, std::ios::binary) << content;
          ProjectSession session(path);
@@ -908,6 +910,45 @@ namespace PGSuperUnitTests
          // the project can be changed as before
          change();
          Assert::AreEqual(length + 2, pBridge->GetLength(), 1e-6);
+      }
+
+      TEST_METHOD(AnEvent_ReachesEveryListener_AlsoWhenOneFailsOrIsGone)
+      {
+         struct Listener : IBridgeDescriptionEventSink
+         {
+            int nBridge = 0;
+            bool bFail = false;
+            HRESULT OnBridgeChanged(CBridgeChangedHint*) override { nBridge++; if (bFail) throw std::runtime_error("test"); return S_OK; }
+            HRESULT OnGirderFamilyChanged() override { return S_OK; }
+            HRESULT OnGirderChanged(const CGirderKey&, Uint32) override { return S_OK; }
+            HRESULT OnLiveLoadChanged() override { return S_OK; }
+            HRESULT OnLiveLoadNameChanged(LPCTSTR, LPCTSTR) override { return S_OK; }
+            HRESULT OnConstructionLoadChanged() override { return S_OK; }
+         };
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         MakeFirstEdit(session);
+         const auto& pBroker = session.GetBroker();
+         auto pGone = std::make_shared<Listener>();
+         const auto pFails = std::make_shared<Listener>();
+         const auto pLast = std::make_shared<Listener>();
+         const auto idGone = pBroker->RegisterEventSink<IBridgeDescriptionEventSink>(pGone);
+         const auto idFails = pBroker->RegisterEventSink<IBridgeDescriptionEventSink>(pFails);
+         const auto idLast = pBroker->RegisterEventSink<IBridgeDescriptionEventSink>(pLast);
+         GET_IFACE2(pBroker, IBridgeDescription, pBridge);
+         const Float64 offset = pBridge->GetBridgeDescription()->GetAlignmentOffset();
+
+         pGone.reset(); // it didn't unregister
+         pBridge->SetAlignmentOffset(offset + 1);
+         Assert::AreEqual(1, pFails->nBridge);
+         Assert::AreEqual(1, pLast->nBridge);
+
+         // Nobody knows which results of the listener are old, so the program can't go on. The edit is kept, and can be saved
+         pFails->bFail = true;
+         Assert::ExpectException<WBFL::EAF::XShutDown>([&] { pBridge->SetAlignmentOffset(offset + 2); });
+         Assert::AreEqual(2, pLast->nBridge);
+         Assert::AreEqual(offset + 2, pBridge->GetBridgeDescription()->GetAlignmentOffset(), 1e-6);
+
+         for (const auto id : { idGone, idFails, idLast }) pBroker->UnregisterEventSink<IBridgeDescriptionEventSink>(id);
       }
 
       TEST_METHOD(DiscardResults_TellsTheAgents_AndChangesNothing)
@@ -1125,6 +1166,28 @@ namespace PGSuperUnitTests
 
          session.GetTxnManager().Undo();
          Assert::AreEqual(std::wstring(), GetDifference(before, GetFile(session)));
+      }
+
+      // The concrete is cast after the strands are stressed, so it can't be older at release than the time from stressing to release
+      TEST_METHOD(CuringTime_IsNotMoreThanTheTimeFromStressingToRelease)
+      {
+         const auto rule = _T("PGS.Timeline.CuringTime");
+         ProjectSession session(ProjectSession::GetModelFolder() / L"TimeStep.pgs");
+         const auto before = GetFile(session);
+         CheckRefused(rule, [&] { SetCuringTime(session, 2, 3); }); // the strands are released after 2 days
+         CheckRefused(rule, [&] { SetCuringTime(session, 2, 0); });
+         Assert::AreEqual(std::wstring(), GetDifference(before, GetFile(session)));
+         SetCuringTime(session, 3, 3);
+         SetCuringTime(session, 3, 2); // the concrete was cast a day after stressing
+         Assert::IsFalse(session.GetDocument().Validate().Contains(rule));
+      }
+
+      TEST_METHOD(CuringTime_OfAnOldFile_IsAnErrorInTheReportAndTheFileOpens)
+      {
+         // The model is from before there were rules
+         ChangedModel model(L"TimeStep.pgs", "<RelaxationTime>1</RelaxationTime><AgeAtRelease>1<", "<RelaxationTime>1</RelaxationTime><AgeAtRelease>2<");
+         ProjectSession session(model.GetPath());
+         Assert::IsTrue(session.GetDocument().Validate().Contains(_T("PGS.Timeline.CuringTime")));
       }
 
       TEST_METHOD(StrengthCurve_StaysIfTheUserTypedIt)

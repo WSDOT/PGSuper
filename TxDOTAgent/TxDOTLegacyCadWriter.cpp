@@ -51,6 +51,9 @@
 #include <PgsExt\GirderArtifactTool.h>
 #include <PsgLib\GirderLabel.h>
 #include <EAF/AutoProgress.h>
+#include <memory>
+#include <psgLib/PGSExceptions.h>
+#include <format>
 
 
 // Workhorse for writing debond information
@@ -138,15 +141,9 @@ Float64		value 			   /*  => Value to convert                   */
 }
 
 ////////////////// Main function for writing legacy cad file ///////////////////////////
-int TxDOT_WriteLegacyCADDataToFile(CString& filePath, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys)
+void TxDOT_WriteLegacyCADDataToFile(CString& filePath, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys)
 {
-   bool did_throw=false;
-
-   // Create progress window in own scope
-   try
-   {
-	   /* Create progress bar (before needing one) to remain alive during this task */
-	   /* (otherwise, progress bars will be repeatedly created & destroyed on the fly) */
+   { // the progress window closes before the message
       GET_IFACE2(pBroker,IEAFProgress,pProgress);
 
       bool multi = girderKeys.size()>1;
@@ -156,45 +153,36 @@ int TxDOT_WriteLegacyCADDataToFile(CString& filePath, std::shared_ptr<WBFL::EAF:
       if (multi)
          pProgress->Init(0,(short)girderKeys.size(),1);  // and for multi-girders, a gauge.
 
-		/* Open/create the specified text file */
-      FILE	*fp = nullptr;
-      if (_tfopen_s(&fp,LPCTSTR(filePath), _T("w+")) != 0 || fp == nullptr)
-      {
-			AfxMessageBox (_T("Warning: File Cannot be Created."));
-			return S_OK;
-		}
+      const auto strCantWrite = std::format(_T("The CAD data wasn't exported. {} can't be written."), filePath.GetString());
 
-	   /* Write CAD data to text file */
-      for (std::vector<CGirderKey>::const_iterator it = girderKeys.begin(); it!= girderKeys.end(); it++)
+      FILE* pFile = nullptr;
+      if (_tfopen_s(&pFile,LPCTSTR(filePath), _T("w+")) != 0 || pFile == nullptr)
       {
-         const CGirderKey& girderKey(*it);
+         PGS_THROW_UNWIND(ExportFailed, strCantWrite);
+      }
 
-	      if (S_OK != TxDOT_WriteCADDataForGirder(fp, pBroker, girderKey) )
+      // Closes the file whatever happens. A calculation can throw.
+      std::unique_ptr<FILE, decltype(&fclose)> file(pFile, &fclose);
+
+      for (const auto& girderKey : girderKeys)
+      {
+         if (S_OK != TxDOT_WriteCADDataForGirder(file.get(), pBroker, girderKey))
          {
-		      AfxMessageBox (_T("Warning: An error occured while writing to File"));
-		      return S_OK;
+            PGS_THROW_UNWIND(ExportFailed, strCantWrite);
          }
 
          pProgress->Increment();
       }
 
-		/* Close the open text file */
-		fclose (fp);
-
-   } // autoprogress scope
-   catch(...)
-   {
-      // must catch so progress window goes out of scope and gets destroyed
-      // must rethrow to get the exception into MFC
-      throw; 
+      if (fclose(file.release()) != 0) // what is still in memory is written now, so the disk can be full
+      {
+         PGS_THROW_UNWIND(ExportFailed, strCantWrite);
+      }
    }
 
-	/* Notify completion */
-	CString msg(_T("File: "));
-	msg += filePath + _T(" creation complete.");
+   CString msg(_T("File: "));
+   msg += filePath + _T(" creation complete.");
    AfxMessageBox(msg,MB_ICONINFORMATION|MB_OK);
-
-   return S_OK;
 }
 
 int TxDOT_WriteCADDataForGirder(FILE *fp, std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey)

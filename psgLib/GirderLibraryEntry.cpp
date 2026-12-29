@@ -2112,6 +2112,12 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
                THROW_LOAD(InvalidFileFormat,pLoad);
             }
 
+            // the fill order is an index into the strand positions, which are loaded before it
+            const auto nPositions = permStrand.m_StrandType == stStraight ? m_StraightStrands.size() : m_HarpedStrands.size();
+            if (nPositions <= permStrand.m_GridIdx)
+            {
+               THROW_LOAD(BadValue,pLoad);
+            }
 
             if(!pLoad->EndUnit())
             {

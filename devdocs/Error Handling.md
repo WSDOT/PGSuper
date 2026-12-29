@@ -158,6 +158,8 @@ Reason | Meaning | Example of the message
 `SpecificationEdition` | The method needs another edition of the specification | "This loss method requires the 3rd Edition with 2005 interims, or later."
 `ProjectCriteria` | The project criteria doesn't have a setting the calculation needs | "PGSplice requires the time-step method for prestress losses. Change it in the project criteria."
 `AnalysisFailed` | The structural analysis or an iteration didn't give an answer | "The moment capacity at 45.0 ft in Span 1, Girder A didn't converge."
+`ImportFailed` | Data from another program or file can't be used | "Bridge.curvel wasn't imported. The file can't be read, or it isn't a Curvel file."
+`ExportFailed` | The file, or the data for another program, can't be made | "The drawing wasn't exported. C:\\Bridge.dxf can't be written."
 `Cancelled` | The user pressed Cancel | No message
 
 These replaced the `XREASON_...` values and the reasons -1 and -3. `PgsuperException.h` is gone.
@@ -317,7 +319,7 @@ A function returns only if it did its job. Otherwise it throws. `bool` is only f
 
 ## Plug-ins and extension agents
 - **Importers** run in one edit (`IProjectEdit::Edit`). If the import fails, the project is as it was. An importer that makes a new project starts with an empty Undo list.
-- **An error in a plug-in** is reported with the name of the plug-in. `Import` and `Export` return nothing if they worked, and throw if they didn't *(planned; they return an `HRESULT` today)*. If the user cancels, that is an answer, not an error.
+- **An error in a plug-in** is reported with the name of the plug-in. `Import` and `Export` return nothing if they worked, and throw if they didn't. If the user cancels, that is an answer, not an error. `PGS::CallPlugin` (`PGSuperAppPlugin/PluginCall.h`) calls them. A plug-in that can't be started is left out of the menu, and the others work. The rules for authors are in "Creating a Data Plugin".
 - **An extension agent never refuses a change to the bridge.** If a change makes the extension's own input wrong, the change is kept and the Status Center shows the problem. The extension's results aren't available until it is corrected.
 - **Exporters** that need a complete model, such as IFC, refuse a project with errors.
 
@@ -347,6 +349,16 @@ What a script gets | A `RuntimeError` with a text | An error with the reason, th
 - [ ] A calculation that fails leaves nothing in a cache
 - [ ] No message boxes outside dialogs, and nothing logged that is also thrown
 - [ ] "Checklist for every change" in WBFL's page
+
+## Damaged files
+
+A project file comes from outside of the program. Whatever is in it, the program opens it or refuses it with a message; it never crashes.
+
+- A property, a unit or a library entry that must be there and isn't, an impossible count, and a number that isn't finite are load errors. The log has the property and its place in the file. `WBFL/devdocs/Error Handling.md`, "Loading files", lists the functions to use.
+- Input that can be read but doesn't make sense is a finding. The project opens, and the Status Center lists it.
+- Calculations can run while a file is opened. If the bridge can't be modeled, they throw `ModelHasErrors` with a message that says what to correct.
+- `DamagedFileTests.cpp` in PGSuperUnitTests opens damaged copies of the test models. The changes are the same in each run. If one crashes, fix the cause and add its model, seed and index to `DamagedCopies_ThatOnceCrashed`.
+- After a change to a loader, open the regression models with it. Some have odd values that are harmless, such as numbers from memory that wasn't initialized.
 
 ## Files with input that isn't valid
 

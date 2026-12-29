@@ -42,6 +42,7 @@
 #include <psgLib/GirderLibraryEntry.h>
 #include <Plugins/BeamFamilyCLSID.h>
 #include "GirderScheduleDimensions.h"
+#include <psgLib/PGSExceptions.h>
 
 using namespace WBFL::Reporter;
 
@@ -51,9 +52,8 @@ CGirderScheduleExporter::CGirderScheduleExporter()
 {
 }
 
-STDMETHODIMP CGirderScheduleExporter::Init(UINT nCmdID)
+void CGirderScheduleExporter::Init(UINT nCmdID)
 {
-    return S_OK;
 }
 
 CString CGirderScheduleExporter::GetMenuText() const
@@ -486,7 +486,7 @@ void CGirderScheduleExporter::SetColumnData(_Worksheet* pWorksheet, ColumnIndexT
 
 }
 
-HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
+void CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
 {
     GET_IFACE2(pBroker, IEAFProgress, pProgress);
     GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
@@ -551,6 +551,11 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
     bool bUbeam = (familyCLSID == CLSID_UBeamFamily);
     bool bWFDG = (familyCLSID == CLSID_DeckBulbTeeBeamFamily);
 
+    if (!(bSlab || bUbeam || bWFDG || bIbeam))
+    {
+        PGS_THROW_UNWIND(ExportFailed, _T("There is no schedule for the selected girder type"));
+    }
+
     // The WFDG template is for deck girders without a structural deck. It is the only one without columns for the "A" dimension and the screed camber.
     const bool bStructuralDeck = !IsNonstructuralDeck(deckType);
     const bool bOneSlabOffset = (pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBridge);
@@ -573,8 +578,7 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
     _Application excel;
     if (!excel.CreateDispatch(_T("Excel.Application")))
     {
-        AfxMessageBox(_T("An error occurred while attempting to run Excel. Excel files cannot be created unless Microsoft Excel is installed."));
-        return FALSE;
+        PGS_THROW_UNWIND(ExportFailed, _T("The girder schedule wasn't exported because Microsoft Excel can't be started. Excel files can't be made unless it is installed."));
     }
 
     // get the spreadsheet setup
@@ -628,12 +632,6 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
 
 
 
-
-    if (!(bSlab || bUbeam || bWFDG || bIbeam))
-    {
-        AfxMessageBox(_T("There is no schedule for the selected girder type"));
-        return E_FAIL;
-    }
 
     CComPtr<IAnnotatedDisplayUnitFormatter> pADUF;
     pADUF.CoCreateInstance(CLSID_AnnotatedDisplayUnitFormatter);
@@ -1705,22 +1703,21 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
             int stm = AfxMessageBox(msg, MB_YESNOCANCEL | MB_ICONQUESTION);
             if (stm != IDYES)
             {
-                return true;
+                return;
             }
             else
             {
                 if (0 == ::DeleteFile(file_path))
                 {
                     CString errMsg = CString(_T("Error deleting the file: \" ")) + file_path + CString(_T(" \". Could it be open in another program (e.g., Excel)? Export cannot continue."));
-                    ::AfxMessageBox(errMsg);
-                    return false;
+                    PGS_THROW_UNWIND(ExportFailed, errMsg.GetString());
                 }
             }
         }
     }
     else
     {
-        return false;
+        return;
     }
 
 
@@ -1749,11 +1746,15 @@ HRESULT CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBrok
             CString strFileExtension(_T("xlsx"));
 
             CFileDialog fileDlg2(FALSE, strFileExtension, file_path, OFN_HIDEREADONLY, strExcelFilter);
-            fileDlg2.DoModal();
+            if (fileDlg2.DoModal() != IDOK) st = IDCANCEL;
             file_path = fileDlg2.GetPathName();
         }
-    }
 
-    return S_OK;
+        if (st != IDOK)
+        {
+            // Without this, Cancel tried the same file again, and there was no way out
+            return; // Excel, which nobody has seen, closes when the last reference to it goes away
+        }
+    }
 }
 

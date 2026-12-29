@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include <PsgLib/PGSExceptions.h>
 #include "BridgeModelBuilder.h"
 #include "BridgeHelpers.h"
 #include "CalculatedMaterial.h"
@@ -342,6 +343,8 @@ void CBridgeModelBuilder::AddDeckRebar(Native::BridgeDeck& deck) const
       const auto get_location = [&](Float64 diameter) { return isTop ? deck.GetGrossDepth() - rebar.TopCover - diameter / 2 : rebar.BottomCover + diameter / 2; };
       if (size != Size::bsNone)
       {
+         // The Status Center lists this problem of the input, too
+         if (spacing <= 0.0) PGS_THROW_UNWIND(ModelHasErrors, _T("The spacing of the deck reinforcement must be greater than zero."));
          const auto bar = std::make_shared<Native::Rebar>(*pPool->GetRebar(type, grade, size), intervalIdx);
          patterns.push_back({ bar, spacing, get_location(bar->GetNominalDiameter()) });
       }
@@ -392,17 +395,28 @@ std::vector<Native::CastingRegion> CBridgeModelBuilder::CreateCastingRegions() c
    return regions;
 }
 
+namespace
+{
+   // The Status Center lists the entries that are missing in the library. The bridge can't be modeled until the barrier is changed.
+   const TrafficBarrierEntry& GetBarrier(const ILibrary& library, const std::_tstring& name)
+   {
+      const auto* pEntry = library.GetTrafficBarrierEntry(name.c_str());
+      if (pEntry == nullptr) PGS_THROW_UNWIND(ModelHasErrors, _T("The barrier \"") + name + _T("\" isn't in the library. Select another barrier."));
+      return *pEntry;
+   }
+}
+
 std::shared_ptr<const Native::RailingSystem> CBridgeModelBuilder::CreateRailingSystem(const CRailingSystem& input, pgsTypes::TrafficBarrierOrientation side) const
 {
    GET_IFACE2(m_pBroker, ILibrary, pLibrary);
-   const auto exterior = CreateBarrier(*pLibrary->GetTrafficBarrierEntry(input.strExteriorRailing.c_str()), side);
+   const auto exterior = CreateBarrier(GetBarrier(*pLibrary, input.strExteriorRailing), side);
    std::optional<Native::RailingSystem::Sidewalk> sidewalk;
    std::optional<Native::Barrier> interior;
    if (input.bUseSidewalk)
    {
       using Placement = Native::RailingSystem::SidewalkPlacement;
       sidewalk = { input.LeftDepth, input.RightDepth, input.Width, input.bBarriersOnTopOfSidewalk ? Placement::BeneathBarriers : Placement::BetweenBarriers, input.bSidewalkStructurallyContinuous };
-      if (input.bUseInteriorRailing) interior.emplace(CreateBarrier(*pLibrary->GetTrafficBarrierEntry(input.strInteriorRailing.c_str()), side));
+      if (input.bUseInteriorRailing) interior.emplace(CreateBarrier(GetBarrier(*pLibrary, input.strInteriorRailing), side));
    }
    return std::make_shared<Native::RailingSystem>(GetBridgeSide(side), exterior, sidewalk, interior);
 }

@@ -29,9 +29,8 @@
 #include <EAF/AutoProgress.h>
 
 
-STDMETHODIMP CPGSuperDataImporter::Init(UINT nCmdID)
+void CPGSuperDataImporter::Init(UINT nCmdID)
 {
-   return S_OK;
 }
 
 CString CPGSuperDataImporter::GetMenuText() const
@@ -49,7 +48,7 @@ CString CPGSuperDataImporter::GetCommandHintText() const
    return CString("Status line hint text\nTool tip text");
 }
 
-HRESULT CPGSuperDataImporter::Import(std::shared_ptr<WBFL::EAF::Broker> pBroker)
+void CPGSuperDataImporter::Import(std::shared_ptr<WBFL::EAF::Broker> pBroker)
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
@@ -82,11 +81,6 @@ HRESULT CPGSuperDataImporter::Import(std::shared_ptr<WBFL::EAF::Broker> pBroker)
       pRoadway->SetAlignmentData2(alignmentData);
 
       edit.Commit();
-
-      return S_OK;
    }
-   else
-   {
-      return E_FAIL;
-   }
+   // No isn't an error: nothing is changed
 }

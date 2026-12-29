@@ -24,6 +24,7 @@
 #include "stdafx.h"
 #include "BridgeAgent.h"
 #include "DeckEdgeBuilder.h"
+#include <PsgLib/PGSExceptions.h>
 
 CDeckEdgeBuilder::CDeckEdgeBuilder()
 {
@@ -42,6 +43,11 @@ void CDeckEdgeBuilder::BuildDeckEdges(const CBridgeDescription2* pBridgeDesc,ICo
 
    const CDeckDescription2* pDeck = m_pBridgeDesc->GetDeckDescription();
    m_DeckPoints = pDeck->DeckEdgePoints;
+   if (m_DeckPoints.empty())
+   {
+      // a deck always has an edge point in the program, but a file can have one without
+      PGS_THROW_UNWIND(ModelHasErrors, _T("The deck doesn't have edge points. Define the edges of the deck."));
+   }
 
    Float64 startPierStation = m_pBridgeDesc->GetPier(0)->GetStation();
    Float64 lastPierStation  = m_pBridgeDesc->GetPier(m_pBridgeDesc->GetPierCount()-1)->GetStation();

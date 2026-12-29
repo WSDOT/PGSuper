@@ -792,6 +792,7 @@ xcopy /y/d/s $(ARPDIR)\PGSuper\Configurations $(ARPDIR)\BridgeLink\Configuration
     <ClInclude Include="PGSuperDocTemplateBase.h" />
     <ClInclude Include="PGSuperImportPluginDocTemplate.h" />
     <ClInclude Include="PGSuperPluginMgr.h" />
+    <ClInclude Include="PluginCall.h" />
     <ClInclude Include="PGSuperProjectImporterPluginApp.h" />
     <ClInclude Include="PGSuperProjectImporterMgr.h" />
     <ClInclude Include="PGSuperStatusBar.h" />

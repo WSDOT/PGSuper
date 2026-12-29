@@ -42,7 +42,7 @@ public:
 public:
    CString GetItemText() const override;
    HICON GetIcon() const override;
-   HRESULT Import(std::shared_ptr<WBFL::EAF::Broker> pBroker) override;
+   bool Import(std::shared_ptr<WBFL::EAF::Broker> pBroker) override;
    CLSID GetCLSID() const override;
    CString GetTemplateFilePath() const override { return CString(); }
 

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include "GirderSpacing.h"
 #include "BridgeDescription.h"
 #include <WbflAtlExt.h>
@@ -167,7 +168,7 @@ HRESULT CGirderSpacingData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFP
       }
 
       var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("SpacingGroupCount"), &var );
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("SpacingGroupCount"), &var);
 
       GroupIndexType nGroups = VARIANT2INDEX(var);
       for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )

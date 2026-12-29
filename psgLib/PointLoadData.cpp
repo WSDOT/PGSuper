@@ -24,6 +24,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <System/InputRules.h>
 #include <PsgLib\PointLoadData.h>
 
@@ -264,14 +265,14 @@ HRESULT CPointLoadData::Load(IStructuredLoad* pLoad)
    if ( version < 4 )
    {
       var.vt = VT_INDEX;
-      hr = pLoad->get_Property(_T("Stage"),&var);
+      WBFL::Tools::ReadRequired(pLoad, _T("Stage"),&var);
       m_StageIndex = VARIANT2INDEX(var);
    }
    else if ( version < 7 )
    {
       // we didn't need to store the event index... just load it and forget it
       var.vt = VT_INDEX;
-      hr = pLoad->get_Property(_T("EventIndex"),&var);
+      WBFL::Tools::ReadRequired(pLoad, _T("EventIndex"),&var);
       m_StageIndex = VARIANT2INDEX(var);
    }
    else if ( version < 8 )
@@ -280,7 +281,7 @@ HRESULT CPointLoadData::Load(IStructuredLoad* pLoad)
       // prior to version 8, we stored it, but don't need it
       // just load the event id and forget about it
       var.vt = VT_ID;
-      hr = pLoad->get_Property(_T("EventID"),&var);
+      WBFL::Tools::ReadRequired(pLoad, _T("EventID"),&var);
       //m_EventID = VARIANT2ID(var);
    }
 

@@ -47,7 +47,7 @@ HICON CPGSpliceProjectImporter::GetIcon() const
    return AfxGetApp()->LoadIcon(IDI_IMPORTER);
 }
 
-HRESULT CPGSpliceProjectImporter::Import(std::shared_ptr<WBFL::EAF::Broker> pBroker)
+bool CPGSpliceProjectImporter::Import(std::shared_ptr<WBFL::EAF::Broker> pBroker)
 {
 //   AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
@@ -55,10 +55,10 @@ HRESULT CPGSpliceProjectImporter::Import(std::shared_ptr<WBFL::EAF::Broker> pBro
 
    if (st==IDYES)
    {
-      return S_OK;
+      return true;
    }
    else
    {
-      return E_FAIL;
+      return false;
    }
 }

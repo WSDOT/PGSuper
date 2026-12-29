@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 
 #include "GirderTypes.h"
 #include "GirderSpacing.h"
@@ -97,7 +98,7 @@ HRESULT CGirderTypes::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgres
       if ( !bSameGirder )
       {
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("GirderGroupCount"), &var );
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("GirderGroupCount"), &var);
 
          if ( 3 <= version )
          {
@@ -210,7 +211,7 @@ HRESULT CGirderTypes::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgres
       for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
       {
          CGirderData girderData;
-         girderData.Load(pStrLoad,pProgress,0,0,0,0);
+         WBFL::Tools::ThrowIfLoadFailed(girderData.Load(pStrLoad,pProgress,0,0,0,0));
 
          // girderNames has entries if GirderTypes data block was less than version 2
          // put the name that used to be stored in this object into the girder data object
@@ -250,10 +251,10 @@ HRESULT CGirderTypes::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgres
 
             var.vt = VT_R8;
 
-            pStrLoad->get_Property(_T("Start"),&var);
+            WBFL::Tools::ReadRequired(pStrLoad, _T("Start"),&var);
             m_SlabOffset[pgsTypes::metStart].push_back(var.dblVal);
 
-            pStrLoad->get_Property(_T("End"),&var);
+            WBFL::Tools::ReadRequired(pStrLoad, _T("End"),&var);
             m_SlabOffset[pgsTypes::metEnd].push_back(var.dblVal);
 
             pStrLoad->EndUnit();

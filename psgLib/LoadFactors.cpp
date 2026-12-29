@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\LoadFactors.h>
 
 /****************************************************************************
@@ -393,52 +394,52 @@ HRESULT CLoadFactors::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgres
 
       CComVariant var;
       var.vt = VT_R8;
-      pStrLoad->get_Property(_T("DCmin"),  &var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("DCmin"),  &var);
       m_DCmin[i]   = var.dblVal;
 
-      pStrLoad->get_Property(_T("DCmax"),  &var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("DCmax"),  &var);
       m_DCmax[i]   = var.dblVal;
 
-      pStrLoad->get_Property(_T("DWmin"),  &var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("DWmin"),  &var);
       m_DWmin[i]   = var.dblVal;
 
-      pStrLoad->get_Property(_T("DWmax"),  &var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("DWmax"),  &var);
       m_DWmax[i]   = var.dblVal;
 
       if ( 1 < version )
       {
-         pStrLoad->get_Property(_T("CRmin"),  &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("CRmin"),  &var);
          m_CRmin[i]   = var.dblVal;
 
-         pStrLoad->get_Property(_T("CRmax"),  &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("CRmax"),  &var);
          m_CRmax[i]   = var.dblVal;
 
-         pStrLoad->get_Property(_T("SHmin"),  &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("SHmin"),  &var);
          m_SHmin[i]   = var.dblVal;
 
-         pStrLoad->get_Property(_T("SHmax"),  &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("SHmax"),  &var);
          m_SHmax[i]   = var.dblVal;
 
          if ( 2 < version )
          {
-            pStrLoad->get_Property(_T("REmin"),  &var);
+            WBFL::Tools::ReadRequired(pStrLoad, _T("REmin"),  &var);
             m_REmin[i]   = var.dblVal;
 
-            pStrLoad->get_Property(_T("REmax"),  &var);
+            WBFL::Tools::ReadRequired(pStrLoad, _T("REmax"),  &var);
             m_REmax[i]   = var.dblVal;
          }
  
-         pStrLoad->get_Property(_T("PSmin"),  &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("PSmin"),  &var);
          m_PSmin[i]   = var.dblVal;
 
-         pStrLoad->get_Property(_T("PSmax"),  &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("PSmax"),  &var);
          m_PSmax[i]   = var.dblVal;
      }
 
-      pStrLoad->get_Property(_T("LLIMmin"),&var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("LLIMmin"),&var);
       m_LLIMmin[i] = var.dblVal;
 
-      pStrLoad->get_Property(_T("LLIMmax"),&var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("LLIMmax"),&var);
       m_LLIMmax[i] = var.dblVal;
 
       pStrLoad->EndUnit();

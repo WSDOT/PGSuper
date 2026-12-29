@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\RailingSystem.h>
 #include <Materials/SimpleConcrete.h>
 
@@ -311,7 +312,7 @@ HRESULT CRailingSystem::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgr
       else if ( 5 <= version )
       {
          // version 5 and later
-         Concrete.Load(pStrLoad,pProgress);
+         WBFL::Tools::ThrowIfLoadFailed(Concrete.Load(pStrLoad,pProgress));
       }
 
       hr = pStrLoad->EndUnit();

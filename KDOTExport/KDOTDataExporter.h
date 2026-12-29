@@ -45,21 +45,21 @@ public:
 
 // IDataExporter
 public:
-   HRESULT Init(UINT nCmdID) override;
+   void Init(UINT nCmdID) override;
    CString GetMenuText() const override;
    HBITMAP GetBitmapHandle() const override;
    CString GetCommandHintText() const override;
-   HRESULT Export(std::shared_ptr<WBFL::EAF::Broker> pBroker) override;
+   void Export(std::shared_ptr<WBFL::EAF::Broker> pBroker) override;
 
 // IPGSuperDocumentation
 public:
    CString GetDocumentationSetName() const override;
-   STDMETHOD(LoadDocumentationMap)() override;
+   bool LoadDocumentationMap() override;
    std::pair<WBFL::EAF::HelpResult,CString> GetDocumentLocation(UINT nHID) const override;
 
 private:
    Float64 m_BearingHeight;
-   HRESULT Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CString& strFileName, const std::vector<CGirderKey>& girderKeys);
+   void Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CString& strFileName, const std::vector<CGirderKey>& girderKeys);
 
    std::map<UINT,CString> m_HelpTopics;
    CString GetDocumentationURL() const;

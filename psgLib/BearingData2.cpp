@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <System/InputRules.h>
 #include <format>
 #include <PsgLib\BearingData2.h>
@@ -86,7 +87,7 @@ HRESULT CBearingData2::Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgr
           hr = pStrLoad->get_Property(_T("ElastomerThickness"), &var);
           ElastomerThickness = var.dblVal;
           var.vt = VT_I4;
-          hr = pStrLoad->get_Property(_T("NumIntLayers"), &var);
+          hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumIntLayers"), &var);
           NumIntLayers = var.lVal;
           var.vt = VT_R8;
           hr = pStrLoad->get_Property(_T("CoverThickness"), &var);
@@ -119,7 +120,7 @@ HRESULT CBearingData2::Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgr
       Width = var.dblVal;
 
       var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("BearingCount"), &var);
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("BearingCount"), &var);
       BearingCount = var.lVal;
 
       var.vt = VT_R8;

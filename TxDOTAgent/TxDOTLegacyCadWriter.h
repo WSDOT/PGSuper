@@ -56,5 +56,6 @@ LOG
 *****************************************************************************/
 
 // Main External function that write the file
-int TxDOT_WriteLegacyCADDataToFile(CString& filePath, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys);
+/// Throws PGS::XUnwind if the file can\'t be written
+void TxDOT_WriteLegacyCADDataToFile(CString& filePath, std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys);
 

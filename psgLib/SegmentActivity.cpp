@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\SegmentActivity.h>
 #include <PsgLib\TimelineEvent.h>
 #include <PsgLib\TimelineManager.h>
@@ -152,7 +153,7 @@ HRESULT CSegmentActivityBase::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEA
 
          var.vt = VT_INDEX;
          IndexType nSegments;
-         hr = pStrLoad->get_Property(_T("Count"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
          nSegments = VARIANT2INDEX(var);
 
          for ( IndexType segIdx = 0; segIdx < nSegments; segIdx++ )
@@ -160,7 +161,7 @@ HRESULT CSegmentActivityBase::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEA
             pStrLoad->BeginUnit(_T("Segment"));
 
             var.vt = VT_ID;
-            pStrLoad->get_Property(_T("ID"),&var);
+            WBFL::Tools::ReadRequired(pStrLoad, _T("ID"),&var);
             SegmentIDType segID = VARIANT2ID(var);
             m_Segments.insert(segID);
 
@@ -339,10 +340,10 @@ HRESULT CConstructSegmentActivity::LoadSubclassData(IStructuredLoad* pStrLoad,st
          CComVariant var;
 
          var.vt = VT_R8;
-         pStrLoad->get_Property(_T("RelaxationTime"),&var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("RelaxationTime"),&var);
          m_RelaxationTime = var.dblVal;
 
-         pStrLoad->get_Property(_T("AgeAtRelease"),&var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("AgeAtRelease"),&var);
          m_TotalCuringDuration = var.dblVal;
       } 
    }

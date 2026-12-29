@@ -42,7 +42,7 @@ void CStrengthCurveFitter::Fit()
          for (SegmentIndexType segIdx = 0; segIdx < pGirder->GetSegmentCount(); segIdx++)
          {
             auto& segment = *pGirder->GetSegment(segIdx);
-            const auto age = timeline.GetEventByIndex(timeline.GetSegmentErectionEventIndex(segment.GetID()))->GetConstructSegmentsActivity().GetTotalCuringDuration();
+            const auto age = timeline.GetEventByIndex(timeline.GetSegmentConstructionEventIndex(segment.GetID()))->GetConstructSegmentsActivity().GetTotalCuringDuration();
             segment.Material.Concrete.bBasePropertiesOnInitialValues = false;
             const auto fitted = segment.Material.Concrete.FitStrengthCurve(age);
             if (!fitted.ACI || !fitted.CEBFIP)

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <System/InputRules.h>
 #include <PsgLib\StrandData.h>
 #include <psgLib/GirderLibraryEntry.h>
@@ -377,15 +378,15 @@ HRESULT CStrandRow::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress>
          if (version < 4)
          {
             // removed in version 4
-            pStrLoad->get_Property(_T("XLHP"), &var);
+            WBFL::Tools::ReadRequired(pStrLoad, _T("XLHP"), &var);
             CStrandRow::ms_oldHarpPoints[ZoneBreakType::LeftBreak].push_back(var.dblVal); // retain old value for processing later
          }
 
-         pStrLoad->get_Property(_T("YLHP"), &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("YLHP"), &var);
          m_Y[ZoneBreakType::LeftBreak] = var.dblVal;
 
          var.vt = VT_BSTR;
-         pStrLoad->get_Property(_T("FaceLHP"), &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("FaceLHP"), &var);
          m_Face[ZoneBreakType::LeftBreak] = (CComBSTR(var.bstrVal) == CComBSTR(_T("Top")) ? pgsTypes::TopFace : pgsTypes::BottomFace);
 
          var.vt = VT_R8;
@@ -393,15 +394,15 @@ HRESULT CStrandRow::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress>
          if (version < 4)
          {
             // removed in version 4
-            pStrLoad->get_Property(_T("XRHP"), &var);
+            WBFL::Tools::ReadRequired(pStrLoad, _T("XRHP"), &var);
             CStrandRow::ms_oldHarpPoints[ZoneBreakType::RightBreak].push_back(var.dblVal); // retain old value for processing later
          }
 
-         pStrLoad->get_Property(_T("YRHP"),&var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("YRHP"),&var);
          m_Y[ZoneBreakType::RightBreak] = var.dblVal;
 
          var.vt = VT_BSTR;
-         pStrLoad->get_Property(_T("FaceRHP"),&var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("FaceRHP"),&var);
          m_Face[ZoneBreakType::RightBreak] = (CComBSTR(var.bstrVal) == CComBSTR(_T("Top")) ? pgsTypes::TopFace : pgsTypes::BottomFace);
       }
 
@@ -757,7 +758,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          }
 
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("Count"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
          IndexType nRows = VARIANT2INDEX(var);
          for ( RowIndexType rowIdx = 0; rowIdx < nRows; rowIdx++ )
          {
@@ -788,17 +789,17 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          // stopped write this out in version 13 if NumPerStrandType is sdtDirectRowInput
          var.Clear();
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("NumHarpedStrands"), &var );
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumHarpedStrands"), &var);
          m_Nstrands[pgsTypes::Harped] = VARIANT2INDEX(var);
 
          var.Clear();
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("NumStraightStrands"), &var );
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumStraightStrands"), &var);
          m_Nstrands[pgsTypes::Straight] = VARIANT2INDEX(var);
 
          var.Clear();
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("NumTempStrands"), &var );
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumTempStrands"), &var);
          m_Nstrands[pgsTypes::Temporary] = VARIANT2INDEX(var);
 
          if (version<8.0)
@@ -809,7 +810,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          {
             var.Clear();
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("NumPermanentStrands"), &var );
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumPermanentStrands"), &var);
             m_Nstrands[pgsTypes::Permanent] = VARIANT2INDEX(var);
          }
          
@@ -829,7 +830,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
 
             hr = pStrLoad->BeginUnit(_T("Straight"));
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("Count"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
             StrandIndexType nStrands = VARIANT2INDEX(var);
             for ( StrandIndexType idx = 0; idx < nStrands; idx++ )
             {
@@ -841,7 +842,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
 
             hr = pStrLoad->BeginUnit(_T("Harped"));
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("Count"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
             nStrands = VARIANT2INDEX(var);
             for ( StrandIndexType idx = 0; idx < nStrands; idx++ )
             {
@@ -853,7 +854,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
 
             hr = pStrLoad->BeginUnit(_T("Temporary"));
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("Count"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
             nStrands = VARIANT2INDEX(var);
             for ( StrandIndexType idx = 0; idx < nStrands; idx++ )
             {
@@ -867,7 +868,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
             hr = pStrLoad->BeginUnit(_T("End"));
             hr = pStrLoad->BeginUnit(_T("Straight"));
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("Count"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
             nStrands = VARIANT2INDEX(var);
             for ( StrandIndexType idx = 0; idx < nStrands; idx++ )
             {
@@ -879,7 +880,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
 
             hr = pStrLoad->BeginUnit(_T("Harped"));
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("Count"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
             nStrands = VARIANT2INDEX(var);
             for ( StrandIndexType idx = 0; idx < nStrands; idx++ )
             {
@@ -891,7 +892,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
 
             hr = pStrLoad->BeginUnit(_T("Temporary"));
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("Count"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
             nStrands = VARIANT2INDEX(var);
             for ( StrandIndexType idx = 0; idx < nStrands; idx++ )
             {
@@ -925,7 +926,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
             hr = pStrLoad->BeginUnit(_T("StraightStrands"));
             var.Clear();
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("NumStraightFill"), &var );
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumStraightFill"), &var);
             StrandIndexType nums = VARIANT2INDEX(var);
             for (StrandIndexType is=0; is<nums; is++)
             {
@@ -938,7 +939,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
             hr = pStrLoad->BeginUnit(_T("HarpedStrands"));
             var.Clear();
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("NumHarpedFill"), &var );
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumHarpedFill"), &var);
             nums = VARIANT2INDEX(var);
             for (StrandIndexType is=0; is<nums; is++)
             {
@@ -951,7 +952,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
             hr = pStrLoad->BeginUnit(_T("TemporaryStrands"));
             var.Clear();
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("NumTemporaryFill"), &var );
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumTemporaryFill"), &var);
             nums = VARIANT2INDEX(var);
             for (StrandIndexType is=0; is<nums; is++)
             {
@@ -1075,7 +1076,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
       {
          var.Clear();
          var.vt = VT_I4;
-         pStrLoad->get_Property(_T("AdjustableStrandType"),&var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("AdjustableStrandType"),&var);
          m_AdjustableStrandType = (pgsTypes::AdjustableStrandType)var.lVal;
       }
       else
@@ -1102,7 +1103,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          long nDebondInfo;
          var.Clear();
          var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("DebondInfoCount"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("DebondInfoCount"), &var);
          nDebondInfo = var.lVal;
 
          int i = 0;
@@ -1120,7 +1121,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          hr = pStrLoad->BeginUnit(_T("HarpedStrandDebonding"));
          var.Clear();
          var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("DebondInfoCount"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("DebondInfoCount"), &var);
          nDebondInfo = var.lVal;
 
          for ( i = 0; i < nDebondInfo; i++ )
@@ -1137,7 +1138,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          hr = pStrLoad->BeginUnit(_T("TemporaryStrandDebonding"));
          var.Clear();
          var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("DebondInfoCount"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("DebondInfoCount"), &var);
          nDebondInfo = var.lVal;
 
          for ( i = 0; i < nDebondInfo; i++ )
@@ -1170,7 +1171,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          {
             WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None); // add default encoding for stand coating type... added in version 15
          }
-         m_StrandMaterial[pgsTypes::Straight] = pPool->FindStrand(key);
+         m_StrandMaterial[pgsTypes::Straight] = WBFL::Tools::RequireFound(pPool->FindStrand(key), _T("strand material"));
          ATLASSERT(m_StrandMaterial[pgsTypes::Straight] != 0);
          m_StrandMaterial[pgsTypes::Harped]    = m_StrandMaterial[pgsTypes::Straight];
          m_StrandMaterial[pgsTypes::Temporary] = m_StrandMaterial[pgsTypes::Straight];
@@ -1187,7 +1188,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          {
             WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None); // add default encoding for stand coating type... added in version 15
          }
-         m_StrandMaterial[pgsTypes::Straight] = pPool->FindStrand(key);
+         m_StrandMaterial[pgsTypes::Straight] = WBFL::Tools::RequireFound(pPool->FindStrand(key), _T("strand material"));
 
          hr = pStrLoad->get_Property(_T("HarpedStrandMaterialKey"),&var);
          key = var.lVal;
@@ -1195,7 +1196,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          {
             WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None); // add default encoding for stand coating type... added in version 15
          }
-         m_StrandMaterial[pgsTypes::Harped] = pPool->FindStrand(key);
+         m_StrandMaterial[pgsTypes::Harped] = WBFL::Tools::RequireFound(pPool->FindStrand(key), _T("strand material"));
 
          hr = pStrLoad->get_Property(_T("TemporaryStrandMaterialKey"),&var);
          key = var.lVal;
@@ -1203,7 +1204,7 @@ HRESULT CStrandData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
          {
             WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None); // add default encoding for stand coating type... added in version 15
          }
-         m_StrandMaterial[pgsTypes::Temporary] = pPool->FindStrand(key);
+         m_StrandMaterial[pgsTypes::Temporary] = WBFL::Tools::RequireFound(pPool->FindStrand(key), _T("strand material"));
       }
 
       // before version 10, there was other data in this unit.

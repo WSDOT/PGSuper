@@ -103,7 +103,7 @@ namespace PGSuperUnitTests
       TEST_METHOD(EveryReasonHasItsOwnText)
       {
          CheckReasons<PGS::XInput>(4);
-         CheckReasons<PGS::XUnwind>(8);
+         CheckReasons<PGS::XUnwind>(10);
       }
 
    private:

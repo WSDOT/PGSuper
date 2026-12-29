@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include "resource.h"
 #include <PsgLib\Keys.h>
 #include <PsgLib\GirderLabel.h>
@@ -87,10 +88,10 @@ HRESULT CGirderKey::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress>
    var.vt = VT_I8;
    pStrLoad->BeginUnit(_T("GirderKey"));
    
-   pStrLoad->get_Property(_T("GroupIndex"),&var);
+   WBFL::Tools::ReadRequired(pStrLoad, _T("GroupIndex"),&var);
    groupIndex = var.iVal;
    
-   pStrLoad->get_Property(_T("GirderIndex"),&var);
+   WBFL::Tools::ReadRequired(pStrLoad, _T("GirderIndex"),&var);
    girderIndex = var.iVal;
 
    pStrLoad->EndUnit();
@@ -178,13 +179,13 @@ HRESULT CSegmentKey::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
    var.vt = VT_I8;
    pStrLoad->BeginUnit(_T("SegmentKey"));
    
-   pStrLoad->get_Property(_T("GroupIndex"),&var);
+   WBFL::Tools::ReadRequired(pStrLoad, _T("GroupIndex"),&var);
    groupIndex = var.iVal;
    
-   pStrLoad->get_Property(_T("GirderIndex"),&var);
+   WBFL::Tools::ReadRequired(pStrLoad, _T("GirderIndex"),&var);
    girderIndex = var.iVal;
    
-   pStrLoad->get_Property(_T("SegmentIndex"),&var);
+   WBFL::Tools::ReadRequired(pStrLoad, _T("SegmentIndex"),&var);
    segmentIndex = var.iVal;
 
    pStrLoad->EndUnit();
@@ -255,10 +256,10 @@ HRESULT CSpanKey::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> p
    var.vt = VT_INDEX;
    pStrLoad->BeginUnit(_T("SpanKey"));
    
-   pStrLoad->get_Property(_T("SpanIndex"),&var);
+   WBFL::Tools::ReadRequired(pStrLoad, _T("SpanIndex"),&var);
    spanIndex = VARIANT2INDEX(var);
    
-   pStrLoad->get_Property(_T("GirderIndex"),&var);
+   WBFL::Tools::ReadRequired(pStrLoad, _T("GirderIndex"),&var);
    girderIndex = VARIANT2INDEX(var);
 
    pStrLoad->EndUnit();

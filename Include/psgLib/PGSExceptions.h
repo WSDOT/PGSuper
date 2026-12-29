@@ -69,6 +69,8 @@ namespace PGS
       SpecificationEdition,    ///< The method needs another edition of the specification
       ProjectCriteria,         ///< The project criteria doesn't have a setting the calculation needs
       AnalysisFailed,          ///< The structural analysis or an iteration didn't give an answer
+      ImportFailed,            ///< Data from another program or file can't be used
+      ExportFailed,            ///< The file, or the data for another program, can't be made
       Cancelled                ///< The user cancelled the request
    };
 

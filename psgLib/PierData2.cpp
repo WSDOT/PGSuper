@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <System/InputRules.h>
 
 #include <PsgLib/SpanData2.h>
@@ -1002,12 +1003,12 @@ HRESULT CPierData2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress>
                 {
                     m_PierPoints.clear();
                     var.vt = VT_INDEX;
-                    hr = pStrLoad->get_Property(_T("PierPointCount"), &var);
+                    hr = WBFL::Tools::ReadCount(pStrLoad, _T("PierPointCount"), &var);
                     PierPointIndexType nPierPoints = VARIANT2INDEX(var);
                     for (PierPointIndexType ppIdx = 0; ppIdx < nPierPoints; ppIdx++)
                     {
                         CPierPointData pierPointData(this);
-                        pierPointData.Load(pStrLoad, pProgress);
+                        WBFL::Tools::ThrowIfLoadFailed(pierPointData.Load(pStrLoad, pProgress));
                         m_PierPoints.push_back(pierPointData);
                     }
                 }
@@ -1041,7 +1042,7 @@ HRESULT CPierData2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress>
             m_ScallopDepths.clear();
 
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("ColumnCount"), &var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("ColumnCount"), &var);
             ColumnIndexType nColumns = VARIANT2INDEX(var);
 
             for (ColumnIndexType colIdx = 0;
@@ -1081,7 +1082,7 @@ HRESULT CPierData2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress>
                 }
 
                 CColumnData columnData(this);
-                columnData.Load(pStrLoad, pProgress);
+                WBFL::Tools::ThrowIfLoadFailed(columnData.Load(pStrLoad, pProgress));
                 m_Columns.push_back(columnData);
             }
 
@@ -1132,7 +1133,7 @@ HRESULT CPierData2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress>
             hr = pStrLoad->BeginUnit(_T("BearingDataVec"));
 
             var.vt = VT_I4;
-            hr = pStrLoad->get_Property(_T("Count"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
             Uint32 cnt = var.lVal;
 
             try 
@@ -1266,7 +1267,7 @@ HRESULT CPierData2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress>
             hr = pStrLoad->BeginUnit(_T("BearingDataVec"));
 
             var.vt = VT_I4;
-            hr = pStrLoad->get_Property(_T("Count"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
             Uint32 cnt = var.lVal;
 
             try
@@ -1481,7 +1482,7 @@ HRESULT CPierData2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress>
          {
             // distribution factors by girder
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("nLLDFGirders"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("nLLDFGirders"), &var);
             IndexType ng = VARIANT2INDEX(var);
 
             var.vt = VT_R8;

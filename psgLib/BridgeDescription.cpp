@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\GirderData.h>
 #include "BridgeDescription.h"
 #include <WbflAtlExt.h>
@@ -151,7 +152,7 @@ HRESULT CBridgeDescription::Load(Float64 version,IStructuredLoad* pStrLoad,std::
       if ( m_bSameNumberOfGirders )
       {
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("GirderCount"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("GirderCount"), &var);
          m_nGirders = VARIANT2INDEX(var);
       }
 
@@ -239,7 +240,7 @@ HRESULT CBridgeDescription::Load(Float64 version,IStructuredLoad* pStrLoad,std::
 
       hr = pStrLoad->BeginUnit(_T("Piers"));
       var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("PierCount"),&var);
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("PierCount"), &var);
       PierIndexType nPiers = VARIANT2INDEX(var);
       PierIndexType pierIdx = 0;
       // allocate, number, and associated all piers with bridge before loading

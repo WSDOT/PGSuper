@@ -55,6 +55,8 @@ std::_tstring XUnwind::GetReasonText() const
    case Reason::SpecificationEdition:    return _T("The method needs another edition of the specification");
    case Reason::ProjectCriteria:         return _T("The project criteria doesn't have a required setting");
    case Reason::AnalysisFailed:          return _T("The analysis failed");
+   case Reason::ImportFailed:            return _T("The import failed");
+   case Reason::ExportFailed:            return _T("The export failed");
    case Reason::Cancelled:               return _T("The user cancelled the request");
    }
    return XBaseT::GetReasonText();

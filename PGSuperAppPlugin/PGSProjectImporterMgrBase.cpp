@@ -43,6 +43,12 @@ bool CPGSProjectImporterMgrBase::LoadImporters()
    auto components = WBFL::EAF::ComponentManager::GetInstance().GetComponents(GetProjectImporterCATID());
    for (const auto& component : components)
    {
+      if (GetImporter(component.clsid))
+      {
+         WBFL::EAF::LogDuplicateComponent(component);
+         continue;
+      }
+
       LPOLESTR pszCLSID;
       ::StringFromCLSID(component.clsid, &pszCLSID);
       CString strState = pApp->GetProfileString(_T("Plugins"), OLE2T(pszCLSID), _T("Enabled"));

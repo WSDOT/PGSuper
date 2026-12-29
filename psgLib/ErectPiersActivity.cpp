@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\ErectPiersActivity.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\PierData2.h>
@@ -242,7 +243,7 @@ HRESULT CSupportActivityBase::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEA
 
          var.vt = VT_INDEX;
          IndexType N;
-         hr = pStrLoad->get_Property(_T("Count"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
          N = VARIANT2INDEX(var);
          var.vt = VT_ID;
          for ( IndexType i = 0; i < N; i++ )
@@ -255,7 +256,7 @@ HRESULT CSupportActivityBase::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEA
 
          hr = pStrLoad->BeginUnit(_T("TempSupports"));
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("Count"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
          N = VARIANT2INDEX(var);
          var.vt = VT_ID;
          for ( IndexType i = 0; i < N; i++ )

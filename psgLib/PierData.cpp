@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib/PierData2.h>
 #include <psgLib/ConnectionLibraryEntry.h>
 #include <PsgLib/Helpers.h>
@@ -313,7 +314,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
 
       auto pBroker = EAFGetBroker();
       GET_IFACE2(pBroker,ILibrary, pLib );
-      const ConnectionLibraryEntry* pConnEntry = pLib->GetConnectionEntry(strConnection[pgsTypes::Ahead].c_str());
+      const ConnectionLibraryEntry* pConnEntry = WBFL::Tools::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Ahead].c_str()), strConnection[pgsTypes::Ahead].c_str());
       m_GirderEndDistance[pgsTypes::Ahead]            = pConnEntry->GetGirderEndDistance();
       m_EndDistanceMeasurementType[pgsTypes::Ahead]   = pConnEntry->GetEndDistanceMeasurementType();
       m_GirderBearingOffset[pgsTypes::Ahead]          = pConnEntry->GetGirderBearingOffset();
@@ -325,7 +326,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
       m_DiaphragmLoadType[pgsTypes::Ahead]           = pConnEntry->GetDiaphragmLoadType();
       m_DiaphragmLoadLocation[pgsTypes::Ahead]       = pConnEntry->GetDiaphragmLoadLocation();
 
-      pConnEntry = pLib->GetConnectionEntry(strConnection[pgsTypes::Back].c_str());
+      pConnEntry = WBFL::Tools::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Back].c_str()), strConnection[pgsTypes::Back].c_str());
       m_GirderEndDistance[pgsTypes::Back]            = pConnEntry->GetGirderEndDistance();
       m_EndDistanceMeasurementType[pgsTypes::Back]   = pConnEntry->GetEndDistanceMeasurementType();
       m_GirderBearingOffset[pgsTypes::Back]          = pConnEntry->GetGirderBearingOffset();
@@ -696,7 +697,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
 
          if ( m_pBridgeDesc == nullptr || m_pBridgeDesc && m_pPrevSpan )
          {
-            const ConnectionLibraryEntry* pConnEntry = pLib->GetConnectionEntry(strConnection[pgsTypes::Back].c_str());
+            const ConnectionLibraryEntry* pConnEntry = WBFL::Tools::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Back].c_str()), strConnection[pgsTypes::Back].c_str());
             m_GirderEndDistance[pgsTypes::Back]            = pConnEntry->GetGirderEndDistance();
             m_EndDistanceMeasurementType[pgsTypes::Back]   = pConnEntry->GetEndDistanceMeasurementType();
             m_GirderBearingOffset[pgsTypes::Back]          = pConnEntry->GetGirderBearingOffset();
@@ -717,7 +718,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
 
          if ( m_pBridgeDesc == nullptr || m_pBridgeDesc && m_pNextSpan )
          {
-            const ConnectionLibraryEntry* pConnEntry = pLib->GetConnectionEntry(strConnection[pgsTypes::Ahead].c_str());
+            const ConnectionLibraryEntry* pConnEntry = WBFL::Tools::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Ahead].c_str()), strConnection[pgsTypes::Ahead].c_str());
             m_GirderEndDistance[pgsTypes::Ahead]            = pConnEntry->GetGirderEndDistance();
             m_EndDistanceMeasurementType[pgsTypes::Ahead]   = pConnEntry->GetEndDistanceMeasurementType();
             m_GirderBearingOffset[pgsTypes::Ahead]          = pConnEntry->GetGirderBearingOffset();
@@ -856,7 +857,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
             {
                // distribution factors by girder
                var.vt = VT_INDEX;
-               hr = pStrLoad->get_Property(_T("nLLDFGirders"),&var);
+               WBFL::Tools::ReadRequiredCount(pStrLoad, _T("nLLDFGirders"), &var);
                IndexType ng = VARIANT2INDEX(var);
 
                var.vt = VT_R8;
@@ -867,16 +868,16 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
 
                   hr = pStrLoad->BeginUnit(_T("LLDF_Girder"));
 
-                  hr = pStrLoad->get_Property(_T("gM_Strength"),&var);
+                  WBFL::Tools::ReadRequired(pStrLoad, _T("gM_Strength"),&var);
                   lldf.gM[0] = var.dblVal;
 
-                  hr = pStrLoad->get_Property(_T("gR_Strength"),&var);
+                  WBFL::Tools::ReadRequired(pStrLoad, _T("gR_Strength"),&var);
                   lldf.gR[0] = var.dblVal;
 
-                  hr = pStrLoad->get_Property(_T("gM_Fatigue"),&var);
+                  WBFL::Tools::ReadRequired(pStrLoad, _T("gM_Fatigue"),&var);
                   lldf.gM[1] = var.dblVal;
 
-                  hr = pStrLoad->get_Property(_T("gR_Fatigue"),&var);
+                  WBFL::Tools::ReadRequired(pStrLoad, _T("gR_Fatigue"),&var);
                   lldf.gR[1] = var.dblVal;
 
                   pStrLoad->EndUnit(); // LLDF

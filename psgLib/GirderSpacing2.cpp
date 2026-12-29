@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <psgLib/GirderLabel.h>
 #include <IFace\BeamFactory.h>
 #include <format>
@@ -167,7 +168,7 @@ HRESULT CGirderSpacingData2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
       m_RefGirderOffset = var.dblVal;
 
       var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("SpacingGroupCount"), &var );
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("SpacingGroupCount"), &var);
 
       GroupIndexType nGroups = VARIANT2INDEX(var);
       for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )

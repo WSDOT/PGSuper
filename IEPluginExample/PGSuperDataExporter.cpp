@@ -28,6 +28,8 @@
 #include <PsgLib\GirderLabel.h>
 
 #include <EAF/EAFProgress.h>
+#include <psgLib/PGSExceptions.h>
+#include <format>
 
 
 CPGSuperDataExporter::CPGSuperDataExporter()
@@ -36,9 +38,8 @@ CPGSuperDataExporter::CPGSuperDataExporter()
    VERIFY(m_Bitmap.LoadBitmap(IDB_IEPLUGIN));
 }
 
-STDMETHODIMP CPGSuperDataExporter::Init(UINT nCmdID)
+void CPGSuperDataExporter::Init(UINT nCmdID)
 {
-   return S_OK;
 }
 
 CString CPGSuperDataExporter::GetMenuText() const
@@ -56,11 +57,11 @@ CString CPGSuperDataExporter::GetCommandHintText() const
    return CString("Status line hint text\nTool tip text");
 }
 
-HRESULT CPGSuperDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
+void CPGSuperDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
 {
    // write some bridge data to a text file
    CFileDialog  fildlg(FALSE, _T("txt"), _T("PGSuperExport.txt"), OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, _T("PGSuper Export File (*.txt)|*.txt||"));
-   if (fildlg.DoModal() == IDOK)
+   if (fildlg.DoModal() == IDOK) // Cancel isn't an error: nothing is done
    {
       CString file_path = fildlg.GetPathName();
 
@@ -84,7 +85,11 @@ HRESULT CPGSuperDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
          ofile << _T("Pier ") << LABEL_PIER(spanIdx + 1) << _T(": Station ") << pBridge->GetPierStation(spanIdx + 1) << std::endl;
       }
 
+      // An error is thrown, with a message for the user. The program shows it, so don't show it here.
+      ofile.close();
+      if (!ofile)
+      {
+         PGS_THROW_UNWIND(ExportFailed, std::format(_T("The bridge data wasn't exported. {} can't be written."), file_path.GetString()));
+      }
    }
-
-   return S_OK;
 }

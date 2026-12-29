@@ -818,6 +818,20 @@ std::shared_ptr<WBFL::EAF::Broker> CTxDOTOptionalDesignDoc::GetUpdatedBroker()
    return pBroker;
 }
 
+bool CTxDOTOptionalDesignDoc::DiscardResults()
+{
+   // Before the template is loaded there is no bridge, and nothing is calculated
+   if (m_VirginBroker) return true;
+
+   // All results are in PGSuper's agents. If the bridge was only updated in part, m_ChangeStatus still has the change and
+   // GetUpdatedBroker does it again. The agents hear the same event as after an edit, and the project isn't changed.
+   const BOOL bIsModified = IsModified();
+   GET_IFACE(IProjectEdit, pEdit);
+   const bool bResult = pEdit->DiscardResults();
+   SetModifiedFlag(bIsModified);
+   return bResult;
+}
+
 void CTxDOTOptionalDesignDoc::BrokerShutDown()
 {
    m_pTxDOTOptionalDesignDocProxyAgent = nullptr;

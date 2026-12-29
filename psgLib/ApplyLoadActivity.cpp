@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\ApplyLoadActivity.h>
 
 CApplyLoadActivity::CApplyLoadActivity()
@@ -270,12 +271,12 @@ HRESULT CApplyLoadActivity::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFP
 
          pStrLoad->BeginUnit(_T("UserLoads"));
          var.vt = VT_INDEX;
-         pStrLoad->get_Property(_T("Count"),&var);
+         WBFL::Tools::ReadRequiredCount(pStrLoad, _T("Count"), &var);
          IndexType nLoads = VARIANT2INDEX(var);
          var.vt = VT_ID;
          for ( IndexType idx = 0; idx < nLoads; idx++ )
          {
-            pStrLoad->get_Property(_T("ID"),&var);
+            WBFL::Tools::ReadRequired(pStrLoad, _T("ID"),&var);
             m_UserLoads.insert( VARIANT2ID(var) );
          }
          pStrLoad->EndUnit();

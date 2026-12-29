@@ -41,6 +41,7 @@
 #include "CLSID.h"
 
 #include <GeomModel/MohrCircle.h>
+#include <GeomModel/XGeometry.h>
 
 #include <PsgLib\LibraryManager.h>
 #include <PsgLib\GirderLibraryEntry.h>
@@ -567,6 +568,11 @@ Uint16 CBridgeAgentImp::Validate( Uint16 level )
          catch (const WBFL::COGO::XCoordGeom& e)
          {
             ReportGeometryError(e);
+         }
+         catch (const WBFL::Geometry::XGeometry& e)
+         {
+            // The coordinate geometry uses the geometry library, which reports input such as points at the same place in its own way
+            ReportBridgeError(_T("The roadway or the bridge can't be laid out. Check the alignment, the profile, and the piers. (") + e.GetReasonText() + _T(")"));
          }
          guard.Release();
       }

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\LongitudinalRebarData.h>
 #include <LRFD\RebarPool.h>
 #include <WBFLTools\StructuredStorageComAdapter.h>
@@ -89,7 +90,7 @@ HRESULT CLongitudinalRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<I
    {
       var.Clear();
       var.vt = VT_BSTR;
-      pStrLoad->get_Property(_T("RebarType"),&var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("RebarType"),&var);
       std::_tstring strRebarMaterial = OLE2T(var.bstrVal);
    }
 
@@ -97,17 +98,17 @@ HRESULT CLongitudinalRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<I
    {
       var.vt = VT_I4;
 
-      pStrLoad->get_Property(_T("BarGrade"), &var );
+      WBFL::Tools::ReadRequired(pStrLoad, _T("BarGrade"), &var);
       BarGrade = WBFL::Materials::Rebar::Grade(var.lVal);
 
-      pStrLoad->get_Property(_T("BarType"), &var );
+      WBFL::Tools::ReadRequired(pStrLoad, _T("BarType"), &var);
       BarType = WBFL::Materials::Rebar::Type(var.lVal);
    }
 
 
    var.Clear();
    var.vt = VT_INDEX;
-   pStrLoad->get_Property(_T("RebarRowCount"), &var );
+   WBFL::Tools::ReadRequiredCount(pStrLoad, _T("RebarRowCount"), &var);
    IndexType count = VARIANT2INDEX(var);
 
    RebarRows.clear();
@@ -123,28 +124,28 @@ HRESULT CLongitudinalRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<I
       if ( 2 < bar_version )
       {
          var.vt = VT_I4;
-         pStrLoad->get_Property(_T("BarLayout"),         &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("BarLayout"),         &var);
          rebar_row.BarLayout = (pgsTypes::RebarLayoutType)(var.lVal);
 
          var.vt = VT_R8;
-         pStrLoad->get_Property(_T("DistFromEnd"),        &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("DistFromEnd"),        &var);
          rebar_row.DistFromEnd = var.dblVal;
 
          var.vt = VT_R8;
-         pStrLoad->get_Property(_T("BarLength"),        &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("BarLength"),        &var);
          rebar_row.BarLength = var.dblVal;
       }
 
       var.vt = VT_I4;
-      pStrLoad->get_Property(_T("Face"),         &var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("Face"),         &var);
       rebar_row.Face = (pgsTypes::FaceType)(var.lVal);
 
       var.vt = VT_R8;
-      pStrLoad->get_Property(_T("Cover"),        &var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("Cover"),        &var);
       rebar_row.Cover = var.dblVal;
 
       var.vt = VT_I4;
-      pStrLoad->get_Property(_T("NumberOfBars"), &var);
+      WBFL::Tools::ReadRequiredCount(pStrLoad, _T("NumberOfBars"), &var);
       rebar_row.NumberOfBars = var.lVal;
 
       if ( bar_version < 2 )
@@ -155,22 +156,22 @@ HRESULT CLongitudinalRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<I
       else
       {
          var.vt = VT_I4;
-         pStrLoad->get_Property(_T("BarSize"), &var );
+         WBFL::Tools::ReadRequired(pStrLoad, _T("BarSize"), &var);
          rebar_row.BarSize = WBFL::Materials::Rebar::Size(var.lVal);
       }
 
       var.vt = VT_R8;
-      pStrLoad->get_Property(_T("BarSpacing"), &var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("BarSpacing"), &var);
       rebar_row.BarSpacing = var.dblVal;
 
       if (3 < bar_version)
       {
          // added in version 4
          var.vt = VT_BOOL;
-         pStrLoad->get_Property(_T("ExtendedLeft"), &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("ExtendedLeft"), &var);
          rebar_row.bExtendedLeft = (var.boolVal == VARIANT_TRUE);
 
-         pStrLoad->get_Property(_T("ExtendedRight"), &var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("ExtendedRight"), &var);
          rebar_row.bExtendedRight = (var.boolVal == VARIANT_TRUE);
       }
 

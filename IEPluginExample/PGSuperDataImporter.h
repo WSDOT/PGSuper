@@ -40,9 +40,9 @@ public:
 
    // IDataImporter
 public:
-   STDMETHOD(Init)(UINT nCmdID) override;
+   void Init(UINT nCmdID) override;
    CString GetMenuText() const override;
    HBITMAP GetBitmapHandle() const override;
    CString GetCommandHintText() const override;
-   HRESULT Import(std::shared_ptr<WBFL::EAF::Broker> pBroker) override;
+   void Import(std::shared_ptr<WBFL::EAF::Broker> pBroker) override;
 };

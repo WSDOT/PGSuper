@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\StressTendonActivity.h>
 
 ///////////////////////////////////////////////////////////////////////
@@ -221,7 +222,7 @@ HRESULT CStressTendonActivity::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IE
       {
          IndexType nTendons;
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("Count"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
          nTendons = VARIANT2INDEX(var);
          m_Tendons.clear();
 

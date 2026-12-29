@@ -40,6 +40,8 @@
 #include <PsgLib\DeckDescription.h>
 #include <PsgLIb/TrafficBarrierEntry.h>
 #include <psgLib/GirderLibraryEntry.h>
+#include <psgLib/PGSExceptions.h>
+#include <format>
 
 enum Type { A615  = 0x1000,  // ASTM A615
             A706  = 0x2000,  // ASTM A706
@@ -95,9 +97,8 @@ CKDOTDataExporter::CKDOTDataExporter()
 /////////////////////////////////////////////////////////////////////////////
 // CKDOTDataExporter
 
-HRESULT CKDOTDataExporter::Init(UINT nCmdID)
+void CKDOTDataExporter::Init(UINT nCmdID)
 {
-   return S_OK;
 }
 
 CString CKDOTDataExporter::GetMenuText() const
@@ -115,7 +116,7 @@ CString CKDOTDataExporter::GetCommandHintText() const
    return CString("Export PGSuper data to KDOT CAD XML format\nExport PGSuper data to KDOT CAD format");
 }
 
-HRESULT CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
+void CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
@@ -156,7 +157,7 @@ HRESULT CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
    else
    {
 	   // Just do nothing if CANCEL
-       return S_OK;
+       return;
    }
 
    // use the PGSuper document file name, with the extension changed, as the default file name
@@ -168,24 +169,19 @@ HRESULT CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
    CFileDialog dlgFile(FALSE,_T("*.xml"),strDefaultFileName,OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT,_T("KDOT CAD Export(*.xml)|*.xml"));
    if ( dlgFile.DoModal() == IDCANCEL )
    {
-      return S_OK;
+      return;
    }
 
    CString strFileName = dlgFile.GetPathName();
 
-   HRESULT hr = Export(pBroker,strFileName,girderKeys);
+   Export(pBroker,strFileName,girderKeys);
 
-   if ( SUCCEEDED(hr) )
-   {
-      CString strMsgSuccess;
-      strMsgSuccess.Format(_T("Data for was successfully exported to the File \n\n %s"),strFileName);
-      AfxMessageBox(strMsgSuccess,MB_OK | MB_ICONINFORMATION);
-   }
-
-   return S_OK;
+   CString strMsgSuccess;
+   strMsgSuccess.Format(_T("The data was successfully exported to the file\n\n%s"),strFileName);
+   AfxMessageBox(strMsgSuccess,MB_OK | MB_ICONINFORMATION);
 }
 
-HRESULT CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CString& strFileName, const std::vector<CGirderKey>& girderKeys)
+void CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CString& strFileName, const std::vector<CGirderKey>& girderKeys)
 {
    { // scope the progress window
    GET_IFACE2(pBroker,IEAFProgress,pProgress);
@@ -1039,26 +1035,21 @@ HRESULT CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CSt
       std::ofstream ofile(strFileName.GetBuffer());
 
       KDOT::KDOTExport_(ofile,kdot_export,map);
+      ofile.close();
+      if ( !ofile )
+      {
+         PGS_THROW_UNWIND(ExportFailed, std::format(_T("Your data wasn't exported for KDOT CAD. {} can't be written."),strFileName.GetString()));
+      }
    }
    catch ( const xml_schema::exception& e)
    {
-      // an xml schema error has occured. Give the user a nice message and include the message from the exception so we have a
-      // fighting chance of resolving the issue.
+      // The message has the text of the exception, so there is a chance of finding what is wrong with the data
       CString strMsg;
-      strMsg.Format(_T("An error has occured. Your PGSuper data could not be exported for KDOT CAD.\n\n(%s)"),e.what());
-      AfxMessageBox(strMsg);
-      return S_OK;
+      strMsg.Format(_T("Your data wasn't exported for KDOT CAD.\n\n(%s)"),CString(e.what()));
+      PGS_THROW_UNWIND(ExportFailed, strMsg.GetString());
    }
-   catch (... )
-   {
-      // an error outside our scope has occured. tell the user we can't export their data... then re-throw the exception and let PGSuper deal with it
-      // this happens sometimes if live load distribution factors couldn't be computed or another calculation failed (PGS::XUnwind)
-      AfxMessageBox(_T("An error has occured. Your PGSuper data could not be exported for KDOT CAD.\n\nLook in the PGSuper Status Center for additional information."));
-      throw;
-   }
+   // Any other exception goes on to the program. One that happens is that live load distribution factors can't be computed (PGS::XUnwind)
    } // progress window scope
-
-   return S_OK;
 }
 
 //////////////////////////////////////////////////
@@ -1068,7 +1059,7 @@ CString CKDOTDataExporter::GetDocumentationSetName() const
    return CString(_T("KDOT"));
 }
 
-STDMETHODIMP CKDOTDataExporter::LoadDocumentationMap()
+bool CKDOTDataExporter::LoadDocumentationMap()
 {
    CString strDocSetName = GetDocumentationSetName();
 
@@ -1078,8 +1069,7 @@ STDMETHODIMP CKDOTDataExporter::LoadDocumentationMap()
 
    CString strDocMapFile = EAFGetDocumentationMapFile(strDocSetName,strDocumentationURL);
 
-   VERIFY(EAFLoadDocumentationMap(strDocMapFile,m_HelpTopics));
-   return S_OK;
+   return EAFLoadDocumentationMap(strDocMapFile,m_HelpTopics);
 }
 
 std::pair<WBFL::EAF::HelpResult,CString> CKDOTDataExporter::GetDocumentLocation(UINT nHID) const

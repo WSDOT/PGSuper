@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib/PrecastSegmentData.h>
 #include <PsgLib/SplicedGirderData.h>
 #include <PsgLib/BridgeDescription2.h>
@@ -1316,7 +1317,7 @@ HRESULT CPrecastSegmentData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
          pStrLoad->BeginUnit(_T("HaunchDepthsPerSegment"));
 
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("nValues"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("nValues"), &var);
          IndexType nvals = VARIANT2INDEX(var);
          var.vt = VT_R8;
          for (IndexType iv = 0; iv < nvals; iv++)

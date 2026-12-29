@@ -1,3 +1,8 @@
+// The events. EventSinkManager::Fire calls every receiver, also when one of them fails, which is an error in the program: a receiver only
+// discards its results or marks them out of date, and calculates later, when somebody asks. If a receiver fails, nobody knows which of
+// its results are old, so Fire ends with XShutDown: the user can save, and the program closes.
+// The receivers don't implement IInvalidateAll. It would call the function that has just failed.
+
 ///////////////////////////////////////////////////////////////////////
 // PGSuper - Prestressed Girder SUPERstructure Design and Analysis
 // Copyright © 1999-2026  Washington State Department of Transportation
@@ -30,20 +35,8 @@ public:
 
 //IExtendUIEventSink : IUnknown
 public:
-	HRESULT Fire_OnUIHintsReset()
+	void Fire_OnUIHintsReset()
 	{
-		//T* pT = (T*)this;
-		//pT->Lock();
-		HRESULT ret = S_OK;
-		for(auto& [id,sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   if (callback != nullptr)
-			{
-				ret = callback->OnHintsReset();
-			}
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnHintsReset"), &T::OnHintsReset);
 	}
 };

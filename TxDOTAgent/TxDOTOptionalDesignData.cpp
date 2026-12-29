@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include "TxDOTOptionalDesignData.h"
 
 #include <Units\Convert.h>
@@ -373,11 +374,11 @@ HRESULT CTxDOTOptionalDesignData::Load(IStructuredLoad* pStrLoad,std::shared_ptr
 
       // Girder Data
       hr = pStrLoad->BeginUnit(_T("OriginalDesignGirderData"));
-      m_OriginalDesignGirderData.Load(pStrLoad, pProgress);
+      WBFL::Tools::ThrowIfLoadFailed(m_OriginalDesignGirderData.Load(pStrLoad, pProgress));
       hr = pStrLoad->EndUnit();
 
       hr = pStrLoad->BeginUnit(_T("PrecasterDesignGirderData"));
-      m_PrecasterDesignGirderData.Load(pStrLoad, pProgress);
+      WBFL::Tools::ThrowIfLoadFailed(m_PrecasterDesignGirderData.Load(pStrLoad, pProgress));
       hr = pStrLoad->EndUnit();
 
       // last unit - fires an error if this is called...?

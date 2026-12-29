@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\DeckDescription.h>
 #include "BridgeDescription.h"
 #include <Units\Convert.h>
@@ -260,7 +261,7 @@ HRESULT CDeckDescription::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPro
       else
       {
          var.vt = VT_INDEX;
-         pStrLoad->get_Property(_T("DeckEdgePointCount"),&var);
+         WBFL::Tools::ReadRequiredCount(pStrLoad, _T("DeckEdgePointCount"), &var);
          IndexType nPoints = VARIANT2INDEX(var);
 
          if ( 0 < nPoints && nPoints != INVALID_INDEX )
@@ -269,7 +270,7 @@ HRESULT CDeckDescription::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPro
             for ( IndexType i = 0; i < nPoints; i++ )
             {
                CDeckPoint point;
-               point.Load(pStrLoad,pProgress);
+               WBFL::Tools::ThrowIfLoadFailed(point.Load(pStrLoad,pProgress));
                DeckEdgePoints.push_back(point);
             }
             pStrLoad->EndUnit();
@@ -339,7 +340,7 @@ HRESULT CDeckDescription::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPro
       {
          var.Clear();
          var.vt = VT_BOOL;
-         pStrLoad->get_Property(_T("InputAsDepthAndDensity"),&var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("InputAsDepthAndDensity"),&var);
          bInputAsDepthAndDensity = (var.boolVal == VARIANT_TRUE ? true : false);
 
          if ( bInputAsDepthAndDensity )
@@ -361,7 +362,7 @@ HRESULT CDeckDescription::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPro
          {
             var.Clear();
             var.vt = VT_R8;
-            pStrLoad->get_Property(_T("OverlayWeight"),&var); // added in version 3.0
+            WBFL::Tools::ReadRequired(pStrLoad, _T("OverlayWeight"),&var); // added in version 3.0
             OverlayWeight = var.dblVal;
          }
 
@@ -512,17 +513,17 @@ HRESULT CDeckDescription::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPro
       {
          pStrLoad->BeginUnit(_T("Condition"));
          var.vt = VT_I4;
-         pStrLoad->get_Property(_T("ConditionFactorType"),&var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("ConditionFactorType"),&var);
          Condition = (pgsTypes::ConditionFactorType)(var.lVal);
 
          var.vt = VT_R8;
-         pStrLoad->get_Property(_T("ConditionFactor"),&var);
+         WBFL::Tools::ReadRequired(pStrLoad, _T("ConditionFactor"),&var);
          ConditionFactor = var.dblVal;
       
          pStrLoad->EndUnit();
       }
 
-      DeckRebarData.Load(pStrLoad,pProgress);
+      WBFL::Tools::ThrowIfLoadFailed(DeckRebarData.Load(pStrLoad,pProgress));
 
       // in some 2.1 Beta versions we stored deck edge points for NoDeck and CompositeOverlay decks
       // these decks should have any points so clear them out right now.

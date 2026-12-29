@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include "resource.h"
 #include "TxDOTOptionalDesignGirderData.h"
 #include "TxDOTOptionalDesignData.h"
@@ -307,7 +308,7 @@ HRESULT CTxDOTOptionalDesignGirderData::Load(IStructuredLoad* pStrLoad,std::shar
 
          var.Clear();
          var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("NumStrands"), &var );
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumStrands"), &var);
          m_NumStrands = var.lVal;
 
          var.Clear();
@@ -337,7 +338,7 @@ HRESULT CTxDOTOptionalDesignGirderData::Load(IStructuredLoad* pStrLoad,std::shar
 
          var.Clear();
          var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("StrandRowsAtCLCount"), &var );
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("StrandRowsAtCLCount"), &var);
          Int32 rowcount = var.lVal;
 
          for (Int32 ir=0; ir<rowcount; ir++)
@@ -363,7 +364,7 @@ HRESULT CTxDOTOptionalDesignGirderData::Load(IStructuredLoad* pStrLoad,std::shar
 
          var.Clear();
          var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("StrandRowsAtEndsCount"), &var );
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("StrandRowsAtEndsCount"), &var);
          rowcount = var.lVal;
 
          if (IsVersion1AndStraight)
@@ -413,12 +414,12 @@ HRESULT CTxDOTOptionalDesignGirderData::Load(IStructuredLoad* pStrLoad,std::shar
          pStrLoad->BeginUnit(_T("StraightStrands"));
          var.Clear();
          var.vt = VT_UI2;
-         pStrLoad->get_Property(_T("NumStraightFill"), &var );
+         WBFL::Tools::ReadRequiredCount(pStrLoad, _T("NumStraightFill"), &var);
          StrandIndexType nums = var.uiVal;
          for (StrandIndexType is=0; is<nums; is++)
          {
             CDirectStrandFillInfo fi;
-            fi.Load(pStrLoad);
+            WBFL::Tools::ThrowIfLoadFailed(fi.Load(pStrLoad));
             m_DirectFilledStraightStrands.AddFill(fi);
          }
          pStrLoad->EndUnit();  
@@ -429,14 +430,14 @@ HRESULT CTxDOTOptionalDesignGirderData::Load(IStructuredLoad* pStrLoad,std::shar
          long nDebondInfo;
          var.Clear();
          var.vt = VT_I4;
-         pStrLoad->get_Property(_T("DebondInfoCount"),&var);
+         WBFL::Tools::ReadRequiredCount(pStrLoad, _T("DebondInfoCount"), &var);
          nDebondInfo = var.lVal;
 
          int i = 0;
          for ( i = 0; i < nDebondInfo; i++ )
          {
             CDebondData debond_info;
-            debond_info.Load(pStrLoad,pProgress);
+            WBFL::Tools::ThrowIfLoadFailed(debond_info.Load(pStrLoad,pProgress));
             m_DirectFilledStraightDebond.push_back(debond_info);
          }
 

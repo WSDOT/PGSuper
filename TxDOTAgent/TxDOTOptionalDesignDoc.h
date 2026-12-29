@@ -139,6 +139,8 @@ public:
    // listen to data events
    void OnTxDotDataChanged(int change) override;
 
+   bool DiscardResults() override;
+
 
 // Overrides
 	// ClassWizard generated virtual function overrides

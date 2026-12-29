@@ -531,7 +531,7 @@ HRESULT CPGSuperDocProxyAgent::OnBridgeChanged(CBridgeChangedHint* pHint)
       else
       {
          const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(selection.GroupIdx);
-         if ( pGroup == nullptr || pGroup->GetGirderCount() < selection.GirderIdx )
+         if ( pGroup == nullptr || pGroup->GetGirderCount() <= selection.GirderIdx )
          {
             // the selected girder no longer exists
             bClearSelection = true;

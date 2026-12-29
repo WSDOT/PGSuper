@@ -42,6 +42,8 @@
 #include <IFace\Constructability.h>
 #include <IFace\Project.h>
 #include <IFace/PointOfInterest.h>
+#include <psgLib/PGSExceptions.h>
+#include <format>
 
 #include <MfcTools\XUnwind.h>
 #include <MFCTools\VersionInfo.h>
@@ -109,10 +111,9 @@ CTxDOTCadExporter::~CTxDOTCadExporter()
 
 /////////////////////////////////////////////////////////////////////////////
 // IPGSuperExporter
-STDMETHODIMP CTxDOTCadExporter::Init(UINT nCmdID)
+void CTxDOTCadExporter::Init(UINT nCmdID)
 {
    // we don't need to save our command ID
-   return S_OK;
 }
 
 CString CTxDOTCadExporter::GetMenuText() const
@@ -130,7 +131,7 @@ CString CTxDOTCadExporter::GetCommandHintText() const
    return CString("Export TxDOT CAD Data\nExport TxDOT CAD Data");
 }
 
-STDMETHODIMP CTxDOTCadExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
+void CTxDOTCadExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
 {
    GET_IFACE2(pBroker, ISelection, pSelection);
    CSelection selection = pSelection->GetSelection();
@@ -177,26 +178,25 @@ STDMETHODIMP CTxDOTCadExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroke
       else
       {
          // Just do nothing if CANCEL
-         return S_OK;
+         return;
       }
    }
 
    if (fileDataType == exportCADData::cdtGirderDesignData || fileDataType == exportCADData::cdtLegacyTextGirderData)
    {
-      return ExportGirderDesignData(pBroker, girderKeys, fileDataType, fileFormat);
+      ExportGirderDesignData(pBroker, girderKeys, fileDataType, fileFormat);
    }
    else if (fileDataType == exportCADData::cdtHaunchAndDeflectionData)
    {
-      return ExportHaunchDeflectionData(pBroker, girderKeys, fileDataType, fileFormat);
+      ExportHaunchDeflectionData(pBroker, girderKeys, fileDataType, fileFormat);
    }
    else
    {
-      ATLASSERT(0);
-      return E_FAIL;
+      PRECONDITION(fileDataType == exportCADData::cdtHaunchAndDeflectionData); // the dialog has another kind of data
    }
 }
 
-HRESULT CTxDOTCadExporter::ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, exportCADData::cdtExportDataType fileDataType, exportCADData::ctxFileFormatType fileFormat)
+void CTxDOTCadExporter::ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, exportCADData::cdtExportDataType fileDataType, exportCADData::ctxFileFormatType fileFormat)
 {
    // Generic class for writing CAD format (Excel or CSV) to a specific CTxDataExporter
    TxDOTCadWriter cadWriter;
@@ -223,13 +223,11 @@ HRESULT CTxDOTCadExporter::ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Bro
 
    if (isIBeam && isDebonded)
    {
-      ::AfxMessageBox(_T("Error: The list of girders selected for export contains an I Beam with debonded strands. This is an invalid strand layout for CAD export. CAD export cannot continue."));
-      return E_FAIL;
+      PGS_THROW_UNWIND(ExportFailed, _T("The list of girders selected for export contains an I Beam with debonded strands. This is an invalid strand layout for CAD export. CAD export cannot continue."));
    }
    else if (isHarped && isDebonded)
    {
-      ::AfxMessageBox(_T("Error: The list of girders selected for export have a mix of harped and debonded strands. CAD export cannot continue."));
-      return E_FAIL;
+      PGS_THROW_UNWIND(ExportFailed, _T("The list of girders selected for export have a mix of harped and debonded strands. CAD export cannot continue."));
    }
 
    // Factory the specific file format exporter and its associated information
@@ -269,8 +267,7 @@ HRESULT CTxDOTCadExporter::ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Bro
       if (!DoesFileExist(templateName))
       {
          CString errMsg = CString(_T("The Excel template file at ")) + templateName + CString(_T(" does not exist. This is likely an installation problem. CAD export cannot continue."));
-         ::AfxMessageBox(errMsg);
-         return E_FAIL;
+         PGS_THROW_UNWIND(ExportFailed, errMsg.GetString());
       }
 
       // Make the exporter
@@ -315,8 +312,7 @@ HRESULT CTxDOTCadExporter::ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Bro
    }
    else
    {
-      ATLASSERT(0); 
-      return E_FAIL;
+      PRECONDITION(fileFormat == exportCADData::ctxCSV); // the dialog has another file format
    }
 
    // Create SAVEAS file dialog box object 
@@ -337,17 +333,16 @@ HRESULT CTxDOTCadExporter::ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Bro
 			int stm = AfxMessageBox(msg,MB_YESNOCANCEL|MB_ICONQUESTION);
          if (stm != IDYES)
          {
-            pExporter->Fail();
-            return S_OK;
+            if (pExporter) pExporter->Fail(); // the legacy text file is written without one
+            return;
          }
          else
          {
             if (0 == ::DeleteFile( file_path ))
             {
                CString errMsg = CString(_T("Error deleting the file: \" ")) + file_path + CString(_T(" \". Could it be open in another program (e.g., Excel)? CAD export cannot continue."));
-               ::AfxMessageBox(errMsg);
-               pExporter->Fail();
-               return E_FAIL;
+               if (pExporter) pExporter->Fail();
+               PGS_THROW_UNWIND(ExportFailed, errMsg.GetString());
             } 
          }
 		}
@@ -381,9 +376,7 @@ HRESULT CTxDOTCadExporter::ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Bro
 
                if (CAD_SUCCESS != cadWriter.WriteCADDataToFile(*pExporter, pBroker, girderKey, strand_layout, table_layout, isIBeam))
                {
-                  AfxMessageBox(_T("Warning: An error occured while writing to File"));
-                  pExporter->Fail();
-                  return S_OK;
+                  PGS_THROW_UNWIND(ExportFailed, std::format(_T("The CAD data wasn't exported. An error occurred while {} was written."), file_path.GetString()));
                }
 
                pProgress->Increment();
@@ -392,15 +385,12 @@ HRESULT CTxDOTCadExporter::ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Bro
             // Close the open file
             if (!pExporter->Commit(file_path))
             {
-               AfxMessageBox(_T("File Creation Aborted"), MB_ICONINFORMATION | MB_OK);
-               pExporter->Fail();
-               return E_FAIL;
+               PGS_THROW_UNWIND(ExportFailed, std::format(_T("The CAD data wasn't exported. {} can't be written."), file_path.GetString()));
             }
          } // autoprogress scope
-         catch (...)
+         catch (...) // conformance: Excel is closed, and the exception goes on unchanged
          {
-            // must catch so progress window goes out of scope and gets destroyed
-            // must rethrow to get the exception into MFC
+            pExporter->Fail();
             throw;
          }
 
@@ -413,11 +403,9 @@ HRESULT CTxDOTCadExporter::ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Bro
 //         pProgress->UpdateMessage(_T("Writing Top Strand Research Data"));
 //         raised_strand_research(pBroker, girderKeys);
 	}
-
-   return S_OK;
 }
 
-HRESULT CTxDOTCadExporter::ExportHaunchDeflectionData(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, exportCADData::cdtExportDataType fileDataType, exportCADData::ctxFileFormatType fileFormat)
+void CTxDOTCadExporter::ExportHaunchDeflectionData(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, exportCADData::cdtExportDataType fileDataType, exportCADData::ctxFileFormatType fileFormat)
 {
    // Factory the specific file format exporter and its associated information
    std::unique_ptr<CTxDataExporter> pExporter;
@@ -440,8 +428,7 @@ HRESULT CTxDOTCadExporter::ExportHaunchDeflectionData(std::shared_ptr<WBFL::EAF:
       if (!DoesFileExist(templateName))
       {
          CString errMsg = CString(_T("The Excel template file at ")) + templateName + CString(_T(" does not exist. This is likely an installation problem. CAD haunch and deflection export cannot continue."));
-         ::AfxMessageBox(errMsg);
-         return E_FAIL;
+         PGS_THROW_UNWIND(ExportFailed, errMsg.GetString());
       }
 
       // Make the exporter
@@ -473,9 +460,7 @@ HRESULT CTxDOTCadExporter::ExportHaunchDeflectionData(std::shared_ptr<WBFL::EAF:
    }
    else
    {
-      ATLASSERT(0);
-      ::AfxMessageBox(_T("Invalid CAD export file format selected"));
-      return E_FAIL;
+      PRECONDITION(fileFormat == exportCADData::ctxCSV); // the dialog has another file format
    }
 
    // Create SAVEAS file dialog box object 
@@ -497,23 +482,25 @@ HRESULT CTxDOTCadExporter::ExportHaunchDeflectionData(std::shared_ptr<WBFL::EAF:
          int stm = AfxMessageBox(msg, MB_YESNOCANCEL | MB_ICONQUESTION);
          if (stm != IDYES)
          {
-            pExporter->Fail();
-            return S_OK;
+            if (pExporter) pExporter->Fail(); // the legacy text file is written without one
+            return;
          }
          else
          {
             if (0 == ::DeleteFile(file_path))
             {
                CString errMsg = CString(_T("Error deleting the file: \" ")) + file_path + CString(_T(" \". Could it be open in another program (e.g., Excel)? CAD export cannot continue."));
-               ::AfxMessageBox(errMsg);
-               pExporter->Fail();
-               return E_FAIL;
+               if (pExporter) pExporter->Fail();
+               PGS_THROW_UNWIND(ExportFailed, errMsg.GetString());
             }
          }
       }
    }
-
-
+   else
+   {
+      pExporter->Fail();
+      return; // without this, Cancel went on and exported to a file without a name
+   }
 
    // Get down to dumping data
    try
@@ -662,15 +649,12 @@ HRESULT CTxDOTCadExporter::ExportHaunchDeflectionData(std::shared_ptr<WBFL::EAF:
       // Close the open file
       if (!pExporter->Commit(file_path))
       {
-         AfxMessageBox(_T("File Creation Aborted"), MB_ICONINFORMATION | MB_OK);
-         pExporter->Fail();
-         return E_FAIL;
+         PGS_THROW_UNWIND(ExportFailed, std::format(_T("The CAD data wasn't exported. {} can't be written."), file_path.GetString()));
       }
    } // autoprogress scope
-   catch (...)
+   catch (...) // conformance: Excel is closed, and the exception goes on unchanged
    {
-      // must catch so progress window goes out of scope and gets destroyed
-      // must rethrow to get the exception into MFC
+      pExporter->Fail();
       throw;
    }
 
@@ -678,8 +662,6 @@ HRESULT CTxDOTCadExporter::ExportHaunchDeflectionData(std::shared_ptr<WBFL::EAF:
    CString msg(_T("File: "));
    msg += file_path + _T(" file created successfully.");
    AfxMessageBox(msg, MB_ICONINFORMATION | MB_OK);
-
-   return S_OK;
 }
 
 //////////////////////////////////////////////////
@@ -689,7 +671,7 @@ CString CTxDOTCadExporter::GetDocumentationSetName() const
    return CString("TxCADExport");
 }
 
-STDMETHODIMP CTxDOTCadExporter::LoadDocumentationMap()
+bool CTxDOTCadExporter::LoadDocumentationMap()
 {
    CString strDocSetName(GetDocumentationSetName());
 
@@ -699,8 +681,7 @@ STDMETHODIMP CTxDOTCadExporter::LoadDocumentationMap()
 
    CString strDocMapFile = EAFGetDocumentationMapFile(strDocSetName,strDocumentationURL);
 
-   VERIFY(EAFLoadDocumentationMap(strDocMapFile,m_HelpTopics));
-   return S_OK;
+   return EAFLoadDocumentationMap(strDocMapFile,m_HelpTopics);
 }
 
 std::pair<WBFL::EAF::HelpResult,CString> CTxDOTCadExporter::GetDocumentLocation(UINT nHID) const

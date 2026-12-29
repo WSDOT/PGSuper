@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <System/InputRules.h>
 #include <PsgLib/BridgeDescription2.h>
 #include <PsgLib/GirderData.h>
@@ -505,7 +506,7 @@ HRESULT CBridgeDescription2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
       if ( m_bSameNumberOfGirders )
       {
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("GirderCount"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("GirderCount"), &var);
          m_nGirders = VARIANT2INDEX(var);
       }
 
@@ -672,7 +673,7 @@ HRESULT CBridgeDescription2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
 
             m_HaunchDepths.clear();
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("nValues"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("nValues"), &var);
             IndexType nvals = VARIANT2INDEX(var);
 
             var.vt = VT_R8;
@@ -723,7 +724,7 @@ HRESULT CBridgeDescription2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
 
       hr = pStrLoad->BeginUnit(_T("Piers"));
       var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("PierCount"),&var);
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("PierCount"), &var);
       PierIndexType nPiers = VARIANT2INDEX(var);
       PierIndexType pierIdx = 0;
       // allocate, number, and associated all piers with bridge before loading
@@ -747,7 +748,7 @@ HRESULT CBridgeDescription2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
 
       pStrLoad->BeginUnit(_T("TemporarySupports"));
       var.vt = VT_INDEX;
-      pStrLoad->get_Property(_T("TemporarySupportCount"),&var);
+      WBFL::Tools::ReadRequiredCount(pStrLoad, _T("TemporarySupportCount"), &var);
       SupportIndexType nTS = VARIANT2INDEX(var);
       for ( SupportIndexType tsIdx = 0; tsIdx < nTS; tsIdx++ )
       {
@@ -806,7 +807,7 @@ HRESULT CBridgeDescription2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
       // load girder groups
       hr = pStrLoad->BeginUnit(_T("GirderGroups"));
       var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("GirderGroupCount"),&var);
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("GirderGroupCount"), &var);
       GroupIndexType nGroups = VARIANT2INDEX(var);
       for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
       {

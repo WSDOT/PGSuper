@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\DebondData.h>
 
 CDebondData::CDebondData() :
@@ -44,7 +45,7 @@ HRESULT CDebondData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
       needsConversion = false;
 
       var.vt = VT_INDEX;
-      pStrLoad->get_Property(_T("Strand"),    &var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("Strand"),    &var);
       strandTypeGridIdx = VARIANT2INDEX(var);
    }
    else
@@ -53,18 +54,18 @@ HRESULT CDebondData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
       needsConversion = true;
 
       var.vt = VT_INDEX;
-      pStrLoad->get_Property(_T("Strand1"),    &var); // save only index 1 - old version was indexed to total filled strands 
+      WBFL::Tools::ReadRequired(pStrLoad, _T("Strand1"),    &var); // save only index 1 - old version was indexed to total filled strands 
       strandTypeGridIdx = VARIANT2INDEX(var);
 
-      pStrLoad->get_Property(_T("Strand2"),    &var);
+      WBFL::Tools::ReadRequired(pStrLoad, _T("Strand2"),    &var);
    }
 
    var.vt = VT_R8;
-   pStrLoad->get_Property(_T("Length1"),      &var);
+   WBFL::Tools::ReadRequired(pStrLoad, _T("Length1"),      &var);
    Length[pgsTypes::metStart] = var.dblVal;
 
    var.vt = VT_R8;
-   pStrLoad->get_Property(_T("Length2"),    &var);
+   WBFL::Tools::ReadRequired(pStrLoad, _T("Length2"),    &var);
    Length[pgsTypes::metEnd] = var.dblVal;
 
    pStrLoad->EndUnit();

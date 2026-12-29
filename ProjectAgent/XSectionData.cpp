@@ -26,6 +26,7 @@ CLASS
 ****************************************************************************/
 
 #include "stdafx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include "ProjectAgent.h"
 #include "XSectionData.h"
 #include <Units\Convert.h>
@@ -336,7 +337,7 @@ HRESULT CXSectionData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgre
 
       var.Clear();
       var.vt = VT_I2;
-      hr = pStrLoad->get_Property(_T("GdrLineCount"), &var );
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("GdrLineCount"), &var);
       GdrLineCount = var.iVal;
 
       var.Clear();
@@ -576,7 +577,7 @@ HRESULT CXSectionData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgre
 
       if ( 10.0 <= version )
       {
-         DeckRebarData.Load(pStrLoad,pProgress);
+         WBFL::Tools::ThrowIfLoadFailed(DeckRebarData.Load(pStrLoad,pProgress));
       }
 
       hr = pStrLoad->EndUnit();

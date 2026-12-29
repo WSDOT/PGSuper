@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\RemoveTemporarySupportsActivity.h>
 
 
@@ -143,7 +144,7 @@ HRESULT CTemporarySupportActivityBase::Load(IStructuredLoad* pStrLoad,std::share
       if ( m_bEnabled )
       {
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("Count"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
          SupportIndexType N = VARIANT2INDEX(var);
          var.vt = VT_ID;
          for ( SupportIndexType i = 0; i < N; i++ )

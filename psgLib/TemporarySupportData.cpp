@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib/TemporarySupportData.h>
 #include <PsgLib/SpanData2.h>
 #include <PsgLib/PierData2.h>
@@ -295,14 +296,14 @@ HRESULT CTemporarySupportData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IE
       {
          if ( m_ConnectionType != pgsTypes::tsctContinuousSegment )
          {
-            m_Spacing.Load(pStrLoad,pProgress);
+            WBFL::Tools::ThrowIfLoadFailed(m_Spacing.Load(pStrLoad,pProgress));
          }
       }
       else
       {
          if ( m_ConnectionType != pgsTypes::tsctContinuousSegment && !::IsBridgeSpacing(pBridgeDesc->GetGirderSpacingType()) )
          {
-            m_Spacing.Load(pStrLoad,pProgress);
+            WBFL::Tools::ThrowIfLoadFailed(m_Spacing.Load(pStrLoad,pProgress));
          }
       }
 

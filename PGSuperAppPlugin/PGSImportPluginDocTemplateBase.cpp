@@ -23,6 +23,7 @@
 #include "stdafx.h"
 #include "PGSuperApp.h"
 #include "PGSImportPluginDocTemplateBase.h"
+#include "PluginCall.h"
 
 #include <IFace/Tools.h>
 #include <IFace\Project.h>
@@ -80,9 +81,9 @@ BOOL CPGSImportPluginDocTemplateBase::DoOpenDocumentFile(LPCTSTR lpszPathName,BO
 
    // do the importing
    // this is where the importer does its thing and build a new bridge model
-   if ( FAILED(pTemplateItem->m_Importer->Import(broker)) )
+   if ( !PGS::CallPlugin(pTemplateItem->GetName().GetString(), [&] { return pTemplateItem->m_Importer->Import(broker); }) )
    {
-      return FALSE;
+      return FALSE; // the user cancelled, or knows why. The caller discards the new project, as it does if the importer throws
    }
 
    // Can't release events here because the views have not yet been created

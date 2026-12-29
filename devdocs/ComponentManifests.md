@@ -17,7 +17,7 @@ building a Project Importer, Data Importer, Data Exporter, or Extension Agent (s
 # What a manifest is
 A manifest is a JSON file listing one or more components: each component's friendly name, CLSID,
 the DLL that implements it, and the component category (or categories - see below) it belongs to.
-Here is a real manifest, `Examples.Manifest.PGSuper`, that registers the example plug-ins covered by
+Here is a real manifest, `DoNotDistribute_Examples.Manifest.PGSuper`, that registers the example plug-ins covered by
 \ref creating_a_project_importer "Creating a Project Importer",
 \ref creating_a_data_plugin "Creating a Data Plugin", and
 \ref creating_an_extension_agent "Creating an Extension Agent":
@@ -85,6 +85,10 @@ Building a small utility this way instead of hand-editing JSON pays off as soon 
 than one component, more than one target application, or want the manifest regenerated
 automatically as part of your build - `RegisterComponent`/`Save` guarantee well-formed output and a
 single source of truth for your CLSIDs, categories, and DLL names.
+
+**A CLSID is used once.** If two manifests in the folder list the same CLSID, the broker and the plug-in
+managers use the first component and ignore the other one. The log then has a warning with the category
+`EAF.Components`. Delete the old manifest when you rename one, because a build does not remove it.
 
 # Naming and placement
 Manifest files must be named `<Type>.Manifest.<Application>`, where `Type` is any descriptive label

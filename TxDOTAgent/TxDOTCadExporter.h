@@ -42,21 +42,21 @@ public:
 
 // IDataExporter
 public:
-   STDMETHOD(Init)(UINT nCmdID) override;
+   void Init(UINT nCmdID) override;
    CString GetMenuText() const override;
    HBITMAP GetBitmapHandle() const override;
    CString GetCommandHintText() const override;
-   STDMETHOD(Export)(/*[in]*/std::shared_ptr<WBFL::EAF::Broker> pBroker) override;
+   void Export(std::shared_ptr<WBFL::EAF::Broker> pBroker) override;
 
 // IPluginDocumentation
 public:
    CString GetDocumentationSetName() const override;
-   STDMETHOD(LoadDocumentationMap)() override;
+   bool LoadDocumentationMap() override;
    std::pair<WBFL::EAF::HelpResult,CString> GetDocumentLocation(UINT nHID) const override;
 
 private:
-   HRESULT ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, exportCADData::cdtExportDataType fileDataType, exportCADData::ctxFileFormatType fileFormat);
-   HRESULT ExportHaunchDeflectionData(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, exportCADData::cdtExportDataType fileDataType, exportCADData::ctxFileFormatType fileFormat);
+   void ExportGirderDesignData(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, exportCADData::cdtExportDataType fileDataType, exportCADData::ctxFileFormatType fileFormat);
+   void ExportHaunchDeflectionData(std::shared_ptr<WBFL::EAF::Broker> pBroker, const std::vector<CGirderKey>& girderKeys, exportCADData::cdtExportDataType fileDataType, exportCADData::ctxFileFormatType fileFormat);
 
    std::map<UINT,CString> m_HelpTopics;
    CString GetDocumentationURL() const;

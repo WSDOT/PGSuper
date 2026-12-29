@@ -27,7 +27,10 @@
 Uint32 PGS::InputRuleSet::GetSetOfRule(const std::_tstring& rule)
 {
    // Rules that aren't here are from set 1. Example: { _T("PGS.Deck.Depth"), 2 } if the rule for the depth became stricter in set 2.
-   static const std::map<std::_tstring, Uint32> laterRules{};
+   static const std::map<std::_tstring, Uint32> laterRules
+   {
+      { _T("PGS.Timeline.CuringTime"), 2 },
+   };
    const auto found = laterRules.find(rule);
    return found == laterRules.end() ? 1 : found->second;
 }

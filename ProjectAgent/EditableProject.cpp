@@ -439,7 +439,7 @@ void CProjectAgentImp::RepairMissingBridgeLibraryEntries()
       }
    }
 
-   GET_IFACE(IEAFStatusCenter, pStatusCenter);
+   GET_IFACE_NOCHECK(IEAFStatusCenter, pStatusCenter); // not used if no truck is missing
    for (const auto& name : missingTrucks)
    {
       const auto message = std::format(_T("The haul truck \"{}\" isn't in the library. \"{}\" is used in its place. Check the haul truck of the girders."), name, trucks.front());

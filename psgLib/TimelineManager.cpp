@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\TimelineManager.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\LoadManager.h>
@@ -30,6 +31,7 @@
 #include <PsgLib\GirderLabel.h>
 
 #include <System\Flags.h>
+#include <format>
 
 
 // initialize the ID counter
@@ -2843,14 +2845,14 @@ HRESULT CTimelineManager::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPro
 
       CComVariant var;
       var.vt = VT_INDEX;
-      pStrLoad->get_Property(_T("Count"), &var);
+      WBFL::Tools::ReadRequiredCount(pStrLoad, _T("Count"), &var);
       EventIndexType nEvents = VARIANT2INDEX(var);
       for (EventIndexType eventIdx = 0; eventIdx < nEvents; eventIdx++)
       {
          CTimelineEvent* pTimelineEvent = new CTimelineEvent;
          pTimelineEvent->SetTimelineManager(this);
 
-         pTimelineEvent->Load(pStrLoad, pProgress);
+         WBFL::Tools::ThrowIfLoadFailed(pTimelineEvent->Load(pStrLoad, pProgress));
          if (pTimelineEvent->GetID() == INVALID_ID)
          {
             pTimelineEvent->SetID(ms_ID++);
@@ -3191,6 +3193,23 @@ void CTimelineManager::Validate(WBFL::System::ValidationReport& report) const
       auto message = GetErrorMessage(code);
       message.erase(message.find_last_not_of(_T(" \r\n")) + 1); // the messages end with empty lines for a message box
       report.AddError(rule, message);
+   }
+
+   for (const auto* pEvent : m_TimelineEvents)
+   {
+      const auto& activity = pEvent->GetConstructSegmentsActivity();
+      if (!activity.IsEnabled()) continue;
+
+      const auto age = activity.GetTotalCuringDuration();
+      const auto relaxationTime = activity.GetRelaxationTime();
+      // The concrete is cast after the strands are stressed, and the strands are released when it is cured. So it can't be older at release
+      // than the time that the strands have been stressed. The strengths, creep and shrinkage begin with this age, so it can't be zero.
+      if (!(0 < age) || IsLT(relaxationTime, age))
+      {
+         report.AddError(_T("PGS.Timeline.CuringTime"),
+            std::format(_T("{}: The total curing duration of the segments is {} days. It must be more than zero, and not more than the {} days from strand stressing to release."), pEvent->GetDescription(), age, relaxationTime),
+            { {_T("curing duration"), age}, {_T("stressing to release"), relaxationTime} });
+      }
    }
 }
 

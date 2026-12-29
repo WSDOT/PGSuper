@@ -23,7 +23,51 @@
 #include "stdafx.h"
 #include "resource.h"
 #include "PGSuperPluginMgr.h"
+#include "PluginCall.h"
 #include <EAF\EAFApp.h>
+#include <EAF\NotificationService.h>
+#include <algorithm>
+#include <set>
+
+namespace
+{
+   // Starts a plug-in. One that fails is left out of the menu, and the others still work.
+   template <class T>
+   bool StartPlugin(T& plugin, const std::_tstring& name, UINT commandID)
+   {
+      if (PGS::TryPlugin(name, [&] { plugin.Init(commandID); })) return true;
+
+      EAFGetApp()->GetNotificationService().Notify(WBFL::EAF::NotificationSeverity::Warning,
+         std::format(_T("The plug-in \"{}\" couldn't be started, so it isn't in the menu. The reason is in the log."), name));
+      return false;
+   }
+
+   // Runs the plug-in that has a menu command
+   template <class R, class F>
+   void RunPlugin(const std::vector<R>& records, UINT commandID, F&& run)
+   {
+      auto found = std::find_if(records.begin(), records.end(), [commandID](const auto& record) { return record.commandID == commandID; });
+      if (found != records.end())
+      {
+         auto plugin = found->Plugin; // keeps it while it runs
+         PGS::CallPlugin(found->Name, [&] { run(*plugin); });
+      }
+   }
+
+   template <class R>
+   void LoadDocumentationMap(const std::vector<R>& records)
+   {
+      for (const auto& record : records)
+      {
+         auto pDocumentation = std::dynamic_pointer_cast<PGS::IPluginDocumentation>(record.Plugin);
+         bool bLoaded = true;
+         if (pDocumentation && PGS::TryPlugin(record.Name, [&] { bLoaded = pDocumentation->LoadDocumentationMap(); }) && !bLoaded)
+         {
+            WBFL_LOG(_T("PGS.Plugins"), Warning, _T("The help topics of the plug-in {} can't be read"), record.Name);
+         }
+      }
+   }
+}
 
 CPGSuperPluginMgrBase::CPGSuperPluginMgrBase()
 {
@@ -38,6 +82,7 @@ bool CPGSuperPluginMgrBase::LoadPlugins()
 
    // Load Importers
    UINT cmdImporter = FIRST_DATA_IMPORTER_PLUGIN;
+   std::set<CLSID> loaded; // a plug-in that two manifests list must not be in the menu twice
    auto components = WBFL::EAF::ComponentManager::GetInstance().GetComponents(GetImporterCATID());
    for(const auto& component : components)
    {
@@ -45,6 +90,12 @@ bool CPGSuperPluginMgrBase::LoadPlugins()
       {
          AfxMessageBox(_T("The maximum number of data importers has been exceeded."));
          break; // get out of while loop
+      }
+
+      if (!loaded.insert(component.clsid).second)
+      {
+         WBFL::EAF::LogDuplicateComponent(component);
+         continue;
       }
 
       LPOLESTR pszCLSID;
@@ -57,15 +108,17 @@ bool CPGSuperPluginMgrBase::LoadPlugins()
          if (importer)
          {
             WBFL::System::Logger::Debug(std::_tstring(_T("Importer Loaded: ")) + component.name + std::_tstring(_T(" from ") + component.dll));
-            ImporterRecord record;
-            record.commandID = cmdImporter++;
-            record.Plugin = importer;
+            if (StartPlugin(*importer, component.name, cmdImporter))
+            {
+               ImporterRecord record;
+               record.commandID = cmdImporter++;
+               record.Plugin = importer;
+               record.Name = component.name;
 
-            importer->Init(record.commandID);
-
-            HBITMAP hBmp = importer->GetBitmapHandle();
-            record.Bitmap.Attach(hBmp);
-            m_ImporterPlugins.push_back(record);
+               HBITMAP hBmp = importer->GetBitmapHandle();
+               record.Bitmap.Attach(hBmp);
+               m_ImporterPlugins.push_back(record);
+            }
          }
          else
          {
@@ -84,12 +137,19 @@ bool CPGSuperPluginMgrBase::LoadPlugins()
    // Load Exporters
    UINT cmdExporter = FIRST_DATA_EXPORTER_PLUGIN;
    components = WBFL::EAF::ComponentManager::GetInstance().GetComponents(GetExporterCATID());
+   loaded.clear();
    for(const auto& component : components)
    {
       if (LAST_DATA_EXPORTER_PLUGIN <= cmdExporter)
       {
          AfxMessageBox(_T("The maximum number of data exporters has been exceeded."));
          break; // get out of the while loop
+      }
+
+      if (!loaded.insert(component.clsid).second)
+      {
+         WBFL::EAF::LogDuplicateComponent(component);
+         continue;
       }
 
       LPOLESTR pszCLSID;
@@ -102,15 +162,17 @@ bool CPGSuperPluginMgrBase::LoadPlugins()
          if (exporter)
          {
             WBFL::System::Logger::Debug(std::_tstring(_T("Exporter Loaded: ")) + component.name + std::_tstring(_T(" from ") + component.dll));
-            ExporterRecord record;
-            record.commandID = cmdExporter++;
-            record.Plugin = exporter;
+            if (StartPlugin(*exporter, component.name, cmdExporter))
+            {
+               ExporterRecord record;
+               record.commandID = cmdExporter++;
+               record.Plugin = exporter;
+               record.Name = component.name;
 
-            exporter->Init(record.commandID);
-
-            HBITMAP hBmp = exporter->GetBitmapHandle();
-            record.Bitmap.Attach(hBmp);
-            m_ExporterPlugins.push_back(record);
+               HBITMAP hBmp = exporter->GetBitmapHandle();
+               record.Bitmap.Attach(hBmp);
+               m_ExporterPlugins.push_back(record);
+            }
          }
          else
          {
@@ -205,25 +267,20 @@ const CBitmap* CPGSuperPluginMgrBase::GetExporterBitmap(IndexType idx)
    return &m_ExporterPlugins[idx].Bitmap;
 }
 
+void CPGSuperPluginMgrBase::Import(UINT commandID, std::shared_ptr<WBFL::EAF::Broker> pBroker) const
+{
+   RunPlugin(m_ImporterPlugins, commandID, [&pBroker](auto& importer) { importer.Import(pBroker); });
+}
+
+void CPGSuperPluginMgrBase::Export(UINT commandID, std::shared_ptr<WBFL::EAF::Broker> pBroker) const
+{
+   RunPlugin(m_ExporterPlugins, commandID, [&pBroker](auto& exporter) { exporter.Export(pBroker); });
+}
+
 void CPGSuperPluginMgrBase::LoadDocumentationMaps()
 {
-   for (const auto& record : m_ImporterPlugins)
-   {
-      auto pDocumentation = std::dynamic_pointer_cast<PGS::IPluginDocumentation>(record.Plugin);
-      if (pDocumentation)
-      {
-         pDocumentation->LoadDocumentationMap();
-      }
-   }
-
-   for (const auto& record : m_ExporterPlugins)
-   {
-      auto pDocumentation = std::dynamic_pointer_cast<PGS::IPluginDocumentation>(record.Plugin);
-      if (pDocumentation)
-      {
-         pDocumentation->LoadDocumentationMap();
-      }
-   }
+   LoadDocumentationMap(m_ImporterPlugins);
+   LoadDocumentationMap(m_ExporterPlugins);
 }
 
 std::pair<WBFL::EAF::HelpResult,CString> CPGSuperPluginMgrBase::GetDocumentLocation(LPCTSTR lpszDocSetName,UINT nHID)

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\SplicedGirderData.h>
 #include <PsgLib\PierData2.h>
 #include <PsgLib\SpanData2.h>
@@ -484,7 +485,7 @@ HRESULT CSplicedGirderData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFP
       }
 
       var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("SegmentCount"),&var);
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("SegmentCount"), &var);
       SegmentIndexType nSegments = VARIANT2INDEX(var);
 
       hr = m_PTData.Load(pStrLoad,pProgress);

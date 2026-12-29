@@ -110,10 +110,12 @@
     <ClCompile Include="GirderScheduleDimensionsTests.cpp" />
     <ClCompile Include="MomentRatingFactorTests.cpp" />
     <ClCompile Include="PGSExceptionsTests.cpp" />
+    <ClCompile Include="PluginCallTests.cpp" />
     <ClCompile Include="PrecastSegmentDataTests.cpp" />
     <ClCompile Include="BridgeRulesTests.cpp" />
     <ClCompile Include="CalculationAgentTests.cpp" />
     <ClCompile Include="ProjectAgentTests.cpp" />
+    <ClCompile Include="DamagedFileTests.cpp" />
     <ClCompile Include="ProjectSession.cpp" />
     <ClCompile Include="SolverFailureLogTests.cpp" />
     <ClCompile Include="..\WSDOTAgent\GirderScheduleDimensions.cpp" />

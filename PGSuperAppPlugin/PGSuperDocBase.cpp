@@ -2462,7 +2462,15 @@ WBFL::EAF::Broker::LoadResult CPGSDocBase::LoadTheDocument(WBFL::System::IStruct
       }
    }
 
-   return CEAFBrokerDocument::LoadTheDocument(pStrLoad);
+   const auto result = CEAFBrokerDocument::LoadTheDocument(pStrLoad);
+
+   // The broker accepts a file without data for an agent. Without the data of the project there isn't a bridge, and the views can't work.
+   GET_IFACE(IBridgeDescription, pBridgeDescription);
+   if (pBridgeDescription->GetBridgeDescription()->GetGirderGroupCount() == 0)
+   {
+      THROW_LOAD(InvalidFileFormat, pStrLoad);
+   }
+   return result;
 }
 
 /////////////////////////////////////////////////////////////////////////////
@@ -5147,22 +5155,12 @@ void CPGSDocBase::OnExportMenu(CCmdUI* pCmdUI)
 
 void CPGSDocBase::OnImport(UINT nID)
 {
-   auto importer = m_pPluginMgr->GetImporter(nID,false);
-
-   if ( importer )
-   {
-      importer->Import(m_pBroker);
-   }
+   m_pPluginMgr->Import(nID, m_pBroker);
 }
 
 void CPGSDocBase::OnExport(UINT nID)
 {
-   auto exporter = m_pPluginMgr->GetExporter(nID,false);
-
-   if ( exporter )
-   {
-      exporter->Export(m_pBroker);
-   }
+   m_pPluginMgr->Export(nID, m_pBroker);
 }
 
 void CPGSDocBase::OnHelpFinder()

@@ -35,11 +35,11 @@ class CGirderScheduleExporter : public WBFL::EAF::ComponentObject,
 public:
 	CGirderScheduleExporter();
 
-	STDMETHOD(Init)(UINT nCmdID) override;
+	void Init(UINT nCmdID) override;
 	CString GetMenuText() const override;
 	HBITMAP GetBitmapHandle() const override;
 	CString GetCommandHintText() const override;
-	HRESULT Export(std::shared_ptr<WBFL::EAF::Broker> pBroker) override;
+	void Export(std::shared_ptr<WBFL::EAF::Broker> pBroker) override;
 
 private:
 

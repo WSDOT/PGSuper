@@ -35,6 +35,55 @@ interfaces under `Include\IFace`) to read or write project data - the broker han
 always for a project the user already has open and fully loaded, so unlike a Project Importer there
 is no document-creation sequence to understand first.
 
+# Errors, Cancel and changes {#error_handling_in_a_plug_in}
+These rules are for data plugins and project importers.
+
+`Init`, `Import` and `Export` return nothing. They have done their work, or they throw. There are no
+`HRESULT`s.
+
+What happened | What the plugin does | What the program does
+---|---|---
+The user pressed Cancel | Returns without doing anything | Nothing. Cancel isn't an error
+The plugin can't do its work, such as when a file can't be written | Throws `PGS::XUnwind` with a message for the user | Shows the message, writes it to the log with the name of the plugin, and carries on
+The project refuses the imported data | Nothing. `PGS::XInput` comes from the project | As above. The project is as it was
+`Init` fails | Throws | Leaves the plugin out of the menu and tells the user. The other plugins work
+An error that nobody planned for, such as `std::out_of_range` | Nothing | Says which plugin failed, offers to save, and closes
+
+~~~
+#include <psgLib/PGSExceptions.h>
+
+void CPGSuperDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
+{
+   CFileDialog dialog(FALSE, _T("txt"));
+   if (dialog.DoModal() != IDOK) return; // Cancel
+
+   std::ofstream file(dialog.GetPathName());
+   ...
+   file.close();
+   if (!file) PGS_THROW_UNWIND(ExportFailed, std::format(_T("The data wasn't exported. {} can't be written."), dialog.GetPathName().GetString()));
+}
+~~~
+
+- **Don't show the message of an error yourself.** The user would see it twice.
+- **Don't catch what you don't expect.** A calculation can throw `PGS::XUnwind`, for example when live
+  load distribution factors can't be computed. Let it go on. Its message says what is wrong with the
+  bridge.
+- **Check the file after it is closed.** A full disk isn't noticed before that.
+
+**An importer changes the project in one edit.** The import is then one step in the Undo list, and if
+something fails nothing is changed:
+~~~
+GET_IFACE2(pBroker, IProjectEdit, pProjectEdit);
+auto edit = pProjectEdit->Edit(_T("Import alignment"));
+pRoadway->SetAlignmentData2(alignment);
+pRoadway->SetProfileData2(profile);
+edit.Commit(); // without this, everything is put back
+~~~
+Ask the user everything before the edit begins, and say that the import worked after `Commit`, which
+can refuse it. If the next step needs results that are calculated from the step before it, such as the
+bridge that is placed on an imported alignment, call `IProjectEdit::UpdateAgents` between them. Don't
+use `IEvents::HoldEvents`: if the import fails, the changes made so far stay.
+
 # Registering a new data plugin
 
 ## 1. Pick your CLSID and CATID
@@ -76,4 +125,5 @@ enable/disable everything registered under `CATID_PGSuperDataImporter`,
 # Optional: integrating your own help content
 A data plugin can additionally implement `PGS::IPluginDocumentation` (also in `PGSuperIEPlugin.h`)
 to hook its own documentation into the host's help system - `IEPluginExample` does not implement
-this, but the interface exists for plugins that ship their own help content.
+this, but the interface exists for plugins that ship their own help content. `LoadDocumentationMap`
+returns `false` if the map can't be read. The plugin still works, but without its help.

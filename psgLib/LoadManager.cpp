@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <System/InputRules.h>
 #include <PsgLib\LoadManager.h>
 #include <PsgLib\GirderLabel.h>
@@ -87,7 +88,7 @@ HRESULT CLoadManager::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgres
       hr = pStrLoad->BeginUnit(_T("UserDefinedPointLoads"));
       CComVariant var;
       var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("Count"),&var);
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
       IndexType cnt = VARIANT2INDEX(var);
 
       for (IndexType i = 0; i < cnt; i++)
@@ -106,7 +107,7 @@ HRESULT CLoadManager::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgres
       hr = pStrLoad->BeginUnit(_T("UserDefinedDistributedLoads"));
 
       var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("Count"),&var);
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
 
       cnt = VARIANT2INDEX(var);
 
@@ -130,7 +131,7 @@ HRESULT CLoadManager::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgres
       if ( SUCCEEDED(hrMoment) )
       {
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("Count"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
 
          cnt = VARIANT2INDEX(var);
 

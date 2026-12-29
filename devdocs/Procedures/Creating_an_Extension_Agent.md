@@ -296,7 +296,7 @@ CATID_PGSuperExtensionAgent
 CATID_PGSpliceExtensionAgent
 ~~~
 `ExtensionAgentExample` itself is registered under *both* categories at once in
-`Examples.Manifest.PGSuper` (shown in full in \ref component_manifests "Component Manifests"),
+`DoNotDistribute_Examples.Manifest.PGSuper` (shown in full in \ref component_manifests "Component Manifests"),
 since the same DLL supports both PGSuper and PGSplice:
 ~~~
 WBFL::EAF::ComponentManager::GetInstance().RegisterComponent(

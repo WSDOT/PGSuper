@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include "BridgeDescription.h"
 
 #include <WbflAtlExt.h>
@@ -191,7 +192,7 @@ HRESULT CSpanData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> 
       if ( !m_pBridgeDesc->UseSameNumberOfGirdersInAllSpans() )
       {
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("GirderCount"),&var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("GirderCount"), &var);
          m_nGirders = VARIANT2INDEX(var);
 
          m_GirderTypes.SetGirderCount(m_nGirders);
@@ -214,10 +215,10 @@ HRESULT CSpanData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> 
          if ( m_pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBearingLine )
          {
             var.vt = VT_R8;
-            pStrLoad->get_Property(_T("SlabOffsetAtStart"),&var);
+            WBFL::Tools::ReadRequired(pStrLoad, _T("SlabOffsetAtStart"),&var);
             m_SlabOffset[pgsTypes::metStart] = var.dblVal;
 
-            pStrLoad->get_Property(_T("SlabOffsetAtEnd"),&var);
+            WBFL::Tools::ReadRequired(pStrLoad, _T("SlabOffsetAtEnd"),&var);
             m_SlabOffset[pgsTypes::metEnd] = var.dblVal;
          }
       }
@@ -331,19 +332,19 @@ HRESULT CSpanData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> 
                gPM[0][pgsTypes::Exterior] = var.dblVal;
                gPM[1][pgsTypes::Exterior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gNM_Interior"),&var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Interior"),&var);
                gNM[0][pgsTypes::Interior] = var.dblVal;
                gNM[1][pgsTypes::Interior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gNM_Exterior"),&var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Exterior"),&var);
                gNM[0][pgsTypes::Exterior] = var.dblVal;
                gNM[1][pgsTypes::Exterior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gV_Interior"), &var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Interior"), &var);
                gV[0][pgsTypes::Interior] = var.dblVal;
                gV[1][pgsTypes::Interior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gV_Exterior"), &var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Exterior"), &var);
                gV[0][pgsTypes::Exterior] = var.dblVal;
                gV[1][pgsTypes::Exterior] = var.dblVal;
             }
@@ -357,16 +358,16 @@ HRESULT CSpanData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> 
                hr = pStrLoad->get_Property(_T("gPM_Exterior_Strength"),&var);
                gPM[0][pgsTypes::Exterior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gNM_Interior_Strength"),&var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Interior_Strength"),&var);
                gNM[0][pgsTypes::Interior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gNM_Exterior_Strength"),&var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Exterior_Strength"),&var);
                gNM[0][pgsTypes::Exterior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gV_Interior_Strength"), &var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Interior_Strength"), &var);
                gV[0][pgsTypes::Interior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gV_Exterior_Strength"), &var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Exterior_Strength"), &var);
                gV[0][pgsTypes::Exterior] = var.dblVal;
 
                hr = pStrLoad->get_Property(_T("gPM_Interior_Fatigue"),&var);
@@ -375,16 +376,16 @@ HRESULT CSpanData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> 
                hr = pStrLoad->get_Property(_T("gPM_Exterior_Fatigue"),&var);
                gPM[1][pgsTypes::Exterior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gNM_Interior_Fatigue"),&var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Interior_Fatigue"),&var);
                gNM[1][pgsTypes::Interior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gNM_Exterior_Fatigue"),&var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Exterior_Fatigue"),&var);
                gNM[1][pgsTypes::Exterior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gV_Interior_Fatigue"), &var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Interior_Fatigue"), &var);
                gV[1][pgsTypes::Interior] = var.dblVal;
 
-               pStrLoad->get_Property(_T("gV_Exterior_Fatigue"), &var);
+               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Exterior_Fatigue"), &var);
                gV[1][pgsTypes::Exterior] = var.dblVal;
             }
 
@@ -418,7 +419,7 @@ HRESULT CSpanData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> 
          {
             // version 3
             var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("nLLDFGirders"),&var);
+            hr = WBFL::Tools::ReadCount(pStrLoad, _T("nLLDFGirders"), &var);
             IndexType nGirders = VARIANT2INDEX(var);
 
             var.vt = VT_R8;

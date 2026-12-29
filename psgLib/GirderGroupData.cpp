@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <PsgLib\GirderGroupData.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\PierData2.h>
@@ -1395,7 +1396,7 @@ HRESULT CGirderGroupData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPro
       hr = pStrLoad->BeginUnit(_T("Girders"));
 
       var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("Count"),&var);
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
       GirderIndexType nGirders = VARIANT2INDEX(var);
 
       for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
@@ -1413,7 +1414,7 @@ HRESULT CGirderGroupData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPro
 
       hr = pStrLoad->BeginUnit(_T("GirderTypeGroups"));
       var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("Count"),&var);
+      hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
       GroupIndexType nGirderTypeGroups = VARIANT2INDEX(var);
       for ( GroupIndexType gdrTypeGroupIdx = 0; gdrTypeGroupIdx < nGirderTypeGroups; gdrTypeGroupIdx++ )
       {
@@ -1438,7 +1439,7 @@ HRESULT CGirderGroupData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPro
          // added in version
          hr = pStrLoad->BeginUnit(_T("GirderTopWidthGroups"));
          var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("Count"), &var);
+         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
          GroupIndexType nGirderTypeGroups = VARIANT2INDEX(var);
          for (GroupIndexType gdrTypeGroupIdx = 0; gdrTypeGroupIdx < nGirderTypeGroups; gdrTypeGroupIdx++)
          {

@@ -24,6 +24,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include <System/InputRules.h>
 #include <PsgLib\DistributedLoadData.h>
 
@@ -229,14 +230,14 @@ HRESULT CDistributedLoadData::Load(IStructuredLoad* pLoad)
    if ( version < 4 )
    {
       var.vt = VT_INDEX;
-      hr = pLoad->get_Property(_T("Stage"),&var);
+      WBFL::Tools::ReadRequired(pLoad, _T("Stage"),&var);
       m_StageIndex = VARIANT2INDEX(var);
    }
    else if ( version < 6 )
    {
       // we don't need this parameter, just forget about it
       var.vt = VT_INDEX;
-      hr = pLoad->get_Property(_T("EventIndex"),&var);
+      WBFL::Tools::ReadRequired(pLoad, _T("EventIndex"),&var);
       m_StageIndex = VARIANT2INDEX(var);
    }
    else if ( version < 7 )
@@ -244,7 +245,7 @@ HRESULT CDistributedLoadData::Load(IStructuredLoad* pLoad)
       // stopped storing this in version 7
       // we don't need this parameter, just forget about it
       var.vt = VT_ID;
-      hr = pLoad->get_Property(_T("EventID"),&var);
+      WBFL::Tools::ReadRequired(pLoad, _T("EventID"),&var);
       //m_EventID = VARIANT2INDEX(var);
    }
 

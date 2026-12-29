@@ -37,7 +37,7 @@
 namespace PGS::InputRuleSet
 {
    inline constexpr Uint32 None = 0;    // before there were rules
-   inline constexpr Uint32 Current = 1; // 1: the first rules
+   inline constexpr Uint32 Current = 2; // 1: the first rules, 2: the curing time of the segments
 
    /// Returns the first set with this rule as strict as it is now
    Uint32 GetSetOfRule(const std::_tstring& rule);

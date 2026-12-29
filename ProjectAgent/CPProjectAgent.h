@@ -1,6 +1,6 @@
-///////////////////////////////////////////////////////////////////////
+﻿///////////////////////////////////////////////////////////////////////
 // PGSuper - Prestressed Girder SUPERstructure Design and Analysis
-// Copyright � 1999-2026  Washington State Department of Transportation
+// Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This program is free software; you can redistribute it and/or modify
@@ -44,6 +44,11 @@
 
 
 
+// The events. EventSinkManager::Fire calls every receiver, also when one of them fails, which is an error in the program: a receiver only
+// discards its results or marks them out of date, and calculates later, when somebody asks. If a receiver fails, nobody knows which of
+// its results are old, so Fire ends with XShutDown: the user can save, and the program closes.
+// The receivers don't implement IInvalidateAll. It would call the function that has just failed.
+
 //////////////////////////////////////////////////////////////////////////////
 // CProxyIProjectPropertiesEventSink
 template <class T>
@@ -53,25 +58,17 @@ public:
 
 //IProjectPropertiesEventSink : IUnknown
 public:
-	HRESULT Fire_ProjectPropertiesChanged()
+	void Fire_ProjectPropertiesChanged()
 	{
 		T* pT = (T*)this;
 
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_PROJECTPROPERTIES);
-         return S_OK;
+         return;
       }
 
-		//pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-           callback->OnProjectPropertiesChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnProjectPropertiesChanged"), &IProjectPropertiesEventSink::OnProjectPropertiesChanged);
 	}
 };
 
@@ -84,67 +81,43 @@ public:
 
 //IEnvironmentEventSink : IUnknown
 public:
-	HRESULT Fire_ExposureConditionChanged()
+	void Fire_ExposureConditionChanged()
 	{
 		T* pT = (T*)this;
 
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_EXPOSURECONDITION);
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for(auto& [id,sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   ret = callback->OnExposureConditionChanged();
-        }
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnExposureConditionChanged"), &IEnvironmentEventSink::OnExposureConditionChanged);
 	}
 
-	HRESULT Fire_ClimateConditionChanged()
+	void Fire_ClimateConditionChanged()
 	{
 		T* pT = (T*)this;
 
 		if (0 < pT->m_EventHoldCount)
 		{
 			WBFL::System::SetFlags(pT->m_PendingEvents, EVT_CLIMATECONDITION);
-			return S_OK;
+			return;
 		}
 
-		//pT->Lock();
-		HRESULT ret = S_OK;
-		for(auto& [id,sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnClimateConditionChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnClimateConditionChanged"), &IEnvironmentEventSink::OnClimateConditionChanged);
 	}
 
-	HRESULT Fire_RelHumidityChanged()
+	void Fire_RelHumidityChanged()
 	{
 		T* pT = (T*)this;
 
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_RELHUMIDITY);
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for(auto& [id,sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnRelHumidityChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnRelHumidityChanged"), &IEnvironmentEventSink::OnRelHumidityChanged);
 	}
 };
 
@@ -157,7 +130,7 @@ class CProxyIBridgeDescriptionEventSink : public WBFL::EAF::EventSinkManager<IBr
 public:
 
 public:
-	HRESULT Fire_BridgeChanged(CBridgeChangedHint* pHint = nullptr)
+	void Fire_BridgeChanged(CBridgeChangedHint* pHint = nullptr)
 	{
 		T* pT = (T*)this;
 
@@ -165,8 +138,10 @@ public:
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_BRIDGE);
          pT->m_PendingBridgeChangedHints.emplace_back(pHint);
-         return S_OK;
+         return;
       }
+
+      const std::unique_ptr<CBridgeChangedHint> hint(pHint); // this function owns it
 
       // An edit that is committed has done this already (CEditableProject::CompleteEdit). Nothing may change the data after that
       if (!pT->m_Edits.IsFiringEvents() && pT->m_Specification.pEntry->GetPrestressLossCriteria().LossMethod != PrestressLossCriteria::LossMethodType::TIME_STEP)
@@ -176,45 +151,23 @@ public:
 
       pT->ValidateBridgeModel();
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for(auto& [id,sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnBridgeChanged(pHint);
-		}
-      if ( pHint )
-      {
-         delete pHint;
-         pHint = nullptr;
-      }
-
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnBridgeChanged"), &IBridgeDescriptionEventSink::OnBridgeChanged, pHint);
 	}
 
-	HRESULT Fire_GirderFamilyChanged()
+	void Fire_GirderFamilyChanged()
 	{
 		T* pT = (T*)this;
 
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_GIRDERFAMILY);
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnGirderFamilyChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnGirderFamilyChanged"), &IBridgeDescriptionEventSink::OnGirderFamilyChanged);
 	}
 
-   HRESULT Fire_GirderChanged(const CGirderKey& girderKey,Uint32 lHint)
+   void Fire_GirderChanged(const CGirderKey& girderKey,Uint32 lHint)
 	{
 		T* pT = (T*)this;
 
@@ -233,82 +186,50 @@ public:
          {
             pT->m_PendingEventsHash.insert( std::make_pair(girderKey,lHint) );
          }
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnGirderChanged(girderKey,lHint);
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnGirderChanged"), &IBridgeDescriptionEventSink::OnGirderChanged, girderKey,lHint);
 	}
 
-   HRESULT Fire_ConstructionLoadChanged()
+   void Fire_ConstructionLoadChanged()
    {
 		T* pT = (T*)this;
       
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_CONSTRUCTIONLOAD);
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnConstructionLoadChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnConstructionLoadChanged"), &IBridgeDescriptionEventSink::OnConstructionLoadChanged);
    }
 
-	HRESULT Fire_LiveLoadChanged()
+	void Fire_LiveLoadChanged()
 	{
 		T* pT = (T*)this;
       
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_LIVELOAD);
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnLiveLoadChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnLiveLoadChanged"), &IBridgeDescriptionEventSink::OnLiveLoadChanged);
 	}
 
 
-	HRESULT Fire_LiveLoadNameChanged(LPCTSTR strOldName,LPCTSTR strNewName)
+	void Fire_LiveLoadNameChanged(LPCTSTR strOldName,LPCTSTR strNewName)
 	{
 		T* pT = (T*)this;
       
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_LIVELOADNAME);
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnLiveLoadNameChanged(strOldName,strNewName);
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnLiveLoadNameChanged"), &IBridgeDescriptionEventSink::OnLiveLoadNameChanged, strOldName,strNewName);
 	}
 };
 
@@ -322,46 +243,30 @@ public:
 
 //ISpecificationEventSink : IUnknown
 public:
-	HRESULT Fire_SpecificationChanged()
+	void Fire_SpecificationChanged()
 	{
 		T* pT = (T*)this;
 
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_SPECIFICATION);
-         return S_OK;
+         return;
       }
 
-		//pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnSpecificationChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnSpecificationChanged"), &ISpecificationEventSink::OnSpecificationChanged);
 	}
 
-   HRESULT Fire_AnalysisTypeChanged()
+   void Fire_AnalysisTypeChanged()
 	{
 		T* pT = (T*)this;
 
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_ANALYSISTYPE);
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnAnalysisTypeChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnAnalysisTypeChanged"), &ISpecificationEventSink::OnAnalysisTypeChanged);
 	}
 };
 
@@ -376,25 +281,17 @@ public:
 //IRatingSpecificationEventSink : IUnknown
 public:
 
-	HRESULT Fire_RatingSpecificationChanged()
+	void Fire_RatingSpecificationChanged()
 	{
 		T* pT = (T*)this;
 
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_RATING_SPECIFICATION);
-         return S_OK;
+         return;
       }
 
-		//pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnRatingSpecificationChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnRatingSpecificationChanged"), &IRatingSpecificationEventSink::OnRatingSpecificationChanged);
 	}
 };
 
@@ -407,25 +304,17 @@ public:
 
 //ILibraryConflictGuiEventSink : IUnknown
 public:
-   HRESULT Fire_OnLibraryConflictResolved()
+   void Fire_OnLibraryConflictResolved()
 	{
 		T* pT = (T*)this;
 
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_LIBRARYCONFLICT);
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnLibraryConflictResolved();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnLibraryConflictResolved"), &ILibraryConflictEventSink::OnLibraryConflictResolved);
 	}
 };
 
@@ -438,25 +327,17 @@ public:
 
 //IEnvironmentEventSink : IUnknown
 public:
-	HRESULT Fire_LoadModifiersChanged()
+	void Fire_LoadModifiersChanged()
 	{
 		T* pT = (T*)this;
 
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_LOADMODIFIER);
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnLoadModifiersChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnLoadModifiersChanged"), &ILoadModifiersEventSink::OnLoadModifiersChanged);
 	}
 };
 
@@ -469,49 +350,25 @@ public:
 
 //IEventsSink : IUnknown
 public:
-	HRESULT Fire_OnHoldEvents()
+	void Fire_OnHoldEvents()
 	{
 		T* pT = (T*)this;
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnHoldEvents();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnHoldEvents"), &IEventsSink::OnHoldEvents);
 	}
 
-	HRESULT Fire_OnFirePendingEvents()
+	void Fire_OnFirePendingEvents()
 	{
 		T* pT = (T*)this;
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnFirePendingEvents();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnFirePendingEvents"), &IEventsSink::OnFirePendingEvents);
 	}
 
-	HRESULT Fire_OnCancelPendingEvents()
+	void Fire_OnCancelPendingEvents()
 	{
 		T* pT = (T*)this;
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnCancelPendingEvents();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnCancelPendingEvents"), &IEventsSink::OnCancelPendingEvents);
 	}
 };
 
@@ -525,24 +382,16 @@ public:
 
 //ILossParametersEventSink : IUnknown
 public:
-	HRESULT Fire_OnLossParametersChanged()
+	void Fire_OnLossParametersChanged()
 	{
 		T* pT = (T*)this;
 
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_LOSSPARAMETERS);
-         return S_OK;
+         return;
       }
 
-      //pT->Lock();
-		HRESULT ret = S_OK;
-		for (auto& [id, sink] : this->m_EventSinks)
-		{
-		   auto callback = sink.lock();
-		   callback->OnLossParametersChanged();
-		}
-		//pT->Unlock();
-		return ret;
+      this->Fire(_T("OnLossParametersChanged"), &ILossParametersEventSink::OnLossParametersChanged);
 	}
 };

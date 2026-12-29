@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <WBFLTools/StructuredStorageShim.h>
 #include "DefaultDuctName.h"
 #include <PsgLib\SegmentPTData.h>
 #include <LRFD\StrandPool.h>
@@ -184,7 +185,7 @@ HRESULT CSegmentDuctData::Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFPr
    Name = OLE2T(var.bstrVal);
 
    var.vt = VT_INDEX;
-   hr = pStrLoad->get_Property(_T("NumStrands"), &var);
+   hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumStrands"), &var);
    nStrands = VARIANT2INDEX(var);
 
    var.vt = VT_BOOL;
@@ -501,10 +502,10 @@ HRESULT CSegmentPTData::Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProg
    hr = pStrLoad->get_Property(_T("TendonMaterialKey"), &var);
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
    Int32 key = var.lVal;
-   m_pStrand = pPool->FindStrand(key);
+   m_pStrand = WBFL::Tools::RequireFound(pPool->FindStrand(key), _T("strand material"));
 
    var.vt = VT_INDEX;
-   hr = pStrLoad->get_Property(_T("DuctCount"), &var);
+   hr = WBFL::Tools::ReadCount(pStrLoad, _T("DuctCount"), &var);
    DuctIndexType nDucts = VARIANT2INDEX(var);
    m_Ducts.clear();
    for (DuctIndexType ductIdx = 0; ductIdx < nDucts; ductIdx++)

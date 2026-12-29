@@ -38,6 +38,11 @@ public:
    void UnloadPlugins();
    IndexType GetImporterCount();
    IndexType GetExporterCount();
+
+   /// Runs the importer or exporter with a menu command, for the user. Does nothing if no plug-in has the command. Throws if it fails.
+   void Import(UINT commandID, std::shared_ptr<WBFL::EAF::Broker> pBroker) const;
+   void Export(UINT commandID, std::shared_ptr<WBFL::EAF::Broker> pBroker) const;
+
    std::shared_ptr<PGS::IDataImporter> GetImporter(IndexType key, bool bByIndex) const;
    std::shared_ptr<PGS::IDataExporter> GetExporter(IndexType key, bool bByIndex) const;
    UINT GetImporterCommand(IndexType idx);
@@ -55,7 +60,7 @@ private:
    template <class T>
    struct Record
    {
-      UINT commandID; CBitmap Bitmap; std::shared_ptr<T> Plugin;
+      UINT commandID; CBitmap Bitmap; std::shared_ptr<T> Plugin; std::_tstring Name;
       Record() {}
       Record(const Record& other)
       {
@@ -66,6 +71,7 @@ private:
 
          commandID = other.commandID;
          Plugin = other.Plugin;
+         Name = other.Name;
       }
       Record& operator=(const Record& other)
       {
@@ -76,6 +82,7 @@ private:
 
          commandID = other.commandID;
          Plugin = other.Plugin;
+         Name = other.Name;
          return *this;
       }
    };

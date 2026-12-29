@@ -29,6 +29,7 @@
 #include "PGSuperPluginMgr.h"
 
 #include <EAF\EAFApp.h>
+#include <set>
 
 // CPluginPage dialog
 
@@ -90,8 +91,11 @@ bool CPluginPage::InitList()
    CWaitCursor cursor;
 
    auto components = WBFL::EAF::ComponentManager::GetInstance().GetComponents(m_CATID);
+   std::set<CLSID> listed;
    for (auto& component : components)
    {
+      if (!listed.insert(component.clsid).second) continue; // the plug-in managers ignore duplicates too
+
       int idx = m_ctlPluginList.AddString(CString(component.name.c_str()));
       
       LPOLESTR pszCLSID;

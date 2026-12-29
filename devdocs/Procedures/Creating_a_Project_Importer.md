@@ -18,7 +18,7 @@ namespace PGS
    {
    public:
       virtual CString GetItemText() const = 0;
-      virtual HRESULT Import(std::shared_ptr<WBFL::EAF::Broker> pBroker) = 0;
+      virtual bool Import(std::shared_ptr<WBFL::EAF::Broker> pBroker) = 0;
       virtual HICON GetIcon() const = 0;
       virtual CLSID GetCLSID() const = 0;
       virtual CString GetTemplateFilePath() const = 0;
@@ -108,10 +108,12 @@ codebase does that.
    releases the held UI events - so `Import()`'s changes are never rendered piecemeal, only after
    the whole document is ready to display. It also empties the Undo list: there is nothing before the
    import to go back to.
-6. If `Import()` returns a failed `HRESULT`, `DoOpenDocumentFile()` returns `FALSE`; the half-built
-   document and frame are destroyed and the New Project attempt simply aborts - there is no
-   partially-created project left visible. It's the importer's own responsibility to give the user
-   useful diagnostics before returning failure.
+6. If `Import()` returns `false` or throws, there is no new project: the half-built document and frame
+   are destroyed, and nothing of them is left visible.
+   - Return `false` if the user cancelled, or if your importer has shown the user a log with the reasons.
+   - Throw `PGS::XUnwind` for any other failure (`PGS_THROW_UNWIND(ImportFailed, message)` in
+     `Include\PsgLib\PGSExceptions.h`). The program shows the message, so don't show it yourself. See
+     \ref error_handling_in_a_plug_in "Errors, Cancel and changes".
 
 **The key takeaway**: `Import()` never bootstraps the broker itself, and is never responsible for
 loading agents. It always receives a fully operational broker - core agents, extension agents, and

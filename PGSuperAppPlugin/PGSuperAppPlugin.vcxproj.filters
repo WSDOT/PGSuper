@@ -1620,6 +1620,9 @@
     <ClInclude Include="PGSuperPluginMgr.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="PluginCall.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="PGSuperProjectImporterPluginApp.h">
       <Filter>Header Files</Filter>
     </ClInclude>

@@ -76,6 +76,22 @@ DEFINE_GUID(CATID_PGSpliceDataImporter,
 DEFINE_GUID(CATID_PGSpliceDataExporter,
    0xd889af1d, 0xca1, 0x4f01, 0xaa, 0x2d, 0x84, 0xf8, 0xf9, 0xf3, 0xa2, 0xdd);
 
+/// \file PGSuperIEPlugin.h
+/// The interfaces of importers and exporters.
+///
+/// **Errors.** A function that returns nothing has done its work, or throws. There are no HRESULTs. Throw PGS::XUnwind or PGS::XInput
+/// (PsgLib\PGSExceptions.h) with a message for the user, and don't show the message yourself: the program shows it, writes it to the
+/// log with the name of the plug-in, and carries on. Any other exception is an error in the plug-in, and the program says which one.
+///
+///    std::ofstream file(path);
+///    ...
+///    if (!file) PGS_THROW_UNWIND(ExportFailed, std::format(_T("The file wasn't exported. {} can't be written."), path));
+///
+/// **Cancel** isn't an error. Return without doing anything.
+///
+/// **Changes** to the project are made in one edit (IProjectEdit::Edit in IFace\Project.h). They are one step in the Undo list, and if
+/// something fails nothing is changed.
+
 namespace PGS
 {
    /// @brief Implemented by a Data Importer plug-in - merges data from an external source into the
@@ -85,8 +101,8 @@ namespace PGS
    {
    public:
       /// @brief Called once when the plug-in is loaded, before any UI is built. nCmdID is the menu
-      /// command ID the host has reserved for this plug-in's Import menu item.
-      virtual HRESULT Init(UINT nCmdID) = 0;
+      /// command ID the host has reserved for this plug-in's Import menu item. If it throws, the plug-in isn't used, and the others are.
+      virtual void Init(UINT nCmdID) = 0;
 
       /// @brief Text displayed for this plug-in's item on the File > Import menu.
       virtual CString GetMenuText() const = 0;
@@ -100,7 +116,8 @@ namespace PGS
       /// @brief Imports data from an external source into the currently open project. pBroker
       /// gives access to the host application's agents (e.g. the interfaces in Include/IFace) so
       /// the imported data can be applied to the current model.
-      virtual HRESULT Import(std::shared_ptr<WBFL::EAF::Broker> pBroker) = 0;
+      /// If the user cancels, it returns without changing anything. If the import fails, it throws.
+      virtual void Import(std::shared_ptr<WBFL::EAF::Broker> pBroker) = 0;
    };
 
    /// @brief Implemented by a Data Exporter plug-in - exports data from the currently open
@@ -109,8 +126,8 @@ namespace PGS
    {
    public:
       /// @brief Called once when the plug-in is loaded, before any UI is built. nCmdID is the menu
-      /// command ID the host has reserved for this plug-in's Export menu item.
-      virtual HRESULT Init(UINT nCmdID) = 0;
+      /// command ID the host has reserved for this plug-in's Export menu item. If it throws, the plug-in isn't used, and the others are.
+      virtual void Init(UINT nCmdID) = 0;
 
       /// @brief Text displayed for this plug-in's item on the File > Export menu.
       virtual CString GetMenuText() const = 0;
@@ -123,7 +140,8 @@ namespace PGS
 
       /// @brief Exports data from the currently open project to an external destination. pBroker
       /// gives access to the host application's agents so the current project's data can be read.
-      virtual HRESULT Export(std::shared_ptr<WBFL::EAF::Broker> pBroker) = 0;
+      /// If the user cancels, it returns without writing anything. If the export fails, it throws.
+      virtual void Export(std::shared_ptr<WBFL::EAF::Broker> pBroker) = 0;
    };
 
    /// @brief Implemented by a Project Importer plug-in - creates a brand new PGSuper/PGSplice
@@ -137,7 +155,9 @@ namespace PGS
 
       /// @brief Creates a new project by importing data from an external source. pBroker gives
       /// access to the newly created project's agents so the imported data can be applied.
-      virtual HRESULT Import(std::shared_ptr<WBFL::EAF::Broker> pBroker) = 0;
+      /// @return false if the user cancelled, or if the importer has told the user why there isn't a project. The new project is then
+      /// closed. If the import fails in another way, it throws.
+      virtual bool Import(std::shared_ptr<WBFL::EAF::Broker> pBroker) = 0;
 
       /// @brief Icon displayed for this importer's entry in the New Project template gallery.
       virtual HICON GetIcon() const = 0;
@@ -159,7 +179,8 @@ namespace PGS
       virtual CString GetDocumentationSetName() const = 0;
 
       /// @brief Loads the map from context-sensitive-help IDs to document locations.
-      virtual HRESULT LoadDocumentationMap() = 0;
+      /// @return false if the map can't be read. The plug-in still works, but without its help.
+      virtual bool LoadDocumentationMap() = 0;
 
       /// @brief Returns the location of the help document for the given context-sensitive-help ID.
       virtual std::pair<WBFL::EAF::HelpResult,CString> GetDocumentLocation(UINT nHID) const = 0;
