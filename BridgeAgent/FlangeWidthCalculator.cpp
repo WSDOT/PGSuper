@@ -42,7 +42,7 @@
 #include <psgLib/GirderLibraryEntry.h>
 
 #include <MfcTools\Exceptions.h>
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include <PgsExt/ReportPointOfInterest.h>
 #include <GenericBridgeModel/BridgePlanGeometry.h>
@@ -57,12 +57,12 @@ using WBFL::GenericBridgeTools::EffectiveFlangeWidth;
 
 /////////////////////////////////////////////////////////////////////////////
 // CEffectiveFlangeWidthTool
-CFlangeWidthCalculator::CFlangeWidthCalculator(StatusGroupIDType statusGroupID) :
-   m_StatusGroupID(statusGroupID)
+CFlangeWidthCalculator::CFlangeWidthCalculator(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID) :
+   m_pBroker(std::move(pBroker)), m_StatusGroupID(statusGroupID)
 {
 
    // Register status callbacks that we want to use
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IEAFStatusCenter,pStatusCenter);
    m_scidInformationalWarning        = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
    m_scidBridgeDescriptionError      = pStatusCenter->RegisterCallback(std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
@@ -83,7 +83,7 @@ CFlangeWidthCalculator::TributaryWidth CFlangeWidthCalculator::GetTributaryWidth
    CSegmentKey segmentKey = GetSegmentKey(gdrID);
    segmentKey.segmentIndex = segIdx;
 
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker, IIntervals,pIntervals);
    IntervalIndexType compositeIntervalIdx = pIntervals->GetLastCompositeInterval();
 
@@ -217,7 +217,7 @@ const EffectiveFlangeWidth& CFlangeWidthCalculator::GetLimits(const Bridge& brid
    PRECONDITIONX(!m_bUseTribWidth, _T("the effective flange width isn't calculated"));
    CSegmentKey segmentKey = GetSegmentKey(gdrID); // the segment index is always 0, so this is more like getting a girder key
    segmentKey.segmentIndex = segIdx;
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IPointOfInterest, pPoi);
    const IndexType deckCastingRegionIdx = pPoi->GetDeckCastingRegion(pgsPointOfInterest(segmentKey, Xs));
    CHECK(deckCastingRegionIdx != INVALID_INDEX);
@@ -238,7 +238,7 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
    const auto position = member.GetPosition();
    const bool bIsExteriorGirder = position != Position::Interior;
 
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IPointOfInterest,pPoi);
    pgsPointOfInterest poi(pPoi->GetPointOfInterest(segmentKey,Xs));
 
@@ -327,7 +327,7 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
                pStatusCenter->Add(std::make_shared<pgsEffectiveFlangeWidthStatusItem>(m_StatusGroupID, m_scidEffectiveFlangeWidthWarning, os.str().c_str()));
 
                os << "See Status Center for Details";
-               THROW_UNWIND(os.str().c_str(),XREASON_REFINEDANALYSISREQUIRED);
+               PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
 	         }
 
             m_LsChecks.insert(segmentKey);
@@ -466,7 +466,7 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
 	            pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, os.str().c_str()));
    	
 	            os << "See Status Center for Details";
-	            THROW_UNWIND(os.str().c_str(),XREASON_REFINEDANALYSISREQUIRED);
+	            PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
    	
 	         }
          }
@@ -567,7 +567,7 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
 
 void CFlangeWidthCalculator::ReportEffectiveFlangeWidth(const Bridge& bridge,const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IBridge,pBridge);
 
    bool bInterior = pBridge->IsInteriorGirder(girderKey);
@@ -599,7 +599,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth(const Bridge& bridge,con
 
 void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_InteriorGirder(const Bridge& bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IIntervals,pIntervals);
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
 
@@ -624,7 +624,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_InteriorGirder_Prismatic
    Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
 
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IBridge,  pBridge);
    GET_IFACE2(broker,IPointOfInterest,pPoi);
 
@@ -715,7 +715,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_InteriorGirder_Prismatic
 
 void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_InteriorGirder_Nonprismatic(const Bridge& bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IGirder,pGirder);
    MatingSurfaceIndexType nWebs = pGirder->GetMatingSurfaceCount(segmentKey);
 
@@ -863,7 +863,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_InteriorGirderRow(const 
 
 void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder(const Bridge& bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IGirder,pGirder);
    MatingSurfaceIndexType nWebs = pGirder->GetMatingSurfaceCount(segmentKey);
 
@@ -879,7 +879,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder(const Bri
 
 void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange(const Bridge& bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IIntervals,pIntervals);
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
 
@@ -896,7 +896,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTop
 
 void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange_Prismatic(const Bridge& bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IBridge,pBridge);
    GET_IFACE2(broker,IPointOfInterest,pPoi);
 
@@ -1044,7 +1044,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTop
 
 void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTopFlange_Nonprismatic(const Bridge& bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IBridge,pBridge);
    GET_IFACE2(broker,IPointOfInterest,pPoi);
 
@@ -1266,7 +1266,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_SingleTop
 
 void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange(const Bridge& bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IIntervals,pIntervals);
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
 
@@ -1283,7 +1283,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopF
 
 void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange_Prismatic(const Bridge& bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
@@ -1394,7 +1394,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopF
 
 void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopFlange_Nonprismatic(const Bridge& bridge,const CSegmentKey& segmentKey,GirderIDType gdrID,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
@@ -1523,7 +1523,7 @@ void CFlangeWidthCalculator::ReportEffectiveFlangeWidth_ExteriorGirder_MultiTopF
 
 std::shared_ptr<PGS::Beams::BeamFactory> CFlangeWidthCalculator::GetBeamFactory(const CSegmentKey& segmentKey) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(segmentKey.groupIndex);

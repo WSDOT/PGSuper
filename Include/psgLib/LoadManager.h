@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #pragma once
+#include <System/ValidationReport.h>
 #include "PsgLibLib.h"
 #include <PsgLib\TimelineManager.h>
 #include <PsgLib\PointLoadData.h>
@@ -97,6 +98,9 @@ public:
    // =================================================================================
 
    bool HasUserLoad(const CGirderKey& girderKey,UserLoads::LoadCase lcType) const;
+
+   /// Adds the errors in the loads to the report. The message has the field, and the caller adds where it is.
+   void Validate(WBFL::System::ValidationReport& report) const;
 
    // Removes everything
    void Clear();

@@ -25,6 +25,8 @@
 
 #if _MSC_VER >= 1000
 #pragma once
+
+#include <EAF\EAFViewGuard.h>
 #endif // _MSC_VER >= 1000
 // TogaGirderModelElevationView.h : header file
 //
@@ -36,11 +38,15 @@ class CTxDOTOptionalDesignDoc;
 /////////////////////////////////////////////////////////////////////////////
 // CTogaGirderModelElevationView view
 
-class CTogaGirderModelElevationView : public CDisplayView
+class CTogaGirderModelElevationView : public CDisplayView, public WBFL::EAF::UI::IInputView
 {
 protected:
 	CTogaGirderModelElevationView();           // protected constructor used by dynamic creation
 	DECLARE_DYNCREATE(CTogaGirderModelElevationView)
+
+protected:
+   // This view draws the input. When it can't, it shows the message itself (EAF\EAFViewGuard.h)
+   bool OnWindowProcException(UINT message, const std::exception_ptr& ex) override { return WBFL::EAF::UI::HandleViewException(this, message, ex); }
 
 // Attributes
 public:

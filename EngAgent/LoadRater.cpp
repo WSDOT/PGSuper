@@ -50,12 +50,10 @@ inline bool AxleHasWeight(AxlePlacement& placement)
 pgsLoadRater::pgsLoadRater(std::weak_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID) :
    m_pBroker(pBroker), m_StatusGroupID(statusGroupID)
 {
-   CREATE_LOGFILE("LoadRating");
 }
 
 pgsLoadRater::~pgsLoadRater()
 {
-   CLOSE_LOGFILE;
 }
 
 pgsRatingArtifact pgsLoadRater::Rate(const CGirderKey& girderKey,pgsTypes::LoadRatingType ratingType,VehicleIndexType vehicleIdx) const

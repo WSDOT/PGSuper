@@ -80,7 +80,6 @@ bool CTxDOTOptionalDesignDocProxyAgent::ShutDown()
 {
    EAF_AGENT_SHUTDOWN;
 
-   //CLOSE_LOGFILE;
 
    return true;
 }

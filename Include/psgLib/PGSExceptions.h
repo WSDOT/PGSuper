@@ -1,6 +1,6 @@
 ﻿///////////////////////////////////////////////////////////////////////
 // PGSuper - Prestressed Girder SUPERstructure Design and Analysis
-// Copyright Â© 1999-2026  Washington State Department of Transportation
+// Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This program is free software; you can redistribute it and/or modify
@@ -42,7 +42,8 @@ namespace PGS
    {
       InvalidValue,        ///< The value is wrong on its own, such as a negative span length
       UnknownLibraryEntry, ///< There isn't a library entry with this name
-      BridgeCantBeBuilt    ///< The edit is complete, but the bridge can't be built from the input, such as piers that are out of order
+      BridgeCantBeBuilt,   ///< The edit is complete, but the bridge can't be built from the input, such as piers that are out of order
+      FileNotFromProgram   ///< A file has input that the program never saves, so something else changed the file
    };
 
    /// A change to the input was refused. Nothing changed.

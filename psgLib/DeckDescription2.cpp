@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
 #include <PsgLib\DeckDescription2.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <Units\Convert.h>
@@ -229,6 +230,66 @@ PierIndexType g_NumPiers2;
 bool MaxPierIdx2(CDeckRebarData::NegMomentRebarData& rebarData)
 {
    return g_NumPiers2 <= rebarData.PierIdx;
+}
+
+void CDeckDescription2::Validate(WBFL::System::ValidationReport& report) const
+{
+   using namespace WBFL::System;
+
+   // Values that this deck doesn't use aren't checked. They are kept in case the user goes back to a deck that uses them.
+   const bool isDeck = DeckType != pgsTypes::sdtNone;
+   const bool hasPanels = DeckType == pgsTypes::sdtCompositeSIP;
+   if (isDeck)
+   {
+      RequirePositive(report, GrossDepth, _T("PGS.Deck.Depth"), _T("The depth of the deck"));
+      if (hasPanels)
+      {
+         RequirePositive(report, PanelDepth, _T("PGS.Deck.PanelDepth"), _T("The depth of the deck panels"));
+         RequireZeroOrMore(report, PanelSupport, _T("PGS.Deck.PanelSupport"), _T("The support width of the deck panels"));
+      }
+
+      auto concrete = Concrete;
+      concrete.bHasInitial = false; // a deck has no initial strength, but older files have a value for it
+      concrete.Validate(false, report);
+      DeckRebarData.Validate(report);
+
+      const Float64 depth = GrossDepth + (hasPanels ? PanelDepth : 0.0);
+      if (!::IsLT(SacrificialDepth, depth))
+      {
+         report.AddError(_T("PGS.Deck.SacrificialDepthLessThanDepth"), _T("The sacrificial depth must be less than the depth of the deck."), { {_T("sacrificial depth"), SacrificialDepth}, {_T("depth"), depth} });
+      }
+   }
+
+   if (WearingSurface == pgsTypes::wstSacrificialDepth)
+   {
+      RequireZeroOrMore(report, SacrificialDepth, _T("PGS.Deck.SacrificialDepth"), _T("The sacrificial depth"));
+   }
+   else if (bInputAsDepthAndDensity)
+   {
+      RequireZeroOrMore(report, OverlayDepth, _T("PGS.Deck.OverlayDepth"), _T("The depth of the overlay"));
+      RequireZeroOrMore(report, OverlayDensity, _T("PGS.Deck.OverlayDensity"), _T("The unit weight of the overlay"));
+   }
+   else
+   {
+      RequireZeroOrMore(report, OverlayWeight, _T("PGS.Deck.OverlayWeight"), _T("The weight of the overlay"));
+   }
+
+   if (!IsConstantWidthDeck(DeckType)) // the others are as wide as the girders
+   {
+      for (size_t i = 0; i < DeckEdgePoints.size(); i++)
+      {
+         const auto& point = DeckEdgePoints[i];
+         if (0 < i && point.Station < DeckEdgePoints[i - 1].Station)
+         {
+            report.AddError(_T("PGS.Deck.EdgePointOrder"), _T("The stations of the deck edge must be in increasing order."), { {_T("row"), i}, {_T("station"), point.Station} });
+         }
+
+         if (!::IsLT(-point.LeftEdge, point.RightEdge)) // LeftEdge is positive to the left
+         {
+            report.AddError(_T("PGS.Deck.EdgePointWidth"), _T("The right deck edge must be to the right of the left deck edge."), { {_T("row"), i}, {_T("left"), point.LeftEdge}, {_T("right"), point.RightEdge} });
+         }
+      }
+   }
 }
 
 HRESULT CDeckDescription2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)

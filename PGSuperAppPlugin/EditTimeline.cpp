@@ -71,9 +71,6 @@ void txnEditTimeline::DoExecute(int i)
    
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents, pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IBridgeDescription,pBridgeDesc);
 

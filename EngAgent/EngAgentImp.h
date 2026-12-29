@@ -50,9 +50,6 @@
 
 #include <map>
 
-#if defined _USE_MULTITHREADING
-#include <PgsExt\ThreadManager.h>
-#endif
 
 class PrestressWithLiveLoadSubKey
 {
@@ -144,10 +141,6 @@ public:
    virtual ~CEngAgentImp()
    {
    }
-
-#if defined _USE_MULTITHREADING
-   CThreadManager m_ThreadManager;
-#endif
 
    // callback id's
    StatusCallbackIDType m_scidUnknown;
@@ -484,10 +477,8 @@ private:
    mutable bool m_bAreDistFactorEngineersValidated;
    mutable std::unique_ptr<PGS::Beams::DistFactorEngineer> m_pDistFactorEngineer; // assigned a polymorphic object during validation (must be mutable for delayed assignment)
 
-   static UINT DeleteMomentCapacityEngineer(LPVOID pParam);
    std::unique_ptr<pgsMomentCapacityEngineer> m_pMomentCapacityEngineer;
 
-   static UINT DeletePrincipalWebStressEngineer(LPVOID pParam);
    std::unique_ptr<pgsPrincipalWebStressEngineer> m_pPrincipalWebStressEngineer;
 
 
@@ -539,7 +530,6 @@ private:
    const LOSSDETAILS* FindLosses(const pgsPointOfInterest& poi,IntervalIndexType intervalIdx) const;
    const pgsRatingArtifact* FindRatingArtifact(const CGirderKey& girderKey, pgsTypes::LoadRatingType ratingType, VehicleIndexType vehicleIdx) const;
 
-   DECLARE_LOGFILE;
 
    Int32 CheckCurvatureRequirements(const pgsPointOfInterest& poi) const;
    Int32 CheckGirderStiffnessRequirements(const pgsPointOfInterest& poi) const;

@@ -602,6 +602,8 @@ void CBridgePlanView::Dump(CDumpContext& dc) const
 
 void CBridgePlanView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint) 
 {
+   if (UpdateError(lHint, pHint)) return; // OnDraw shows the message
+
    CBridgeViewPane::OnUpdate(pSender,lHint,pHint);
 
 	if ( (lHint == 0)                               || 

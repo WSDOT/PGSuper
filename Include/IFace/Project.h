@@ -23,6 +23,11 @@
 #pragma once
 
 #include <WbflTypes.h>
+#include <EAF\EditScope.h>
+#include <functional>
+#include <PsgLib\ColumnData.h>
+#include <PsgLib\ConcreteMaterial.h>
+#include <PsgLib\RailingSystem.h>
 #include <LRFD\ILiveLoadDistributionFactor.h>
 #include <LRFD/BDSManager.h>
 #include <PsgLib\Keys.h>
@@ -277,7 +282,7 @@ struct CompoundCurveData
              (FwdTangent == other.FwdTangent) && 
              (Radius == other.Radius) && 
              (EntrySpiral == other.EntrySpiral) && 
-             (ExitSpiral == other.EntrySpiral) &&
+             (ExitSpiral == other.ExitSpiral) &&
              (bFwdTangent == other.bFwdTangent);
    }
 };
@@ -803,6 +808,8 @@ DESCRIPTION
 // {58B12CA6-A09D-4208-BE4A-30B5B4338513}
 DEFINE_GUID(IID_IEvents, 
 0x58b12ca6, 0xa09d, 0x4208, 0xbe, 0x4a, 0x30, 0xb5, 0xb4, 0x33, 0x85, 0x13);
+/// Holds the events of the project. Don't use it to join several changes: IProjectEdit::Edit does that, and also puts everything back if one
+/// of the changes fails. A transaction needs neither, because the transaction manager runs it in an edit.
 class IEvents
 {
 public:
@@ -812,7 +819,8 @@ public:
 };
 
 //////////////////////////////////////////////////////////////
-// Simple exception-safe class for holding and releasing I events
+// Simple exception-safe class for holding and releasing the events of the views (CUIEventsHolder). There isn't one for the events of the
+// project: it sent them also when a change had failed. IProjectEdit::Edit takes its place.
 //
 template<typename T> 
 class CIEventsHolderT
@@ -834,8 +842,6 @@ public:
 private:
    std::shared_ptr<T> m_pIEvents;
 };
-
-typedef CIEventsHolderT<IEvents> CIEventsHolder;
 
 /*****************************************************************************
 INTERFACE
@@ -1207,6 +1213,110 @@ public:
    virtual bool AreGirdersCompatible(GroupIndexType groupIdx) const = 0;
    virtual bool AreGirdersCompatible(const std::vector<std::_tstring>& vGirderNames) const = 0;
    virtual bool AreGirdersCompatible(const CBridgeDescription2& bridgeDescription, const std::vector<std::_tstring>& vGirderNames) const = 0;
+
+   // The smallest changes, so a script or a dialog doesn't have to pass a whole pier, timeline or bridge to change one value.
+   // Several can be joined into one step with IProjectEdit.
+
+   virtual void SetAlignmentOffset(Float64 offset) = 0; // from the alignment to the bridge line, positive to the right
+   virtual void SetPierDisplaySettings(pgsTypes::DisplayEndSupportType startSupport, pgsTypes::DisplayEndSupportType endSupport, PierIndexType startPierNumber) = 0;
+
+   // Changes the family of all girders to that of a girder in the library, and uses that girder in the whole bridge. Spacing, orientation and
+   // work point that the new family doesn't have are replaced by ones it has. The deck type must be one it has.
+   virtual void SetGirderFamily(LPCTSTR strGirderName) = 0;
+   virtual void SetGirderOrientation(pgsTypes::GirderOrientationType orientation) = 0;
+   virtual void SetWorkPointLocation(pgsTypes::WorkPointLocation location) = 0;
+   virtual void SetGirderTopWidth(pgsTypes::TopWidthType type, Float64 left, Float64 right) = 0; // right is only used by twtAsymmetric
+   virtual void SetReferenceGirder(GirderIndexType gdrIdx, Float64 offset, pgsTypes::OffsetMeasurementType offsetType) = 0; // INVALID_INDEX is the center of the girders
+
+   virtual void SetRailingSystem(pgsTypes::TrafficBarrierOrientation side, const CRailingSystem& railingSystem) = 0;
+   virtual void SetLongitudinalJointMaterial(const CConcreteMaterial& material) = 0;
+   virtual void SetClosureJointMaterial(const CClosureKey& closureKey, const CConcreteMaterial& material) = 0;
+
+   virtual void SetSegmentVariationType(const CSegmentKey& segmentKey, pgsTypes::SegmentVariationType type) = 0;
+   virtual void SetSegmentVariationParameters(const CSegmentKey& segmentKey, pgsTypes::SegmentZoneType zone, Float64 length, Float64 height, Float64 bottomFlangeDepth) = 0;
+   virtual void SetTopFlangeThickening(const CSegmentKey& segmentKey, pgsTypes::TopFlangeThickeningType type, Float64 thickening) = 0;
+   virtual void SetPrecamber(const CSegmentKey& segmentKey, Float64 precamber) = 0;
+
+   // Live load distribution factors for DistributionFactorMethod DirectlyInput. The limit state is FatigueI, or any other for all others
+   virtual void SetPositiveMomentLLDF(SpanIndexType spanIdx, GirderIndexType gdrIdx, pgsTypes::LimitState limitState, Float64 g) = 0;
+   virtual void SetNegativeMomentLLDF(SpanIndexType spanIdx, GirderIndexType gdrIdx, pgsTypes::LimitState limitState, Float64 g) = 0;
+   virtual void SetShearLLDF(SpanIndexType spanIdx, GirderIndexType gdrIdx, pgsTypes::LimitState limitState, Float64 g) = 0;
+   virtual void SetPierNegativeMomentLLDF(PierIndexType pierIdx, GirderIndexType gdrIdx, pgsTypes::LimitState limitState, Float64 g) = 0;
+
+   virtual void SetPierOrientation(PierIndexType pierIdx, LPCTSTR strOrientation) = 0; // "Normal", a skew angle ("10 L") or a bearing ("N 45 E")
+   virtual void SetPierModel(PierIndexType pierIdx, pgsTypes::PierModelType modelType, pgsTypes::ColumnLongitudinalBaseFixityType columnFixity, const CConcreteMaterial& concrete) = 0;
+   virtual void SetCrossBeamDimensions(PierIndexType pierIdx, pgsTypes::SideType side, Float64 height, Float64 taperHeight, Float64 taperLength, Float64 endSlopeOffset, Float64 overhang) = 0;
+   virtual void SetCrossBeamWidth(PierIndexType pierIdx, Float64 width) = 0;
+   virtual void SetColumnCount(PierIndexType pierIdx, ColumnIndexType nColumns) = 0; // new columns are copies of the last one
+   virtual void SetColumnData(PierIndexType pierIdx, ColumnIndexType colIdx, const CColumnData& column) = 0;
+   virtual void SetColumnSpacing(PierIndexType pierIdx, SpacingIndexType spaceIdx, Float64 spacing) = 0;
+   virtual void SetColumnTransverseOffset(PierIndexType pierIdx, ColumnIndexType refColumnIdx, Float64 offset, pgsTypes::OffsetMeasurementType offsetType) = 0;
+
+   virtual void SetTemporarySupportOrientation(SupportIndexType tsIdx, LPCTSTR strOrientation) = 0;
+   virtual void SetTemporarySupportConnectionGeometry(SupportIndexType tsIdx, Float64 endDist, ConnectionLibraryEntry::EndDistanceMeasurementType endDistMeasure,
+                                                      Float64 bearingOffset, ConnectionLibraryEntry::BearingOffsetMeasurementType bearingOffsetMeasure) = 0;
+   virtual void SetTemporarySupportElevationAdjustment(SupportIndexType tsIdx, Float64 adjustment) = 0;
+
+   // The program makes the timeline of a project that doesn't have time-step losses: changes of its events are lost when the edit is committed.
+   virtual void RemoveTimelineEvent(EventIndexType eventIdx) = 0; // refused if the event has an activity that the bridge needs
+   virtual void SetElapsedTime(EventIndexType eventIdx, Float64 days) = 0; // to the next event. Later events move along
+   virtual void SetGeometryControlEventByIndex(EventIndexType eventIdx, pgsTypes::GeometryControlActivityType type) = 0;
+   virtual void SetGeometryControlEventByID(EventIDType eventID, pgsTypes::GeometryControlActivityType type) = 0;
+   virtual void SetLoadRatingEventByIndex(EventIndexType eventIdx) = 0;
+   virtual void SetLoadRatingEventByID(EventIDType eventID) = 0;
+};
+
+/*****************************************************************************
+INTERFACE
+   IProjectEdit
+
+   Makes several changes into one edit.
+
+DESCRIPTION
+   Each function of the project's interfaces that changes the input is an edit of its own: it is checked, it is all or nothing, it is a
+   step in the Undo list and it tells the agents and views about the change. With an edit scope around several of them, all of this is
+   done once, for the changes together:
+
+      GET_IFACE2(pBroker, IProjectEdit, pEdit);
+      auto edit = pEdit->Edit(_T("Move the bridge"));
+      pBridge->SetAlignmentOffset(2.0);
+      pBridge->SetPierOrientation(0, _T("10 L"));
+      edit.Commit(); // without this, everything is put back
+
+   A bridge that can't be built is refused by Commit (PGS::XInput), so the changes can be made in any order.
+*****************************************************************************/
+// {4B5C2E0B-9D44-4C6D-8E43-0E6C37A91D52}
+DEFINE_GUID(IID_IProjectEdit,
+0x4b5c2e0b, 0x9d44, 0x4c6d, 0x8e, 0x43, 0x0e, 0x6c, 0x37, 0xa9, 0x1d, 0x52);
+class IProjectEdit
+{
+public:
+   virtual WBFL::EAF::EditScope Edit(std::_tstring name) = 0;
+
+   /// Tells the agents about the changes that the open edit has made so far, so they can calculate with them before the edit is committed.
+   /// This is for an edit with steps that need results of the steps before them, and for a change that is kept only if its results are
+   /// good. The input is checked as by Commit: an exception means that the bridge can't be built with the changes, and the edit can't go on.
+   ///
+   ///    auto edit = pEdit->Edit(_T("Change girders"));
+   ///    pBridge->SetGirderName(_T("WF74G"));
+   ///    pEdit->UpdateAgents();                          // the agents have the new girder
+   ///    if (pArtifact->...Passed()) edit.Commit();      // one step in the Undo list
+   ///                                                    // without the Commit, the agents are told that everything is as before
+   ///
+   /// It is slower than one change, because the agents calculate again after each call.
+   virtual void UpdateAgents() = 0;
+
+   /// Makes a change, tells the agents about it, runs calculate, and puts everything back. Nothing is left in the Undo list. This is for
+   /// a calculation with other input, such as distribution factors with another method. If only the function that is called needs the
+   /// other input, and the analysis results of the project can stay, use Edit without a Commit: nobody hears of that change.
+   /// An exception from either function comes through after everything is put back.
+   /// It can't be used in an open edit.
+   virtual void TryOut(const std::function<void()>& change, const std::function<void()>& calculate) = 0;
+
+   /// Makes the agents discard all their results, as after an edit of the bridge. The input isn't changed, and the windows aren't updated.
+   /// This is for an unexpected error in a calculation, which can leave results that are half done.
+   /// Returns false, and does nothing, while an edit is open: the agents would calculate with input that can still be put back.
+   virtual bool DiscardResults() = 0;
 };
 
 /*****************************************************************************

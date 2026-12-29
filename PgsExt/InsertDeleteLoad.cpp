@@ -74,9 +74,6 @@ bool txnInsertPointLoad::IsRepeatable() const
 void txnInsertPointLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    if ( m_pTimelineMgr )
    {
@@ -97,9 +94,6 @@ void txnInsertPointLoad::Undo()
 {
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    pUdl->DeletePointLoad(m_LoadIdx);
@@ -146,9 +140,6 @@ bool txnDeletePointLoad::IsRepeatable() const
 void txnDeletePointLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    // keep copies of the loading and the event when it is applied
    // for undo
@@ -168,9 +159,6 @@ void txnDeletePointLoad::Undo()
 {
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    IndexType loadIdx = pUdl->AddPointLoad(m_LoadingEventID,m_LoadData);
@@ -235,9 +223,6 @@ bool txnEditPointLoad::IsRepeatable() const
 void txnEditPointLoad::DoExecute(int i)
 {
    auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    if ( m_pTimelineMgr )
    {
@@ -309,9 +294,6 @@ bool txnInsertDistributedLoad::IsRepeatable() const
 void txnInsertDistributedLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    if ( m_pTimelineMgr )
    {
@@ -332,9 +314,6 @@ void txnInsertDistributedLoad::Undo()
 {
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    pUdl->DeleteDistributedLoad(m_LoadIdx);
@@ -382,9 +361,6 @@ void txnDeleteDistributedLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    m_LoadData = *(pUdl->FindDistributedLoad(m_LoadID));
@@ -402,9 +378,6 @@ void txnDeleteDistributedLoad::Undo()
 {
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    IndexType loadIdx = pUdl->AddDistributedLoad(m_LoadingEventID,m_LoadData);
@@ -469,9 +442,6 @@ bool txnEditDistributedLoad::IsRepeatable() const
 void txnEditDistributedLoad::DoExecute(int i)
 {
    auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    if ( m_pTimelineMgr )
    {
@@ -542,9 +512,6 @@ bool txnInsertMomentLoad::IsRepeatable() const
 void txnInsertMomentLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    if ( m_pTimelineMgr )
    {
@@ -565,9 +532,6 @@ void txnInsertMomentLoad::Undo()
 {
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    pUdl->DeleteMomentLoad(m_LoadIdx);
@@ -615,9 +579,6 @@ void txnDeleteMomentLoad::Execute()
 {
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    m_LoadData = *(pUdl->FindMomentLoad(m_LoadID));
@@ -635,9 +596,6 @@ void txnDeleteMomentLoad::Undo()
 {
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IUserDefinedLoadData, pUdl);
    IndexType loadIdx = pUdl->AddMomentLoad(m_LoadingEventID,m_LoadData);
@@ -703,9 +661,6 @@ void txnEditMomentLoad::DoExecute(int i)
 {
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    if ( m_pTimelineMgr )
    {

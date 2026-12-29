@@ -34,7 +34,7 @@ class IBarriers;
 class pgsBarrierSidewalkLoadDistributionTool 
 {
 public:
-   pgsBarrierSidewalkLoadDistributionTool(SHARED_LOGFILE lf,std::weak_ptr<IBridgeDescription> pBridgeDesc, std::weak_ptr<IBridge> pBridge, std::weak_ptr<IGirder> pGirder, std::weak_ptr<IBarriers> pBarriers);
+   pgsBarrierSidewalkLoadDistributionTool(std::weak_ptr<IBridgeDescription> pBridgeDesc, std::weak_ptr<IBridge> pBridge, std::weak_ptr<IGirder> pGirder, std::weak_ptr<IBarriers> pBarriers);
    ~pgsBarrierSidewalkLoadDistributionTool() = default;
 
    void Initialize(GroupIndexType grpIdx, SegmentIndexType segIdx, pgsTypes::TrafficBarrierDistribution distType, GirderIndexType nMaxDistributed);
@@ -132,6 +132,5 @@ private:
    CComPtr<IGeomUtil2d> m_GeomUtil;
 
 private:
-	DECLARE_SHARED_LOGFILE;
 
 };

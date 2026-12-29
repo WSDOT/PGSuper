@@ -359,6 +359,7 @@ void CConcreteGeneralPage::OnCopyMaterial()
          pParent->m_ACI.m_bUserParameters = entry->UserACIParameters();
          pParent->m_ACI.m_A               = entry->GetAlpha();
          pParent->m_ACI.m_B               = entry->GetBeta();
+         pParent->m_ACI.m_FitAge          = 0; // the library doesn't know the age at release
          pParent->m_ACI.m_CureMethod      = entry->GetCureMethod();
          pParent->m_ACI.m_CementType      = entry->GetACI209CementType();
 

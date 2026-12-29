@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <System/ValidationReport.h>
 #include "PsgLibLib.h"
 
 #include <PsgLib\PointLoadData.h>  // for enums
@@ -40,6 +41,9 @@ public:
 
    HRESULT Save(IStructuredSave* pSave);
    HRESULT Load(IStructuredLoad* pSave);
+
+   /// Adds the errors in the load to the report. The message has the field, and the caller adds where it is.
+   void Validate(WBFL::System::ValidationReport& report) const;
 
    bool operator == (const CDistributedLoadData& rOther) const;
    bool operator != (const CDistributedLoadData& rOther) const;

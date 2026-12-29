@@ -378,6 +378,7 @@
     <ClCompile Include="TimelineManagerReportSpecificationBuilder.cpp" />
     <ClCompile Include="TimeStepCamberChapterBuilder.cpp" />
     <ClCompile Include="TimeStepDetailsChapterBuilder.cpp" />
+    <ClCompile Include="TimeDependentEquations.cpp" />
     <ClCompile Include="TimeStepDetailsDlg.cpp" />
     <ClCompile Include="TimeStepDetailsReportSpecification.cpp" />
     <ClCompile Include="TimeStepDetailsReportSpecificationBuilder.cpp" />
@@ -611,6 +612,7 @@
     <ClInclude Include="..\Include\SharedCtrls\MultiGirderSelectGrid.h" />
     <ClInclude Include="..\Include\SharedCtrls\MultiSelectGrid.h" />
     <ClInclude Include="BearingMultiViewReportDlg.h" />
+    <ClInclude Include="TimeDependentEquations.h" />
     <ClInclude Include="BearingTimeStepDetailsDlg.h" />
     <ClInclude Include="EquilibriumCheckDlg.h" />
     <ClInclude Include="GirderMultiViewReportDlg.h" />

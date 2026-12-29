@@ -21,11 +21,13 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
 #include <PsgLib/BridgeDescription2.h>
 #include <PsgLib/GirderData.h>
 #include <PsgLib/ClosureJointData.h>
 #include <psgLib/GirderLibraryEntry.h>
-#include <PGSuperException.h>
+#include <psgLib/GirderLabel.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include <IFace\Project.h>
 #include <IFace\BeamFactory.h>
@@ -77,6 +79,7 @@ CBridgeDescription2::CBridgeDescription2()
    // Set some reasonable defaults
    m_nGirders = 0;
    m_bSameNumberOfGirders = true;
+   m_bSameGirderName = true;
    m_GirderSpacingType = pgsTypes::sbsUniform;
    m_GirderSpacing = 0.0;
    m_GirderOrientation = pgsTypes::Plumb;
@@ -459,6 +462,12 @@ HRESULT CBridgeDescription2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
 
       Float64 version;
       pStrLoad->get_Version(&version);
+
+      if ( FILE_VERSION < version )
+      {
+         // The file is from a newer version of the program. It could have input that isn't read here and would be lost when it is saved.
+         THROW_LOAD(BadVersion, pStrLoad);
+      }
 
       if ( version < 7 )
       {
@@ -2519,7 +2528,6 @@ CPierData2* CBridgeDescription2::FindPier(PierIDType pierID)
       }
    }
 
-   ATLASSERT(false); // Pier not found
    return nullptr;
 }
 
@@ -2533,7 +2541,6 @@ const CPierData2* CBridgeDescription2::FindPier(PierIDType pierID) const
       }
    }
 
-   ATLASSERT(false); // Pier not found
    return nullptr;
 }
 
@@ -3383,6 +3390,17 @@ pgsTypes::OffsetMeasurementType CBridgeDescription2::GetRefGirderOffsetType() co
    return m_RefGirderOffsetType;
 }
 
+void CBridgeDescription2::CopyDownSharedInput()
+{
+   bool doSlabOffset = m_HaunchInputDepthType == pgsTypes::hidACamber && m_SlabOffsetType == pgsTypes::sotBridge;
+   bool doAssumedCamber = m_HaunchInputDepthType == pgsTypes::hidACamber && m_AssumedExcessCamberType == pgsTypes::aecBridge;
+   bool doDirectHaunch = m_HaunchInputDepthType != pgsTypes::hidACamber && m_HaunchInputLocationType == pgsTypes::hilSame4Bridge;
+
+   CopyDown(m_bSameNumberOfGirders,m_bSameGirderName,::IsBridgeSpacing(m_GirderSpacingType),
+            doSlabOffset,doAssumedCamber,doDirectHaunch,
+            m_BearingType==pgsTypes::brtBridge);
+}
+
 void CBridgeDescription2::MakeCopy(const CBridgeDescription2& rOther)
 {
 #if defined _DEBUG
@@ -3507,13 +3525,7 @@ void CBridgeDescription2::MakeCopy(const CBridgeDescription2& rOther)
       m_GirderGroups.push_back(pNewGroup);
    }
 
-   bool doSlabOffset = m_HaunchInputDepthType == pgsTypes::hidACamber && m_SlabOffsetType == pgsTypes::sotBridge;
-   bool doAssumedCamber = m_HaunchInputDepthType == pgsTypes::hidACamber && m_AssumedExcessCamberType == pgsTypes::aecBridge;
-   bool doDirectHaunch = m_HaunchInputDepthType != pgsTypes::hidACamber && m_HaunchInputLocationType == pgsTypes::hilSame4Bridge;
-
-   CopyDown(m_bSameNumberOfGirders,m_bSameGirderName,::IsBridgeSpacing(m_GirderSpacingType),
-            doSlabOffset,doAssumedCamber,doDirectHaunch,
-            m_BearingType==pgsTypes::brtBridge); 
+   CopyDownSharedInput();
 
    PGS_ASSERT_VALID;
 }
@@ -4366,6 +4378,130 @@ bool CBridgeDescription2::IsValidBridge() const
       }
    }
    return IsValidLayout();
+}
+
+void CBridgeDescription2::Validate(bool isStrengthAtTimeOfLoadingUsed, WBFL::System::ValidationReport& report) const
+{
+   m_TimelineManager.Validate(report);
+
+   for (const auto* pSpan : m_Spans)
+   {
+      if (!IsValidSpan(pSpan->GetIndex()))
+      {
+         report.AddError(_T("PGS.Span.Length"), std::_tstring(_T("Span ")) + LABEL_SPAN(pSpan->GetIndex()) + _T(": The span length must be greater than zero."), { {_T("span"), pSpan->GetIndex()}, {_T("length"), pSpan->GetSpanLength()} });
+      }
+   }
+
+   // The rules of a part don't know which one they check, so the location is added here
+   auto validatePart = [&report](auto getLocation, const WBFL::System::ContextFields& context, auto validate)
+   {
+      WBFL::System::ValidationReport part;
+      validate(part);
+      if (!part.IsEmpty()) report.AppendPart(part, getLocation(), context);
+   };
+
+   validatePart([] { return std::_tstring(_T("Deck")); }, {}, [&](auto& part)
+   {
+      m_Deck.Validate(part);
+      if (m_Deck.GetDeckType() != pgsTypes::sdtNone) WBFL::System::RequireZeroOrMore(part, GetFillet(), _T("PGS.Deck.Fillet"), _T("The fillet"));
+   });
+
+   for (const auto* pPier : m_Piers)
+   {
+      const auto pierIdx = pPier->GetIndex();
+      validatePart([&] { return pgsPierLabel::GetPierLabelEx(pPier->IsAbutment(), pierIdx); }, { {_T("pier"), pierIdx} }, [&](auto& part) { pPier->Validate(part); });
+   }
+
+   if (m_BearingType == pgsTypes::brtBridge)
+   {
+      validatePart([] { return std::_tstring(_T("Bearings")); }, {}, [&](auto& part) { m_BearingData.Validate(part); });
+   }
+   else
+   {
+      for (const auto* pPier : m_Piers)
+      {
+         for (auto face : { pgsTypes::Back, pgsTypes::Ahead })
+         {
+            const auto* pGroup = pPier->GetGirderGroup(face);
+            if (pGroup == nullptr) continue;
+
+            const GirderIndexType nBearings = m_BearingType == pgsTypes::brtPier ? 1 : pGroup->GetGirderCount(); // brtPier: the same for all girders
+            for (GirderIndexType gdrIdx = 0; gdrIdx < nBearings; gdrIdx++)
+            {
+               validatePart([&] { return pgsPierLabel::GetPierLabelEx(pPier->IsAbutment(), pPier->GetIndex()) + _T(", bearings"); }, { {_T("pier"), pPier->GetIndex()}, {_T("girder"), gdrIdx} },
+                  [&](auto& part) { pPier->GetBearingData(gdrIdx, face)->Validate(part); });
+            }
+         }
+      }
+   }
+
+   if (::IsBridgeSpacing(m_GirderSpacingType))
+   {
+      // One value for the whole bridge. The girders can be different in each group, but one message is enough.
+      for (const auto* pGroup : m_GirderGroups)
+      {
+         WBFL::System::ValidationReport part;
+         pGroup->GetPier(pgsTypes::metStart)->GetGirderSpacing(pgsTypes::Ahead)->Validate(part);
+         if (part.IsEmpty()) continue;
+         report.AppendPart(part, std::_tstring(pgsGirderLabel::GetGroupLabel(pGroup->GetIndex())), { {_T("group"), pGroup->GetIndex()} });
+         break;
+      }
+   }
+   else
+   {
+      for (const auto* pPier : m_Piers)
+      {
+         if (!pPier->HasSpacing()) continue;
+         for (auto face : { pgsTypes::Back, pgsTypes::Ahead })
+         {
+            if (pPier->GetSpan(face) == nullptr) continue; // the input for this side isn't used
+            validatePart([&] { return pgsPierLabel::GetPierLabelEx(pPier->IsAbutment(), pPier->GetIndex()) + (face == pgsTypes::Back ? _T(", back") : _T(", ahead")); }, { {_T("pier"), pPier->GetIndex()} },
+               [&](auto& part) { pPier->GetGirderSpacing(face)->Validate(part); });
+         }
+      }
+
+      for (const auto* pTS : m_TemporarySupports)
+      {
+         if (!pTS->HasSpacing()) continue;
+         validatePart([&] { return std::_tstring(_T("Temporary Support ")) + std::to_wstring(LABEL_TEMPORARY_SUPPORT(pTS->GetIndex())); }, { {_T("temporary support"), pTS->GetIndex()} },
+            [&](auto& part) { pTS->GetSegmentSpacing()->Validate(part); });
+      }
+   }
+
+   for (const auto* pGroup : m_GirderGroups)
+   {
+      const auto nGirders = pGroup->GetGirderCount();
+      if (nGirders < 1 || MAX_GIRDERS_PER_SPAN < nGirders)
+      {
+         report.AddError(_T("PGS.Group.GirderCount"), pgsGirderLabel::GetGroupLabel(pGroup->GetIndex()) + _T(": The number of girders is out of range."), { {_T("group"), pGroup->GetIndex()}, {_T("girders"), nGirders} });
+      }
+
+      for (const auto* pGirder : pGroup->m_Girders)
+      {
+         if (const auto* pEntry = pGirder->GetGirderLibraryEntry())
+         {
+            const auto orientations = pEntry->GetBeamFactory()->GetSupportedGirderOrientation();
+            if (std::find(orientations.begin(), orientations.end(), m_GirderOrientation) == orientations.end())
+            {
+               report.AddError(_T("PGS.Girder.Orientation"), pgsGirderLabel::GetGirderLabel(pGirder->GetGirderKey()) + _T(": The girder orientation can't be used with this type of girder."), { {_T("group"), pGroup->GetIndex()}, {_T("girder"), pGirder->GetIndex()} });
+            }
+         }
+
+         for (SegmentIndexType segIdx = 0; segIdx < pGirder->GetSegmentCount(); segIdx++)
+         {
+            const CSegmentKey segmentKey(pGirder->GetGirderKey(), segIdx);
+            validatePart([&] { return pgsGirderLabel::GetSegmentLabel(segmentKey); }, { {_T("group"), segmentKey.groupIndex}, {_T("girder"), segmentKey.girderIndex}, {_T("segment"), segIdx} },
+               [&](auto& part) { pGirder->GetSegment(segIdx)->Validate(isStrengthAtTimeOfLoadingUsed, part); });
+         }
+
+         for (IndexType cjIdx = 0; cjIdx < pGirder->GetClosureJointCount(); cjIdx++)
+         {
+            const CClosureKey closureKey(pGirder->GetGirderKey(), cjIdx);
+            validatePart([&] { return pgsGirderLabel::GetClosureLabel(closureKey); }, { {_T("group"), closureKey.groupIndex}, {_T("girder"), closureKey.girderIndex}, {_T("closure"), cjIdx} },
+               [&](auto& part) { pGirder->GetClosureJoint(cjIdx)->GetConcrete().Validate(isStrengthAtTimeOfLoadingUsed, part); });
+         }
+      }
+   }
 }
 
 Float64 CBridgeDescription2::GetBridgeWidth() const

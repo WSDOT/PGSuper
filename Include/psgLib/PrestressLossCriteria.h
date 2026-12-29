@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <Units\Convert.h>
 
 #include "PsgLibLib.h"
 #include <System\IStructuredLoad.h>

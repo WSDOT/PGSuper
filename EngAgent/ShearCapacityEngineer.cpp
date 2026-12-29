@@ -24,7 +24,7 @@
 #include "EngAgent.h"
 #include "ShearCapacityEngineer.h"
 #include <Units\Convert.h>
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 #include <IFace\Bridge.h>
 #include <IFace\Project.h>
 #include <IFace\ExtendUI.h>
@@ -169,7 +169,7 @@ void pgsShearCapacityEngineer::ComputeShearCapacityDetails(IntervalIndexType int
       pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_SHEAR, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str()));
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
-      THROW_UNWIND(msg.c_str(),-1);
+      PGS_THROW_UNWIND(AnalysisFailed, msg);
    }
 
    if (pscd->ShearInRange)
@@ -1135,7 +1135,7 @@ bool pgsShearCapacityEngineer::ComputeVcc(const pgsPointOfInterest& poi, SHEARCA
          pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_STRANDEXT, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str()));
 
          msg += std::_tstring(_T("\nSee Status Center for Details"));
-         THROW_UNWIND(msg.c_str(),-1);
+         PGS_THROW_UNWIND(AnalysisFailed, msg);
       }
       else 
       {

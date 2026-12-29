@@ -89,10 +89,8 @@ void CPGSuperReportView::OnInitialUpdate()
 
    if ( pStatusCenter->GetSeverity() == WBFL::EAF::StatusSeverityType::Error )
    {
-      m_bUpdateError = true;
-      m_ErrorMsg = _T("Errors exist that prevent analysis. Review the errors posted in the status center for more information");
-      Invalidate();
-      UpdateWindow();
+      // The report is specified but not calculated. The window shows the error, and the report when the error is corrected.
+      CEAFAutoCalcReportView::OnInitialUpdate();
       return;
    }
 

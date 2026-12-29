@@ -23,6 +23,7 @@
 #pragma once
 
 #include "PsgLibLib.h"
+#include <System\ValidationReport.h>
 #include <PsgLib\TimelineEvent.h>
 #include <PsgLib\Keys.h>
 
@@ -137,6 +138,7 @@ public:
 
    EventIndexType GetEventCount() const;
    bool FindEvent(LPCTSTR name,EventIndexType* pIndex,const CTimelineEvent** ppTimelineEvent) const;
+   /// Returns the index of the event with this ID, or INVALID_INDEX if there isn't one
    EventIndexType GetEventIndex(EventIDType ID) const;
 
    bool HasEvent(Float64 day) const;
@@ -277,6 +279,9 @@ public:
    Uint32 Validate() const;
    Uint32 ValidateEvent(const CTimelineEvent* pTimelineEvent) const;
    std::_tstring GetErrorMessage(Uint32 errorCode) const;
+
+   /// Adds the problems of the timeline to the report, one for each TLM_ code that Validate returns
+   void Validate(WBFL::System::ValidationReport& report) const;
 
 	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);

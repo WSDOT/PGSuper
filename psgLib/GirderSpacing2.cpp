@@ -21,6 +21,9 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <psgLib/GirderLabel.h>
+#include <IFace\BeamFactory.h>
+#include <format>
 #include <PsgLib\GirderSpacing2.h>
 #include <PsgLib\PierData2.h>
 #include <PsgLib\TemporarySupportData.h>
@@ -971,6 +974,87 @@ Float64 CGirderSpacing2::GetSpacingWidth(Float64 skew) const
    const CGirderGroupData* pGroup = GetGirderGroup();
    GirderIndexType nGirders = GetGirderCount();
    return GetSpacingWidthToGirder(nGirders - 1, skew);
+}
+
+std::pair<Float64, Float64> CGirderSpacing2::GetAllowableSpacing(GroupIndexType spacingGroupIdx, Float64 skew) const
+{
+   const auto* pBridge = GetBridgeDescription();
+   const auto* pGroup = GetGirderGroup();
+   const auto spacingType = pBridge->GetGirderSpacingType();
+   const auto deckType = pBridge->GetDeckDescription()->GetDeckType();
+
+   // the range of a girder is normal to it
+   const auto skewCorrection = GetMeasurementType() == pgsTypes::NormalToItem ? 1.0 : fabs(1 / cos(skew));
+
+   GirderIndexType firstGdrIdx, lastGdrIdx;
+   Float64 spacing;
+   GetSpacingGroup(spacingGroupIdx, &firstGdrIdx, &lastGdrIdx, &spacing);
+
+   Float64 minSpacing = -MAX_GIRDER_SPACING;
+   Float64 maxSpacing = MAX_GIRDER_SPACING;
+   for (GirderIndexType gdrIdx = firstGdrIdx; gdrIdx < lastGdrIdx; gdrIdx++)
+   {
+      // half of a space belongs to each of its girders
+      Float64 minSum = 0, maxSum = 0;
+      for (auto idx : { gdrIdx, gdrIdx + 1 })
+      {
+         const auto* pEntry = pGroup->GetGirder(idx)->GetGirderLibraryEntry();
+         if (pEntry == nullptr) return { -MAX_GIRDER_SPACING, MAX_GIRDER_SPACING }; // the file has a girder that isn't in its library, which is a problem of its own
+
+         // What the spacing is depends on the spacing type, and the range of the girder is for the same thing:
+         // - spread beams: the distance between the girders. The least is the width of the girder.
+         // - adjacent beams, such as box beams: the width of the joint between them, from 0 to the largest joint of the girder.
+         // - adjacent beams without joints (sbsConstantAdjacent), such as deck bulb tees: the distance between the girders, which gives the
+         //   width of the top flange. The range is the one of the top flange.
+         const auto pFactory = pEntry->GetBeamFactory();
+         Float64 minimum, maximum;
+         if (pFactory->IsSupportedDeckType(deckType, spacingType))
+         {
+            pFactory->GetAllowableSpacingRange(pEntry->GetDimensions(), deckType, spacingType, &minimum, &maximum);
+         }
+         else
+         {
+            // Old files can have a deck that doesn't go with the spacing type, such as an overlay on box beams with a uniform spacing. The girder
+            // has no range for that (it returns 0 to 0), but the girders still can't overlap.
+            minimum = IsJointSpacing(spacingType) ? 0.0 : pFactory->GetBeamWidth(pEntry->GetDimensions(), pgsTypes::metStart);
+            maximum = MAX_GIRDER_SPACING;
+         }
+         minSum += minimum;
+         maxSum += maximum;
+      }
+      minSpacing = Max(minSpacing, skewCorrection * minSum / 2);
+      maxSpacing = Min(maxSpacing, skewCorrection * maxSum / 2);
+   }
+   return { minSpacing, maxSpacing };
+}
+
+void CGirderSpacing2::Validate(WBFL::System::ValidationReport& report) const
+{
+   // The skew angle comes from the alignment, which is not part of this data. Skew makes the limits along a pier larger, so without it only
+   // the lower limit normal to the girders is certain there. The spacing grid of the dialogs knows the skew and checks both limits.
+   const bool isAlongItem = GetMeasurementType() == pgsTypes::AlongItem;
+
+   const bool isJoint = IsJointSpacing(GetBridgeDescription()->GetGirderSpacingType());
+   for (GroupIndexType grpIdx = 0; grpIdx < GetSpacingGroupCount(); grpIdx++)
+   {
+      GirderIndexType firstGdrIdx, lastGdrIdx;
+      Float64 spacing;
+      GetSpacingGroup(grpIdx, &firstGdrIdx, &lastGdrIdx, &spacing);
+
+      auto [minSpacing, maxSpacing] = GetAllowableSpacing(grpIdx, 0.0);
+      if (isAlongItem)
+      {
+         if (minSpacing < 0) minSpacing = -MAX_GIRDER_SPACING;
+         maxSpacing = MAX_GIRDER_SPACING;
+      }
+
+      if (!::InRange(minSpacing, spacing, maxSpacing, 0.001)) // a millimeter, as in the spacing grid
+      {
+         report.AddError(isJoint ? _T("PGS.Spacing.Joint") : _T("PGS.Spacing.Girder"),
+            std::format(_T("The {} spacing between Girders {} and {} is out of range."), isJoint ? _T("joint") : _T("girder"), LABEL_GIRDER(firstGdrIdx), LABEL_GIRDER(lastGdrIdx)),
+            { {_T("spacing"), spacing}, {_T("minimum"), minSpacing}, {_T("maximum"), maxSpacing} });
+      }
+   }
 }
 
 Float64 CGirderSpacing2::GetSpacingWidthToGirder(GirderIndexType targetGirderIdx,Float64 skew) const

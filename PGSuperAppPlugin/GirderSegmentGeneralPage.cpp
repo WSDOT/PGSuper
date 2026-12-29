@@ -179,9 +179,8 @@ void CGirderSegmentGeneralPage::DoDataExchange(CDataExchange* pDX)
       const CSegmentKey& segmentKey = pParent->m_SegmentKey;
       // Find the interior pier's segment-coordinate location so we can validate
       // that the thickening zone fits within the closer half of the segment.
-      Float64 minDistToPierEnd = segment_length; // fallback: no pier found
-
-      Float64 Xpier = PGS::Beams::GetWebThickeningPierLocation(pBridge, segmentKey, segment_length);
+      Float64 Xpier = PGS::Beams::GetWebThickeningPierLocation(pBridge, segmentKey, segment_length); // less than zero: no pier found
+      Float64 minDistToPierEnd = Xpier < 0.0 ? segment_length : Min(Xpier, segment_length - Xpier);
 
       if (!pSegment->AreWebThickeningParamsValid(minDistToPierEnd))
       {
@@ -838,11 +837,13 @@ void CGirderSegmentGeneralPage::OnMoreConcreteProperties()
    dlg.m_ACI.m_bUserParameters = pSegment->Material.Concrete.bACIUserParameters;
    dlg.m_ACI.m_A               = pSegment->Material.Concrete.A;
    dlg.m_ACI.m_B               = pSegment->Material.Concrete.B;
+   dlg.m_ACI.m_FitAge = pSegment->Material.Concrete.ACIFitAge;
    dlg.m_ACI.m_CureMethod      = pSegment->Material.Concrete.CureMethod;
    dlg.m_ACI.m_CementType      = pSegment->Material.Concrete.ACI209CementType;
 
    dlg.m_CEBFIP.m_bUserParameters = pSegment->Material.Concrete.bCEBFIPUserParameters;
    dlg.m_CEBFIP.m_S               = pSegment->Material.Concrete.S;
+   dlg.m_CEBFIP.m_FitAge = pSegment->Material.Concrete.CEBFIPFitAge;
    dlg.m_CEBFIP.m_BetaSc          = pSegment->Material.Concrete.BetaSc;
    dlg.m_CEBFIP.m_CementType      = pSegment->Material.Concrete.CEBFIPCementType;
 
@@ -891,11 +892,13 @@ void CGirderSegmentGeneralPage::OnMoreConcreteProperties()
       pSegment->Material.Concrete.bACIUserParameters = dlg.m_ACI.m_bUserParameters;
       pSegment->Material.Concrete.A                  = dlg.m_ACI.m_A;
       pSegment->Material.Concrete.B                  = dlg.m_ACI.m_B;
+      pSegment->Material.Concrete.ACIFitAge = dlg.m_ACI.m_FitAge;
       pSegment->Material.Concrete.CureMethod         = dlg.m_ACI.m_CureMethod;
       pSegment->Material.Concrete.ACI209CementType   = dlg.m_ACI.m_CementType;
 
       pSegment->Material.Concrete.bCEBFIPUserParameters = dlg.m_CEBFIP.m_bUserParameters;
       pSegment->Material.Concrete.S                     = dlg.m_CEBFIP.m_S;
+      pSegment->Material.Concrete.CEBFIPFitAge = dlg.m_CEBFIP.m_FitAge;
       pSegment->Material.Concrete.BetaSc                = dlg.m_CEBFIP.m_BetaSc;
       pSegment->Material.Concrete.CEBFIPCementType      = dlg.m_CEBFIP.m_CementType;
 

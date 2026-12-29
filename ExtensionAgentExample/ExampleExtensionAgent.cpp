@@ -288,7 +288,6 @@ bool CExampleExtensionAgent::RegisterInterfaces()
 bool CExampleExtensionAgent::Init()
 {
    EAF_AGENT_INIT;
-   CREATE_LOGFILE(_T("ExtensionAgent"));
 
    // Init is also called when there are no windows (a command line program or a script). What is only for windows is in IntegrateWithUI.
 

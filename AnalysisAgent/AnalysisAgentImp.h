@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <System/InvalidateOnException.h>
 #include "SegmentModelManager.h"
 #include "GirderModelManager.h"
 
@@ -38,9 +39,6 @@
 #include <IFace\PrestressForce.h>
 #include <IFace\RatingSpecification.h>
 
-#if defined _USE_MULTITHREADING
-#include <PgsExt\ThreadManager.h>
-#endif
 
 /////////////////////////////////////////////////////////////////////////////
 // CAnalysisAgent
@@ -72,10 +70,6 @@ public:
 
    // callback IDs for the status callbacks we register
    StatusCallbackIDType m_scidVSRatio;
-
-#if defined _USE_MULTITHREADING
-   CThreadManager m_ThreadManager;
-#endif
 
 // Agent
 public:
@@ -441,7 +435,6 @@ public:
 
 private:
    EAF_DECLARE_AGENT_DATA;
-   DECLARE_LOGFILE;
 
    Uint16 m_Level;
    IDType m_BridgeDescCookie;
@@ -454,8 +447,6 @@ private:
    mutable std::set<GirderIndexType> m_ExternalLoadState;
    std::unique_ptr<CSegmentModelManager> m_pSegmentModelManager;
    std::unique_ptr<CGirderModelManager>  m_pGirderModelManager;
-   static UINT DeleteSegmentModelManager(LPVOID pParam);
-   static UINT DeleteGirderModelManager(LPVOID pParam);
 
    // Creep models
    mutable std::map<CSegmentKey,CREEPCOEFFICIENTDETAILS> m_CreepCoefficientDetails[2][6]; // key is span/girder hash, index to array is [Construction Rate][CreepPeriod]
@@ -507,6 +498,16 @@ private:
    std::vector<EquivPretensionLoad> GetEquivPretensionLoads(const CSegmentKey& segmentKey,pgsTypes::StrandType strandType, const GDRCONFIG* pConfig = nullptr,bool bTempStrandInstallation=true,IntervalIndexType intervalIdx=INVALID_INDEX) const;
 
    void Invalidate(bool clearStatus=true);
+
+   // Runs a calculation. If it throws, all results are discarded, because some can be half done, and the exception goes on.
+   // The items in the Status Center stay, because they tell the user what is wrong.
+   template <class F>
+   void CalculateOrInvalidate(F&& calculate) const
+   {
+      WBFL::System::InvalidateOnException guard([this]() noexcept { const_cast<CAnalysisAgentImp*>(this)->Invalidate(false); });
+      calculate();
+      guard.Release();
+   }
 
    // adds points of interest to a camber model
    PoiIDPairType AddPointOfInterest(CamberModelData& models,const pgsPointOfInterest& poi) const;

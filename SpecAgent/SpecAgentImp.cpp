@@ -22,6 +22,7 @@
 
 // SpecAgentImp.cpp : Implementation of CSpecAgentImp
 #include "stdafx.h"
+#include <PsgLib\PGSExceptions.h>
 #include "SpecAgent.h"
 #include "SpecAgentImp.h"
 #include "StatusItems.h"
@@ -94,10 +95,13 @@ bool CSpecAgentImp::RegisterInterfaces()
 bool CSpecAgentImp::Init()
 {
    EAF_AGENT_INIT;
-   CREATE_LOGFILE("SpecAgent");
 
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
    m_scidHaulTruckError = pStatusCenter->RegisterCallback(std::make_shared<pgsHaulTruckStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
+
+   m_pLRFDSplittingCheckEngineer = std::make_unique<pgsLRFDSplittingCheckEngineer>(m_pBroker);
+   m_pPCIUHPCSplittingCheckEngineer = std::make_unique<pgsPCIUHPCSplittingCheckEngineer>(m_pBroker);
+   m_pUHPCSplittingCheckEngineer = std::make_unique<pgsUHPCSplittingCheckEngineer>(m_pBroker);
 
    // Attach to connection points
    m_dwBridgeDescCookie = REGISTER_EVENT_SINK(IBridgeDescriptionEventSink);
@@ -125,7 +129,6 @@ bool CSpecAgentImp::ShutDown()
    //
    UNREGISTER_EVENT_SINK(IBridgeDescriptionEventSink, m_dwBridgeDescCookie);
 
-   CLOSE_LOGFILE;
    return S_OK;
 }
 
@@ -134,14 +137,12 @@ bool CSpecAgentImp::ShutDown()
 //
 HRESULT CSpecAgentImp::OnBridgeChanged(CBridgeChangedHint* pHint)
 {
-   //   LOG(_T("OnBridgeChanged Event Received"));
    Invalidate();
    return S_OK;
 }
 
 HRESULT CSpecAgentImp::OnGirderFamilyChanged()
 {
-   //   LOG(_T("OnGirderFamilyChanged Event Received"));
    Invalidate();
    return S_OK;
 }
@@ -155,20 +156,17 @@ HRESULT CSpecAgentImp::OnGirderChanged(const CGirderKey& girderKey, Uint32 lHint
 HRESULT CSpecAgentImp::OnLiveLoadChanged()
 {
    // No changes necessary to bridge model
-   LOG(_T("OnLiveLoadChanged Event Received"));
    return S_OK;
 }
 
 HRESULT CSpecAgentImp::OnLiveLoadNameChanged(LPCTSTR strOldName, LPCTSTR strNewName)
 {
    // No changes necessary to bridge model
-   LOG(_T("OnLiveLoadNameChanged Event Received"));
    return S_OK;
 }
 
 HRESULT CSpecAgentImp::OnConstructionLoadChanged()
 {
-   LOG(_T("OnConstructionLoadChanged Event Received"));
    return S_OK;
 }
 
@@ -2875,15 +2873,15 @@ const pgsSplittingCheckEngineer& CSpecAgentImp::GetSplittingCheckEngineer(const 
    GET_IFACE(IMaterials, pMaterials);
    if (pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::PCI_UHPC)
    {
-      return m_PCIUHPCSplittingCheckEngineer;
+      return *m_pPCIUHPCSplittingCheckEngineer;
    }
    else if (pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::UHPC)
    {
-      return m_UHPCSplittingCheckEngineer;
+      return *m_pUHPCSplittingCheckEngineer;
    }
    else
    {
-      return m_LRFDSplittingCheckEngineer;
+      return *m_pLRFDSplittingCheckEngineer;
    }
 }
 
@@ -4346,7 +4344,7 @@ void CSpecAgentImp::ValidateHaulTruck(const CPrecastSegmentData* pSegment) const
 
       strMsg += "\r\nSee the Status Center for Details";
 
-      THROW_UNWIND(strMsg, -1);
+      PGS_THROW_UNWIND(ModelHasErrors, strMsg.GetString());
    }
 }
 

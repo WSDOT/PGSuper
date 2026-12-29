@@ -53,11 +53,8 @@ void txnEditAnalysisType::Execute(int i)
    
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents, pEvents);
    GET_IFACE2(pBroker, ISpecification, pSpec );
 
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    pSpec->SetAnalysisType(m_AnalysisType[i]);
 }

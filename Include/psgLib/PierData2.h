@@ -22,6 +22,7 @@
 #pragma once
 
 #include "PsgLibLib.h"
+#include <System\ValidationReport.h>
 #include <PsgLib\GirderSpacing2.h>
 #include <PsgLib\ColumnData.h>
 #include <PsgLib\PierPointData.h>
@@ -336,6 +337,9 @@ public:
    ConnectionLibraryEntry::DiaphragmLoadType GetDiaphragmLoadType(pgsTypes::PierFaceType pierFace) const;
    void SetDiaphragmLoadType(pgsTypes::PierFaceType pierFace, ConnectionLibraryEntry::DiaphragmLoadType type);
    Float64 GetDiaphragmLoadLocation(pgsTypes::PierFaceType pierFace) const;
+
+   /// Adds the problems in the connections and diaphragms of this pier to the report
+   void Validate(WBFL::System::ValidationReport& report) const;
    void SetDiaphragmLoadLocation(pgsTypes::PierFaceType pierFace,Float64 loc);
 
 

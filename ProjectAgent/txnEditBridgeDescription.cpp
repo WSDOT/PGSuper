@@ -50,10 +50,6 @@ void txnEditBridgeDescription::Undo()
 void txnEditBridgeDescription::Execute(int i)
 {
    auto broker = EAFGetBroker();
-   GET_IFACE2(broker,IEvents, pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
-
    GET_IFACE2(broker,IBridgeDescription,pBridgeDesc);
    pBridgeDesc->SetBridgeDescription( m_BridgeDesc[i] );
 }

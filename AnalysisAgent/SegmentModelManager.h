@@ -35,7 +35,7 @@
 class CSegmentModelManager
 {
 public:
-   CSegmentModelManager(SHARED_LOGFILE lf,std::weak_ptr<WBFL::EAF::Broker> pBroker);
+   CSegmentModelManager(std::weak_ptr<WBFL::EAF::Broker> pBroker);
 
    void Clear();
 
@@ -115,7 +115,6 @@ public:
 
 
 private:
-	DECLARE_SHARED_LOGFILE;
 
    std::weak_ptr<WBFL::EAF::Broker> m_pBroker; // must be a weak reference to break circular reference with agent
    inline std::shared_ptr<WBFL::EAF::Broker> GetBroker() const { return m_pBroker.lock(); } // for use within function scope

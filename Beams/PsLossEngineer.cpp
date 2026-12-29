@@ -35,7 +35,7 @@
 #include <IFace\Intervals.h>
 #include <IFace/PointOfInterest.h>
 
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include <PsgLib\SpecLibraryEntry.h>
 #include <PsgLib\GirderLibraryEntry.h>
@@ -176,7 +176,7 @@ LOSSDETAILS PsLossEngineer::ComputeLosses(BeamType beamType,const pgsPointOfInte
          pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidConcreteTypeError, msg.c_str()));
 
          msg += std::_tstring(_T("\nSee Status Center for Details"));
-         THROW_UNWIND(msg.c_str(), XREASON_PRESTRESS_LOSS_METHOD);
+         PGS_THROW_UNWIND(ProjectCriteria, msg);
       }
    }
 
@@ -492,14 +492,13 @@ void PsLossEngineer::LossesByRefinedEstimateBefore2005(BeamType beamType,const p
    }
    catch( const WBFL::LRFD::XPsLosses& e )
    {
-      Int32 reason = XREASON_AGENTVALIDATIONFAILURE;
+      auto reason = PGS::XUnwind::Reason::OutsideSpecification;
       std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": ");
 
       std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem;
 
       if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fpjOutOfRange )
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
          if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
          {
             msg += _T("Prestress losses could not be computed because the prestress jacking stress fpj does not exceed 0.5fpu (see Article 5.9.5.4.4b)\nAdjust the prestress jacking forces");
@@ -512,13 +511,12 @@ void PsLossEngineer::LossesByRefinedEstimateBefore2005(BeamType beamType,const p
       }
       else if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fcOutOfRange )
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
          msg += _T("Concrete strength is out of range per LRFD 5.4.2.1 and ") +  std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.1"),_T("5.9.3.1")));
          pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_STRANDEXT, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str());
       }
       else
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
+         reason = PGS::XUnwind::Reason::AnalysisFailed;
          msg += _T("Prestress losses could not be computed because an unspecified error occurred");
          pStatusItem = std::make_shared<pgsUnknownErrorStatusItem>(m_StatusGroupID, m_scidUnknown, _T(__FILE__), __LINE__, msg.c_str());
       }
@@ -528,7 +526,7 @@ void PsLossEngineer::LossesByRefinedEstimateBefore2005(BeamType beamType,const p
       pStatusCenter->Add(pStatusItem);
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
-      THROW_UNWIND(msg.c_str(),reason);
+      PGS::Throw<PGS::XUnwind>(reason, msg, _T(__FILE__), __LINE__); // the library's exception becomes the cause
    }
 }
 
@@ -830,14 +828,13 @@ void PsLossEngineer::LossesByRefinedEstimate2005(BeamType beamType,const pgsPoin
    }
    catch( const WBFL::LRFD::XPsLosses& e )
    {
-      Int32 reason = XREASON_AGENTVALIDATIONFAILURE;
+      auto reason = PGS::XUnwind::Reason::OutsideSpecification;
       std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(". ");
 
       std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem;
 
       if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fpjOutOfRange )
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
          if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
          {
             msg += _T("Prestress losses could not be computed because the prestress jacking stress fpj does not exceed 0.5fpu (see Article 5.9.5.4.4b)\nAdjust the prestress jacking forces");
@@ -850,19 +847,17 @@ void PsLossEngineer::LossesByRefinedEstimate2005(BeamType beamType,const pgsPoin
       }
       else if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::StrandType )
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
          msg += _T("The relaxation loss of 1.2 ksi can only be used with low relaxation strands (see Article ") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.4.2c"),_T("5.9.3.4.2c"))) +_T("\nChange the strand type or select a different method for computing losses");
          pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_PRESTRESS, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str());
       }
       else if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fcOutOfRange )
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
          msg += _T("Concrete strength is out of range per LRFD 5.4.2.1 and ") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.1"),_T("5.9.3.1")));
          pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_STRANDEXT, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str());
       }
       else
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
+         reason = PGS::XUnwind::Reason::AnalysisFailed;
          msg += _T("Prestress losses could not be computed because an unspecified error occurred");
          pStatusItem = std::make_shared<pgsUnknownErrorStatusItem>(m_StatusGroupID, m_scidUnknown, _T(__FILE__), __LINE__, msg.c_str());
       }
@@ -872,7 +867,7 @@ void PsLossEngineer::LossesByRefinedEstimate2005(BeamType beamType,const pgsPoin
       pStatusCenter->Add(pStatusItem);
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
-      THROW_UNWIND(msg.c_str(),reason);
+      PGS::Throw<PGS::XUnwind>(reason, msg, _T(__FILE__), __LINE__); // the library's exception becomes the cause
    }
 }
 
@@ -1099,14 +1094,13 @@ WBFL::LRFD::ElasticShortening::FcgpComputationMethod PsLossEngineer::LossesByRef
    }
    catch( const WBFL::LRFD::XPsLosses& e )
    {
-      Int32 reason = XREASON_AGENTVALIDATIONFAILURE;
+      auto reason = PGS::XUnwind::Reason::OutsideSpecification;
       std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": ");
 
       std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem;
 
       if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fpjOutOfRange )
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
          if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
          {
             msg += _T("Prestress losses could not be computed because the prestress jacking stress fpj does not exceed 0.5fpu (see Article 5.9.5.4.4b)\nAdjust the prestress jacking forces");
@@ -1119,13 +1113,12 @@ WBFL::LRFD::ElasticShortening::FcgpComputationMethod PsLossEngineer::LossesByRef
       }
       else if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fcOutOfRange )
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
          msg += _T("Concrete strength is out of range per LRFD 5.4.2.1 and ") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.1"), _T("5.9.3.1")));
          pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_STRANDEXT, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str());
       }
       else
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
+         reason = PGS::XUnwind::Reason::AnalysisFailed;
          msg += _T("Prestress losses could not be computed because an unspecified error occurred");
          pStatusItem = std::make_shared<pgsUnknownErrorStatusItem>(m_StatusGroupID, m_scidUnknown, _T(__FILE__), __LINE__, msg.c_str());
       }
@@ -1135,7 +1128,7 @@ WBFL::LRFD::ElasticShortening::FcgpComputationMethod PsLossEngineer::LossesByRef
       pStatusCenter->Add(pStatusItem);
 
       msg += _T("\nSee Status Center for Details");
-      THROW_UNWIND(msg.c_str(),reason);
+      PGS::Throw<PGS::XUnwind>(reason, msg, _T(__FILE__), __LINE__); // the library's exception becomes the cause
    }
 
    return method;
@@ -1209,7 +1202,7 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
       pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidConcreteTypeError, msg.c_str()));
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
-      THROW_UNWIND(msg.c_str(),XREASON_LRFD_VERSION);
+      PGS_THROW_UNWIND(OutsideSpecification, msg);
    }
 
    GetLossParameters(poi, pConfig,&spType,
@@ -1335,7 +1328,7 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
             pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidLRFDVersionError, msg.c_str()));
 
             msg += std::_tstring(_T("\nSee Status Center for Details"));
-            THROW_UNWIND(msg.c_str(),XREASON_LRFD_VERSION);
+            PGS_THROW_UNWIND(OutsideSpecification, msg);
          }
 
          // Ag in the approximate loss equation (LRFD Eq. 5.9.3.3-1) is the gross area of the girder. The empirical equation
@@ -1423,14 +1416,13 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
    } // end of try block
    catch( const WBFL::LRFD::XPsLosses& e )
    {
-      Int32 reason = XREASON_AGENTVALIDATIONFAILURE;
+      auto reason = PGS::XUnwind::Reason::OutsideSpecification;
       std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": ");
 
       std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem;
 
       if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fpjOutOfRange )
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
          if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
          {
             msg += _T("Prestress losses could not be computed because the prestress jacking stress fpj does not exceed 0.5fpu (see Article 5.9.5.4.4b)\nAdjust the prestress jacking forces");
@@ -1443,13 +1435,12 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
       }
       else if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fcOutOfRange )
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
          msg += _T("Concrete strength is out of range per LRFD 5.4.2.1 and ") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.1"),_T("5.9.3.1")));
          pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_GENERAL, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str());
       }
       else
       {
-         WBFL::System::SetFlags(reason, XREASON_ASSUMPTIONVIOLATED);
+         reason = PGS::XUnwind::Reason::AnalysisFailed;
          msg += _T("Prestress losses could not be computed because an unspecified error occurred");
          pStatusItem = std::make_shared<pgsUnknownErrorStatusItem>(m_StatusGroupID, m_scidUnknown, _T(__FILE__), __LINE__, msg.c_str());
       }
@@ -1459,7 +1450,7 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
       pStatusCenter->Add(pStatusItem);
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
-      THROW_UNWIND(msg.c_str(),reason);
+      PGS::Throw<PGS::XUnwind>(reason, msg, _T(__FILE__), __LINE__); // the library's exception becomes the cause
    }
 }
 

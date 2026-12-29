@@ -1749,9 +1749,6 @@
     <ClInclude Include="TrafficBarrierDisplayObjectEvents.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\Include\PGSuperException.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\Include\Hints.h">
       <Filter>Header Files</Filter>
     </ClInclude>

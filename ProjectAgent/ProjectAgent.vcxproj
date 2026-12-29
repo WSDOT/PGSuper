@@ -89,7 +89,7 @@
     <ClCompile>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>..\Include;;$(ARPDIR)\BridgeLink\Include</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>_AFXDLL;_ATL_NO_UUIDOF;_DEBUG;WIN32;_WINDOWS;ENABLE_LOGGING;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_AFXDLL;_ATL_NO_UUIDOF;_DEBUG;WIN32;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
       <PrecompiledHeader>Use</PrecompiledHeader>
@@ -190,7 +190,12 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="HaunchDepthInputConversionTool.cpp" />
+    <ClCompile Include="EditableProject.cpp" />
+    <ClCompile Include="InputRuleSet.cpp" />
+    <ClCompile Include="StrengthCurveFitter.cpp" />
+    <ClCompile Include="ProjectAgentBridgeEdits.cpp" />
     <ClCompile Include="LibraryEntryObserver.cpp" />
+    <ClCompile Include="ProjectEditCheck.cpp" />
     <ClCompile Include="ProjectAgent.cpp" />
     <ClCompile Include="ProjectAgentImp.cpp" />
     <ClCompile Include="StatusItems.cpp" />
@@ -217,6 +222,12 @@
     <ClInclude Include="HaunchDepthInputConversionTool.h" />
     <ClInclude Include="LibraryEntryObserver.h" />
     <ClInclude Include="ProjectAgent.h" />
+    <ClInclude Include="ProjectInput.h" />
+    <ClInclude Include="EditableProject.h" />
+    <ClInclude Include="InputRuleSet.h" />
+    <ClInclude Include="StrengthCurveFitter.h" />
+    <ClInclude Include="LibraryEntryUse.h" />
+    <ClInclude Include="ProjectEditCheck.h" />
     <ClInclude Include="ProjectAgentImp.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="StatusItems.h" />

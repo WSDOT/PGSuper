@@ -36,3 +36,12 @@ You will know when a library entry conflict occurs because you will be presented
 To resolve the conflict, Rename the local library entry in your project, or Overwrite the library entry in your project with the attributes of the entry in the Master Library.
 
 > TIP: If you are reading an old project file and want to evaluate the structure with the original data, renaming the conflicting library entry is the correct choice. If you are working on a current project and the configuration has been updated (presumably to fix an error or to be consistent with a changed or new policy), you will want to Overwrite the entry in your project file with the new entry. 
+
+> TIP: Scripts can make this choice before they open a project. The program doesn't ask then, and the Status Center lists what happened to the entries.
+
+Files with Invalid Input
+------------------------
+The program checks the input of a project when it opens the file.
+
+* **A file from an older version** can have input that was accepted then and isn't valid now. For example, a deck reinforcing bar with a spacing of 0. The project opens, and the Status Center lists the input to correct. You can save the project and open it again before you correct it.
+* **A file that was changed outside of the program** isn't opened if it has input that isn't valid. The message lists what is wrong. The program doesn't save a file like this, so another program or a text editor made the change, or the file is damaged.

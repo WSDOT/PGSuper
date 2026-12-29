@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include "LibraryDisplayUnits.h"
 #include "SpecLibraryEntryImpl.h"
 
 #include <System\IStructuredSave.h>
@@ -191,8 +192,7 @@ bool SpecLibraryEntryImpl::LoadMe(WBFL::Library::LibraryEntry* pParent,WBFL::Sys
 
 bool SpecLibraryEntryImpl::Compare(const SpecLibraryEntryImpl* pOther, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bReturnOnFirstDifference) const
 {
-   CEAFApp* pApp = EAFGetApp();
-   const WBFL::Units::IndirectMeasure* pDisplayUnits = pApp->GetDisplayUnits();
+   const auto* pDisplayUnits = PGS::Library::GetDisplayUnits();
 
 
    if(!m_SpecificationCriteria.Compare(pOther->m_SpecificationCriteria,*this,vDifferences,bReturnOnFirstDifference))
@@ -861,8 +861,9 @@ bool SpecLibraryEntryImpl::LegacyLoadMe(WBFL::Library::LibraryEntry* pParent, WB
    std::_tstring tmp;
    if (pLoad->Property(_T("SpecificationType"), &tmp))
    {
+      // A newer version of the program has an edition that this one doesn't know. The user is told that, not that the file is bad.
       const auto edition = WBFL::LRFD::BDSManager::FindEdition(tmp.c_str());
-      if (!edition) THROW_LOAD(InvalidFileFormat, pLoad);
+      if (!edition) THROW_LOAD(BadVersion, pLoad);
       m_SpecificationCriteria.Edition = *edition;
    }
    else

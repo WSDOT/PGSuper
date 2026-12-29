@@ -64,9 +64,6 @@ void txnInsertSpan::Execute()
    
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
 
@@ -88,9 +85,6 @@ void txnInsertSpan::Undo()
    
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
 
@@ -174,9 +168,6 @@ void txnDeleteSpan::Execute()
    
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IViews,pViews);
    auto pViewController = pViews->CreateBridgeModelView();
@@ -253,9 +244,6 @@ void txnDeleteSpan::Undo()
    
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
    pIBridgeDesc->SetBridgeDescription(m_BridgeDescription);

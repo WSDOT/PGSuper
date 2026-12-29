@@ -21,6 +21,8 @@ The maximum distance between bunk points, maximum leading overhang, and maximum 
 When hauling is analyzed, the hauling configuration is compared to the threshold values. The specification check details list each value, its threshold, and whether the threshold is exceeded. Exceeding these thresholds does not, by itself, cause the specification check to fail and is not listed as a failure in the Specification Check Summary. Stresses and factors of safety during hauling are evaluated separately and can cause the specification check to fail.
 
 ### Design ###
+The WSDOT hauling method selects a haul truck during design. The KDOT method doesn't use a haul truck, so a design with it keeps the truck that is assigned to the girder.
+
 The threshold values also guide the automated girder design.
 
 * **Maximum girder weight** is used to select candidate haul trucks. Trucks with a maximum girder weight equal to or greater than the weight of the girder are considered. If there are none, the design is attempted with a truck from the library even though its maximum girder weight is exceeded.

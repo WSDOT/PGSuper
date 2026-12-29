@@ -139,6 +139,9 @@ protected:
 
 // CEAFAutoCalcDocMixin over-rides
 public:
+   // After an unexpected error in a window: the agents discard their results, so no other window shows a result that is half done
+   bool DiscardResults() override;
+
    bool IsAutoCalcEnabled() const override;
    void EnableAutoCalc(bool bEnable) override;
 

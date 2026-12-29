@@ -34,7 +34,7 @@
 
 #include <EAF\EAFDisplayUnits.h>
 
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include <limits>
 #include <algorithm>
@@ -361,7 +361,7 @@ void pgsKdotGirderHaulingChecker::PrepareHaulingAnalysisArtifact(const CSegmentK
 
       std::_tstring str(msg);
       str += std::_tstring(_T("\nSee Status Center for details"));
-      THROW_UNWIND(str.c_str(),-1);
+      PGS_THROW_UNWIND(ModelHasErrors, str);
    }
 
    GET_IFACE2(GetBroker(),IKdotGirderHaulingSpecCriteria,pSegmentHaulingSpecCriteria);
@@ -561,7 +561,7 @@ void pgsKdotGirderHaulingChecker::ComputeHaulingStresses(const CSegmentKey& segm
 
       Float64 fc_tens_norebar, fc_tens_withrebar;
 
-      pgsAlternativeTensileStressCalculator::ComputeReqdFcTens(segmentKey,max_stress, rcsT, rcsBfmax, rcsFmax, rcsTalt, &fc_tens_norebar, &fc_tens_withrebar);
+      pgsAlternativeTensileStressCalculator::ComputeReqdFcTens(*pMaterials, segmentKey,max_stress, rcsT, rcsBfmax, rcsFmax, rcsTalt, &fc_tens_norebar, &fc_tens_withrebar);
 
       haul_artifact.SetRequiredConcreteStrength(fc_compression,fc_tens_norebar,fc_tens_withrebar,isAdequateBar);
 

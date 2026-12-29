@@ -341,6 +341,8 @@ CString DumpPoints(IShape* pShape)
 
 void CBridgeSectionView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint) 
 {
+   if (UpdateError(lHint, pHint)) return; // OnDraw shows the message
+
    // override default CBridgePlanView::OnUpdate()
    CDisplayView::OnUpdate(pSender,lHint,pHint);
 

@@ -115,7 +115,8 @@ void SpecificationCriteria::Load(WBFL::System::IStructuredLoad* pLoad)
    if (pLoad->Property(_T("Edition"), &tmp))
    {
       const auto edition = WBFL::LRFD::BDSManager::FindEdition(tmp.c_str());
-      if (!edition) THROW_LOAD(InvalidFileFormat, pLoad);
+      // A newer version of the program has an edition that this one doesn't know. The user is told that, not that the file is bad.
+      if (!edition) THROW_LOAD(BadVersion, pLoad);
       Edition = *edition;
    }
    else

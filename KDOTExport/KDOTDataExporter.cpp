@@ -1052,7 +1052,7 @@ HRESULT CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CSt
    catch (... )
    {
       // an error outside our scope has occured. tell the user we can't export their data... then re-throw the exception and let PGSuper deal with it
-      // this happens sometimes if live load distribution factors couldn't be computed or some other THROW_UNWIND type exception
+      // this happens sometimes if live load distribution factors couldn't be computed or another calculation failed (PGS::XUnwind)
       AfxMessageBox(_T("An error has occured. Your PGSuper data could not be exported for KDOT CAD.\n\nLook in the PGSuper Status Center for additional information."));
       throw;
    }

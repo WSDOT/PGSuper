@@ -347,16 +347,15 @@ public:
 
 private:
    EAF_DECLARE_AGENT_DATA;
-   DECLARE_LOGFILE;
 
    IDType m_dwBridgeDescCookie;
 
    StatusCallbackIDType m_scidHaulTruckError;
 
    const pgsSplittingCheckEngineer& GetSplittingCheckEngineer(const CSegmentKey& segmentKey) const;
-   pgsLRFDSplittingCheckEngineer m_LRFDSplittingCheckEngineer;
-   pgsPCIUHPCSplittingCheckEngineer m_PCIUHPCSplittingCheckEngineer;
-   pgsUHPCSplittingCheckEngineer m_UHPCSplittingCheckEngineer;
+   std::unique_ptr<pgsLRFDSplittingCheckEngineer> m_pLRFDSplittingCheckEngineer;
+   std::unique_ptr<pgsPCIUHPCSplittingCheckEngineer> m_pPCIUHPCSplittingCheckEngineer;
+   std::unique_ptr<pgsUHPCSplittingCheckEngineer> m_pUHPCSplittingCheckEngineer;
 
    const GirderLibraryEntry* GetGirderEntry(const CSegmentKey& segmentKey) const;
    const SpecLibraryEntry* GetSpec() const;

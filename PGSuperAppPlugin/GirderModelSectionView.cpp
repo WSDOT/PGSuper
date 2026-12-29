@@ -1617,6 +1617,15 @@ void CGirderModelSectionView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pH
 {
    m_bUpdateError = false;
 
+   if ( lHint == EAF_HINT_UPDATEERROR )
+   {
+      // First, because the rest needs the model that couldn't be drawn
+      m_ErrorMsg = *(CString*)pHint;
+      m_bUpdateError = true;
+      Invalidate();
+      return;
+   }
+
    CDisplayView::OnUpdate(pSender,lHint,pHint);
 
    // Let our frame deal with updates as well
@@ -1645,13 +1654,6 @@ void CGirderModelSectionView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pH
 
       UpdateDisplayObjects();
       UpdateDrawingScale();
-   }
-   else if ( lHint == EAF_HINT_UPDATEERROR )
-   {
-      CString* pmsg = (CString*)pHint;
-      m_ErrorMsg = *pmsg;
-      m_bUpdateError = true;
-      Invalidate();
    }
 }
 

@@ -57,7 +57,7 @@ CBridgeGeometryModelBuilder::CBridgeGeometryModelBuilder()
 {
 }
 
-bool CBridgeGeometryModelBuilder::BuildBridgeGeometryModel(const CBridgeDescription2* pBridgeDesc,ICogoModel* pCogoModel,IAlignment* pAlignment,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& orientationCollection)
+bool CBridgeGeometryModelBuilder::BuildBridgeGeometryModel(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,ICogoModel* pCogoModel,IAlignment* pAlignment,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& orientationCollection)
 {
    orientationCollection.clear();
 
@@ -80,7 +80,7 @@ bool CBridgeGeometryModelBuilder::BuildBridgeGeometryModel(const CBridgeDescript
       return false;
    }
 
-   if ( !LayoutGirderLines(pBridgeDesc,pBridgeGeometry, orientationCollection) )
+   if ( !LayoutGirderLines(pBroker, pBridgeDesc,pBridgeGeometry, orientationCollection) )
    {
       return false;
    }
@@ -442,7 +442,7 @@ bool CBridgeGeometryModelBuilder::LayoutTemporarySupports(const CBridgeDescripti
    return true;
 }
 
-bool CBridgeGeometryModelBuilder::LayoutGirderLines(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& orientationCollection)
+bool CBridgeGeometryModelBuilder::LayoutGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& orientationCollection)
 {
    // girder layout lines are geometric construction lines that are used
    // to create the actual girder line geometry
@@ -454,7 +454,7 @@ bool CBridgeGeometryModelBuilder::LayoutGirderLines(const CBridgeDescription2* p
    case pgsTypes::sbsUniformAdjacent:
    case pgsTypes::sbsConstantAdjacent:
    case pgsTypes::sbsUniformAdjacentWithTopWidth:
-      bRetVal = LayoutUniformGirderLines(pBridgeDesc,pBridgeGeometry, orientationCollection);
+      bRetVal = LayoutUniformGirderLines(pBroker, pBridgeDesc,pBridgeGeometry, orientationCollection);
       break;
 
    case pgsTypes::sbsGeneral:
@@ -470,9 +470,8 @@ bool CBridgeGeometryModelBuilder::LayoutGirderLines(const CBridgeDescription2* p
    return bRetVal;
 }
 
-bool CBridgeGeometryModelBuilder::LayoutUniformGirderLines(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& orientationCollection)
+bool CBridgeGeometryModelBuilder::LayoutUniformGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& orientationCollection)
 {
-   auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IRoadwayData, pIAlignment);
    bool bAnglePointInAlignment = false;
    const AlignmentData2& alignment_data = pIAlignment->GetAlignmentData2();

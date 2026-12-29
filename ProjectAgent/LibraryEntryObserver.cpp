@@ -131,7 +131,7 @@ void pgsLibraryEntryObserver::Update(SpecLibraryEntry& subject, Int32 hint)
    m_pAgent->HoldEvents();
    if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed))
    {
-      m_pAgent->m_Spec = subject.GetName();
+      m_pAgent->m_Specification.Name = subject.GetName();
       m_pAgent->SpecificationRenamed();
    }
 
@@ -150,7 +150,7 @@ void pgsLibraryEntryObserver::Update(RatingLibraryEntry& subject, Int32 hint)
 {
    m_pAgent->HoldEvents();
    if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed))
-      m_pAgent->m_RatingSpec = subject.GetName();
+      m_pAgent->m_Rating.Name = subject.GetName();
 
    if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited))
    {
@@ -204,8 +204,8 @@ void pgsLibraryEntryObserver::Update(LiveLoadLibraryEntry& subject, Int32 hint)
       {
          pgsTypes::LiveLoadType llType = (pgsTypes::LiveLoadType)i;
 
-         CProjectAgentImp::LiveLoadSelectionIterator begin = m_pAgent->m_SelectedLiveLoads[llType].begin();
-         CProjectAgentImp::LiveLoadSelectionIterator end   = m_pAgent->m_SelectedLiveLoads[llType].end();
+         CProjectAgentImp::LiveLoadSelectionIterator begin = m_pAgent->m_LiveLoads.SelectedLiveLoads[llType].begin();
+         CProjectAgentImp::LiveLoadSelectionIterator end   = m_pAgent->m_LiveLoads.SelectedLiveLoads[llType].end();
 
          CProjectAgentImp::LiveLoadSelection key;
          key.pEntry = &subject;
@@ -221,8 +221,8 @@ void pgsLibraryEntryObserver::Update(LiveLoadLibraryEntry& subject, Int32 hint)
             ll.EntryName = subject.GetName(); // this changes the value of the key that the collection is sorted on... we have to remove and re-insert to ensure proper sorting
             ll.pEntry = &subject;
 
-            m_pAgent->m_SelectedLiveLoads[llType].erase(found);
-            m_pAgent->m_SelectedLiveLoads[llType].insert(ll);
+            m_pAgent->m_LiveLoads.SelectedLiveLoads[llType].erase(found);
+            m_pAgent->m_LiveLoads.SelectedLiveLoads[llType].insert(ll);
 
          }
       }

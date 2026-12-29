@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <System/ValidationReport.h>
 #include <MathEx.h>
 #include "PsgLibLib.h"
 #include <PGSuperTypes.h>
@@ -60,6 +61,9 @@ public:
    void CopyDeckData(const CDeckDescription2* pDeck);
    bool operator == (const CDeckDescription2& rOther) const;
    bool operator != (const CDeckDescription2& rOther) const;
+
+   /// Adds the errors in the deck and its reinforcement to the report. The message has the field, and the caller adds where it is.
+   void Validate(WBFL::System::ValidationReport& report) const;
 
    HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
    HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);

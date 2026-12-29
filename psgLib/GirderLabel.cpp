@@ -59,11 +59,23 @@ std::_tstring pgsGirderLabel::GetGirderLabel(GirderIndexType gdrIdx)
    return strLabel;
 }
 
+namespace
+{
+   // PGSuper has a girder in each span. PGSplice has girders in groups of spans. Without a document, such as in a unit test, the
+   // labels are those of PGSuper.
+   bool AreGirdersInSpans()
+   {
+      auto pBroker = EAFGetBroker();
+      if (!pBroker) return true;
+
+      GET_IFACE2_NOCHECK(pBroker,IDocumentType,pDocType);
+      return pDocType->IsPGSuperDocument();
+   }
+}
+
 std::_tstring pgsGirderLabel::GetGirderLabel(const CGirderKey& girderKey, bool forceSpan)
 {
-   auto pBroker = EAFGetBroker();
-   GET_IFACE2_NOCHECK(pBroker,IDocumentType,pDocType);
-   if ( forceSpan || pDocType->IsPGSuperDocument() )
+   if ( forceSpan || AreGirdersInSpans() )
    {
       std::_tostringstream os;
       if (girderKey.groupIndex != ALL_GROUPS)
@@ -95,9 +107,7 @@ std::_tstring pgsGirderLabel::GetGirderLabel(const CGirderKey& girderKey, bool f
 
 std::_tstring pgsGirderLabel::GetSegmentLabel(const CSegmentKey& segmentKey, bool forceSpan)
 {
-   auto pBroker = EAFGetBroker();
-   GET_IFACE2_NOCHECK(pBroker,IDocumentType,pDocType);
-   if ( forceSpan || pDocType->IsPGSuperDocument() )
+   if ( forceSpan || AreGirdersInSpans() )
    {
       ATLASSERT(segmentKey.segmentIndex == 0);
       std::_tostringstream os;
@@ -114,9 +124,7 @@ std::_tstring pgsGirderLabel::GetSegmentLabel(const CSegmentKey& segmentKey, boo
 
 std::_tstring pgsGirderLabel::GetGroupLabel(GroupIndexType grpIdx, bool forceSpan)
 {
-   auto pBroker = EAFGetBroker();
-   GET_IFACE2_NOCHECK(pBroker,IDocumentType,pDocType);
-   if ( forceSpan || pDocType->IsPGSuperDocument() )
+   if ( forceSpan || AreGirdersInSpans() )
    {
       std::_tostringstream os;
       os << _T("Span ") << LABEL_SPAN(grpIdx);

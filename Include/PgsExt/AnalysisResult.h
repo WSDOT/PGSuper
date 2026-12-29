@@ -22,7 +22,7 @@
 
 #pragma once
 
-#include <MFCTools\Exceptions.h>
+#include <PsgLib\PGSExceptions.h>
 #include <FEA2D\XFEA2D.h>
 
 class CAnalysisResult
@@ -41,9 +41,8 @@ private:
       if ( FAILED(m_Result) )
       {
          ATLASSERT(false); // attention grabber
-         CString strMsg;
-         strMsg.Format(_T("An error occurred during the girder structural analysis (%d)\n%s, Line %d"),m_Result,m_File,m_Line);
-         THROW_UNWIND(strMsg,-1);
+         // the file, the line and the error code are for the log, not for the user
+         PGS::Throw<PGS::XUnwind>(PGS::XUnwind::Reason::AnalysisFailed, _T("An error occurred during the girder structural analysis"), m_File.GetString(), m_Line, { {_T("hr"), (Int32)m_Result} });
       }
       return m_Result;
    }
@@ -57,14 +56,14 @@ private:
 // severity. It's the client's job to decide whether that's fatal or not,
 // and a girder structural analysis failure has always been treated as
 // non-fatal here (the app reports the error and keeps running), the same
-// way CAnalysisResult above used THROW_UNWIND rather than THROW_SHUTDOWN
-// for a failed Fem2d COM call.
+// way as a failed Fem2d COM call in CAnalysisResult above.
 //
 // Wrap any single FEA2D call (Model::ComputeXxx, etc.) in this macro to
-// catch WBFL::FEA2D::XFEA2D and re-throw it as a CXUnwind, stamped with
+// catch WBFL::FEA2D::XFEA2D and throw a PGS::XUnwind, stamped with
 // *this* call site's file/line - XFEA2D's own file/line point inside
 // FEA2D's implementation (wherever THROW_FEA2D fired), which isn't useful
-// for knowing which of the many PGSuper call sites was responsible.
+// for knowing which of the many PGSuper call sites was responsible. It isn't lost:
+// the caught exception becomes the cause, and the log has both.
 #define FEA2D_ANALYSIS_RESULT(expr) \
    try \
    { \
@@ -72,7 +71,5 @@ private:
    } \
    catch (const WBFL::FEA2D::XFEA2D& fea2d_ex) \
    { \
-      CString strMsg; \
-      strMsg.Format(_T("An error occurred during the girder structural analysis\n%s\n%s, Line %d"), fea2d_ex.GetErrorMessage().c_str(), _T(__FILE__), __LINE__); \
-      THROW_UNWIND(strMsg, fea2d_ex.GetReason()); \
+      PGS_THROW_UNWIND(AnalysisFailed, _T("An error occurred during the girder structural analysis\n") + fea2d_ex.GetReasonText()); \
    }

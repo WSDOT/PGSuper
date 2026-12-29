@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
 #include <PsgLib\LoadManager.h>
 #include <PsgLib\GirderLabel.h>
 
@@ -247,6 +248,51 @@ const CTimelineManager* CLoadManager::GetTimelineManager() const
 CTimelineManager* CLoadManager::GetTimelineManager()
 {
    return m_pTimelineManager;
+}
+
+void CLoadManager::Validate(WBFL::System::ValidationReport& report) const
+{
+   auto validateLoad = [&](const auto& load, LPCTSTR type, IndexType idx, auto validate)
+   {
+      WBFL::System::ValidationReport part;
+      validate(part);
+
+      // The program calculates with the load in any event, so this is only unusual
+      if (load.m_LoadCase == UserLoads::LL_IM && m_pTimelineManager)
+      {
+         const auto eventIdx = m_pTimelineManager->FindUserLoadEventIndex(load.m_ID);
+         if (eventIdx != INVALID_INDEX && eventIdx != m_pTimelineManager->GetLiveLoadEventIndex())
+         {
+            part.AddWarning(_T("PGS.Load.LiveLoadEvent"), _T("A load of the LL+IM load case is in an event without live load."));
+         }
+      }
+
+      if (!part.IsEmpty())
+      {
+         report.AppendPart(part, std::_tstring(type) + _T(" ") + std::to_wstring(idx + 1), { {_T("load"), idx} });
+      }
+   };
+
+   for (IndexType idx = 0; idx < GetPointLoadCount(); idx++)
+   {
+      const auto& load = *GetPointLoad(idx);
+      validateLoad(load, _T("Point load"), idx, [&](auto& part) { load.Validate(part); });
+   }
+
+   for (IndexType idx = 0; idx < GetDistributedLoadCount(); idx++)
+   {
+      const auto& load = *GetDistributedLoad(idx);
+      validateLoad(load, _T("Distributed load"), idx, [&](auto& part) { load.Validate(part); });
+   }
+
+   for (IndexType idx = 0; idx < GetMomentLoadCount(); idx++)
+   {
+      const auto& load = *GetMomentLoad(idx);
+      validateLoad(load, _T("Moment load"), idx, [&](auto& part)
+      {
+         WBFL::System::RequireNumber(part, load.m_Magnitude, _T("PGS.Load.Magnitude"), _T("The magnitude of the load"));
+      });
+   }
 }
 
 void CLoadManager::Clear()
@@ -795,8 +841,8 @@ void CLoadManager::MakeCopy(const CLoadManager& rOther)
    m_DistributedLoads = rOther.m_DistributedLoads;
    m_MomentLoads = rOther.m_MomentLoads;
 
-   m_pTimelineManager = rOther.m_pTimelineManager;
-   m_pTimelineManager->SetLoadManager(this);
+   // The timeline isn't copied. Its loads are those of rOther, and it would have a pointer to this object when this object is gone.
+   // A new object has no timeline until it gets one (SetTimelineManager), and an object that is assigned to keeps its own.
    PGS_ASSERT_VALID;
 }
 

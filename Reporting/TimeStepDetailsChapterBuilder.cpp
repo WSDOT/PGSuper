@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include "TimeDependentEquations.h"
 #include <Reporting\TimeStepDetailsChapterBuilder.h>
 #include <Reporting\TimeStepDetailsReportSpecification.h>
 
@@ -121,7 +122,6 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
 
    INIT_UV_PROTOTYPE(rptPointOfInterest,    location,   pDisplayUnits->GetSpanLengthUnit(),      true);
 
-   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    GET_IFACE2(pBroker,IReportOptions,pReportOptions);
    location.IncludeSpanAndGirder(pReportOptions->IncludeSpanAndGirder4Pois(girderKey));
@@ -291,7 +291,7 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
          (*pPara) << _T("Composite Transformed Section Properties using Age Adjusted Modulus") << rptNewLine;
          pPara = new Paragraph;
          (*pChapter) << pPara;
-         (*pPara) << Image(strImagePath + _T("TransformedProperties.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("TransformedProperties.png")) << rptNewLine;
          Table* pSectionPropertiesTable = BuildSectionPropertiesTable(tsDetails, pDisplayUnits);
          *pPara << pSectionPropertiesTable << rptNewLine;
          *pPara << Sub2(_T("Y"),_T("tr")) << _T(" is measured positive upwards from the top of girder (at the girder/deck interface).") << rptNewLine;
@@ -306,8 +306,8 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
             (*pPara) << _T("Unrestrained creep deformation of concrete components due to loads applied in previous intervals") << rptNewLine;
             pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << Image(strImagePath + _T("FreeCreep_Axial.png")) << rptNewLine;
-            (*pPara) << Image(strImagePath + _T("FreeCreep_Curvature.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("FreeCreep_Axial.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("FreeCreep_Curvature.png")) << rptNewLine;
             Table* pFreeCreepTable = BuildFreeCreepDeformationTable(tsDetails, bHasDeck, pDisplayUnits);
             *pPara << pFreeCreepTable << rptNewLine;
             *pPara << rptNewLine;
@@ -333,7 +333,7 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
             (*pPara) << _T("Apparent unrestrained deformation of strands due to relaxation") << rptNewLine;
             pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << Image(strImagePath + _T("ApparentRelaxationStrain.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("ApparentRelaxationStrain.png")) << rptNewLine;
             Table* pStrandRelaxationTable = BuildStrandRelaxationTable(tsDetails, pDisplayUnits);
             (*pPara) << pStrandRelaxationTable << rptNewLine;
             (*pPara) << rptNewLine;
@@ -346,7 +346,7 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
                (*pPara) << _T("Apparent unrestrained deformation of segment tendons due to relaxation") << rptNewLine;
                pPara = new Paragraph;
                (*pChapter) << pPara;
-               (*pPara) << Image(strImagePath + _T("ApparentRelaxationStrain.png")) << rptNewLine;
+               (*pPara) << GetTimeDependentEquation(_T("ApparentRelaxationStrain.png")) << rptNewLine;
                Table* pTendonRelaxationTable = BuildSegmentTendonRelaxationTable(tsDetails, pDisplayUnits);
                (*pPara) << pTendonRelaxationTable << rptNewLine;
                (*pPara) << rptNewLine;
@@ -359,7 +359,7 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
                (*pPara) << _T("Apparent unrestrained deformation of girder tendons due to relaxation") << rptNewLine;
                pPara = new Paragraph;
                (*pChapter) << pPara;
-               (*pPara) << Image(strImagePath + _T("ApparentRelaxationStrain.png")) << rptNewLine;
+               (*pPara) << GetTimeDependentEquation(_T("ApparentRelaxationStrain.png")) << rptNewLine;
                Table* pTendonRelaxationTable = BuildGirderTendonRelaxationTable(tsDetails, pDisplayUnits);
                (*pPara) << pTendonRelaxationTable << rptNewLine;
                (*pPara) << rptNewLine;
@@ -371,8 +371,8 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
             (*pPara) << _T("Component Restraining Forces") << rptNewLine;
             pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << Image(strImagePath + _T("IncrementalRestrainingForce_Axial.png")) << rptNewLine;
-            (*pPara) << Image(strImagePath + _T("IncrementalRestrainingForce_Moment.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("IncrementalRestrainingForce_Axial.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("IncrementalRestrainingForce_Moment.png")) << rptNewLine;
             Table* pComponentRestrainingForcesTable = BuildComponentRestrainingForceTable(tsDetails, bHasDeck, pDisplayUnits);
             (*pPara) << pComponentRestrainingForcesTable << rptNewLine;
             (*pPara) << rptNewLine;
@@ -384,8 +384,8 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
             (*pPara) << _T("Section Restraining Forces") << rptNewLine;
             pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << Image(strImagePath + _T("TotalRestrainingForce_Axial.png")) << rptNewLine;
-            (*pPara) << Image(strImagePath + _T("TotalRestrainingForce_Moment.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("TotalRestrainingForce_Axial.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("TotalRestrainingForce_Moment.png")) << rptNewLine;
             Table* pSectionRestrainingForcesTable = BuildSectionRestrainingForceTable(tsDetails, pDisplayUnits);
             (*pPara) << pSectionRestrainingForcesTable << rptNewLine;
             (*pPara) << rptNewLine;
@@ -396,8 +396,8 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
             (*pPara) << _T("Section Restraining Deformations") << rptNewLine;
             pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << Image(strImagePath + _T("TotalRestrainingDeformation_Axial.png")) << rptNewLine;
-            (*pPara) << Image(strImagePath + _T("TotalRestrainingDeformation_Curvature.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("TotalRestrainingDeformation_Axial.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("TotalRestrainingDeformation_Curvature.png")) << rptNewLine;
             Table* pSectionRestrainingDeformationTable = BuildSectionRestrainingDeformationTable(tsDetails, pDisplayUnits);
             (*pPara) << pSectionRestrainingDeformationTable << rptNewLine;
             (*pPara) << _T("Section restraining deformations are computed at multiple sections along the girder. It is assumed that deformations vary linerally between sections. The girder is analyzed for these deformations. The resulting section forces are listed in the Restrained Section Forces table below.") << rptNewLine;
@@ -420,8 +420,8 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
             (*pPara) << _T("Restrained Component Forces") << rptNewLine;
             pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << Image(strImagePath + _T("RestrainedComponentForces_Axial.png")) << rptNewLine;
-            (*pPara) << Image(strImagePath + _T("RestrainedComponentForces_Moment.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("RestrainedComponentForces_Axial.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("RestrainedComponentForces_Moment.png")) << rptNewLine;
             Table* pRestrainedComponentForcesTable = BuildRestrainedComponentForceTable(tsDetails, bHasDeck, pDisplayUnits);
             (*pPara) << pRestrainedComponentForcesTable << rptNewLine;
             *pPara << rptNewLine;
@@ -435,8 +435,8 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
 
             pPara = new Paragraph;
             (*pChapter) << pPara;
-            (*pPara) << Image(strImagePath + _T("IncrementalForce_Axial.png")) << rptNewLine;
-            (*pPara) << Image(strImagePath + _T("IncrementalForce_Moment.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("IncrementalForce_Axial.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("IncrementalForce_Moment.png")) << rptNewLine;
 
             Table* pIncForcesTable = BuildIncrementalForceTable(pBroker, vLoads, tsDetails, bHasDeck, pDisplayUnits);
             (*pPara) << pIncForcesTable << rptNewLine;
@@ -449,7 +449,7 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
          (*pPara) << _T("Incremental component stress") << rptNewLine;
          pPara = new Paragraph;
          (*pChapter) << pPara;
-         (*pPara) << Image(strImagePath + _T("IncrementalComponentStress.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("IncrementalComponentStress.png")) << rptNewLine;
          Table* pIncStressTable = BuildIncrementalStressTable(pBroker,vLoads,tsDetails, bHasDeck, pDisplayUnits);
          (*pPara) << pIncStressTable << rptNewLine;
          (*pPara) << _T("Change in stress in strands and tendons are the prestress losses during this interval.") << rptNewLine;
@@ -463,7 +463,7 @@ Chapter* CTimeStepDetailsChapterBuilder::Build(const std::shared_ptr<const WBFL:
          (*pPara) << _T("Incremental component strain") << rptNewLine;
          pPara = new Paragraph;
          (*pChapter) << pPara;
-         (*pPara) << Image(strImagePath + _T("IncrementalComponentStrain.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("IncrementalComponentStrain.png")) << rptNewLine;
          Table* pIncStrainTable = BuildIncrementalStrainTable(pBroker, vLoads, tsDetails, bHasDeck, pDisplayUnits);
          (*pPara) << pIncStrainTable << rptNewLine;
          *pPara << rptNewLine;
@@ -2449,7 +2449,6 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(Chapter* pChapter,std::s
    INIT_UV_PROTOTYPE(LengthUnitValue, ecc,    pDisplayUnits->GetComponentDimUnit(),    false);
    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(),          false);
 
-   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
@@ -2470,28 +2469,28 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(Chapter* pChapter,std::s
       if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
       {
          nColumns += 4;
-         (*pPara) << Image(strImagePath + _T("AASHTO_Creep_Before_2005.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("AASHTO_Creep_Before_2005.png")) << rptNewLine;
       }
       else if ( WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims <= WBFL::LRFD::BDSManager::GetEdition() )
       {
          nColumns += 6;
-         (*pPara) << Image(strImagePath + _T("AASHTO_Creep_2015.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("AASHTO_Creep_2015.png")) << rptNewLine;
       }
       else
       {
          nColumns += 6;
-         (*pPara) << Image(strImagePath + _T("AASHTO_Creep_2005.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("AASHTO_Creep_2005.png")) << rptNewLine;
       }
    }
    else if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::ACI209 )
    {
       nColumns += 6;
-      (*pPara) << Image(strImagePath + _T("ACI209_Creep.png")) << rptNewLine;
+      (*pPara) << GetTimeDependentEquation(_T("ACI209_Creep.png")) << rptNewLine;
    }
    else if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP )
    {
       nColumns += 8;
-      (*pPara) << Image(strImagePath + _T("CEBFIP1990_Creep.png")) << rptNewLine;
+      (*pPara) << GetTimeDependentEquation(_T("CEBFIP1990_Creep.png")) << rptNewLine;
    }
    else
    {
@@ -3067,7 +3066,6 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(Chapter* pChapter,st
    INIT_UV_PROTOTYPE(LengthUnitValue, ecc,    pDisplayUnits->GetComponentDimUnit(),    false);
    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(),          true);
 
-   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
@@ -3088,28 +3086,28 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(Chapter* pChapter,st
       if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
       {
          nColumns += 3;
-         (*pPara) << Image(strImagePath + _T("AASHTO_Shrinkage_Before_2005.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("AASHTO_Shrinkage_Before_2005.png")) << rptNewLine;
       }
       else if ( WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims <= WBFL::LRFD::BDSManager::GetEdition() )
       {
          nColumns += 5;
-         (*pPara) << Image(strImagePath + _T("AASHTO_Shrinkage_2015.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("AASHTO_Shrinkage_2015.png")) << rptNewLine;
       }
       else
       {
          nColumns += 5;
-         (*pPara) << Image(strImagePath + _T("AASHTO_Shrinkage_2005.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("AASHTO_Shrinkage_2005.png")) << rptNewLine;
       }
    }
    else if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::ACI209 )
    {
       nColumns += 6;
-      (*pPara) << Image(strImagePath + _T("ACI209_Shrinkage.png")) << rptNewLine;
+      (*pPara) << GetTimeDependentEquation(_T("ACI209_Shrinkage.png")) << rptNewLine;
    }
    else if ( model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP )
    {
       nColumns += 8;
-      (*pPara) << Image(strImagePath + _T("CEBFIP1990_Shrinkage.png")) << rptNewLine;
+      (*pPara) << GetTimeDependentEquation(_T("CEBFIP1990_Shrinkage.png")) << rptNewLine;
    }
    else
    {
@@ -3427,7 +3425,6 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(Chapter* pCha
 
    INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
 
-   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    PrestressLossCriteria::TimeDependentConcreteModelType model = pLossParams->GetTimeDependentModel();
    const auto* pPermanentStrand = pMaterials->GetStrandMaterial(segmentKey,pgsTypes::Straight); // ok to use straight since we are just getting material properties, not strand size
@@ -3438,22 +3435,22 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(Chapter* pCha
       {
          if (pPermanentStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << Image(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("ACI209RelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << Image(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("ACI209RelaxationLR.png")) << rptNewLine;
          }
       }
       else
       {
          if (pPermanentStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("CEBFIPRelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("CEBFIPRelaxationLR.png")) << rptNewLine;
          }
       }
    }
@@ -3464,22 +3461,22 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(Chapter* pCha
       {
          if (pPermanentStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << Image(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("ACI209RelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << Image(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("ACI209RelaxationLR.png")) << rptNewLine;
          }
       }
       else
       {
          if (pPermanentStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("CEBFIPRelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("CEBFIPRelaxationLR.png")) << rptNewLine;
          }
       }
 
@@ -3489,22 +3486,22 @@ void CTimeStepDetailsChapterBuilder::ReportStrandRelaxationDetails(Chapter* pCha
       {
          if (pTemporaryStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << Image(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("ACI209RelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << Image(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("ACI209RelaxationLR.png")) << rptNewLine;
          }
       }
       else
       {
          if (pTemporaryStrand->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
          {
-            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("CEBFIPRelaxationSR.png")) << rptNewLine;
          }
          else
          {
-            (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
+            (*pPara) << GetTimeDependentEquation(_T("CEBFIPRelaxationLR.png")) << rptNewLine;
          }
       }
    }
@@ -3616,7 +3613,6 @@ void CTimeStepDetailsChapterBuilder::ReportSegmentTendonRelaxationDetails(Chapte
 
    INIT_UV_PROTOTYPE(StressUnitValue, stress, pDisplayUnits->GetStressUnit(), false);
 
-   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    (*pChapter) << pPara;
@@ -3630,22 +3626,22 @@ void CTimeStepDetailsChapterBuilder::ReportSegmentTendonRelaxationDetails(Chapte
    {
       if (pTendon->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved)
       {
-         (*pPara) << Image(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("ACI209RelaxationSR.png")) << rptNewLine;
       }
       else
       {
-         (*pPara) << Image(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("ACI209RelaxationLR.png")) << rptNewLine;
       }
    }
    else
    {
       if (pTendon->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved)
       {
-         (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("CEBFIPRelaxationSR.png")) << rptNewLine;
       }
       else
       {
-         (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("CEBFIPRelaxationLR.png")) << rptNewLine;
       }
    }
 
@@ -3754,7 +3750,6 @@ void CTimeStepDetailsChapterBuilder::ReportGirderTendonRelaxationDetails(Chapter
 
    INIT_UV_PROTOTYPE(StressUnitValue,    stress,     pDisplayUnits->GetStressUnit(),          false);
 
-   std::_tstring strImagePath(StyleManager::GetImagePath());
 
    Paragraph* pPara = new Paragraph(StyleManager::GetSubheadingStyle());
    (*pChapter) << pPara;
@@ -3768,22 +3763,22 @@ void CTimeStepDetailsChapterBuilder::ReportGirderTendonRelaxationDetails(Chapter
    {
       if (pTendon->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
       {
-         (*pPara) << Image(strImagePath + _T("ACI209RelaxationSR.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("ACI209RelaxationSR.png")) << rptNewLine;
       }
       else
       {
-         (*pPara) << Image(strImagePath + _T("ACI209RelaxationLR.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("ACI209RelaxationLR.png")) << rptNewLine;
       }
    }
    else
    {
       if (pTendon->GetType() == WBFL::Materials::PsStrand::Type::StressRelieved )
       {
-         (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationSR.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("CEBFIPRelaxationSR.png")) << rptNewLine;
       }
       else
       {
-         (*pPara) << Image(strImagePath + _T("CEBFIPRelaxationLR.png")) << rptNewLine;
+         (*pPara) << GetTimeDependentEquation(_T("CEBFIPRelaxationLR.png")) << rptNewLine;
       }
    }
 

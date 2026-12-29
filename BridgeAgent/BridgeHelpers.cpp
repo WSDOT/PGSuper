@@ -100,7 +100,7 @@ void GetSuperstructureMemberIDs(GroupIndexType grpIdx,GirderIndexType gdrIdx,Gir
    *pRightID = (gdrIdx == nGirders-1 ? INVALID_ID : GetSuperstructureMemberID(grpIdx,gdrIdx+1));
 }
 
-void GetAdjacentSuperstructureMemberIDs(const CGirderKey& girderKey,GirderIDType* pLeftID,GirderIDType* pThisID,GirderIDType* pRightID)
+void GetAdjacentSuperstructureMemberIDs(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& girderKey,GirderIDType* pLeftID,GirderIDType* pThisID,GirderIDType* pRightID)
 {
    GroupIndexType grpIdx = girderKey.groupIndex;
    GirderIndexType gdrIdx = girderKey.girderIndex;
@@ -109,14 +109,13 @@ void GetAdjacentSuperstructureMemberIDs(const CGirderKey& girderKey,GirderIDType
 
    *pThisID = GetSuperstructureMemberID(grpIdx,gdrIdx);
 
-   auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IBridgeDescription,pBridgeDesc);
 
    GirderIndexType nGirders = pBridgeDesc->GetBridgeDescription()->GetGirderGroup(grpIdx)->GetGirderCount();
    *pRightID = (gdrIdx == nGirders-1 ? INVALID_ID : GetSuperstructureMemberID(grpIdx,gdrIdx+1));
 }
 
-void GetAdjacentSegmentKeys(const CSegmentKey& segmentKey,CSegmentKey* pLeftKey,CSegmentKey* pRightKey)
+void GetAdjacentSegmentKeys(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey,CSegmentKey* pLeftKey,CSegmentKey* pRightKey)
 {
    GroupIndexType grpIdx = segmentKey.groupIndex;
    GirderIndexType gdrIdx = segmentKey.girderIndex;
@@ -133,7 +132,6 @@ void GetAdjacentSegmentKeys(const CSegmentKey& segmentKey,CSegmentKey* pLeftKey,
    }
    pLeftKey->segmentIndex = segmentKey.segmentIndex;;
 
-   auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IBridgeDescription,pBridgeDesc);
 
    GirderIndexType nGirders = pBridgeDesc->GetBridgeDescription()->GetGirderGroup(grpIdx)->GetGirderCount();

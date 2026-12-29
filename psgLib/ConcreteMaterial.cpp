@@ -26,6 +26,7 @@
 
 #include <StdIo.h>
 
+#include <System/InputRules.h>
 #include <Materials/SimpleConcrete.h>
 #include <Materials/ACI209Concrete.h>
 #include <Materials/CEBFIPConcrete.h>
@@ -42,7 +43,43 @@ static const Float64 gs_StrengthDensity = WBFL::Units::ConvertToSysUnits(160.,WB
 static const Float64 gs_WeightDensity = gs_StrengthDensity;
 static const Float64 gs_MaxAggregateSize = WBFL::Units::ConvertToSysUnits(0.75,WBFL::Units::Measure::Inch);
 static const Float64 gs_Eci = WBFL::Units::ConvertToSysUnits(4200., WBFL::Units::Measure::KSI);
+static const Float64 gs_MinFcPCIUHPC = WBFL::Units::ConvertToSysUnits(17.4, WBFL::Units::Measure::KSI);
+static const Float64 gs_MinFcUHPC = WBFL::Units::ConvertToSysUnits(18.0, WBFL::Units::Measure::KSI);
 static const Float64 gs_Ec = WBFL::Units::ConvertToSysUnits(4700., WBFL::Units::Measure::KSI);
+
+namespace
+{
+   constexpr Float64 FinalAge = 28; // days
+
+   // Ages that differ by less than this are the same. The ages found in old files (FindFitAges) aren't exact.
+   bool IsSameAge(Float64 a, Float64 b) { return fabs(a - b) <= 0.01 * Max(a, b); }
+
+   // Fci/Fc on the curve of ACI 209R-92 Eq. 2-1. A in days
+   Float64 GetACIRatio(Float64 age, Float64 A, Float64 B) { return age / (A + B * age); }
+
+   // Fci/Fc on the curve of CEB-FIP Eq. 2.1-54
+   Float64 GetCEBFIPRatio(Float64 age, Float64 S) { return exp(S * (1 - sqrt(FinalAge / age))); }
+
+   bool CanBeFitted(Float64 ratio, Float64 age) { return 0 < ratio && ratio <= 1 && 0 < age && age < FinalAge; }
+
+   bool FitACI(Float64 ratio, Float64 age, Float64* pA, Float64* pB)
+   {
+      if (!CanBeFitted(ratio, age)) return false;
+      Float64 A, B;
+      WBFL::Materials::ACI209Concrete::ComputeParameters(ratio, age, 1.0, FinalAge, &A, &B);
+      if (B <= 0) return false; // the strength would never level off
+      *pA = WBFL::Units::ConvertToSysUnits(A, WBFL::Units::Measure::Day);
+      *pB = B;
+      return true;
+   }
+
+   bool FitCEBFIP(Float64 ratio, Float64 age, Float64* pS)
+   {
+      if (!CanBeFitted(ratio, age)) return false;
+      WBFL::Materials::CEBFIPConcrete::ComputeParameters(ratio, age, 1.0, FinalAge, pS);
+      return true;
+   }
+}
 
 
 ////////////////////////// PUBLIC     ///////////////////////////////////////
@@ -89,6 +126,8 @@ CConcreteMaterial::CConcreteMaterial()
    bBasePropertiesOnInitialValues = false;
 
    bACIUserParameters = false;
+   ACIFitAge = 0;
+   CEBFIPFitAge = 0;
    CureMethod = pgsTypes::Moist;
    ACI209CementType = pgsTypes::TypeI;
    WBFL::Materials::ACI209Concrete::GetModelParameters((WBFL::Materials::CuringType)CureMethod,(WBFL::Materials::CementType)ACI209CementType,&A,&B);
@@ -271,6 +310,11 @@ bool CConcreteMaterial::operator==(const CConcreteMaterial& rOther) const
       {
          return false;
       }
+
+      if ( !IsEqual(ACIFitAge,rOther.ACIFitAge) )
+      {
+         return false;
+      }
    }
    else
    {
@@ -296,6 +340,11 @@ bool CConcreteMaterial::operator==(const CConcreteMaterial& rOther) const
       {
          return false;
       }
+
+      if ( !IsEqual(CEBFIPFitAge,rOther.CEBFIPFitAge) )
+      {
+         return false;
+      }
    }
    else
    {
@@ -317,6 +366,150 @@ bool CConcreteMaterial::operator==(const CConcreteMaterial& rOther) const
 bool CConcreteMaterial::operator!=(const CConcreteMaterial& rOther) const
 {
    return !operator==(rOther);
+}
+
+void CConcreteMaterial::Validate(bool isStrengthAtTimeOfLoadingUsed, WBFL::System::ValidationReport& report) const
+{
+   using namespace WBFL::System;
+
+   const bool isInitialUsed = bHasInitial && (!isStrengthAtTimeOfLoadingUsed || bBasePropertiesOnInitialValues);
+   const bool isFinalUsed = !(isStrengthAtTimeOfLoadingUsed && bHasInitial && bBasePropertiesOnInitialValues);
+
+   RequirePositive(report, WeightDensity, _T("PGS.Concrete.WeightDensity"), _T("The unit weight of concrete for dead load"));
+   RequirePositive(report, StrengthDensity, _T("PGS.Concrete.StrengthDensity"), _T("The unit weight of concrete for strength"));
+
+   if (isInitialUsed)
+   {
+      RequirePositive(report, Fci, _T("PGS.Concrete.Fci"), _T("The initial concrete strength"));
+      if (bUserEci) RequirePositive(report, Eci, _T("PGS.Concrete.Eci"), _T("The initial modulus of elasticity"));
+   }
+
+   if (isFinalUsed)
+   {
+      RequirePositive(report, Fc, _T("PGS.Concrete.Fc"), _T("The concrete strength"));
+      if (bUserEc) RequirePositive(report, Ec, _T("PGS.Concrete.Ec"), _T("The modulus of elasticity"));
+   }
+
+   // The same strength can differ in the last digits if it was converted from other units, as in files of version 2
+   if (isInitialUsed && isFinalUsed && !::IsLE(Fci, Fc, 1.0e-6 * Fc))
+   {
+      report.AddError(_T("PGS.Concrete.FciNotMoreThanFc"), _T("The initial concrete strength can't be greater than the final concrete strength."), { {_T("fci"), Fci}, {_T("fc"), Fc} });
+   }
+
+   // The material models of the UHPC specifications don't apply to concrete with less strength
+   // PCI-UHPC: 17.4 ksi (120 MPa). UHPC: AASHTO UHPC guide specification 1.1, 18 ksi
+   if (Type == pgsTypes::PCI_UHPC && isFinalUsed && !::IsGE(gs_MinFcPCIUHPC, Fc))
+   {
+      report.AddError(_T("PGS.Concrete.MinFcPCIUHPC"), _T("The strength of PCI-UHPC must be at least 17.4 ksi (120 MPa)."), { {_T("fc"), Fc} });
+   }
+   else if (Type == pgsTypes::UHPC)
+   {
+      if (isFinalUsed && !::IsGE(gs_MinFcUHPC, Fc)) report.AddError(_T("PGS.Concrete.MinFcUHPC"), _T("The strength of UHPC must be at least 18 ksi (124 MPa)."), { {_T("fc"), Fc} });
+      if (!::IsLE(ftcr, ftloc)) report.AddError(_T("PGS.Concrete.CrackingNotMoreThanLocalization"), _T("The effective cracking strength of UHPC can't be greater than its localization strength."), { {_T("ftcr"), ftcr}, {_T("ftloc"), ftloc} });
+   }
+}
+
+CConcreteMaterial::FittedModels CConcreteMaterial::FitStrengthCurve(Float64 age)
+{
+   FittedModels fitted;
+   if (!bHasInitial || Fc <= 0)
+   {
+      return fitted;
+   }
+
+   fitted.ACI = FitACI(Fci / Fc, age, &A, &B);
+   if (fitted.ACI)
+   {
+      bACIUserParameters = true;
+      ACIFitAge = age;
+   }
+
+   fitted.CEBFIP = FitCEBFIP(Fci / Fc, age, &S);
+   if (fitted.CEBFIP)
+   {
+      bCEBFIPUserParameters = true;
+      CEBFIPFitAge = age;
+   }
+
+   return fitted;
+}
+
+bool CConcreteMaterial::RefitStrengthCurve(Float64 age, PrestressLossCriteria::TimeDependentConcreteModelType model)
+{
+   using Model = PrestressLossCriteria::TimeDependentConcreteModelType;
+
+   // The ratio comes from the old curve, not from the saved strengths: the one that wasn't input can be an old value, or can have been
+   // calculated from the old curve at the new age
+   Float64 usedRatio = 0;
+   bool bChanged = false;
+   if (IsStrengthCurveFittedForAnotherAge(age, Model::ACI209))
+   {
+      const auto ratio = GetACIRatio(ACIFitAge, WBFL::Units::ConvertFromSysUnits(A, WBFL::Units::Measure::Day), B);
+      if (FitACI(ratio, age, &A, &B))
+      {
+         ACIFitAge = age;
+         bChanged = true;
+         if (model != Model::CEBFIP) usedRatio = ratio; // the AASHTO model has the strength curve of ACI 209
+      }
+   }
+
+   if (IsStrengthCurveFittedForAnotherAge(age, Model::CEBFIP))
+   {
+      const auto ratio = GetCEBFIPRatio(CEBFIPFitAge, S);
+      if (FitCEBFIP(ratio, age, &S))
+      {
+         CEBFIPFitAge = age;
+         bChanged = true;
+         if (model == Model::CEBFIP) usedRatio = ratio;
+      }
+   }
+
+   if (0 < usedRatio && bHasInitial)
+   {
+      // Coefficients are rounded in the dialog. A difference of that size isn't a reason to change a strength.
+      Float64& other = bBasePropertiesOnInitialValues ? Fc : Fci;
+      const Float64 value = bBasePropertiesOnInitialValues ? Fci / usedRatio : Fc * usedRatio;
+      if (!::IsEqual(other, value, 0.001 * value)) other = value;
+   }
+
+   return bChanged;
+}
+
+bool CConcreteMaterial::IsStrengthCurveFittedForAnotherAge(Float64 age, PrestressLossCriteria::TimeDependentConcreteModelType model) const
+{
+   const bool isCEBFIP = model == PrestressLossCriteria::TimeDependentConcreteModelType::CEBFIP;
+   const auto fitAge = isCEBFIP ? CEBFIPFitAge : ACIFitAge; // a deck has no initial strength, but its curve can be fitted in the dialog
+   return (isCEBFIP ? bCEBFIPUserParameters : bACIUserParameters) && 0 < fitAge && !IsSameAge(fitAge, age);
+}
+
+void CConcreteMaterial::FindFitAges()
+{
+   // Files from before the age was saved don't say if the coefficients were fitted, or typed by the user. A curve that was fitted goes
+   // through Fc at 28 days, so A/28 + B = 1. The dialog rounds A and B, which gives up to 0.0002 in the files that were looked at. The
+   // values in the tables of ACI 209 are off by 0.002 or more. The age is where the curve has the initial strength.
+   // If the coefficients don't meet this, they are taken as typed by the user, and stay as they are.
+   ACIFitAge = 0;
+   CEBFIPFitAge = 0;
+   if (!bHasInitial || !bACIUserParameters || Fci <= 0 || Fc <= Fci)
+   {
+      return;
+   }
+
+   const auto a = WBFL::Units::ConvertFromSysUnits(A, WBFL::Units::Measure::Day);
+   const auto ratio = Fci / Fc;
+   if (0.0005 < fabs(a / FinalAge + B - 1) || 1 <= B * ratio)
+   {
+      return;
+   }
+
+   const auto age = floor(100 * a * ratio / (1 - B * ratio) + 0.5) / 100;
+   if (0 < age && age < FinalAge)
+   {
+      ACIFitAge = age;
+
+      // Every S gives a curve through Fc at 28 days, so S alone doesn't say if it was fitted. It was if it gives the same strength.
+      if (bCEBFIPUserParameters && fabs(GetCEBFIPRatio(age, S) - ratio) < 0.001) CEBFIPFitAge = age;
+   }
 }
 
 HRESULT CConcreteMaterial::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
@@ -396,20 +589,22 @@ HRESULT CConcreteMaterial::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFPr
    pStrSave->put_Property(_T("BasePropertiesOnInitialValues"),CComVariant(bBasePropertiesOnInitialValues));
 
    // ACI
-   pStrSave->BeginUnit(_T("ACI"),1.0);
+   pStrSave->BeginUnit(_T("ACI"),2.0);
    pStrSave->put_Property(_T("UserProperties"),CComVariant(bACIUserParameters));
    pStrSave->put_Property(_T("A"),CComVariant(A));
    pStrSave->put_Property(_T("B"),CComVariant(B));
    pStrSave->put_Property(_T("CureMethod"),CComVariant(CureMethod));
    pStrSave->put_Property(_T("CementType"),CComVariant(ACI209CementType));
+   pStrSave->put_Property(_T("FitAge"),CComVariant(ACIFitAge)); // added in ACI version 2
    pStrSave->EndUnit(); // ACI
 
    // CEB-FIP (added in version 2)
-   pStrSave->BeginUnit(_T("CEBFIP"),2.0);
+   pStrSave->BeginUnit(_T("CEBFIP"),3.0);
    pStrSave->put_Property(_T("UserProperties"),CComVariant(bCEBFIPUserParameters)); // added in version 2
    pStrSave->put_Property(_T("S"),CComVariant(S)); // added in version 2
    pStrSave->put_Property(_T("BetaSc"),CComVariant(BetaSc)); // added in version 2
    pStrSave->put_Property(_T("CementType"),CComVariant(CEBFIPCementType));
+   pStrSave->put_Property(_T("FitAge"),CComVariant(CEBFIPFitAge)); // added in CEBFIP version 3
    pStrSave->EndUnit(); // CEBFIP
 
    pStrSave->EndUnit(); // concrete
@@ -624,6 +819,8 @@ HRESULT CConcreteMaterial::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPr
 
    // ACI
    pStrLoad->BeginUnit(_T("ACI"));
+   Float64 aciVersion;
+   pStrLoad->get_Version(&aciVersion);
    var.vt = VT_BOOL;
    pStrLoad->get_Property(_T("UserProperties"),&var);
    bACIUserParameters = (var.boolVal == VARIANT_TRUE ? true : false);
@@ -641,6 +838,14 @@ HRESULT CConcreteMaterial::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPr
 
    pStrLoad->get_Property(_T("CementType"),&var);
    ACI209CementType = (pgsTypes::ACI209CementType)var.iVal;
+
+   if ( 1 < aciVersion )
+   {
+      // added in ACI version 2
+      var.vt = VT_R8;
+      pStrLoad->get_Property(_T("FitAge"),&var);
+      ACIFitAge = var.dblVal;
+   }
 
    pStrLoad->EndUnit(); // ACI
 
@@ -668,12 +873,26 @@ HRESULT CConcreteMaterial::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPr
       pStrLoad->get_Property(_T("CementType"),&var);
       CEBFIPCementType = (pgsTypes::CEBFIPCementType)var.iVal;
 
+      if ( 2 < cebFipVersion )
+      {
+         // added in CEBFIP version 3
+         var.vt = VT_R8;
+         pStrLoad->get_Property(_T("FitAge"),&var);
+         CEBFIPFitAge = var.dblVal;
+      }
+
       if ( cebFipVersion < 2 )
       {
          WBFL::Materials::CEBFIPConcrete::GetModelParameters((WBFL::Materials::CEBFIPConcrete::CementType)CEBFIPCementType,&S,&BetaSc);
       }
 
       pStrLoad->EndUnit(); // CEBFIP
+   }
+
+   if ( aciVersion < 2 )
+   {
+      // the fit ages were added in ACI version 2 and CEBFIP version 3
+      FindFitAges();
    }
 
    pStrLoad->EndUnit(); // concrete

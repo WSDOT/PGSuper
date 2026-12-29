@@ -23,6 +23,7 @@
 #pragma once
 
 #include "PsgLibLib.h"
+#include <System\ValidationReport.h>
 #include <PsgLib\DeckDescription2.h>
 #include <PsgLib\RailingSystem.h>
 #include <PsgLib\TemporarySupportData.h>
@@ -223,6 +224,7 @@ public:
    CPierData2* GetPier(PierIndexType pierIdx);
    const CPierData2* GetPier(PierIndexType pierIdx) const;
 
+   /// Returns the pier with this ID, or nullptr if there isn't one
    CPierData2* FindPier(PierIDType pierID);
    const CPierData2* FindPier(PierIDType pierID) const;
    
@@ -474,9 +476,18 @@ public:
    // Returns true if the overall bridge model is stable
    bool IsStable() const;
 
+   /// Copies what is the same for the whole bridge (the number and type of girders, the spacing, the slab offset, and so on) to the
+   /// piers, spans, girders and segments, which have their own values for when it isn't the same. A copy of a bridge has had this done,
+   /// so without it, a bridge and its copy can differ in values that aren't used.
+   void CopyDownSharedInput();
+
    bool IsValidSpan(SpanIndexType spanIdx) const;
    bool IsValidLayout() const;
    bool IsValidBridge() const;
+
+   /// Adds the problems in the spans, piers, girders, segments and closure joints to the report
+   /// @param isStrengthAtTimeOfLoadingUsed see CConcreteMaterial::Validate
+   void Validate(bool isStrengthAtTimeOfLoadingUsed, WBFL::System::ValidationReport& report) const;
 
 protected:
    void MakeCopy(const CBridgeDescription2& rOther);

@@ -24,6 +24,7 @@
 //
 
 #include <PgsExt\PgsExtLib.h>
+#include <utility>
 #include "resource.h"
 #include <PgsExt\CEBFIPConcretePage.h>
 #include <PgsExt\ConcreteDetailsDlg.h>
@@ -53,12 +54,36 @@ CCEBFIPConcretePage::~CCEBFIPConcretePage()
 void CCEBFIPConcretePage::DoDataExchange(CDataExchange* pDX)
 {
 	CPropertyPage::DoDataExchange(pDX);
+
+   const auto before = std::make_pair(m_S,m_BetaSc);
    DDX_CBItemData(pDX,IDC_CEMENT_TYPE,m_CementType);
 
    DDX_Check_Bool(pDX,IDC_USER,m_bUseCEBFIPParameters);
    DDX_CBItemData(pDX,IDC_CEMENT_TYPE,m_CementType);
    DDX_Text(pDX,IDC_S,m_S);
    DDX_Text(pDX,IDC_BETA_SC,m_BetaSc);
+
+   // The window shows rounded values. If the user didn't change them, keep the exact ones, and their fit.
+   std::array<CString,2> shown;
+   GetDlgItemText(IDC_S,shown[0]);
+   GetDlgItemText(IDC_BETA_SC,shown[1]);
+   if ( pDX->m_bSaveAndValidate )
+   {
+      if ( shown[0] == m_Shown[0] )
+      {
+         m_S = before.first;
+      }
+      else
+      {
+         m_FitAge = 0; // S was typed by the user
+      }
+
+      if ( shown[1] == m_Shown[1] )
+      {
+         m_BetaSc = before.second;
+      }
+   }
+   m_Shown = shown;
 
    if ( pDX->m_bSaveAndValidate )
    {
@@ -150,6 +175,7 @@ void CCEBFIPConcretePage::OnCompute()
       if ( result == IDOK )
       {
          m_S = dlg.m_S;
+         m_FitAge = WBFL::Units::ConvertFromSysUnits(dlg.m_t1,WBFL::Units::Measure::Day);
          pParent->m_fci = dlg.m_fc1;
          pParent->m_fc28 = dlg.m_fc2;
       }
@@ -164,6 +190,8 @@ void CCEBFIPConcretePage::OnCompute()
 void CCEBFIPConcretePage::UpdateParameters()
 {
    UpdateData(TRUE);
+
+   m_FitAge = 0; // from the table
 
    WBFL::Materials::CEBFIPConcrete::GetModelParameters((WBFL::Materials::CEBFIPConcrete::CementType)m_CementType,&m_S,&m_BetaSc);
 

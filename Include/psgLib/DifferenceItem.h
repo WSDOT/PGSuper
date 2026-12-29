@@ -34,6 +34,7 @@ namespace PGS
    {
    public:
       DifferenceItem(LPCTSTR lpszItem);
+      virtual ~DifferenceItem() = default; // lists of differences own items by this base class
       virtual void GetConflict(CString* pItem,CString* pOldValue,CString* pNewValue) const = 0;
 
    protected:

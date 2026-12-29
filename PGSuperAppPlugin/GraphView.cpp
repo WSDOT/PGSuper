@@ -89,7 +89,7 @@ bool CGraphView::DoResultsExist()
 {
    std::unique_ptr<WBFL::Graphing::GraphBuilder>& pGraphBuilder(GetGraphBuilder());
    CEAFGraphBuilderBase* pMyGraphBuilder = dynamic_cast<CEAFGraphBuilderBase*>(pGraphBuilder.get());
-   return pMyGraphBuilder->IsValidGraph();
+   return pMyGraphBuilder && pMyGraphBuilder->IsValidGraph(); // there is no builder if the graph couldn't be created
 }
 
 void CGraphView::OnPrint(CDC* pDC, CPrintInfo* pInfo) 

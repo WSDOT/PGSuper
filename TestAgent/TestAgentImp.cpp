@@ -22,6 +22,7 @@
 
 // TestAgentImp.cpp : Implementation of CTestAgentImp
 #include "stdafx.h"
+#include <EAF\EAFExceptions.h>
 #include <System\Logger.h>
 #include "TestAgent.h"
 #include "TestAgentImp.h"
@@ -3526,14 +3527,10 @@ bool CTestAgentImp::DoTestReport(const CString& outputFileName, const CString& e
                   return false;
                }
             }
-            catch (CXUnwind* pExc)
+            catch (const WBFL::EAF::XUnwind& e)
             {
-               // Probable lldf out of range error
-               std::_tstring sCause;
-               pExc->GetErrorMessage(&sCause);
-               _ftprintf(fp, sCause.c_str());
-               _ftprintf(fp, _T("\n"));
-               pExc->Delete();
+               // Probably a distribution factor out of its range. The file gets the reason in place of the factors.
+               _ftprintf(fp, _T("%s\n"), e.GetUserMessage().c_str());
             }
          }
          else

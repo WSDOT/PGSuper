@@ -12,6 +12,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="BridgeRulesTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\PgsExt\Catalog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -39,10 +42,19 @@
     <ClCompile Include="MomentRatingFactorTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\psgLib\PGSExceptions.cpp">
+    <ClCompile Include="PGSExceptionsTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="PGSExceptionsTests.cpp">
+    <ClCompile Include="PrecastSegmentDataTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CalculationAgentTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ProjectAgentTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ProjectSession.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SolverFailureLogTests.cpp">
@@ -69,6 +81,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\psgLib\PGSExceptions.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ProjectSession.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

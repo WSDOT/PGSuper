@@ -28,7 +28,7 @@
 #include <PsgLib\GirderLabel.h>
 #include <PgsExt\StatusItem.h>
 
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include "BarrierSidewalkLoadDistributionTool.h"
 
@@ -203,8 +203,7 @@ pgsTypes::LiveLoadType GetLiveLoadTypeFromModelType(LiveLoadModelType llmtype)
    return pgsTypes::lltDesign;
 }
 
-CGirderModelManager::CGirderModelManager(SHARED_LOGFILE lf,std::weak_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID) :
-LOGFILE(lf),
+CGirderModelManager::CGirderModelManager(std::weak_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID) :
 m_pBroker(pBroker),
 m_StatusGroupID(statusGroupID)
 {
@@ -7009,7 +7008,7 @@ void CGirderModelManager::BuildModel(GirderIndexType gdrLineIdx,pgsTypes::Bridge
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    if ( !pBridgeDesc->IsStable() )
    {
-      THROW_UNWIND(_T("Cannot perform analysis. Bridge configuration is geometrically unstable."),XREASON_UNSTABLE);
+      PGS_THROW_UNWIND(Unstable, _T("Cannot perform analysis. Bridge configuration is geometrically unstable."));
    }
 
    std::map<GirderIndexType,CGirderModelData>::iterator found = m_GirderModels.find(gdrLineIdx);
@@ -7138,49 +7137,40 @@ void CGirderModelManager::BuildModel(GirderIndexType gdrLineIdx) const
 
 void CGirderModelManager::BuildLBAM(GirderIndexType gdrLineIdx,bool bContinuousModel,IContraflexureResponse* pContraflexureResponse,IContraflexureResponse* pDeflContraflexureResponse,ILBAMModel* pModel) const
 {
-   try
-   {
-      //pModel->put_ForceEquilibriumTolerance(WBFL::Units::ConvertToSysUnits(0.25, WBFL::Units::Measure::Kip));
-      //pModel->put_MomentEquilibriumTolerance(WBFL::Units::ConvertToSysUnits(0.25, WBFL::Units::Measure::KipFeet));
+   //pModel->put_ForceEquilibriumTolerance(WBFL::Units::ConvertToSysUnits(0.25, WBFL::Units::Measure::Kip));
+   //pModel->put_MomentEquilibriumTolerance(WBFL::Units::ConvertToSysUnits(0.25, WBFL::Units::Measure::KipFeet));
 
-      // prepare load modifiers
-      WBFL::LRFD::LoadModifier load_modifier;
-      GET_IFACE2(GetBroker(),ILoadModifiers,pLoadModifiers);
-      load_modifier.SetDuctilityFactor( (WBFL::LRFD::LoadModifier::Level)pLoadModifiers->GetDuctilityLevel() ,pLoadModifiers->GetDuctilityFactor());
-      load_modifier.SetImportanceFactor((WBFL::LRFD::LoadModifier::Level)pLoadModifiers->GetImportanceLevel(),pLoadModifiers->GetImportanceFactor());
-      load_modifier.SetRedundancyFactor((WBFL::LRFD::LoadModifier::Level)pLoadModifiers->GetRedundancyLevel(),pLoadModifiers->GetRedundancyFactor());
+   // prepare load modifiers
+   WBFL::LRFD::LoadModifier load_modifier;
+   GET_IFACE2(GetBroker(),ILoadModifiers,pLoadModifiers);
+   load_modifier.SetDuctilityFactor( (WBFL::LRFD::LoadModifier::Level)pLoadModifiers->GetDuctilityLevel() ,pLoadModifiers->GetDuctilityFactor());
+   load_modifier.SetImportanceFactor((WBFL::LRFD::LoadModifier::Level)pLoadModifiers->GetImportanceLevel(),pLoadModifiers->GetImportanceFactor());
+   load_modifier.SetRedundancyFactor((WBFL::LRFD::LoadModifier::Level)pLoadModifiers->GetRedundancyLevel(),pLoadModifiers->GetRedundancyFactor());
 
-      CreateLBAMStages(gdrLineIdx,pModel);
-      CreateLBAMSpans(gdrLineIdx,bContinuousModel,load_modifier,pModel);
-      CreateLBAMSuperstructureMembers(gdrLineIdx,bContinuousModel,load_modifier,pModel);
+   CreateLBAMStages(gdrLineIdx,pModel);
+   CreateLBAMSpans(gdrLineIdx,bContinuousModel,load_modifier,pModel);
+   CreateLBAMSuperstructureMembers(gdrLineIdx,bContinuousModel,load_modifier,pModel);
 
-      ApplyLiveLoadDistributionFactors(gdrLineIdx,bContinuousModel,pContraflexureResponse, pModel);
+   ApplyLiveLoadDistributionFactors(gdrLineIdx,bContinuousModel,pContraflexureResponse, pModel);
 
-      // Apply Loads
-      pgsTypes::AnalysisType analysisType = bContinuousModel ? pgsTypes::Continuous : pgsTypes::Simple;
-      ApplySelfWeightLoad(                pModel, analysisType, gdrLineIdx );
-      ApplyDiaphragmLoad(                 pModel, analysisType, gdrLineIdx );
-      ApplyConstructionLoad(              pModel, analysisType, gdrLineIdx );
-      ApplyShearKeyLoad(                  pModel, analysisType, gdrLineIdx);
-      ApplyLongitudinalJointLoad(         pModel, analysisType, gdrLineIdx);
-      ApplySlabLoad(                      pModel, analysisType, gdrLineIdx );
-      ApplyOverlayLoad(                   pModel, analysisType, gdrLineIdx, bContinuousModel );
-      ApplyTrafficBarrierAndSidewalkLoad( pModel, analysisType, gdrLineIdx, bContinuousModel );
-      ApplyLiveLoadModel(                 pModel, gdrLineIdx );
-      ApplyUserDefinedLoads(              pModel, gdrLineIdx );
-      //ApplyEquivalentPretensionForce(     pModel, gdrLineIdx ); // causes recursion... do this later
-      ApplyPostTensionDeformation(    pModel, gdrLineIdx );
+   // Apply Loads
+   pgsTypes::AnalysisType analysisType = bContinuousModel ? pgsTypes::Continuous : pgsTypes::Simple;
+   ApplySelfWeightLoad(                pModel, analysisType, gdrLineIdx );
+   ApplyDiaphragmLoad(                 pModel, analysisType, gdrLineIdx );
+   ApplyConstructionLoad(              pModel, analysisType, gdrLineIdx );
+   ApplyShearKeyLoad(                  pModel, analysisType, gdrLineIdx);
+   ApplyLongitudinalJointLoad(         pModel, analysisType, gdrLineIdx);
+   ApplySlabLoad(                      pModel, analysisType, gdrLineIdx );
+   ApplyOverlayLoad(                   pModel, analysisType, gdrLineIdx, bContinuousModel );
+   ApplyTrafficBarrierAndSidewalkLoad( pModel, analysisType, gdrLineIdx, bContinuousModel );
+   ApplyLiveLoadModel(                 pModel, gdrLineIdx );
+   ApplyUserDefinedLoads(              pModel, gdrLineIdx );
+   //ApplyEquivalentPretensionForce(     pModel, gdrLineIdx ); // causes recursion... do this later
+   ApplyPostTensionDeformation(    pModel, gdrLineIdx );
 
 
-      // Setup the product load groups and load combinations
-      ConfigureLoadCombinations(pModel);
-   }
-   catch(...)
-   {
-      // usually indicates a live load distribution factor range of applicability error
-      ATLASSERT(false);
-      throw;
-   }
+   // Setup the product load groups and load combinations
+   ConfigureLoadCombinations(pModel);
 }
 
 void CGirderModelManager::CreateLBAMStages(GirderIndexType gdr,ILBAMModel* pModel) const
@@ -8879,7 +8869,7 @@ void CGirderModelManager::ApplyOverlayLoad(ILBAMModel* pModel,pgsTypes::Analysis
          pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::Railing, strMsg));
 
          strMsg += _T(" See Status Center for Details");
-         THROW_UNWIND(strMsg,XREASON_NEGATIVE_GIRDER_LENGTH);
+         PGS_THROW_UNWIND(ModelHasErrors, strMsg.GetString());
       }
    }
 
@@ -9785,7 +9775,7 @@ void CGirderModelManager::ComputeSidewalksBarriersLoadFractions() const
    // sidewalks and barriers are distributed to each girder
    GET_IFACE2(GetBroker(), IBridgeDescription, pIBridgeDesc);
    GET_IFACE2(GetBroker(), IGirder,      pGdr);
-   pgsBarrierSidewalkLoadDistributionTool BSwTool(LOGGER, pIBridgeDesc, pBridge, pGdr, pBarriers);
+   pgsBarrierSidewalkLoadDistributionTool BSwTool(pIBridgeDesc, pBridge, pGdr, pBarriers);
 
    // Loop over all segments in bridge and compute load fractions
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
@@ -14538,7 +14528,7 @@ void CGirderModelManager::CheckGirderEndGeometry(std::shared_ptr<IBridge> pBridg
 
       os<<"\r\nSee the Status Center for Details";
 
-      THROW_UNWIND(os.str().c_str(),-1);
+      PGS_THROW_UNWIND(ModelHasErrors, os.str());
    }
 
    // Check that the slab offset is >= gross slab depth + fillet
@@ -14564,7 +14554,7 @@ void CGirderModelManager::CheckGirderEndGeometry(std::shared_ptr<IBridge> pBridg
 
          os << "\r\nSee the Status Center for Details";
 
-            THROW_UNWIND(os.str().c_str(),-1);
+            PGS_THROW_UNWIND(ModelHasErrors, os.str());
          }
       }
 }
@@ -15736,9 +15726,6 @@ void CGirderModelManager::GetMainSpanSlabLoadEx(const CSegmentKey& segmentKey, b
       }
       ASSERT( 0 <= wpad );
 
-      LOG("Poi Loc at           = " << poi.GetDistFromStart());
-      LOG("Main Slab Load       = " << wslab);
-      LOG("Slab Pad Load        = " << wpad);
 
       SlabLoad sload;
       sload.DeckCastingRegionIdx = pPoi->GetDeckCastingRegion(poi);

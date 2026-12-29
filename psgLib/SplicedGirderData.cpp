@@ -200,9 +200,9 @@ void CSplicedGirderData::Resize(SegmentIndexType nSegments)
 
 void CSplicedGirderData::CopyHaunchData(const CSplicedGirderData& rOther)
 {
-   ATLASSERT(m_Segments.size() == rOther.m_Segments.size()); // this won't end well
-
-   SegmentIndexType nSegs = m_Segments.size();
+   // The other girder can have more segments: a span that is added beside a spliced girder starts with a girder of one segment.
+   // Segments without a counterpart keep their haunch depths.
+   const SegmentIndexType nSegs = Min(m_Segments.size(), rOther.m_Segments.size());
    for (SegmentIndexType iSeg=0; iSeg<nSegs; iSeg++)
    {
       std::vector<Float64> haunches = rOther.m_Segments[iSeg]->GetDirectHaunchDepths(true);

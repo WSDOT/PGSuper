@@ -470,7 +470,7 @@ void CPGSuperLoadCombinationResponse::GetNewLiveLoadFactors(BSTR bstrLoadCombina
    }
 
    // compute the new load factor
-   auto broker = EAFGetBroker();
+   auto broker = m_pGirderModelManager->GetBroker();
    GET_IFACE2(broker, ILibrary, pLibrary);
    GET_IFACE2(broker, IRatingSpecification, pRatingSpec);
    const RatingLibraryEntry* pRatingEntry = pLibrary->GetRatingEntry( pRatingSpec->GetRatingSpecification().c_str() );

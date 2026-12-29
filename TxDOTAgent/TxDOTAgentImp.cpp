@@ -102,7 +102,6 @@ bool CTxDOTAgentImp::RegisterInterfaces()
 bool CTxDOTAgentImp::Init()
 {
    EAF_AGENT_INIT;
-   CREATE_LOGFILE("TxDOTAgent");
    m_pBroker->AddMappedCLSID(CComBSTR("{360F7694-BE5B-4E97-864F-EF3575689C6E}"), CComBSTR("{3700B253-8489-457C-8A6D-D174F95C457C}"));
 
    // Register our reports
@@ -219,7 +218,6 @@ bool CTxDOTAgentImp::Reset()
 bool CTxDOTAgentImp::ShutDown()
 {
    EAF_AGENT_SHUTDOWN;
-   CLOSE_LOGFILE;
    return true;
 }
 

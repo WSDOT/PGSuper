@@ -48,7 +48,7 @@ public:
    // If setting is RangeOfApplicabilityAction::Enforce, and ROA is out of range, an unwind exception is thrown.
    virtual Int32 VerifyDistributionFactorRequirements(const pgsPointOfInterest& poi) const = 0;
 
-   // Test if ROA is exceeded. A CXUnwind* will be thrown through this interface if not. 
+   // Test if ROA is exceeded. PGS::XUnwind (RefinedAnalysisRequired) is thrown if it is.
    virtual void TestRangeOfApplicability(const CSpanKey& spanKey) const = 0;
 
    virtual Float64 GetMomentDistFactor(const CSpanKey& spanKey,pgsTypes::LimitState ls,const GDRCONFIG* pConfig = nullptr) const = 0;

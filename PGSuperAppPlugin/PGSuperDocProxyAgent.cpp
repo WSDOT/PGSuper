@@ -76,7 +76,6 @@ CPGSuperDocProxyAgent::CPGSuperDocProxyAgent(CPGSDocBase* pDoc) :
    m_pMyDocument(pDoc)
 {
    m_EventHoldCount = 0;
-   m_bFiringEvents = false;
    m_StdToolBarID = -1;
    m_LibToolBarID = -1;
    m_HelpToolBarID = -1;
@@ -464,7 +463,6 @@ bool CPGSuperDocProxyAgent::ShutDown()
 
    UnadviseEventSinks();
 
-   CLOSE_LOGFILE;
 
    return true;
 }
@@ -938,13 +936,15 @@ void CPGSuperDocProxyAgent::HoldEvents(bool bHold)
       m_EventHoldCount--;
    }
 
-   if ( m_EventHoldCount <= 0 && !m_bFiringEvents )
+   if ( m_EventHoldCount <= 0 )
    {
       m_EventHoldCount = 0;
       m_UIEvents.clear();
    }
 }
 
+// Translates the events of the agents to updates of the views. What to do when a view fails isn't decided here: the document does that
+// (CEAFDocument::UpdateAllViews).
 void CPGSuperDocProxyAgent::FirePendingEvents()
 {
    AFX_MANAGE_STATE(AfxGetAppModuleState());
@@ -957,23 +957,13 @@ void CPGSuperDocProxyAgent::FirePendingEvents()
    {
       m_EventHoldCount--;
 
-      m_bFiringEvents = true;
-
-      try
+      // Events can be held and canceled again while the views are updated (IProjectEdit::DiscardResults), so the list that is being
+      // read is a separate one
+      std::vector<UIEvent> events;
+      events.swap(m_UIEvents);
+      for (const auto& event : events)
       {
-         for( const auto& event : m_UIEvents)
-         {
-            m_pMyDocument->UpdateAllViews(event.pSender, event.lHint, event.pHint.get());
-         }
-
-         m_bFiringEvents = false;
-         m_UIEvents.clear();
-      }
-      catch (...)
-      {
-         m_bFiringEvents = false;
-         m_UIEvents.clear();
-         throw;
+         m_pMyDocument->UpdateAllViews(event.pSender, event.lHint, event.pHint.get());
       }
    }
    else
@@ -985,7 +975,7 @@ void CPGSuperDocProxyAgent::FirePendingEvents()
 void CPGSuperDocProxyAgent::CancelPendingEvents()
 {
    m_EventHoldCount--;
-   if ( m_EventHoldCount <= 0 && !m_bFiringEvents )
+   if ( m_EventHoldCount <= 0 )
    {
       m_EventHoldCount = 0;
       m_UIEvents.clear();
@@ -1024,7 +1014,6 @@ void CPGSuperDocProxyAgent::FireEvent(CView* pSender,LPARAM lHint,std::shared_pt
 
       if (!skip)
       {
-         ATLASSERT( !m_bFiringEvents ); // don't add to the container while we are iterating through it
          m_UIEvents.push_back(event);
       }
    }

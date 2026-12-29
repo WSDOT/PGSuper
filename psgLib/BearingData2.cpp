@@ -21,6 +21,8 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
+#include <format>
 #include <PsgLib\BearingData2.h>
 
 CBearingData2::CBearingData2()
@@ -314,4 +316,29 @@ bool CBearingData2::operator==(const CBearingData2& rOther) const
 bool CBearingData2::operator!=(const CBearingData2& rOther) const
 {
    return !CBearingData2::operator==(rOther);
+}
+
+void CBearingData2::Validate(WBFL::System::ValidationReport& report) const
+{
+   using namespace WBFL::System;
+
+   RequireZeroOrMore(report, Length, _T("PGS.Bearing.Length"), _T("The length of the bearing"));
+   if (Shape == bsRectangular) RequireZeroOrMore(report, Width, _T("PGS.Bearing.Width"), _T("The width of the bearing"));
+   if (1 < BearingCount) RequireZeroOrMore(report, Spacing, _T("PGS.Bearing.Spacing"), _T("The bearing spacing"));
+   RequireZeroOrMore(report, Height, _T("PGS.Bearing.Height"), _T("The height of the bearing"));
+   RequireZeroOrMore(report, RecessHeight, _T("PGS.Bearing.RecessHeight"), _T("The height of the bearing recess"));
+   RequireZeroOrMore(report, RecessLength, _T("PGS.Bearing.RecessLength"), _T("The length of the bearing recess"));
+   RequireZeroOrMore(report, SolePlateHeight, _T("PGS.Bearing.SolePlateHeight"), _T("The height of the sole plate"));
+
+   if (BearingCount < 1 || MAX_BEARING_CNT < BearingCount)
+   {
+      report.AddError(_T("PGS.Bearing.Count"), std::format(_T("The number of bearings must be from 1 to {}."), MAX_BEARING_CNT), { {_T("count"), BearingCount} });
+   }
+
+   if (DefinitionType == btDetailed)
+   {
+      RequireZeroOrMore(report, ElastomerThickness, _T("PGS.Bearing.ElastomerThickness"), _T("The thickness of an elastomer layer"));
+      RequireZeroOrMore(report, CoverThickness, _T("PGS.Bearing.CoverThickness"), _T("The thickness of the elastomer cover"));
+      RequireZeroOrMore(report, ShimThickness, _T("PGS.Bearing.ShimThickness"), _T("The thickness of a steel shim"));
+   }
 }

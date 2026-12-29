@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <EAF/Broker.h>
 #include "SplittingCheckEngineer.h"
 
 namespace WBFL::Reporter { class Chapter; }
@@ -30,7 +31,7 @@ namespace WBFL::Reporter { class Paragraph; }
 class pgsLRFDSplittingCheckEngineer : public pgsSplittingCheckEngineer
 {
 public:
-   pgsLRFDSplittingCheckEngineer();
+   explicit pgsLRFDSplittingCheckEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker);
    virtual ~pgsLRFDSplittingCheckEngineer();
 
    virtual std::shared_ptr<pgsSplittingCheckArtifact> Check(const CSegmentKey& segmentKey, const GDRCONFIG* pConfig = nullptr) const override;
@@ -47,7 +48,11 @@ protected:
 
    virtual Float64 GetConcreteCapacity(pgsTypes::MemberEndType endType, const pgsSplittingCheckArtifact* pArtifact) const;
 
+   std::shared_ptr<WBFL::EAF::Broker> GetBroker() const { return m_pBroker.lock(); }
+
 private:
+   std::weak_ptr<WBFL::EAF::Broker> m_pBroker; // weak: the agent that has this object is one of the broker's
+
    Float64 GetMaxSplittingStress(Float64 fy) const;
    Float64 GetSplittingZoneLengthFactor() const;
    std::array<pgsPointOfInterest, 2> GetPointsOfInterest(const CSegmentKey& segmentKey) const;
@@ -57,7 +62,7 @@ private:
 class pgsPCIUHPCSplittingCheckEngineer : public pgsLRFDSplittingCheckEngineer
 {
 public:
-   pgsPCIUHPCSplittingCheckEngineer();
+   explicit pgsPCIUHPCSplittingCheckEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker);
    virtual ~pgsPCIUHPCSplittingCheckEngineer();
 
    virtual std::shared_ptr<pgsSplittingCheckArtifact> Check(const CSegmentKey& segmentKey, const GDRCONFIG* pConfig = nullptr) const override;
@@ -74,7 +79,7 @@ protected:
 class pgsUHPCSplittingCheckEngineer : public pgsLRFDSplittingCheckEngineer
 {
 public:
-   pgsUHPCSplittingCheckEngineer();
+   explicit pgsUHPCSplittingCheckEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker);
    virtual ~pgsUHPCSplittingCheckEngineer();
 
    virtual std::shared_ptr<pgsSplittingCheckArtifact> Check(const CSegmentKey& segmentKey, const GDRCONFIG* pConfig = nullptr) const override;

@@ -493,12 +493,9 @@ void txnEditRatingCriteria::Execute(int i)
    
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents, pEvents);
    GET_IFACE2(pBroker, IRatingSpecification, pRatingSpec );
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
 
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    pIBridgeDesc->SetTimelineManager(m_Data[i].m_General.TimelineMgr);
    pRatingSpec->SetRatingSpecification( m_Data[i].m_General.CriteriaName );

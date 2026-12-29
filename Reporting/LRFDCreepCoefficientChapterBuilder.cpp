@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include "TimeDependentEquations.h"
 #include <Reporting\LRFDCreepCoefficientChapterBuilder.h>
 #include <Reporting\CreepCoefficientChapterBuilder.h>
 
@@ -153,25 +154,25 @@ Paragraph* CLRFDCreepCoefficientChapterBuilder::Build_CIP_TempStrands(const std:
             if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::PCI_UHPC)
             {
                if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.bPCTT)
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Creep_PCI_UHPC_PCTT.png")) << rptNewLine;
+                  *pPara << GetTimeDependentEquation(_T("Creep_PCI_UHPC_PCTT.png")) << rptNewLine;
                else
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Creep_PCI_UHPC.png")) << rptNewLine;
+                  *pPara << GetTimeDependentEquation(_T("Creep_PCI_UHPC.png")) << rptNewLine;
 
                *pPara << Bold(_T("where:")) << rptNewLine;
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("PCI_UHPC_Factors.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("PCI_UHPC_Factors.png")) << rptNewLine;
             }
             else if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::UHPC)
             {
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Creep_UHPC.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("Creep_UHPC.png")) << rptNewLine;
                *pPara << Bold(_T("where:")) << rptNewLine;
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_Factors.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("UHPC_Factors.png")) << rptNewLine;
             }
             else if ( details.Spec == pgsTypes::CreepSpecification::LRFDPre2005 )
             {
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LRFDCreepEqn.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("LRFDCreepEqn.png")) << rptNewLine;
                *pPara << Bold(_T("for which:")) << rptNewLine;
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KfEqn-SI.png") : _T("KfEqn-US.png")) ) << rptNewLine;
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KcEqn-SI.png") : _T("KcEqn-US.png")) ) << rptNewLine;
+               *pPara << GetTimeDependentEquation((bSI ? _T("KfEqn-SI.png") : _T("KfEqn-US.png"))) << rptNewLine;
+               *pPara << GetTimeDependentEquation((bSI ? _T("KcEqn-SI.png") : _T("KcEqn-US.png"))) << rptNewLine;
 
                *pPara << Bold(_T("where:")) << rptNewLine;
                *pPara << _T("H = ") << details.H << _T("%") << _T(", ");
@@ -185,38 +186,38 @@ Paragraph* CLRFDCreepCoefficientChapterBuilder::Build_CIP_TempStrands(const std:
             {
                if ( WBFL::LRFD::BDSManager::Edition::FourthEdition2007 <= pSpecEntry->GetSpecificationCriteria().GetEdition() )
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LRFDCreepEqn2007.png")) << rptNewLine;
+                  *pPara << GetTimeDependentEquation(_T("LRFDCreepEqn2007.png")) << rptNewLine;
                }
                else
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LRFDCreepEqn2005.png")) << rptNewLine;
+                  *pPara << GetTimeDependentEquation(_T("LRFDCreepEqn2005.png")) << rptNewLine;
                }
 
                *pPara << Bold(_T("for which:")) << rptNewLine;
                
                if ( pSpecEntry->GetSpecificationCriteria().GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KvsEqn-SI.png") : _T("KvsEqn-US.png")) ) << rptNewLine;
+                  *pPara << GetTimeDependentEquation((bSI ? _T("KvsEqn-SI.png") : _T("KvsEqn-US.png"))) << rptNewLine;
                }
                else if ( WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2006Interims == pSpecEntry->GetSpecificationCriteria().GetEdition())
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KvsEqn2006-SI.png") : _T("KvsEqn2006-US.png")) ) << rptNewLine;
+                  *pPara << GetTimeDependentEquation((bSI ? _T("KvsEqn2006-SI.png") : _T("KvsEqn2006-US.png"))) << rptNewLine;
                }
                else
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KvsEqn2007-SI.png") : _T("KvsEqn2007-US.png")) ) << rptNewLine;
+                  *pPara << GetTimeDependentEquation((bSI ? _T("KvsEqn2007-SI.png") : _T("KvsEqn2007-US.png"))) << rptNewLine;
                }
 
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("KhcEqn.png") ) << rptNewLine;
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KfEqn2005-SI.png") : _T("KfEqn2005-US.png")) ) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("KhcEqn.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation((bSI ? _T("KfEqn2005-SI.png") : _T("KfEqn2005-US.png"))) << rptNewLine;
                if ( pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims )
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KtdEqn-SI.png") : _T("KtdEqn-US.png")) ) << rptNewLine;
+                  *pPara << GetTimeDependentEquation((bSI ? _T("KtdEqn-SI.png") : _T("KtdEqn-US.png"))) << rptNewLine;
                }
                else
                {
                   ATLASSERT(!bSI);
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("KtdEqn-US2015.png")) << rptNewLine;
+                  *pPara << GetTimeDependentEquation(_T("KtdEqn-US2015.png")) << rptNewLine;
                }
 
                *pPara << Bold(_T("where:")) << rptNewLine;
@@ -352,25 +353,25 @@ Paragraph* CLRFDCreepCoefficientChapterBuilder::Build_CIP(const std::shared_ptr<
             if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::PCI_UHPC)
             {
                if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.bPCTT)
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Creep_PCI_UHPC_PCTT.png")) << rptNewLine;
+                  *pPara << GetTimeDependentEquation(_T("Creep_PCI_UHPC_PCTT.png")) << rptNewLine;
                else
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Creep_PCI_UHPC.png")) << rptNewLine;
+                  *pPara << GetTimeDependentEquation(_T("Creep_PCI_UHPC.png")) << rptNewLine;
 
                *pPara << Bold(_T("where:")) << rptNewLine;
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("PCI_UHPC_Factors.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("PCI_UHPC_Factors.png")) << rptNewLine;
             }
             else if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::UHPC)
             {
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Creep_UHPC.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("Creep_UHPC.png")) << rptNewLine;
                *pPara << Bold(_T("where:")) << rptNewLine;
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_Factors.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("UHPC_Factors.png")) << rptNewLine;
             }
             else if (details.Spec == pgsTypes::CreepSpecification::LRFDPre2005)
             {
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LRFDCreepEqn.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("LRFDCreepEqn.png")) << rptNewLine;
                *pPara << Bold(_T("for which:")) << rptNewLine;
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KfEqn-SI.png") : _T("KfEqn-US.png")) ) << rptNewLine;
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KcEqn-SI.png") : _T("KcEqn-US.png")) ) << rptNewLine;
+               *pPara << GetTimeDependentEquation((bSI ? _T("KfEqn-SI.png") : _T("KfEqn-US.png"))) << rptNewLine;
+               *pPara << GetTimeDependentEquation((bSI ? _T("KcEqn-SI.png") : _T("KcEqn-US.png"))) << rptNewLine;
 
                *pPara << Bold(_T("where:")) << rptNewLine;
                *pPara << _T("H = ") << details.H << _T("%") << _T(", ");
@@ -384,37 +385,37 @@ Paragraph* CLRFDCreepCoefficientChapterBuilder::Build_CIP(const std::shared_ptr<
             {
                if ( WBFL::LRFD::BDSManager::Edition::FourthEdition2007 <= pSpecEntry->GetSpecificationCriteria().GetEdition() )
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LRFDCreepEqn2007.png")) << rptNewLine;
+                  *pPara << GetTimeDependentEquation(_T("LRFDCreepEqn2007.png")) << rptNewLine;
                }
                else
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LRFDCreepEqn2005.png")) << rptNewLine;
+                  *pPara << GetTimeDependentEquation(_T("LRFDCreepEqn2005.png")) << rptNewLine;
                }
                *pPara << Bold(_T("for which:")) << rptNewLine;
 
                if ( pSpecEntry->GetSpecificationCriteria().GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KvsEqn-SI.png") : _T("KvsEqn-US.png")) ) << rptNewLine;
+                  *pPara << GetTimeDependentEquation((bSI ? _T("KvsEqn-SI.png") : _T("KvsEqn-US.png"))) << rptNewLine;
                }
                else if ( WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2006Interims == pSpecEntry->GetSpecificationCriteria().GetEdition())
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KvsEqn2006-SI.png") : _T("KvsEqn2006-US.png")) ) << rptNewLine;
+                  *pPara << GetTimeDependentEquation((bSI ? _T("KvsEqn2006-SI.png") : _T("KvsEqn2006-US.png"))) << rptNewLine;
                }
                else
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KvsEqn2007-SI.png") : _T("KvsEqn2007-US.png")) ) << rptNewLine;
+                  *pPara << GetTimeDependentEquation((bSI ? _T("KvsEqn2007-SI.png") : _T("KvsEqn2007-US.png"))) << rptNewLine;
                }
 
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("KhcEqn.png") ) << rptNewLine;
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KfEqn2005-SI.png") : _T("KfEqn2005-US.png")) ) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("KhcEqn.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation((bSI ? _T("KfEqn2005-SI.png") : _T("KfEqn2005-US.png"))) << rptNewLine;
                if ( pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims )
                {
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KtdEqn-SI.png") : _T("KtdEqn-US.png")) ) << rptNewLine;
+                  *pPara << GetTimeDependentEquation((bSI ? _T("KtdEqn-SI.png") : _T("KtdEqn-US.png"))) << rptNewLine;
                }
                else
                {
                   ATLASSERT(!bSI);
-                  *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("KtdEqn-US2015.png")) << rptNewLine;
+                  *pPara << GetTimeDependentEquation(_T("KtdEqn-US2015.png")) << rptNewLine;
                }
 
                *pPara << Bold(_T("where:")) << rptNewLine;
@@ -552,25 +553,25 @@ Paragraph* CLRFDCreepCoefficientChapterBuilder::Build_NoDeck_TempStrands(const s
         if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::PCI_UHPC)
         {
            if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.bPCTT)
-              *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Creep_PCI_UHPC_PCTT.png")) << rptNewLine;
+              *pPara << GetTimeDependentEquation(_T("Creep_PCI_UHPC_PCTT.png")) << rptNewLine;
            else
-              *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Creep_PCI_UHPC.png")) << rptNewLine;
+              *pPara << GetTimeDependentEquation(_T("Creep_PCI_UHPC.png")) << rptNewLine;
 
            *pPara << Bold(_T("where:")) << rptNewLine;
-           *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("PCI_UHPC_Factors.png")) << rptNewLine;
+           *pPara << GetTimeDependentEquation(_T("PCI_UHPC_Factors.png")) << rptNewLine;
         }
         else if (pSegmentData->GetSegmentMaterial(segmentKey)->Concrete.Type == pgsTypes::UHPC)
         {
-           *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("Creep_UHPC.png")) << rptNewLine;
+           *pPara << GetTimeDependentEquation(_T("Creep_UHPC.png")) << rptNewLine;
            *pPara << Bold(_T("where:")) << rptNewLine;
-           *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("UHPC_Factors.png")) << rptNewLine;
+           *pPara << GetTimeDependentEquation(_T("UHPC_Factors.png")) << rptNewLine;
         }
         else if (details.Spec == pgsTypes::CreepSpecification::LRFDPre2005)
         {
-           *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LRFDCreepEqn.png")) << rptNewLine;
+           *pPara << GetTimeDependentEquation(_T("LRFDCreepEqn.png")) << rptNewLine;
            *pPara << Bold(_T("for which:")) << rptNewLine;
-           *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KfEqn-SI.png") : _T("KfEqn-US.png")) ) << rptNewLine;
-           *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KcEqn-SI.png") : _T("KcEqn-US.png")) ) << rptNewLine;
+           *pPara << GetTimeDependentEquation((bSI ? _T("KfEqn-SI.png") : _T("KfEqn-US.png"))) << rptNewLine;
+           *pPara << GetTimeDependentEquation((bSI ? _T("KcEqn-SI.png") : _T("KcEqn-US.png"))) << rptNewLine;
 
            *pPara << Bold(_T("where:")) << rptNewLine;
            *pPara << _T("H = ") << details.H << _T("%") << _T(", ");
@@ -584,37 +585,37 @@ Paragraph* CLRFDCreepCoefficientChapterBuilder::Build_NoDeck_TempStrands(const s
         {
             if ( WBFL::LRFD::BDSManager::Edition::FourthEdition2007 <= pSpecEntry->GetSpecificationCriteria().GetEdition() )
             {
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LRFDCreepEqn2007.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("LRFDCreepEqn2007.png")) << rptNewLine;
             }
             else
             {
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("LRFDCreepEqn2005.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("LRFDCreepEqn2005.png")) << rptNewLine;
             }
             *pPara << Bold(_T("for which:")) << rptNewLine;
             
             if ( pSpecEntry->GetSpecificationCriteria().GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2005Interims )
             {
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KvsEqn-SI.png") : _T("KvsEqn-US.png")) ) << rptNewLine;
+               *pPara << GetTimeDependentEquation((bSI ? _T("KvsEqn-SI.png") : _T("KvsEqn-US.png"))) << rptNewLine;
             }
             else if ( WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2006Interims == pSpecEntry->GetSpecificationCriteria().GetEdition())
             {
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KvsEqn2006-SI.png") : _T("KvsEqn2006-US.png")) ) << rptNewLine;
+               *pPara << GetTimeDependentEquation((bSI ? _T("KvsEqn2006-SI.png") : _T("KvsEqn2006-US.png"))) << rptNewLine;
             }
             else
             {
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KvsEqn2007-SI.png") : _T("KvsEqn2007-US.png")) ) << rptNewLine;
+               *pPara << GetTimeDependentEquation((bSI ? _T("KvsEqn2007-SI.png") : _T("KvsEqn2007-US.png"))) << rptNewLine;
             }
 
-           *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("KhcEqn.png") ) << rptNewLine;
-           *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KfEqn2005-SI.png") : _T("KfEqn2005-US.png")) ) << rptNewLine;
+           *pPara << GetTimeDependentEquation(_T("KhcEqn.png")) << rptNewLine;
+           *pPara << GetTimeDependentEquation((bSI ? _T("KfEqn2005-SI.png") : _T("KfEqn2005-US.png"))) << rptNewLine;
             if ( pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::SeventhEditionWith2015Interims )
             {
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + (bSI ? _T("KtdEqn-SI.png") : _T("KtdEqn-US.png")) ) << rptNewLine;
+               *pPara << GetTimeDependentEquation((bSI ? _T("KtdEqn-SI.png") : _T("KtdEqn-US.png"))) << rptNewLine;
             }
             else
             {
                ATLASSERT(!bSI);
-               *pPara << Image(std::_tstring(StyleManager::GetImagePath()) + _T("KtdEqn-US2015.png")) << rptNewLine;
+               *pPara << GetTimeDependentEquation(_T("KtdEqn-US2015.png")) << rptNewLine;
             }
 
            *pPara << Bold(_T("where:")) << rptNewLine;

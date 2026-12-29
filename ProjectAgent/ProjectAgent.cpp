@@ -46,6 +46,7 @@
 #include <IFace/PointOfInterest.h>
 #include <IFace/Alignment.h>
 #include <IFace\PrestressForce.h>
+#include <EAF/EAFNotification.h>
 #include <EAF/EAFStatusCenter.h>
 #include <IFace\UpdateTemplates.h>
 #include <IFace\AnalysisResults.h>

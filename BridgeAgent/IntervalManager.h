@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <EAF/Broker.h>
 #include <PsgLib\TimelineManager.h>
 #include <PsgLib\PointLoadData.h> // for UserLoads
 
@@ -36,7 +37,7 @@ class CIntervalManager
 public:
    CIntervalManager();
 
-   void Init(StatusGroupIDType statusGroupID);
+   void Init(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID);
 
    // creates the time step intervals from the event model
    void BuildIntervals(const CTimelineManager* pTimelineMgr);
@@ -211,6 +212,7 @@ public:
 
 
 protected:
+   std::weak_ptr<WBFL::EAF::Broker> m_pBroker; // weak: the agent that has this object is one of the broker's
    StatusGroupIDType m_StatusGroupID;
    StatusCallbackIDType m_scidTimelineError;
 

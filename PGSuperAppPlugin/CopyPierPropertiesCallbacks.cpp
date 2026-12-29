@@ -331,8 +331,6 @@ void txnCopyPierConnectionProperties::Execute()
 
       auto pBroker = EAFGetBroker();
 
-      GET_IFACE2(pBroker, IEvents, pEvents);
-      pEvents->HoldEvents(); // Large bridges can take a long time. Don't fire any changed events until all changes are done
 
       GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
       const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -383,8 +381,6 @@ void txnCopyPierConnectionProperties::Execute()
             pIBridgeDesc->SetConnectionGeometry(toPierIdx, pgsTypes::Ahead, fromData.m_GirderEndDistance[pgsTypes::Ahead], fromData.m_EndDistanceMeasurementType[pgsTypes::Ahead], fromData.m_GirderBearingOffset[pgsTypes::Ahead], fromData.m_BearingOffsetMeasurementType[pgsTypes::Ahead]);
          }
       }
-
-      pEvents->FirePendingEvents();
    }
 }
 
@@ -443,8 +439,6 @@ txnCopyPierDiaphragmProperties::~txnCopyPierDiaphragmProperties()
 void txnCopyPierDiaphragmProperties::Execute()
 {
    auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker,IEvents, pEvents);
-   pEvents->HoldEvents(); // Large bridges can take a long time. Don't fire any changed events until all changes are done
 
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -494,8 +488,6 @@ void txnCopyPierDiaphragmProperties::Execute()
          pIBridgeDesc->SetPierDiaphragmData(toPierIdx, pgsTypes::Ahead, fromData.m_Height[pgsTypes::Ahead], fromData.m_Width[pgsTypes::Ahead], aheadLoadType, fromData.m_LoadLocation[pgsTypes::Ahead]);
       }
    }
-
-   pEvents->FirePendingEvents();
 }
 
 void txnCopyPierDiaphragmProperties::Undo()
@@ -544,8 +536,6 @@ txnCopyPierModelProperties::~txnCopyPierModelProperties()
 void txnCopyPierModelProperties::Execute()
 {
    auto pBroker = EAFGetBroker();
-   GET_IFACE2(pBroker,IEvents, pEvents);
-   pEvents->HoldEvents(); // Large bridges can take a long time. Don't fire any changed events until all changes are done
 
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -599,8 +589,6 @@ void txnCopyPierModelProperties::Execute()
 
       }
    }
-
-   pEvents->FirePendingEvents();
 }
 
 void txnCopyPierModelProperties::Undo()

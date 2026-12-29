@@ -63,9 +63,6 @@ void txnEditEnvironment::Execute(int i)
    auto pBroker = EAFGetBroker();
 
    GET_IFACE2(pBroker,IEnvironment, pEnvironment );
-   GET_IFACE2(pBroker,IEvents, pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    pEnvironment->SetExposureCondition( m_ExposureCondition[i] );
    pEnvironment->SetClimateCondition( m_ClimateCondition[i]);

@@ -23,6 +23,7 @@
 #include "StdAfx.h"
 #include "EngAgent.h"
 #include <PgsExt\PgsExt.h>
+#include <PgsExt/IgnoreRangeOfApplicability.h>
 #include <IFace\Bridge.h>
 #include <IFace\Alignment.h>
 #include <IFace\DistributionFactors.h>
@@ -66,7 +67,7 @@
 #include <PgsExt\StatusItem.h>
 
 
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include <Units\Convert.h>
 
@@ -108,34 +109,6 @@
 
 static Float64 gs_60KSI = WBFL::Units::ConvertToSysUnits(60.0,WBFL::Units::Measure::KSI);
 static Float64 gs_rowToler = WBFL::Units::ConvertToSysUnits(0.25,WBFL::Units::Measure::Inch); // strands are in same row if this tolerance
-
-// Exception-safe utility class for reverting event holding and LLDF ROA during design
-class AutoDesign
-{
-public:
-   AutoDesign(std::shared_ptr<IEvents> pEvents, std::shared_ptr<ILiveLoads> pLiveLoads):
-      m_pEvents(pEvents),
-      m_pLiveLoads(pLiveLoads)
-   {
-      pEvents->HoldEvents();
-      m_OldRoa = pLiveLoads->GetRangeOfApplicabilityAction();
-      if (m_OldRoa == WBFL::LRFD::RangeOfApplicabilityAction::Enforce)
-      {
-         pLiveLoads->SetRangeOfApplicabilityAction(WBFL::LRFD::RangeOfApplicabilityAction::Ignore);
-      }
-   }
-
-   ~AutoDesign()
-   {
-      m_pLiveLoads->SetRangeOfApplicabilityAction(m_OldRoa);
-      m_pEvents->CancelPendingEvents();
-   }
-
-private:
-   std::shared_ptr<IEvents> m_pEvents;
-   std::shared_ptr<ILiveLoads> m_pLiveLoads;
-   WBFL::LRFD::RangeOfApplicabilityAction m_OldRoa;
-};
 
 bool CanDesign(pgsTypes::StrandDefinitionType type)
 {
@@ -1055,7 +1028,7 @@ pgsGirderDesignArtifact pgsDesigner2::Design(const CGirderKey& girderKey,const s
    // to get around this, set the LLDF ROA action to ignore the ROA.. then reset it to the
    // current value when design is done.
 
-   // But first, test the ROA and don't even try to design if there is a problem. A CXUnwind will get thrown from pLLDF->TestRangeOfApplicability if there is a problem
+   // But first, test the ROA and don't even try to design if there is a problem. PGS::XUnwind is thrown from pLLDF->TestRangeOfApplicability if there is a problem
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
    GET_IFACE2(GetBroker(),ILiveLoadDistributionFactors,pLLDF);
    for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
@@ -1072,11 +1045,8 @@ pgsGirderDesignArtifact pgsDesigner2::Design(const CGirderKey& girderKey,const s
       }
    }
 
-   // we don't want events to fire so we'll hold events and then cancel any pending events
-   // when design is done. Use auto class so we do it exception safely.
-   GET_IFACE2(GetBroker(),IEvents,pEvents);
-   GET_IFACE2(GetBroker(),ILiveLoads,pLiveLoads);
-   AutoDesign myAutoDes(pEvents, pLiveLoads);
+   // The range of applicability was tested above. Trial designs don't have to test it again
+   const CIgnoreRangeOfApplicability ignore(GetBroker());
 
    try 
    {
@@ -1293,7 +1263,7 @@ void pgsDesigner2::DoDesign(const CGirderKey& girderKey,const arDesignOptions& o
       struct SummaryOnExit
       {
          std::function<void()> f;
-         ~SummaryOnExit() { try { f(); } catch (...) {} }
+         ~SummaryOnExit() { try { f(); } catch (...) {} } // conformance: a destructor, and only the log misses something
       } summaryOnExit{ logDesignSummary };
 #endif
 
@@ -3433,7 +3403,6 @@ void pgsDesigner2::CreateStirrupCheckAtPoisArtifact(const pgsPointOfInterest& po
       Float64 Xspan;
       pPoi->ConvertPoiToSpanPoint(poi,&spanKey,&Xspan);
 
-      Int32 reason = XREASON_AGENTVALIDATIONFAILURE;
       std::_tostringstream os;
       os << _T("Cannot perform shear check. The Span-to-Depth ratio is less than ")<< MIN_SPAN_DEPTH_RATIO <<_T(" for Span ")
          << LABEL_SPAN(spanKey.spanIndex) << _T(" Girder ")<< LABEL_GIRDER(spanKey.girderIndex)
@@ -3443,7 +3412,7 @@ void pgsDesigner2::CreateStirrupCheckAtPoisArtifact(const pgsPointOfInterest& po
       pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, os.str().c_str()));
 
       os << std::endl << _T("See Status Center for Details");
-      THROW_UNWIND(os.str().c_str(),reason);
+      PGS_THROW_UNWIND(OutsideSpecification, os.str());
    }
 
    GET_IFACE2(GetBroker(),IShearCapacity, pShearCapacity);
@@ -9950,10 +9919,8 @@ void pgsDesigner2::DesignForShipping(std::shared_ptr<IEAFProgress> pProgress) co
    {
       m_StrandDesignTool->SetHaulTruck( haulConfig.pHaulTruckEntry->GetName().c_str() );
    }
-   else
-   {
-      m_StrandDesignTool->SetHaulTruck( _T("Unknown") );
-   }
+   // Otherwise the design didn't choose a truck: the hauling method doesn't use one (KDOT) or none was found. The design keeps the truck of
+   // the project. A name such as "Unknown" isn't in the library, so the design couldn't be copied to the bridge.
 
    CHECK_PROGRESS;
 

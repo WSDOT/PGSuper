@@ -42,5 +42,4 @@ public:
 private:
    EAF_DECLARE_AGENT_DATA;
 
-   DECLARE_LOGFILE;
 };

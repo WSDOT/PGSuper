@@ -22,33 +22,10 @@
 
 #pragma once
 
-#include <PgsExt\PgsExtExp.h>
-#include <EAF\MacroTxn.h>
+#include <EAF/MacroTxn.h>
 
-/*****************************************************************************
-CLASS 
-   pgsMacroTxn
-
-   A macro transaction that holds all events until every sub-transaction
-   has executed
-
-DESCRIPTION
-   A macro transaction is a collection of other transactions.
-
-KEYWORDS
-   WBFL::EAF::Transaction, WBFL::EAF::TxnManager
-*****************************************************************************/
-
-class PGSEXTCLASS pgsMacroTxn : public WBFL::EAF::MacroTxn
-{
-public:
-   pgsMacroTxn() = default;
-   virtual ~pgsMacroTxn() = default; 
-   pgsMacroTxn(const pgsMacroTxn&) = delete;
-   pgsMacroTxn& operator=(const pgsMacroTxn&) = delete;
-
-   virtual void Execute() override;
-   virtual void Undo() override;
-
-   virtual std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override;
-};
+/// A step in the Undo list that is made of several transactions.
+///
+/// It was a class that held the events until every transaction was done. The transaction manager does that for all transactions now, because
+/// each one runs in an edit.
+using pgsMacroTxn = WBFL::EAF::MacroTxn;

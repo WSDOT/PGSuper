@@ -74,9 +74,6 @@ void txnEditProjectProperties::Execute(int i)
    auto pBroker = EAFGetBroker();
 
    GET_IFACE2(pBroker,IProjectProperties,pProjProp);
-   GET_IFACE2(pBroker,IEvents, pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    pProjProp->SetBridgeName( m_BridgeName[i].c_str() );
    pProjProp->SetBridgeID(   m_BridgeID[i].c_str()   );

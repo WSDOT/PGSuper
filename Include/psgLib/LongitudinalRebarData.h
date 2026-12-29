@@ -29,6 +29,8 @@
 
 class GirderLibraryEntry;
 
+namespace WBFL::System { class ValidationReport; }
+
 /*****************************************************************************
 CLASS 
    CLongitudinalRebarData
@@ -93,6 +95,9 @@ public:
 
 	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+
+   /// Adds the problems with the rows of bars to the report. Rows without a bar size aren't used, so they aren't checked.
+   void Validate(WBFL::System::ValidationReport& report) const;
 
    // copy shear data from a girder entry
    void CopyGirderEntryData(const GirderLibraryEntry* pGirderEntry);

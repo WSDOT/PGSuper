@@ -631,8 +631,7 @@ EventIndexType CTimelineManager::GetEventIndex(EventIDType ID) const
       }
    }
 
-   ATLASSERT(false); // ID not found (this may be ok)
-   return INVALID_INDEX;
+   return INVALID_INDEX; // the caller asks if there is such an event
 }
 
 bool CTimelineManager::HasEvent(Float64 day) const
@@ -1465,11 +1464,10 @@ EventIndexType CTimelineManager::GetLastSegmentErectionEventIndex() const
       const auto* pTimelineEvent(*iter);
       if (0 < pTimelineEvent->GetErectSegmentsActivity().GetSegments().size())
       {
-         return std::distance(iter,m_TimelineEvents.crend());
+         return std::distance(iter,m_TimelineEvents.crend()) - 1; // from the last event, the distance to the end is the number of events
       }
    }
-   ATLASSERT(false); // there aren't any segments erected
-   return INVALID_INDEX;
+   return INVALID_INDEX; // there aren't any segments erected. Validate uses this function to find that.
 }
 
 EventIDType CTimelineManager::GetLastSegmentErectionEventID() const
@@ -2315,32 +2313,21 @@ std::vector<EventIndexType> CTimelineManager::GetGeometryControlEventIndices(pgs
 
 void CTimelineManager::SetGeometryControlEventByIndex(EventIndexType eventIdx,pgsTypes::GeometryControlActivityType type)
 {
-   if(eventIdx != INVALID_INDEX)
-   {
-      if (type == pgsTypes::gcaGeometryControlEvent)
-      {
-         // can have only one main event
-         EventIndexType currentGeometryControlEventIdx = GetPrimaryGeometryControlEventIndex();
-         if (currentGeometryControlEventIdx != INVALID_INDEX)
-         {
-            CTimelineEvent* pOldGeometryControlEvent = m_TimelineEvents[currentGeometryControlEventIdx];
-            pOldGeometryControlEvent->GetGeometryControlActivity().SetGeometryControlEventType(pgsTypes::gcaDisabled);
-         }
-         else
-         {
-            ATLASSERT(0); // should always have a prime event set
-         }
-      }
+   PRECONDITION(eventIdx < (EventIndexType)m_TimelineEvents.size());
 
-      CTimelineEvent new_geom_event = *m_TimelineEvents[eventIdx];
-      new_geom_event.GetGeometryControlActivity().SetGeometryControlEventType(pgsTypes::gcaGeometryControlEvent);
-      int result = SetEventByIndex(eventIdx,new_geom_event,false);
-      ATLASSERT(result != TLM_SUCCESS);
-   }
-   else
+   if (type == pgsTypes::gcaGeometryControlEvent)
    {
-      ATLASSERT(0);
+      // can have only one main event
+      const EventIndexType currentEventIdx = GetPrimaryGeometryControlEventIndex();
+      if (currentEventIdx != INVALID_INDEX)
+      {
+         m_TimelineEvents[currentEventIdx]->GetGeometryControlActivity().SetGeometryControlEventType(pgsTypes::gcaDisabled);
+      }
    }
+
+   m_TimelineEvents[eventIdx]->GetGeometryControlActivity().SetGeometryControlEventType(type);
+
+   PGS_ASSERT_VALID;
 }
 
 std::vector <EventIDType> CTimelineManager::GetGeometryControlEventIDs(pgsTypes::GeometryControlActivityType type) const
@@ -2498,7 +2485,7 @@ Uint32 CTimelineManager::Validate() const
    if (m_pBridgeDesc->GetDeckDescription()->GetDeckType() == pgsTypes::sdtNone)
    {
       EventIndexType lastSegmentErectionEventIdx = GetLastSegmentErectionEventIndex();
-      if (GetRailingSystemLoadEventIndex() < lastSegmentErectionEventIdx)
+      if (GetRailingSystemLoadEventIndex() <= lastSegmentErectionEventIdx)
       {
          WBFL::System::SetFlags(error, TLM_RAILING_SYSTEM_ERROR);
       }
@@ -3158,6 +3145,55 @@ Uint32 CTimelineManager::ValidateEvent(const CTimelineEvent* pTimelineEvent) con
    return TLM_SUCCESS;
 }
 
+void CTimelineManager::Validate(WBFL::System::ValidationReport& report) const
+{
+   static constexpr std::pair<Uint32, LPCTSTR> rules[] =
+   {
+      { TLM_OVERLAPS_PREVIOUS_EVENT, _T("PGS.Timeline.OverlapsPreviousEvent") },
+      { TLM_OVERRUNS_NEXT_EVENT, _T("PGS.Timeline.OverrunsNextEvent") },
+      { TLM_EVENT_NOT_FOUND, _T("PGS.Timeline.EventNotFound") },
+      { TLM_CAST_DECK_ACTIVITY_REQUIRED, _T("PGS.Timeline.CastDeckActivity") },
+      { TLM_OVERLAY_ACTIVITY_REQUIRED, _T("PGS.Timeline.OverlayActivity") },
+      { TLM_INTERMEDIATE_DIAPHRAGM_ACTIVITY_REQUIRED, _T("PGS.Timeline.IntermediateDiaphragmActivity") },
+      { TLM_RAILING_SYSTEM_ACTIVITY_REQUIRED, _T("PGS.Timeline.RailingSystemActivity") },
+      { TLM_LIVELOAD_ACTIVITY_REQUIRED, _T("PGS.Timeline.LiveloadActivity") },
+      { TLM_USER_LOAD_ACTIVITY_REQUIRED, _T("PGS.Timeline.UserLoadActivity") },
+      { TLM_CONSTRUCT_SEGMENTS_ACTIVITY_REQUIRED, _T("PGS.Timeline.ConstructSegmentsActivity") },
+      { TLM_ERECT_SEGMENTS_ACTIVITY_REQUIRED, _T("PGS.Timeline.ErectSegmentsActivity") },
+      { TLM_SEGMENT_ERECTION_ERROR, _T("PGS.Timeline.SegmentErection") },
+      { TLM_TEMPORARY_SUPPORT_REMOVAL_ERROR, _T("PGS.Timeline.TemporarySupportRemoval") },
+      { TLM_CAST_CLOSURE_JOINT_ACTIVITY_REQUIRED, _T("PGS.Timeline.CastClosureJointActivity") },
+      { TLM_CLOSURE_JOINT_ERROR, _T("PGS.Timeline.ClosureJoint") },
+      { TLM_ERECT_PIERS_ACTIVITY_REQUIRED, _T("PGS.Timeline.ErectPiersActivity") },
+      { TLM_REMOVE_TEMPORARY_SUPPORTS_ACTIVITY_REQUIRED, _T("PGS.Timeline.RemoveTemporarySupportsActivity") },
+      { TLM_STRESS_TENDONS_ACTIVITY_REQUIRED, _T("PGS.Timeline.StressTendonsActivity") },
+      { TLM_STRONGBACK_ERECTION_ERROR, _T("PGS.Timeline.StrongbackErection") },
+      { TLM_RAILING_SYSTEM_ERROR, _T("PGS.Timeline.RailingSystem") },
+      { TLM_STRESS_TENDON_ERROR, _T("PGS.Timeline.StressTendon") },
+      { TLM_LOAD_RATING_ERROR, _T("PGS.Timeline.LoadRating") },
+      { TLM_INTERMEDIATE_DIAPHRAGM_LOADING_ERROR, _T("PGS.Timeline.IntermediateDiaphragmLoading") },
+      { TLM_USER_LOAD_ERROR, _T("PGS.Timeline.UserLoad") },
+      { TLM_CAST_LONGITUDINAL_JOINT_ACTIVITY_REQUIRED, _T("PGS.Timeline.CastLongitudinalJointActivity") },
+   };
+
+   auto error = Validate();
+
+   // Validate doesn't check this one, and the dialogs that use it have never refused a timeline without it
+   if (m_pBridgeDesc && m_pBridgeDesc->HasStructuralLongitudinalJoints() && !IsLongitudinalJointCast())
+   {
+      WBFL::System::SetFlags(error, TLM_CAST_LONGITUDINAL_JOINT_ACTIVITY_REQUIRED);
+   }
+
+   for (const auto& [code, rule] : rules)
+   {
+      if (!WBFL::System::IsAnySet(error, code)) continue;
+
+      auto message = GetErrorMessage(code);
+      message.erase(message.find_last_not_of(_T(" \r\n")) + 1); // the messages end with empty lines for a message box
+      report.AddError(rule, message);
+   }
+}
+
 std::_tstring CTimelineManager::GetErrorMessage(Uint32 errorCode) const
 {
    std::_tostringstream os;
@@ -3179,6 +3215,11 @@ std::_tstring CTimelineManager::GetErrorMessage(Uint32 errorCode) const
    if (WBFL::System::IsAnySet(errorCode, TLM_CAST_DECK_ACTIVITY_REQUIRED))
    {
       os << _T("The timeline does not include an activity for casting the deck.") << std::endl << std::endl;
+   }
+
+   if (WBFL::System::IsAnySet(errorCode, TLM_CAST_LONGITUDINAL_JOINT_ACTIVITY_REQUIRED))
+   {
+      os << _T("The timeline does not include an activity for casting the longitudinal joints.") << std::endl << std::endl;
    }
 
    if (WBFL::System::IsAnySet(errorCode, TLM_OVERLAY_ACTIVITY_REQUIRED))

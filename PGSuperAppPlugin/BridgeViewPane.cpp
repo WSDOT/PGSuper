@@ -30,6 +30,8 @@
 
 #include <IFace/Tools.h>
 #include <EAF\EAFDisplayUnits.h>
+#include <EAF\EAFHints.h>
+#include <MfcTools\Text.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -98,8 +100,35 @@ void CBridgeViewPane::OnSize(UINT nType, int cx, int cy)
    UpdateDrawingScale();
 }
 
+bool CBridgeViewPane::UpdateError(LPARAM lHint, CObject* pHint)
+{
+   m_bUpdateError = (lHint == EAF_HINT_UPDATEERROR);
+   if (m_bUpdateError)
+   {
+      m_ErrorMsg = *(CString*)pHint;
+      Invalidate();
+   }
+   return m_bUpdateError;
+}
+
 void CBridgeViewPane::OnDraw(CDC* pDC)
 {
+   if (m_bUpdateError)
+   {
+      // The display objects can be incomplete, so none are drawn
+      AFX_MANAGE_STATE(AfxGetStaticModuleState());
+
+      CString msg;
+      AfxFormatString1(msg, IDS_E_UPDATE, m_ErrorMsg);
+
+      CFont font;
+      CFont* pOldFont = nullptr;
+      if (font.CreatePointFont(100, _T("Arial"), pDC)) pOldFont = pDC->SelectObject(&font);
+      MultiLineTextOut(pDC, 0, 0, msg);
+      if (pOldFont) pDC->SelectObject(pOldFont);
+      return;
+   }
+
    CDisplayView::OnDraw(pDC);
 
    if ( CWnd::GetFocus() == this && !pDC->IsPrinting() )

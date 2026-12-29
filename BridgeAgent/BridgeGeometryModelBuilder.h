@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+#include <EAF/Broker.h>
 #include <PsgLib\BridgeDescription2.h>
 
 // Collection to store girder orientation angle and distance the girder layout line is shifted normal to itself to account 
@@ -55,7 +56,7 @@ class CBridgeGeometryModelBuilder
 {
 public:
    CBridgeGeometryModelBuilder();
-   bool BuildBridgeGeometryModel(const CBridgeDescription2* pBridgeDesc,ICogoModel* pCogoModel,IAlignment* pAlignment,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
+   bool BuildBridgeGeometryModel(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,ICogoModel* pCogoModel,IAlignment* pAlignment,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
 
    static IDType AlignmentID;
    static IDType ProfileID;
@@ -64,8 +65,8 @@ public:
 protected:
    bool LayoutPiers(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry);
    bool LayoutTemporarySupports(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry);
-   bool LayoutGirderLines(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
-   bool LayoutUniformGirderLines(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
+   bool LayoutGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
+   bool LayoutUniformGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
    bool LayoutGeneralGirderLines(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
    bool LayoutDiaphragmLines(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry);
 

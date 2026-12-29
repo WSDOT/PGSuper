@@ -165,5 +165,4 @@ protected:
    void GetCriticalSectionZones(const CGirderKey& girderKey, pgsTypes::LimitState limitState, std::vector<CRITSECTDETAILS>* pvCriticalSections) const;
    ZoneIndexType GetCriticalSectionZone(const pgsPointOfInterest& poi, const std::vector<CRITSECTDETAILS>& criticalSections, bool bIncludeCS = false) const;
 
-   DECLARE_LOGFILE;
 };

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include "LibraryDisplayUnits.h"
 #include <PsgLib\RatingLibraryEntry.h>
 #include "resource.h"
 #include "RatingDialog.h"
@@ -2539,8 +2540,9 @@ bool RatingLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
       THROW_LOAD(InvalidFileFormat,pLoad);
    }
 
+   // A newer version of the program has an edition that this one doesn't know. The user is told that, not that the file is bad.
    const auto edition = WBFL::LRFD::MBEManager::FindEdition(strSpecVersion.c_str());
-   if (!edition) THROW_LOAD(InvalidFileFormat,pLoad);
+   if (!edition) THROW_LOAD(BadVersion,pLoad);
    m_SpecificationVersion = *edition;
 
    // option to always rate after a design was removed in version 4
@@ -2798,8 +2800,7 @@ bool RatingLibraryEntry::IsEqual(const RatingLibraryEntry& rOther,bool bConsider
 
 bool RatingLibraryEntry::Compare(const RatingLibraryEntry& rOther, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool& bMustRename, bool bReturnOnFirstDifference, bool considerName) const
 {
-   CEAFApp* pApp = EAFGetApp();
-   const WBFL::Units::IndirectMeasure* pDisplayUnits = pApp->GetDisplayUnits();
+   const auto* pDisplayUnits = PGS::Library::GetDisplayUnits();
 
    bMustRename = false;
 

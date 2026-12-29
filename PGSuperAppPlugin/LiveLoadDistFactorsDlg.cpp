@@ -24,6 +24,7 @@
 //
 
 #include "stdafx.h"
+#include <EAF\EAFExceptions.h>
 #include "PGSuperApp.h"
 #include "LiveLoadDistFactorsDlg.h"
 
@@ -330,32 +331,25 @@ void CLiveLoadDistFactorsDlg::OnBnClickedLldfFillButton()
          GET_IFACE(ILiveLoadDistributionFactors,pLLDF);
          GET_IFACE_NOCHECK(ILiveLoads,pLiveLoads);
          GET_IFACE(IEAFProgress,pProgress);
-         GET_IFACE(IEvents, pEvents);
-
-         pEvents->HoldEvents(); // don't fire any changed events until all changes are done
+         GET_IFACE(IProjectEdit, pProjectEdit);
 
          // This can take some time.
          WBFL::EAF::AutoProgress ap(pProgress,0);
          pProgress->UpdateMessage(_T("Computing Distribution Factors..."));
 
-         // save old method
-         pgsTypes::DistributionFactorMethod old_method = pIBridgeDesc->GetLiveLoadDistributionFactorMethod();
-         WBFL::LRFD::RangeOfApplicabilityAction action, old_action;
-         
-         action = dlg.GetRangeOfApplicabilityAction();
-
-         try
+         // The project has the method while the factors are computed, and is put back after that. The dialog keeps the values.
+         const auto useMethod = [&]
          {
             pIBridgeDesc->SetLiveLoadDistributionFactorMethod(method);
 
             if (method==pgsTypes::Calculated)
             {
-               old_action = pLiveLoads->GetRangeOfApplicabilityAction();
-               pLiveLoads->SetRangeOfApplicabilityAction(action);
+               pLiveLoads->SetRangeOfApplicabilityAction(dlg.GetRangeOfApplicabilityAction());
             }
+         };
 
-            pEvents->FirePendingEvents();
-
+         const auto compute = [&]
+         {
             // First store all factors locally, then set them if we don't throw
             std::vector<SpanLLDF> span_lldfs;
 
@@ -453,33 +447,18 @@ void CLiveLoadDistFactorsDlg::OnBnClickedLldfFillButton()
 
                icnt++;
             }
-         }
-         catch(const CXUnwind* pe)
+         };
+
+         try
          {
-            std::_tstring errmsg;
-            pe->GetErrorMessage(&errmsg);
-
-            std::_tostringstream os;
-            os << errmsg << std::endl;
-            os << _T("Grid input values will not be updated.") << std::endl;
-            ::AfxMessageBox(os.str().c_str(), MB_OK);
+            pProjectEdit->TryOut(useMethod, compute);
          }
-         catch(...)
+         catch (const WBFL::EAF::XUnwind& e)
          {
-            ATLASSERT(false); // shouldn't get here
-            ::AfxMessageBox(_T("An unknown error occurred while computing distribution factors. Grid input values will not be updated."), MB_OK);
+            // everything is as it was before
+            ::AfxMessageBox((e.GetUserMessage() + _T("\nGrid input values will not be updated.\n")).c_str(), MB_OK);
          }
-
-         // Restore original lldf computation method
-         pEvents->HoldEvents();
-
-         pIBridgeDesc->SetLiveLoadDistributionFactorMethod(old_method);
-         if (method==pgsTypes::Calculated)
-         {
-            pLiveLoads->SetRangeOfApplicabilityAction(old_action);
-         }
-
-         pEvents->FirePendingEvents(); // we really didn't make any changes
+         // anything else is unexpected. TryOut has put the project back, and the program's error handling does the rest
       }
    }
 }

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
 #include <PsgLib\StrandData.h>
 #include <psgLib/GirderLibraryEntry.h>
 #include <LRFD\StrandPool.h>
@@ -1948,6 +1949,103 @@ void CStrandData::SetPjack(pgsTypes::StrandType strandType,Float64 Pjack)
 Float64 CStrandData::GetPjack(pgsTypes::StrandType strandType) const
 {
    return m_Pjack[strandType];
+}
+
+namespace
+{
+   using Lengths = std::array<Float64, 2>; // use pgsTypes::MemberEndType
+
+   Float64 GetUltimateForce(const CStrandData& strands, pgsTypes::StrandType type)
+   {
+      const auto* pMaterial = strands.GetStrandMaterial(type);
+      return strands.GetStrandCount(type) * pMaterial->GetNominalArea() * pMaterial->GetUltimateStrength();
+   }
+}
+
+void CStrandData::Validate(WBFL::System::ValidationReport& report) const
+{
+   auto checkForce = [&report](Float64 force, Float64 ultimate, const std::_tstring& strands)
+   {
+      if (!::InRange(0.0, force, ultimate))
+      {
+         report.AddError(_T("PGS.Strands.JackingForce"), std::_tstring(_T("The jacking force of the ")) + strands + _T(" strands must be from zero to their ultimate strength."), { {_T("force"), force}, {_T("ultimate"), ultimate} });
+      }
+   };
+
+   const auto nStraight = GetStrandCount(pgsTypes::Straight);
+   const auto nHarped = GetStrandCount(pgsTypes::Harped);
+
+   if (m_NumPermStrandsType == pgsTypes::sdtTotal)
+   {
+      // one force is input for all the permanent strands
+      if (0 < nStraight + nHarped && !IsPjackCalculated(pgsTypes::Permanent))
+      {
+         checkForce(GetPjack(pgsTypes::Straight) + GetPjack(pgsTypes::Harped), GetUltimateForce(*this, pgsTypes::Straight) + GetUltimateForce(*this, pgsTypes::Harped), _T("permanent"));
+      }
+   }
+   else
+   {
+      if (0 < nStraight && !IsPjackCalculated(pgsTypes::Straight)) checkForce(GetPjack(pgsTypes::Straight), GetUltimateForce(*this, pgsTypes::Straight), _T("straight"));
+      if (0 < nHarped && !IsPjackCalculated(pgsTypes::Harped)) checkForce(GetPjack(pgsTypes::Harped), GetUltimateForce(*this, pgsTypes::Harped), _T("harped"));
+   }
+
+   if (0 < GetStrandCount(pgsTypes::Temporary) && !IsPjackCalculated(pgsTypes::Temporary))
+   {
+      checkForce(GetPjack(pgsTypes::Temporary), GetUltimateForce(*this, pgsTypes::Temporary), _T("temporary"));
+   }
+
+   if (0 < nStraight && 0 < nHarped && !WBFL::LRFD::StrandPool::GetInstance()->CompareStrands(GetStrandMaterial(pgsTypes::Straight), GetStrandMaterial(pgsTypes::Harped)))
+   {
+      report.AddError(_T("PGS.Strands.SameGradeAndType"), _T("Straight and harped strands must be the same Grade (250, 270, 300) and Type (low relaxation or stress relieved)."));
+   }
+}
+
+void CStrandData::ValidateLengths(Float64 segmentLength, WBFL::System::ValidationReport& report) const
+{
+   const bool isRowInput = m_NumPermStrandsType == pgsTypes::sdtDirectRowInput || m_NumPermStrandsType == pgsTypes::sdtDirectStrandInput;
+
+   if (isRowInput && 0 < GetStrandCount(pgsTypes::Harped))
+   {
+      for (auto x : m_HarpPoint)
+      {
+         const auto location = x < 0 ? -x * segmentLength : x; // less than zero is a fraction of the segment length
+         if (!::IsLE(location, segmentLength))
+         {
+            report.AddError(_T("PGS.Strands.HarpPoints"), _T("The harp points must be on the segment."), { {_T("location"), location}, {_T("length"), segmentLength} });
+            break; // one message is enough
+         }
+      }
+   }
+
+   // a strand that is debonded over its whole length has no force
+   std::vector<Lengths> debonding;
+   if (isRowInput)
+   {
+      for (const auto& row : m_StrandRows)
+      {
+         debonding.push_back({ row.m_bIsDebonded[pgsTypes::metStart] ? row.m_DebondLength[pgsTypes::metStart] : 0.0, row.m_bIsDebonded[pgsTypes::metEnd] ? row.m_DebondLength[pgsTypes::metEnd] : 0.0 });
+      }
+   }
+   else
+   {
+      for (auto type : { pgsTypes::Straight, pgsTypes::Harped, pgsTypes::Temporary })
+      {
+         for (const auto& debond : m_Debond[type])
+         {
+            // only the first length is used if debonding is symmetric
+            debonding.push_back({ debond.Length[pgsTypes::metStart], debond.Length[m_bSymmetricDebond ? pgsTypes::metStart : pgsTypes::metEnd] });
+         }
+      }
+   }
+
+   for (const auto& [start, end] : debonding)
+   {
+      if (start < 0 || end < 0 || !::IsLT(start + end, segmentLength))
+      {
+         report.AddError(_T("PGS.Strands.DebondLength"), _T("The debond lengths of a strand must be zero or more, and together less than the length of the segment."), { {_T("start"), start}, {_T("end"), end}, {_T("length"), segmentLength} });
+         break; // one message is enough
+      }
+   }
 }
 
 void CStrandData::SetLastUserPjack(pgsTypes::StrandType strandType,Float64 Pjack)

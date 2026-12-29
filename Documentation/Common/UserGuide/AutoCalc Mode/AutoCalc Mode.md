@@ -34,3 +34,8 @@ All of the analysis results views that are currently open will be updated and th
 
 > TIP: Quickly update analysis results by pressing the F5 key.
 
+### Results That Can't Be Calculated ###
+Sometimes the input is in a state that analysis results can't be calculated. For example, the bridge can be outside the range of applicability of the live load distribution factors. The windows with analysis results then show a message with the reason instead of results. This is different from out of date results, which are framed with a warning label.
+
+Correct the problem. The Status Center has more information. If AutoCalc mode is on, the windows are updated automatically. If it is off, select *Project > Update Now*.
+

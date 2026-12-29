@@ -212,18 +212,6 @@ void CGirderSpacingGrid::UpdateGrid()
    GirderIndexType nGirders      = m_pGirderSpacing->GetSpacingCount() + 1;
    ATLASSERT(nGirders == m_pGirderGroup->GetGirderCount());
 
-   // get the pier direction so the allowable girder spacing can be skew corrected
-   Float64 skewCorrection;
-   if ( m_pGirderSpacing->GetMeasurementType() == pgsTypes::NormalToItem )
-   {
-      skewCorrection = 1;
-   }
-   else
-   {
-      skewCorrection = fabs(1/cos(m_PierSkewAngle));
-   }
-
-
    const ROWCOL num_rows = 2;
    const ROWCOL num_cols = ROWCOL(nSpacingGroups);
 
@@ -279,30 +267,7 @@ void CGirderSpacingGrid::UpdateGrid()
          .SetUserAttribute(0,spacingGroupData)
          );
 
-      // get valid girder spacing for this group
-      // need average spacing of each pair of adjacent girders in the group
-      Float64 minGirderSpacing = -MAX_GIRDER_SPACING;
-      Float64 maxGirderSpacing =  MAX_GIRDER_SPACING;
-      for ( GirderIndexType gdrIdx = firstGdrIdx; gdrIdx < lastGdrIdx; gdrIdx++ )
-      {
-         std::array<Float64, 2> minSpacing, maxSpacing;
-         for (int i = 0; i < 2; i++)
-         {
-            const GirderLibraryEntry* pGdrEntry = m_pGirderGroup->GetGirderLibraryEntry(gdrIdx+i);
-            const auto& dimensions = pGdrEntry->GetDimensions();
-            auto factory = pGdrEntry->GetBeamFactory();
-
-            factory->GetAllowableSpacingRange(dimensions, m_DeckType, spacingType, &minSpacing[i], &maxSpacing[i]);
-            minSpacing[i] *= skewCorrection;
-            maxSpacing[i] *= skewCorrection;
-         }
-
-         Float64 minGS = 0.5 * (minSpacing[0] + minSpacing[1]);
-         Float64 maxGS = 0.5 * (maxSpacing[0] + maxSpacing[1]);
-
-         minGirderSpacing = Max(minGirderSpacing,minGS);
-         maxGirderSpacing = Min(maxGirderSpacing,maxGS);
-      } // girder loop
+      const auto [minGirderSpacing, maxGirderSpacing] = m_pGirderSpacing->GetAllowableSpacing(grpIdx, m_PierSkewAngle);
 
       m_MinGirderSpacing.push_back(minGirderSpacing);
       m_MaxGirderSpacing.push_back(maxGirderSpacing);

@@ -31,7 +31,10 @@
 /////////////////////////////////////////////////////////////////////////////
 // CBridgeViewPane view
 
-class CBridgeViewPane : public CDisplayView
+#include <EAF\EAFViewGuard.h>
+
+// The panes of the Bridge View: plan, section, alignment and profile. All of them draw the input.
+class CBridgeViewPane : public CDisplayView, public WBFL::EAF::UI::IInputView
 {
    friend CBridgeModelViewChildFrame;
 protected:
@@ -76,6 +79,16 @@ protected:
 	afx_msg void OnKillFocus(CWnd* pNewWnd);
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()
+
+   // This view draws the input. When it can't, it shows the message itself (EAF\EAFViewGuard.h)
+   bool OnWindowProcException(UINT message, const std::exception_ptr& ex) override { return WBFL::EAF::UI::HandleViewException(this, message, ex); }
+
+   // Call it first in OnUpdate. Returns true if the update is about an error (EAF_HINT_UPDATEERROR). OnDraw then draws the
+   // message, until the next update, and there is nothing else to do.
+   bool UpdateError(LPARAM lHint, CObject* pHint);
+
+   bool m_bUpdateError = false;
+   CString m_ErrorMsg;
 
    CBridgeModelViewChildFrame* m_pFrame;
 

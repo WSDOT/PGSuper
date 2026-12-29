@@ -28,6 +28,7 @@
 #include <WBFLTools/StructuredStorageComAdapter.h>
 #include <psgLib/GirderLibraryEntry.h>
 
+#include <System/InputRules.h>
 #include <IFace/BeamFactory.h>
 #include <IFace/Project.h>
 #include <GenericBridgeModel/GirderSection.h>
@@ -418,6 +419,91 @@ bool CPrecastSegmentData::AreSegmentVariationsValid(Float64 segmentFramingLength
    }
 
    return (::IsLE(L,segmentFramingLength) ? true : false);
+}
+
+bool CPrecastSegmentData::IsTemporaryStrandUsageValid() const
+{
+   return IsZero(Precamber) || Strands.GetTemporaryStrandUsage() != pgsTypes::ttsPretensioned || Strands.GetStrandCount(pgsTypes::Temporary) == 0;
+}
+
+bool CPrecastSegmentData::CorrectTemporaryStrandUsage()
+{
+   if (IsTemporaryStrandUsageValid()) return false;
+
+   // The closest to pretensioned: the strands act from lifting on. The design uses the same for precambered girders.
+   Strands.SetTemporaryStrandUsage(pgsTypes::ttsPTBeforeLifting);
+   return true;
+}
+
+void CPrecastSegmentData::Validate(bool isStrengthAtTimeOfLoadingUsed, WBFL::System::ValidationReport& report) const
+{
+   using namespace WBFL::System;
+
+   Material.Concrete.Validate(isStrengthAtTimeOfLoadingUsed, report);
+   HandlingData.Validate(report);
+   Strands.Validate(report);
+   ShearData.Validate(report);
+   LongitudinalRebarData.Validate(report);
+
+   RequireNumber(report, Precamber, _T("PGS.Segment.Precamber"), _T("The precamber"));
+   if (!IsTemporaryStrandUsageValid())
+   {
+      report.AddError(_T("PGS.Segment.TemporaryStrandUsage"), _T("Temporary strands must be post-tensioned when girders are precambered."), { {_T("precamber"), Precamber} });
+   }
+
+   if (TopFlangeThickeningType != pgsTypes::tftNone)
+   {
+      RequireZeroOrMore(report, TopFlangeThickening, _T("PGS.Segment.TopFlangeThickening"), _T("The thickening of the top flange"));
+   }
+
+   for (auto end : { pgsTypes::metStart, pgsTypes::metEnd })
+   {
+      RequireZeroOrMore(report, EndBlockLength[end], _T("PGS.Segment.EndBlockLength"), _T("The length of an end block"));
+      RequireZeroOrMore(report, EndBlockTransitionLength[end], _T("PGS.Segment.EndBlockTransition"), _T("The transition length of an end block"));
+      RequireZeroOrMore(report, EndBlockWidth[end], _T("PGS.Segment.EndBlockWidth"), _T("The width of an end block"));
+   }
+
+   RequireZeroOrMore(report, WebThickeningWidth, _T("PGS.Segment.WebThickeningWidth"), _T("The width of the web at the pier"));
+   RequireZeroOrMore(report, WebThickeningLength, _T("PGS.Segment.WebThickeningLength"), _T("The length of the web thickening"));
+   RequireZeroOrMore(report, WebThickeningTransitionLength, _T("PGS.Segment.WebThickeningTransition"), _T("The transition length of the web thickening"));
+}
+
+void CPrecastSegmentData::ValidateLengths(Float64 segmentLength, std::optional<Float64> pierLocation, WBFL::System::ValidationReport& report) const
+{
+   if (!AreSegmentVariationsValid(segmentLength))
+   {
+      report.AddError(_T("PGS.Segment.VariationLengths"), _T("The lengths of the segment variation are more than the length of the segment."), { {_T("length"), segmentLength} });
+   }
+
+   if (!AreEndBlocksValid(segmentLength))
+   {
+      report.AddError(_T("PGS.Segment.EndBlockLengths"), _T("The end blocks are longer than the segment."), { {_T("length"), segmentLength} });
+   }
+
+   Strands.ValidateLengths(segmentLength, report);
+
+   const auto half = segmentLength / 2;
+   if (half <= HandlingData.LeftReleasePoint || half <= HandlingData.RightReleasePoint)
+   {
+      report.AddError(_T("PGS.Handling.ReleasePointInHalf"), _T("The supports at release must be less than half the segment length from the ends."), { {_T("length"), segmentLength} });
+   }
+
+   if (half <= HandlingData.LeftStoragePoint || half <= HandlingData.RightStoragePoint)
+   {
+      report.AddError(_T("PGS.Handling.StoragePointInHalf"), _T("The storage supports must be less than half the segment length from the ends."), { {_T("length"), segmentLength} });
+   }
+
+   if (pierLocation && !IsZero(WebThickeningWidth))
+   {
+      if (!AreWebThickeningParamsValid(Min(*pierLocation, segmentLength - *pierLocation)))
+      {
+         report.AddError(_T("PGS.Segment.WebThickeningFits"), _T("The web thickening is longer than the distance from the pier to the nearer end of the segment."), { {_T("pier"), *pierLocation} });
+      }
+      else if (HasWebThickeningEndBlockOverlap(segmentLength, *pierLocation))
+      {
+         report.AddError(_T("PGS.Segment.WebThickeningAndEndBlock"), _T("The web thickening overlaps an end block."), { {_T("pier"), *pierLocation} });
+      }
+   }
 }
 
 bool CPrecastSegmentData::AreEndBlocksValid(Float64 segmentFramingLength) const
@@ -1480,9 +1566,7 @@ Float64 CPrecastSegmentData::GetSegmentHeight(bool bSegmentHeight) const
    }
 
    // Gets the segment height based on the data in the girder library entry
-   auto broker = EAFGetBroker();
-   GET_IFACE2(broker, ILibrary, pLibrary);
-   auto pGdrEntry = pLibrary->GetGirderEntry(GetGirder()->GetGirderName());
+   const auto* pGdrEntry = GetGirder()->GetGirderLibraryEntry();
    const auto gdrSection = pGdrEntry->CreateGirderSection();
    Float64 height;
    if ( bSegmentHeight )

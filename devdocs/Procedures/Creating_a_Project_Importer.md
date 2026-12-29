@@ -106,7 +106,8 @@ codebase does that.
    (`IEvents::HoldEvents()`) and call `pTemplateItem->m_Importer->Import(broker)`.
 5. On success, `InitialUpdateFrame()` creates and attaches the views, then `OnCreateFinalize()`
    releases the held UI events - so `Import()`'s changes are never rendered piecemeal, only after
-   the whole document is ready to display.
+   the whole document is ready to display. It also empties the Undo list: there is nothing before the
+   import to go back to.
 6. If `Import()` returns a failed `HRESULT`, `DoOpenDocumentFile()` returns `FALSE`; the half-built
    document and frame are destroyed and the New Project attempt simply aborts - there is no
    partially-created project left visible. It's the importer's own responsibility to give the user

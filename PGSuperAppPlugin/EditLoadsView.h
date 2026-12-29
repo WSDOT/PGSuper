@@ -63,6 +63,7 @@ public:
 	CButton	m_DeleteCtrl;
 	CButton	m_EditCtrl;
 	CListCtrl	m_LoadsListCtrl;
+   CStatic m_wndError; // covers the list with the message when the loads can't be listed
 	//}}AFX_DATA
 
 // Attributes

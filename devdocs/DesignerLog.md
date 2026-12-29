@@ -6,11 +6,15 @@ The girder designer (`pgsDesigner2` and the strand, shear, lifting, and hauling 
 The implementation is in `EngAgent/DesignLog.h` and `EngAgent/DesignLog.cpp`. See @ref designer_refinements for the analysis that motivated the current format and for open issues.
 
 # Enabling the log
-The designer log is compiled into all builds when `ENABLE_DESIGN_LOGGING` is defined in `DesignLog.h`, and controlled at run time with environment variables. The variables are read when a design starts. See @ref logging for the other PGSuper logs.
+The designer log is compiled into all builds when `ENABLE_DESIGN_LOGGING` is defined in `DesignLog.h`, and controlled at run time.
+
+**The session log always has the decisions.** The designer log is the category `PGS.Designer` of WBFL's `Logger`. The tagged lines (`[ACTION]`, `[FAIL]`, `[RESTART]`, `[ABORT]`, `[WARN]`, `[OK]`) are Info, so they are in every session log. All other lines are Debug. The flight recorder keeps them, so the last steps of a design that ended with an error are in the session log too. Bulky detail is Trace. `/v:PGS.Designer=Debug` or `Trace` writes more to the session log. See @ref logging.
+
+**The designer's own file** has only the designer's lines, in the format below, with one file for each project. It is controlled with environment variables, which are read when a design starts.
 
 Variable | Values | Description
 ---------|--------|------------
-`PGS_DESIGN_LOG` | `1` or `0` | Enables or disables the designer log. When not set, the log is enabled in Debug builds (`ENABLE_LOGGING`) and disabled in Release builds.
+`PGS_DESIGN_LOG` | `1` or `0` | Enables or disables the file. When not set, it is enabled in Debug builds and disabled in Release builds.
 `PGS_DESIGN_LOG_FILE` | path | Name and location of the log file. When not set, the log is `Designer_x64.log` (`Designer.log` for 32-bit builds) in the current working folder.
 `PGS_DESIGN_LOG_DETAIL` | `1` or `0` | Also log bulky per-calculation detail (moment capacity details at every POI, debond level construction, relief stress calculations, etc.). Off by default.
 
@@ -56,7 +60,9 @@ Get-ChildItem env:PGS*
 
 In PowerShell, `set` is an alias for `Set-Variable`. `set PGS_DESIGN_LOG=1` creates a PowerShell variable, not an environment variable, so no log is written. If `set PGS` in Command Prompt or `Get-ChildItem env:PGS*` in PowerShell doesn't list the variables, they aren't set.
 
-When the log is disabled, `DLOG` statements do not evaluate their arguments and logging-only code blocks are skipped, so the cost is a flag test. Design results are the same whether or not the log is enabled. This was confirmed with the regression tests (see @ref designer_refinements).
+A level that is set for the category (`/v:PGS.Designer=...`) also applies to the file, in place of `PGS_DESIGN_LOG_DETAIL`.
+
+Statements do not evaluate their arguments if nobody keeps the line. The flight recorder normally keeps Debug lines, so they are formatted in every design. In three test models, that made no measurable difference to the time of a design. Design results are the same whether or not the log is enabled. This was confirmed with the regression tests (see @ref designer_refinements).
 
 # Log format
 A log begins with a legend describing the conventions, then the project path and the log file path.
@@ -109,13 +115,13 @@ Search | Finds
 Elapsed times on the `<<` lines can be summed by scope name to find where design time goes. Scopes are nested, so parents include the time of their children.
 
 # Writing to the log
-Designer code uses the macros in `DesignLog.h`, not the `LOG` macro from `IFace/Tools.h`. `LOG` belongs to the other agent logs and only exists in builds with `ENABLE_LOGGING`.
+Designer code uses the macros in `DesignLog.h`.
 
 Macro | Use
 ------|----
 `DLOG(x)` | Write a line. `x` is a stream expression, e.g. `DLOG(_T("Np = ") << np)`.
 `LOG_FAIL`, `LOG_ACTION`, `LOG_RESTART`, `LOG_ABORT`, `LOG_WARN`, `LOG_OK` | Tagged lines
-`LOG_DETAIL(x)` | Bulky detail, only written when `PGS_DESIGN_LOG_DETAIL=1`
+`LOG_DETAIL(x)` | Bulky detail, only written when `PGS_DESIGN_LOG_DETAIL=1`, or at level Trace
 `DESIGN_LOG_SCOPE(x)` | Open a timed scope that lasts until the end of the C++ block (one per block)
 `DESIGN_LOG_SCOPE_RESULT(x)` | Set the text on the closing line of the innermost scope
 `DESIGN_LOG_ONLY(x)` | Code that only exists for logging (e.g. a stream built over a loop)
@@ -126,6 +132,6 @@ Guidelines:
 * Log a failure with the demand, the limit, and the location in one line.
 * Log a change with the old value and the new value. Don't tag a setter call as `[ACTION]` when the value didn't change.
 * Prefer one row per POI in a table over several lines per POI. Put per-calculation detail in `LOG_DETAIL`.
-* Code that only computes values for the log (extra broker queries, string building in loops) must be inside `if (pgsDesignLog::IsEnabled())` so a disabled log costs nothing.
+* Code that only computes values for the log (extra broker queries, string building in loops) must be inside `if (pgsDesignLog::IsEnabled())`. If it takes long, use `IsDetailEnabled()`, because the flight recorder normally keeps Debug lines.
 
-The design tools and handling checkers take a `WBFL::Debug::LogContext&` (`DESIGN_SHARED_LOGFILE`), which is the same type in all builds. Callers outside the designer pass `AGENT_LOGGER_FOR_DESIGN_TOOLS`, which is the caller's own log in Debug builds and a log that discards everything in Release builds.
+The design tools and handling checkers take a `WBFL::Debug::LogContext&` (`DESIGN_SHARED_LOGFILE`), which is the same type in all builds. Callers outside the designer pass `AGENT_LOGGER_FOR_DESIGN_TOOLS`, a log that discards everything.

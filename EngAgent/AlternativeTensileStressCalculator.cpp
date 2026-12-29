@@ -367,15 +367,13 @@ Float64 pgsAlternativeTensileStressCalculator::ComputeAlternativeStressRequireme
    return fLimit;
 }
 
-void pgsAlternativeTensileStressCalculator::ComputeReqdFcTens(const CSegmentKey& segmentKey,Float64 ft, // stress demand
+void pgsAlternativeTensileStressCalculator::ComputeReqdFcTens(const IMaterials& materials, const CSegmentKey& segmentKey,Float64 ft, // stress demand
                        Float64 rcsT, bool rcsBfmax, Float64 rcsFmax, Float64 rcsTalt, // allowable stress coeff's
                        Float64* pFcNo,Float64* pFcWithRebar)
 {
    if ( 0 < ft )
    {
-      auto broker = EAFGetBroker();
-      GET_IFACE2(broker,IMaterials,pMaterials);
-      Float64 lambda = pMaterials->GetSegmentLambda(segmentKey);
+      Float64 lambda = materials.GetSegmentLambda(segmentKey);
 
       // Without rebar
       if ( rcsBfmax && (rcsFmax < ft) )

@@ -1,6 +1,17 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{315483f1-b3ef-45e5-b26a-3e5b6b0bf0f2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{f41edba4-e51b-421d-826b-23d1e2c90e29}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{b82ae9ef-e59e-4f9c-b9c2-1a6d6c9087fe}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="AASHTOConcretePage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -22,22 +33,22 @@
     <ClCompile Include="CapacityToDemand.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="CatalogServerAppMixin.cpp">
+    <ClCompile Include="Catalog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CatalogServer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Catalog.cpp">
+    <ClCompile Include="CatalogServerAppMixin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CatalogServerDlg.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="CEBFIPConcretePage.cpp">
+    <ClCompile Include="CatalogServers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="CatalogServers.cpp">
+    <ClCompile Include="CEBFIPConcretePage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CEBFIPParamatersDlg.cpp">
@@ -52,7 +63,13 @@
     <ClCompile Include="ConcreteGeneralPage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\ConfigPackager\ConfigurationManifest.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ConfigurePGSuperDlg.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ConfinementCheckArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ConstructabilityArtifact.cpp">
@@ -61,10 +78,16 @@
     <ClCompile Include="CopyConcreteEntry.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CustomDDX.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="DebondArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="DebondUtil.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="DeckReinforcementArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="DeflectionCheckArtifact.cpp">
@@ -106,6 +129,9 @@
     <ClCompile Include="HoldDownForceArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="HorizontalTieForceArtifact.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="InsertDeleteLoad.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -118,13 +144,16 @@
     <ClCompile Include="LiftHaulConstants.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="MacroTxn.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="MomentRatingArtifact.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="PCIUHPCConcretePage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="PlantHandlingWeightArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="PoiArtifactKey.cpp">
@@ -142,6 +171,9 @@
     <ClCompile Include="PrecastIGirderDetailingArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="PrincipalTensionStressArtifact.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="Prompts.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -149,6 +181,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="RefinedAnalysisOptionsDlg.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ReinforcementFatigueArtifact.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ReportCreepCoefficient.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ReportPointOfInterest.cpp">
@@ -187,6 +225,9 @@
     <ClCompile Include="SpanGirderRelatedStatusItem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="SplittingCheckArtifact.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="StabilityAnalysisPoint.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -217,13 +258,10 @@
     <ClCompile Include="TendonStressArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="ThreadManager.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="TimelineItemListBox.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\ConfigPackager\ConfigurationManifest.cpp">
+    <ClCompile Include="UHPCConcretePage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\ConfigPackager\unzip.cpp">
@@ -238,39 +276,11 @@
     <ClCompile Include="..\ConfigPackager\zip.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="PlantHandlingWeightArtifact.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="CustomDDX.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="PrincipalTensionStressArtifact.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="PCIUHPCConcretePage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="SplittingCheckArtifact.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ConfinementCheckArtifact.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ReinforcementFatigueArtifact.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="UHPCConcretePage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="ReportCreepCoefficient.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DeckReinforcementArtifact.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="HorizontalTieForceArtifact.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="PgsExt.rc">
+      <Filter>Resource Files</Filter>
+    </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Include\PgsExt\AASHTOConcretePage.h">
@@ -297,10 +307,19 @@
     <ClInclude Include="..\Include\PgsExt\CapacityToDemand.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\Catalog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\CatalogServer.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\CatalogServerAppMixin.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="CatalogServerDlg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\CatalogServers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\CEBFIPConcretePage.h">
@@ -318,7 +337,13 @@
     <ClInclude Include="..\Include\PgsExt\ConcreteGeneralPage.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\ConfigPackager\ConfigurationManifest.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ConfigurePGSuperDlg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\ConfinementCheckArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\ConstructabilityArtifact.h">
@@ -327,16 +352,25 @@
     <ClInclude Include="CopyConcreteEntry.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\CustomDDX.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\DebondArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\DebondUtil.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\DeckReinforcementArtifact.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\DeflectionCheckArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\DesignConfigUtil.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\DevelopmentLength.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\DuctSizeArtifact.h">
@@ -372,10 +406,19 @@
     <ClInclude Include="..\Include\PgsExt\HoldDownForceArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\HorizontalTieForceArtifact.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\IgnoreRangeOfApplicability.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\InsertDeleteLoad.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\IntervalTool.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\ISummaryRatingArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\KdotHaulingAnalysisArtifact.h">
@@ -393,6 +436,9 @@
     <ClInclude Include="..\Include\PgsExt\MomentRatingFactor.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\PCIUHPCConcretePage.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\PgsExt.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -400,6 +446,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\PgsExtLib.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\PlantHandlingWeightArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\PoiArtifactKey.h">
@@ -420,6 +469,9 @@
     <ClInclude Include="..\Include\PgsExt\PrecastIGirderDetailingArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\PrincipalTensionStressArtifact.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\Prompts.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -427,6 +479,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="RefinedAnalysisOptionsDlg.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\ReinforcementFatigueArtifact.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\ReportCreepCoefficient.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\ReportPointOfInterest.h">
@@ -468,6 +526,9 @@
     <ClInclude Include="..\Include\PgsExt\SpanGirderRelatedStatusItem.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\SplittingCheckArtifact.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\StabilityAnalysisPoint.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -498,13 +559,13 @@
     <ClInclude Include="..\Include\PgsExt\TendonStressArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\ThreadManager.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\TimelineItemListBox.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\ConfigPackager\ConfigurationManifest.h">
+    <ClInclude Include="..\Include\PgsExt\TransferLength.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\UHPCConcretePage.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\ConfigPackager\unzip.h">
@@ -519,57 +580,6 @@
     <ClInclude Include="..\ConfigPackager\zip.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\PlantHandlingWeightArtifact.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\CustomDDX.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\PrincipalTensionStressArtifact.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\ISummaryRatingArtifact.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\PCIUHPCConcretePage.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\SplittingCheckArtifact.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\ConfinementCheckArtifact.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\TransferLength.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\DevelopmentLength.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\ReinforcementFatigueArtifact.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\UHPCConcretePage.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\Catalog.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\CatalogServer.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\CatalogServers.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\ReportCreepCoefficient.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\DeckReinforcementArtifact.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\HorizontalTieForceArtifact.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Image Include="res\bitmap2.bmp">
@@ -581,13 +591,16 @@
     <Image Include="res\Continuous.bmp">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="res\HaunchFilleted.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
     <Image Include="res\globe.ico">
       <Filter>Resource Files</Filter>
     </Image>
+    <Image Include="res\HaunchFilleted.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
     <Image Include="res\HaunchSquare.bmp">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="res\Hinges.bmp">
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="res\InteriorPierHinges.bmp">
@@ -599,27 +612,5 @@
     <Image Include="res\Rollers.bmp">
       <Filter>Resource Files</Filter>
     </Image>
-    <Image Include="res\Hinges.bmp">
-      <Filter>Resource Files</Filter>
-    </Image>
-  </ItemGroup>
-  <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{315483f1-b3ef-45e5-b26a-3e5b6b0bf0f2}</UniqueIdentifier>
-      <Extensions>h;hpp;hxx;hm;inl</Extensions>
-    </Filter>
-    <Filter Include="Source Files">
-      <UniqueIdentifier>{f41edba4-e51b-421d-826b-23d1e2c90e29}</UniqueIdentifier>
-      <Extensions>cpp;c;cxx;rc;def;r;odl;idl;hpj;bat</Extensions>
-    </Filter>
-    <Filter Include="Resource Files">
-      <UniqueIdentifier>{b82ae9ef-e59e-4f9c-b9c2-1a6d6c9087fe}</UniqueIdentifier>
-      <Extensions>ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe</Extensions>
-    </Filter>
-  </ItemGroup>
-  <ItemGroup>
-    <ResourceCompile Include="PgsExt.rc">
-      <Filter>Resource Files</Filter>
-    </ResourceCompile>
   </ItemGroup>
 </Project>

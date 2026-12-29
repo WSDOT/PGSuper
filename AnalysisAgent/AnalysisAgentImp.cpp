@@ -28,7 +28,7 @@
 #include "CLSID.h"
 #include "StatusItems.h"
 #include <pgsExt\AnalysisResult.h>
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include <IFace\Intervals.h>
 #include <IFace\GirderHandling.h>
@@ -177,50 +177,14 @@ CAnalysisAgentImp::CAnalysisAgentImp()
    m_Level = 0;
 }
 
-UINT CAnalysisAgentImp::DeleteSegmentModelManager(LPVOID pParam)
-{
-   WBFL_LOG(_T("PGS.AnalysisAgent"), Debug, _T("Begin: DeleteSegmentModelManager"));
-
-   CSegmentModelManager* pModelMgr = (CSegmentModelManager*)(pParam);
-   pModelMgr->Clear();
-   delete pModelMgr;
-
-   WBFL_LOG(_T("PGS.AnalysisAgent"), Debug, _T("End: DeleteSegmentModelManager"));
-
-   return 0; // success... returning terminates the thread
-}
-
-UINT CAnalysisAgentImp::DeleteGirderModelManager(LPVOID pParam)
-{
-   WBFL_LOG(_T("PGS.AnalysisAgent"), Debug, _T("Begin: DeleteGirderModelManager"));
-
-   CGirderModelManager* pModelMgr = (CGirderModelManager*)(pParam);
-   pModelMgr->Clear();
-   delete pModelMgr;
-
-   WBFL_LOG(_T("PGS.AnalysisAgent"), Debug, _T("End: DeleteGirderModelManager"));
-
-   return 0; // success... returning terminates the thread
-}
-
 /////////////////////////////////////////////////////////////////////////////
 // CAnalysisAgent
 void CAnalysisAgentImp::Invalidate(bool clearStatus)
 {
-   // use a worker thread to delete the models
-   CSegmentModelManager* pOldSegmentModels = m_pSegmentModelManager.release();
-   m_pSegmentModelManager = std::make_unique<CSegmentModelManager>(LOGGER,m_pBroker);
-
-   CGirderModelManager* pOldGirderModels = m_pGirderModelManager.release();
-   m_pGirderModelManager = std::make_unique<CGirderModelManager>(LOGGER,m_pBroker,m_StatusGroupID);
-
-#if defined _USE_MULTITHREADING
-   m_ThreadManager.CreateThread(CAnalysisAgentImp::DeleteSegmentModelManager,(LPVOID)(pOldSegmentModels));
-   m_ThreadManager.CreateThread(CAnalysisAgentImp::DeleteGirderModelManager, (LPVOID)(pOldGirderModels));
-#else
-   CAnalysisAgentImp::DeleteSegmentModelManager((LPVOID)pOldSegmentModels);
-   CAnalysisAgentImp::DeleteGirderModelManager((LPVOID)pOldGirderModels);
-#endif
+   // the old models are deleted in the background, because that can take a while
+   auto& deleter = m_pBroker->GetDeferredDeleter();
+   deleter.Dispose(std::exchange(m_pSegmentModelManager, std::make_unique<CSegmentModelManager>(m_pBroker)));
+   deleter.Dispose(std::exchange(m_pGirderModelManager, std::make_unique<CGirderModelManager>(m_pBroker, m_StatusGroupID)));
 
    InvalidateCache();
 
@@ -1174,15 +1138,14 @@ bool CAnalysisAgentImp::RegisterInterfaces()
 bool CAnalysisAgentImp::Init()
 {
    EAF_AGENT_INIT;
-   CREATE_LOGFILE("AnalysisAgent");
 
 
    // Register status callbacks that we want to use
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
    m_scidVSRatio = pStatusCenter->RegisterCallback(std::make_shared<pgsVSRatioStatusCallback>());
 
-   m_pSegmentModelManager = std::make_unique<CSegmentModelManager>(LOGGER,m_pBroker);
-   m_pGirderModelManager  = std::make_unique<CGirderModelManager>(LOGGER,m_pBroker,m_StatusGroupID);
+   m_pSegmentModelManager = std::make_unique<CSegmentModelManager>(m_pBroker);
+   m_pGirderModelManager  = std::make_unique<CGirderModelManager>(m_pBroker,m_StatusGroupID);
 
    //
    // Attach to connection points
@@ -1204,7 +1167,6 @@ CLSID CAnalysisAgentImp::GetCLSID() const
 bool CAnalysisAgentImp::Reset()
 {
    EAF_AGENT_RESET;
-   LOG("Reset");
    Invalidate(true);
    return true;
 }
@@ -1213,7 +1175,6 @@ bool CAnalysisAgentImp::ShutDown()
 {
    EAF_AGENT_SHUTDOWN;
 
-   LOG("AnalysisAgent Log Closed");
 
    //
    // Detach to connection points
@@ -1224,7 +1185,6 @@ bool CAnalysisAgentImp::ShutDown()
    UNREGISTER_EVENT_SINK(ILoadModifiersEventSink, m_LoadModifierCookie);
    UNREGISTER_EVENT_SINK(ILossParametersEventSink, m_LossParametersCookie);
 
-   CLOSE_LOGFILE;
 
    return true;
 }
@@ -2483,7 +2443,7 @@ std::vector<Float64> CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,p
       return results;
    }
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -2512,13 +2472,7 @@ std::vector<Float64> CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,p
       {
          results = m_pGirderModelManager->GetAxial(intervalIdx,pfType,vPoi,bat,resultsType);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    return results;
 }
@@ -2587,7 +2541,7 @@ std::vector<WBFL::System::SectionValue> CAnalysisAgentImp::GetShear(IntervalInde
       return results;
    }
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -2617,13 +2571,7 @@ std::vector<WBFL::System::SectionValue> CAnalysisAgentImp::GetShear(IntervalInde
          // after erection - results are in the girder models
          results = m_pGirderModelManager->GetShear(intervalIdx,pfType,vPoi,bat,resultsType);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    return results;
 }
@@ -2747,7 +2695,7 @@ std::vector<Float64> CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,
       return results;
    }
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -2777,13 +2725,7 @@ std::vector<Float64> CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,
          results = m_pGirderModelManager->GetMoment(intervalIdx,pfType,vPoi,bat,resultsType);
       }
 
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    return results;
 }
@@ -2974,7 +2916,7 @@ std::vector<Float64> CAnalysisAgentImp::GetDeflection(IntervalIndexType interval
    }
    else
    {
-      try
+      CalculateOrInvalidate([&]
       {
          IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
          CSegmentKey segmentKey(vPoi.front().get().GetSegmentKey());
@@ -3113,13 +3055,7 @@ std::vector<Float64> CAnalysisAgentImp::GetDeflection(IntervalIndexType interval
          {
             deflections = m_pGirderModelManager->GetDeflection(intervalIdx,pfType,vPoi,bat,resultsType);
          }
-      }
-      catch(...)
-      {
-         // reset all of our data.
-         const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-         throw;
-      }
+      });
    }
 
    if (pfType == pgsTypes::pftGirder && bIncludePrecamber)
@@ -3563,7 +3499,7 @@ std::vector<Float64> CAnalysisAgentImp::GetRotation(IntervalIndexType intervalId
    }
    else
    {
-      try
+      CalculateOrInvalidate([&]
       {
          IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -3625,13 +3561,7 @@ std::vector<Float64> CAnalysisAgentImp::GetRotation(IntervalIndexType intervalId
          {
             rotations = m_pGirderModelManager->GetRotation(intervalIdx,pfType,vPoi,bat,resultsType);
          }
-      }
-      catch(...)
-      {
-         // reset all of our data.
-         const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-         throw;
-      }
+      });
    }
 
    if (pfType == pgsTypes::pftGirder && bIncludePrecamber)
@@ -3954,7 +3884,7 @@ std::vector<Float64> CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,L
       return results;
    }
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -3982,13 +3912,7 @@ std::vector<Float64> CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,L
       {
          results = m_pGirderModelManager->GetAxial(intervalIdx,comboType,vPoi,bat,resultsType);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    return results;
 }
@@ -4067,7 +3991,7 @@ std::vector<WBFL::System::SectionValue> CAnalysisAgentImp::GetShear(IntervalInde
       return results;
    }
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -4095,13 +4019,7 @@ std::vector<WBFL::System::SectionValue> CAnalysisAgentImp::GetShear(IntervalInde
       {
          results = m_pGirderModelManager->GetShear(intervalIdx,comboType,vPoi,bat,resultsType);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    return results;
 }
@@ -4178,7 +4096,7 @@ std::vector<Float64> CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,
       return results;
    }
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -4206,13 +4124,7 @@ std::vector<Float64> CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,
       {
          results = m_pGirderModelManager->GetMoment(intervalIdx,comboType,vPoi,bat,resultsType);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    return results;
 }
@@ -4258,7 +4170,7 @@ std::vector<Float64> CAnalysisAgentImp::GetDeflection(IntervalIndexType interval
    }
    else
    {
-      try
+      CalculateOrInvalidate([&]
       {
          IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -4302,13 +4214,7 @@ std::vector<Float64> CAnalysisAgentImp::GetDeflection(IntervalIndexType interval
          {
             deflection = m_pGirderModelManager->GetDeflection(intervalIdx,comboType,vPoi,bat,resultsType,bIncludePreErectionUnrecov);
          }
-      }
-      catch(...)
-      {
-         // reset all of our data.
-         const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-         throw;
-      }
+      });
    }
 
    if (comboType == lcDC && bIncludePrecamber)
@@ -4365,7 +4271,7 @@ std::vector<Float64> CAnalysisAgentImp::GetXDeflection(IntervalIndexType interva
    }
    else
    {
-      try
+      CalculateOrInvalidate([&]
       {
          IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -4469,13 +4375,7 @@ std::vector<Float64> CAnalysisAgentImp::GetXDeflection(IntervalIndexType interva
                }
             }
          }
-      }
-      catch (...)
-      {
-         // reset all of our data.
-         const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-         throw;
-      }
+      });
    }
 
    return deflection;
@@ -4522,7 +4422,7 @@ std::vector<Float64> CAnalysisAgentImp::GetRotation(IntervalIndexType intervalId
    }
    else
    {
-      try
+      CalculateOrInvalidate([&]
       {
          IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -4550,13 +4450,7 @@ std::vector<Float64> CAnalysisAgentImp::GetRotation(IntervalIndexType intervalId
          {
             rotation = m_pGirderModelManager->GetRotation(intervalIdx,comboType,vPoi,bat,resultsType,bIncludePreErectionUnrecov);
          }
-      }
-      catch(...)
-      {
-         // reset all of our data.
-         const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-         throw;
-      }
+      });
    }
 
    if (comboType == lcDC && bIncludePrecamber)
@@ -4773,7 +4667,7 @@ void CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,pgsTypes::LimitSt
    pMin->clear();
    pMax->clear();
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -4794,13 +4688,7 @@ void CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,pgsTypes::LimitSt
       {
          m_pGirderModelManager->GetAxial(intervalIdx,limitState,vPoi,bat,pMin,pMax);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    GET_IFACE(ILibrary,pLib);
    GET_IFACE(ISpecification,pSpec);
@@ -4924,7 +4812,7 @@ void CAnalysisAgentImp::GetShear(IntervalIndexType intervalIdx,pgsTypes::LimitSt
    pMin->clear();
    pMax->clear();
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -4945,13 +4833,7 @@ void CAnalysisAgentImp::GetShear(IntervalIndexType intervalIdx,pgsTypes::LimitSt
       {
          m_pGirderModelManager->GetShear(intervalIdx,limitState,vPoi,bat,pMin,pMax);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    GET_IFACE(ILibrary,pLib);
    GET_IFACE(ISpecification,pSpec);
@@ -5075,7 +4957,7 @@ void CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,pgsTypes::LimitS
    pMin->clear();
    pMax->clear();
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -5096,13 +4978,7 @@ void CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,pgsTypes::LimitS
       {
          m_pGirderModelManager->GetMoment(intervalIdx,limitState,vPoi,bat,pMin,pMax);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    GET_IFACE(ILibrary,pLib);
    GET_IFACE(ISpecification,pSpec);
@@ -5224,20 +5100,14 @@ std::vector<Float64> CAnalysisAgentImp::GetSlabDesignMoment(pgsTypes::LimitState
 
    std::vector<Float64> Msd;
    Msd.reserve(vPoi.size());
-   try
+   CalculateOrInvalidate([&]
    {
       // need to do the time-step analysis because it adds loads to the LBAM
       CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
       ComputeTimeDependentEffects(girderKey,INVALID_INDEX);
 
       Msd = m_pGirderModelManager->GetSlabDesignMoment(limitState,vPoi,bat);
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    return Msd;
 }
@@ -5255,7 +5125,7 @@ void CAnalysisAgentImp::GetDeflection(IntervalIndexType intervalIdx,pgsTypes::Li
    pMin->clear();
    pMax->clear();
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -5267,13 +5137,7 @@ void CAnalysisAgentImp::GetDeflection(IntervalIndexType intervalIdx,pgsTypes::Li
       {
          m_pGirderModelManager->GetDeflection(intervalIdx,limitState,vPoi,bat,bIncludePrestress,bIncludeLiveLoad,bIncludePreErectionUnrecov,pMin,pMax);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    // The deformations that come from the model managers are just the elastic response.
    // Here we add in the time-dependent deformations
@@ -5472,7 +5336,7 @@ void CAnalysisAgentImp::GetRotation(IntervalIndexType intervalIdx,pgsTypes::Limi
    pMin->clear();
    pMax->clear();
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -5484,13 +5348,7 @@ void CAnalysisAgentImp::GetRotation(IntervalIndexType intervalIdx,pgsTypes::Limi
       {
          m_pGirderModelManager->GetRotation(intervalIdx,limitState,vPoi,bat,bIncludePrestress,bIncludeLiveLoad,bIncludePreErectionUnrecov,pMin,pMax);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    // The deformations that come from the model managers are just the elastic response.
    // Here we add in the time-dependent deformations
@@ -5652,7 +5510,7 @@ void CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx,pgsTypes::LimitS
 
 void CAnalysisAgentImp::GetLSReaction(IntervalIndexType intervalIdx,pgsTypes::LimitState limitState,PierIndexType pierIdx,const CGirderKey& girderKey,pgsTypes::BridgeAnalysisType bat,bool bIncludeImpact,Float64* pMin,Float64* pMax) const
 {
-   try
+   CalculateOrInvalidate([&]
    {
       GET_IFACE(IIntervals,pIntervals);
       GET_IFACE(IBridge,pBridge);
@@ -5667,13 +5525,7 @@ void CAnalysisAgentImp::GetLSReaction(IntervalIndexType intervalIdx,pgsTypes::Li
       {
          m_pGirderModelManager->GetReaction(intervalIdx,limitState,pierIdx,girderKey,bat,bIncludeImpact,pMin,pMax);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 }
 
 ///////////////////////////////////////////////////////
@@ -5914,7 +5766,7 @@ std::vector<Float64> CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,L
    std::vector<Float64> results;
    results.reserve(vPoi.size());
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -5943,13 +5795,7 @@ std::vector<Float64> CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,L
       {
          results = m_pGirderModelManager->GetAxial(intervalIdx,strLoadingName,vPoi,bat,resultsType);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    return results;
 }
@@ -5962,7 +5808,7 @@ std::vector<WBFL::System::SectionValue> CAnalysisAgentImp::GetShear(IntervalInde
    std::vector<WBFL::System::SectionValue> results;
    results.reserve(vPoi.size());
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -5991,13 +5837,7 @@ std::vector<WBFL::System::SectionValue> CAnalysisAgentImp::GetShear(IntervalInde
       {
          results = m_pGirderModelManager->GetShear(intervalIdx,strLoadingName,vPoi,bat,resultsType);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    return results;
 }
@@ -6010,7 +5850,7 @@ std::vector<Float64> CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,
    std::vector<Float64> results;
    results.reserve(vPoi.size());
 
-   try
+   CalculateOrInvalidate([&]
    {
       //InitializeAnalysis(vPoi);
 
@@ -6041,13 +5881,7 @@ std::vector<Float64> CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,
       {
          results = m_pGirderModelManager->GetMoment(intervalIdx,strLoadingName,vPoi,bat,resultsType);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    return results;
 }
@@ -6060,7 +5894,7 @@ std::vector<Float64> CAnalysisAgentImp::GetDeflection(IntervalIndexType interval
    std::vector<Float64> results;
    results.reserve(vPoi.size());
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -6089,13 +5923,7 @@ std::vector<Float64> CAnalysisAgentImp::GetDeflection(IntervalIndexType interval
       {
          results = m_pGirderModelManager->GetDeflection(intervalIdx,strLoadingName,vPoi,bat,resultsType);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    if ( bIncludeElevationAdjustment )
    {
@@ -6167,7 +5995,7 @@ std::vector<Float64> CAnalysisAgentImp::GetRotation(IntervalIndexType intervalId
    std::vector<Float64> results;
    results.reserve(vPoi.size());
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -6196,13 +6024,7 @@ std::vector<Float64> CAnalysisAgentImp::GetRotation(IntervalIndexType intervalId
       {
          results = m_pGirderModelManager->GetRotation(intervalIdx,strLoadingName,vPoi,bat,resultsType);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 
    if ( bIncludeSlopeAdjustment )
    {
@@ -6217,7 +6039,7 @@ void CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx,LPCTSTR strLoadi
    USES_CONVERSION;
    InitializeAnalysis(vPoi);
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
 
@@ -6255,13 +6077,7 @@ void CAnalysisAgentImp::GetStress(IntervalIndexType intervalIdx,LPCTSTR strLoadi
       {
          m_pGirderModelManager->GetStress(intervalIdx,strLoadingName,vPoi,bat,resultsType,topLocation,botLocation,pfTop,pfBot);
       }
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 }
 
 void CAnalysisAgentImp::GetSegmentReactions(const CSegmentKey& segmentKey,IntervalIndexType intervalIdx,LPCTSTR strLoadingName,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType,Float64* pRleft,Float64* pRright) const
@@ -6655,16 +6471,10 @@ void CAnalysisAgentImp::GetDesignStress(const StressCheckTask& task,const pgsPoi
 //////////////////////////////////////////////////////////////////////
 void CAnalysisAgentImp::GetConcurrentShear(IntervalIndexType intervalIdx,pgsTypes::LimitState limitState,const pgsPointOfInterest& poi,pgsTypes::BridgeAnalysisType bat,WBFL::System::SectionValue* pMin,WBFL::System::SectionValue* pMax) const
 {
-   try
+   CalculateOrInvalidate([&]
    {
       m_pGirderModelManager->GetConcurrentShear(intervalIdx,limitState,poi,bat,pMin,pMax);
-   }
-   catch(...)
-   {
-      // reset all of our data.
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 }
 
 void CAnalysisAgentImp::GetViMmax(IntervalIndexType intervalIdx,pgsTypes::LimitState limitState,const pgsPointOfInterest& poi,pgsTypes::BridgeAnalysisType bat,Float64* pVi,Float64* pMmax) const
@@ -6788,7 +6598,7 @@ CREEPCOEFFICIENTDETAILS CAnalysisAgentImp::GetCreepCoefficientDetails(const CSeg
        GET_IFACE(IEAFStatusCenter, pStatusCenter);
        pStatusCenter->Add(std::make_shared<pgsVSRatioStatusItem>(segmentKey, m_StatusGroupID, m_scidVSRatio, strMsg.c_str()));
 
-       THROW_UNWIND(strMsg.c_str(), -1);
+       PGS_THROW_UNWIND(OutsideSpecification, strMsg);
    }
 
    if (pConfig == nullptr)
@@ -7984,21 +7794,18 @@ Float64 CAnalysisAgentImp::GetStressPerStrand(IntervalIndexType intervalIdx,cons
 //
 HRESULT CAnalysisAgentImp::OnBridgeChanged(CBridgeChangedHint* pHint)
 {
-   LOG("OnBridgeChanged Event Received");
    Invalidate();
    return S_OK;
 }
 
 HRESULT CAnalysisAgentImp::OnGirderFamilyChanged()
 {
-   LOG("OnGirderFamilyChanged Event Received");
    Invalidate();
    return S_OK;
 }
 
 HRESULT CAnalysisAgentImp::OnGirderChanged(const CGirderKey& girderKey,Uint32 lHint)
 {
-   LOG("OnGirderChanged Event Received");
 
    Invalidate();
 
@@ -8007,21 +7814,18 @@ HRESULT CAnalysisAgentImp::OnGirderChanged(const CGirderKey& girderKey,Uint32 lH
 
 HRESULT CAnalysisAgentImp::OnLiveLoadChanged()
 {
-   LOG("OnLiveLoadChanged Event Received");
    Invalidate();
    return S_OK;
 }
 
 HRESULT CAnalysisAgentImp::OnLiveLoadNameChanged(LPCTSTR strOldName,LPCTSTR strNewName)
 {
-   LOG("OnLiveLoadNameChanged Event Received");
    m_pGirderModelManager->ChangeLiveLoadName(strOldName,strNewName);
    return S_OK;
 }
 
 HRESULT CAnalysisAgentImp::OnConstructionLoadChanged()
 {
-   LOG("OnConstructionLoadChanged Event Received");
    Invalidate();
    return S_OK;
 }
@@ -8032,7 +7836,6 @@ HRESULT CAnalysisAgentImp::OnConstructionLoadChanged()
 HRESULT CAnalysisAgentImp::OnSpecificationChanged()
 {
    Invalidate();
-   LOG("OnSpecificationChanged Event Received");
    return S_OK;
 }
 
@@ -8061,7 +7864,6 @@ HRESULT CAnalysisAgentImp::OnRatingSpecificationChanged()
 HRESULT CAnalysisAgentImp::OnLoadModifiersChanged()
 {
    Invalidate();
-   LOG("OnLoadModifiersChanged Event Received");
    return S_OK;
 }
 
@@ -8071,17 +7873,15 @@ HRESULT CAnalysisAgentImp::OnLoadModifiersChanged()
 HRESULT CAnalysisAgentImp::OnLossParametersChanged()
 {
    Invalidate();
-   LOG("OnLossParametersChanged Event Received");
    return S_OK;
 }
 
 /////////////////////////////////////////////////////////////////////////////
 // Helper functions
 #if defined _DEBUG
-IntervalIndexType GetInterval(const CSegmentKey& segmentKey, pgsTypes::PrestressDeflectionDatum datum)
+IntervalIndexType GetInterval(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& segmentKey, pgsTypes::PrestressDeflectionDatum datum)
 {
    IntervalIndexType intervalIdx = INVALID_INDEX;
-   auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker, IIntervals, pIntervals);
    switch (datum)
    {
@@ -8132,7 +7932,7 @@ void CAnalysisAgentImp::GetPermanentPrestressDeflection(const pgsPointOfInterest
 
 #if defined _DEBUG
       // above deflections don't included temporary strands
-      IntervalIndexType intervalIdx = GetInterval(poi.GetSegmentKey(), datum);
+      IntervalIndexType intervalIdx = GetInterval(m_pBroker, poi.GetSegmentKey(), datum);
 
       GET_IFACE(IIntervals, pIntervals);
       IntervalIndexType tsInstallationIntervalIdx = pIntervals->GetTemporaryStrandInstallationInterval(poi.GetSegmentKey());
@@ -11353,7 +11153,7 @@ void CAnalysisAgentImp::GetElasticStress(IntervalIndexType intervalIdx,pgsTypes:
       return;
    }
 
-   try
+   CalculateOrInvalidate([&]
    {
       IntervalIndexType erectionIntervalIdx = GetErectionInterval(vPoi);
       if ( intervalIdx < erectionIntervalIdx || pfType == pgsTypes::pftPretension)
@@ -11386,12 +11186,7 @@ void CAnalysisAgentImp::GetElasticStress(IntervalIndexType intervalIdx,pgsTypes:
          std::transform(pfTop->cbegin(), pfTop->cend(), ftlat.cbegin(), pfTop->begin(), [](const auto& f, const auto& fl) { return f + fl; });
          std::transform(pfBot->cbegin(), pfBot->cend(), fblat.cbegin(), pfBot->begin(), [](const auto& f, const auto& fl) { return f + fl; });
       }
-   }
-   catch(...)
-   {
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 }
 
 void CAnalysisAgentImp::GetTimeStepStress(IntervalIndexType intervalIdx,LoadingCombinationType comboType,const PoiList& vPoi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType,pgsTypes::StressLocation topLocation,pgsTypes::StressLocation botLocation,std::vector<Float64>* pfTop,std::vector<Float64>* pfBot) const
@@ -11449,7 +11244,7 @@ void CAnalysisAgentImp::GetElasticStress(IntervalIndexType intervalIdx,LoadingCo
       return;
    }
 
-   try
+   CalculateOrInvalidate([&]
    {
       GET_IFACE(IIntervals,pIntervals);
       IntervalIndexType erectionIntervalIdx = pIntervals->GetErectSegmentInterval(vPoi.front().get().GetSegmentKey());
@@ -11483,12 +11278,7 @@ void CAnalysisAgentImp::GetElasticStress(IntervalIndexType intervalIdx,LoadingCo
          std::transform(pfTop->cbegin(), pfTop->cend(), ftlat.cbegin(), pfTop->begin(), [](const auto& f, const auto& fl) { return f + fl; });
          std::transform(pfBot->cbegin(), pfBot->cend(), fblat.cbegin(), pfBot->begin(), [](const auto& f, const auto& fl) { return f + fl; });
       }
-   }
-   catch(...)
-   {
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 }
 
 void CAnalysisAgentImp::GetTimeStepStress(IntervalIndexType intervalIdx,pgsTypes::LimitState limitState,const PoiList& vPoi,pgsTypes::BridgeAnalysisType bat,bool bIncludePrestress,pgsTypes::StressLocation stressLocation,std::vector<Float64>* pMin,std::vector<Float64>* pMax) const
@@ -11642,7 +11432,7 @@ void CAnalysisAgentImp::GetElasticStress(IntervalIndexType intervalIdx,pgsTypes:
    pMin->clear();
    pMax->clear();
 
-   try
+   CalculateOrInvalidate([&]
    {
       GET_IFACE(IIntervals,pIntervals);
       IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
@@ -11684,12 +11474,7 @@ void CAnalysisAgentImp::GetElasticStress(IntervalIndexType intervalIdx,pgsTypes:
          std::transform(pMin->cbegin(), pMin->cend(), ftlat.cbegin(), pMin->begin(), [&DCmin, &DCmax](const auto& f, const auto& fl) { return f + (::BinarySign(f) == ::BinarySign(fl) ? DCmax : DCmin)*fl; });
          std::transform(pMax->cbegin(), pMax->cend(), fblat.cbegin(), pMax->begin(), [&DCmin, &DCmax](const auto& f, const auto& fl) { return f + (::BinarySign(f) == ::BinarySign(fl) ? DCmax : DCmin)*fl; });
       }
-   }
-   catch(...)
-   {
-      const_cast<CAnalysisAgentImp*>(this)->Invalidate(false);
-      throw;
-   }
+   });
 }
 
 void CAnalysisAgentImp::GetTiltedGirderLateralStresses(const PoiList& vPoi, pgsTypes::BridgeAnalysisType bat, pgsTypes::StressLocation topLocation, pgsTypes::StressLocation botLocation, std::vector<Float64>* pfTop, std::vector<Float64>* pfBot) const

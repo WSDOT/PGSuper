@@ -24,7 +24,6 @@
 #include <PsgLib\GirderData.h>
 #include "BridgeDescription.h"
 #include <WbflAtlExt.h>
-#include <PGSuperException.h>
 
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\TimelineManager.h>

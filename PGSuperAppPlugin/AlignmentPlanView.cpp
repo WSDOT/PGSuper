@@ -121,6 +121,8 @@ void CAlignmentPlanView::Dump(CDumpContext& dc) const
 
 void CAlignmentPlanView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint) 
 {
+   if (UpdateError(lHint, pHint)) return; // OnDraw shows the message
+
    CBridgeViewPane::OnUpdate(pSender,lHint,pHint);
    UpdateDisplayObjects();
    UpdateDrawingScale();

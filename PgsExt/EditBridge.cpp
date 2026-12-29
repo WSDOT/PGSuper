@@ -74,9 +74,7 @@ void txnEditBridge::Execute(int i)
 
    GET_IFACE2(pBroker,IBridgeDescription,pBridgeDesc);
    GET_IFACE2(pBroker,IEnvironment, pEnvironment );
-   GET_IFACE2(pBroker,IEvents, pEvents);
 
-   pEvents->HoldEvents(); // don't fire any changed events until all changes are done
 
    if ( !m_bBridgeDescOnly )
    {
@@ -86,11 +84,6 @@ void txnEditBridge::Execute(int i)
    }
 
    pBridgeDesc->SetBridgeDescription( m_BridgeDesc[i] );
-
-   // Set pier labelling. This is also in the BridgeAgent, but we use static members in the pgsPierLabel class for performance
-   pgsPierLabel::SetPierLabelSettings(m_BridgeDesc[i].GetDisplayStartSupportType(), m_BridgeDesc[i].GetDisplayEndSupportType(), m_BridgeDesc[i].GetDisplayStartingPierNumber());
-
-   pEvents->FirePendingEvents();
 }
 
 std::unique_ptr<WBFL::EAF::Transaction> txnEditBridge::CreateClone() const

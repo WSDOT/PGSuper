@@ -34,6 +34,7 @@
 #include <IFace\Project.h>
 #include <IFace\Transactions.h>
 #include <EAF\EAFDisplayUnits.h>
+#include <EAF\EAFHints.h>
 
 #include <PgsExt\InsertDeleteLoad.h>
 #include <PgsExt\MacroTxn.h>
@@ -153,9 +154,26 @@ void CEditLoadsView::Dump(CDumpContext& dc) const
 
 void CEditLoadsView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint) 
 {
+   if (lHint == EAF_HINT_UPDATEERROR)
+   {
+      // An incomplete list looks like a complete one, so it is replaced by the message
+      CRect rect;
+      m_LoadsListCtrl.GetWindowRect(&rect);
+      ScreenToClient(&rect);
+      if (!m_wndError.GetSafeHwnd()) m_wndError.Create(_T(""), WS_CHILD | WS_BORDER | SS_LEFT | SS_NOPREFIX, rect, this);
+      m_wndError.SetFont(GetFont());
+      m_wndError.SetWindowText(*(CString*)pHint);
+      m_wndError.MoveWindow(&rect);
+      m_LoadsListCtrl.DeleteAllItems(); // nothing can be selected
+      m_LoadsListCtrl.ShowWindow(SW_HIDE);
+      m_wndError.ShowWindow(SW_SHOW);
+      return;
+   }
+
    if (!m_IsInitialUpdate)
    {
-      if ( lHint == HINT_GIRDERCHANGED )
+      const bool bWasError = m_wndError.GetSafeHwnd() && m_wndError.IsWindowVisible();
+      if ( lHint == HINT_GIRDERCHANGED && !bWasError ) // after an error, the list is made again after any change
       {
          CGirderHint* pGirderHint = (CGirderHint*)pHint;
          if ( pGirderHint->lHint == GCH_LOADING_ADDED || pGirderHint->lHint == GCH_LOADING_REMOVED || pGirderHint->lHint == GCH_LOADING_CHANGED )
@@ -169,6 +187,11 @@ void CEditLoadsView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint)
          InsertData();
       }
 
+      if (bWasError)
+      {
+         m_wndError.ShowWindow(SW_HIDE);
+         m_LoadsListCtrl.ShowWindow(SW_SHOW);
+      }
    }
 }
 

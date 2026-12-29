@@ -37,6 +37,7 @@
 #include "PierLayoutPage.h"
 #include "UserDefinedPierLayoutDlg.h"
 #include <EAF\EAFDisplayUnits.h>
+#include <EAF\EAFExceptions.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <IFace\Alignment.h>
@@ -236,10 +237,9 @@ void CUserDefinedPierLayoutDlg::DoDataExchange(CDataExchange* pDX)
             CComPtr<IPoint2dCollection> profile;
             pBridge->GetBottomXBeamProfile(candidate,&profile);
         }
-        catch (HRESULT)
+        catch (const WBFL::EAF::XUnwind& e)
         {
-            AfxMessageBox(_T("Invalid profile arc. Increase the radius, adjust the endpoints, or change the arc direction. "
-                "Arcs must run left to right and remain below the top of the crossbeam."));
+            AfxMessageBox(e.GetUserMessage().c_str());
             pDX->Fail();
         }
     }

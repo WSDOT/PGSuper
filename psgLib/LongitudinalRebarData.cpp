@@ -26,6 +26,7 @@
 #include <WBFLTools\StructuredStorageComAdapter.h>
 #include <PsgLib\GirderLibraryEntry.h>
 #include <Units\Convert.h>
+#include <System/InputRules.h>
 #include <StdIo.h>
 #include <StrData.cpp>
 #include <atlbase.h>
@@ -322,6 +323,38 @@ bool CLongitudinalRebarData::RebarRow::IsRightEndExtended() const
    }
 
    return false;
+}
+
+void CLongitudinalRebarData::Validate(WBFL::System::ValidationReport& report) const
+{
+   using namespace WBFL::System;
+
+   for (size_t i = 0; i < RebarRows.size(); i++)
+   {
+      const auto& row = RebarRows[i];
+      if (row.BarSize == WBFL::Materials::Rebar::Size::bsNone) continue;
+
+      const ContextFields context{ {_T("row"), i + 1} };
+      const std::_tstring inRow = _T(" in row ") + std::to_wstring(i + 1) + _T(" of the longitudinal reinforcement");
+
+      if (row.NumberOfBars == INVALID_INDEX)
+      {
+         report.AddError(_T("PGS.LongitudinalRebar.Count"), _T("There isn't a number of bars") + inRow + _T("."), context);
+      }
+      RequireZeroOrMore(report, row.Cover, _T("PGS.LongitudinalRebar.Cover"), _T("The cover") + inRow, context);
+      RequireZeroOrMore(report, row.BarSpacing, _T("PGS.LongitudinalRebar.Spacing"), _T("The bar spacing") + inRow, context);
+
+      // Which dimensions are used depends on the layout, as in RebarRow::GetRebarStartEnd
+      const bool isFromEnd = row.BarLayout == pgsTypes::blFromLeft || row.BarLayout == pgsTypes::blFromRight;
+      if (isFromEnd || row.BarLayout == pgsTypes::blMidGirderLength)
+      {
+         RequirePositive(report, row.BarLength, _T("PGS.LongitudinalRebar.Length"), _T("The bar length") + inRow, context);
+      }
+      if (isFromEnd || row.BarLayout == pgsTypes::blMidGirderEnds)
+      {
+         RequireZeroOrMore(report, row.DistFromEnd, _T("PGS.LongitudinalRebar.DistanceFromEnd"), _T("The distance from the end of the girder") + inRow, context);
+      }
+   }
 }
 
 bool CLongitudinalRebarData::RebarRow::GetRebarStartEnd(Float64 segmentLength, Float64* pBarStart, Float64* pBarEnd) const

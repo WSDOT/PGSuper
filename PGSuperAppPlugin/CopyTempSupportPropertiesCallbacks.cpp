@@ -135,8 +135,6 @@ void txnCopyTempSupportConnectionProperties::Execute()
 
       auto pBroker = EAFGetBroker();
 
-      GET_IFACE2(pBroker, IEvents, pEvents);
-      pEvents->HoldEvents(); // Large bridges can take a long time. Don't fire any changed events until all changes are done
 
       GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
       const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -169,8 +167,6 @@ void txnCopyTempSupportConnectionProperties::Execute()
             pIBridgeDesc->SetTemporarySupportByIndex(toTempSupportIdx, toTempSupport);
          }
       }
-
-      pEvents->FirePendingEvents();
    }
 }
 

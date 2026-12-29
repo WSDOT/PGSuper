@@ -25,7 +25,9 @@
 #include "resource.h"		// main symbols
 
 
+#include <algorithm>
 #include <PsgLib\LibraryManager.h>
+#include <EAF\NotificationService.h>
 
 
 
@@ -73,6 +75,25 @@ public:
       return false;
    }
 
+   // Returns true if the project uses an entry of the master library in place of one of its own
+   bool AreEntriesReplaced() const
+   {
+      return std::any_of(m_Conflicts.begin(), m_Conflicts.end(), [](const auto& conflict) { return conflict.second.OriginalName == conflict.second.NewName; });
+   }
+
+   // Returns one line for each entry that tells what happened to it
+   std::_tstring GetDescription() const
+   {
+      std::_tstring description;
+      for (const auto& [library, data] : m_Conflicts)
+      {
+         if (!description.empty()) description += _T("\n");
+         description += library + _T(" \"") + data.OriginalName + _T("\": ");
+         description += data.OriginalName == data.NewName ? _T("the project uses the entry of the master library now, so its results can change") : _T("the project keeps its entry, which is named \"") + data.NewName + _T("\" now");
+      }
+      return description;
+   }
+
    bool AreThereAnyConflicts() const
    {
       return !m_Conflicts.empty();
@@ -91,13 +112,29 @@ private:
 
 enum LibConflictOutcome {Rename, OverWrite};
 
-// resolve libary conflicts
-bool PSGLIBFUNC WINAPI psglibDealWithLibraryConflicts(ConflictList* pList, psgLibraryManager* pMasterMgr, const psgLibraryManager& projectMgr,bool isImported,bool bForceUpdate);
+// What to do with an entry of a project's libraries that has the same name as an entry of the master library, and other values
+enum class LibraryConflictChoice
+{
+   Ask,         // ask the user for each entry. If nobody can answer (INotificationService::CanAsk), it is KeepProject
+   KeepProject, // the project keeps its entry under a new name, such as "W74G (2)", so its results don't change
+   UseMaster    // the project uses the entry of the master library, so its results can change
+};
+
+// Makes the choice before a project is opened, for a script, a command line option or another program. It stays until it is changed.
+// Returns the choice from before, so the caller can put it back.
+LibraryConflictChoice PSGLIBFUNC WINAPI psglibSetLibraryConflictChoice(WBFL::EAF::INotificationService& notifications, LibraryConflictChoice choice);
+
+// Returns what happens to the entries of the next project. This is only Ask if there is somebody to ask.
+LibraryConflictChoice PSGLIBFUNC WINAPI psglibGetLibraryConflictChoice(const WBFL::EAF::INotificationService& notifications);
+
+// Adds the entries of a project's libraries to the master library. LibraryConflictChoice tells what happens to entries that have the same
+// name and other values. An entry that the master library's can't replace (the user couldn't choose that either) always gets a new name.
+bool PSGLIBFUNC WINAPI psglibDealWithLibraryConflicts(ConflictList* pList, psgLibraryManager* pMasterMgr, const psgLibraryManager& projectMgr,bool isImported,bool bForceUpdate,WBFL::EAF::INotificationService& notifications);
 bool PSGLIBFUNC WINAPI psglibMakeSaveableCopy(const psgLibraryManager& libMgr, psgLibraryManager* ptempManager);
 
 LibConflictOutcome PSGLIBFUNC WINAPI psglibResolveLibraryEntryConflict(const std::_tstring& strPublisher, const std::_tstring& strConfiguration, const std::_tstring& entryName, const std::_tstring& libName, const std::vector<std::_tstring>& keylists, bool isImported, const std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bMustRename, std::_tstring* pNewName);
 
-bool PSGLIBFUNC WINAPI psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr);
+bool PSGLIBFUNC WINAPI psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::INotificationService& notifications);
 
 // Use this function when reading library information from a project file. This function advances
 // the structured load pointer to the beginning of the library information
@@ -105,8 +142,9 @@ HRESULT PSGLIBFUNC pgslibReadProjectDocHeader(LPCTSTR lpszRootNodeName,IStructur
 
 HRESULT PSGLIBFUNC pgslibReadLibraryDocHeader(IStructuredLoad* pStrLoad,WBFL::EAF::UnitMode* pUnitsMode);
 
-HRESULT PSGLIBFUNC pgslibLoadLibrary(LPCTSTR strFileName,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary=true);
-HRESULT PSGLIBFUNC pgslibLoadLibrary(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary=true);
+// These throw WBFL::System::XStructuredLoad if the library can't be read
+void PSGLIBFUNC pgslibLoadLibrary(LPCTSTR strFileName,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary=true);
+void PSGLIBFUNC pgslibLoadLibrary(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary=true);
 
 /////////////////////////////////////////////////////////////////////////////
 

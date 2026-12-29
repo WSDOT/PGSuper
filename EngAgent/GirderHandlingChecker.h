@@ -35,6 +35,10 @@
 class pgsGirderHaulingChecker
 {
 public:
+   // CreateGirderHaulingChecker returns a pointer to this class. Without a virtual destructor, the members of the checker aren't destroyed
+   // when it is deleted through that pointer.
+   virtual ~pgsGirderHaulingChecker() = default;
+
    virtual std::shared_ptr<pgsHaulingAnalysisArtifact> CheckHauling(const CSegmentKey& segmentKey, DESIGN_SHARED_LOGFILE DESIGN_LOGFILE) = 0;
    virtual std::shared_ptr<pgsHaulingAnalysisArtifact> AnalyzeHauling(const CSegmentKey& segmentKey) = 0;
    virtual std::shared_ptr<pgsHaulingAnalysisArtifact> AnalyzeHauling(const CSegmentKey& segmentKey,Float64 leftOverhang,Float64 rightOverhang) = 0;

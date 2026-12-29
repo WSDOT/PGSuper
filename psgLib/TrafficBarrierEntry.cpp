@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include "LibraryDisplayUnits.h"
 
 /****************************************************************************
 CLASS
@@ -398,8 +399,7 @@ bool TrafficBarrierEntry::IsEqual(const TrafficBarrierEntry& rOther,bool bConsid
 
 bool TrafficBarrierEntry::Compare(const TrafficBarrierEntry& rOther, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences,bool &bMustRename, bool bReturnOnFirstDifference, bool considerName) const
 {
-   CEAFApp* pApp = EAFGetApp();
-   const WBFL::Units::IndirectMeasure* pDisplayUnits = pApp->GetDisplayUnits();
+   const auto* pDisplayUnits = PGS::Library::GetDisplayUnits();
 
    bMustRename = false;
    

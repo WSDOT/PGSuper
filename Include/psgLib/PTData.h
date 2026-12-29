@@ -23,6 +23,7 @@
 
 
 #include <Materials/PsStrand.h>
+#include <System\ValidationReport.h>
 #include "PsgLibLib.h"
 #include <Units\Units.h>
 
@@ -105,6 +106,10 @@ public:
 
    // returns the number of points
    IndexType GetPointCount() const;
+
+   /// Adds the problems with the points of the duct to the report
+   /// @param girderLength locations can be fractions of this length
+   void Validate(Float64 girderLength, WBFL::System::ValidationReport& report) const;
 
    // gets a specific point
    void GetPoint(IndexType pntIdx,Float64* location,Float64 *pOffset,OffsetType *pOffsetType) const;
@@ -204,6 +209,9 @@ public:
                      Float64* distLeftIP,
                      Float64* highOffset,OffsetType* highOffsetType,
                      Float64* distRightIP) const;
+
+   /// Adds the problems with the points of the duct to the report
+   void Validate(WBFL::System::ValidationReport& report) const;
 
    void SetEndPoint(PierIndexType pierIdx,Float64 dist,Float64 offset,OffsetType offsetType);
    void GetEndPoint(PierIndexType* pPierIdx,Float64 *pDist,Float64 *pOffset,OffsetType *pOffsetType) const;
@@ -472,6 +480,9 @@ public:
    // relative indicies measured from the start of the girder this
    // duct is a part of
    void RemoveSpan(SpanIndexType relSpanIdx,PierIndexType relPierIdx);
+
+   /// Adds the problems with the geometry of this duct to the report. Only the geometry of its own type is used, so only that is checked.
+   void Validate(Float64 girderLength, WBFL::System::ValidationReport& report) const;
 
    HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
    HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);

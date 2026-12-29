@@ -22,18 +22,24 @@
 
 #pragma once
 
+#include <EAF\EAFViewGuard.h>
+
 class CGirderModelChildFrame;
 class CPGSDocBase;
 
 #include <DManip/DManip.h>
 
-class CGirderModelElevationView : public CDisplayView
+class CGirderModelElevationView : public CDisplayView, public WBFL::EAF::UI::IInputView
 {
    friend CGirderModelChildFrame;
 
 protected:
 	CGirderModelElevationView();           // protected constructor used by dynamic creation
 	DECLARE_DYNCREATE(CGirderModelElevationView)
+
+protected:
+   // This view draws the input. When it can't, it shows the message itself (EAF\EAFViewGuard.h)
+   bool OnWindowProcException(UINT message, const std::exception_ptr& ex) override { return WBFL::EAF::UI::HandleViewException(this, message, ex); }
 
 // Attributes
 public:

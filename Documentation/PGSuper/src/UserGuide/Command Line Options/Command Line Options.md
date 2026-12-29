@@ -64,7 +64,7 @@ Where:
 #### Notes ####
 If an error occurs while running PGSuper, a .err file (e.g., "Route66.err") attempting to explain the problem will be created. Partial data will likely be in the output file.
 
-Library Entry conflicts will cause processing to cease. You need to make sure that there are no library conflicts in the input file before running them from the command line.
+If a library entry in the input file is different from the entry with the same name in the Master Library, the project keeps its own entry under a new name, such as "WSDOT (2)". The results are those of the project's own entry. The log file and the Status Center list the entries.
 
 > NOTE The file format for this command has been defined by TxDOT and can be changed by them without notice.
 

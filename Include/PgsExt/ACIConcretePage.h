@@ -23,6 +23,7 @@
 #pragma once
 
 #include <PgsExt\PgsExtExp.h>
+#include <array>
 
 // CACIConcretePage dialog
 
@@ -37,6 +38,7 @@ public:
 // Dialog Data
 
    bool m_bUserParameters;
+   Float64 m_FitAge = 0; // age in days at which the coefficients were fitted, 0 if they weren't (CConcreteMaterial::ACIFitAge)
    Float64 m_A;
    Float64 m_B;
    pgsTypes::CureMethod m_CureMethod;
@@ -45,6 +47,7 @@ public:
 
 protected:
    bool m_bUseACIParameters;
+   std::array<CString,2> m_Shown; // the coefficients as they are in the window
 
 	virtual void DoDataExchange(CDataExchange* pDX) override;    // DDX/DDV support
 	virtual BOOL OnInitDialog() override;

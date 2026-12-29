@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
 #include <PsgLib\ShearData.h>
 #include <LRFD\RebarPool.h>
 #include <PsgLib/GirderLibraryEntry.h>
@@ -835,6 +836,50 @@ HRESULT CShearData2::Save(WBFL::System::IStructuredSave* pStrSave)
    pStrSave->EndUnit();
 
    return S_OK;
+}
+
+void CShearData2::Validate(WBFL::System::ValidationReport& report) const
+{
+   using namespace WBFL::System;
+   using WBFL::Materials::Rebar;
+
+   // Zone lengths are entered in feet and spacings in inches, so the same length can differ in the last digits
+   const Float64 tolerance = WBFL::Units::ConvertToSysUnits(0.0001, WBFL::Units::Measure::Feet);
+
+   for (size_t i = 0; i < ShearZones.size(); i++)
+   {
+      const auto& zone = ShearZones[i];
+      const ContextFields context{ {_T("zone"), i + 1}, {_T("length"), zone.ZoneLength}, {_T("spacing"), zone.BarSpacing} };
+      const std::_tstring name = _T("shear zone ") + std::to_wstring(i + 1);
+      const bool isLast = i + 1 == ShearZones.size(); // it goes to the end or the middle of the girder, so its length isn't used
+      if (!isLast) RequirePositive(report, zone.ZoneLength, _T("PGS.Stirrups.ZoneLength"), _T("The length of ") + name, context);
+
+      if (zone.VertBarSize != Rebar::Size::bsNone || zone.ConfinementBarSize != Rebar::Size::bsNone)
+      {
+         RequirePositive(report, zone.BarSpacing, _T("PGS.Stirrups.Spacing"), _T("The bar spacing in ") + name, context);
+         if (!isLast && !::IsLE(zone.BarSpacing, zone.ZoneLength, tolerance))
+         {
+            report.AddError(_T("PGS.Stirrups.SpacingInZone"), _T("The bar spacing can't be more than the length of the zone in ") + name + _T("."), context);
+         }
+      }
+   }
+
+   // the bars at the ends of the girder
+   auto checkEnd = [&](Rebar::Size size, Float64 spacing, Float64 length, LPCTSTR name)
+   {
+      if (size == Rebar::Size::bsNone) return;
+
+      const ContextFields context{ {_T("length"), length}, {_T("spacing"), spacing} };
+      RequireZeroOrMore(report, spacing, _T("PGS.Stirrups.EndZoneSpacing"), std::_tstring(_T("The bar spacing in the ")) + name, context);
+      RequirePositive(report, length, _T("PGS.Stirrups.EndZoneLength"), std::_tstring(_T("The length of the ")) + name, context);
+      if (IsPositive(length) && !::IsLE(spacing, length, tolerance))
+      {
+         report.AddError(_T("PGS.Stirrups.SpacingInEndZone"), std::_tstring(_T("The bar spacing can't be more than the length of the ")) + name + _T("."), context);
+      }
+   };
+   checkEnd(SplittingBarSize, SplittingBarSpacing, SplittingZoneLength, _T("splitting zone"));
+   checkEnd(ConfinementBarSize, ConfinementBarSpacing, ConfinementZoneLength, _T("confinement zone"));
+   RequireZeroOrMore(report, nSplittingBars, _T("PGS.Stirrups.SplittingBars"), _T("The number of splitting bars"));
 }
 
 void CShearData2::CopyGirderEntryData(const GirderLibraryEntry* pGirderEntry)

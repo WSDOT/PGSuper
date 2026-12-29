@@ -23,6 +23,7 @@
 #pragma once
 
 #include "PsgLibLib.h"
+#include <System\ValidationReport.h>
 class CProjectAgentImp; // Only one privy to private conversion data
 
 enum BearingDefinitionType {btBasic, btDetailed};
@@ -73,6 +74,9 @@ public:
 
    bool operator==(const CBearingData2& rOther) const; 
    bool operator!=(const CBearingData2& rOther) const;
+
+   /// Adds the problems in this input to the report
+   void Validate(WBFL::System::ValidationReport& report) const;
 
 friend CProjectAgentImp; // Only one privy to private initialization data
 private:

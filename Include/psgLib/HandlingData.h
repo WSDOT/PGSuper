@@ -23,6 +23,7 @@
 #pragma once
 
 #include "PsgLibLib.h"
+#include <System\ValidationReport.h>
 #include <PsgLib\HaulTruckLibraryEntry.h>
 
 /*****************************************************************************
@@ -48,6 +49,9 @@ public:
    CHandlingData& operator = (const CHandlingData& rOther) = default;
    bool operator==(const CHandlingData& rOther) const;
    bool operator!=(const CHandlingData& rOther) const;
+
+   /// Adds the problems in this input to the report
+   void Validate(WBFL::System::ValidationReport& report) const;
 
    HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
    HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);

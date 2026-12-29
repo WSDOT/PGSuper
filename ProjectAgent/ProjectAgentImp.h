@@ -25,11 +25,14 @@
 #ifndef __PROJECTAGENT_H_
 #define __PROJECTAGENT_H_
 
+#include <optional>
 #include "CLSID.h"
 
 #include "resource.h"       // main symbols
 
 #include <StrData.h>
+#include <functional>
+#include <set>
 #include <vector>
 #include "CPProjectAgent.h"
 #include <MathEx.h>
@@ -50,6 +53,10 @@
 #include <PsgLib\ClosureJointData.h>
 
 #include "LibraryEntryObserver.h"
+#include "ProjectInput.h"
+#include "EditableProject.h"
+#include "InputRuleSet.h"
+#include "ProjectEditCheck.h"
 
 #include <IFace\GirderHandling.h>
 
@@ -77,6 +84,7 @@ class CProjectAgentImp : public WBFL::EAF::Agent,
    public IEnvironment,
    public IRoadwayData,
    public IBridgeDescription,
+   public IProjectEdit,
    public ISegmentData,
    public IShear,
    public ILongitudinalRebar,
@@ -103,6 +111,9 @@ public:
    virtual ~CProjectAgentImp();
 
    StatusCallbackIDType m_scidBridgeDescriptionInfo;
+
+   Uint32 m_InputRuleSet = PGS::InputRuleSet::Current; // the rules that the file was saved with (InputRuleSet.h)
+   void RequireInputFromProgram() const;
    StatusCallbackIDType m_scidBridgeDescriptionWarning;
    StatusCallbackIDType m_scidBridgeDescriptionError;
    StatusCallbackIDType m_scidGirderDescriptionWarning;
@@ -341,6 +352,47 @@ public:
                             Float64 height, Float64 width, ConnectionLibraryEntry::DiaphragmLoadType loadType, Float64 loadLocation) override;
    void GetPierDiaphragmData(PierIndexType pierIdx, pgsTypes::PierFaceType face,
                             Float64* pHeight, Float64* pWidth, ConnectionLibraryEntry::DiaphragmLoadType* pLoadType, Float64* pLoadLocation) const override;
+
+   // ProjectAgentBridgeEdits.cpp
+   WBFL::EAF::EditScope Edit(std::_tstring name) override; // IProjectEdit
+   void UpdateAgents() override;
+   void TryOut(const std::function<void()>& change, const std::function<void()>& calculate) override;
+   bool DiscardResults() override;
+   void SetAlignmentOffset(Float64 offset) override;
+   void SetPierDisplaySettings(pgsTypes::DisplayEndSupportType startSupport, pgsTypes::DisplayEndSupportType endSupport, PierIndexType startPierNumber) override;
+   void SetGirderFamily(LPCTSTR strGirderName) override;
+   void SetGirderOrientation(pgsTypes::GirderOrientationType orientation) override;
+   void SetWorkPointLocation(pgsTypes::WorkPointLocation location) override;
+   void SetGirderTopWidth(pgsTypes::TopWidthType type, Float64 left, Float64 right) override;
+   void SetReferenceGirder(GirderIndexType gdrIdx, Float64 offset, pgsTypes::OffsetMeasurementType offsetType) override;
+   void SetRailingSystem(pgsTypes::TrafficBarrierOrientation side, const CRailingSystem& railingSystem) override;
+   void SetLongitudinalJointMaterial(const CConcreteMaterial& material) override;
+   void SetClosureJointMaterial(const CClosureKey& closureKey, const CConcreteMaterial& material) override;
+   void SetSegmentVariationType(const CSegmentKey& segmentKey, pgsTypes::SegmentVariationType type) override;
+   void SetSegmentVariationParameters(const CSegmentKey& segmentKey, pgsTypes::SegmentZoneType zone, Float64 length, Float64 height, Float64 bottomFlangeDepth) override;
+   void SetTopFlangeThickening(const CSegmentKey& segmentKey, pgsTypes::TopFlangeThickeningType type, Float64 thickening) override;
+   void SetPrecamber(const CSegmentKey& segmentKey, Float64 precamber) override;
+   void SetPositiveMomentLLDF(SpanIndexType spanIdx, GirderIndexType gdrIdx, pgsTypes::LimitState limitState, Float64 g) override;
+   void SetNegativeMomentLLDF(SpanIndexType spanIdx, GirderIndexType gdrIdx, pgsTypes::LimitState limitState, Float64 g) override;
+   void SetShearLLDF(SpanIndexType spanIdx, GirderIndexType gdrIdx, pgsTypes::LimitState limitState, Float64 g) override;
+   void SetPierNegativeMomentLLDF(PierIndexType pierIdx, GirderIndexType gdrIdx, pgsTypes::LimitState limitState, Float64 g) override;
+   void SetPierOrientation(PierIndexType pierIdx, LPCTSTR strOrientation) override;
+   void SetPierModel(PierIndexType pierIdx, pgsTypes::PierModelType modelType, pgsTypes::ColumnLongitudinalBaseFixityType columnFixity, const CConcreteMaterial& concrete) override;
+   void SetCrossBeamDimensions(PierIndexType pierIdx, pgsTypes::SideType side, Float64 height, Float64 taperHeight, Float64 taperLength, Float64 endSlopeOffset, Float64 overhang) override;
+   void SetCrossBeamWidth(PierIndexType pierIdx, Float64 width) override;
+   void SetColumnCount(PierIndexType pierIdx, ColumnIndexType nColumns) override;
+   void SetColumnData(PierIndexType pierIdx, ColumnIndexType colIdx, const CColumnData& column) override;
+   void SetColumnSpacing(PierIndexType pierIdx, SpacingIndexType spaceIdx, Float64 spacing) override;
+   void SetColumnTransverseOffset(PierIndexType pierIdx, ColumnIndexType refColumnIdx, Float64 offset, pgsTypes::OffsetMeasurementType offsetType) override;
+   void SetTemporarySupportOrientation(SupportIndexType tsIdx, LPCTSTR strOrientation) override;
+   void SetTemporarySupportConnectionGeometry(SupportIndexType tsIdx, Float64 endDist, ConnectionLibraryEntry::EndDistanceMeasurementType endDistMeasure, Float64 bearingOffset, ConnectionLibraryEntry::BearingOffsetMeasurementType bearingOffsetMeasure) override;
+   void SetTemporarySupportElevationAdjustment(SupportIndexType tsIdx, Float64 adjustment) override;
+   void RemoveTimelineEvent(EventIndexType eventIdx) override;
+   void SetElapsedTime(EventIndexType eventIdx, Float64 days) override;
+   void SetGeometryControlEventByIndex(EventIndexType eventIdx, pgsTypes::GeometryControlActivityType type) override;
+   void SetGeometryControlEventByID(EventIDType eventID, pgsTypes::GeometryControlActivityType type) override;
+   void SetLoadRatingEventByIndex(EventIndexType eventIdx) override;
+   void SetLoadRatingEventByID(EventIDType eventID) override;
 
    bool IsCompatibleGirder(const CGirderKey& girderKey, LPCTSTR lpszGirderName) const override;
    bool AreGirdersCompatible(GroupIndexType groupIdx) const override;
@@ -698,74 +750,19 @@ private:
    CComPtr<IAngle> m_objAngle;
    CComPtr<IDirection> m_objDirection;
 
-   std::_tstring m_BridgeName;
-   std::_tstring m_BridgeID;
-   std::_tstring m_JobNumber;
-   std::_tstring m_Engineer;
-   std::_tstring m_Company;
-   std::_tstring m_Comments;
+   // The project's input. Each class is one part of it, and is checked, put back and undone on its own (see ProjectInput.h)
+   ProjectProperties m_Properties;
+   ProjectEnvironment m_Environment;
+   ProjectSpecification m_Specification;
+   ProjectRating m_Rating;
+   ProjectLiveLoads m_LiveLoads;
+   ProjectLoadModifiers m_LoadModifiers;
+   ProjectLosses m_Losses;
 
-   pgsTypes::AnalysisType m_AnalysisType;
    bool m_bGetAnalysisTypeFromLibrary; // if true, we are reading old input... get the analysis type from the library entry
 
    mutable std::vector<std::_tstring> m_GirderFamilyNames;
 
-   bool m_bIgnoreEffectiveFlangeWidthLimits;
-
-   // rating data
-   std::_tstring m_RatingSpec;
-   const RatingLibraryEntry* m_pRatingEntry;
-   bool m_bExcludeLegalLoadLaneLoading;
-   bool m_bIncludePedestrianLiveLoad;
-   pgsTypes::SpecialPermitType m_SpecialPermitType;
-   Float64 m_SystemFactorFlexure;
-   Float64 m_SystemFactorShear;
-   // NOTE: the next group of arrays (m_gDC, m_gDW, etc) are larger than they need to be.
-   // This is because of a bug in earlier versions of PGSuper. In those version, data was
-   // stored beyond the end of the array. The size of the array has been increased so that
-   // this error wont occur.
-   std::array<Float64, pgsTypes::LimitStateCount> m_gDC;
-   std::array<Float64, pgsTypes::LimitStateCount> m_gDW;
-   std::array<Float64, pgsTypes::LimitStateCount> m_gCR;
-   std::array<Float64, pgsTypes::LimitStateCount> m_gSH;
-   std::array<Float64, pgsTypes::LimitStateCount> m_gRE;
-   std::array<Float64, pgsTypes::LimitStateCount> m_gPS;
-   std::array<Float64, pgsTypes::LimitStateCount> m_gLL;
-
-   struct TensionStressParams
-   {
-      Float64 coefficient;
-      bool bLimitStress;
-      Float64 fMax;
-      TensionStressParams() {}
-      TensionStressParams(Float64 a, bool b, Float64 c) : coefficient(a), bLimitStress(b), fMax(c) {}
-      bool operator==(const TensionStressParams& other) const
-      {
-         if (!IsEqual(coefficient, other.coefficient) || bLimitStress != other.bLimitStress)
-            return false;
-
-         if (bLimitStress && !IsEqual(fMax, other.fMax))
-            return false;
-
-         return true;
-      }
-      bool operator!=(const TensionStressParams& other) const
-      {
-         return !operator==(other);
-      }
-   };
-   std::array<TensionStressParams, pgsTypes::lrLoadRatingTypeCount> m_AllowableTensileStress; // index is load rating type
-   std::array<bool, pgsTypes::lrLoadRatingTypeCount>    m_bCheckYieldStress; // index is load rating type
-   std::array<bool, pgsTypes::lrLoadRatingTypeCount>    m_bRateForStress; // index is load rating type
-   std::array<bool, pgsTypes::lrLoadRatingTypeCount>    m_bRateForShear; // index is load rating type
-   std::array<bool, pgsTypes::lrLoadRatingTypeCount>    m_bEnableRating; // index is load rating type
-   Int16 m_ADTT; // < 0 = Unknown
-   Float64 m_AllowableYieldStressCoefficient; // fr <= xfy for Service I permit rating
-
-   // Environment Data
-   pgsTypes::ExposureCondition m_ExposureCondition;
-   pgsTypes::ClimateCondition m_ClimateCondition;
-   Float64 m_RelHumidity;
 
    // Alignment Data
    Float64 m_AlignmentOffset_Temp;
@@ -787,84 +784,17 @@ private:
    void UpdateJackingForce(const CSegmentKey& segmentKey);
    mutable bool m_bUpdateJackingForce;
 
-   // Specification Data
-   std::_tstring m_Spec;
-   const SpecLibraryEntry* m_pSpecEntry;
+   using LiveLoadSelection = ProjectLiveLoads::LiveLoadSelection;
+   using LiveLoadSelectionContainer = ProjectLiveLoads::LiveLoadSelectionContainer;
+   using LiveLoadSelectionIterator = LiveLoadSelectionContainer::iterator;
+   using TensionStressParams = ProjectRating::TensionStressParams;
 
-
-   // Live load selection
-   struct LiveLoadSelection
-   {
-      std::_tstring                 EntryName;
-      const LiveLoadLibraryEntry* pEntry; // nullptr if this is a system defined live load (HL-93)
-
-      LiveLoadSelection() { pEntry = nullptr; }
-
-      bool operator==(const LiveLoadSelection& other) const
-      { return pEntry == other.pEntry; }
-
-      bool operator<(const LiveLoadSelection& other) const
-      { return EntryName < other.EntryName; }
-   };
-
-   typedef std::set<LiveLoadSelection> LiveLoadSelectionContainer;
-   typedef LiveLoadSelectionContainer::iterator LiveLoadSelectionIterator;
-
-   // index is pgsTypes::LiveLoadTypes constant
-   std::array<LiveLoadSelectionContainer, pgsTypes::lltLiveLoadTypeCount> m_SelectedLiveLoads;
-   std::array<Float64, pgsTypes::lltLiveLoadTypeCount> m_TruckImpact;
-   std::array<Float64, pgsTypes::lltLiveLoadTypeCount> m_LaneImpact;
-   std::array<PedestrianLoadApplicationType, 3> m_PedestrianLoadApplicationType; // lltDesign, lltPermit, lltFatigue only
-
-   std::vector<std::_tstring> m_ReservedLiveLoads; // reserved live load names (names not found in library)
    bool IsReservedLiveLoad(const std::_tstring& strName) const;
 
-   WBFL::LRFD::RangeOfApplicabilityAction m_RangeOfApplicabilityAction;
    bool m_bGetIgnoreROAFromLibrary; // if true, we are reading old input... get the Ignore ROA setting from the spec library entry
-
-   // Load Modifiers
-   ILoadModifiers::Level m_DuctilityLevel;
-   ILoadModifiers::Level m_ImportanceLevel;
-   ILoadModifiers::Level m_RedundancyLevel;
-   Float64 m_DuctilityFactor;
-   Float64 m_ImportanceFactor;
-   Float64 m_RedundancyFactor;
 
    // Load Factors
    CLoadFactors m_LoadFactors;
-
-   //
-   // Prestress Losses
-   //
-
-   // if true, the time dependent effect is ignores in the time-step analysis
-   bool m_bIgnoreCreepEffects;
-   bool m_bIgnoreShrinkageEffects;
-   bool m_bIgnoreRelaxationEffects;
-
-   // General Lump Sum Losses
-   bool m_bGeneralLumpSum; // if true, the loss method specified in the project criteria is ignored
-                           // and general lump sum losses are used
-   Float64 m_BeforeXferLosses;
-   Float64 m_AfterXferLosses;
-   Float64 m_LiftingLosses;
-   Float64 m_ShippingLosses;
-   Float64 m_BeforeTempStrandRemovalLosses;
-   Float64 m_AfterTempStrandRemovalLosses;
-   Float64 m_AfterDeckPlacementLosses;
-   Float64 m_AfterSIDLLosses;
-   Float64 m_FinalLosses;
-
-   // Post-tension Tendon
-   Float64 m_Dset_PT;
-   Float64 m_WobbleFriction_PT;
-   Float64 m_FrictionCoefficient_PT;
-
-   // Post-tension Temporary Top Strand
-   Float64 m_Dset_TTS;
-   Float64 m_WobbleFriction_TTS;
-   Float64 m_FrictionCoefficient_TTS;
-
 
    Float64 m_ConstructionLoad;
 
@@ -874,14 +804,19 @@ private:
 
    Uint32 m_PendingEvents;
    int m_EventHoldCount;
+
+   /// Returns the events of the views, or nullptr. TOGA and projects without windows don't have them.
+   std::shared_ptr<IUIEvents> GetUIEvents();
+   std::optional<std::weak_ptr<IUIEvents>> m_pUIEvents; // empty until it is looked up
    bool m_bFiringEvents;
    std::map<CGirderKey,Uint32> m_PendingEventsHash; // girders that have pending events
-   std::vector<CBridgeChangedHint*> m_PendingBridgeChangedHints;
+   std::vector<std::unique_ptr<CBridgeChangedHint>> m_PendingBridgeChangedHints;
 
    // Callback methods for structured storage map
    static HRESULT SpecificationProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
    static HRESULT RatingSpecificationProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
    static HRESULT UnitModeProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
+   static HRESULT InputRuleSetProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
    static HRESULT AlignmentProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
    static HRESULT ProfileProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
    static HRESULT SuperelevationProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
@@ -909,6 +844,9 @@ private:
    static HRESULT EffectiveFlangeWidthProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
    static HRESULT LossesProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
 
+   /// Corrects input of old files that breaks a rule, and lists the corrections in the Status Center
+   void CorrectTemporaryStrandUsage();
+
    void ValidateStrands(const CSegmentKey& segmentKey,CPrecastSegmentData* pSegment,bool fromLibrary);
    void ConvertLegacyDebondData(CPrecastSegmentData* pSegment, const GirderLibraryEntry* pGdrEntry);
    void ConvertLegacyExtendedStrandData(CPrecastSegmentData* pSegment, const GirderLibraryEntry* pGdrEntry);
@@ -934,6 +872,7 @@ private:
    HRESULT FireContinuityRelatedSpanChange(const CSpanKey& spanKey,Uint32 lHint); 
 
    void UseBridgeLibraryEntries();
+   template <class F> void EditBridge(LPCTSTR name, bool bIsDifferent, F change); // ProjectAgentBridgeEdits.cpp
    void UseGirderLibraryEntries();
    void FixUpGirderFamilyName();
    void UseSegmentLibraryEntries(CPrecastSegmentData* pSegment);
@@ -944,6 +883,16 @@ private:
    void ReleaseSegmentLibraryEntries(CPrecastSegmentData* pSegment);
    void ReleaseDuctLibraryEntries();
    void ReleaseDuctLibraryEntries(CPrecastSegmentData* pSegment);
+   void RequireBridgeLibraryEntries() const; ///< throws PGS::XInput if the bridge has the name of an entry that isn't in the library, unless the file came with it
+   void RepairMissingBridgeLibraryEntries(); ///< for a file that was just opened: replaces haul trucks that aren't in the library, and tells the user about other names
+   void ForEachMissingBridgeLibraryEntry(const std::function<void(const WBFL::Library::ILibrary& library, const std::_tstring& name)>& action) const;
+   std::set<std::pair<std::_tstring, std::_tstring>> m_EntriesMissingInFile; ///< library and name of the entries that were missing when the file was opened
+
+   // Put back an earlier value of the input, for a rollback, Undo and Redo (EditableProject.cpp)
+   void RestoreBridge(const CBridgeDescription2& bridge);
+   void RestoreSpecification(const ProjectSpecification& specification);
+   void RestoreRating(const ProjectRating& rating);
+   void RestoreLiveLoads(const ProjectLiveLoads& liveLoads);
 
    void UpdateConcreteMaterial();
    void UpdateTimeDependentMaterials();
@@ -956,6 +905,8 @@ private:
    DECLARE_STRSTORAGEMAP(CProjectAgentImp)
 
    psgLibraryManager* m_pLibMgr;
+   friend CEditableProject;
+   friend CBridgeLibraryEntryScope;
    pgsLibraryEntryObserver m_LibObserver;
    friend pgsLibraryEntryObserver;
 
@@ -999,6 +950,10 @@ private:
    // Girder bearing data was added in 7/2017. Prior to that, support width was in the connection library and was used to compute face of support.
    // Need to upgrade information to new bearing data struct
    void UpgradeBearingData();
+
+   // Last, because they refer to the data above
+   CProjectEditCheck m_Check{ m_BridgeDescription, m_LoadManager, m_pLibMgr };
+   CEditableProject m_Edits{ *this }; ///< every function that changes input does it in an EditScope on this
 };
 
 #endif //__PROJECTAGENT_H_

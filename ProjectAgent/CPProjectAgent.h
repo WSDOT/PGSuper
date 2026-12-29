@@ -23,10 +23,11 @@
 #include <PsgLib\Keys.h>
 #include <System\Flags.h>
 
+#include <IFace/RatingSpecification.h>
+
 #define EVT_PROJECTPROPERTIES    0x0001
-//#define EVT_UNITS                0x0002
 #define EVT_EXPOSURECONDITION    0x0004
-#define EVT_CLIMATECONDITION     0x0004
+#define EVT_CLIMATECONDITION     0x0002
 #define EVT_RELHUMIDITY          0x0008
 #define EVT_BRIDGE               0x0010
 #define EVT_SPECIFICATION        0x0020
@@ -163,11 +164,12 @@ public:
       if ( 0 < pT->m_EventHoldCount )
       {
          WBFL::System::SetFlags(pT->m_PendingEvents,EVT_BRIDGE);
-         pT->m_PendingBridgeChangedHints.push_back(pHint);
+         pT->m_PendingBridgeChangedHints.emplace_back(pHint);
          return S_OK;
       }
 
-      if (pT->m_pSpecEntry->GetPrestressLossCriteria().LossMethod != PrestressLossCriteria::LossMethodType::TIME_STEP)
+      // An edit that is committed has done this already (CEditableProject::CompleteEdit). Nothing may change the data after that
+      if (!pT->m_Edits.IsFiringEvents() && pT->m_Specification.pEntry->GetPrestressLossCriteria().LossMethod != PrestressLossCriteria::LossMethodType::TIME_STEP)
       {
          pT->CreatePrecastGirderBridgeTimelineEvents();
       }

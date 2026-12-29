@@ -24,6 +24,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
 #include <PsgLib\PointLoadData.h>
 
 
@@ -47,6 +48,17 @@ m_Description(_T(""))
 {
    m_bLoadOnCantilever[pgsTypes::metStart] = false;
    m_bLoadOnCantilever[pgsTypes::metEnd]   = false;
+}
+
+void CPointLoadData::Validate(WBFL::System::ValidationReport& report) const
+{
+   using namespace WBFL::System;
+   RequireNumber(report, m_Magnitude, _T("PGS.Load.Magnitude"), _T("The magnitude of the load"));
+   RequireZeroOrMore(report, m_Location, _T("PGS.Load.Location"), _T("The location of the load"));
+   if (m_Fractional && !::IsLE(m_Location, 1.0))
+   {
+      report.AddError(_T("PGS.Load.FractionalLocation"), _T("A location that is a fraction of the span can't be more than 1."), { {_T("location"), m_Location} });
+   }
 }
 
 bool CPointLoadData::operator == (const CPointLoadData& rOther) const

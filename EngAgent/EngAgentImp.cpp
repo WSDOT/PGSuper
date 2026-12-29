@@ -25,7 +25,7 @@
 #include "stdafx.h"
 #include <System\Logger.h>
 #include "EngAgentImp.h"
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include "GirderHandlingChecker.h"
 #include "GirderLiftingChecker.h"
@@ -63,7 +63,6 @@
 using namespace WBFL::Reporter;
 
 
-#define VALIDATE(x) {if ( !Validate((x)) ) THROW_SHUTDOWN("Fatal Error in Engineer Agent",XREASON_AGENTVALIDATIONFAILURE,true);}
 #define INVALIDATE(x) Invalidate((x))
 #define CLEAR_ALL       0
 #define LOSSES          1
@@ -261,39 +260,10 @@ void CEngAgentImp::InvalidateAll()
    InvalidateFpc();
    InvalidateShearCritSection();
 
-   pgsMomentCapacityEngineer* pOldEng = m_pMomentCapacityEngineer.release();
-   m_pMomentCapacityEngineer = std::make_unique<pgsMomentCapacityEngineer>(m_pBroker, m_StatusGroupID);
-#if defined _USE_MULTITHREADING
-   m_ThreadManager.CreateThread(CEngAgentImp::DeleteMomentCapacityEngineer, (LPVOID)(pOldEng));
-#else
-   CEngAgentImp::DeleteMomentCapacityEngineer((LPVOID)(pOldEng));
-#endif
-
-   pgsPrincipalWebStressEngineer* pOld = m_pPrincipalWebStressEngineer.release();
-   m_pPrincipalWebStressEngineer = std::make_unique<pgsPrincipalWebStressEngineer>(m_pBroker, m_StatusGroupID);
-#if defined _USE_MULTITHREADING
-   m_ThreadManager.CreateThread(CEngAgentImp::DeletePrincipalWebStressEngineer, (LPVOID)(pOld));
-#else
-   CEngAgentImp::DeletePrincipalWebStressEngineer((LPVOID)(pOld));
-#endif
-}
-
-UINT CEngAgentImp::DeleteMomentCapacityEngineer(LPVOID pParam)
-{
-   WBFL_LOG(_T("PGS.EngAgent"), Debug, _T("Begin: DeleteMomentCapacityEngineer"));
-   pgsMomentCapacityEngineer* pEng = (pgsMomentCapacityEngineer*)pParam;
-   delete pEng;
-   WBFL_LOG(_T("PGS.EngAgent"), Debug, _T("End: DeleteMomentCapacityEngineer"));
-   return 0;
-}
-
-UINT CEngAgentImp::DeletePrincipalWebStressEngineer(LPVOID pParam)
-{
-   WBFL_LOG(_T("PGS.EngAgent"), Debug, _T("Begin: DeletePrincipalWebStressEngineer"));
-   pgsPrincipalWebStressEngineer* pEng = (pgsPrincipalWebStressEngineer*)pParam;
-   delete pEng;
-   WBFL_LOG(_T("PGS.EngAgent"), Debug, _T("End: DeletePrincipalWebStressEngineer"));
-   return 0;
+   // the engineers have large caches: the old ones are deleted in the background
+   auto& deleter = m_pBroker->GetDeferredDeleter();
+   deleter.Dispose(std::exchange(m_pMomentCapacityEngineer, std::make_unique<pgsMomentCapacityEngineer>(m_pBroker, m_StatusGroupID)));
+   deleter.Dispose(std::exchange(m_pPrincipalWebStressEngineer, std::make_unique<pgsPrincipalWebStressEngineer>(m_pBroker, m_StatusGroupID)));
 }
 
 //-----------------------------------------------------------------------------
@@ -305,7 +275,7 @@ void CEngAgentImp::InvalidateHaunch()
 //-----------------------------------------------------------------------------
 void CEngAgentImp::InvalidateLosses()
 {
-   LOG("Invalidating losses");
+   WBFL_LOG(_T("PGS.Engineer"), Debug, _T("The calculated losses can't be used any more"));
    m_TransferLengthEngineer->Invalidate();
    m_DevelopmentLengthEngineer->Invalidate();
    m_PsForceEngineer->Invalidate();
@@ -374,7 +344,7 @@ void CEngAgentImp::ValidateLiveLoadDistributionFactors(const CGirderKey& girderK
 //-----------------------------------------------------------------------------
 void CEngAgentImp::InvalidateLiveLoadDistributionFactors()
 {
-   LOG("Invalidating live load distribution factors");
+   WBFL_LOG(_T("PGS.Engineer"), Debug, _T("The calculated live load distribution factors can't be used any more"));
    m_pDistFactorEngineer = nullptr;
    m_bAreDistFactorEngineersValidated = false;
 }
@@ -382,7 +352,7 @@ void CEngAgentImp::InvalidateLiveLoadDistributionFactors()
 //-----------------------------------------------------------------------------
 void CEngAgentImp::InvalidateArtifacts()
 {
-   LOG("Invalidating artifacts");
+   WBFL_LOG(_T("PGS.Engineer"), Debug, _T("The calculated artifacts can't be used any more"));
    m_Designer->ClearArtifacts();
 
    m_LiftingArtifacts.clear();
@@ -392,7 +362,7 @@ void CEngAgentImp::InvalidateArtifacts()
 //-----------------------------------------------------------------------------
 void CEngAgentImp::InvalidateRatingArtifacts()
 {
-   LOG("Invalidating rating artifacts");
+   WBFL_LOG(_T("PGS.Engineer"), Debug, _T("The calculated rating artifacts can't be used any more"));
    int size = sizeof(m_RatingArtifacts)/sizeof(std::map<RatingArtifactKey,pgsRatingArtifact>);
    for ( int i = 0; i < size; i++ )
    {
@@ -464,7 +434,7 @@ const pgsRatingArtifact* CEngAgentImp::FindRatingArtifact(const CGirderKey& gird
 //-----------------------------------------------------------------------------
 void CEngAgentImp::InvalidateShearCapacity()
 {
-   LOG(_T("Invalidating shear capacities"));
+   WBFL_LOG(_T("PGS.Engineer"), Debug, _T("The calculated shear capacities can't be used any more"));
 #pragma Reminder("UPDATE: this should be done in a worker thread... see BridgeAgent")
    IndexType size = sizeof(m_ShearCapacity)/sizeof(ShearCapacityContainer);
    for (IndexType idx = 0; idx < size; idx++ )
@@ -522,7 +492,7 @@ const FPCDETAILS* CEngAgentImp::ValidateFpc(const pgsPointOfInterest& poi) const
 //-----------------------------------------------------------------------------
 void CEngAgentImp::InvalidateFpc()
 {
-   LOG(_T("Invalidating Fpc"));
+   WBFL_LOG(_T("PGS.Engineer"), Debug, _T("The calculated Fpc can't be used any more"));
    m_Fpc.clear();
 }
 
@@ -530,7 +500,7 @@ void CEngAgentImp::InvalidateFpc()
 //-----------------------------------------------------------------------------
 void CEngAgentImp::InvalidateShearCritSection()
 {
-   LOG(_T("Invalidating critical section for shear"));
+   WBFL_LOG(_T("PGS.Engineer"), Debug, _T("The calculated critical section for shear can't be used any more"));
    IndexType size = sizeof(m_CritSectionDetails)/sizeof(std::map<CGirderKey,std::vector<CRITSECTDETAILS>>);
    for (IndexType idx = 0; idx < size; idx++ )
    {
@@ -732,9 +702,6 @@ std::vector<CRITSECTDETAILS> CEngAgentImp::CalculateShearCritSection(pgsTypes::L
 
       // create a graph for dv and 0.5d*dv*cot(theta)
       // create intercept lines as well since we are looping on poi.
-      LOG(_T(""));
-      LOG(_T("Critical Section Intercept graph"));
-      LOG(_T("Location , Dv, Theta, 0.5*Dv*cotan(theta), Y"));
       for(const pgsPointOfInterest& poi : vPoi)
       {
          CRITSECTIONDETAILSATPOI csdp;
@@ -791,10 +758,8 @@ std::vector<CRITSECTDETAILS> CEngAgentImp::CalculateShearCritSection(pgsTypes::L
          // the intercept line is the line of unity
          unity.AddPoint( x, x );
 
-         LOG(poi.GetDistFromStart()<<_T(", ")<<csdp.Dv<<_T(", ")<<csdp.Theta<<_T(", ")<<csdp.CotanThetaDv05<<_T(", ")<<x);
       }
 
-      LOG(_T("End of intercept values")<< WBFL::Debug::endl);
 
       // now that the graphs are created, find the intersection of the unity line with the dv and 0.5dvcot(theta) lines
       // determine intersections
@@ -831,7 +796,6 @@ std::vector<CRITSECTDETAILS> CEngAgentImp::CalculateShearCritSection(pgsTypes::L
             csDetails.CsDv.CotanThetaDv05 = 0.0;
          }
 
-         LOG(_T("Dv Intersection = (") << p.X() << _T(", ") << p.Y() << _T(")"));
 
          if (!bThirdEdition)
          {
@@ -856,14 +820,12 @@ std::vector<CRITSECTDETAILS> CEngAgentImp::CalculateShearCritSection(pgsTypes::L
                csDetails.CsDvt.Theta = theta.Evaluate(x1);
                csDetails.CsDvt.CotanThetaDv05 = dv_cos_theta.Evaluate(x1);
 
-               LOG(_T(".5*Dv*cot(theta) Intersection = (") << p.X() << _T(", ") << p.Y() << _T(")"));
             }
             else
             {
                ATLASSERT(nIntersections == 0);
                csDetails.CsDvt.InRange = false;
                csDetails.CsDvt.Intersection = CRITSECTIONDETAILSATPOI::NoIntersection;
-               LOG(_T(".5*Dv*cot(theta) on Left Intersection = No Intersection"));
             }
          }
 
@@ -963,7 +925,7 @@ std::vector<CRITSECTDETAILS> CEngAgentImp::CalculateShearCritSection(pgsTypes::L
          pStatusCenter->Add(std::make_shared<pgsUnknownErrorStatusItem>(m_StatusGroupID, m_scidUnknown, _T(__FILE__), __LINE__, msg.c_str()));
 
          msg += std::_tstring(_T("\nSee Status Center for Details"));
-         THROW_UNWIND(msg.c_str(),-1);
+         PGS_THROW_UNWIND(AnalysisFailed, msg);
       }
    } // next face of support
 
@@ -997,7 +959,6 @@ bool CEngAgentImp::RegisterInterfaces()
 bool CEngAgentImp::Init()
 {
    EAF_AGENT_INIT;
-   CREATE_LOGFILE("EngAgent");
 
    m_pMomentCapacityEngineer = std::make_unique<pgsMomentCapacityEngineer>(m_pBroker,m_StatusGroupID);
    m_pPrincipalWebStressEngineer = std::make_unique<pgsPrincipalWebStressEngineer>(m_pBroker, m_StatusGroupID);
@@ -1055,7 +1016,6 @@ bool CEngAgentImp::ShutDown()
    UNREGISTER_EVENT_SINK(IEnvironmentEventSink, m_EnvironmentCookie);
    UNREGISTER_EVENT_SINK(ILossParametersEventSink, m_LossParametersCookie);
 
-   CLOSE_LOGFILE;
 
    return true;
 }
@@ -2290,7 +2250,7 @@ Int32 CEngAgentImp::CheckCurvatureRequirements(const pgsPointOfInterest& poi) co
 
       std::_tstring strMsg(msg);
       strMsg += _T("\nSee Status Center for Details");
-      THROW_UNWIND(strMsg.c_str(),-3);
+      PGS_THROW_UNWIND(ModelHasErrors, strMsg);
    }
    else if ( nBeams == 2 )
    {
@@ -2326,7 +2286,7 @@ Int32 CEngAgentImp::CheckCurvatureRequirements(const pgsPointOfInterest& poi) co
          pStatusCenter->Add(std::make_shared<pgsRefinedAnalysisStatusItem>(m_StatusGroupID, m_scidRefinedAnalysis, os.str().c_str()));
 
          os << _T("See Status Center for Details") << std::endl;
-         THROW_UNWIND(os.str().c_str(),XREASON_REFINEDANALYSISREQUIRED);
+         PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
       }
       else
       {
@@ -2418,7 +2378,7 @@ Int32 CEngAgentImp::CheckGirderStiffnessRequirements(const pgsPointOfInterest& p
          pStatusCenter->Add(std::make_shared<pgsRefinedAnalysisStatusItem>(m_StatusGroupID, m_scidRefinedAnalysis, os.str().c_str()));
 
          os << _T("See Status Center for Details") << std::endl;
-         THROW_UNWIND(os.str().c_str(),XREASON_REFINEDANALYSISREQUIRED);
+         PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
       }
       else
       {
@@ -2510,7 +2470,7 @@ Int32 CEngAgentImp::CheckParallelGirderRequirements(const pgsPointOfInterest& po
             pStatusCenter->Add(std::make_shared<pgsRefinedAnalysisStatusItem>(m_StatusGroupID, m_scidRefinedAnalysis, os.str().c_str()));
 
             os << _T("See Status Center for Details") << std::endl;
-            THROW_UNWIND(os.str().c_str(),XREASON_REFINEDANALYSISREQUIRED);
+            PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
          }
          else
          {
@@ -4129,28 +4089,24 @@ void CEngAgentImp::ReportHorizontalTensionTieForceCheckDetails(const pgsGirderAr
 // IBridgeDescriptionEventSink
 HRESULT CEngAgentImp::OnBridgeChanged(CBridgeChangedHint* pHint)
 {
-   LOG(_T("OnBridgeChanged Event Received"));
    InvalidateAll();
    return S_OK;
 }
 
 HRESULT CEngAgentImp::OnGirderFamilyChanged()
 {
-   LOG(_T("OnGirderFamilyChanged Event Received"));
    InvalidateAll();
    return S_OK;
 }
 
 HRESULT CEngAgentImp::OnGirderChanged(const CGirderKey& girderKey,Uint32 lHint)
 {
-   LOG(_T("OnGirderChanged Event Received"));
    InvalidateAll();
    return S_OK;
 }
 
 HRESULT CEngAgentImp::OnLiveLoadChanged()
 {
-   LOG(_T("OnLiveLoadChanged Event Received"));
    InvalidateAll();
 //   InvalidateArtifacts();
 //   InvalidateShearCapacity();
@@ -4161,7 +4117,6 @@ HRESULT CEngAgentImp::OnLiveLoadChanged()
 
 HRESULT CEngAgentImp::OnLiveLoadNameChanged(LPCTSTR strOldName,LPCTSTR strNewName)
 {
-   LOG(_T("OnLiveLoadNameChanged Event Received"));
    return S_OK;
 }
 
@@ -4175,7 +4130,6 @@ HRESULT CEngAgentImp::OnConstructionLoadChanged()
 // ISpecificationEventSink
 HRESULT CEngAgentImp::OnSpecificationChanged()
 {
-   LOG(_T("OnSpecificationChanged Event Received"));
    InvalidateAll();
 
    return S_OK;
@@ -4191,7 +4145,6 @@ HRESULT CEngAgentImp::OnAnalysisTypeChanged()
 // IRatingSpecificationEventSink
 HRESULT CEngAgentImp::OnRatingSpecificationChanged()
 {
-   LOG(_T("OnRatingSpecificationChanged Event Received"));
    InvalidateRatingArtifacts();
 
    // invalidate shear capacities and critical sections associated with rating limit states

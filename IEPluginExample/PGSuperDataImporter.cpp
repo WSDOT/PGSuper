@@ -73,13 +73,15 @@ HRESULT CPGSuperDataImporter::Import(std::shared_ptr<WBFL::EAF::Broker> pBroker)
       alignmentData.xRefPoint = 50;
       alignmentData.yRefPoint = 50;
 
-      GET_IFACE2(pBroker, IEvents, pEvents);
-      pEvents->HoldEvents();
+      // An edit makes all changes of an import one step in the Undo list, and puts everything back if something fails.
+      // Each function that changes the project is an edit of its own, so this isn't needed for one change.
+      GET_IFACE2(pBroker, IProjectEdit, pProjectEdit);
+      auto edit = pProjectEdit->Edit(_T("Import alignment"));
 
       GET_IFACE2(pBroker, IRoadwayData, pRoadway);
       pRoadway->SetAlignmentData2(alignmentData);
 
-      pEvents->FirePendingEvents();
+      edit.Commit();
 
       return S_OK;
    }

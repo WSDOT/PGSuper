@@ -62,7 +62,7 @@ public:
 class CGirderModelManager
 {
 public:
-   CGirderModelManager(SHARED_LOGFILE lf,std::weak_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID);
+   CGirderModelManager(std::weak_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID);
 
    void Clear();
    void DumpAnalysisModels(GirderIndexType gdrLineIdx) const;
@@ -284,15 +284,14 @@ public:
    Float64 GetStressFromGirderPT(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation stressLocation, DuctIndexType ductIdx) const;
 
    // this methods need to be public so the PGSuperLoadCombinationResponse object use them
+   inline std::shared_ptr<WBFL::EAF::Broker> GetBroker() const { return m_pBroker.lock(); } // for use within function scope
    void GetVehicularLoad(ILBAMModel* pModel,LiveLoadModelType llType,VehicleIndexType vehicleIdx,IVehicularLoad** pVehicle) const;
    void CreateAxleConfig(ILBAMModel* pModel,ILiveLoadConfiguration* pConfig,AxleConfiguration* pAxles) const;
    pgsTypes::LimitState GetLimitStateFromLoadCombination(CComBSTR bstrLoadCombination) const;
    std::vector<std::_tstring> GetVehicleNames(pgsTypes::LiveLoadType llType,const CGirderKey& girderKey) const;
 
 private:
-	DECLARE_SHARED_LOGFILE;
    std::weak_ptr<WBFL::EAF::Broker> m_pBroker; // must be a weak reference to break circular reference with agent
-   inline std::shared_ptr<WBFL::EAF::Broker> GetBroker() const { return m_pBroker.lock(); } // for use within function scope
    StatusGroupIDType m_StatusGroupID;
    mutable CComPtr<IIDArray> m_LBAMPoi;   // array for LBAM poi (this will be a problem for concurrency)
    CComPtr<ILBAMLRFDFactory3> m_LBAMUtility;

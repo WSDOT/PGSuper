@@ -83,9 +83,6 @@ void txnEditGirder::Execute()
    
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents, pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    m_OldGirderData.clear();
 
@@ -163,9 +160,6 @@ void txnEditGirder::Undo()
    
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents, pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    std::set<txnEditGirderData>::iterator iter(m_OldGirderData.begin());
    std::set<txnEditGirderData>::iterator end(m_OldGirderData.end());

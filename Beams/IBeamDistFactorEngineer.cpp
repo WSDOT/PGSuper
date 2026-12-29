@@ -23,7 +23,7 @@
 #include "stdafx.h"
 #include "Beams.h"
 #include <Beams/IBeamDistFactorEngineer.h>
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 #include <Units\Convert.h>
 #include <PsgLib\TrafficBarrierEntry.h>
 #include <PsgLib\SpecLibraryEntry.h>

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
 
 #include <PsgLib/SpanData2.h>
 #include <PsgLib/BridgeDescription2.h>
@@ -2626,6 +2627,49 @@ void CPierData2::SetDiaphragmLoadType(pgsTypes::PierFaceType pierFace,Connection
 Float64 CPierData2::GetDiaphragmLoadLocation(pgsTypes::PierFaceType pierFace) const
 {
    return m_DiaphragmLoadLocation[pierFace];
+}
+
+void CPierData2::Validate(WBFL::System::ValidationReport& report) const
+{
+   using enum ConnectionLibraryEntry::EndDistanceMeasurementType;
+   const auto connectionData = IsConnectionDataAvailable(); // it isn't used where girders are continuous over the pier
+
+   for (auto face : { pgsTypes::Back, pgsTypes::Ahead })
+   {
+      if (GetSpan(face) == nullptr) continue; // the input for this side isn't used
+
+      // The end distance can be measured from the bearing or from the pier. From the pier, an end distance longer than the
+      // bearing offset puts the end of the girder in the span, past its bearing.
+      const auto [endDistance, endMeasure] = GetGirderEndDistance(face, true);
+      const auto [bearingOffset, bearingMeasure] = GetBearingOffset(face, true);
+      const bool isUsed = connectionData == pcfBothFaces || connectionData == (face == pgsTypes::Back ? pcfBackOnly : pcfAheadOnly);
+      if (isUsed && (endMeasure == FromPierAlongGirder || endMeasure == FromPierNormalToPier) && !::IsLE(endDistance, bearingOffset))
+      {
+         report.AddError(_T("PGS.Pier.EndDistance"), _T("The end distance must be less than or equal to the bearing offset when it is measured from the pier."), { {_T("end distance"), endDistance}, {_T("bearing offset"), bearingOffset} });
+      }
+
+      if (GetDiaphragmLoadType(face) == ConnectionLibraryEntry::DiaphragmLoadType::ApplyAtSpecifiedLocation)
+      {
+         WBFL::System::RequireZeroOrMore(report, GetDiaphragmLoadLocation(face), _T("PGS.Pier.DiaphragmLocation"), _T("The distance from the bearing to the diaphragm"));
+      }
+   }
+
+   if (IsBoundaryPier())
+   {
+      const auto types = m_pBridgeDesc->GetBoundaryConditionTypes(GetIndex());
+      if (std::find(types.begin(), types.end(), GetBoundaryConditionType()) == types.end())
+      {
+         report.AddError(_T("PGS.Pier.BoundaryCondition"), _T("The boundary condition can't be used at this pier."));
+      }
+   }
+   else
+   {
+      const auto types = m_pBridgeDesc->GetPierSegmentConnectionTypes(GetIndex());
+      if (std::find(types.begin(), types.end(), GetSegmentConnectionType()) == types.end())
+      {
+         report.AddError(_T("PGS.Pier.SegmentConnection"), _T("The connection of the segments can't be used at this pier."));
+      }
+   }
 }
 
 void CPierData2::SetDiaphragmLoadLocation(pgsTypes::PierFaceType pierFace,Float64 loc)

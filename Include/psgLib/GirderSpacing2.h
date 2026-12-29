@@ -23,6 +23,7 @@
 #pragma once
 
 #include "PsgLibLib.h"
+#include <System\ValidationReport.h>
 
 class CPierData2;
 class CTemporarySupportData;
@@ -158,6 +159,14 @@ public:
    // If model uses joint spacing and the joint spacing is measured along a pier line or CL Bearing line,
    // the top width of the girder needs to be adjusted by the skew angle.
    Float64 GetSpacingWidth(Float64 skew) const; 
+
+   /// Returns the least and greatest spacing the girders of a spacing group can have. This is for the girders on both sides of each space.
+   /// @param skew skew angle of the pier or temporary support. It is used if the spacing is measured along it.
+   std::pair<Float64, Float64> GetAllowableSpacing(GroupIndexType spacingGroupIdx, Float64 skew) const;
+
+   /// Adds the problems with the spacing of the girders to the report. If the spacing is measured along a pier, only the lower limit
+   /// normal to the girders is checked, because the skew angle isn't part of the data.
+   void Validate(WBFL::System::ValidationReport& report) const;
 
    // Returns the width of the girder spacing from the left most girder to
    // the specified girder index (summation of the individual spaces).

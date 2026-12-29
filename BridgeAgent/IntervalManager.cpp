@@ -55,10 +55,9 @@
 #define ASSERT_VALID
 #endif
 
-inline CGirderKey GetSafeGirderKey(const CGirderKey& oldKey)
+inline CGirderKey GetSafeGirderKey(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CGirderKey& oldKey)
 {
    // called if there is an unequal number of girders per group, and this one has less. use the right-most girder
-   auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IBridge,pBridge);
 
    GirderIndexType gdrIdx = pBridge->GetGirderCount(oldKey.groupIndex)-1;
@@ -66,9 +65,9 @@ inline CGirderKey GetSafeGirderKey(const CGirderKey& oldKey)
    return CGirderKey(oldKey.groupIndex, gdrIdx);
 }
 
-inline CSegmentKey GetSafeSegmentKey(const CSegmentKey& key)
+inline CSegmentKey GetSafeSegmentKey(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CSegmentKey& key)
 {
-   return CSegmentKey(GetSafeGirderKey(key), key.segmentIndex);
+   return CSegmentKey(GetSafeGirderKey(pBroker, key), key.segmentIndex);
 }
 
 bool IsClosureJointCuring(Float64 curingStart,Float64 curingEnd,Float64 closureCuringStart,Float64 closureCuringEnd)
@@ -88,11 +87,12 @@ CIntervalManager::CIntervalManager()
    m_StatusGroupID = INVALID_ID;
 }
 
-void CIntervalManager::Init(StatusGroupIDType statusGroupID)
+void CIntervalManager::Init(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID)
 {
+   m_pBroker = std::move(pBroker);
    m_StatusGroupID = statusGroupID;
 
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
    GET_IFACE2(broker, IEAFStatusCenter, pStatusCenter);
    m_scidTimelineError = pStatusCenter->RegisterCallback(std::make_shared<pgsTimelineStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
 }
@@ -101,7 +101,7 @@ void CIntervalManager::BuildIntervals(const CTimelineManager* pTimelineMgr)
 {
    // this method builds the analysis interval sequence as well as defines the stage model
    // for the generic bridge model.
-   auto broker = EAFGetBroker();
+   auto broker = m_pBroker.lock();
 
    int result = pTimelineMgr->Validate();
    if (result != TLM_SUCCESS)
@@ -396,7 +396,7 @@ IntervalIndexType CIntervalManager::GetFirstStressStrandInterval(const CGirderKe
       else
       {
          // probably an unequal number of girders per group, and this one has less.
-         CGirderKey newKey = GetSafeGirderKey(girderKey);
+         CGirderKey newKey = GetSafeGirderKey(m_pBroker.lock(), girderKey);
 
          found = m_StrandStressingSequenceIntervalLimits.find(newKey);
          return found->second.second; // this will crash if not found, so no bother with assert
@@ -435,7 +435,7 @@ IntervalIndexType CIntervalManager::GetLastStressStrandInterval(const CGirderKey
       else
       {
          // probably an unequal number of girders per group, and this one has less.
-         CGirderKey newKey = GetSafeGirderKey(girderKey);
+         CGirderKey newKey = GetSafeGirderKey(m_pBroker.lock(), girderKey);
 
          found = m_StrandStressingSequenceIntervalLimits.find(newKey);
          return found->second.second; // this will crash if not found, so no bother with assert
@@ -454,7 +454,7 @@ IntervalIndexType CIntervalManager::GetStressStrandInterval(const CSegmentKey& s
    else
    {
       // there is an unequal number of girders per group, and this one has less. use the right-most girder
-      CSegmentKey newkey(GetSafeSegmentKey(segmentKey));
+      CSegmentKey newkey(GetSafeSegmentKey(m_pBroker.lock(), segmentKey));
 
       found = m_StressStrandIntervals.find(newkey);
       return found->second; // this will crash if not found, so no bother with assert
@@ -482,7 +482,7 @@ IntervalIndexType CIntervalManager::GetPrestressReleaseInterval(const CSegmentKe
    else
    {
       // probably an unequal number of girders per group, and this one has less.
-      CSegmentKey newKey = GetSafeSegmentKey(segmentKey);
+      CSegmentKey newKey = GetSafeSegmentKey(m_pBroker.lock(), segmentKey);
 
       found = m_ReleaseIntervals.find(newKey);
       return found->second; // this will crash if not found, so no bother with assert
@@ -501,7 +501,7 @@ IntervalIndexType CIntervalManager::GetLiftingInterval(const CSegmentKey& segmen
    else
    {
       // probably an unequal number of girders per group, and this one has less.
-      CSegmentKey newKey = GetSafeSegmentKey(segmentKey);
+      CSegmentKey newKey = GetSafeSegmentKey(m_pBroker.lock(), segmentKey);
 
       found = m_SegmentLiftingIntervals.find(newKey);
       return found->second; // this will crash if not found, so no bother with assert
@@ -529,7 +529,7 @@ IntervalIndexType CIntervalManager::GetStorageInterval(const CSegmentKey& segmen
    else
    {
       // probably an unequal number of girders per group, and this one has less.
-      CSegmentKey newKey = GetSafeSegmentKey(segmentKey);
+      CSegmentKey newKey = GetSafeSegmentKey(m_pBroker.lock(), segmentKey);
 
       found = m_SegmentStorageIntervals.find(newKey);
       return found->second; // this will crash if not found, so no bother with assert
@@ -557,7 +557,7 @@ IntervalIndexType CIntervalManager::GetHaulingInterval(const CSegmentKey& segmen
    else
    {
       // probably an unequal number of girders per group, and this one has less.
-      CSegmentKey newKey = GetSafeSegmentKey(segmentKey);
+      CSegmentKey newKey = GetSafeSegmentKey(m_pBroker.lock(), segmentKey);
 
       found = m_SegmentHaulingIntervals.find(newKey);
       return found->second; // this will crash if not found, so no bother with assert
@@ -587,7 +587,7 @@ IntervalIndexType CIntervalManager::GetErectSegmentInterval(const CSegmentKey& s
    else
    {
       // probably an unequal number of girders per group, and this one has less.
-      CSegmentKey newKey = GetSafeSegmentKey(segmentKey);
+      CSegmentKey newKey = GetSafeSegmentKey(m_pBroker.lock(), segmentKey);
 
       found = m_SegmentErectionIntervals.find(newKey);
       return found->second; // this will crash if not found, so no bother with assert
@@ -654,7 +654,7 @@ IntervalIndexType CIntervalManager::GetCastClosureInterval(const CClosureKey& cl
    else
    {
       // probably an unequal number of girders per group, and this one has less.
-      CClosureKey newKey = GetSafeSegmentKey(clousreKey);
+      CClosureKey newKey = GetSafeSegmentKey(m_pBroker.lock(), clousreKey);
 
       found = m_CastClosureIntervals.find(newKey);
       return found->second; // this will crash if not found, so no bother with assert
@@ -1999,7 +1999,7 @@ void CIntervalManager::ProcessStep4(EventIndexType eventIdx, const CTimelineEven
 
       if ( bUserLoad )
       {
-         auto broker = EAFGetBroker();
+         auto broker = m_pBroker.lock();
          GET_IFACE2(broker,IUserDefinedLoadData,pUserDefinedLoadData);
 
          IndexType nUserLoads = applyLoadActivity.GetUserLoadCount();
@@ -2221,7 +2221,7 @@ IntervalIndexType CIntervalManager::GetFirstInterval(const CGirderKey& girderKey
       else
       {
          // probably an unequal number of girders per group, and this one has less.
-         CGirderKey newKey = GetSafeGirderKey( girderKey);
+         CGirderKey newKey = GetSafeGirderKey(m_pBroker.lock(), girderKey);
 
          found = intervalLimits.find(newKey);
          return found->second.second; // this will crash if not found, so no bother with assert
@@ -2260,7 +2260,7 @@ IntervalIndexType CIntervalManager::GetLastInterval(const CGirderKey& girderKey,
       else
       {
          // probably an unequal number of girders per group, and this one has less.
-         CGirderKey newKey = GetSafeGirderKey(girderKey);
+         CGirderKey newKey = GetSafeGirderKey(m_pBroker.lock(), girderKey);
 
          found = intervalLimits.find(newKey);
          return found->second.second; // this will crash if not found, so no bother with assert

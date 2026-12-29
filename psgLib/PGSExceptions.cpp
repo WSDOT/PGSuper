@@ -1,6 +1,6 @@
 ﻿///////////////////////////////////////////////////////////////////////
 // PGSuper - Prestressed Girder SUPERstructure Design and Analysis
-// Copyright Â© 1999-2026  Washington State Department of Transportation
+// Copyright © 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This program is free software; you can redistribute it and/or modify
@@ -34,6 +34,7 @@ std::_tstring XInput::GetReasonText() const
    case Reason::InvalidValue:        return _T("The value isn't valid");
    case Reason::UnknownLibraryEntry: return _T("The library entry doesn't exist");
    case Reason::BridgeCantBeBuilt:   return _T("The bridge can't be built from the input");
+   case Reason::FileNotFromProgram:  return _T("The file has input that the program doesn't save");
    }
    return XBaseT::GetReasonText();
 }

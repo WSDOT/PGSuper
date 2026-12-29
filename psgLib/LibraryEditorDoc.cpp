@@ -226,7 +226,7 @@ WBFL::EAF::Broker::LoadResult CLibraryEditorDoc::LoadTheDocument(WBFL::System::I
 {
    // the library still loads through COM, so use the WBFLTools persistence shim
    WBFL::EAF::UnitMode unitMode;
-   WBFL::Tools::ThrowIfLoadFailed(pgslibLoadLibrary(WBFL::Tools::WrapAsCom(pStrLoad),&m_LibraryManager,&unitMode));
+   pgslibLoadLibrary(WBFL::Tools::WrapAsCom(pStrLoad),&m_LibraryManager,&unitMode);
 
    CEAFApp* pApp = EAFGetApp();
    pApp->SetUnitsMode(unitMode);
@@ -374,7 +374,7 @@ void CLibraryEditorDoc::OnImport()
                      WBFL::Tools::ThrowIfLoadFailed(pStrLoad->get_Property(_T("CLSID"),&var));
                   }
 
-                  if ( !psglibImportEntries(pStrLoad,&m_LibraryManager) )
+                  if ( !psglibImportEntries(pStrLoad,&m_LibraryManager,EAFGetApp()->GetNotificationService()) )
                   {
                      throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::Unspecified, _T(__FILE__), __LINE__);
                   }

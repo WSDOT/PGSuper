@@ -21,6 +21,9 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
+#include <psgLib/GirderLabel.h>
+#include <format>
 #include "DefaultDuctName.h"
 #include <PsgLib\PTData.h>
 #include <PsgLib\BridgeDescription2.h>
@@ -1172,6 +1175,85 @@ bool CDuctData::operator==(const CDuctData& rOther) const
    return true;
 }
 
+namespace
+{
+   // The offset of a duct point is measured from the top or bottom of the girder. The duct can't be on its edge.
+   void RequireOffset(WBFL::System::ValidationReport& report, Float64 offset, const std::_tstring& point)
+   {
+      WBFL::System::RequirePositive(report, offset, _T("PGS.Duct.Offset"), _T("The offset of ") + point);
+   }
+
+   // -1 is 100% of the distance to the high point
+   void RequireBeforeHighPoint(WBFL::System::ValidationReport& report, Float64 distance, const std::_tstring& point)
+   {
+      if (distance <= -1.0) report.AddError(_T("PGS.Duct.AtHighPoint"), point + _T(" can't be at the high point. Use a relative distance that is less than 100%."), { {_T("distance"), distance} });
+   }
+}
+
+void CLinearDuctGeometry::Validate(Float64 girderLength, WBFL::System::ValidationReport& report) const
+{
+   Float64 previous = 0;
+   for (IndexType pntIdx = 0; pntIdx < GetPointCount(); pntIdx++)
+   {
+      Float64 location, offset;
+      OffsetType offsetType;
+      GetPoint(pntIdx, &location, &offset, &offsetType);
+      const auto point = std::format(_T("duct point {}"), LABEL_INDEX(pntIdx));
+
+      RequireOffset(report, offset, point);
+
+      const auto distance = location < 0 ? -location * girderLength : location; // less than zero is a fraction of the length
+      const auto Xg = GetMeasurementType() == FromPrevious ? previous + distance : distance;
+      if (Xg < previous)
+      {
+         report.AddError(_T("PGS.Duct.PointOrder"), std::format(_T("Duct point {} is before duct point {}."), LABEL_INDEX(pntIdx), LABEL_INDEX(pntIdx - 1)), { {_T("location"), Xg}, {_T("previous"), previous} });
+      }
+      else if (!::IsLE(Xg, girderLength, 0.001)) // a millimeter, because locations are typed in feet with a few digits
+      {
+         report.AddError(_T("PGS.Duct.PointOnGirder"), std::format(_T("Duct point {} is beyond the end of the girder."), LABEL_INDEX(pntIdx)), { {_T("location"), Xg}, {_T("length"), girderLength} });
+      }
+      previous = Xg;
+   }
+}
+
+void CParabolicDuctGeometry::Validate(WBFL::System::ValidationReport& report) const
+{
+   PierIndexType startPierIdx, endPierIdx, pierIdx;
+   Float64 dist, offset;
+   OffsetType offsetType;
+
+   GetStartPoint(&pierIdx, &dist, &offset, &offsetType);
+   RequireOffset(report, offset, _T("the start point"));
+
+   GetEndPoint(&pierIdx, &dist, &offset, &offsetType);
+   RequireOffset(report, offset, _T("the end point"));
+
+   GetRange(&startPierIdx, &endPierIdx);
+   for (SpanIndexType spanIdx = startPierIdx; spanIdx < endPierIdx; spanIdx++)
+   {
+      GetLowPoint(spanIdx, &dist, &offset, &offsetType);
+      const auto lowPoint = std::format(_T("the low point in Span {}"), LABEL_SPAN(spanIdx));
+      RequireOffset(report, offset, lowPoint);
+      RequireBeforeHighPoint(report, dist, std::format(_T("The low point in Span {}"), LABEL_SPAN(spanIdx)));
+      if (IsZero(dist)) report.AddError(_T("PGS.Duct.LowPointLocation"), std::format(_T("The distance to the low point in Span {} can't be zero."), LABEL_SPAN(spanIdx)));
+
+      if (startPierIdx < spanIdx)
+      {
+         Float64 leftInflection, rightInflection;
+         GetHighPoint(spanIdx, &leftInflection, &offset, &offsetType, &rightInflection);
+         RequireOffset(report, offset, std::format(_T("the high point at Pier {}"), LABEL_PIER(spanIdx)));
+         RequireBeforeHighPoint(report, leftInflection, std::format(_T("The inflection point before Pier {}"), LABEL_PIER(spanIdx)));
+         RequireBeforeHighPoint(report, rightInflection, std::format(_T("The inflection point after Pier {}"), LABEL_PIER(spanIdx)));
+      }
+   }
+}
+
+void CDuctData::Validate(Float64 girderLength, WBFL::System::ValidationReport& report) const
+{
+   if (DuctGeometryType == CDuctGeometry::Linear) LinearDuctGeometry.Validate(girderLength, report);
+   if (DuctGeometryType == CDuctGeometry::Parabolic) ParabolicDuctGeometry.Validate(report);
+}
+
 void CDuctData::InsertSpan(PierIndexType refPierIdx,pgsTypes::PierFaceType face)
 {
    if ( DuctGeometryType == CDuctGeometry::Parabolic )
@@ -1220,11 +1302,7 @@ HRESULT CDuctData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> 
       var.vt = VT_UI4;
       pStrLoad->get_Property(_T("Size"),&var);
 
-      auto pBroker = EAFGetBroker();
-      GET_IFACE2(pBroker,ILibraryNames,pLibNames);
-      std::vector<std::_tstring> vNames;
-      pLibNames->EnumDuctNames(&vNames);
-      Name = vNames.front();
+      Name = GetDefaultDuctName();
    }
    else
    {

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include "LibraryDisplayUnits.h"
 #include <PsgLib\ConcreteLibraryEntry.h>
 
 #include <System\IStructuredSave.h>
@@ -620,8 +621,7 @@ bool ConcreteLibraryEntry::IsEqual(const ConcreteLibraryEntry& rOther,bool bCons
 
 bool ConcreteLibraryEntry::Compare(const ConcreteLibraryEntry& rOther, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool& bMustRename, bool bReturnOnFirstDifference, bool considerName) const
 {
-   CEAFApp* pApp = EAFGetApp();
-   const WBFL::Units::IndirectMeasure* pDisplayUnits = pApp->GetDisplayUnits();
+   const auto* pDisplayUnits = PGS::Library::GetDisplayUnits();
 
    bMustRename = false;
 

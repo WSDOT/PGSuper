@@ -32,7 +32,6 @@
 
 #include <EAF\EAFDisplayUnits.h>
 
-#include <PGSuperException.h>
 
 #include <PgsExt\StatusItem.h>
 #include <PgsExt\GirderModelFactory.H>
@@ -54,6 +53,8 @@ pgsGirderHandlingChecker::pgsGirderHandlingChecker(std::weak_ptr<WBFL::EAF::Brok
 
 std::unique_ptr<pgsGirderHaulingChecker> pgsGirderHandlingChecker::CreateGirderHaulingChecker()
 {
+   static_assert(std::has_virtual_destructor_v<pgsGirderHaulingChecker>, "the checkers are deleted through this base class");
+
    GET_IFACE2(GetBroker(),ISegmentHaulingSpecCriteria,pSpec);
 
    pgsTypes::HaulingAnalysisMethod method = pSpec->GetHaulingAnalysisMethod();

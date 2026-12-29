@@ -31,7 +31,9 @@
 #include <WBFLGeometry/GeomHelpers.h>
 #include "BridgeHelpers.h"
 #include <PointDefinedArc.h>
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
+#include <System/InvalidateOnException.h>
+#include <CoordGeom/XCoordGeom.h>
 #include "DeckBoundaryBuilder.h"
 #include "GirderRebarChecker.h"
 #include "StrandPoiOrder.h"
@@ -116,7 +118,9 @@ using namespace WBFL::Reporter;
 
 // this agent is "read only" to the external users. however, we do have data that must be changed
 // we cast away constness during validation
-#define VALIDATE(x) {if ( !(const_cast<CBridgeAgentImp*>(this)->Validate((x))) ) THROW_SHUTDOWN(_T("Fatal Error in Bridge Agent"),XREASON_AGENTVALIDATIONFAILURE,true);}
+// Builds the model up to this level. An exception comes through if the bridge can't be modeled.
+// The level is only 0 when the model is asked for while its first level is still being built, which is a programming error.
+#define VALIDATE(x) { const auto validatedLevel = const_cast<CBridgeAgentImp*>(this)->Validate((x)); PRECONDITION(0 < validatedLevel); }
 #define INVALIDATE(x) Invalidate((x))
 
 #define VALIDATE_POINTS_OF_INTEREST(_girder_key_) (const_cast<CBridgeAgentImp*>(this)->ValidatePointsOfInterest(_girder_key_))
@@ -393,48 +397,12 @@ void CBridgeAgentImp::InvalidateSectionProperties(pgsTypes::SectionPropertyType 
 {
    m_AsymmetricGirders = Unknown; // depends on Ixy
 
-   SectPropContainer* pOldSectProps = m_pSectProps[sectPropType].release();
-   m_pSectProps[sectPropType] = std::make_unique<SectPropContainer>();
-
-#if defined _USE_MULTITHREADING
-   m_ThreadManager.CreateThread(CBridgeAgentImp::DeleteSectionProperties,(LPVOID)(pOldSectProps));
-#else
-   CBridgeAgentImp::DeleteSectionProperties((LPVOID)(pOldSectProps));
-#endif
+   m_pBroker->GetDeferredDeleter().Dispose(std::exchange(m_pSectProps[sectPropType], std::make_unique<SectPropContainer>()));
 }
 
 void CBridgeAgentImp::InvalidatePoiLocationCache()
 {
-   PoiLocationCache* pOldCache = m_pPoiLocationCache.release();
-   m_pPoiLocationCache = std::make_unique<PoiLocationCache>();
-#if defined _USE_MULTITHREADING
-   m_ThreadManager.CreateThread(CBridgeAgentImp::DeletePoiLocationCache, (LPVOID)(pOldCache));
-#else
-   CBridgeAgentImp::DeletePoiLocationCache((LPVOID)(pOldCache)));
-#endif
-}
-
-UINT CBridgeAgentImp::DeletePoiLocationCache(LPVOID pParam)
-{
-   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("Begin: DeletePoiLocationCache"));
-   PoiLocationCache* pCache = (std::set<PoiLocation>*)(pParam);
-   pCache->clear();
-   delete pCache;
-   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("End: DeletePoiLocationCache"));
-   return 0;
-}
-
-UINT CBridgeAgentImp::DeleteSectionProperties(LPVOID pParam)
-{
-   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("Begin: DeleteSectionProperties"));
-   
-   SectPropContainer* pSectionProperties = (SectPropContainer*)pParam;
-   pSectionProperties->clear();
-   delete pSectionProperties;
-
-   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("End: DeleteSectionProperties"));
-
-   return 0;
+   m_pBroker->GetDeferredDeleter().Dispose(std::exchange(m_pPoiLocationCache, std::make_unique<PoiLocationCache>()));
 }
 
 pgsPoiMgr* CBridgeAgentImp::CreatePoiManager()
@@ -445,23 +413,7 @@ pgsPoiMgr* CBridgeAgentImp::CreatePoiManager()
 
 void CBridgeAgentImp::InvalidatePointsOfInterest()
 {
-   pgsPoiMgr* pOldPoiMgr = m_pPoiMgr.release();
-   m_pPoiMgr.reset(CreatePoiManager());
-
-#if defined _USE_MULTITHREADING
-   m_ThreadManager.CreateThread(CBridgeAgentImp::DeletePoiManager,(LPVOID)(pOldPoiMgr));
-#else
-   CBridgeAgentImp::DeletePoiManager((LPVOID)(pOldPoiMgr));
-#endif
-}
-
-UINT CBridgeAgentImp::DeletePoiManager(LPVOID pParam)
-{
-   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("Begin: Delete Poi Manager"));
-   pgsPoiMgr* pPoiMgr = (pgsPoiMgr*)pParam;
-   delete pPoiMgr;
-   WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("End: Delete Poi Manager"));
-   return 0;
+   m_pBroker->GetDeferredDeleter().Dispose(std::exchange(m_pPoiMgr, std::unique_ptr<pgsPoiMgr>(CreatePoiManager())));
 }
 
 pgsTypes::SectionPropertyType CBridgeAgentImp::GetSectionPropertiesType() const
@@ -472,77 +424,16 @@ pgsTypes::SectionPropertyType CBridgeAgentImp::GetSectionPropertiesType() const
 
 void CBridgeAgentImp::Invalidate( Uint16 level )
 {
-//   LOG(_T("Invalidating"));
 
    if ( level <= BRIDGE )
    {
-//      LOG(_T("Invalidating Bridge Model"));
-
-      m_CogoModel.Release();
-      m_BridgeGeometry.Release();
-      m_Strands.Clear();
-      m_pSectionCalculator.reset();
-      m_pFlangeWidthCalculator.reset();
-      m_pBridgeModel.reset();
-      m_CompoundCurveKeys.clear();
-      m_VertCurveKeys.clear();
-
+      DiscardModel();
 
       // Must be valided at least past COGO_MODEL
       if ( COGO_MODEL < level )
       {
          level = COGO_MODEL;
       }
-
-      m_AsymmetricPrestressing = Unknown;
-      m_BiaxialBendingIgnored = Unknown;
-      m_AsymmetricGirders = Unknown;
-      m_DebondConfigurations.clear();
-
-      m_ConcreteManager.Reset();
-
-      m_GirderTopChordElevationFunctions.clear();
-      
-      // If bridge is invalid, so are points of interest
-      m_ValidatedPoi.clear();
-
-      InvalidatePointsOfInterest();
-      InvalidatePoiLocationCache();
-
-      IndexType size = sizeof(m_CriticalSectionState) / sizeof(std::set<CGirderKey>);
-      for (IndexType idx = 0; idx < size; idx++)
-      {
-         m_CriticalSectionState[idx].clear();
-      }
-
-      // there are usually a lot of a lot of cached section properties
-      // don't make the user wait on deleting them. use a worker thread 
-      for ( int i = 0; i < pgsTypes::sptSectionPropertyTypeCount; i++ )
-      {
-         pgsTypes::SectionPropertyType spType = (pgsTypes::SectionPropertyType)(i);
-         InvalidateSectionProperties(spType);
-      }
-
-      InvalidateUserLoads();
-
-      InvalidateDeckParameters();
-
-      // clear the cached shapes
-      m_DeckShapes.clear();
-      m_LeftBarrierShapes.clear();
-      m_RightBarrierShapes.clear();
-
-      m_LeftSlabEdgeOffset.clear();
-      m_RightSlabEdgeOffset.clear();
-
-      // cached sheardata
-      InvalidateStirrupData();
-
-      m_LiftingStabilityModels.clear();
-      m_LiftingStabilityProblems.clear();
-
-      m_HaulingStabilityModels.clear();
-      m_HaulingStabilityProblems.clear();
 
       // remove our items from the status center
       GET_IFACE(IEAFStatusCenter,pStatusCenter);
@@ -556,17 +447,104 @@ void CBridgeAgentImp::Invalidate( Uint16 level )
       m_Level -= 1;
    }
 
-//   LOG(_T("Invalidate complete - BridgeAgent at level ") << m_Level );
+}
+
+void CBridgeAgentImp::DiscardModel()
+{
+   m_CogoModel.Release();
+   m_BridgeGeometry.Release();
+   m_Strands.Clear();
+   m_pSectionCalculator.reset();
+   m_pFlangeWidthCalculator.reset();
+   m_pBridgeModel.reset();
+   m_CompoundCurveKeys.clear();
+   m_VertCurveKeys.clear();
+
+   m_AsymmetricPrestressing = Unknown;
+   m_BiaxialBendingIgnored = Unknown;
+   m_AsymmetricGirders = Unknown;
+   m_DebondConfigurations.clear();
+
+   m_ConcreteManager.Reset();
+
+   m_GirderTopChordElevationFunctions.clear();
+   
+   // If bridge is invalid, so are points of interest
+   m_ValidatedPoi.clear();
+
+   InvalidatePointsOfInterest();
+   InvalidatePoiLocationCache();
+
+   IndexType size = sizeof(m_CriticalSectionState) / sizeof(std::set<CGirderKey>);
+   for (IndexType idx = 0; idx < size; idx++)
+   {
+      m_CriticalSectionState[idx].clear();
+   }
+
+   // there are usually a lot of a lot of cached section properties
+   // don't make the user wait on deleting them. use a worker thread 
+   for ( int i = 0; i < pgsTypes::sptSectionPropertyTypeCount; i++ )
+   {
+      pgsTypes::SectionPropertyType spType = (pgsTypes::SectionPropertyType)(i);
+      InvalidateSectionProperties(spType);
+   }
+
+   InvalidateUserLoads();
+
+   InvalidateDeckParameters();
+
+   // clear the cached shapes
+   m_DeckShapes.clear();
+   m_LeftBarrierShapes.clear();
+   m_RightBarrierShapes.clear();
+
+   m_LeftSlabEdgeOffset.clear();
+   m_RightSlabEdgeOffset.clear();
+
+   // cached sheardata
+   InvalidateStirrupData();
+
+   m_LiftingStabilityModels.clear();
+   m_LiftingStabilityProblems.clear();
+
+   m_HaulingStabilityModels.clear();
+   m_HaulingStabilityProblems.clear();
+}
+
+// Puts the message in the Status Center and ends the request
+void CBridgeAgentImp::ReportBridgeError(const std::_tstring& message) const
+{
+   GET_IFACE(IEAFStatusCenter, pStatusCenter);
+   pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, message.c_str()));
+   PGS_THROW_UNWIND(ModelHasErrors, message);
+}
+
+// The coordinate geometry library can't lay out the roadway or the bridge. The library knows lines and curves, but the user knows piers,
+// alignments and profiles, so the message is written here. The library's exception is the cause, and the log has it.
+void CBridgeAgentImp::ReportGeometryError(const WBFL::COGO::XCoordGeom& e) const
+{
+   using Reason = WBFL::COGO::XCoordGeom::Reason;
+   switch (e.GetReasonCode())
+   {
+   case Reason::NoIntersection:
+      ReportBridgeError(_T("The bridge can't be laid out because lines that must cross don't. Check the orientation of the piers and temporary supports, and the alignment."));
+   case Reason::SpiralsOverlap:
+      ReportBridgeError(_T("A horizontal curve of the alignment isn't possible because its spirals turn more than the curve. Use shorter spirals or a larger radius."));
+   case Reason::VerticalCurvePoints:
+      ReportBridgeError(_T("A vertical curve of the profile isn't possible. Check that the vertical curves are in the order of their stations, and check their lengths."));
+   case Reason::SuperelevationTransition:
+      ReportBridgeError(_T("The transitions of a superelevation overlap. Check the stations of the roadway section templates."));
+   default:
+      ReportBridgeError(_T("The roadway or the bridge can't be laid out. Check the alignment, the profile, and the piers. (") + e.GetReasonText() + _T(")"));
+   }
 }
 
 Uint16 CBridgeAgentImp::Validate( Uint16 level )
 {
-//   LOG(_T("Validating"));
 
    if (st_MutexValue != SimpleMutex::m_Default)
    {
       // mutex is blocking recursion
-//      LOG(_T("Mutex is blocking recursion at level")<<st_MutexValue);
       ATLASSERT(level<=st_MutexValue); // this is bad. A call down the stack is requesting a higher level Validation
    }
    else
@@ -576,10 +554,21 @@ Uint16 CBridgeAgentImp::Validate( Uint16 level )
 
       if ( m_Level < level )
       {
-         VALIDATE_TO_LEVEL( COGO_MODEL,   BuildCogoModel );
-         VALIDATE_TO_LEVEL( BRIDGE,       BuildBridgeModel );
-         VALIDATE_AND_CHECK_TO_LEVEL( GIRDER,       BuildGirders,    ValidateGirders );
-         VALIDATE_TO_LEVEL( PIERS,       LayoutPiers );
+         // If the bridge can't be modeled, nothing half built is left. The next request starts from the beginning and fails in
+         // the same way, until the input is changed. The items in the Status Center stay, because they tell the user what is wrong.
+         WBFL::System::InvalidateOnException guard([this]() noexcept { DiscardModel(); m_Level = 0; });
+         try
+         {
+            VALIDATE_TO_LEVEL( COGO_MODEL,   BuildCogoModel );
+            VALIDATE_TO_LEVEL( BRIDGE,       BuildBridgeModel );
+            VALIDATE_AND_CHECK_TO_LEVEL( GIRDER,       BuildGirders,    ValidateGirders );
+            VALIDATE_TO_LEVEL( PIERS,       LayoutPiers );
+         }
+         catch (const WBFL::COGO::XCoordGeom& e)
+         {
+            ReportGeometryError(e);
+         }
+         guard.Release();
       }
 
   
@@ -588,7 +577,6 @@ Uint16 CBridgeAgentImp::Validate( Uint16 level )
          ValidateUserLoads();
       }
 
-//      LOG(_T("Validation complete - BridgeAgent at level ") << m_Level );
    }
 
       return m_Level;
@@ -2163,7 +2151,7 @@ bool CBridgeAgentImp::BuildBridgeGeometryModel()
    bridgeGeometry->put_SurfaceID(CBridgeGeometryModelBuilder::SurfaceID);
 
    CBridgeGeometryModelBuilder model_builder;
-   return model_builder.BuildBridgeGeometryModel(pBridgeDesc,m_CogoModel,alignment,bridgeGeometry,m_GirderOrientationCollection);
+   return model_builder.BuildBridgeGeometryModel(m_pBroker, pBridgeDesc,m_CogoModel,alignment,bridgeGeometry,m_GirderOrientationCollection);
 }
 
 bool CBridgeAgentImp::BuildBridgeModel()
@@ -2186,7 +2174,7 @@ bool CBridgeAgentImp::BuildBridgeModel()
       pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, strMsg));
 
       strMsg += _T("\nSee Status Center for Details");
-      THROW_UNWIND(strMsg,-1);
+      PGS_THROW_UNWIND(ModelHasErrors, strMsg.GetString());
    }
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
@@ -2194,11 +2182,12 @@ bool CBridgeAgentImp::BuildBridgeModel()
    // the framing geometry must be there first, because it has the alignment
    ATLASSERT(m_BridgeGeometry == nullptr);
    m_BridgeGeometry.Release(); // release just in case, but it should already be done
-   if (FAILED(m_BridgeGeometry.CoCreateInstance(CLSID_BridgeGeometry))) THROW_UNWIND(_T("Bridge geometry not created"), -1);
+   if (FAILED(m_BridgeGeometry.CoCreateInstance(CLSID_BridgeGeometry))) PGS_THROW_SHUTDOWN(ComponentCreationFailed, _T("Bridge geometry not created"));
 
    // Set up the interval manager
    m_IntervalManager.BuildIntervals(pBridgeDesc->GetTimelineManager());
 
+   CheckSkewAngles(*pBridgeDesc);
    BuildBridgeGeometryModel(); // creates the framing geometry for the bridge model
 
    WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("Validating Bridge Model"));
@@ -2226,7 +2215,7 @@ bool CBridgeAgentImp::BuildBridgeModel()
    CBridgeModelBuilder builder(m_pBroker, *pBridgeDesc, m_IntervalManager);
    builder.SetReportProblem([&](const CGirderKey& girderKey, const std::_tstring& message, bool isError) { report_girder_problem(CSegmentKey(girderKey, ALL_SEGMENTS), GIRDERDLG_PAGE_GENERAL, message, isError); });
    m_pBridgeModel = builder.CreateBridge(cogoUtil::GetInnerBridgeGeometry(bridgeGeometry), m_GirderOrientationCollection);
-   m_pFlangeWidthCalculator = std::make_shared<CFlangeWidthCalculator>(m_StatusGroupID);
+   m_pFlangeWidthCalculator = std::make_shared<CFlangeWidthCalculator>(m_pBroker, m_StatusGroupID);
    GET_IFACE(ILibrary, pLib);
    GET_IFACE(ISpecification, pSpec);
    m_pFlangeWidthCalculator->SetUseTributaryWidth(pLib->GetSpecEntry(pSpec->GetSpecification().c_str())->GetSectionPropertiesCriteria().EffectiveFlangeWidthMethod == pgsTypes::efwmTribWidth);
@@ -2252,6 +2241,35 @@ bool CBridgeAgentImp::BuildBridgeModel()
    return true;
 }
 
+// The girders become extremely long when a pier is almost parallel to the alignment, and the calculations take minutes or don't end.
+// Skew angles are checked when they are entered. The skew of a bearing also changes with the alignment and the station, so all of them
+// are checked here.
+void CBridgeAgentImp::CheckSkewAngles(const CBridgeDescription2& bridgeDesc) const
+{
+   std::_tostringstream os;
+   const auto check = [&](const std::_tstring& label, Float64 station, LPCTSTR orientation)
+   {
+      Float64 skew = 0.0;
+      if (GetSkewAngle(station, orientation, &skew) && ::IsLT(MAX_SKEW_ANGLE, fabs(skew)))
+      {
+         os << label << _T(" is skewed more than 88 degrees from the normal to the alignment. Change its orientation.") << std::endl;
+      }
+   };
+
+   for (PierIndexType pierIdx = 0; pierIdx < bridgeDesc.GetPierCount(); pierIdx++)
+   {
+      const auto* pPier = bridgeDesc.GetPier(pierIdx);
+      check(LABEL_PIER_EX(pPier->IsAbutment(), pierIdx), pPier->GetStation(), pPier->GetOrientation());
+   }
+   for (SupportIndexType tsIdx = 0; tsIdx < bridgeDesc.GetTemporarySupportCount(); tsIdx++)
+   {
+      const auto* pTS = bridgeDesc.GetTemporarySupport(tsIdx);
+      check(std::format(_T("Temporary Support {}"), LABEL_TEMPORARY_SUPPORT(tsIdx)), pTS->GetStation(), pTS->GetOrientation());
+   }
+
+   if (const auto message = os.str(); !message.empty()) ReportBridgeError(message);
+}
+
 // The bridge can't be modeled if a segment doesn't have a length
 void CBridgeAgentImp::CheckSegmentLengths(const CBridgeDescription2& bridgeDesc)
 {
@@ -2274,7 +2292,7 @@ void CBridgeAgentImp::CheckSegmentLengths(const CBridgeDescription2& bridgeDesc)
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
    pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, message.c_str()));
    message += _T("\nSee Status Center for Details");
-   THROW_UNWIND(message.c_str(), -1);
+   PGS_THROW_UNWIND(ModelHasErrors, message);
 }
 
 pgsTypes::PierType CBridgeAgentImp::GetPierType(const CPierData2& pierData) const
@@ -2478,6 +2496,11 @@ std::vector<Float64> CBridgeAgentImp::GetHaunchDepth4ADimInput(const CPrecastSeg
    segment_start_end_dist = GetSegmentStartEndDistance(segmentKey);
    segment_end_end_dist   = GetSegmentEndEndDistance(segmentKey);
    Float64 span_length = GetSegmentSpanLength(segmentKey);
+   if (::IsLE(span_length, 0.0))
+   {
+      // the segment can have a length even so, because its ends are beyond the bearings
+      ReportBridgeError(std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": The distance between the bearings isn't positive. Check the span length, the bearing offsets, and the orientation of the piers."));
+   }
 
    // There is a linear part of the variation, and potentially a parabolic part
    Float64 lin_start_haunch,lin_end_haunch;
@@ -4709,7 +4732,6 @@ bool CBridgeAgentImp::Init()
 {
    EAF_AGENT_INIT;
 
-   CREATE_LOGFILE("BridgeAgent");
 
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
    m_LoadStatusGroupID = pStatusCenter->CreateStatusGroupID();
@@ -4732,7 +4754,7 @@ bool CBridgeAgentImp::Init()
    m_scidConnectionGeometryWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsConnectionGeometryStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
    m_scidConnectionGeometryError   = pStatusCenter->RegisterCallback(std::make_shared<pgsConnectionGeometryStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
 
-   m_IntervalManager.Init(m_StatusGroupID);
+   m_IntervalManager.Init(m_pBroker, m_StatusGroupID);
 
    // Attach to connection points
    m_dwBridgeDescCookie = REGISTER_EVENT_SINK(IBridgeDescriptionEventSink);
@@ -4785,7 +4807,6 @@ bool CBridgeAgentImp::ShutDown()
 
    m_ConcreteManager.ShutDown();
 
-   CLOSE_LOGFILE;
 
    return true;
 }
@@ -5590,10 +5611,12 @@ bool CBridgeAgentImp::IsBiaxialBendingIgnored() const
    // Super secret registry setting....
    // If you want to experiment with uniaxial vs biaxial bending stresses and asymmetric section related lateral deflections
    // add the IgnoreBiaxialBending setting to the registry. Set a value of "Yes" to force uniaxial bending
-   CEAFApp* pApp = EAFGetApp();
-   //auto* pApp = AfxGetApp();
-   CAutoRegistry autoReg(_T("PGSuper"));
-   CString strIgnoreBiaxialBending = pApp->GetProfileString(_T("Settings"), _T("IgnoreBiaxialBending"), _T("Unknown"));
+   CString strIgnoreBiaxialBending(_T("Unknown"));
+   if (CEAFApp* pApp = EAFGetApp()) // a program without windows, such as a unit test, has no settings
+   {
+      CAutoRegistry autoReg(_T("PGSuper"));
+      strIgnoreBiaxialBending = pApp->GetProfileString(_T("Settings"), _T("IgnoreBiaxialBending"), _T("Unknown"));
+   }
    strIgnoreBiaxialBending.MakeUpper();
    if (strIgnoreBiaxialBending == _T("YES"))
    {
@@ -6811,7 +6834,7 @@ void CBridgeAgentImp::GetSpacingAlongGirder(const pgsPointOfInterest& poi,Float6
 {
    VALIDATE(GIRDER);
    GirderIDType leftGdrID, gdrID, rightGdrID;
-   ::GetAdjacentSuperstructureMemberIDs(poi.GetSegmentKey(), &leftGdrID, &gdrID, &rightGdrID);
+   ::GetAdjacentSuperstructureMemberIDs(m_pBroker, poi.GetSegmentKey(), &leftGdrID, &gdrID, &rightGdrID);
    const auto get_spacing = [&](GirderIDType otherID)
    {
       if (otherID == INVALID_ID) return 0.0; // there isn't a girder on this side
@@ -10076,9 +10099,6 @@ bool CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR strOrientation,Float6
 {
    VALIDATE( COGO_MODEL );
 
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
-
    std::_tstring orientation(strOrientation);
    std::transform(std::cbegin(orientation),std::cend(orientation),std::begin(orientation),(int(*)(int))std::toupper);
 
@@ -10098,6 +10118,11 @@ bool CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR strOrientation,Float6
          return false;
       }
 
+      // The alignment of the bridge model (GetAlignment) is this one, moved to the local coordinate system, so its directions are the same.
+      // It isn't used here, because the skew must be available when the bridge can't be modeled. Otherwise the user couldn't correct a wrong
+      // orientation in the dialogs, and CheckSkewAngles couldn't find it.
+      CComPtr<IAlignment> alignment;
+      m_CogoModel->CreateAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID, &alignment);
       CComPtr<IDirection> normal;
       alignment->GetNormal(CComVariant(station),&normal);
 
@@ -11099,6 +11124,14 @@ void AddCircularArcByEndpoints(
     }
 };
 
+// The points and arcs that describe the bottom of the lower cross beam don't make a profile. The dialog refuses such input.
+[[noreturn]] static void ThrowInvalidPierProfile(const CPierData2& pierData)
+{
+   PGS_THROW_UNWIND(ModelHasErrors, std::_tstring(LABEL_PIER_EX(pierData.IsAbutment(), pierData.GetIndex())) +
+      _T(": The bottom of the cross beam has an invalid profile. Increase the radius, adjust the endpoints, or change the arc direction. ")
+      _T("Arcs must run left to right and remain below the top of the cross beam."));
+}
+
 void CBridgeAgentImp::GetBottomXBeamProfile(
     const CPierData2& pierData,
     IPoint2dCollection** ppPoints) const
@@ -11270,7 +11303,7 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
                 const Float64 x = ConvertCrossBeamToPierCoordinate(pierData, point.Get_X());
                 const Float64 xcl = ConvertCrossBeamToCurbLineCoordinate(pierData, point.Get_X());
                 const Float64 y = point.IsEndPoint() ? Yr - H1R : GetElevation(pierData, xcl) - point.Get_Y() - tDeck - H5;
-                if (!InRange(XbottomLeft, x, XbottomRight)) throw E_INVALIDARG;
+                if (!InRange(XbottomLeft, x, XbottomRight)) ThrowInvalidPierProfile(pierData);
                 CComPtr<IPoint2d> pnt;
                 pnt.CoCreateInstance(CLSID_Point2d);
                 pnt->Move(x,y);
@@ -11278,7 +11311,7 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
                 {
                     WBFL::Geometry::PointDefinedArc arc;
                     if (!arc.Initialize(previousX,previousY,x,y,point.GetRadius(), point.GetTransitionType() == CPierPointData::ttArcUpward))
-                        throw E_INVALIDARG;
+                        ThrowInvalidPierProfile(pierData);
                     // Check the whole arc against every intersected top-profile segment.
                     for (IndexType idx = 0; idx + 1 < nPoints; ++idx)
                     {
@@ -11292,7 +11325,7 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
                         {
                             const Float64 slope = (by-ay)/(bx-ax);
                             if (!arc.IsBelowLine(left,ay+slope*(left-ax),right,ay+slope*(right-ax)))
-                                throw E_INVALIDARG;
+                                ThrowInvalidPierProfile(pierData);
                         }
                     }
                     const int segments = arc.GetSegmentCount();
@@ -12031,7 +12064,7 @@ Float64 CBridgeAgentImp::GetPierDepth(const CPierData2& pierData, pgsTypes::Stag
                 if (!arc.Initialize(ConvertCrossBeamToPierCoordinate(pierData,previousX),previousY,
                     ConvertCrossBeamToPierCoordinate(pierData,nextX),nextY,point.GetRadius(),
                     point.GetTransitionType() == CPierPointData::ttArcUpward))
-                    throw E_INVALIDARG;
+                    ThrowInvalidPierProfile(pierData);
                 Y2 = arc.Evaluate(xLoc + Xoffset);
                 break;
             }
@@ -12097,7 +12130,7 @@ std::vector<BearingElevationDetails> CBridgeAgentImp::GetBearingElevationDetails
       const CBearingData2* pBearingData = pBridgeDesc->GetBearingData(pierIdx, face, gdrIdx);
       if (pBearingData == nullptr)
       {
-         THROW_UNWIND(_T("Bearing data is incomplete. Cannot compute bearing seat elevations"), XREASON_BAD_BEARING_DATA);
+         PGS_THROW_UNWIND(ModelHasErrors, _T("Bearing data is incomplete. Cannot compute bearing seat elevations"));
       }
 
       // Get segment that intersects this pier
@@ -22395,7 +22428,7 @@ bool CBridgeAgentImp::IsPrismatic(IntervalIndexType intervalIdx,const CSegmentKe
       // if interior girders are not parallel, then they aren't going to be
       // prismatic if they have a composite deck
       CSegmentKey leftSegmentKey,rightSegmentKey;
-      GetAdjacentSegmentKeys(segmentKey,&leftSegmentKey,&rightSegmentKey);
+      GetAdjacentSegmentKeys(m_pBroker, segmentKey,&leftSegmentKey,&rightSegmentKey);
       GetSegmentBearing(leftSegmentKey,&dirLeftSegment);
       GetSegmentBearing(segmentKey,&dirThisSegment);
       GetSegmentBearing(rightSegmentKey,&dirRightSegment);
@@ -27718,14 +27751,12 @@ void CBridgeAgentImp::CreateDuctCenterline(const CGirderKey& girderKey, const CS
 //
 HRESULT CBridgeAgentImp::OnBridgeChanged(CBridgeChangedHint* pHint)
 {
-//   LOG(_T("OnBridgeChanged Event Received"));
    INVALIDATE( CLEAR_ALL );
    return S_OK;
 }
 
 HRESULT CBridgeAgentImp::OnGirderFamilyChanged()
 {
-//   LOG(_T("OnGirderFamilyChanged Event Received"));
    INVALIDATE( CLEAR_ALL );
    return S_OK;
 }
@@ -27738,7 +27769,6 @@ HRESULT CBridgeAgentImp::OnGirderChanged(const CGirderKey& girderKey,Uint32 lHin
 
 HRESULT CBridgeAgentImp::OnLiveLoadChanged()
 {
- //  LOG(_T("OnLiveLoadChanged Event Received"));
    INVALIDATE(CLEAR_ALL);
    return S_OK;
 }
@@ -27746,13 +27776,11 @@ HRESULT CBridgeAgentImp::OnLiveLoadChanged()
 HRESULT CBridgeAgentImp::OnLiveLoadNameChanged(LPCTSTR strOldName,LPCTSTR strNewName)
 {
    // No changes necessary to bridge model
-   LOG(_T("OnLiveLoadNameChanged Event Received"));
    return S_OK;
 }
 
 HRESULT CBridgeAgentImp::OnConstructionLoadChanged()
 {
-   LOG(_T("OnConstructionLoadChanged Event Received"));
    return S_OK;
 }
 
@@ -27760,7 +27788,6 @@ HRESULT CBridgeAgentImp::OnConstructionLoadChanged()
 // ISpecificationEventSink
 HRESULT CBridgeAgentImp::OnSpecificationChanged()
 {
-//   LOG(_T("OnSpecificationChanged Event Received"));
    INVALIDATE( CLEAR_ALL );
    return S_OK;
 }

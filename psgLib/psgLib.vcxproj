@@ -85,7 +85,7 @@
     </Midl>
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>BUILDPSGLIBLIB;_USRDLL;_GXDLL;_DEBUG;WIN32;_WINDOWS;ENABLE_LOGGING;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BUILDPSGLIBLIB;_USRDLL;_GXDLL;_DEBUG;WIN32;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
       <PrecompiledHeader>Use</PrecompiledHeader>
@@ -405,6 +405,7 @@
     <ResourceCompile Include="psgLib.rc" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="LibraryDisplayUnits.h" />
     <ClInclude Include="..\Include\PGSuperLibraryMgrCATID.h" />
     <ClInclude Include="..\Include\psgLib\ApplyLoadActivity.h" />
     <ClInclude Include="..\Include\psgLib\AutoLib.h" />

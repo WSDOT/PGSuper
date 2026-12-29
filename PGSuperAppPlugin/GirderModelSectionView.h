@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <EAF\EAFViewGuard.h>
+
 #include <DManip/DManip.h>
 
 // Forward declarations
@@ -30,13 +32,17 @@ class CGirderModelChildFrame;
 /////////////////////////////////////////////////////////////////////////////
 // CGirderModelSectionView view
 
-class CGirderModelSectionView : public CDisplayView
+class CGirderModelSectionView : public CDisplayView, public WBFL::EAF::UI::IInputView
 {
    friend CGirderModelChildFrame;
 
 protected:
 	CGirderModelSectionView();           // protected constructor used by dynamic creation
 	DECLARE_DYNCREATE(CGirderModelSectionView)
+
+protected:
+   // This view draws the input. When it can't, it shows the message itself (EAF\EAFViewGuard.h)
+   bool OnWindowProcException(UINT message, const std::exception_ptr& ex) override { return WBFL::EAF::UI::HandleViewException(this, message, ex); }
 
 // Attributes
 public:

@@ -69,7 +69,7 @@ bool GirderLibrary::NewEntry(LPCTSTR key)
          ASSERT(pDocType);
          createType = (pDocType->IsPGSuperDocument() ? GirderLibraryEntry::PRECAST : GirderLibraryEntry::SPLICED);
       }
-      else if ( pEAFDoc->IsKindOf(RUNTIME_CLASS(CLibraryEditorDoc)) )
+      else if ( pEAFDoc && pEAFDoc->IsKindOf(RUNTIME_CLASS(CLibraryEditorDoc)) )
       {
          CString strResponses(_T("Precast Girder (PGSuper)\nPrecast Spliced Girder Segment (PGSplice)"));
          int result = AfxRBChoose(_T("Select Girder Type"),_T("What type of girder library entry would you like to create?"),strResponses,0,TRUE);

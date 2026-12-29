@@ -83,9 +83,6 @@ void txnEditLiveLoad::DoExecute(int i)
    auto pBroker = EAFGetBroker();
 
    GET_IFACE2( pBroker, ILiveLoads, pLiveLoad );
-   GET_IFACE2( pBroker, IEvents,    pEvents   );
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    pLiveLoad->SetLiveLoadNames(            pgsTypes::lltDesign,m_Design[i].m_VehicleNames);
    pLiveLoad->SetTruckImpact(              pgsTypes::lltDesign,m_Design[i].m_TruckImpact);

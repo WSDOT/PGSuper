@@ -24,3 +24,11 @@ The figure above shows the parameters for the CEB-FIP model. You can select the 
 If you want to have f'ci and f'c be specific values, press [Compute Time Parameters...]. Enter f'ci and f'c and time variations parameters will be computed that fits the concrete strength curve through the points corresponding to the age and values for f'ci and f'c.
 
 ![](ComputeTimeParameters.png)
+
+The computed parameters depend on the age of the concrete at f'ci. If you change the curing duration in the timeline later, PGSplice computes the parameters again so the curve has the same f'ci at the new age and the same f'c at 28 days. Parameters that you entered yourself, or that come from the tables, are not changed.
+
+For example, with f'ci = 4.899 ksi and f'c = 5.900 ksi, the ACI 209 parameters are a = 0.212 days and b = 0.9924 for release at 1 day, and a = 0.687 days and b = 0.9755 for release at 3 days.
+
+If there isn't a curve through both strengths at the new age, such as an age of 28 days or more, the parameters stay as they were and there is a warning in the Status Center.
+
+> NOTE: Files saved by earlier versions don't tell if the parameters were computed. PGSplice recognizes computed ACI 209 parameters because they satisfy a/28 + b = 1. If the curing duration was changed after they were computed, they are computed again when the file is opened, and there is a message in the Status Center.

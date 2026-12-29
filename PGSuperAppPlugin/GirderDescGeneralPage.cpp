@@ -165,11 +165,11 @@ void CGirderDescGeneralPage::DoDataExchange(CDataExchange* pDX)
    {
       // precamber and tts are defined on different tabs.
       // we can change precamber without changing TTS and this will result in incompatible input
-      if (!IsZero(pParent->m_pSegment->Precamber) && pParent->m_pSegment->Strands.GetTemporaryStrandUsage() == pgsTypes::ttsPretensioned && pParent->m_pSegment->Strands.GetStrandCount(pgsTypes::Temporary) != 0)
+      if (!pParent->m_pSegment->IsTemporaryStrandUsageValid())
       {
          if (AfxMessageBox(_T("Temporary strands must be post-tensioned when girders are precambered.\nWould you like to post-tension temporary strands immediately before lifting?"), MB_YESNO) == IDYES)
          {
-            pParent->m_pSegment->Strands.SetTemporaryStrandUsage(pgsTypes::ttsPTBeforeLifting);
+            pParent->m_pSegment->CorrectTemporaryStrandUsage();
          }
          else
          {
@@ -979,11 +979,13 @@ void CGirderDescGeneralPage::OnMoreConcreteProperties()
    dlg.m_ACI.m_bUserParameters = pParent->m_pSegment->Material.Concrete.bACIUserParameters;
    dlg.m_ACI.m_A               = pParent->m_pSegment->Material.Concrete.A;
    dlg.m_ACI.m_B               = pParent->m_pSegment->Material.Concrete.B;
+   dlg.m_ACI.m_FitAge = pParent->m_pSegment->Material.Concrete.ACIFitAge;
    dlg.m_ACI.m_CureMethod      = pParent->m_pSegment->Material.Concrete.CureMethod;
    dlg.m_ACI.m_CementType      = pParent->m_pSegment->Material.Concrete.ACI209CementType;
 
    dlg.m_CEBFIP.m_bUserParameters = pParent->m_pSegment->Material.Concrete.bCEBFIPUserParameters;
    dlg.m_CEBFIP.m_S               = pParent->m_pSegment->Material.Concrete.S;
+   dlg.m_CEBFIP.m_FitAge = pParent->m_pSegment->Material.Concrete.CEBFIPFitAge;
    dlg.m_CEBFIP.m_BetaSc          = pParent->m_pSegment->Material.Concrete.BetaSc;
    dlg.m_CEBFIP.m_CementType      = pParent->m_pSegment->Material.Concrete.CEBFIPCementType;
 
@@ -1028,11 +1030,13 @@ void CGirderDescGeneralPage::OnMoreConcreteProperties()
       pParent->m_pSegment->Material.Concrete.bACIUserParameters = dlg.m_ACI.m_bUserParameters;
       pParent->m_pSegment->Material.Concrete.A                  = dlg.m_ACI.m_A;
       pParent->m_pSegment->Material.Concrete.B                  = dlg.m_ACI.m_B;
+      pParent->m_pSegment->Material.Concrete.ACIFitAge = dlg.m_ACI.m_FitAge;
       pParent->m_pSegment->Material.Concrete.CureMethod         = dlg.m_ACI.m_CureMethod;
       pParent->m_pSegment->Material.Concrete.ACI209CementType   = dlg.m_ACI.m_CementType;
 
       pParent->m_pSegment->Material.Concrete.bCEBFIPUserParameters = dlg.m_CEBFIP.m_bUserParameters;
       pParent->m_pSegment->Material.Concrete.S                     = dlg.m_CEBFIP.m_S;
+      pParent->m_pSegment->Material.Concrete.CEBFIPFitAge = dlg.m_CEBFIP.m_FitAge;
       pParent->m_pSegment->Material.Concrete.BetaSc                = dlg.m_CEBFIP.m_BetaSc;
       pParent->m_pSegment->Material.Concrete.CEBFIPCementType      = dlg.m_CEBFIP.m_CementType;
 

@@ -26,7 +26,7 @@
 #include <chrono>
 #include "EngAgent.h"
 #include "MomentCapacityEngineer.h"
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include <EAF/AutoProgress.h>
 
@@ -189,9 +189,8 @@ pgsMomentCapacityEngineer::pgsMomentCapacityEngineer(std::shared_ptr<WBFL::EAF::
 
    m_pBroker = pBroker;
    m_StatusGroupID = statusGroupID;
-   CREATE_LOGFILE("MomentCapacity");
 
-   GET_IFACE(IEAFStatusCenter, pStatusCenter);
+   GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
    m_scidMomentCapacity = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
 }
 
@@ -201,7 +200,6 @@ pgsMomentCapacityEngineer::~pgsMomentCapacityEngineer()
    InvalidateCrackedSectionDetails();
    InvalidateMinMomentCapacity();
    InvalidateCrackingMoments();
-   CLOSE_LOGFILE;
 }
 
 void pgsMomentCapacityEngineer::SetBroker(std::shared_ptr<WBFL::EAF::Broker> pBroker)
@@ -215,7 +213,7 @@ void pgsMomentCapacityEngineer::SetStatusGroupID(StatusGroupIDType statusGroupID
 
    if (m_scidMomentCapacity == INVALID_ID)
    {
-      GET_IFACE(IEAFStatusCenter, pStatusCenter);
+      GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
       m_scidMomentCapacity = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
    }
 }
@@ -264,7 +262,7 @@ const MOMENTCAPACITYDETAILS* pgsMomentCapacityEngineer::GetMomentCapacityDetails
    {
       // Get the current configuration and compare it to the provided one
       // If same, call GetMomentCapacityDetails w/o config.
-      GET_IFACE(IBridge, pBridge);
+      GET_IFACE2(GetBroker(), IBridge, pBridge);
       GDRCONFIG curr_config = pBridge->GetSegmentConfiguration(poi.GetSegmentKey());
 
       if (poi.GetID() != INVALID_ID && curr_config.IsFlexuralDataEqual(*pConfig))
@@ -319,8 +317,8 @@ Float64 pgsMomentCapacityEngineer::GetCrackingMoment(IntervalIndexType intervalI
    const CRACKINGMOMENTDETAILS* pcmd = GetCrackingMomentDetails(intervalIdx, poi, bPositiveMoment);
 
    Float64 Mcr = pcmd->Mcr;
-   GET_IFACE(ILibrary, pLib);
-   GET_IFACE(ISpecification, pSpec);
+   GET_IFACE2(GetBroker(), ILibrary, pLib);
+   GET_IFACE2(GetBroker(), ISpecification, pSpec);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
 
    // in LRFD 2nd Edition 2003 Mcr = Sc(fr + fcpe) - Mdnc(Sc/Snc - 1) <= Scfr
@@ -355,7 +353,7 @@ void pgsMomentCapacityEngineer::GetCrackingMomentDetails(IntervalIndexType inter
 {
    // Get the current configuration and compare it to the provided one
    // If same, call GetMomentCapacityDetails w/o config.
-   GET_IFACE(IBridge, pBridge);
+   GET_IFACE2(GetBroker(), IBridge, pBridge);
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
    ATLASSERT(config.SegmentKey.IsEqual(segmentKey));
@@ -398,7 +396,7 @@ void pgsMomentCapacityEngineer::GetMinMomentCapacityDetails(IntervalIndexType in
 {
    // Get the current configuration and compare it to the provided one
    // If same, call GetMomentCapacityDetails w/o config.
-   GET_IFACE(IBridge, pBridge);
+   GET_IFACE2(GetBroker(), IBridge, pBridge);
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
    GDRCONFIG curr_config = pBridge->GetSegmentConfiguration(segmentKey);
@@ -468,19 +466,19 @@ std::vector<Float64> pgsMomentCapacityEngineer::GetGirderTendonInitialStrain(Int
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
-   GET_IFACE(IGirderTendonGeometry, pGirderTendonGeometry);
+   GET_IFACE2(GetBroker(), IGirderTendonGeometry, pGirderTendonGeometry);
    DuctIndexType nGirderDucts = pGirderTendonGeometry->GetDuctCount(segmentKey);
 
    if (0 < nGirderDucts)
    {
-      GET_IFACE(IPointOfInterest, pPoi);
+      GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
       bool bIsOnGirder = pPoi->IsOnGirder(poi);
 
-      GET_IFACE(IMaterials, pMaterial);
+      GET_IFACE2(GetBroker(), IMaterials, pMaterial);
       const auto* pTendon = pMaterial->GetGirderTendonMaterial(segmentKey);
       Float64 EptGirder = pTendon->GetE();
 
-      GET_IFACE(IPosttensionForce, pPTForce);
+      GET_IFACE2(GetBroker(), IPosttensionForce, pPTForce);
       for (DuctIndexType ductIdx = 0; ductIdx < nGirderDucts; ductIdx++)
       {
          Float64 fpe = 0;
@@ -507,18 +505,18 @@ std::vector<Float64> pgsMomentCapacityEngineer::GetSegmentTendonInitialStrain(In
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
-   GET_IFACE(ISegmentTendonGeometry, pSegmentTendonGeometry);
+   GET_IFACE2(GetBroker(), ISegmentTendonGeometry, pSegmentTendonGeometry);
    DuctIndexType nSegmentDucts = pSegmentTendonGeometry->GetDuctCount(segmentKey);
    if (0 < nSegmentDucts)
    {
-      GET_IFACE(IPointOfInterest, pPoi);
+      GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
       bool bIsOnSegment = pPoi->IsOnSegment(poi);
 
-      GET_IFACE(IMaterials, pMaterial);
+      GET_IFACE2(GetBroker(), IMaterials, pMaterial);
       const auto* pTendon = pMaterial->GetSegmentTendonMaterial(segmentKey);
       Float64 EptSegment = pTendon->GetE();
 
-      GET_IFACE(IPosttensionForce, pPTForce);
+      GET_IFACE2(GetBroker(), IPosttensionForce, pPTForce);
       for (DuctIndexType ductIdx = 0; ductIdx < nSegmentDucts; ductIdx++)
       {
          Float64 fpe = 0;
@@ -543,24 +541,24 @@ std::vector<Float64> pgsMomentCapacityEngineer::GetStrandInitialStrain(IntervalI
 {
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
-   GET_IFACE(IMaterials, pMaterial);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterial);
    const auto* pStrand = pMaterial->GetStrandMaterial(segmentKey, pgsTypes::Straight); // we just want E so it's ok to use Straight
 
-   GET_IFACE(IPointOfInterest, pPoi);
+   GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
    CClosureKey closureKey;
    bool bIsInClosure = pPoi->IsInClosureJoint(poi, &closureKey);
    bool bIsOnSegment = pPoi->IsOnSegment(poi);
    bool bIsOnGirder = pPoi->IsOnGirder(poi);
    bool bIsInBoundaryPierDiaphragm = pPoi->IsInBoundaryPierDiaphragm(poi);
 
-   GET_IFACE(ISegmentTendonGeometry, pSegmentTendonGeometry);
+   GET_IFACE2(GetBroker(), ISegmentTendonGeometry, pSegmentTendonGeometry);
    DuctIndexType nSegmentDucts = pSegmentTendonGeometry->GetDuctCount(segmentKey);
 
-   GET_IFACE(IGirderTendonGeometry, pGirderTendonGeometry);
+   GET_IFACE2(GetBroker(), IGirderTendonGeometry, pGirderTendonGeometry);
    DuctIndexType nGirderDucts = pGirderTendonGeometry->GetDuctCount(segmentKey);
 
-   GET_IFACE(ILibrary, pLib);
-   GET_IFACE(ISpecification, pSpec);
+   GET_IFACE2(GetBroker(), ILibrary, pLib);
+   GET_IFACE2(GetBroker(), ISpecification, pSpec);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
    const auto& moment_capacity_criteria = pSpecEntry->GetMomentCapacityCriteria();
    bool bIncludeStrandsWithNegativeMoment = moment_capacity_criteria.bIncludeStrandForNegMoment;
@@ -573,8 +571,8 @@ std::vector<Float64> pgsMomentCapacityEngineer::GetStrandInitialStrain(IntervalI
       // otherwise, strands are ignored for negative moment analysis
       if (bIsOnSegment || bIsInBoundaryPierDiaphragm || bIsInClosure)
       {
-         GET_IFACE(IStrandGeometry, pStrandGeometry);
-         GET_IFACE(IPretensionForce, pPrestressForce);
+         GET_IFACE2(GetBroker(), IStrandGeometry, pStrandGeometry);
+         GET_IFACE2(GetBroker(), IPretensionForce, pPrestressForce);
 
          // effective prestress does not include reduction for prestress transfer (this is what we want so we can do per-strand reductions)
          Float64 fpe = pPrestressForce->GetEffectivePrestress(poi, strandType, intervalIdx, pgsTypes::End, pConfig);
@@ -595,13 +593,13 @@ std::shared_ptr<const WBFL::Geometry::Plane3d> pgsMomentCapacityEngineer::GetGir
 {
    const auto& segmentKey = poi.GetSegmentKey();
 
-   GET_IFACE(IPointOfInterest, pPoi);
+   GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
    bool bIsOnSegment = pPoi->IsOnSegment(poi);
    if (!bIsOnSegment)
       return nullptr;
 
    // only UHPC accounts for initial strains in the concrete
-   GET_IFACE(IMaterials, pMaterials);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterials);
    if (pMaterials->GetSegmentConcreteType(segmentKey) != pgsTypes::UHPC)
       return nullptr;
 
@@ -611,17 +609,17 @@ std::shared_ptr<const WBFL::Geometry::Plane3d> pgsMomentCapacityEngineer::GetGir
 
    // Want dead load stresses only (no live load).
    // Get stresses at the interval just before live load, but not after intervalIdx
-   GET_IFACE(IIntervals, pIntervals);
+   GET_IFACE2(GetBroker(), IIntervals, pIntervals);
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
    IntervalIndexType iIdx = Min(intervalIdx, liveLoadIntervalIdx - 1);
 
    // For positive moment, we want compression top, tension bottom (min top, max bottom)
    // For negative moment, we want tension top, compression bottom (max top, min bottom)
-   GET_IFACE(IProductForces, pProdForces);
+   GET_IFACE2(GetBroker(), IProductForces, pProdForces);
    auto batTop = pProdForces->GetBridgeAnalysisType(bPositiveMoment ? pgsTypes::Minimize : pgsTypes::Maximize);
    auto batBottom = pProdForces->GetBridgeAnalysisType(bPositiveMoment ? pgsTypes::Maximize: pgsTypes::Minimize);
 
-   GET_IFACE(ILimitStateForces, pForces);
+   GET_IFACE2(GetBroker(), ILimitStateForces, pForces);
    Float64 fMinTop, fMaxTop;
    pForces->GetStress(iIdx, pgsTypes::ServiceI, poi, batTop, true/*include prestress*/, pgsTypes::TopGirder, &fMinTop, &fMaxTop);
 
@@ -640,7 +638,7 @@ std::shared_ptr<const WBFL::Geometry::Plane3d> pgsMomentCapacityEngineer::GetGir
 
    Float64 Ec = pMaterials->GetSegmentEc(segmentKey, iIdx);
 
-   GET_IFACE(ISectionProperties, pSectProps);
+   GET_IFACE2(GetBroker(), ISectionProperties, pSectProps);
    IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
    Float64 Hg = pSectProps->GetHg(releaseIntervalIdx, poi);
 
@@ -651,24 +649,24 @@ std::shared_ptr<const WBFL::Geometry::Plane3d> pgsMomentCapacityEngineer::GetDec
 {
    const auto& segmentKey = poi.GetSegmentKey();
 
-   GET_IFACE(IPointOfInterest, pPoi);
+   GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
    bool bIsOnSegment = pPoi->IsOnSegment(poi);
    if (!bIsOnSegment)
       return nullptr;
 
    // only UHPC accounts for initial strains in the concrete
    // Yes, this is correct - we want to check the segment concrete because the deck is never UHPC
-   GET_IFACE(IMaterials, pMaterials);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterials);
    if (pMaterials->GetSegmentConcreteType(segmentKey) != pgsTypes::UHPC)
       return nullptr;
 
    // Want dead load stresses only (no live load).
    // Get stresses at the interval just before live load, but not after intervalIdx
-   GET_IFACE(IIntervals, pIntervals);
+   GET_IFACE2(GetBroker(), IIntervals, pIntervals);
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
    IntervalIndexType iIdx = Min(intervalIdx, liveLoadIntervalIdx - 1);
 
-   GET_IFACE(IProductForces, pProdForces);
+   GET_IFACE2(GetBroker(), IProductForces, pProdForces);
    auto [deltaf_dtSS2, deltaf_dbSS2] = pProdForces->GetDeckShrinkageStresses(poi, pgsTypes::TopDeck, pgsTypes::BottomDeck);
 
    Float64 deltaf_tLDF = 0;
@@ -690,12 +688,12 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
-   pgsBondTool bondTool(m_pBroker, poi, pConfig);
+   pgsBondTool bondTool(GetBroker(), poi, pConfig);
 
-   GET_IFACE(ISegmentTendonGeometry, pSegmentTendonGeometry);
+   GET_IFACE2(GetBroker(), ISegmentTendonGeometry, pSegmentTendonGeometry);
    DuctIndexType nSegmentDucts = pSegmentTendonGeometry->GetDuctCount(segmentKey);
 
-   GET_IFACE(IGirderTendonGeometry, pGirderTendonGeometry);
+   GET_IFACE2(GetBroker(), IGirderTendonGeometry, pGirderTendonGeometry);
    DuctIndexType nGirderDucts = pGirderTendonGeometry->GetDuctCount(segmentKey);
 
    StrandIndexType Ns = 0;
@@ -703,7 +701,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
    if (bPositiveMoment || 0 < nSegmentDucts || 0 < nGirderDucts)
    {
       // Strands only modeled for positive moment calculations or all calculations when ducts are present
-      GET_IFACE(IStrandGeometry, pStrandGeom);
+      GET_IFACE2(GetBroker(), IStrandGeometry, pStrandGeom);
       Ns = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::Straight, pConfig);
       Nh = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::Harped, pConfig);
    }
@@ -730,9 +728,9 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
    mcd.girderShapeIndex = problem.GirderShapeIndex;
    mcd.deckShapeIndex = problem.DeckShapeIndex;
 
-   GET_IFACE(IMaterials, pMaterial);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterial);
    pgsTypes::ConcreteType concreteType = pMaterial->GetSegmentConcreteType(segmentKey);
-   GET_IFACE(IPointOfInterest, pPoi);
+   GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
    if (pPoi->IsInBoundaryPierDiaphragm(poi))
    {
       // if the POI is in a boundary pier diaphragm, the concrete is assumed to be
@@ -743,8 +741,8 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
    std::shared_ptr<const MomentCapacitySolution> solution;
    if (section)
    {
-      GET_IFACE(ILibrary, pLib);
-      GET_IFACE(ISpecification, pSpec);
+      GET_IFACE2(GetBroker(), ILibrary, pLib);
+      GET_IFACE2(GetBroker(), ISpecification, pSpec);
       const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
       const auto& moment_capacity_criteria = pSpecEntry->GetMomentCapacityCriteria();
       IndexType nSlices = moment_capacity_criteria.nMomentCapacitySlices;
@@ -849,7 +847,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
             {
                // for positive moment, use reinforcement limit for strands
                pgsTypes::StrandType strandType = pgsTypes::Straight;
-               GET_IFACE(IStrandStressLimit, pAllow);
+               GET_IFACE2(GetBroker(), IStrandStressLimit, pAllow);
                Float64 fsl = pAllow->GetStrandStressLimitAfterLosses(segmentKey, strandType);
                
                // Need to determine the strain associated with this level of stress
@@ -930,8 +928,8 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
 
          if (solution == nullptr)
          {
-            GET_IFACE(IEAFStatusCenter, pStatusCenter);
-            GET_IFACE(IEAFDisplayUnits, pDisplayUnits);
+            GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
+            GET_IFACE2(GetBroker(), IEAFDisplayUnits, pDisplayUnits);
 
             CString msg;
             msg.Format(_T("An error occurred while computing %s moment capacity for %s at %s from the left end of the girder.\n(%s)\n(Location ID = %d).\nPlease send your file to technical support."),
@@ -947,7 +945,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
 
       if (solution == nullptr || !vFailures.empty())
       {
-         GET_IFACE(IEAFDisplayUnits, pDisplayUnits);
+         GET_IFACE2(GetBroker(), IEAFDisplayUnits, pDisplayUnits);
          const auto description = DescribeAnalysis(poi, bPositiveMoment, intervalIdx, pDisplayUnits.get()) + (pConfig ? _T(", trial design") : _T(""));
 
          std::_tstring reasons;
@@ -1055,7 +1053,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       Float64 H = problem.Height;
       Float64 Haunch = problem.HaunchDepth;
       Float64 H_over_2 = H / 2;
-      GET_IFACE(IBridge, pBridge);
+      GET_IFACE2(GetBroker(), IBridge, pBridge);
       Float64 tSlab = pBridge->GetStructuralSlabDepth(poi);
       Float64 t = 0; // sum of the tension forces 
       Float64 tde = 0; // sum of tension force * depth to reinforcement
@@ -1186,15 +1184,15 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       My / Mn, WBFL::Units::ConvertFromSysUnits(fps_avg, WBFL::Units::Measure::KSI));
 
    // Calculation capacity reduction factor
-   GET_IFACE(ISpecification, pSpec);
+   GET_IFACE2(GetBroker(), ISpecification, pSpec);
    mcd.Method = pSpec->GetMomentCapacityMethod();
 
-   GET_IFACE(ILibrary, pLib);
+   GET_IFACE2(GetBroker(), ILibrary, pLib);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
 
    if (WBFL::LRFD::BDSManager::GetEdition() <= WBFL::LRFD::BDSManager::Edition::FifthEdition2010)
    {
-      GET_IFACE_NOCHECK(ILongRebarGeometry, pLongRebarGeom);
+      GET_IFACE2_NOCHECK(GetBroker(), ILongRebarGeometry, pLongRebarGeom);
 
       mcd.PPR = (bPositiveMoment ? pLongRebarGeom->GetPPRBottomHalf(poi, pConfig) : 0.0);
    }
@@ -1226,7 +1224,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
    CClosureKey closureKey;
    if (pPoi->IsInClosureJoint(poi, &closureKey))
    {
-      GET_IFACE(IResistanceFactors, pResistanceFactors);
+      GET_IFACE2(GetBroker(), IResistanceFactors, pResistanceFactors);
       mcd.Phi = pResistanceFactors->GetClosureJointFlexureResistanceFactor(concreteType);
    }
    else if (pPoi->IsOnSegment(poi) && concreteType == pgsTypes::UHPC)
@@ -1242,7 +1240,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          Float64 Yn = solution ? solution->GetCurvature() : 0.0;
 
          Float64 u = Yn / Ysl; // curvature ductility ratio
-         GET_IFACE(IResistanceFactors, pResistanceFactors);
+         GET_IFACE2(GetBroker(), IResistanceFactors, pResistanceFactors);
          Float64 ul = pResistanceFactors->GetDuctilityCurvatureRatioLimit();
          Float64 phi = 0.75 + 0.15 * (u - 1.0) / (ul - 1.0);
          phi = std::clamp(phi, 0.75, 0.90);
@@ -1253,8 +1251,8 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          // GS 1.6.3 - The strain compatibility approach defined in 1.6.3 shall be used for UHPC sections with bonded reinforcement.
          // If mcd.ReinforcementStressLimitStateSolution is null, there isn't any reinforcement so take phi to be zero
          ATLASSERT(problem.ExtremeTensionLayerIndex == INVALID_INDEX);
-         GET_IFACE(IEAFStatusCenter, pStatusCenter);
-         GET_IFACE(IEAFDisplayUnits, pDisplayUnits);
+         GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
+         GET_IFACE2(GetBroker(), IEAFDisplayUnits, pDisplayUnits);
          CString msg;
          msg.Format(_T("Bonded tension flexural reinforcement is not provided at %s from the left end of the girder (Location ID = %d). GS 1.6.3 requires the UHPC section to have bonded reinforcement. Capacity reduction factor set to 0.0"),
             FormatDimension(poi.GetDistFromStart(), pDisplayUnits->GetSpanLengthUnit()),poi.GetID());
@@ -1265,7 +1263,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
    }
    else
    {
-      GET_IFACE(IResistanceFactors, pResistanceFactors);
+      GET_IFACE2(GetBroker(), IResistanceFactors, pResistanceFactors);
       Float64 PhiRC, PhiPS, PhiSP, PhiC;
       pResistanceFactors->GetFlexureResistanceFactors(concreteType, &PhiPS, &PhiRC, &PhiSP, &PhiC);
       if (mcd.Method == LRFD_METHOD && pSpecEntry->GetSpecificationCriteria().GetEdition() < WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2006Interims)
@@ -1376,7 +1374,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       mcd.bOverReinforced = (0.42 < (mcd.c / mcd.de)) ? true : false;
       if (mcd.bOverReinforced)
       {
-         GET_IFACE(IMaterials, pMaterial);
+         GET_IFACE2(GetBroker(), IMaterials, pMaterial);
          Float64 de = mcd.de;
          Float64 c = mcd.c;
 
@@ -1387,9 +1385,9 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          Float64 Beta1;
          if (bPositiveMoment)
          {
-            GET_IFACE(ISectionProperties, pProps);
-            GET_IFACE(IBridge, pBridge);
-            GET_IFACE(IGirder, pGdr);
+            GET_IFACE2(GetBroker(), ISectionProperties, pProps);
+            GET_IFACE2(GetBroker(), IBridge, pBridge);
+            GET_IFACE2(GetBroker(), IGirder, pGdr);
 
             bw = pGdr->GetWebWidth(poi);
 
@@ -1410,7 +1408,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          }
          else
          {
-            GET_IFACE(IGirder, pGdr);
+            GET_IFACE2(GetBroker(), IGirder, pGdr);
             hf = pGdr->GetMinBottomFlangeThickness(poi);
             b = pGdr->GetBottomWidth(poi);
             bw = pGdr->GetWebWidth(poi);
@@ -1450,12 +1448,6 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
       }
    }
 
-#if defined _DEBUG
-   pgsMomentCapacityEngineer* pThis = const_cast<pgsMomentCapacityEngineer*>(this);
-   pThis->m_Log << _T("Dist from end ") << poi.GetDistFromStart() << WBFL::Debug::endl;
-   pThis->m_Log << _T("-------------------------") << WBFL::Debug::endl << WBFL::Debug::endl;
-#endif
-
    return mcd;
 }
 
@@ -1489,16 +1481,16 @@ void pgsMomentCapacityEngineer::ComputeMinMomentCapacity(IntervalIndexType inter
    Float64 Mu;     // Limit State Moment
    Float64 Mcr;    // Cracking moment
 
-   GET_IFACE(ILimitStateForces,pLimitStateForces);
+   GET_IFACE2(GetBroker(), ILimitStateForces,pLimitStateForces);
    bool bPermit = pLimitStateForces->IsStrengthIIApplicable( poi.GetSegmentKey() );
 
-   GET_IFACE(ILibrary,pLib);
-   GET_IFACE(ISpecification,pSpec);
+   GET_IFACE2(GetBroker(), ILibrary,pLib);
+   GET_IFACE2(GetBroker(), ISpecification,pSpec);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry( pSpec->GetSpecification().c_str() );
    bool bAfter2002  = ( pSpecEntry->GetSpecificationCriteria().GetEdition() >= WBFL::LRFD::BDSManager::Edition::SecondEditionWith2003Interims ? true : false );
    bool bBefore2012 = ( pSpecEntry->GetSpecificationCriteria().GetEdition() <  WBFL::LRFD::BDSManager::Edition::SixthEdition2012 ? true : false );
 
-   GET_IFACE(IProductForces,pProdForces);
+   GET_IFACE2(GetBroker(), IProductForces,pProdForces);
    pgsTypes::BridgeAnalysisType bat = pProdForces->GetBridgeAnalysisType(bPositiveMoment ? pgsTypes::Maximize : pgsTypes::Minimize);
 
    Mr = pmcd->Phi * pmcd->Mn;
@@ -1601,7 +1593,7 @@ void pgsMomentCapacityEngineer::ComputeCrackingMoment(IntervalIndexType interval
                      // (after allowance for all prestress losses) at extreme fiber of 
                      // section where tensile stress is caused by externally applied loads
 
-   GET_IFACE(IBridge, pBridge);
+   GET_IFACE2(GetBroker(), IBridge, pBridge);
    pgsTypes::SupportedDeckType deckType = pBridge->GetDeckType();
    pgsTypes::StressLocation stressLocation = (bPositiveMoment ? pgsTypes::BottomGirder : (IsStructuralDeck(deckType) ? pgsTypes::TopDeck : pgsTypes::TopGirder));
 
@@ -1613,7 +1605,7 @@ void pgsMomentCapacityEngineer::ComputeCrackingMoment(IntervalIndexType interval
    }
 
    // Compute stress due to tendons
-   GET_IFACE(IProductForces,pProductForces);
+   GET_IFACE2(GetBroker(), IProductForces,pProductForces);
    pgsTypes::BridgeAnalysisType bat = pProductForces->GetBridgeAnalysisType(bPositiveMoment ? pgsTypes::Maximize : pgsTypes::Minimize);
    Float64 fDummy;
    pProductForces->GetStress(intervalIdx,pgsTypes::pftPostTensioning,poi,bat,rtCumulative,stressLocation,stressLocation,&dfcpe,&fDummy);
@@ -1637,7 +1629,7 @@ void pgsMomentCapacityEngineer::ComputeCrackingMoment(IntervalIndexType interval
 
 #if defined _DEBUG
    // version of this method with GDRCONFIG does not apply to spliced girder bridges
-   GET_IFACE(IGirderTendonGeometry,pTendonGeom);
+   GET_IFACE2(GetBroker(), IGirderTendonGeometry,pTendonGeom);
    ATLASSERT(pTendonGeom->GetDuctCount(poi.GetSegmentKey()) == 0);
 #endif
 
@@ -1664,16 +1656,16 @@ Float64 pgsMomentCapacityEngineer::GetPretensionStressForFcpe(IntervalIndexType 
    // Returns the stress at stressLocation due to the effective pretension force only (compression < 0).
    // fcpe is the compressive stress due to effective prestress forces only, after allowance for all
    // prestress losses (LRFD 5.6.3.3).
-   GET_IFACE(ILossParameters, pLossParams);
+   GET_IFACE2(GetBroker(), ILossParameters, pLossParams);
    if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP)
    {
       // The time-step pretension stress does not include the time-dependent losses (they are separate product forces)
       // so apply the effective prestress force to the section at release
       CHECK(pConfig == nullptr); // design is not supported with time-step analysis
-      GET_IFACE(IPretensionForce, pPrestressForce);
-      GET_IFACE(IStrandGeometry, pStrandGeom);
-      GET_IFACE(IPretensionStresses, pPrestress);
-      GET_IFACE(IIntervals, pIntervals);
+      GET_IFACE2(GetBroker(), IPretensionForce, pPrestressForce);
+      GET_IFACE2(GetBroker(), IStrandGeometry, pStrandGeom);
+      GET_IFACE2(GetBroker(), IPretensionStresses, pPrestress);
+      GET_IFACE2(GetBroker(), IIntervals, pIntervals);
       Float64 Pps = pPrestressForce->GetPrestressForce(poi, pgsTypes::Permanent, intervalIdx, pgsTypes::End, pgsTypes::TransferLengthType::Maximum);
       IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(poi.GetSegmentKey());
       auto eps = pStrandGeom->GetEccentricity(releaseIntervalIdx, poi, pgsTypes::Permanent); // eccentricity of non-composite section. The precompression acts on the girder alone, so biaxial effects are included
@@ -1687,7 +1679,7 @@ Float64 pgsMomentCapacityEngineer::GetPretensionStressForFcpe(IntervalIndexType 
       // The precompression is applied to the girder alone at release, so its biaxial effects are included (changes after erection are uniaxial).
       // The live load elastic gain is excluded because it is caused by an externally applied load, not by the prestress.
       // Maximum transfer length is used for a lower bound on the prestress near the ends.
-      GET_IFACE(IPretensionStresses, pPrestress);
+      GET_IFACE2(GetBroker(), IPretensionStresses, pPrestress);
       return pPrestress->GetStress(intervalIdx, poi, stressLocation, false/*no live load*/, pgsTypes::ServiceI, INVALID_INDEX, pgsTypes::TransferLengthType::Maximum, pConfig);
    }
 }
@@ -1705,14 +1697,14 @@ void pgsMomentCapacityEngineer::GetCrackingMomentFactors(bool bPositiveMoment,Fl
       }
       else
       {
-         GET_IFACE(IBridge,pBridge);
+         GET_IFACE2(GetBroker(), IBridge,pBridge);
          if ( IsNonstructuralDeck(pBridge->GetDeckType()) )
          {
             *pG3 = 1.0; // prestress concrete (no deck, so all we have is the beam)
          }
          else
          {
-            GET_IFACE(IMaterials,pMaterials);
+            GET_IFACE2(GetBroker(), IMaterials,pMaterials);
             Float64 E,fy,fu;
             pMaterials->GetDeckRebarProperties(&E,&fy,&fu);
 
@@ -1768,7 +1760,7 @@ void pgsMomentCapacityEngineer::ComputeCrackingMoment(IntervalIndexType interval
 
 Float64 pgsMomentCapacityEngineer::GetNonCompositeDeadLoadMoment(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bPositiveMoment,const GDRCONFIG* pConfig) const
 {
-   GET_IFACE(IProductForces,pProductForces);
+   GET_IFACE2(GetBroker(), IProductForces,pProductForces);
 
    pgsTypes::BridgeAnalysisType bat = pProductForces->GetBridgeAnalysisType(bPositiveMoment ? pgsTypes::Maximize : pgsTypes::Minimize);
 
@@ -1778,8 +1770,8 @@ Float64 pgsMomentCapacityEngineer::GetNonCompositeDeadLoadMoment(IntervalIndexTy
 
    if ( bPositiveMoment )
    {
-      GET_IFACE(IBridge,pBridge);
-      GET_IFACE(IIntervals,pIntervals);
+      GET_IFACE2(GetBroker(), IBridge,pBridge);
+      GET_IFACE2(GetBroker(), IIntervals,pIntervals);
       IntervalIndexType intervalIdx;
       if ( IsStructuralDeck(pBridge->GetDeckType()) )
       {
@@ -1826,17 +1818,17 @@ Float64 pgsMomentCapacityEngineer::GetNonCompositeDeadLoadMoment(IntervalIndexTy
 
 Float64 pgsMomentCapacityEngineer::GetModulusOfRupture(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bPositiveMoment,const GDRCONFIG* pConfig) const
 {
-   GET_IFACE(IMaterials,pMaterial);
+   GET_IFACE2(GetBroker(), IMaterials,pMaterial);
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
-   GET_IFACE(IPointOfInterest, pPoi);
+   GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
    CClosureKey closureKey;
    bool bOnSegment = pPoi->IsOnSegment(poi);
    bool bInClosureJoint = pPoi->IsInClosureJoint(poi, &closureKey);
    bool bUHPC = (bOnSegment && IsUHPC(pMaterial->GetSegmentConcreteType(segmentKey)));
    
-   GET_IFACE(IBridge, pBridge);
+   GET_IFACE2(GetBroker(), IBridge, pBridge);
    bool bNonstructuralDeck = IsNonstructuralDeck(pBridge->GetDeckType());
 
    Float64 fr;   // Rupture stress
@@ -1850,7 +1842,7 @@ Float64 pgsMomentCapacityEngineer::GetModulusOfRupture(IntervalIndexType interva
       if (pMaterial->GetSegmentConcreteType(segmentKey) == pgsTypes::PCI_UHPC)
       {
          // PCI UHPC uses the tensile stress limit at service limit state, ft, instead of modulus of rupture, fr
-         GET_IFACE(IConcreteStressLimits, pLimits);
+         GET_IFACE2(GetBroker(), IConcreteStressLimits, pLimits);
          fr = pLimits->GetConcreteTensionStressLimit(poi, pgsTypes::BottomGirder, StressCheckTask(intervalIdx, pgsTypes::ServiceIII, pgsTypes::Tension), true, true);
       }
       else
@@ -1911,7 +1903,7 @@ Float64 pgsMomentCapacityEngineer::GetModulusOfRupture(IntervalIndexType interva
       }
       else
       {
-         GET_IFACE(IPointOfInterest, pPoi);
+         GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
          IndexType deckCastingRegionIdx = pPoi->GetDeckCastingRegion(poi);
          fr = pMaterial->GetDeckFlexureFr(deckCastingRegionIdx,intervalIdx);
       }
@@ -1922,7 +1914,7 @@ Float64 pgsMomentCapacityEngineer::GetModulusOfRupture(IntervalIndexType interva
 
 void pgsMomentCapacityEngineer::GetSectionProperties(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bPositiveMoment,Float64* pSb,Float64* pSbc) const
 {
-   GET_IFACE(ISectionProperties,pSectProp);
+   GET_IFACE2(GetBroker(), ISectionProperties,pSectProp);
 
    Float64 Sb;   // Bottom section modulus of non-composite girder
    Float64 Sbc;  // Bottom section modulus of composite girder
@@ -1930,7 +1922,7 @@ void pgsMomentCapacityEngineer::GetSectionProperties(IntervalIndexType intervalI
    // Get the section moduli
    if ( bPositiveMoment )
    {
-      GET_IFACE(IPointOfInterest,pPoi);
+      GET_IFACE2(GetBroker(), IPointOfInterest,pPoi);
 
       Sbc = pSectProp->GetS(intervalIdx,poi,pgsTypes::BottomGirder);
       CClosureKey closureKey;
@@ -1940,7 +1932,7 @@ void pgsMomentCapacityEngineer::GetSectionProperties(IntervalIndexType intervalI
       }
       else
       {
-         GET_IFACE(IIntervals,pIntervals);
+         GET_IFACE2(GetBroker(), IIntervals,pIntervals);
          IntervalIndexType idx = pIntervals->GetLastNoncompositeInterval();
          Sb  = pSectProp->GetS(idx,poi,pgsTypes::BottomGirder);
       }
@@ -1948,7 +1940,7 @@ void pgsMomentCapacityEngineer::GetSectionProperties(IntervalIndexType intervalI
    else
    {
 
-      GET_IFACE(IBridge, pBridge);
+      GET_IFACE2(GetBroker(), IBridge, pBridge);
       pgsTypes::SupportedDeckType deckType = pBridge->GetDeckType();
       pgsTypes::StressLocation stressLocation = (IsStructuralDeck(deckType) ? pgsTypes::TopDeck : pgsTypes::TopGirder);
       Sbc = pSectProp->GetS(intervalIdx,poi,stressLocation);
@@ -1961,15 +1953,15 @@ void pgsMomentCapacityEngineer::GetSectionProperties(IntervalIndexType intervalI
 
 void pgsMomentCapacityEngineer::GetSectionProperties(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,const GDRCONFIG& config,bool bPositiveMoment,Float64* pSb,Float64* pSbc) const
 {
-   GET_IFACE(ISectionProperties,pSectProp);
+   GET_IFACE2(GetBroker(), ISectionProperties,pSectProp);
 
    Float64 Sb;   // Bottom section modulus of non-composite girder
    Float64 Sbc;  // Bottom section modulus of composite girder
 
    // 90 day strength isn't applicable to strength limit states (only stress limit states, LRFD 5.12.3.2.4)
    // so use 28day properties
-   GET_IFACE(ILibrary, pLib);
-   GET_IFACE(ISpecification, pSpec);
+   GET_IFACE2(GetBroker(), ILibrary, pLib);
+   GET_IFACE2(GetBroker(), ISpecification, pSpec);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
    const auto& limit_state_concrete_strength_criteria = pSpecEntry->GetLimitStateConcreteStrengthCriteria();
 
@@ -1987,14 +1979,14 @@ void pgsMomentCapacityEngineer::GetSectionProperties(IntervalIndexType intervalI
    // Get the section moduli
    if ( bPositiveMoment )
    {
-      GET_IFACE(IIntervals,pIntervals);
+      GET_IFACE2(GetBroker(), IIntervals,pIntervals);
       IntervalIndexType idx = pIntervals->GetLastNoncompositeInterval();
       Sb = pSectProp->GetS(idx, poi, pgsTypes::BottomGirder, &my_config);
       Sbc = pSectProp->GetS(intervalIdx, poi, pgsTypes::BottomGirder, &my_config);
    }
    else
    {
-      GET_IFACE(IBridge, pBridge);
+      GET_IFACE2(GetBroker(), IBridge, pBridge);
       pgsTypes::SupportedDeckType deckType = pBridge->GetDeckType();
       pgsTypes::StressLocation stressLocation = (IsStructuralDeck(deckType) ? pgsTypes::TopDeck : pgsTypes::TopGirder);
       Sbc = pSectProp->GetS(intervalIdx, poi, stressLocation, &my_config);
@@ -2015,8 +2007,8 @@ void pgsMomentCapacityEngineer::ComputeCrackingMoment(Float64 g1,Float64 g2,Floa
 
    Mcr *= g3;
 
-   GET_IFACE(ILibrary,pLib);
-   GET_IFACE(ISpecification,pSpec);
+   GET_IFACE2(GetBroker(), ILibrary,pLib);
+   GET_IFACE2(GetBroker(), ISpecification,pSpec);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry( pSpec->GetSpecification().c_str() );
    bool bAfter2002 = ( pSpecEntry->GetSpecificationCriteria().GetEdition() >= WBFL::LRFD::BDSManager::Edition::SecondEditionWith2003Interims ? true : false );
    if ( bAfter2002 )
@@ -2040,7 +2032,7 @@ void pgsMomentCapacityEngineer::AnalyzeCrackedSection(const pgsPointOfInterest& 
 {
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
-   GET_IFACE(IIntervals, pIntervals);
+   GET_IFACE2(GetBroker(), IIntervals, pIntervals);
    IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
    const MOMENTCAPACITYDETAILS* pmcd = GetMomentCapacityDetails(liveLoadIntervalIdx, poi, bPositiveMoment);
 
@@ -2061,7 +2053,7 @@ void pgsMomentCapacityEngineer::AnalyzeCrackedSection(const pgsPointOfInterest& 
    catch (WBFL::RCSection::XRCSection& ex)
    {
       // There isn't an answer to continue with. Whoever stops the request logs the exception, so tell it where this happened
-      GET_IFACE(IEAFDisplayUnits, pDisplayUnits);
+      GET_IFACE2(GetBroker(), IEAFDisplayUnits, pDisplayUnits);
       const auto description = DescribeAnalysis(poi, bPositiveMoment, liveLoadIntervalIdx, pDisplayUnits.get());
       static PGS::SolverFailureLog failureLog(MaxFailureDetails);
       failureLog.LogDetails(_T("PGS.CrackedSection"), _T("cracked section, ") + description, [&] {solver.Solve(na_angle); });
@@ -2074,7 +2066,7 @@ void pgsMomentCapacityEngineer::AnalyzeCrackedSection(const pgsPointOfInterest& 
    ///////////////////////////////////////////
 
    // transform properties into girder material
-   GET_IFACE(IMaterials,pMaterials);
+   GET_IFACE2(GetBroker(), IMaterials,pMaterials);
    Float64 Eg = pMaterials->GetSegmentEc(segmentKey,liveLoadIntervalIdx);
    auto shape_properties = pCSD->CrackedSectionSolution->GetElasticProperties().TransformProperties(Eg);
 
@@ -2105,13 +2097,13 @@ std::shared_ptr<WBFL::Materials::PSPowerFormulaModel> CreatePowerFormulaModel(co
 
 std::pair<std::shared_ptr<const StressStrainModel>,bool> pgsMomentCapacityEngineer::CreateStrandMaterial(const CSegmentKey& segmentKey,const pgsBondTool& bondTool,pgsTypes::StrandType strandType,StrandIndexType strandIdx) const
 {
-   GET_IFACE(IPointOfInterest, pPoi);
+   GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
    Float64 development_length_factor = 1.0;
    if(pPoi->IsOnSegment(bondTool.GetPOI())) development_length_factor = bondTool.GetDevelopmentLengthFactor(strandIdx, strandType);
 
    ATLASSERT(IsGE(0.0,development_length_factor)); // development length factor can be zero if the POI is at a location where the strand id debonded
 
-   GET_IFACE(IMaterials, pMaterial);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterial);
    auto model = CreatePowerFormulaModel(pMaterial->GetStrandMaterial(segmentKey, strandType));
 
    bool bDevelopmentLengthReducedStress = (development_length_factor < 1); // capacity of strand is being reduced because of development length
@@ -2126,24 +2118,24 @@ std::pair<std::shared_ptr<const StressStrainModel>,bool> pgsMomentCapacityEngine
 
 std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateSegmentTendonMaterial(const CSegmentKey& segmentKey) const
 {
-   GET_IFACE(IMaterials,pMaterial);
+   GET_IFACE2(GetBroker(), IMaterials,pMaterial);
    return CreatePowerFormulaModel(pMaterial->GetSegmentTendonMaterial(segmentKey));
 }
 
 std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirderTendonMaterial(const CGirderKey& girderKey) const
 {
-   GET_IFACE(IMaterials, pMaterial);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterial);
    return CreatePowerFormulaModel(pMaterial->GetGirderTendonMaterial(girderKey));
 }
 
 std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirderMaterial(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig) const
 {
-   GET_IFACE(ILibrary, pLib);
-   GET_IFACE(ISpecification, pSpec);
+   GET_IFACE2(GetBroker(), ILibrary, pLib);
+   GET_IFACE2(GetBroker(), ISpecification, pSpec);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
    const auto& limit_state_concrete_strength_criteria = pSpecEntry->GetLimitStateConcreteStrengthCriteria();
 
-   GET_IFACE(IPointOfInterest, pPoi);
+   GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
@@ -2153,7 +2145,7 @@ std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirder
    bool bIsOnGirder = pPoi->IsOnGirder(poi);
    bool bIsInBoundaryPierDiaphragm = pPoi->IsInBoundaryPierDiaphragm(poi);
 
-   GET_IFACE(IMaterials, pMaterial);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterial);
    auto concreteType = (bIsOnSegment ? pMaterial->GetSegmentConcreteType(segmentKey) : bIsInClosure ? pMaterial->GetClosureJointConcreteType(closureKey) : pgsTypes::Normal);
 
    if (!bIsInBoundaryPierDiaphragm && concreteType == pgsTypes::PCI_UHPC)
@@ -2185,7 +2177,7 @@ std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirder
          matGirder->SetFc(pMaterial->GetSegmentDesignFc(segmentKey, intervalIdx));
       }
 
-      GET_IFACE(IConcreteStressLimits,pLimits);
+      GET_IFACE2(GetBroker(), IConcreteStressLimits,pLimits);
 
       const auto& pConcrete = pMaterial->GetSegmentConcrete(segmentKey);
       const auto* pLRFDConcrete = dynamic_cast<const WBFL::LRFD::LRFDConcreteBase*>(pConcrete.get());
@@ -2273,8 +2265,8 @@ std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirder
 
 std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirderRebarMaterial(const pgsPointOfInterest& poi) const
 {
-   GET_IFACE(IMaterials,pMaterial);
-   GET_IFACE(IPointOfInterest,pPoi);
+   GET_IFACE2(GetBroker(), IMaterials,pMaterial);
+   GET_IFACE2(GetBroker(), IPointOfInterest,pPoi);
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
    CClosureKey closureKey;
@@ -2304,7 +2296,7 @@ std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirder
 
 std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateSlabMaterial(IntervalIndexType intervalIdx) const
 {
-   GET_IFACE(IMaterials, pMaterial);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterial);
 
    auto matSlab = std::make_shared<WBFL::Materials::UnconfinedConcreteModel>(_T("Concrete"));
    matSlab->SetFc(pMaterial->GetDeckDesignFc(intervalIdx));
@@ -2313,7 +2305,7 @@ std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateSlabMa
 
 std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateSlabRebarMaterial() const
 {
-   GET_IFACE(IMaterials, pMaterial);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterial);
 
    Float64 E, Fy, Fu;
    pMaterial->GetDeckRebarProperties(&E, &Fy, &Fu);
@@ -2326,7 +2318,7 @@ std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateSlabRe
 
 std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateLongitudinalJointMaterial(IntervalIndexType intervalIdx) const
 {
-   GET_IFACE(IMaterials, pMaterial);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterial);
    if (pMaterial->GetLongitudinalJointConcreteType() == pgsTypes::PCI_UHPC)
    {
       auto matLongitudinalJoints = std::make_shared<WBFL::Materials::PCIUHPCModel>(_T("PCI-UHPC"));
@@ -2352,7 +2344,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
    CapacityProblem problem;
 
    // beam shape
-   GET_IFACE(IShapes, pShapes);
+   GET_IFACE2(GetBroker(), IShapes, pShapes);
    CComPtr<IShape> shapeBeam;
    IndexType gdrIndex, deckIndex;
    pShapes->GetSegmentSectionShape(intervalIdx, poi, false, pgsTypes::scGirder, &shapeBeam, &gdrIndex, &deckIndex);
@@ -2366,7 +2358,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
    problem.GirderShapeIndex = gdrIndex;
    problem.DeckShapeIndex = deckIndex;
 
-   GET_IFACE(IPointOfInterest,pPoi);
+   GET_IFACE2(GetBroker(), IPointOfInterest,pPoi);
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
@@ -2376,18 +2368,18 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
    bool bIsOnGirder    = pPoi->IsOnGirder(poi);
    bool bIsInBoundaryPierDiaphragm = pPoi->IsInBoundaryPierDiaphragm(poi);
 
-   GET_IFACE(ISegmentTendonGeometry, pSegmentTendonGeometry);
+   GET_IFACE2(GetBroker(), ISegmentTendonGeometry, pSegmentTendonGeometry);
    DuctIndexType nSegmentDucts = pSegmentTendonGeometry->GetDuctCount(segmentKey);
 
-   GET_IFACE(IGirderTendonGeometry, pGirderTendonGeometry);
+   GET_IFACE2(GetBroker(), IGirderTendonGeometry, pGirderTendonGeometry);
    DuctIndexType nGirderDucts = pGirderTendonGeometry->GetDuctCount(segmentKey);
 
-   GET_IFACE(IStrandGeometry, pStrandGeom);
+   GET_IFACE2(GetBroker(), IStrandGeometry, pStrandGeom);
    StrandIndexType Ns = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::Straight,pConfig);
    StrandIndexType Nh = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::Harped,pConfig);
 
-   GET_IFACE(ILibrary, pLib);
-   GET_IFACE(ISpecification, pSpec);
+   GET_IFACE2(GetBroker(), ILibrary, pLib);
+   GET_IFACE2(GetBroker(), ISpecification, pSpec);
    const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
    const auto& moment_capacity_criteria = pSpecEntry->GetMomentCapacityCriteria();
    bool bIncludeRebar = moment_capacity_criteria.bIncludeRebar; // only include rebar if permitted by the project criteria... 
@@ -2436,7 +2428,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
       }
    };
 
-   GET_IFACE(IBridge, pBridge);
+   GET_IFACE2(GetBroker(), IBridge, pBridge);
    pgsTypes::SupportedDeckType deckType = pBridge->GetDeckType();
 
    // strand and rebar are measured from down from the top of the precast section
@@ -2458,14 +2450,14 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
          eps_initial[pgsTypes::Harped] = GetStrandInitialStrain(intervalIdx, poi, bPositiveMoment, pgsTypes::Harped, pConfig);
 
 
-         GET_IFACE(IBridgeDescription, pIBridgeDesc);
+         GET_IFACE2(GetBroker(), IBridgeDescription, pIBridgeDesc);
          const CPrecastSegmentData* pSegment = pIBridgeDesc->GetPrecastSegmentData(segmentKey);
          pgsTypes::AdjustableStrandType adj_type = pSegment->Strands.GetAdjustableStrandType();
          std::array<CString, 2> strStrandType{ _T("Straight"),pgsTypes::asHarped == adj_type ? _T("Harped") : _T("Adj. Straight") };
 
-         GET_IFACE(IMaterials, pMaterial);
+         GET_IFACE2(GetBroker(), IMaterials, pMaterial);
 
-         GET_IFACE(IStrandGeometry, pStrandGeom);
+         GET_IFACE2(GetBroker(), IStrandGeometry, pStrandGeom);
          for ( int i = 0; i < 2; i++ ) // straight and harped strands
          {
             StrandIndexType nStrands = (i == 0 ? Ns : Nh);
@@ -2576,7 +2568,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
         (IsNonstructuralDeck(deckType) && !bPositiveMoment) // it must be included for negative moment capacity of "no deck" bridge systems (the girder has the only reinforcement available to develop capacity)
       )
    {
-      GET_IFACE(ILongRebarGeometry, pRebarGeom);
+      GET_IFACE2(GetBroker(), ILongRebarGeometry, pRebarGeom);
 
       pgsPointOfInterest barCutPoi(poi);
       if ( (bIncludeRebar && !bIsOnSegment) // girder rebar is included, but the section is not on the girder
@@ -2625,7 +2617,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
    }
 
    // add the longitudinal joints to the model
-   GET_IFACE(IBridgeDescription, pIBridgeDesc);
+   GET_IFACE2(GetBroker(), IBridgeDescription, pIBridgeDesc);
    if (pIBridgeDesc->GetBridgeDescription()->HasStructuralLongitudinalJoints())
    {
       auto ssLongitudinalJoints = CreateLongitudinalJointMaterial(intervalIdx);
@@ -2653,10 +2645,10 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
    // add the deck to the model
    IndexType deckCastingRegionIdx = pPoi->GetDeckCastingRegion(poi);
 
-   GET_IFACE(IIntervals, pIntervals);
+   GET_IFACE2(GetBroker(), IIntervals, pIntervals);
    IntervalIndexType compositeDeckIntervalIdx = pIntervals->GetCompositeDeckInterval(deckCastingRegionIdx);
 
-   GET_IFACE(ISectionProperties, pSectProp);
+   GET_IFACE2(GetBroker(), ISectionProperties, pSectProp);
    Float64 Weff = pSectProp->GetEffectiveFlangeWidth(poi);
    Float64 Dslab = pBridge->GetStructuralSlabDepth(poi);
    if ( (IsStructuralDeck(deckType) && // the deck is structural
@@ -2681,7 +2673,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
            // Until 4/2018, the haunch depth for negative moment capacity was always computed using the computed excess camber
            // Retain this behavior and extend it to pgsTypes::hspFillet
            Float64 top_girder_to_top_slab = pBridge->GetTopSlabToTopGirderChordDistance(poi); // does not account for camber
-           GET_IFACE(ICamber, pCamber);
+           GET_IFACE2(GetBroker(), ICamber, pCamber);
            Float64 excess_camber = pCamber->GetExcessCamber(poi, pgsTypes::CreepTime::Max, pConfig);
            haunch_depth = top_girder_to_top_slab - Dslab - excess_camber;
         }
@@ -2689,7 +2681,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
         {
            // for the other cases, use the assumed excess camber and roadway from the wbfl model
            ATLASSERT(hatype==pgsTypes::hspDetailedDescription || hatype==pgsTypes::hspConstFilletDepth);
-           GET_IFACE(ISectionProperties,pSectProps);
+           GET_IFACE2(GetBroker(), ISectionProperties,pSectProps);
 
            haunch_depth = pSectProps->GetStructuralHaunchDepth(poi, hatype);
         }
@@ -2706,7 +2698,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
       auto ssSlab = CreateSlabMaterial(intervalIdx);
 
       // Get slab shape in girder coordinates
-      GET_IFACE_NOCHECK(IGirder, pGirder);
+      GET_IFACE2_NOCHECK(GetBroker(), IGirder, pGirder);
       CComPtr<IShape> shapeDeck;
       pShapes->GetSlabAnalysisShape(intervalIdx, poi, problem.HaunchDepth, pBridge->IsAsymmetricGirder(segmentKey) && IsZero(pGirder->GetOrientation(segmentKey)), &shapeDeck);
 
@@ -2747,7 +2739,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
          // changed results while doing the initial validating.
          //
          // THIS MUST BE ONE OF THE LAST CHANGES TO MAKE BEFORE MOVING EVERYTHING TO THE 3.0 BRANCH
-         GET_IFACE(ILongRebarGeometry, pRebarGeom);
+         GET_IFACE2(GetBroker(), ILongRebarGeometry, pRebarGeom);
          Float64 AsTop = pRebarGeom->GetAsTopMat(poi,pgsTypes::drbAll,pgsTypes::drcAll);
 
          auto ssSlabRebar = CreateSlabRebarMaterial();
@@ -2805,7 +2797,7 @@ const MINMOMENTCAPDETAILS* pgsMomentCapacityEngineer::ValidateMinMomentCapacity(
 
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
-   GET_IFACE(IIntervals, pIntervals);
+   GET_IFACE2(GetBroker(), IIntervals, pIntervals);
    IntervalIndexType compositeIntervalIdx = pIntervals->GetLastCompositeInterval();
 
    pMap = (intervalIdx < compositeIntervalIdx) ? &m_NonCompositeMinMomentCapacity[bPositiveMoment]
@@ -2830,7 +2822,7 @@ const CRACKINGMOMENTDETAILS* pgsMomentCapacityEngineer::ValidateCrackingMoments(
 
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
-   GET_IFACE(IIntervals, pIntervals);
+   GET_IFACE2(GetBroker(), IIntervals, pIntervals);
    IntervalIndexType compositeIntervalIdx = pIntervals->GetLastCompositeInterval();
 
    auto pMap = (intervalIdx < compositeIntervalIdx) ? const_cast<CrackingMomentContainer*>(&m_NonCompositeCrackingMoment[bPositiveMoment]) : const_cast<CrackingMomentContainer*>(&m_CompositeCrackingMoment[bPositiveMoment]);
@@ -2860,7 +2852,7 @@ const MOMENTCAPACITYDETAILS* pgsMomentCapacityEngineer::ValidateMomentCapacity(I
 
    MOMENTCAPACITYDETAILS mcd = ComputeMomentCapacity(intervalIdx, poi, bPositiveMoment, pConfig);
 
-   GET_IFACE(IIntervals, pIntervals);
+   GET_IFACE2(GetBroker(), IIntervals, pIntervals);
    IntervalIndexType compositeIntervalIdx = pIntervals->GetLastCompositeInterval();
 
    if (pConfig)
@@ -2877,17 +2869,17 @@ pgsPointOfInterest pgsMomentCapacityEngineer::GetEquivalentPointOfInterest(Inter
 {
    const CGirderKey& girderKey = poi.GetSegmentKey();
 
-   GET_IFACE(IPointOfInterest, pPOI);
+   GET_IFACE2(GetBroker(), IPointOfInterest, pPOI);
    Float64 Xg = pPOI->ConvertPoiToGirderCoordinate(poi);
 
    pgsPointOfInterest search_poi(poi);
 
-   GET_IFACE(IGirder, pGirder);
+   GET_IFACE2(GetBroker(), IGirder, pGirder);
 
    // check for symmetry
    if (pGirder->IsSymmetric(intervalIdx, girderKey))
    {
-      GET_IFACE(IBridge, pBridge);
+      GET_IFACE2(GetBroker(), IBridge, pBridge);
       Float64 girder_length = pBridge->GetGirderLength(girderKey);
 
       if (girder_length / 2 < Xg)
@@ -2926,7 +2918,7 @@ const MOMENTCAPACITYDETAILS* pgsMomentCapacityEngineer::GetCachedMomentCapacity(
       return nullptr;
    }
 
-   GET_IFACE(IIntervals, pIntervals);
+   GET_IFACE2(GetBroker(), IIntervals, pIntervals);
    IntervalIndexType compositeIntervalIdx = pIntervals->GetLastCompositeInterval();
 
    if (pConfig)
@@ -3039,10 +3031,10 @@ const CRACKEDSECTIONDETAILS* pgsMomentCapacityEngineer::ValidateCrackedSectionDe
       }
    }
 
-   GET_IFACE(IEAFProgress, pProgress);
+   GET_IFACE2(GetBroker(), IEAFProgress, pProgress);
    WBFL::EAF::AutoProgress ap(pProgress);
 
-   GET_IFACE(IEAFDisplayUnits, pDisplayUnits);
+   GET_IFACE2(GetBroker(), IEAFDisplayUnits, pDisplayUnits);
    std::_tostringstream os;
    os << _T("Analyzing cracked section for ") << SEGMENT_LABEL(segmentKey)
       << _T(" at ") << (LPCTSTR)FormatDimension(poi.GetDistFromStart(), pDisplayUnits->GetSpanLengthUnit())
@@ -3061,14 +3053,14 @@ bool pgsMomentCapacityEngineer::IsDiaphragmConfined(const pgsPointOfInterest& po
 {
    // LRFD 5.12.3.3.10 (5.14.1.1.10) says we can use the girder concrete strength at the intermediate diaphragm if the
    // diaphragm is confined by the girder ends and the diaphragm extends beyond the girders.
-   GET_IFACE(IPointOfInterest, pPoi);
+   GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
    PierIndexType pierIdx = pPoi->GetPier(poi);
    ATLASSERT(pierIdx != INVALID_INDEX);
 
    if (pierIdx == INVALID_INDEX)
       return false;
 
-   GET_IFACE(IBridge, pBridge);
+   GET_IFACE2(GetBroker(), IBridge, pBridge);
    pgsTypes::BoundaryConditionType bc = pBridge->GetBoundaryConditionType(pierIdx);
    if (!IsContinuousBoundaryCondition(bc))
       return false; // boundary condition must be continuous
@@ -3096,7 +3088,7 @@ bool pgsMomentCapacityEngineer::IsDiaphragmConfined(const pgsPointOfInterest& po
    CSegmentKey backSegmentKey(backGroupIdx, backGdrIdx,nSegmentsBack-1);
    CSegmentKey aheadSegmentKey(aheadGroupIdx, aheadGdrIdx,0);
 
-   GET_IFACE(IGirder, pGirder);
+   GET_IFACE2(GetBroker(), IGirder, pGirder);
    Float64 dummy, backEndDist, backBrgOffset, aheadEndDist, aheadBrgOffset;
    pGirder->GetSegmentEndDistance(backSegmentKey, &dummy, &backEndDist);
    pGirder->GetSegmentBearingOffset(backSegmentKey, &dummy, &backBrgOffset);
@@ -3159,7 +3151,7 @@ bool pgsMomentCapacityEngineer::IsDiaphragmConfined(const pgsPointOfInterest& po
 
    // there is not sufficient evidence or guidance at this time (Jan 2023) to support using the UHPC concrete strength
    // as the diaphragm concrete strength per 5.12.3.3.10
-   GET_IFACE(IMaterials, pMaterials);
+   GET_IFACE2(GetBroker(), IMaterials, pMaterials);
    if (::IsUHPC(pMaterials->GetSegmentConcreteType(backSegmentKey)) || ::IsUHPC(pMaterials->GetSegmentConcreteType(aheadSegmentKey)))
    {
       return false;

@@ -35,7 +35,10 @@
 #include <PsgLib\HandlingData.h>
 #include <PsgLib\Keys.h>
 
+#include <System\ValidationReport.h>
+
 #include <memory>
+#include <optional>
 
 class CClosureJointData;
 class CSplicedGirderData;
@@ -74,6 +77,26 @@ public:
    Float64 TopFlangeThickening;
 
    Float64 Precamber;
+
+   /// Temporary strands in a precambered girder must be post-tensioned. Pretensioned strands are straight between the ends of
+   /// the casting bed, so they can't follow the top of a girder that is cast with a curve.
+   /// @return false if there are temporary strands that are pretensioned and the girder is precambered
+   bool IsTemporaryStrandUsageValid() const;
+
+   /// Changes the temporary strands to post-tensioned immediately before lifting if they must be post-tensioned and aren't.
+   /// This is for input that is read from old files, which were saved before the rule was checked everywhere. An edit that
+   /// breaks the rule is refused instead, so that nothing changes without the user knowing.
+   /// @return true if the usage was changed
+   bool CorrectTemporaryStrandUsage();
+
+   /// Adds the problems in the input of this segment to the report. This is what can be checked without the rest of the bridge.
+   /// @param isStrengthAtTimeOfLoadingUsed see CConcreteMaterial::Validate
+   void Validate(bool isStrengthAtTimeOfLoadingUsed, WBFL::System::ValidationReport& report) const;
+
+   /// Adds the problems with parts of the segment that don't fit in its length to the report
+   /// @param segmentLength length of the segment, from the layout of the bridge
+   /// @param pierLocation distance from the start of the segment to the interior pier where the web is thickened, if there is one
+   void ValidateLengths(Float64 segmentLength, std::optional<Float64> pierLocation, WBFL::System::ValidationReport& report) const;
 
    // section transition
    void SetVariationType(pgsTypes::SegmentVariationType variationType);

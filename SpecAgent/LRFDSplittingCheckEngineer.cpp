@@ -43,7 +43,8 @@
 using namespace WBFL::Reporter;
 
 
-pgsLRFDSplittingCheckEngineer::pgsLRFDSplittingCheckEngineer()
+pgsLRFDSplittingCheckEngineer::pgsLRFDSplittingCheckEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker) :
+   m_pBroker(std::move(pBroker))
 {
 }
 
@@ -55,7 +56,7 @@ std::shared_ptr<pgsSplittingCheckArtifact> pgsLRFDSplittingCheckEngineer::Check(
 {
    std::shared_ptr<pgsSplittingCheckArtifact> pArtifact(std::make_shared<pgsSplittingCheckArtifact>(segmentKey));
 
-   auto broker = EAFGetBroker();
+   auto broker = GetBroker();
    GET_IFACE2(broker, IBridge, pBridge);
    GET_IFACE2(broker, IMaterials, pMaterials);
    GET_IFACE2(broker, IGirder, pGdr);
@@ -236,7 +237,7 @@ Float64 pgsLRFDSplittingCheckEngineer::GetAsRequired(const pgsSplittingCheckArti
 
 void pgsLRFDSplittingCheckEngineer::ReportSpecCheck(Chapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = GetBroker();
    GET_IFACE2(broker, IEAFDisplayUnits, pDisplayUnits);
    INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetSpanLengthUnit(), true);
    INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
@@ -277,7 +278,7 @@ void pgsLRFDSplittingCheckEngineer::ReportSpecCheck(Chapter* pChapter, const pgs
 
 void pgsLRFDSplittingCheckEngineer::ReportDetails(Chapter* pChapter, const pgsSplittingCheckArtifact* pArtifact) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = GetBroker();
    GET_IFACE2(broker, IEAFDisplayUnits, pDisplayUnits);
 
    GET_IFACE2(broker, ILosses, pLosses);
@@ -323,7 +324,7 @@ void pgsLRFDSplittingCheckEngineer::ReportDetails(Chapter* pChapter, const pgsSp
 
 Float64 pgsLRFDSplittingCheckEngineer::GetSplittingZoneLength(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = GetBroker();
    GET_IFACE2(broker, ILibrary, pLib);
    GET_IFACE2(broker, ISpecification, pSpec);
 
@@ -361,7 +362,7 @@ void pgsLRFDSplittingCheckEngineer::ReportDemand(Paragraph* pPara, std::shared_p
    INIT_UV_PROTOTYPE(AreaUnitValue, area, pDisplayUnits->GetAreaUnit(), true);
    INIT_UV_PROTOTYPE(ForceUnitValue, force, pDisplayUnits->GetGeneralForceUnit(), true);
 
-   auto broker = EAFGetBroker();
+   auto broker = GetBroker();
    GET_IFACE2_NOCHECK(broker, ISpecification, pSpecification); // not used if bInitialRelaxation is false
 
    GET_IFACE2(broker, ILosses, pLosses);
@@ -471,7 +472,7 @@ Float64 pgsLRFDSplittingCheckEngineer::GetMaxSplittingStress(Float64 fy) const
 
 Float64 pgsLRFDSplittingCheckEngineer::GetSplittingZoneLengthFactor() const
 {
-   auto broker = EAFGetBroker();
+   auto broker = GetBroker();
    GET_IFACE2(broker, ILibrary, pLib);
    GET_IFACE2(broker, ISpecification, pSpec);
 
@@ -481,7 +482,7 @@ Float64 pgsLRFDSplittingCheckEngineer::GetSplittingZoneLengthFactor() const
 
 std::array<pgsPointOfInterest, 2> pgsLRFDSplittingCheckEngineer::GetPointsOfInterest(const CSegmentKey& segmentKey) const
 {
-   auto broker = EAFGetBroker();
+   auto broker = GetBroker();
    GET_IFACE2(broker, IPointOfInterest, pPOI);
    PoiList vPOI;
    pPOI->GetPointsOfInterest(segmentKey, POI_PSXFER, &vPOI);
@@ -494,8 +495,8 @@ std::array<pgsPointOfInterest, 2> pgsLRFDSplittingCheckEngineer::GetPointsOfInte
 ///////////////////////////////////
 ///////////////////////////////////
 
-pgsPCIUHPCSplittingCheckEngineer::pgsPCIUHPCSplittingCheckEngineer() :
-pgsLRFDSplittingCheckEngineer()
+pgsPCIUHPCSplittingCheckEngineer::pgsPCIUHPCSplittingCheckEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker) :
+   pgsLRFDSplittingCheckEngineer(std::move(pBroker))
 {
 }
 
@@ -507,7 +508,7 @@ std::shared_ptr<pgsSplittingCheckArtifact> pgsPCIUHPCSplittingCheckEngineer::Che
 {
    std::shared_ptr<pgsSplittingCheckArtifact> pArtifact = pgsLRFDSplittingCheckEngineer::Check(segmentKey,pConfig);
 
-   auto broker = EAFGetBroker();
+   auto broker = GetBroker();
    GET_IFACE2(broker, IMaterials, pMaterials);
    ATLASSERT(pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::PCI_UHPC);
 
@@ -619,8 +620,8 @@ Float64 pgsPCIUHPCSplittingCheckEngineer::GetConcreteCapacity(pgsTypes::MemberEn
 ///////////////////////////////////
 ///////////////////////////////////
 
-pgsUHPCSplittingCheckEngineer::pgsUHPCSplittingCheckEngineer() :
-   pgsLRFDSplittingCheckEngineer()
+pgsUHPCSplittingCheckEngineer::pgsUHPCSplittingCheckEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker) :
+   pgsLRFDSplittingCheckEngineer(std::move(pBroker))
 {
 }
 
@@ -632,7 +633,7 @@ std::shared_ptr<pgsSplittingCheckArtifact> pgsUHPCSplittingCheckEngineer::Check(
 {
    std::shared_ptr<pgsSplittingCheckArtifact> pArtifact = pgsLRFDSplittingCheckEngineer::Check(segmentKey, pConfig);
 
-   auto broker = EAFGetBroker();
+   auto broker = GetBroker();
    GET_IFACE2(broker, IMaterials, pMaterials);
    ATLASSERT(pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::UHPC);
 
@@ -695,7 +696,7 @@ void pgsUHPCSplittingCheckEngineer::ReportResistance(Paragraph* pPara, std::shar
 
    const auto& segmentKey = pArtifact->GetSegmentKey();
 
-   auto broker = EAFGetBroker();
+   auto broker = GetBroker();
    GET_IFACE2(broker, IConcreteStressLimits, pLimits);
    Float64 gamma_u = pLimits->GetUHPCTensionStressLimitCoefficient(segmentKey);
 

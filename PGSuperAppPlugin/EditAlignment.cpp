@@ -61,10 +61,6 @@ void txnEditAlignment::Execute(int i)
    auto pBroker = EAFGetBroker();
 
    GET_IFACE2(pBroker,IRoadwayData,pAlignment);
-   GET_IFACE2(pBroker,IEvents, pEvents);
-   // don't fire any changed events until all changes are done
-   // Exception-safe holder for events
-   CIEventsHolder event_holder(pEvents);
 
    pAlignment->SetAlignmentData2(m_AlignmentData[i]);
    pAlignment->SetProfileData2(m_ProfileData[i]);

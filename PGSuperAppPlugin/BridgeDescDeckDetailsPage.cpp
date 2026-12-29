@@ -825,6 +825,7 @@ void CBridgeDescDeckDetailsPage::OnMoreConcreteProperties()
    dlg.m_ACI.m_bUserParameters = pDeck->Concrete.bACIUserParameters;
    dlg.m_ACI.m_A               = pDeck->Concrete.A;
    dlg.m_ACI.m_B               = pDeck->Concrete.B;
+   dlg.m_ACI.m_FitAge = pDeck->Concrete.ACIFitAge;
    dlg.m_ACI.m_CureMethod      = pDeck->Concrete.CureMethod;
    dlg.m_ACI.m_CementType      = pDeck->Concrete.ACI209CementType;
 
@@ -855,6 +856,7 @@ void CBridgeDescDeckDetailsPage::OnMoreConcreteProperties()
 
    dlg.m_CEBFIP.m_bUserParameters = pDeck->Concrete.bCEBFIPUserParameters;
    dlg.m_CEBFIP.m_S               = pDeck->Concrete.S;
+   dlg.m_CEBFIP.m_FitAge = pDeck->Concrete.CEBFIPFitAge;
    dlg.m_CEBFIP.m_BetaSc          = pDeck->Concrete.BetaSc;
    dlg.m_CEBFIP.m_CementType      = pDeck->Concrete.CEBFIPCementType;
 
@@ -880,11 +882,13 @@ void CBridgeDescDeckDetailsPage::OnMoreConcreteProperties()
       pDeck->Concrete.bACIUserParameters = dlg.m_ACI.m_bUserParameters;
       pDeck->Concrete.A                  = dlg.m_ACI.m_A;
       pDeck->Concrete.B                  = dlg.m_ACI.m_B;
+      pDeck->Concrete.ACIFitAge = dlg.m_ACI.m_FitAge;
       pDeck->Concrete.CureMethod         = dlg.m_ACI.m_CureMethod;
       pDeck->Concrete.ACI209CementType   = dlg.m_ACI.m_CementType;
 
       pDeck->Concrete.bCEBFIPUserParameters = dlg.m_CEBFIP.m_bUserParameters;
       pDeck->Concrete.S                     = dlg.m_CEBFIP.m_S;
+      pDeck->Concrete.CEBFIPFitAge = dlg.m_CEBFIP.m_FitAge;
       pDeck->Concrete.BetaSc                = dlg.m_CEBFIP.m_BetaSc;
       pDeck->Concrete.CEBFIPCementType      = dlg.m_CEBFIP.m_CementType;
 

@@ -484,11 +484,13 @@ void CBridgeDescRailingSystemPage::OnMoreProperties(CRailingSystem* pRailingSyst
    dlg.m_ACI.m_bUserParameters = pRailingSystem->Concrete.bACIUserParameters;
    dlg.m_ACI.m_A               = pRailingSystem->Concrete.A;
    dlg.m_ACI.m_B               = pRailingSystem->Concrete.B;
+   dlg.m_ACI.m_FitAge = pRailingSystem->Concrete.ACIFitAge;
    dlg.m_ACI.m_CureMethod      = pRailingSystem->Concrete.CureMethod;
    dlg.m_ACI.m_CementType      = pRailingSystem->Concrete.ACI209CementType;
 
    dlg.m_CEBFIP.m_bUserParameters = pRailingSystem->Concrete.bCEBFIPUserParameters;
    dlg.m_CEBFIP.m_S               = pRailingSystem->Concrete.S;
+   dlg.m_CEBFIP.m_FitAge = pRailingSystem->Concrete.CEBFIPFitAge;
    dlg.m_CEBFIP.m_BetaSc          = pRailingSystem->Concrete.BetaSc;
    dlg.m_CEBFIP.m_CementType      = pRailingSystem->Concrete.CEBFIPCementType;
 
@@ -516,11 +518,13 @@ void CBridgeDescRailingSystemPage::OnMoreProperties(CRailingSystem* pRailingSyst
       pRailingSystem->Concrete.bACIUserParameters = dlg.m_ACI.m_bUserParameters;
       pRailingSystem->Concrete.A                  = dlg.m_ACI.m_A;
       pRailingSystem->Concrete.B                  = dlg.m_ACI.m_B;
+      pRailingSystem->Concrete.ACIFitAge = dlg.m_ACI.m_FitAge;
       pRailingSystem->Concrete.CureMethod         = dlg.m_ACI.m_CureMethod;
       pRailingSystem->Concrete.ACI209CementType   = dlg.m_ACI.m_CementType;
 
       pRailingSystem->Concrete.bCEBFIPUserParameters = dlg.m_CEBFIP.m_bUserParameters;
       pRailingSystem->Concrete.S                     = dlg.m_CEBFIP.m_S;
+      pRailingSystem->Concrete.CEBFIPFitAge = dlg.m_CEBFIP.m_FitAge;
       pRailingSystem->Concrete.BetaSc                = dlg.m_CEBFIP.m_BetaSc;
       pRailingSystem->Concrete.CEBFIPCementType      = dlg.m_CEBFIP.m_CementType;
 

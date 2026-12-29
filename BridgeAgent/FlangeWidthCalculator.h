@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <EAF/Broker.h>
 #include "BridgeHelpers.h"
 #include <GenericBridgeModel/EffectiveFlangeWidth.h>
 #include <GenericBridgeModel/GirderSectionModel.h>
@@ -60,7 +61,7 @@ public:
       Float64 Width{ 0.0 }; ///< the effective flange width
    };
 
-   explicit CFlangeWidthCalculator(StatusGroupIDType statusGroupID);
+   CFlangeWidthCalculator(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID);
 
    /// @param bUseTribWidth true if the effective width is the tributary width for all specifications
    void SetUseTributaryWidth(bool bUseTribWidth);
@@ -75,6 +76,7 @@ public:
    Float64 GetTributaryWidth(const WBFL::GenericBridge::Bridge& bridge, GirderIDType memberID, const Location& location) const override;
 
 private:
+   std::weak_ptr<WBFL::EAF::Broker> m_pBroker; // weak: the agent that has this object is one of the broker's
    StatusGroupIDType m_StatusGroupID;
    StatusCallbackIDType m_scidInformationalWarning;
    StatusCallbackIDType m_scidBridgeDescriptionError;

@@ -26,6 +26,8 @@
 class PGSEXTCLASS CTimelineItemDataPtr
 {
 public:
+   virtual ~CTimelineItemDataPtr() = default; // the list box deletes its items through this class
+
    typedef enum State { Used, Unused } State;
    State m_State;
 };

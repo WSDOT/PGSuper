@@ -22,7 +22,6 @@
 
 #include "StdAfx.h"
 #include <PsgLib\RailingSystem.h>
-#include <PGSuperException.h>
 #include <Materials/SimpleConcrete.h>
 
 

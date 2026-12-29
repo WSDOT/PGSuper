@@ -28,6 +28,10 @@
 #include <array>
 #include <filesystem>
 
+// Writes this test DLL's leak report, <DLL name>.leaks.txt, when the tests finish (Debug builds; see System/LeakReport.h)
+#include <System/LeakReport.h>
+WBFL_TEST_LEAK_REPORT();
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 namespace BridgeAgentUnitTests

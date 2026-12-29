@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <System/ValidationReport.h>
 #include "PsgLibLib.h"
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
@@ -116,6 +117,9 @@ public:
 
    HRESULT Load(WBFL::System::IStructuredLoad* pStrLoad);
    HRESULT Save(WBFL::System::IStructuredSave* pStrSave);
+
+   /// Adds the errors in the stirrups to the report. The message has the field, and the caller adds where it is.
+   void Validate(WBFL::System::ValidationReport& report) const;
 
    // copy shear data from a girder entry
    void CopyGirderEntryData(const GirderLibraryEntry* pGirderEntry);

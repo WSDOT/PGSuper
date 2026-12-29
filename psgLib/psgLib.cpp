@@ -32,8 +32,11 @@
 
 #include <PsgLib\PsgLib.h>
 #include <WBFLTools\StructuredStorageComAdapter.h>
+#include <WBFLTools\StructuredStorageShim.h>
 #include <PsgLib\DifferenceItem.h>
 #include "LibraryEntryConflict.h"
+#include <algorithm>
+#include <format>
 
 #include <WBFLCOGO_i.c>
 #include <WBFLGeometry_i.c>
@@ -155,8 +158,60 @@ std::_tstring psglibGetFirstEntryName(const WBFL::Library::ILibrary& rlib)
    return key_list[0];
 }
 
+namespace
+{
+   // Returns the name with a number, such as "W74G (2)", that no entry has. Upper and lower case are the same, as in the dialog.
+   std::_tstring GetNewEntryName(const std::_tstring& name, const WBFL::Library::KeyListType& usedNames)
+   {
+      for (int i = 2; ; i++)
+      {
+         const auto newName = std::format(_T("{} ({})"), name, i);
+         if (std::none_of(usedNames.begin(), usedNames.end(), [&](const auto& used) { return _tcsicmp(used.c_str(), newName.c_str()) == 0; }))
+            return newName;
+      }
+   }
+}
+
+namespace
+{
+   constexpr auto LibraryConflictQuestion = _T("PGS.LibraryConflict"); // INotificationService::SetAnswer
+   constexpr auto KeepProjectAnswer = _T("KeepProject");
+   constexpr auto UseMasterAnswer = _T("UseMaster");
+
+   // What happened to an entry without asking the user. If there is a user, it is only logged: a message box for each entry would stop the
+   // script that made the choice. The project agent lists all of the entries in the Status Center.
+   void ReportLibraryConflict(WBFL::EAF::INotificationService& notifications, const std::_tstring& message)
+   {
+      if (notifications.CanAsk())
+         WBFL_LOG(_T("PGS.Library"), Warning, _T("{}"), message);
+      else
+         notifications.Notify(WBFL::EAF::NotificationSeverity::Warning, message);
+   }
+}
+
+LibraryConflictChoice WINAPI psglibGetLibraryConflictChoice(const WBFL::EAF::INotificationService& notifications)
+{
+   const auto answer = notifications.GetAnswer(LibraryConflictQuestion);
+   if (answer == UseMasterAnswer) return LibraryConflictChoice::UseMaster;
+   if (answer == KeepProjectAnswer || !notifications.CanAsk()) return LibraryConflictChoice::KeepProject;
+   return LibraryConflictChoice::Ask;
+}
+
+LibraryConflictChoice WINAPI psglibSetLibraryConflictChoice(WBFL::EAF::INotificationService& notifications, LibraryConflictChoice choice)
+{
+   const auto answer = notifications.GetAnswer(LibraryConflictQuestion);
+   const auto previous = answer == UseMasterAnswer ? LibraryConflictChoice::UseMaster : answer == KeepProjectAnswer ? LibraryConflictChoice::KeepProject : LibraryConflictChoice::Ask;
+   switch (choice)
+   {
+   case LibraryConflictChoice::Ask:         notifications.SetAnswer(LibraryConflictQuestion, std::nullopt); break;
+   case LibraryConflictChoice::KeepProject: notifications.SetAnswer(LibraryConflictQuestion, KeepProjectAnswer); break;
+   case LibraryConflictChoice::UseMaster:   notifications.SetAnswer(LibraryConflictQuestion, UseMasterAnswer); break;
+   }
+   return previous;
+}
+
 template <class EntryType, class LibType>
-bool do_deal_with_library_conflicts(ConflictList* pList, LibType* pMasterLib, const LibType& projectLib, const std::_tstring& publisher, const std::_tstring& configuration, const std::_tstring& libName, const EntryType& dummy, bool isImported,bool bForceUpdate)
+bool do_deal_with_library_conflicts(ConflictList* pList, LibType* pMasterLib, const LibType& projectLib, const std::_tstring& publisher, const std::_tstring& configuration, const std::_tstring& libName, const EntryType& dummy, bool isImported,bool bForceUpdate, WBFL::EAF::INotificationService& notifications)
 {
    // loop over entries in project library and check to see if names are the same
    WBFL::Library::KeyListType project_keys;
@@ -197,6 +252,18 @@ bool do_deal_with_library_conflicts(ConflictList* pList, LibType* pMasterLib, co
             if ( bForceUpdate )
             {
                res = OverWrite;
+            }
+            else if (const auto choice = psglibGetLibraryConflictChoice(notifications); choice == LibraryConflictChoice::UseMaster && !bMustRename)
+            {
+               res = OverWrite;
+               ReportLibraryConflict(notifications, std::format(_T("The entry \"{}\" of the {} is different in the project and in the master library. The project uses the master library's entry now, so its results can change."), name, libName));
+            }
+            else if (choice != LibraryConflictChoice::Ask)
+            {
+               // The project keeps its own entry, under a new name, so its results don't change
+               res = Rename;
+               new_name = GetNewEntryName(name, master_keys);
+               ReportLibraryConflict(notifications, std::format(_T("The entry \"{}\" of the {} is different in the project and in the master library. The project's entry has been renamed \"{}\"."), name, libName, new_name));
             }
             else
             {
@@ -248,7 +315,7 @@ bool do_deal_with_library_conflicts(ConflictList* pList, LibType* pMasterLib, co
    return true;
 }
 
-bool psglibDealWithLibraryConflicts(ConflictList* pList, psgLibraryManager* pMasterMgr, const psgLibraryManager& projectMgr, bool isImported, bool bForceUpdate)
+bool psglibDealWithLibraryConflicts(ConflictList* pList, psgLibraryManager* pMasterMgr, const psgLibraryManager& projectMgr, bool isImported, bool bForceUpdate, WBFL::EAF::INotificationService& notifications)
 {
    // cycle through project library and see if entry names match master library. If the names
    // match and the entries are the same, no problem. If the entry names match and the entries are
@@ -258,52 +325,52 @@ bool psglibDealWithLibraryConflicts(ConflictList* pList, psgLibraryManager* pMas
    pMasterMgr->GetMasterLibraryInfo(strServer, strConfiguration, strLibFile);
 
 
-     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetConcreteLibrary()), projectMgr.GetConcreteLibrary(), strServer, strConfiguration, _T("Concrete Library"), ConcreteLibraryEntry(),isImported,bForceUpdate))
+     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetConcreteLibrary()), projectMgr.GetConcreteLibrary(), strServer, strConfiguration, _T("Concrete Library"), ConcreteLibraryEntry(),isImported,bForceUpdate,notifications))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetConnectionLibrary()), projectMgr.GetConnectionLibrary(), strServer, strConfiguration, _T("Connection Library"), ConnectionLibraryEntry(),isImported,bForceUpdate))
+     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetConnectionLibrary()), projectMgr.GetConnectionLibrary(), strServer, strConfiguration, _T("Connection Library"), ConnectionLibraryEntry(),isImported,bForceUpdate,notifications))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetGirderLibrary()),  projectMgr.GetGirderLibrary(), strServer, strConfiguration, _T("Girder Library"), GirderLibraryEntry(),isImported,bForceUpdate))
+     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetGirderLibrary()),  projectMgr.GetGirderLibrary(), strServer, strConfiguration, _T("Girder Library"), GirderLibraryEntry(),isImported,bForceUpdate,notifications))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetDiaphragmLayoutLibrary()), projectMgr.GetDiaphragmLayoutLibrary(), strServer, strConfiguration, _T("Diaphragm Library"), DiaphragmLayoutEntry(),isImported,bForceUpdate))
+     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetDiaphragmLayoutLibrary()), projectMgr.GetDiaphragmLayoutLibrary(), strServer, strConfiguration, _T("Diaphragm Library"), DiaphragmLayoutEntry(),isImported,bForceUpdate,notifications))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetTrafficBarrierLibrary()), projectMgr.GetTrafficBarrierLibrary(), strServer, strConfiguration, _T("Traffic Barrier Library"), TrafficBarrierEntry(),isImported,bForceUpdate))
+     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetTrafficBarrierLibrary()), projectMgr.GetTrafficBarrierLibrary(), strServer, strConfiguration, _T("Traffic Barrier Library"), TrafficBarrierEntry(),isImported,bForceUpdate,notifications))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetSpecLibrary(), *(projectMgr.GetSpecLibrary()), strServer, strConfiguration, _T("Project Criteria Library"), SpecLibraryEntry(),isImported,bForceUpdate))
+     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetSpecLibrary(), *(projectMgr.GetSpecLibrary()), strServer, strConfiguration, _T("Project Criteria Library"), SpecLibraryEntry(),isImported,bForceUpdate,notifications))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetLiveLoadLibrary(), *(projectMgr.GetLiveLoadLibrary()), strServer, strConfiguration, _T("User Defined Live Load Library"), LiveLoadLibraryEntry(),isImported,bForceUpdate))
+     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetLiveLoadLibrary(), *(projectMgr.GetLiveLoadLibrary()), strServer, strConfiguration, _T("User Defined Live Load Library"), LiveLoadLibraryEntry(),isImported,bForceUpdate,notifications))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetRatingLibrary(), *(projectMgr.GetRatingLibrary()), strServer, strConfiguration, _T("Rating Criteria Library"), RatingLibraryEntry(),isImported,bForceUpdate))
+     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetRatingLibrary(), *(projectMgr.GetRatingLibrary()), strServer, strConfiguration, _T("Rating Criteria Library"), RatingLibraryEntry(),isImported,bForceUpdate,notifications))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetDuctLibrary(), *(projectMgr.GetDuctLibrary()), strServer, strConfiguration, _T("Duct Library"), DuctLibraryEntry(),isImported,bForceUpdate))
+     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetDuctLibrary(), *(projectMgr.GetDuctLibrary()), strServer, strConfiguration, _T("Duct Library"), DuctLibraryEntry(),isImported,bForceUpdate,notifications))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetHaulTruckLibrary(), *(projectMgr.GetHaulTruckLibrary()), strServer, strConfiguration, _T("Haul Truck Library"), HaulTruckLibraryEntry(),isImported,bForceUpdate))
+     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetHaulTruckLibrary(), *(projectMgr.GetHaulTruckLibrary()), strServer, strConfiguration, _T("Haul Truck Library"), HaulTruckLibraryEntry(),isImported,bForceUpdate,notifications))
      {
         return false;
      }
@@ -436,7 +503,7 @@ LibConflictOutcome psglibResolveLibraryEntryConflict(const std::_tstring& strPub
    return result;
 }
 
-bool psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr)
+bool psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::INotificationService& notifications)
 {
    // Load the library data into a temporary library. Then deal with entry
    // conflict resolution.
@@ -453,7 +520,7 @@ bool psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr)
 
    // merge project library into master library and deal with conflicts
    ConflictList the_conflict_list;
-   if (!psglibDealWithLibraryConflicts(&the_conflict_list, pLibMgr, temp_manager,true,false))
+   if (!psglibDealWithLibraryConflicts(&the_conflict_list, pLibMgr, temp_manager,true,false,notifications))
    {
       return false;
    }
@@ -550,91 +617,35 @@ HRESULT pgslibReadLibraryDocHeader(IStructuredLoad* pStrLoad,WBFL::EAF::UnitMode
    return S_OK;
 }
 
-HRESULT pgslibLoadLibrary(LPCTSTR strFileName,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary)
+void pgslibLoadLibrary(LPCTSTR strFileName,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary)
 {
    CComPtr<IStructuredLoad> pStrLoad;
-   pStrLoad.CoCreateInstance(CLSID_StructuredLoad);
-   HRESULT hr = pStrLoad->Open(strFileName);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   hr =  pgslibLoadLibrary(pStrLoad,pLibMgr,pUnitMode, bIsMasterLibrary);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   hr = pStrLoad->Close();
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   return S_OK;
+   WBFL::Tools::ThrowIfLoadFailed(pStrLoad.CoCreateInstance(CLSID_StructuredLoad));
+   WBFL::Tools::ThrowIfLoadFailed(pStrLoad->Open(strFileName));
+   pgslibLoadLibrary(pStrLoad,pLibMgr,pUnitMode, bIsMasterLibrary);
+   WBFL::Tools::ThrowIfLoadFailed(pStrLoad->Close());
 }
 
-HRESULT pgslibLoadLibrary(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary)
+void pgslibLoadLibrary(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary)
 {
-   try
+   CStructuredLoad load(pStrLoad);
+
+   // clear out library and load up new
+   pLibMgr->ClearAllEntries();
+
+   if (bIsMasterLibrary)
    {
-      CStructuredLoad load(pStrLoad);
-
-      // clear out library and load up new
-      pLibMgr->ClearAllEntries();
-
-      if (bIsMasterLibrary)
+      if (FAILED(pgslibReadLibraryDocHeader(pStrLoad, pUnitMode)))
       {
-         if (FAILED(pgslibReadLibraryDocHeader(pStrLoad, pUnitMode)))
-         {
-            THROW_LOAD(InvalidFileFormat, (&load));
-         }
-      }
-
-      // load the library 
-      pLibMgr->LoadMe(&load);
-
-      if (bIsMasterLibrary)
-      {
-         pStrLoad->EndUnit(); // _T("LIBRARY_EDITOR")
+         THROW_LOAD(InvalidFileFormat, (&load));
       }
    }
-   catch (const WBFL::System::XStructuredLoad& rLoad)
+
+   // load the library 
+   pLibMgr->LoadMe(&load);
+
+   if (bIsMasterLibrary)
    {
-      WBFL::System::XStructuredLoad::Reason reason = rLoad.GetReasonCode();
-      CString cmsg;
-      if (bIsMasterLibrary)
-      {
-         cmsg = _T("Error loading Master Library\n\n");
-      }
-      if (reason == WBFL::System::XStructuredLoad::Reason::InvalidFileFormat)
-      {
-         cmsg += _T("Invalid file format. The file may have been corrupted. Extended error information is as follows: ");
-      }
-      else if (reason == WBFL::System::XStructuredLoad::Reason::BadVersion)
-      {
-         cmsg += _T("Data file was written by a newer program version. Please upgrade this software. Extended error information is as follows: ");
-      }
-      else if (reason == WBFL::System::XStructuredLoad::Reason::UserDefined)
-      {
-         //cmsg = _T("Error reading file. Extended error information is as follows:");
-      }
-      else
-      {
-         cmsg += _T("Undetermined error reading data file.  Extended error information is as follows: ");
-      }
-
-      std::_tstring msg = rLoad.GetErrorMessage();
-      cmsg += msg.c_str();
-
-      AfxMessageBox(cmsg, MB_OK | MB_ICONEXCLAMATION);
-      return E_FAIL;
+      pStrLoad->EndUnit(); // _T("LIBRARY_EDITOR")
    }
-   catch (...)
-   {
-      return E_FAIL;
-   }
-
-   return S_OK;
 }

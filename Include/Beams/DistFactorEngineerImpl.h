@@ -33,7 +33,7 @@
 #include <IFace\DistributionFactors.h>
 #include <IFace/PointOfInterest.h>
 
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 #include <PgsExt\StatusItem.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <psgLib/LiveLoadDistributionCriteria.h>
@@ -592,7 +592,7 @@ namespace PGS
          os << errmsg << std::endl;
          os << _T("A refined method of analysis is required for this bridge") << std::endl;
          os << _T("See Status Center for Details");
-         THROW_UNWIND(os.str().c_str(),XREASON_REFINEDANALYSISREQUIRED);
+         PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
       }
 
       template <class T>

@@ -30,6 +30,7 @@
 
 
 #include <IFace/Tools.h>
+#include <PgsExt/IgnoreRangeOfApplicability.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include <GenericBridgeModel/GirderSection.h>
@@ -412,34 +413,10 @@ Float64 CGirderSegmentStrandsPage::GetMaxPjack(StrandIndexType nStrands,pgsTypes
    auto pBroker = EAFGetBroker();
    GET_IFACE2( pBroker, IPretensionForce, pPrestress );
 
-   // TRICKY CODE
-   // If strand stresses are limited immediate prior to transfer, prestress losses must be computed between jacking and prestress transfer in 
-   // order to compute PjackMax. Losses are computed from transfer to final in one shot. The side of effect of this is that a bridge analysis
-   // model must be built and in doing so, live load distribution factors must be computed. If the live load distribution factors cannot
-   // be computed because of a range of applicability issue, an exception will be thrown.
-   //
-   // This exception adversely impacts the behavior of this dialog. To prevent these problems, capture the current ROA setting, change ROA to
-   // "Ignore", compute PjackMax, and then restore the ROA setting.
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   pEvents->HoldEvents();
+   // The jacking force can need losses, and losses need distribution factors that can be computed
+   const CIgnoreRangeOfApplicability ignore(pBroker);
 
-   GET_IFACE2(pBroker,ILiveLoads,pLiveLoads);
-   WBFL::LRFD::RangeOfApplicabilityAction action = pLiveLoads->GetRangeOfApplicabilityAction();
-   pLiveLoads->SetRangeOfApplicabilityAction(WBFL::LRFD::RangeOfApplicabilityAction::Ignore);
-
-   Float64 PjackMax;
-   try
-   {
-      PjackMax = pPrestress->GetPjackMax(m_pSegment->GetSegmentKey(), *(m_Strands.GetStrandMaterial(strandType)), nStrands);
-   }
-   catch (... )
-   {
-      pLiveLoads->SetRangeOfApplicabilityAction(action);
-      throw;
-   }
-
-   pLiveLoads->SetRangeOfApplicabilityAction(action);
-   pEvents->CancelPendingEvents();
+   const Float64 PjackMax = pPrestress->GetPjackMax(m_pSegment->GetSegmentKey(), *(m_Strands.GetStrandMaterial(strandType)), nStrands);
 
    return PjackMax;
 }

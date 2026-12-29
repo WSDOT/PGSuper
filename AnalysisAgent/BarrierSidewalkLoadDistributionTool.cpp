@@ -87,8 +87,7 @@ struct SwBDistComparer
   {;}
 };
 
-pgsBarrierSidewalkLoadDistributionTool::pgsBarrierSidewalkLoadDistributionTool(SHARED_LOGFILE lf, std::weak_ptr<IBridgeDescription> pIBridgeDesc, std::weak_ptr<IBridge> pBridge, std::weak_ptr<IGirder> pGirder, std::weak_ptr<IBarriers> pBarriers):
-LOGFILE(lf),
+pgsBarrierSidewalkLoadDistributionTool::pgsBarrierSidewalkLoadDistributionTool(std::weak_ptr<IBridgeDescription> pIBridgeDesc, std::weak_ptr<IBridge> pBridge, std::weak_ptr<IGirder> pGirder, std::weak_ptr<IBarriers> pBarriers):
 m_pIBridgeDesc(pIBridgeDesc),
 m_pIBridge(pBridge),
 m_pIGirder(pGirder),

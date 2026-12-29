@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <System/ValidationReport.h>
 #include "PsgLibLib.h"
 #include <StrData.h>
 #include <Materials/Rebar.h>
@@ -90,6 +91,9 @@ public:
 
 	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+
+   /// Adds the errors in the deck reinforcement to the report. The message has the field, and the caller adds where it is.
+   void Validate(WBFL::System::ValidationReport& report) const;
 
    std::vector<CDeckRebarData::NegMomentRebarData> GetSupplementalReinforcement(PierIndexType pierIdx) const;
 };

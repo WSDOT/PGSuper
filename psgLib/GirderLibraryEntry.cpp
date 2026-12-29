@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include "LibraryDisplayUnits.h"
 #include "resource.h"
 #include <PsgLib\GirderLibraryEntry.h>
 #include <System\IStructuredSave.h>
@@ -3024,8 +3025,7 @@ bool GirderLibraryEntry::IsEqual(const GirderLibraryEntry& rOther,bool bConsider
 
 bool GirderLibraryEntry::Compare(const GirderLibraryEntry& rOther, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool& bMustRename, bool bReturnOnFirstDifference, bool considerName,bool bCompareSeedValues) const
 {
-   CEAFApp* pApp = EAFGetApp();
-   const WBFL::Units::IndirectMeasure* pDisplayUnits = pApp->GetDisplayUnits();
+   const auto* pDisplayUnits = PGS::Library::GetDisplayUnits();
 
    auto splicedBeamFactory = std::dynamic_pointer_cast<PGS::Beams::SplicedBeamFactory>(m_pBeamFactory);
    bool bSplicedGirder = (splicedBeamFactory == nullptr ? false : true);

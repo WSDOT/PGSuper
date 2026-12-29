@@ -26,7 +26,13 @@
 #include <System\Logger.h>
 #include "ProjectAgent.h"
 #include "ProjectAgentImp.h"
+#include "StrengthCurveFitter.h"
+#include "InputRuleSet.h"
 #include "StatusItems.h"
+#include "LibraryEntryUse.h"
+#include <PsgLib/PGSExceptions.h>
+#include <EAF/EAFNotification.h>
+#include <EAF/EAFTransactions.h>
 #include <algorithm>
 #include <typeinfo>
 #include <map>
@@ -101,41 +107,6 @@
 static const Float64 DLG_TOLER = 1.0e-06;
 static const Float64 STN_TOLER = 1.0e-07;
 
-template <class EntryType, class LibType>
-void use_library_entry(pgsLibraryEntryObserver* pObserver, const std::_tstring& key, EntryType** ppEntry, LibType& prjLib)
-{
-   use_library_entry<EntryType, LibType>(pObserver, key.c_str(), ppEntry, prjLib);
-}
-
-template <class EntryType, class LibType>
-void use_library_entry( pgsLibraryEntryObserver* pObserver, LPCTSTR lpcstrKey, EntryType** ppEntry, LibType& prjLib)
-{
-   // First check and see if it is already in the project library
-   const EntryType* pProjectEntry = prjLib.LookupEntry( lpcstrKey );
-
-   *ppEntry = pProjectEntry; // Reference count has been added.
-   if ( *ppEntry )
-   {
-      (*ppEntry)->Attach( *pObserver );
-   }
-}
-
-template <class EntryType,class LibType>
-void release_library_entry( pgsLibraryEntryObserver* pObserver, EntryType* pEntry, LibType& prjLib)
-{
-   if ( pEntry == nullptr )
-   {
-      return;
-   }
-
-   // Release from the project library
-   pEntry->Detach( *pObserver );
-
-   // Release it because we are no longer using it for input data
-   pEntry->Release();
-   pEntry = nullptr;
-}
-
 // declare some needed functions
 static bool IsValidStraightStrandFill(const CDirectStrandFillCollection* pFill, const GirderLibraryEntry* pGirderEntry);
 static bool IsValidHarpedStrandFill(const CDirectStrandFillCollection* pFill, const GirderLibraryEntry* pGirderEntry);
@@ -151,20 +122,20 @@ CProjectAgentImp::CProjectAgentImp()
    m_pBroker = 0;
    m_pLibMgr = 0;
 
-   m_BridgeName = _T("");
-   m_BridgeID   = _T("");
-   m_JobNumber  = _T("");
-   m_Engineer   = _T("");
-   m_Company    = _T("");
-   m_Comments   = _T("");
+   m_Properties.BridgeName = _T("");
+   m_Properties.BridgeID   = _T("");
+   m_Properties.JobNumber  = _T("");
+   m_Properties.Engineer   = _T("");
+   m_Properties.Company    = _T("");
+   m_Properties.Comments   = _T("");
 
-   m_AnalysisType = pgsTypes::Envelope;
+   m_Specification.AnalysisType = pgsTypes::Envelope;
    m_bGetAnalysisTypeFromLibrary = false;
 
    // Initialize Environment Data
-   m_ExposureCondition = pgsTypes::ExposureCondition::Normal;
-   m_ClimateCondition = pgsTypes::ClimateCondition::Cold;
-   m_RelHumidity = 75.;
+   m_Environment.ExposureCondition = pgsTypes::ExposureCondition::Normal;
+   m_Environment.ClimateCondition = pgsTypes::ClimateCondition::Cold;
+   m_Environment.RelHumidity = 75.;
 
    // Initialize Alignment Data
    m_AlignmentOffset_Temp = 0;
@@ -189,15 +160,15 @@ CProjectAgentImp::CProjectAgentImp()
    m_RoadwaySectionData.ProfileGradePointIdx = 1;
    m_RoadwaySectionData.RoadwaySectionTemplates.push_back(cd);
 
-   m_DuctilityLevel   = ILoadModifiers::Level::Normal;
-   m_ImportanceLevel  = ILoadModifiers::Level::Normal;
-   m_RedundancyLevel  = ILoadModifiers::Level::Normal;
-   m_DuctilityFactor  = 1.0;
-   m_ImportanceFactor = 1.0;
-   m_RedundancyFactor = 1.0;
+   m_LoadModifiers.DuctilityLevel   = ILoadModifiers::Level::Normal;
+   m_LoadModifiers.ImportanceLevel  = ILoadModifiers::Level::Normal;
+   m_LoadModifiers.RedundancyLevel  = ILoadModifiers::Level::Normal;
+   m_LoadModifiers.DuctilityFactor  = 1.0;
+   m_LoadModifiers.ImportanceFactor = 1.0;
+   m_LoadModifiers.RedundancyFactor = 1.0;
 
-   m_pSpecEntry = 0;
-   m_pRatingEntry = 0;
+   m_Specification.pEntry = 0;
+   m_Rating.pEntry = 0;
 
    m_LibObserver.SetAgent( this );
 
@@ -208,272 +179,272 @@ CProjectAgentImp::CProjectAgentImp()
    // Default live loads is HL-93 for design, nothing for permit
    LiveLoadSelection selection;
    selection.EntryName = _T("HL-93");
-   m_SelectedLiveLoads[pgsTypes::lltDesign].insert(selection);
+   m_LiveLoads.SelectedLiveLoads[pgsTypes::lltDesign].insert(selection);
 
    selection.EntryName = _T("Fatigue");
-   m_SelectedLiveLoads[pgsTypes::lltFatigue].insert(selection);
+   m_LiveLoads.SelectedLiveLoads[pgsTypes::lltFatigue].insert(selection);
 
    selection.EntryName = _T("AASHTO Legal Loads");
-   m_SelectedLiveLoads[pgsTypes::lltLegalRating_Routine].insert(selection);
+   m_LiveLoads.SelectedLiveLoads[pgsTypes::lltLegalRating_Routine].insert(selection);
 
    selection.EntryName = _T("Notional Rating Load (NRL)");
-   m_SelectedLiveLoads[pgsTypes::lltLegalRating_Special].insert(selection);
+   m_LiveLoads.SelectedLiveLoads[pgsTypes::lltLegalRating_Special].insert(selection);
 
    selection.EntryName = _T("Emergency Vehicles");
-   m_SelectedLiveLoads[pgsTypes::lltLegalRating_Emergency].insert(selection);
+   m_LiveLoads.SelectedLiveLoads[pgsTypes::lltLegalRating_Emergency].insert(selection);
 
    // Default impact factors
-   m_TruckImpact[pgsTypes::lltDesign]  = 0.33;
-   m_TruckImpact[pgsTypes::lltPermit]  = 0.00;
-   m_TruckImpact[pgsTypes::lltFatigue] = 0.15;
-   m_TruckImpact[pgsTypes::lltPedestrian] = -1000.0; // obvious bogus value
-   m_TruckImpact[pgsTypes::lltLegalRating_Routine]  = 0.10; // assume new, smooth riding surface
-   m_TruckImpact[pgsTypes::lltLegalRating_Special] = 0.10;
-   m_TruckImpact[pgsTypes::lltLegalRating_Emergency] = 0.10;
-   m_TruckImpact[pgsTypes::lltPermitRating_Routine] = 0.10;
-   m_TruckImpact[pgsTypes::lltPermitRating_Special] = 0.10;
+   m_LiveLoads.TruckImpact[pgsTypes::lltDesign]  = 0.33;
+   m_LiveLoads.TruckImpact[pgsTypes::lltPermit]  = 0.00;
+   m_LiveLoads.TruckImpact[pgsTypes::lltFatigue] = 0.15;
+   m_LiveLoads.TruckImpact[pgsTypes::lltPedestrian] = -1000.0; // obvious bogus value
+   m_LiveLoads.TruckImpact[pgsTypes::lltLegalRating_Routine]  = 0.10; // assume new, smooth riding surface
+   m_LiveLoads.TruckImpact[pgsTypes::lltLegalRating_Special] = 0.10;
+   m_LiveLoads.TruckImpact[pgsTypes::lltLegalRating_Emergency] = 0.10;
+   m_LiveLoads.TruckImpact[pgsTypes::lltPermitRating_Routine] = 0.10;
+   m_LiveLoads.TruckImpact[pgsTypes::lltPermitRating_Special] = 0.10;
 
-   m_LaneImpact[pgsTypes::lltDesign]  = 0.00;
-   m_LaneImpact[pgsTypes::lltPermit]  = 0.00;
-   m_LaneImpact[pgsTypes::lltFatigue] = 0.00;
-   m_LaneImpact[pgsTypes::lltPedestrian] = -1000.0; // obvious bogus value
-   m_LaneImpact[pgsTypes::lltLegalRating_Routine]  = 0.00;
-   m_LaneImpact[pgsTypes::lltLegalRating_Special] = 0.00;
-   m_LaneImpact[pgsTypes::lltLegalRating_Emergency] = 0.00;
-   m_LaneImpact[pgsTypes::lltPermitRating_Routine]  = 0.00;
-   m_LaneImpact[pgsTypes::lltPermitRating_Special]  = 0.00;
+   m_LiveLoads.LaneImpact[pgsTypes::lltDesign]  = 0.00;
+   m_LiveLoads.LaneImpact[pgsTypes::lltPermit]  = 0.00;
+   m_LiveLoads.LaneImpact[pgsTypes::lltFatigue] = 0.00;
+   m_LiveLoads.LaneImpact[pgsTypes::lltPedestrian] = -1000.0; // obvious bogus value
+   m_LiveLoads.LaneImpact[pgsTypes::lltLegalRating_Routine]  = 0.00;
+   m_LiveLoads.LaneImpact[pgsTypes::lltLegalRating_Special] = 0.00;
+   m_LiveLoads.LaneImpact[pgsTypes::lltLegalRating_Emergency] = 0.00;
+   m_LiveLoads.LaneImpact[pgsTypes::lltPermitRating_Routine]  = 0.00;
+   m_LiveLoads.LaneImpact[pgsTypes::lltPermitRating_Special]  = 0.00;
 
    // Default for versions of PGSuper before this was an option was to sum pedestrian with vehicular
-   m_PedestrianLoadApplicationType[pgsTypes::lltDesign] = ILiveLoads::PedConcurrentWithVehicular;
-   m_PedestrianLoadApplicationType[pgsTypes::lltPermit] = ILiveLoads::PedConcurrentWithVehicular;
-   m_PedestrianLoadApplicationType[pgsTypes::lltFatigue] = ILiveLoads::PedDontApply;
+   m_LiveLoads.PedestrianLoadApplicationType[pgsTypes::lltDesign] = ILiveLoads::PedConcurrentWithVehicular;
+   m_LiveLoads.PedestrianLoadApplicationType[pgsTypes::lltPermit] = ILiveLoads::PedConcurrentWithVehicular;
+   m_LiveLoads.PedestrianLoadApplicationType[pgsTypes::lltFatigue] = ILiveLoads::PedDontApply;
 
-   m_bExcludeLegalLoadLaneLoading = false;
-   m_bIncludePedestrianLiveLoad = false;
-   m_SpecialPermitType = pgsTypes::ptSingleTripWithEscort;
+   m_Rating.bExcludeLegalLoadLaneLoading = false;
+   m_Rating.bIncludePedestrianLiveLoad = false;
+   m_Rating.SpecialPermitType = pgsTypes::ptSingleTripWithEscort;
 
-   m_RangeOfApplicabilityAction = WBFL::LRFD::RangeOfApplicabilityAction::Enforce;
+   m_Specification.RangeOfApplicabilityAction = WBFL::LRFD::RangeOfApplicabilityAction::Enforce;
    m_bGetIgnoreROAFromLibrary = true;
 
    m_bUpdateJackingForce = true;
 
    // rating parameters
-   m_ADTT = -1; // unknown
-   m_SystemFactorFlexure = 1.0;
-   m_SystemFactorShear   = 1.0;
+   m_Rating.ADTT = -1; // unknown
+   m_Rating.SystemFactorFlexure = 1.0;
+   m_Rating.SystemFactorShear   = 1.0;
 
-   m_AllowableYieldStressCoefficient = 0.9;
+   m_Rating.AllowableYieldStressCoefficient = 0.9;
 
-   m_gDC.fill(0);
-   m_gDW.fill(0);
-   m_gCR.fill(0);
-   m_gRE.fill(0);
-   m_gSH.fill(0);
-   m_gPS.fill(0);
-   m_gLL.fill(0);
+   m_Rating.gDC.fill(0);
+   m_Rating.gDW.fill(0);
+   m_Rating.gCR.fill(0);
+   m_Rating.gRE.fill(0);
+   m_Rating.gSH.fill(0);
+   m_Rating.gPS.fill(0);
+   m_Rating.gLL.fill(0);
 
-   m_gDC[pgsTypes::StrengthI_Inventory] = 1.25;
-   m_gDW[pgsTypes::StrengthI_Inventory] = 1.50;
-   m_gCR[pgsTypes::StrengthI_Inventory] = 1.00;
-   m_gSH[pgsTypes::StrengthI_Inventory] = 1.00;
-   m_gRE[pgsTypes::StrengthI_Inventory] = 1.00;
-   m_gPS[pgsTypes::StrengthI_Inventory] = 1.00;
-   m_gLL[pgsTypes::StrengthI_Inventory] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::StrengthI_Inventory] = 1.25;
+   m_Rating.gDW[pgsTypes::StrengthI_Inventory] = 1.50;
+   m_Rating.gCR[pgsTypes::StrengthI_Inventory] = 1.00;
+   m_Rating.gSH[pgsTypes::StrengthI_Inventory] = 1.00;
+   m_Rating.gRE[pgsTypes::StrengthI_Inventory] = 1.00;
+   m_Rating.gPS[pgsTypes::StrengthI_Inventory] = 1.00;
+   m_Rating.gLL[pgsTypes::StrengthI_Inventory] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::StrengthI_Operating] = 1.25;
-   m_gDW[pgsTypes::StrengthI_Operating] = 1.50;
-   m_gCR[pgsTypes::StrengthI_Operating] = 1.00;
-   m_gSH[pgsTypes::StrengthI_Operating] = 1.00;
-   m_gRE[pgsTypes::StrengthI_Operating] = 1.00;
-   m_gPS[pgsTypes::StrengthI_Operating] = 1.00;
-   m_gLL[pgsTypes::StrengthI_Operating] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::StrengthI_Operating] = 1.25;
+   m_Rating.gDW[pgsTypes::StrengthI_Operating] = 1.50;
+   m_Rating.gCR[pgsTypes::StrengthI_Operating] = 1.00;
+   m_Rating.gSH[pgsTypes::StrengthI_Operating] = 1.00;
+   m_Rating.gRE[pgsTypes::StrengthI_Operating] = 1.00;
+   m_Rating.gPS[pgsTypes::StrengthI_Operating] = 1.00;
+   m_Rating.gLL[pgsTypes::StrengthI_Operating] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::ServiceIII_Inventory] = 1.00;
-   m_gDW[pgsTypes::ServiceIII_Inventory] = 1.00;
-   m_gCR[pgsTypes::ServiceIII_Inventory] = 1.00;
-   m_gSH[pgsTypes::ServiceIII_Inventory] = 1.00;
-   m_gRE[pgsTypes::ServiceIII_Inventory] = 1.00;
-   m_gPS[pgsTypes::ServiceIII_Inventory] = 1.00;
-   m_gLL[pgsTypes::ServiceIII_Inventory] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::ServiceIII_Inventory] = 1.00;
+   m_Rating.gDW[pgsTypes::ServiceIII_Inventory] = 1.00;
+   m_Rating.gCR[pgsTypes::ServiceIII_Inventory] = 1.00;
+   m_Rating.gSH[pgsTypes::ServiceIII_Inventory] = 1.00;
+   m_Rating.gRE[pgsTypes::ServiceIII_Inventory] = 1.00;
+   m_Rating.gPS[pgsTypes::ServiceIII_Inventory] = 1.00;
+   m_Rating.gLL[pgsTypes::ServiceIII_Inventory] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::ServiceIII_Operating] = 1.00;
-   m_gDW[pgsTypes::ServiceIII_Operating] = 1.00;
-   m_gCR[pgsTypes::ServiceIII_Operating] = 1.00;
-   m_gSH[pgsTypes::ServiceIII_Operating] = 1.00;
-   m_gRE[pgsTypes::ServiceIII_Operating] = 1.00;
-   m_gPS[pgsTypes::ServiceIII_Operating] = 1.00;
-   m_gLL[pgsTypes::ServiceIII_Operating] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::ServiceIII_Operating] = 1.00;
+   m_Rating.gDW[pgsTypes::ServiceIII_Operating] = 1.00;
+   m_Rating.gCR[pgsTypes::ServiceIII_Operating] = 1.00;
+   m_Rating.gSH[pgsTypes::ServiceIII_Operating] = 1.00;
+   m_Rating.gRE[pgsTypes::ServiceIII_Operating] = 1.00;
+   m_Rating.gPS[pgsTypes::ServiceIII_Operating] = 1.00;
+   m_Rating.gLL[pgsTypes::ServiceIII_Operating] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::StrengthI_LegalRoutine] = 1.25;
-   m_gDW[pgsTypes::StrengthI_LegalRoutine] = 1.50;
-   m_gCR[pgsTypes::StrengthI_LegalRoutine] = 1.00;
-   m_gSH[pgsTypes::StrengthI_LegalRoutine] = 1.00;
-   m_gRE[pgsTypes::StrengthI_LegalRoutine] = 1.00;
-   m_gPS[pgsTypes::StrengthI_LegalRoutine] = 1.00;
-   m_gLL[pgsTypes::StrengthI_LegalRoutine] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::StrengthI_LegalRoutine] = 1.25;
+   m_Rating.gDW[pgsTypes::StrengthI_LegalRoutine] = 1.50;
+   m_Rating.gCR[pgsTypes::StrengthI_LegalRoutine] = 1.00;
+   m_Rating.gSH[pgsTypes::StrengthI_LegalRoutine] = 1.00;
+   m_Rating.gRE[pgsTypes::StrengthI_LegalRoutine] = 1.00;
+   m_Rating.gPS[pgsTypes::StrengthI_LegalRoutine] = 1.00;
+   m_Rating.gLL[pgsTypes::StrengthI_LegalRoutine] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
-   m_gDW[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
-   m_gCR[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
-   m_gSH[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
-   m_gRE[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
-   m_gPS[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
-   m_gLL[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
+   m_Rating.gDC[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
+   m_Rating.gDW[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
+   m_Rating.gCR[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
+   m_Rating.gSH[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
+   m_Rating.gRE[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
+   m_Rating.gPS[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
+   m_Rating.gLL[pgsTypes::ServiceIII_LegalRoutine] = 1.00;
 
-   m_gDC[pgsTypes::StrengthI_LegalSpecial] = 1.25;
-   m_gDW[pgsTypes::StrengthI_LegalSpecial] = 1.50;
-   m_gCR[pgsTypes::StrengthI_LegalSpecial] = 1.00;
-   m_gSH[pgsTypes::StrengthI_LegalSpecial] = 1.00;
-   m_gRE[pgsTypes::StrengthI_LegalSpecial] = 1.00;
-   m_gPS[pgsTypes::StrengthI_LegalSpecial] = 1.00;
-   m_gLL[pgsTypes::StrengthI_LegalSpecial] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::StrengthI_LegalSpecial] = 1.25;
+   m_Rating.gDW[pgsTypes::StrengthI_LegalSpecial] = 1.50;
+   m_Rating.gCR[pgsTypes::StrengthI_LegalSpecial] = 1.00;
+   m_Rating.gSH[pgsTypes::StrengthI_LegalSpecial] = 1.00;
+   m_Rating.gRE[pgsTypes::StrengthI_LegalSpecial] = 1.00;
+   m_Rating.gPS[pgsTypes::StrengthI_LegalSpecial] = 1.00;
+   m_Rating.gLL[pgsTypes::StrengthI_LegalSpecial] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
-   m_gDW[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
-   m_gCR[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
-   m_gSH[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
-   m_gRE[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
-   m_gPS[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
-   m_gLL[pgsTypes::ServiceIII_LegalSpecial] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
+   m_Rating.gDW[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
+   m_Rating.gCR[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
+   m_Rating.gSH[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
+   m_Rating.gRE[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
+   m_Rating.gPS[pgsTypes::ServiceIII_LegalSpecial] = 1.00;
+   m_Rating.gLL[pgsTypes::ServiceIII_LegalSpecial] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::StrengthI_LegalEmergency] = 1.25;
-   m_gDW[pgsTypes::StrengthI_LegalEmergency] = 1.50;
-   m_gCR[pgsTypes::StrengthI_LegalEmergency] = 1.00;
-   m_gSH[pgsTypes::StrengthI_LegalEmergency] = 1.00;
-   m_gRE[pgsTypes::StrengthI_LegalEmergency] = 1.00;
-   m_gPS[pgsTypes::StrengthI_LegalEmergency] = 1.00;
-   m_gLL[pgsTypes::StrengthI_LegalEmergency] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::StrengthI_LegalEmergency] = 1.25;
+   m_Rating.gDW[pgsTypes::StrengthI_LegalEmergency] = 1.50;
+   m_Rating.gCR[pgsTypes::StrengthI_LegalEmergency] = 1.00;
+   m_Rating.gSH[pgsTypes::StrengthI_LegalEmergency] = 1.00;
+   m_Rating.gRE[pgsTypes::StrengthI_LegalEmergency] = 1.00;
+   m_Rating.gPS[pgsTypes::StrengthI_LegalEmergency] = 1.00;
+   m_Rating.gLL[pgsTypes::StrengthI_LegalEmergency] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
-   m_gDW[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
-   m_gCR[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
-   m_gSH[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
-   m_gRE[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
-   m_gPS[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
-   m_gLL[pgsTypes::ServiceIII_LegalEmergency] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
+   m_Rating.gDW[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
+   m_Rating.gCR[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
+   m_Rating.gSH[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
+   m_Rating.gRE[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
+   m_Rating.gPS[pgsTypes::ServiceIII_LegalEmergency] = 1.00;
+   m_Rating.gLL[pgsTypes::ServiceIII_LegalEmergency] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::StrengthII_PermitRoutine] = 1.25;
-   m_gDW[pgsTypes::StrengthII_PermitRoutine] = 1.50;
-   m_gCR[pgsTypes::StrengthII_PermitRoutine] = 1.00;
-   m_gSH[pgsTypes::StrengthII_PermitRoutine] = 1.00;
-   m_gRE[pgsTypes::StrengthII_PermitRoutine] = 1.00;
-   m_gPS[pgsTypes::StrengthII_PermitRoutine] = 1.00;
-   m_gLL[pgsTypes::StrengthII_PermitRoutine] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::StrengthII_PermitRoutine] = 1.25;
+   m_Rating.gDW[pgsTypes::StrengthII_PermitRoutine] = 1.50;
+   m_Rating.gCR[pgsTypes::StrengthII_PermitRoutine] = 1.00;
+   m_Rating.gSH[pgsTypes::StrengthII_PermitRoutine] = 1.00;
+   m_Rating.gRE[pgsTypes::StrengthII_PermitRoutine] = 1.00;
+   m_Rating.gPS[pgsTypes::StrengthII_PermitRoutine] = 1.00;
+   m_Rating.gLL[pgsTypes::StrengthII_PermitRoutine] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::ServiceI_PermitRoutine] = 1.00;
-   m_gDW[pgsTypes::ServiceI_PermitRoutine] = 1.00;
-   m_gCR[pgsTypes::ServiceI_PermitRoutine] = 1.00;
-   m_gSH[pgsTypes::ServiceI_PermitRoutine] = 1.00;
-   m_gRE[pgsTypes::ServiceI_PermitRoutine] = 1.00;
-   m_gPS[pgsTypes::ServiceI_PermitRoutine] = 1.00;
-   m_gLL[pgsTypes::ServiceI_PermitRoutine] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::ServiceI_PermitRoutine] = 1.00;
+   m_Rating.gDW[pgsTypes::ServiceI_PermitRoutine] = 1.00;
+   m_Rating.gCR[pgsTypes::ServiceI_PermitRoutine] = 1.00;
+   m_Rating.gSH[pgsTypes::ServiceI_PermitRoutine] = 1.00;
+   m_Rating.gRE[pgsTypes::ServiceI_PermitRoutine] = 1.00;
+   m_Rating.gPS[pgsTypes::ServiceI_PermitRoutine] = 1.00;
+   m_Rating.gLL[pgsTypes::ServiceI_PermitRoutine] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
-   m_gDW[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
-   m_gCR[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
-   m_gSH[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
-   m_gRE[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
-   m_gPS[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
-   m_gLL[pgsTypes::ServiceIII_PermitRoutine] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
+   m_Rating.gDW[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
+   m_Rating.gCR[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
+   m_Rating.gSH[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
+   m_Rating.gRE[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
+   m_Rating.gPS[pgsTypes::ServiceIII_PermitRoutine] = 1.00;
+   m_Rating.gLL[pgsTypes::ServiceIII_PermitRoutine] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::StrengthII_PermitSpecial] = 1.25;
-   m_gDW[pgsTypes::StrengthII_PermitSpecial] = 1.50;
-   m_gCR[pgsTypes::StrengthII_PermitSpecial] = 1.00;
-   m_gSH[pgsTypes::StrengthII_PermitSpecial] = 1.00;
-   m_gRE[pgsTypes::StrengthII_PermitSpecial] = 1.00;
-   m_gPS[pgsTypes::StrengthII_PermitSpecial] = 1.00;
-   m_gLL[pgsTypes::StrengthII_PermitSpecial] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::StrengthII_PermitSpecial] = 1.25;
+   m_Rating.gDW[pgsTypes::StrengthII_PermitSpecial] = 1.50;
+   m_Rating.gCR[pgsTypes::StrengthII_PermitSpecial] = 1.00;
+   m_Rating.gSH[pgsTypes::StrengthII_PermitSpecial] = 1.00;
+   m_Rating.gRE[pgsTypes::StrengthII_PermitSpecial] = 1.00;
+   m_Rating.gPS[pgsTypes::StrengthII_PermitSpecial] = 1.00;
+   m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::ServiceI_PermitSpecial] = 1.00;
-   m_gDW[pgsTypes::ServiceI_PermitSpecial] = 1.00;
-   m_gCR[pgsTypes::ServiceI_PermitSpecial] = 1.00;
-   m_gSH[pgsTypes::ServiceI_PermitSpecial] = 1.00;
-   m_gRE[pgsTypes::ServiceI_PermitSpecial] = 1.00;
-   m_gPS[pgsTypes::ServiceI_PermitSpecial] = 1.00;
-   m_gLL[pgsTypes::ServiceI_PermitSpecial] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::ServiceI_PermitSpecial] = 1.00;
+   m_Rating.gDW[pgsTypes::ServiceI_PermitSpecial] = 1.00;
+   m_Rating.gCR[pgsTypes::ServiceI_PermitSpecial] = 1.00;
+   m_Rating.gSH[pgsTypes::ServiceI_PermitSpecial] = 1.00;
+   m_Rating.gRE[pgsTypes::ServiceI_PermitSpecial] = 1.00;
+   m_Rating.gPS[pgsTypes::ServiceI_PermitSpecial] = 1.00;
+   m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial] = COMPUTE_LLDF;
 
-   m_gDC[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
-   m_gDW[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
-   m_gCR[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
-   m_gSH[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
-   m_gRE[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
-   m_gPS[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
-   m_gLL[pgsTypes::ServiceIII_PermitSpecial] = COMPUTE_LLDF;
+   m_Rating.gDC[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
+   m_Rating.gDW[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
+   m_Rating.gCR[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
+   m_Rating.gSH[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
+   m_Rating.gRE[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
+   m_Rating.gPS[pgsTypes::ServiceIII_PermitSpecial] = 1.00;
+   m_Rating.gLL[pgsTypes::ServiceIII_PermitSpecial] = COMPUTE_LLDF;
 
-   m_AllowableTensileStress[pgsTypes::lrDesign_Inventory] = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
-   m_AllowableTensileStress[pgsTypes::lrDesign_Operating] = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
-   m_AllowableTensileStress[pgsTypes::lrLegal_Routine]    = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
-   m_AllowableTensileStress[pgsTypes::lrLegal_Special]    = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
-   m_AllowableTensileStress[pgsTypes::lrLegal_Emergency]  = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
-   m_AllowableTensileStress[pgsTypes::lrPermit_Routine]   = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
-   m_AllowableTensileStress[pgsTypes::lrPermit_Special]   = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
+   m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory] = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
+   m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating] = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
+   m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine]    = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
+   m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special]    = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
+   m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency]  = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
+   m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine]   = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
+   m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special]   = TensionStressParams(WBFL::Units::ConvertToSysUnits(0.19, WBFL::Units::Measure::SqrtKSI), false, WBFL::Units::ConvertToSysUnits(0.6, WBFL::Units::Measure::KSI));
 
-   m_bCheckYieldStress[pgsTypes::lrDesign_Inventory] = false;
-   m_bCheckYieldStress[pgsTypes::lrDesign_Operating] = false;
-   m_bCheckYieldStress[pgsTypes::lrLegal_Routine]    = false;
-   m_bCheckYieldStress[pgsTypes::lrLegal_Special] = false;
-   m_bCheckYieldStress[pgsTypes::lrLegal_Emergency] = false;
-   m_bCheckYieldStress[pgsTypes::lrPermit_Routine]   = true;
-   m_bCheckYieldStress[pgsTypes::lrPermit_Special]   = true;
+   m_Rating.bCheckYieldStress[pgsTypes::lrDesign_Inventory] = false;
+   m_Rating.bCheckYieldStress[pgsTypes::lrDesign_Operating] = false;
+   m_Rating.bCheckYieldStress[pgsTypes::lrLegal_Routine]    = false;
+   m_Rating.bCheckYieldStress[pgsTypes::lrLegal_Special] = false;
+   m_Rating.bCheckYieldStress[pgsTypes::lrLegal_Emergency] = false;
+   m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Routine]   = true;
+   m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Special]   = true;
 
-   m_bRateForStress[pgsTypes::lrDesign_Inventory] = true;
-   m_bRateForStress[pgsTypes::lrDesign_Operating] = false; // see MBE C6A.5.4.1
-   m_bRateForStress[pgsTypes::lrLegal_Routine]    = true;
-   m_bRateForStress[pgsTypes::lrLegal_Special] = true;
-   m_bRateForStress[pgsTypes::lrLegal_Emergency] = true;
-   m_bRateForStress[pgsTypes::lrPermit_Routine]   = false;
-   m_bRateForStress[pgsTypes::lrPermit_Special]   = false;
+   m_Rating.bRateForStress[pgsTypes::lrDesign_Inventory] = true;
+   m_Rating.bRateForStress[pgsTypes::lrDesign_Operating] = false; // see MBE C6A.5.4.1
+   m_Rating.bRateForStress[pgsTypes::lrLegal_Routine]    = true;
+   m_Rating.bRateForStress[pgsTypes::lrLegal_Special] = true;
+   m_Rating.bRateForStress[pgsTypes::lrLegal_Emergency] = true;
+   m_Rating.bRateForStress[pgsTypes::lrPermit_Routine]   = false;
+   m_Rating.bRateForStress[pgsTypes::lrPermit_Special]   = false;
 
-   m_bRateForShear[pgsTypes::lrDesign_Inventory] = true;
-   m_bRateForShear[pgsTypes::lrDesign_Operating] = true;
-   m_bRateForShear[pgsTypes::lrLegal_Routine]    = true;
-   m_bRateForShear[pgsTypes::lrLegal_Special] = true;
-   m_bRateForShear[pgsTypes::lrLegal_Emergency] = true;
-   m_bRateForShear[pgsTypes::lrPermit_Routine]   = true;
-   m_bRateForShear[pgsTypes::lrPermit_Special]   = true;
+   m_Rating.bRateForShear[pgsTypes::lrDesign_Inventory] = true;
+   m_Rating.bRateForShear[pgsTypes::lrDesign_Operating] = true;
+   m_Rating.bRateForShear[pgsTypes::lrLegal_Routine]    = true;
+   m_Rating.bRateForShear[pgsTypes::lrLegal_Special] = true;
+   m_Rating.bRateForShear[pgsTypes::lrLegal_Emergency] = true;
+   m_Rating.bRateForShear[pgsTypes::lrPermit_Routine]   = true;
+   m_Rating.bRateForShear[pgsTypes::lrPermit_Special]   = true;
 
-   m_bEnableRating[pgsTypes::lrDesign_Inventory] = true;
-   m_bEnableRating[pgsTypes::lrDesign_Operating] = true;
-   m_bEnableRating[pgsTypes::lrLegal_Routine]    = true;
-   m_bEnableRating[pgsTypes::lrLegal_Special] = true;
-   m_bEnableRating[pgsTypes::lrLegal_Emergency] = true;
-   m_bEnableRating[pgsTypes::lrPermit_Routine]   = false;
-   m_bEnableRating[pgsTypes::lrPermit_Special]   = false;
+   m_Rating.bEnableRating[pgsTypes::lrDesign_Inventory] = true;
+   m_Rating.bEnableRating[pgsTypes::lrDesign_Operating] = true;
+   m_Rating.bEnableRating[pgsTypes::lrLegal_Routine]    = true;
+   m_Rating.bEnableRating[pgsTypes::lrLegal_Special] = true;
+   m_Rating.bEnableRating[pgsTypes::lrLegal_Emergency] = true;
+   m_Rating.bEnableRating[pgsTypes::lrPermit_Routine]   = false;
+   m_Rating.bEnableRating[pgsTypes::lrPermit_Special]   = false;
 
-   m_ReservedLiveLoads.reserve(6);
-   m_ReservedLiveLoads.push_back(_T("HL-93"));
-   m_ReservedLiveLoads.push_back(_T("Fatigue"));
-   m_ReservedLiveLoads.push_back(_T("AASHTO Legal Loads"));
-   m_ReservedLiveLoads.push_back(_T("Notional Rating Load (NRL)"));
-   m_ReservedLiveLoads.push_back(_T("Single-Unit SHVs"));
-   m_ReservedLiveLoads.push_back(_T("Emergency Vehicles"));
+   m_LiveLoads.ReservedLiveLoads.reserve(6);
+   m_LiveLoads.ReservedLiveLoads.push_back(_T("HL-93"));
+   m_LiveLoads.ReservedLiveLoads.push_back(_T("Fatigue"));
+   m_LiveLoads.ReservedLiveLoads.push_back(_T("AASHTO Legal Loads"));
+   m_LiveLoads.ReservedLiveLoads.push_back(_T("Notional Rating Load (NRL)"));
+   m_LiveLoads.ReservedLiveLoads.push_back(_T("Single-Unit SHVs"));
+   m_LiveLoads.ReservedLiveLoads.push_back(_T("Emergency Vehicles"));
 
    m_ConstructionLoad = 0;
 
-   m_bIgnoreEffectiveFlangeWidthLimits = false;
+   m_Specification.bIgnoreEffectiveFlangeWidthLimits = false;
 
-   m_bIgnoreCreepEffects = false;
-   m_bIgnoreShrinkageEffects = false;
-   m_bIgnoreRelaxationEffects = false;
+   m_Losses.bIgnoreCreepEffects = false;
+   m_Losses.bIgnoreShrinkageEffects = false;
+   m_Losses.bIgnoreRelaxationEffects = false;
 
-   m_bGeneralLumpSum               = false;
-   m_BeforeXferLosses              = 0;
-   m_AfterXferLosses               = 0;
-   m_LiftingLosses                 = 0;
-   m_ShippingLosses                = WBFL::Units::ConvertToSysUnits(20,WBFL::Units::Measure::KSI);
-   m_BeforeTempStrandRemovalLosses = m_ShippingLosses;
-   m_AfterTempStrandRemovalLosses  = m_ShippingLosses;
-   m_AfterDeckPlacementLosses      = m_ShippingLosses;
-   m_AfterSIDLLosses               = m_ShippingLosses;
-   m_FinalLosses                   = m_ShippingLosses;
+   m_Losses.bGeneralLumpSum               = false;
+   m_Losses.BeforeXferLosses              = 0;
+   m_Losses.AfterXferLosses               = 0;
+   m_Losses.LiftingLosses                 = 0;
+   m_Losses.ShippingLosses                = WBFL::Units::ConvertToSysUnits(20,WBFL::Units::Measure::KSI);
+   m_Losses.BeforeTempStrandRemovalLosses = m_Losses.ShippingLosses;
+   m_Losses.AfterTempStrandRemovalLosses  = m_Losses.ShippingLosses;
+   m_Losses.AfterDeckPlacementLosses      = m_Losses.ShippingLosses;
+   m_Losses.AfterSIDLLosses               = m_Losses.ShippingLosses;
+   m_Losses.FinalLosses                   = m_Losses.ShippingLosses;
 
-   m_Dset_PT                = WBFL::Units::ConvertToSysUnits(0.375,WBFL::Units::Measure::Inch);
-   m_WobbleFriction_PT      = WBFL::Units::ConvertToSysUnits(0.0002,WBFL::Units::Measure::PerFeet);
-   m_FrictionCoefficient_PT = 0.25;
+   m_Losses.Dset_PT                = WBFL::Units::ConvertToSysUnits(0.375,WBFL::Units::Measure::Inch);
+   m_Losses.WobbleFriction_PT      = WBFL::Units::ConvertToSysUnits(0.0002,WBFL::Units::Measure::PerFeet);
+   m_Losses.FrictionCoefficient_PT = 0.25;
 
-   m_Dset_TTS                = WBFL::Units::ConvertToSysUnits(0.375,WBFL::Units::Measure::Inch);
-   m_WobbleFriction_TTS      = WBFL::Units::ConvertToSysUnits(0.0002,WBFL::Units::Measure::PerFeet);
-   m_FrictionCoefficient_TTS = 0.25;
+   m_Losses.Dset_TTS                = WBFL::Units::ConvertToSysUnits(0.375,WBFL::Units::Measure::Inch);
+   m_Losses.WobbleFriction_TTS      = WBFL::Units::ConvertToSysUnits(0.0002,WBFL::Units::Measure::PerFeet);
+   m_Losses.FrictionCoefficient_TTS = 0.25;
 
 
    m_BridgeStabilityStatusItemID = INVALID_ID;
@@ -498,13 +469,13 @@ HRESULT CProjectAgentImp::SpecificationProc(IStructuredSave* pSave,IStructuredLo
    if ( pSave )
    {
       pSave->BeginUnit(_T("Specification"),2.0);
-      hr = pSave->put_Property(_T("Spec"),CComVariant(pObj->m_Spec.c_str()));
+      hr = pSave->put_Property(_T("Spec"),CComVariant(pObj->m_Specification.Name.c_str()));
       if ( FAILED(hr) )
       {
          return hr;
       }
 
-      hr = pSave->put_Property(_T("AnalysisType"),CComVariant(pObj->m_AnalysisType));
+      hr = pSave->put_Property(_T("AnalysisType"),CComVariant(pObj->m_Specification.AnalysisType));
       if ( FAILED(hr) )
       {
          return hr;
@@ -528,7 +499,7 @@ HRESULT CProjectAgentImp::SpecificationProc(IStructuredSave* pSave,IStructuredLo
          return hr;
       }
 
-      pObj->m_Spec = OLE2T(var.bstrVal);
+      pObj->m_Specification.Name = OLE2T(var.bstrVal);
 
       if ( 1 < version )
       {
@@ -539,7 +510,7 @@ HRESULT CProjectAgentImp::SpecificationProc(IStructuredSave* pSave,IStructuredLo
             return hr;
          }
 
-         pObj->m_AnalysisType = (pgsTypes::AnalysisType)var.lVal;
+         pObj->m_Specification.AnalysisType = (pgsTypes::AnalysisType)var.lVal;
          pObj->m_bGetAnalysisTypeFromLibrary = false;
       }
       else
@@ -564,7 +535,7 @@ HRESULT CProjectAgentImp::EffectiveFlangeWidthProc(IStructuredSave* pSave,IStruc
          return hr;
       }
 
-      hr = pSave->put_Property(_T("IgnoreLimits"),CComVariant(pObj->m_bIgnoreEffectiveFlangeWidthLimits ? VARIANT_TRUE : VARIANT_FALSE));
+      hr = pSave->put_Property(_T("IgnoreLimits"),CComVariant(pObj->m_Specification.bIgnoreEffectiveFlangeWidthLimits ? VARIANT_TRUE : VARIANT_FALSE));
       if ( FAILED(hr) )
       {
          return hr;
@@ -596,7 +567,7 @@ HRESULT CProjectAgentImp::EffectiveFlangeWidthProc(IStructuredSave* pSave,IStruc
             return hr;
          }
 
-         pObj->m_bIgnoreEffectiveFlangeWidthLimits = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Specification.bIgnoreEffectiveFlangeWidthLimits = (var.boolVal == VARIANT_TRUE ? true : false);
 
          hr = pLoad->EndUnit();
          if ( FAILED(hr) )
@@ -615,16 +586,16 @@ HRESULT CProjectAgentImp::EnvironmentProc(IStructuredSave* pSave, IStructuredLoa
     HRESULT hr = S_OK;
     if (pSave)
     {
-        hr = pSave->put_Property(_T("ExpCond"), CComVariant((int)pObj->m_ExposureCondition));
+        hr = pSave->put_Property(_T("ExpCond"), CComVariant((int)pObj->m_Environment.ExposureCondition));
         if (FAILED(hr))
             return hr;
 
-        hr = pSave->put_Property(_T("RelHumidity"), CComVariant(pObj->m_RelHumidity));
+        hr = pSave->put_Property(_T("RelHumidity"), CComVariant(pObj->m_Environment.RelHumidity));
         if (FAILED(hr))
             return hr;
 
         // added in version 2 of the data block
-        hr = pSave->put_Property(_T("ClimCond"), CComVariant((int)pObj->m_ClimateCondition));
+        hr = pSave->put_Property(_T("ClimCond"), CComVariant((int)pObj->m_Environment.ClimateCondition));
         if (FAILED(hr))
             return hr;
 
@@ -641,7 +612,7 @@ HRESULT CProjectAgentImp::EnvironmentProc(IStructuredSave* pSave, IStructuredLoa
         {
             return hr;
         }
-        pObj->m_ExposureCondition = (pgsTypes::ExposureCondition)var.iVal;
+        pObj->m_Environment.ExposureCondition = (pgsTypes::ExposureCondition)var.iVal;
 
         var.vt = VT_R8;
         hr = pLoad->get_Property(_T("RelHumidity"), &var);
@@ -649,7 +620,7 @@ HRESULT CProjectAgentImp::EnvironmentProc(IStructuredSave* pSave, IStructuredLoa
         {
             return hr;
         }
-        pObj->m_RelHumidity = var.dblVal;
+        pObj->m_Environment.RelHumidity = var.dblVal;
 
         if (1.0 < version)
         {
@@ -659,7 +630,7 @@ HRESULT CProjectAgentImp::EnvironmentProc(IStructuredSave* pSave, IStructuredLoa
             {
                 return hr;
             }
-            pObj->m_ClimateCondition = (pgsTypes::ClimateCondition)var.dblVal;
+            pObj->m_Environment.ClimateCondition = (pgsTypes::ClimateCondition)var.dblVal;
         }
 
     }
@@ -676,224 +647,224 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
    if ( pSave )
    {
       pSave->BeginUnit(_T("RatingSpecification"),2.0);
-      hr = pSave->put_Property(_T("Name"),CComVariant(pObj->m_RatingSpec.c_str()));
+      hr = pSave->put_Property(_T("Name"),CComVariant(pObj->m_Rating.Name.c_str()));
       if ( FAILED(hr) )
       {
          return hr;
       }
 
-      pSave->put_Property(_T("SystemFactorFlexure"), CComVariant(pObj->m_SystemFactorFlexure));
-      pSave->put_Property(_T("SystemFactorShear"),   CComVariant(pObj->m_SystemFactorShear));
-      pSave->put_Property(_T("ADTT"),CComVariant(pObj->m_ADTT));
-      pSave->put_Property(_T("IncludePedestrianLiveLoad"),CComVariant(pObj->m_bIncludePedestrianLiveLoad));
+      pSave->put_Property(_T("SystemFactorFlexure"), CComVariant(pObj->m_Rating.SystemFactorFlexure));
+      pSave->put_Property(_T("SystemFactorShear"),   CComVariant(pObj->m_Rating.SystemFactorShear));
+      pSave->put_Property(_T("ADTT"),CComVariant(pObj->m_Rating.ADTT));
+      pSave->put_Property(_T("IncludePedestrianLiveLoad"),CComVariant(pObj->m_Rating.bIncludePedestrianLiveLoad));
 
       pSave->BeginUnit(_T("DesignInventoryRating"),5.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_bEnableRating[pgsTypes::lrDesign_Inventory]));
-      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_gDC[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_gDW[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_gCR[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_gSH[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_gRE[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_gPS[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_gLL[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_gDC[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_gDW[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_gCR[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_gSH[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_gRE[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_gPS[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_gLL[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Inventory].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress)); // added in version 5
-      if (pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress)
+      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Inventory]));
+      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthI_Inventory]));
+      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthI_Inventory]));
+      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthI_Inventory]));
+      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthI_Inventory]));
+      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthI_Inventory]));
+      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthI_Inventory]));
+      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthI_Inventory]));
+      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_Inventory]));
+      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_Inventory]));
+      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_Inventory]));
+      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_Inventory]));
+      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_Inventory]));
+      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_Inventory]));
+      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_Inventory]));
+      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].coefficient));
+      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress)); // added in version 5
+      if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Inventory].fMax)); // added in version 5
+         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].fMax)); // added in version 5
       }
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_bRateForShear[pgsTypes::lrDesign_Inventory]));
+      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Inventory]));
       pSave->EndUnit(); // DesignInventoryRating
 
       pSave->BeginUnit(_T("DesignOperatingRating"),5.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_bEnableRating[pgsTypes::lrDesign_Operating]));
-      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_gDC[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_gDW[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_gCR[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_gSH[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_gRE[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_gPS[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_gLL[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_gDC[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_gDW[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_gCR[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_gSH[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_gRE[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_gPS[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_gLL[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Operating].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress)); // added in version 5
-      if (pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress)
+      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Operating]));
+      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthI_Operating]));
+      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthI_Operating]));
+      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthI_Operating]));
+      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthI_Operating]));
+      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthI_Operating]));
+      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthI_Operating]));
+      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthI_Operating]));
+      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_Operating]));
+      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_Operating]));
+      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_Operating]));
+      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_Operating]));
+      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_Operating]));
+      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_Operating]));
+      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_Operating]));
+      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].coefficient));
+      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress)); // added in version 5
+      if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Operating].fMax)); // added in version 5
+         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].fMax)); // added in version 5
       }
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_bRateForShear[pgsTypes::lrDesign_Operating]));
+      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Operating]));
       pSave->EndUnit(); // DesignOperatingRating
 
       pSave->BeginUnit(_T("LegalRoutineRating"),5.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_bEnableRating[pgsTypes::lrLegal_Routine]));
-      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_gDC[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_gDW[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_gCR[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_gSH[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_gRE[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_gPS[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_gLL[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_gDC[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_gDW[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_gCR[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_gSH[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_gRE[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_gPS[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_gLL[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Routine].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress)); // added in version 5
-      if (pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress)
+      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Routine]));
+      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalRoutine]));
+      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalRoutine]));
+      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalRoutine]));
+      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalRoutine]));
+      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalRoutine]));
+      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalRoutine]));
+      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalRoutine]));
+      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalRoutine]));
+      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalRoutine]));
+      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalRoutine]));
+      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalRoutine]));
+      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalRoutine]));
+      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalRoutine]));
+      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalRoutine]));
+      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].coefficient));
+      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress)); // added in version 5
+      if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Routine].fMax)); // added in version 5
+         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].fMax)); // added in version 5
       }
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_bRateForShear[pgsTypes::lrLegal_Routine]));
-      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_bRateForStress[pgsTypes::lrLegal_Routine]));
-      pSave->put_Property(_T("ExcludeLegalLoadLaneLoading"),CComVariant(pObj->m_bExcludeLegalLoadLaneLoading));
+      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Routine]));
+      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Routine]));
+      pSave->put_Property(_T("ExcludeLegalLoadLaneLoading"),CComVariant(pObj->m_Rating.bExcludeLegalLoadLaneLoading));
       pSave->EndUnit(); // LegalRoutineRating
 
       pSave->BeginUnit(_T("LegalSpecialRating"),5.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_bEnableRating[pgsTypes::lrLegal_Special]));
-      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_gDC[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_gDW[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_gCR[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_gSH[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_gRE[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_gPS[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_gLL[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_gDC[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_gDW[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_gCR[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_gSH[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_gRE[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_gPS[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_gLL[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Special].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress)); // added in version 5
-      if (pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress)
+      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Special]));
+      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalSpecial]));
+      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalSpecial]));
+      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalSpecial]));
+      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalSpecial]));
+      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalSpecial]));
+      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalSpecial]));
+      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalSpecial]));
+      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalSpecial]));
+      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalSpecial]));
+      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalSpecial]));
+      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalSpecial]));
+      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalSpecial]));
+      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalSpecial]));
+      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalSpecial]));
+      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].coefficient));
+      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress)); // added in version 5
+      if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Special].fMax)); // added in version 5
+         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].fMax)); // added in version 5
       }
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_bRateForShear[pgsTypes::lrLegal_Special]));
-      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_bRateForStress[pgsTypes::lrLegal_Special]));
+      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Special]));
+      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Special]));
       pSave->EndUnit(); // LegalSpecialRating
 
       // added in version 2
       pSave->BeginUnit(_T("LegalEmergencyRating"), 5.0);
-      pSave->put_Property(_T("Enabled"), CComVariant(pObj->m_bEnableRating[pgsTypes::lrLegal_Emergency]));
-      pSave->put_Property(_T("DC_StrengthI"), CComVariant(pObj->m_gDC[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("DW_StrengthI"), CComVariant(pObj->m_gDW[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("CR_StrengthI"), CComVariant(pObj->m_gCR[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("SH_StrengthI"), CComVariant(pObj->m_gSH[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("RE_StrengthI"), CComVariant(pObj->m_gRE[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("PS_StrengthI"), CComVariant(pObj->m_gPS[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("LL_StrengthI"), CComVariant(pObj->m_gLL[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("DC_ServiceIII"), CComVariant(pObj->m_gDC[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("DW_ServiceIII"), CComVariant(pObj->m_gDW[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("CR_ServiceIII"), CComVariant(pObj->m_gCR[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("SH_ServiceIII"), CComVariant(pObj->m_gSH[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("RE_ServiceIII"), CComVariant(pObj->m_gRE[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("PS_ServiceIII"), CComVariant(pObj->m_gPS[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("LL_ServiceIII"), CComVariant(pObj->m_gLL[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Emergency].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress)); // added in version 5
-      if (pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress)
+      pSave->put_Property(_T("Enabled"), CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Emergency]));
+      pSave->put_Property(_T("DC_StrengthI"), CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalEmergency]));
+      pSave->put_Property(_T("DW_StrengthI"), CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalEmergency]));
+      pSave->put_Property(_T("CR_StrengthI"), CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalEmergency]));
+      pSave->put_Property(_T("SH_StrengthI"), CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalEmergency]));
+      pSave->put_Property(_T("RE_StrengthI"), CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalEmergency]));
+      pSave->put_Property(_T("PS_StrengthI"), CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalEmergency]));
+      pSave->put_Property(_T("LL_StrengthI"), CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalEmergency]));
+      pSave->put_Property(_T("DC_ServiceIII"), CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalEmergency]));
+      pSave->put_Property(_T("DW_ServiceIII"), CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalEmergency]));
+      pSave->put_Property(_T("CR_ServiceIII"), CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalEmergency]));
+      pSave->put_Property(_T("SH_ServiceIII"), CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalEmergency]));
+      pSave->put_Property(_T("RE_ServiceIII"), CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalEmergency]));
+      pSave->put_Property(_T("PS_ServiceIII"), CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalEmergency]));
+      pSave->put_Property(_T("LL_ServiceIII"), CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalEmergency]));
+      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].coefficient));
+      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress)); // added in version 5
+      if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Emergency].fMax)); // added in version 5
+         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].fMax)); // added in version 5
       }
-      pSave->put_Property(_T("RateForShear"), CComVariant(pObj->m_bRateForShear[pgsTypes::lrLegal_Emergency]));
-      pSave->put_Property(_T("RateForStress"), CComVariant(pObj->m_bRateForStress[pgsTypes::lrLegal_Emergency]));
+      pSave->put_Property(_T("RateForShear"), CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Emergency]));
+      pSave->put_Property(_T("RateForStress"), CComVariant(pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Emergency]));
       pSave->EndUnit(); // LegalEmergencyRating
 
       pSave->BeginUnit(_T("PermitRoutineRating"),6.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_bEnableRating[pgsTypes::lrPermit_Routine]));
-      pSave->put_Property(_T("DC_StrengthII"),CComVariant(pObj->m_gDC[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("DW_StrengthII"),CComVariant(pObj->m_gDW[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("CR_StrengthII"),CComVariant(pObj->m_gCR[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("SH_StrengthII"),CComVariant(pObj->m_gSH[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("RE_StrengthII"),CComVariant(pObj->m_gRE[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("PS_StrengthII"),CComVariant(pObj->m_gPS[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("LL_StrengthII"),CComVariant(pObj->m_gLL[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("DC_ServiceI"),CComVariant(pObj->m_gDC[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("DW_ServiceI"),CComVariant(pObj->m_gDW[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("CR_ServiceI"),CComVariant(pObj->m_gCR[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("SH_ServiceI"),CComVariant(pObj->m_gSH[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("RE_ServiceI"),CComVariant(pObj->m_gRE[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("PS_ServiceI"),CComVariant(pObj->m_gPS[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("LL_ServiceI"),CComVariant(pObj->m_gLL[pgsTypes::ServiceI_PermitRoutine]));
+      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Routine]));
+      pSave->put_Property(_T("DC_StrengthII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitRoutine]));
+      pSave->put_Property(_T("DW_StrengthII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitRoutine]));
+      pSave->put_Property(_T("CR_StrengthII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitRoutine]));
+      pSave->put_Property(_T("SH_StrengthII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitRoutine]));
+      pSave->put_Property(_T("RE_StrengthII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitRoutine]));
+      pSave->put_Property(_T("PS_StrengthII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitRoutine]));
+      pSave->put_Property(_T("LL_StrengthII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitRoutine]));
+      pSave->put_Property(_T("DC_ServiceI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitRoutine]));
+      pSave->put_Property(_T("DW_ServiceI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitRoutine]));
+      pSave->put_Property(_T("CR_ServiceI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitRoutine]));
+      pSave->put_Property(_T("SH_ServiceI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitRoutine]));
+      pSave->put_Property(_T("RE_ServiceI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitRoutine]));
+      pSave->put_Property(_T("PS_ServiceI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitRoutine]));
+      pSave->put_Property(_T("LL_ServiceI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitRoutine]));
 
       // Added in version 5
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_gDC[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_gDW[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_gCR[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_gSH[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_gRE[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_gPS[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_gLL[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("CheckYieldStress"),CComVariant(pObj->m_bCheckYieldStress[pgsTypes::lrPermit_Routine]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Routine].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress)); // added in version 6
-      if (pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress)
+      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitRoutine]));
+      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitRoutine]));
+      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitRoutine]));
+      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitRoutine]));
+      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitRoutine]));
+      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitRoutine]));
+      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitRoutine]));
+      pSave->put_Property(_T("CheckYieldStress"),CComVariant(pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Routine]));
+      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].coefficient));
+      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress)); // added in version 6
+      if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Routine].fMax)); // added in version 6
+         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].fMax)); // added in version 6
       }
       // End of added in version 5
 
-      pSave->put_Property(_T("AllowableYieldStressCoefficient"),CComVariant(pObj->m_AllowableYieldStressCoefficient));
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_bRateForShear[pgsTypes::lrPermit_Routine]));
-      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_bRateForStress[pgsTypes::lrPermit_Routine]));
+      pSave->put_Property(_T("AllowableYieldStressCoefficient"),CComVariant(pObj->m_Rating.AllowableYieldStressCoefficient));
+      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Routine]));
+      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Routine]));
       pSave->EndUnit(); // PermitRoutineRating
 
       pSave->BeginUnit(_T("PermitSpecialRating"),6.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_bEnableRating[pgsTypes::lrPermit_Special]));
-      pSave->put_Property(_T("DC_StrengthII"),CComVariant(pObj->m_gDC[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("DW_StrengthII"),CComVariant(pObj->m_gDW[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("CR_StrengthII"),CComVariant(pObj->m_gCR[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("SH_StrengthII"),CComVariant(pObj->m_gSH[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("RE_StrengthII"),CComVariant(pObj->m_gRE[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("PS_StrengthII"),CComVariant(pObj->m_gPS[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("LL_StrengthII"),CComVariant(pObj->m_gLL[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("DC_ServiceI"),CComVariant(pObj->m_gDC[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("DW_ServiceI"),CComVariant(pObj->m_gDW[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("CR_ServiceI"),CComVariant(pObj->m_gCR[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("SH_ServiceI"),CComVariant(pObj->m_gSH[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("RE_ServiceI"),CComVariant(pObj->m_gRE[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("PS_ServiceI"),CComVariant(pObj->m_gPS[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("LL_ServiceI"),CComVariant(pObj->m_gLL[pgsTypes::ServiceI_PermitSpecial]));
+      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Special]));
+      pSave->put_Property(_T("DC_StrengthII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitSpecial]));
+      pSave->put_Property(_T("DW_StrengthII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitSpecial]));
+      pSave->put_Property(_T("CR_StrengthII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitSpecial]));
+      pSave->put_Property(_T("SH_StrengthII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitSpecial]));
+      pSave->put_Property(_T("RE_StrengthII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitSpecial]));
+      pSave->put_Property(_T("PS_StrengthII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitSpecial]));
+      pSave->put_Property(_T("LL_StrengthII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial]));
+      pSave->put_Property(_T("DC_ServiceI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitSpecial]));
+      pSave->put_Property(_T("DW_ServiceI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitSpecial]));
+      pSave->put_Property(_T("CR_ServiceI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitSpecial]));
+      pSave->put_Property(_T("SH_ServiceI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitSpecial]));
+      pSave->put_Property(_T("RE_ServiceI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitSpecial]));
+      pSave->put_Property(_T("PS_ServiceI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitSpecial]));
+      pSave->put_Property(_T("LL_ServiceI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial]));
 
 
       // Added in version 5
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_gDC[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_gDW[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_gCR[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_gSH[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_gRE[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_gPS[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_gLL[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("CheckYieldStress"),CComVariant(pObj->m_bCheckYieldStress[pgsTypes::lrPermit_Special]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Special].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress)); // added in version 6
-      if (pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress)
+      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitSpecial]));
+      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitSpecial]));
+      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitSpecial]));
+      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitSpecial]));
+      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitSpecial]));
+      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitSpecial]));
+      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitSpecial]));
+      pSave->put_Property(_T("CheckYieldStress"),CComVariant(pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Special]));
+      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].coefficient));
+      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress)); // added in version 6
+      if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Special].fMax)); // added in version 6
+         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].fMax)); // added in version 6
       }
       // End of added in version 5
 
-      pSave->put_Property(_T("SpecialPermitType"),CComVariant(pObj->m_SpecialPermitType));
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_bRateForShear[pgsTypes::lrPermit_Special]));
-      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_bRateForStress[pgsTypes::lrPermit_Special]));
+      pSave->put_Property(_T("SpecialPermitType"),CComVariant(pObj->m_Rating.SpecialPermitType));
+      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Special]));
+      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Special]));
       pSave->EndUnit(); // PermitSpecialRating
 
       pSave->EndUnit();
@@ -915,7 +886,7 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
             return hr;
          }
 
-         pObj->m_RatingSpec = OLE2T(var.bstrVal);
+         pObj->m_Rating.Name = OLE2T(var.bstrVal);
 
          var.vt = VT_R8;
          hr = pLoad->get_Property(_T("SystemFactorFlexure"),&var);
@@ -924,7 +895,7 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
             return hr;
          }
 
-         pObj->m_SystemFactorFlexure = var.dblVal;
+         pObj->m_Rating.SystemFactorFlexure = var.dblVal;
 
          var.vt = VT_R8;
          hr = pLoad->get_Property(_T("SystemFactorShear"),&var);
@@ -933,7 +904,7 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
             return hr;
          }
 
-         pObj->m_SystemFactorShear = var.dblVal;
+         pObj->m_Rating.SystemFactorShear = var.dblVal;
 
          var.vt = VT_I4;
          hr = pLoad->get_Property(_T("ADTT"),&var);
@@ -942,7 +913,7 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
             return hr;
          }
 
-         pObj->m_ADTT = var.iVal;
+         pObj->m_Rating.ADTT = var.iVal;
 
          var.vt = VT_BOOL;
          hr = pLoad->get_Property(_T("IncludePedestrianLiveLoad"),&var);
@@ -951,7 +922,7 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
             return hr;
          }
 
-         pObj->m_bIncludePedestrianLiveLoad = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bIncludePedestrianLiveLoad = (var.boolVal == VARIANT_TRUE ? true : false);
 
          //////////////////////////////////////////////////////
          {
@@ -963,16 +934,16 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
          /////////////////////////////
          // NOTE
          // Version 1 of all of these data blocks stored the data incorrectly. For example, the DC load factor for
-         // StrengthI_Inventory rating was stored in m_gDC[IndexFromLimitState(pgsTypes::StrengthI_Inventory)]. However,
-         // when the data was written to the storage stream, the data from m_gDC[pgsTypes::StrengthI_Inventory] was used. 
-         // The data written to the storage stream should have been m_gDC[0], but instead it was m_gDC[6].
+         // StrengthI_Inventory rating was stored in m_Rating.gDC[IndexFromLimitState(pgsTypes::StrengthI_Inventory)]. However,
+         // when the data was written to the storage stream, the data from m_Rating.gDC[pgsTypes::StrengthI_Inventory] was used. 
+         // The data written to the storage stream should have been m_Rating.gDC[0], but instead it was m_Rating.gDC[6].
          //
          // All data written for the limit state of pgsTypes::ServiceIII_LegalRoutine and higher (greater enum value)
          // went past the end of the array and is invalid
          //
-         // So that we don't have this problem again, the size of m_gDC, m_gDW, and m_gLL changed from 12 to the size of the
+         // So that we don't have this problem again, the size of m_Rating.gDC, m_Rating.gDW, and m_Rating.gLL changed from 12 to the size of the
          // pgsTypes::LimitState enum (pgsTypes::LimitStateCount). When data is restored from file, it is put in the array
-         // at m_gDC[limitState].
+         // at m_Rating.gDC[limitState].
          //
          // To restore the incorrectly stored data exactly as it was when it was stored, an indexOffset is added to limitState enum value.
          // This will put the data back the way it was when it was stored. The length of the arrays
@@ -986,82 +957,82 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("Enabled"),&var);
-         pObj->m_bEnableRating[pgsTypes::lrDesign_Inventory] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Inventory] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          var.vt = VT_R8;
          pLoad->get_Property(_T("DC_StrengthI"),&var);
-         pObj->m_gDC[pgsTypes::StrengthI_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDC[pgsTypes::StrengthI_Inventory+indexOffset] = var.dblVal;
 
          pLoad->get_Property(_T("DW_StrengthI"),&var);
-         pObj->m_gDW[pgsTypes::StrengthI_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDW[pgsTypes::StrengthI_Inventory+indexOffset] = var.dblVal;
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_StrengthI"),&var);
-            pObj->m_gCR[pgsTypes::StrengthI_Inventory] = var.dblVal; // don't add indexOffset here because this data didn't exist in version 1
+            pObj->m_Rating.gCR[pgsTypes::StrengthI_Inventory] = var.dblVal; // don't add indexOffset here because this data didn't exist in version 1
 
             pLoad->get_Property(_T("SH_StrengthI"),&var);
-            pObj->m_gSH[pgsTypes::StrengthI_Inventory] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthI_Inventory] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_StrengthI"),&var);
-               pObj->m_gRE[pgsTypes::StrengthI_Inventory] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthI_Inventory] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_StrengthI"),&var);
-            pObj->m_gPS[pgsTypes::StrengthI_Inventory] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthI_Inventory] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_StrengthI"),&var);
-         pObj->m_gLL[pgsTypes::StrengthI_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gLL[pgsTypes::StrengthI_Inventory+indexOffset] = var.dblVal;
 
          pLoad->get_Property(_T("DC_ServiceIII"),&var);
-         pObj->m_gDC[pgsTypes::ServiceIII_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDC[pgsTypes::ServiceIII_Inventory+indexOffset] = var.dblVal;
 
          pLoad->get_Property(_T("DW_ServiceIII"),&var);
-         pObj->m_gDW[pgsTypes::ServiceIII_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDW[pgsTypes::ServiceIII_Inventory+indexOffset] = var.dblVal;
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_ServiceIII"),&var);
-            pObj->m_gCR[pgsTypes::ServiceIII_Inventory] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_Inventory] = var.dblVal;
 
             pLoad->get_Property(_T("SH_ServiceIII"),&var);
-            pObj->m_gSH[pgsTypes::ServiceIII_Inventory] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_Inventory] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_ServiceIII"),&var);
-               pObj->m_gRE[pgsTypes::ServiceIII_Inventory] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceIII_Inventory] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_ServiceIII"),&var);
-            pObj->m_gPS[pgsTypes::ServiceIII_Inventory] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_Inventory] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_ServiceIII"),&var);
-         pObj->m_gLL[pgsTypes::ServiceIII_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gLL[pgsTypes::ServiceIII_Inventory+indexOffset] = var.dblVal;
 
          pLoad->get_Property(_T("AllowableTensionCoefficient"),&var);
-         pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Inventory].coefficient = var.dblVal;
+         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].coefficient = var.dblVal;
          if (4 < version)
          {
             // added in version 5
             var.vt = VT_BOOL;
             pLoad->get_Property(_T("LimitTensionStress"), &var);
-            pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
-            if (pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress)
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+            if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress)
             {
                var.vt = VT_R8;
                pLoad->get_Property(_T("MaxTensionStress"), &var);
-               pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Inventory].fMax = var.dblVal;
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].fMax = var.dblVal;
             }
          }
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("RateForShear"),&var);
-         pObj->m_bRateForShear[pgsTypes::lrDesign_Inventory] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Inventory] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          pLoad->EndUnit(); // DesignInventoryRating
          }
@@ -1082,82 +1053,82 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("Enabled"),&var);
-         pObj->m_bEnableRating[pgsTypes::lrDesign_Operating] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Operating] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          var.vt = VT_R8;
          pLoad->get_Property(_T("DC_StrengthI"),&var);
-         pObj->m_gDC[pgsTypes::StrengthI_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDC[pgsTypes::StrengthI_Operating+indexOffset] = var.dblVal;
 
          pLoad->get_Property(_T("DW_StrengthI"),&var);
-         pObj->m_gDW[pgsTypes::StrengthI_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDW[pgsTypes::StrengthI_Operating+indexOffset] = var.dblVal;
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_StrengthI"),&var);
-            pObj->m_gCR[pgsTypes::StrengthI_Operating] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::StrengthI_Operating] = var.dblVal;
 
             pLoad->get_Property(_T("SH_StrengthI"),&var);
-            pObj->m_gSH[pgsTypes::StrengthI_Operating] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthI_Operating] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_StrengthI"),&var);
-               pObj->m_gRE[pgsTypes::StrengthI_Operating] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthI_Operating] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_StrengthI"),&var);
-            pObj->m_gPS[pgsTypes::StrengthI_Operating] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthI_Operating] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_StrengthI"),&var);
-         pObj->m_gLL[pgsTypes::StrengthI_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gLL[pgsTypes::StrengthI_Operating+indexOffset] = var.dblVal;
 
          pLoad->get_Property(_T("DC_ServiceIII"),&var);
-         pObj->m_gDC[pgsTypes::ServiceIII_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDC[pgsTypes::ServiceIII_Operating+indexOffset] = var.dblVal;
 
          pLoad->get_Property(_T("DW_ServiceIII"),&var);
-         pObj->m_gDW[pgsTypes::ServiceIII_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDW[pgsTypes::ServiceIII_Operating+indexOffset] = var.dblVal;
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_ServiceIII"),&var);
-            pObj->m_gCR[pgsTypes::ServiceIII_Operating] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_Operating] = var.dblVal;
 
             pLoad->get_Property(_T("SH_ServiceIII"),&var);
-            pObj->m_gSH[pgsTypes::ServiceIII_Operating] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_Operating] = var.dblVal;
 
             if ( 3 < version ) 
             {
                pLoad->get_Property(_T("RE_ServiceIII"),&var);
-               pObj->m_gRE[pgsTypes::ServiceIII_Operating] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceIII_Operating] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_ServiceIII"),&var);
-            pObj->m_gPS[pgsTypes::ServiceIII_Operating] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_Operating] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_ServiceIII"),&var);
-         pObj->m_gLL[pgsTypes::ServiceIII_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gLL[pgsTypes::ServiceIII_Operating+indexOffset] = var.dblVal;
 
          pLoad->get_Property(_T("AllowableTensionCoefficient"),&var);
-         pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Operating].coefficient = var.dblVal;
+         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].coefficient = var.dblVal;
          if (4 < version)
          {
             // added in version 5
             var.vt = VT_BOOL;
             pLoad->get_Property(_T("LimitTensionStress"), &var);
-            pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
-            if (pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress)
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+            if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress)
             {
                var.vt = VT_R8;
                pLoad->get_Property(_T("MaxTensionStress"), &var);
-               pObj->m_AllowableTensileStress[pgsTypes::lrDesign_Operating].fMax = var.dblVal;
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].fMax = var.dblVal;
             }
          }
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("RateForShear"),&var);
-         pObj->m_bRateForShear[pgsTypes::lrDesign_Operating] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Operating] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          pLoad->EndUnit(); // DesignOperatingRating
          }
@@ -1179,99 +1150,99 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("Enabled"),&var);
-         pObj->m_bEnableRating[pgsTypes::lrLegal_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          var.vt = VT_R8;
          pLoad->get_Property(_T("DC_StrengthI"),&var);
-         pObj->m_gDC[pgsTypes::StrengthI_LegalRoutine+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalRoutine+indexOffset] = var.dblVal;
 
          pLoad->get_Property(_T("DW_StrengthI"),&var);
-         pObj->m_gDW[pgsTypes::StrengthI_LegalRoutine+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalRoutine+indexOffset] = var.dblVal;
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_StrengthI"),&var);
-            pObj->m_gCR[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
 
             pLoad->get_Property(_T("SH_StrengthI"),&var);
-            pObj->m_gSH[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_StrengthI"),&var);
-               pObj->m_gRE[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_StrengthI"),&var);
-            pObj->m_gPS[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_StrengthI"),&var);
-         pObj->m_gLL[pgsTypes::StrengthI_LegalRoutine+indexOffset] = var.dblVal;
+         pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalRoutine+indexOffset] = var.dblVal;
 
-         // from this point forward, all stored values for m_gDC, m_bDW, and m_gLL are invalid
+         // from this point forward, all stored values for m_Rating.gDC, m_bDW, and m_Rating.gLL are invalid
          // if version less than 2 (if 1 < version, then the value is good)
          pLoad->get_Property(_T("DC_ServiceIII"),&var);
          if (1 < version)
          {
-            pObj->m_gDC[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
          }
 
          pLoad->get_Property(_T("DW_ServiceIII"),&var);
          if (1 < version)
          {
-            pObj->m_gDW[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
          }
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_ServiceIII"),&var);
-            pObj->m_gCR[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
 
             pLoad->get_Property(_T("SH_ServiceIII"),&var);
-            pObj->m_gSH[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_ServiceIII"),&var);
-               pObj->m_gRE[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_ServiceIII"),&var);
-            pObj->m_gPS[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_ServiceIII"),&var);
          if (1 < version)
          {
-            pObj->m_gLL[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
          }
 
          pLoad->get_Property(_T("AllowableTensionCoefficient"),&var);
-         pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Routine].coefficient = var.dblVal;
+         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].coefficient = var.dblVal;
          if (4 < version)
          {
             // added in version 5
             var.vt = VT_BOOL;
             pLoad->get_Property(_T("LimitTensionStress"), &var);
-            pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
-            if (pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress)
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+            if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress)
             {
                var.vt = VT_R8;
                pLoad->get_Property(_T("MaxTensionStress"), &var);
-               pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Routine].fMax = var.dblVal;
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].fMax = var.dblVal;
             }
          }
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("RateForShear"),&var);
-         pObj->m_bRateForShear[pgsTypes::lrLegal_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          pLoad->get_Property(_T("RateForStress"),&var);
-         pObj->m_bRateForStress[pgsTypes::lrLegal_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          pLoad->get_Property(_T("ExcludeLegalLoadLaneLoading"),&var);
-         pObj->m_bExcludeLegalLoadLaneLoading = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bExcludeLegalLoadLaneLoading = (var.boolVal == VARIANT_TRUE ? true : false);
 
          pLoad->EndUnit(); // LegalRoutineRating
          }
@@ -1287,103 +1258,103 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("Enabled"),&var);
-         pObj->m_bEnableRating[pgsTypes::lrLegal_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          var.vt = VT_R8;
          pLoad->get_Property(_T("DC_StrengthI"),&var);
          if (1 < version)
          {
-            pObj->m_gDC[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("DW_StrengthI"),&var);
          if (1 < version)
          {
-            pObj->m_gDW[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
          }
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_StrengthI"),&var);
-            pObj->m_gCR[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
 
             pLoad->get_Property(_T("SH_StrengthI"),&var);
-            pObj->m_gSH[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_StrengthI"),&var);
-               pObj->m_gRE[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_StrengthI"),&var);
-            pObj->m_gPS[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_StrengthI"),&var);
          if (1 < version)
          {
-            pObj->m_gLL[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("DC_ServiceIII"),&var);
          if (1 < version)
          {
-            pObj->m_gDC[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("DW_ServiceIII"),&var);
          if (1 < version)
          {
-            pObj->m_gDW[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
          }
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_ServiceIII"),&var);
-            pObj->m_gCR[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
 
             pLoad->get_Property(_T("SH_ServiceIII"),&var);
-            pObj->m_gSH[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_ServiceIII"),&var);
-               pObj->m_gRE[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_ServiceIII"),&var);
-            pObj->m_gPS[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_ServiceIII"),&var);
          if (1 < version)
          {
-            pObj->m_gLL[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("AllowableTensionCoefficient"),&var);
-         pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Special].coefficient = var.dblVal;
+         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].coefficient = var.dblVal;
          if (4 < version)
          {
             // added in version 5
             var.vt = VT_BOOL;
             pLoad->get_Property(_T("LimitTensionStress"), &var);
-            pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
-            if (pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress)
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+            if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress)
             {
                var.vt = VT_R8;
                pLoad->get_Property(_T("MaxTensionStress"), &var);
-               pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Special].fMax = var.dblVal;
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].fMax = var.dblVal;
             }
          }
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("RateForShear"),&var);
-         pObj->m_bRateForShear[pgsTypes::lrLegal_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          pLoad->get_Property(_T("RateForStress"),&var);
-         pObj->m_bRateForStress[pgsTypes::lrLegal_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          pLoad->EndUnit(); // LegalSpecialRating
          }
@@ -1401,73 +1372,73 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
                var.vt = VT_BOOL;
                pLoad->get_Property(_T("Enabled"), &var);
-               pObj->m_bEnableRating[pgsTypes::lrLegal_Emergency] = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Emergency] = (var.boolVal == VARIANT_TRUE ? true : false);
 
                var.vt = VT_R8;
                pLoad->get_Property(_T("DC_StrengthI"), &var);
-               pObj->m_gDC[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("DW_StrengthI"), &var);
-               pObj->m_gDW[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("CR_StrengthI"), &var);
-               pObj->m_gCR[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("SH_StrengthI"), &var);
-               pObj->m_gSH[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("RE_StrengthI"), &var);
-               pObj->m_gRE[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("PS_StrengthI"), &var);
-               pObj->m_gPS[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("LL_StrengthI"), &var);
-               pObj->m_gLL[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("DC_ServiceIII"), &var);
-               pObj->m_gDC[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("DW_ServiceIII"), &var);
-               pObj->m_gDW[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("CR_ServiceIII"), &var);
-               pObj->m_gCR[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("SH_ServiceIII"), &var);
-               pObj->m_gSH[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("RE_ServiceIII"), &var);
-               pObj->m_gRE[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("PS_ServiceIII"), &var);
-               pObj->m_gPS[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("LL_ServiceIII"), &var);
-               pObj->m_gLL[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
 
                pLoad->get_Property(_T("AllowableTensionCoefficient"), &var);
-               pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Emergency].coefficient = var.dblVal;
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].coefficient = var.dblVal;
                if (4 < version)
                {
                   // added in version 5
                   var.vt = VT_BOOL;
                   pLoad->get_Property(_T("LimitTensionStress"), &var);
-                  pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
-                  if (pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress)
+                  pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+                  if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress)
                   {
                      var.vt = VT_R8;
                      pLoad->get_Property(_T("MaxTensionStress"), &var);
-                     pObj->m_AllowableTensileStress[pgsTypes::lrLegal_Emergency].fMax = var.dblVal;
+                     pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].fMax = var.dblVal;
                   }
                }
 
                var.vt = VT_BOOL;
                pLoad->get_Property(_T("RateForShear"), &var);
-               pObj->m_bRateForShear[pgsTypes::lrLegal_Emergency] = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Emergency] = (var.boolVal == VARIANT_TRUE ? true : false);
 
                pLoad->get_Property(_T("RateForStress"), &var);
-               pObj->m_bRateForStress[pgsTypes::lrLegal_Emergency] = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Emergency] = (var.boolVal == VARIANT_TRUE ? true : false);
 
                pLoad->EndUnit(); // LegalEmergencyRating
             }
@@ -1484,142 +1455,142 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("Enabled"),&var);
-         pObj->m_bEnableRating[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          var.vt = VT_R8;
          pLoad->get_Property(_T("DC_StrengthII"),&var);
          if (1 < version)
          {
-            pObj->m_gDC[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
          }
 
          pLoad->get_Property(_T("DW_StrengthII"),&var);
          if (1 < version)
          {
-            pObj->m_gDW[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
          }
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_StrengthII"),&var);
-            pObj->m_gCR[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
 
             pLoad->get_Property(_T("SH_StrengthII"),&var);
-            pObj->m_gSH[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_StrengthII"),&var);
-               pObj->m_gRE[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_StrengthII"),&var);
-            pObj->m_gPS[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_StrengthII"),&var);
          if (1 < version)
          {
-            pObj->m_gLL[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
          }
 
          pLoad->get_Property(_T("DC_ServiceI"),&var);
          if (1 < version)
          {
-            pObj->m_gDC[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
          }
 
          pLoad->get_Property(_T("DW_ServiceI"),&var);
          if (1 < version)
          {
-            pObj->m_gDW[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
          }
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_ServiceI"),&var);
-            pObj->m_gCR[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
 
             pLoad->get_Property(_T("SH_ServiceI"),&var);
-            pObj->m_gSH[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_ServiceI"),&var);
-               pObj->m_gRE[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_ServiceI"),&var);
-            pObj->m_gPS[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_ServiceI"),&var);
          if (1 < version)
          {
-            pObj->m_gLL[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
          }
 
          if ( 4 < version )
          {
             pLoad->get_Property(_T("DC_ServiceIII"),&var);
-            pObj->m_gDC[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
 
             pLoad->get_Property(_T("DW_ServiceIII"),&var);
-            pObj->m_gDW[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
 
             pLoad->get_Property(_T("CR_ServiceIII"),&var);
-            pObj->m_gCR[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
 
             pLoad->get_Property(_T("SH_ServiceIII"),&var);
-            pObj->m_gSH[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
 
             pLoad->get_Property(_T("RE_ServiceIII"),&var);
-            pObj->m_gRE[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
 
             pLoad->get_Property(_T("PS_ServiceIII"),&var);
-            pObj->m_gPS[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
 
             pLoad->get_Property(_T("LL_ServiceIII"),&var);
-            pObj->m_gLL[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
          
             var.vt = VT_BOOL;
             pLoad->get_Property(_T("CheckYieldStress"),&var);
-            pObj->m_bCheckYieldStress[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+            pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
 
             var.vt = VT_R8;
             pLoad->get_Property(_T("AllowableTensionCoefficient"),&var);
-            pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Routine].coefficient = var.dblVal;
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].coefficient = var.dblVal;
             if (5 < version)
             {
                // added in version 6
                var.vt = VT_BOOL;
                pLoad->get_Property(_T("LimitTensionStress"), &var);
-               pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
-               if (pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress)
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+               if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress)
                {
                   var.vt = VT_R8;
                   pLoad->get_Property(_T("MaxTensionStress"), &var);
-                  pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Routine].fMax = var.dblVal;
+                  pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].fMax = var.dblVal;
                }
             }
          }
 
          var.vt = VT_R8;
          pLoad->get_Property(_T("AllowableYieldStressCoefficient"),&var);
-         pObj->m_AllowableYieldStressCoefficient = var.dblVal;
+         pObj->m_Rating.AllowableYieldStressCoefficient = var.dblVal;
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("RateForShear"),&var);
-         pObj->m_bRateForShear[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
          
          pLoad->get_Property(_T("RateForStress"),&var);
-         pObj->m_bRateForStress[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
          if ( version < 5 )
          {
             // prior to version 5, the yield stress check was stored with the RateForStress tag
             // it moved to the CheckYieldStress tag in version 5. Make the adjustment here
-            pObj->m_bCheckYieldStress[pgsTypes::lrPermit_Routine] = pObj->m_bRateForStress[pgsTypes::lrPermit_Routine];
-            pObj->m_bRateForStress[pgsTypes::lrPermit_Routine] = false;
+            pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Routine] = pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Routine];
+            pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Routine] = false;
          }
 
          pLoad->EndUnit(); // PermitRoutineRating
@@ -1636,143 +1607,143 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("Enabled"),&var);
-         pObj->m_bEnableRating[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
 
          var.vt = VT_R8;
          pLoad->get_Property(_T("DC_StrengthII"),&var);
          if (1 < version)
          {
-            pObj->m_gDC[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("DW_StrengthII"),&var);
          if (1 < version)
          {
-            pObj->m_gDW[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
          }
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_StrengthII"),&var);
-            pObj->m_gCR[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
 
             pLoad->get_Property(_T("SH_StrengthII"),&var);
-            pObj->m_gSH[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_StrengthII"),&var);
-               pObj->m_gRE[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_StrengthII"),&var);
-            pObj->m_gPS[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_StrengthII"),&var);
          if (1 < version)
          {
-            pObj->m_gLL[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("DC_ServiceI"),&var);
          if (1 < version)
          {
-            pObj->m_gDC[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("DW_ServiceI"),&var);
          if (1 < version)
          {
-            pObj->m_gDW[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
          }
 
          if ( 2 < version )
          {
             pLoad->get_Property(_T("CR_ServiceI"),&var);
-            pObj->m_gCR[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
 
             pLoad->get_Property(_T("SH_ServiceI"),&var);
-            pObj->m_gSH[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
 
             if ( 3 < version )
             {
                pLoad->get_Property(_T("RE_ServiceI"),&var);
-               pObj->m_gRE[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
             }
 
             pLoad->get_Property(_T("PS_ServiceI"),&var);
-            pObj->m_gPS[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
          }
 
          pLoad->get_Property(_T("LL_ServiceI"),&var);
          if (1 < version)
          {
-            pObj->m_gLL[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
          }
 
 
          if ( 4 < version )
          {
             pLoad->get_Property(_T("DC_ServiceIII"),&var);
-            pObj->m_gDC[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
 
             pLoad->get_Property(_T("DW_ServiceIII"),&var);
-            pObj->m_gDW[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
 
             pLoad->get_Property(_T("CR_ServiceIII"),&var);
-            pObj->m_gCR[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
 
             pLoad->get_Property(_T("SH_ServiceIII"),&var);
-            pObj->m_gSH[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
 
             pLoad->get_Property(_T("RE_ServiceIII"),&var);
-            pObj->m_gRE[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
 
             pLoad->get_Property(_T("PS_ServiceIII"),&var);
-            pObj->m_gPS[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
 
             pLoad->get_Property(_T("LL_ServiceIII"),&var);
-            pObj->m_gLL[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
          
             var.vt = VT_BOOL;
             pLoad->get_Property(_T("CheckYieldStress"),&var);
-            pObj->m_bCheckYieldStress[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+            pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
 
             var.vt = VT_R8;
             pLoad->get_Property(_T("AllowableTensionCoefficient"),&var);
-            pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Special].coefficient = var.dblVal;
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].coefficient = var.dblVal;
             if (5 < version)
             {
                // added in version 6
                var.vt = VT_BOOL;
                pLoad->get_Property(_T("LimitTensionStress"), &var);
-               pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
-               if (pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress)
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+               if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress)
                {
                   var.vt = VT_R8;
                   pLoad->get_Property(_T("MaxTensionStress"), &var);
-                  pObj->m_AllowableTensileStress[pgsTypes::lrPermit_Special].fMax = var.dblVal;
+                  pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].fMax = var.dblVal;
                }
             }
          }
 
          var.vt = VT_I4;
          pLoad->get_Property(_T("SpecialPermitType"),&var);
-         pObj->m_SpecialPermitType = (pgsTypes::SpecialPermitType)var.lVal;
+         pObj->m_Rating.SpecialPermitType = (pgsTypes::SpecialPermitType)var.lVal;
 
          var.vt = VT_BOOL;
          pLoad->get_Property(_T("RateForShear"),&var);
-         pObj->m_bRateForShear[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
          
          pLoad->get_Property(_T("RateForStress"),&var);
-         pObj->m_bRateForStress[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
          if ( version < 5 )
          {
             // prior to version 5, the yield stress check was stored with the RateForStress tag
             // it moved to the CheckYieldStress tag in version 5. Make the adjustment here
-            pObj->m_bCheckYieldStress[pgsTypes::lrPermit_Special] = pObj->m_bRateForStress[pgsTypes::lrPermit_Special];
-            pObj->m_bRateForStress[pgsTypes::lrPermit_Special] = false;
+            pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Special] = pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Special];
+            pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Special] = false;
          }
 
          pLoad->EndUnit(); // PermitSpecialRating
@@ -1782,29 +1753,29 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
             // The bug in storing/reading load factors from data block version 1, described above, wrote out bad data for the PermitSpecial cases
             // This data was never accessed in PGSuper v 2.9.x and earlier so it was never an issue. However, the data is accessed in v3.0.x and later.
             // So that we don't have bad data, copy the data from the PermitRoute cases. 
-            pObj->m_gDC[pgsTypes::StrengthII_PermitSpecial] = pObj->m_gDC[pgsTypes::StrengthII_PermitRoutine];
-            pObj->m_gDW[pgsTypes::StrengthII_PermitSpecial] = pObj->m_gDW[pgsTypes::StrengthII_PermitRoutine];
-            pObj->m_gCR[pgsTypes::StrengthII_PermitSpecial] = pObj->m_gCR[pgsTypes::StrengthII_PermitRoutine];
-            pObj->m_gSH[pgsTypes::StrengthII_PermitSpecial] = pObj->m_gSH[pgsTypes::StrengthII_PermitRoutine];
-            pObj->m_gRE[pgsTypes::StrengthII_PermitSpecial] = pObj->m_gRE[pgsTypes::StrengthII_PermitRoutine];
-            pObj->m_gPS[pgsTypes::StrengthII_PermitSpecial] = pObj->m_gPS[pgsTypes::StrengthII_PermitRoutine];
-            pObj->m_gLL[pgsTypes::StrengthII_PermitSpecial] = pObj->m_gLL[pgsTypes::StrengthII_PermitRoutine];
+            pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitSpecial] = pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitRoutine];
+            pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitSpecial] = pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitRoutine];
+            pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitSpecial] = pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitRoutine];
+            pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitSpecial] = pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitRoutine];
+            pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitSpecial] = pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitRoutine];
+            pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitSpecial] = pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitRoutine];
+            pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial] = pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitRoutine];
 
-            pObj->m_gDC[pgsTypes::ServiceI_PermitSpecial] = pObj->m_gDC[pgsTypes::ServiceI_PermitRoutine];
-            pObj->m_gDW[pgsTypes::ServiceI_PermitSpecial] = pObj->m_gDW[pgsTypes::ServiceI_PermitRoutine];
-            pObj->m_gCR[pgsTypes::ServiceI_PermitSpecial] = pObj->m_gCR[pgsTypes::ServiceI_PermitRoutine];
-            pObj->m_gSH[pgsTypes::ServiceI_PermitSpecial] = pObj->m_gSH[pgsTypes::ServiceI_PermitRoutine];
-            pObj->m_gRE[pgsTypes::ServiceI_PermitSpecial] = pObj->m_gRE[pgsTypes::ServiceI_PermitRoutine];
-            pObj->m_gPS[pgsTypes::ServiceI_PermitSpecial] = pObj->m_gPS[pgsTypes::ServiceI_PermitRoutine];
-            pObj->m_gLL[pgsTypes::ServiceI_PermitSpecial] = pObj->m_gLL[pgsTypes::ServiceI_PermitRoutine];
+            pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitSpecial] = pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitRoutine];
+            pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitSpecial] = pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitRoutine];
+            pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitSpecial] = pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitRoutine];
+            pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitSpecial] = pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitRoutine];
+            pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitSpecial] = pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitRoutine];
+            pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitSpecial] = pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitRoutine];
+            pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial] = pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitRoutine];
 
-            pObj->m_gDC[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_gDC[pgsTypes::ServiceIII_PermitRoutine];
-            pObj->m_gDW[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_gDW[pgsTypes::ServiceIII_PermitRoutine];
-            pObj->m_gCR[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_gCR[pgsTypes::ServiceIII_PermitRoutine];
-            pObj->m_gSH[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_gSH[pgsTypes::ServiceIII_PermitRoutine];
-            pObj->m_gRE[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_gRE[pgsTypes::ServiceIII_PermitRoutine];
-            pObj->m_gPS[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_gPS[pgsTypes::ServiceIII_PermitRoutine];
-            pObj->m_gLL[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_gLL[pgsTypes::ServiceIII_PermitRoutine];
+            pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitRoutine];
+            pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitRoutine];
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitRoutine];
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitRoutine];
+            pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitRoutine];
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitRoutine];
+            pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitSpecial] = pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitRoutine];
          }
 
          }
@@ -1851,6 +1822,34 @@ HRESULT CProjectAgentImp::UnitModeProc(IStructuredSave* pSave,IStructuredLoad* p
    }
 
    return hr;
+}
+
+HRESULT CProjectAgentImp::InputRuleSetProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+{
+   if ( pSave )
+   {
+      // A project that came with problems keeps the number it came with until they are corrected, so the file can be opened again
+      const bool bHasErrors = pObj->m_Edits.GetValidationReport().HasErrors();
+      return pSave->put_Property(_T("InputRuleSet"),CComVariant(bHasErrors ? pObj->m_InputRuleSet : PGS::InputRuleSet::Current)); // added in ProjectSettings version 2
+   }
+
+   pObj->m_InputRuleSet = PGS::InputRuleSet::None;
+
+   Float64 version;
+   pLoad->get_Version(&version);
+   if ( 1 < version )
+   {
+      // added in ProjectSettings version 2
+      CComVariant var;
+      var.vt = VT_UI4;
+      HRESULT hr = pLoad->get_Property(_T("InputRuleSet"),&var);
+      if ( FAILED(hr) )
+      {
+         return hr;
+      }
+      pObj->m_InputRuleSet = var.ulVal;
+   }
+   return S_OK;
 }
 
 HRESULT CProjectAgentImp::AlignmentProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
@@ -3968,39 +3967,39 @@ HRESULT CProjectAgentImp::LossesProc(IStructuredSave* pSave,IStructuredLoad* pLo
 {
    if ( pSave )
    {
-      pSave->put_Property(_T("UseLumpSumLosses"),CComVariant(pObj->m_bGeneralLumpSum));
-      if ( pObj->m_bGeneralLumpSum )
+      pSave->put_Property(_T("UseLumpSumLosses"),CComVariant(pObj->m_Losses.bGeneralLumpSum));
+      if ( pObj->m_Losses.bGeneralLumpSum )
       {
          pSave->BeginUnit(_T("LumpSumLosses"),1.0);
-         pSave->put_Property(_T("BeforeXferLosses"),              CComVariant(pObj->m_BeforeXferLosses));
-         pSave->put_Property(_T("AfterXferLosses"),               CComVariant(pObj->m_AfterXferLosses));
-         pSave->put_Property(_T("LiftingLosses"),                 CComVariant(pObj->m_LiftingLosses));
-         pSave->put_Property(_T("ShippingLosses"),                CComVariant(pObj->m_ShippingLosses));
-         pSave->put_Property(_T("BeforeTempStrandRemovalLosses"), CComVariant(pObj->m_BeforeTempStrandRemovalLosses));
-         pSave->put_Property(_T("AfterTempStrandRemovalLosses"),  CComVariant(pObj->m_AfterTempStrandRemovalLosses));
-         pSave->put_Property(_T("AfterDeckPlacementLosses"),      CComVariant(pObj->m_AfterDeckPlacementLosses));
-         pSave->put_Property(_T("AfterSIDLLosses"),               CComVariant(pObj->m_AfterSIDLLosses));
-         pSave->put_Property(_T("FinalLosses"),                   CComVariant(pObj->m_FinalLosses));
+         pSave->put_Property(_T("BeforeXferLosses"),              CComVariant(pObj->m_Losses.BeforeXferLosses));
+         pSave->put_Property(_T("AfterXferLosses"),               CComVariant(pObj->m_Losses.AfterXferLosses));
+         pSave->put_Property(_T("LiftingLosses"),                 CComVariant(pObj->m_Losses.LiftingLosses));
+         pSave->put_Property(_T("ShippingLosses"),                CComVariant(pObj->m_Losses.ShippingLosses));
+         pSave->put_Property(_T("BeforeTempStrandRemovalLosses"), CComVariant(pObj->m_Losses.BeforeTempStrandRemovalLosses));
+         pSave->put_Property(_T("AfterTempStrandRemovalLosses"),  CComVariant(pObj->m_Losses.AfterTempStrandRemovalLosses));
+         pSave->put_Property(_T("AfterDeckPlacementLosses"),      CComVariant(pObj->m_Losses.AfterDeckPlacementLosses));
+         pSave->put_Property(_T("AfterSIDLLosses"),               CComVariant(pObj->m_Losses.AfterSIDLLosses));
+         pSave->put_Property(_T("FinalLosses"),                   CComVariant(pObj->m_Losses.FinalLosses));
          pSave->EndUnit(); // LumSumLosses
       }
 
       // added in version 6 of ProjectData data block (removed in version 8)
       //pSave->put_Property(_T("IgnoreTimeDependentEffects"),CComVariant(pObj->m_bIgnoreTimeDependentEffects));
       // added in version 8 of ProjectData data block
-      pSave->put_Property(_T("IgnoreCreepEffects"),CComVariant(pObj->m_bIgnoreCreepEffects));
-      pSave->put_Property(_T("IgnoreShrinkageEffects"),CComVariant(pObj->m_bIgnoreShrinkageEffects));
-      pSave->put_Property(_T("IgnoreRelaxationEffects"),CComVariant(pObj->m_bIgnoreRelaxationEffects));
+      pSave->put_Property(_T("IgnoreCreepEffects"),CComVariant(pObj->m_Losses.bIgnoreCreepEffects));
+      pSave->put_Property(_T("IgnoreShrinkageEffects"),CComVariant(pObj->m_Losses.bIgnoreShrinkageEffects));
+      pSave->put_Property(_T("IgnoreRelaxationEffects"),CComVariant(pObj->m_Losses.bIgnoreRelaxationEffects));
 
       pSave->BeginUnit(_T("PostTensioning"),1.0);
-      pSave->put_Property(_T("AnchorSet"),          CComVariant(pObj->m_Dset_PT));
-      pSave->put_Property(_T("WobbleFriction"),     CComVariant(pObj->m_WobbleFriction_PT));
-      pSave->put_Property(_T("FrictionCoefficient"),CComVariant(pObj->m_FrictionCoefficient_PT));
+      pSave->put_Property(_T("AnchorSet"),          CComVariant(pObj->m_Losses.Dset_PT));
+      pSave->put_Property(_T("WobbleFriction"),     CComVariant(pObj->m_Losses.WobbleFriction_PT));
+      pSave->put_Property(_T("FrictionCoefficient"),CComVariant(pObj->m_Losses.FrictionCoefficient_PT));
       pSave->EndUnit(); // PostTensioning
 
       pSave->BeginUnit(_T("TemporaryStrandPT"),1.0);
-      pSave->put_Property(_T("AnchorSet"),          CComVariant(pObj->m_Dset_TTS));
-      pSave->put_Property(_T("WobbleFriction"),     CComVariant(pObj->m_WobbleFriction_TTS));
-      pSave->put_Property(_T("FrictionCoefficient"),CComVariant(pObj->m_FrictionCoefficient_TTS));
+      pSave->put_Property(_T("AnchorSet"),          CComVariant(pObj->m_Losses.Dset_TTS));
+      pSave->put_Property(_T("WobbleFriction"),     CComVariant(pObj->m_Losses.WobbleFriction_TTS));
+      pSave->put_Property(_T("FrictionCoefficient"),CComVariant(pObj->m_Losses.FrictionCoefficient_TTS));
       pSave->EndUnit(); // TemporaryStrandPT
    }
    else
@@ -4017,38 +4016,38 @@ HRESULT CProjectAgentImp::LossesProc(IStructuredSave* pSave,IStructuredLoad* pLo
 
             var.vt = VT_BOOL;
             hr = pLoad->get_Property(_T("UseLumpSumLosses"),&var);
-            pObj->m_bGeneralLumpSum = (var.boolVal == VARIANT_TRUE ? true : false);
-            if ( pObj->m_bGeneralLumpSum )
+            pObj->m_Losses.bGeneralLumpSum = (var.boolVal == VARIANT_TRUE ? true : false);
+            if ( pObj->m_Losses.bGeneralLumpSum )
             {
                hr = pLoad->BeginUnit(_T("LumpSumLosses"));
 
                var.vt = VT_R8;
                hr = pLoad->get_Property(_T("BeforeXferLosses"),&var);
-               pObj->m_BeforeXferLosses = var.dblVal;
+               pObj->m_Losses.BeforeXferLosses = var.dblVal;
 
                hr = pLoad->get_Property(_T("AfterXferLosses"),&var);
-               pObj->m_AfterXferLosses = var.dblVal;
+               pObj->m_Losses.AfterXferLosses = var.dblVal;
 
                hr = pLoad->get_Property(_T("LiftingLosses"),&var);
-               pObj->m_LiftingLosses = var.dblVal;
+               pObj->m_Losses.LiftingLosses = var.dblVal;
 
                hr = pLoad->get_Property(_T("ShippingLosses"),&var);
-               pObj->m_ShippingLosses = var.dblVal;
+               pObj->m_Losses.ShippingLosses = var.dblVal;
 
                hr = pLoad->get_Property(_T("BeforeTempStrandRemovalLosses"),&var);
-               pObj->m_BeforeTempStrandRemovalLosses = var.dblVal;
+               pObj->m_Losses.BeforeTempStrandRemovalLosses = var.dblVal;
 
                hr = pLoad->get_Property(_T("AfterTempStrandRemovalLosses"),&var);
-               pObj->m_AfterTempStrandRemovalLosses = var.dblVal;
+               pObj->m_Losses.AfterTempStrandRemovalLosses = var.dblVal;
 
                hr = pLoad->get_Property(_T("AfterDeckPlacementLosses"),&var);
-               pObj->m_AfterDeckPlacementLosses = var.dblVal;
+               pObj->m_Losses.AfterDeckPlacementLosses = var.dblVal;
 
                hr = pLoad->get_Property(_T("AfterSIDLLosses"),&var);
-               pObj->m_AfterSIDLLosses = var.dblVal;
+               pObj->m_Losses.AfterSIDLLosses = var.dblVal;
 
                hr = pLoad->get_Property(_T("FinalLosses"),&var);
-               pObj->m_FinalLosses = var.dblVal;
+               pObj->m_Losses.FinalLosses = var.dblVal;
 
                hr = pLoad->EndUnit();
             }
@@ -4057,34 +4056,34 @@ HRESULT CProjectAgentImp::LossesProc(IStructuredSave* pSave,IStructuredLoad* pLo
             {
                var.vt = VT_BOOL;
                hr = pLoad->get_Property(_T("IgnoreTimeDependentEffects"),&var);
-               pObj->m_bIgnoreCreepEffects = (var.boolVal == VARIANT_TRUE ? true : false);
-               pObj->m_bIgnoreShrinkageEffects = (var.boolVal == VARIANT_TRUE ? true : false);
-               pObj->m_bIgnoreRelaxationEffects = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Losses.bIgnoreCreepEffects = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Losses.bIgnoreShrinkageEffects = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Losses.bIgnoreRelaxationEffects = (var.boolVal == VARIANT_TRUE ? true : false);
             }
             else if ( 8 <= version )
             {
                var.vt = VT_BOOL;
                hr = pLoad->get_Property(_T("IgnoreCreepEffects"),&var);
-               pObj->m_bIgnoreCreepEffects = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Losses.bIgnoreCreepEffects = (var.boolVal == VARIANT_TRUE ? true : false);
 
                hr = pLoad->get_Property(_T("IgnoreShrinkageEffects"),&var);
-               pObj->m_bIgnoreShrinkageEffects = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Losses.bIgnoreShrinkageEffects = (var.boolVal == VARIANT_TRUE ? true : false);
 
                hr = pLoad->get_Property(_T("IgnoreRelaxationEffects"),&var);
-               pObj->m_bIgnoreRelaxationEffects = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Losses.bIgnoreRelaxationEffects = (var.boolVal == VARIANT_TRUE ? true : false);
             }
 
             hr = pLoad->BeginUnit(_T("PostTensioning"));
             
             var.vt = VT_R8;
             hr = pLoad->get_Property(_T("AnchorSet"),&var);
-            pObj->m_Dset_PT = var.dblVal;
+            pObj->m_Losses.Dset_PT = var.dblVal;
 
             hr = pLoad->get_Property(_T("WobbleFriction"),&var);
-            pObj->m_WobbleFriction_PT = var.dblVal;
+            pObj->m_Losses.WobbleFriction_PT = var.dblVal;
 
             hr = pLoad->get_Property(_T("FrictionCoefficient"),&var);
-            pObj->m_FrictionCoefficient_PT = var.dblVal;
+            pObj->m_Losses.FrictionCoefficient_PT = var.dblVal;
 
             hr = pLoad->EndUnit(); // PostTensioning
 
@@ -4095,21 +4094,21 @@ HRESULT CProjectAgentImp::LossesProc(IStructuredSave* pSave,IStructuredLoad* pLo
                
                var.vt = VT_R8;
                hr = pLoad->get_Property(_T("AnchorSet"),&var);
-               pObj->m_Dset_TTS = var.dblVal;
+               pObj->m_Losses.Dset_TTS = var.dblVal;
 
                hr = pLoad->get_Property(_T("WobbleFriction"),&var);
-               pObj->m_WobbleFriction_TTS = var.dblVal;
+               pObj->m_Losses.WobbleFriction_TTS = var.dblVal;
 
                hr = pLoad->get_Property(_T("FrictionCoefficient"),&var);
-               pObj->m_FrictionCoefficient_TTS = var.dblVal;
+               pObj->m_Losses.FrictionCoefficient_TTS = var.dblVal;
 
                hr = pLoad->EndUnit(); // TemporaryStrandPT
             }
             else
             {
-               pObj->m_Dset_TTS                = pObj->m_Dset_PT;
-               pObj->m_WobbleFriction_TTS      = pObj->m_WobbleFriction_PT;
-               pObj->m_FrictionCoefficient_TTS = pObj->m_FrictionCoefficient_PT;
+               pObj->m_Losses.Dset_TTS                = pObj->m_Losses.Dset_PT;
+               pObj->m_Losses.WobbleFriction_TTS      = pObj->m_Losses.WobbleFriction_PT;
+               pObj->m_Losses.FrictionCoefficient_TTS = pObj->m_Losses.FrictionCoefficient_PT;
             }
          }
       }
@@ -4702,7 +4701,7 @@ HRESULT CProjectAgentImp::LiveLoadsDataProc(IStructuredSave* pSave,IStructuredLo
 
       // added in version 2
       // changed to enum values in version 3
-      int iaction= GetIntForLldfAction(pObj->m_RangeOfApplicabilityAction);
+      int iaction= GetIntForLldfAction(pObj->m_Specification.RangeOfApplicabilityAction);
 
       pSave->put_Property(_T("IngoreLLDFRangeOfApplicability"),CComVariant(iaction));
 
@@ -4731,7 +4730,7 @@ HRESULT CProjectAgentImp::LiveLoadsDataProc(IStructuredSave* pSave,IStructuredLo
             // changed value to enum in Version 3
             var.vt = VT_I4;
             hr = pLoad->get_Property(_T("IngoreLLDFRangeOfApplicability"),&var);
-            pObj->m_RangeOfApplicabilityAction = GetLldfActionForInt(var.intVal);
+            pObj->m_Specification.RangeOfApplicabilityAction = GetLldfActionForInt(var.intVal);
             pObj->m_bGetIgnoreROAFromLibrary = false;
          }
          else if ( 2==version )
@@ -4739,7 +4738,7 @@ HRESULT CProjectAgentImp::LiveLoadsDataProc(IStructuredSave* pSave,IStructuredLo
             // value was bool in Version 2
             var.vt = VT_BOOL;
             hr = pLoad->get_Property(_T("IngoreLLDFRangeOfApplicability"),&var);
-            pObj->m_RangeOfApplicabilityAction =(var.boolVal == VARIANT_TRUE ? WBFL::LRFD::RangeOfApplicabilityAction::Ignore : WBFL::LRFD::RangeOfApplicabilityAction::Enforce);
+            pObj->m_Specification.RangeOfApplicabilityAction =(var.boolVal == VARIANT_TRUE ? WBFL::LRFD::RangeOfApplicabilityAction::Ignore : WBFL::LRFD::RangeOfApplicabilityAction::Enforce);
             pObj->m_bGetIgnoreROAFromLibrary = false;
          }
          else
@@ -4817,17 +4816,17 @@ HRESULT CProjectAgentImp::LiveLoadsDataProc(IStructuredSave* pSave,IStructuredLo
 
 HRESULT CProjectAgentImp::SaveLiveLoad(IStructuredSave* pSave,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj,LPCTSTR lpszUnitName,pgsTypes::LiveLoadType llType)
 {
-   // version 2 added m_PedestrianLoadApplicationType
+   // version 2 added m_LiveLoads.PedestrianLoadApplicationType
    pSave->BeginUnit(lpszUnitName,2.0);
 
-   pSave->put_Property(_T("TruckImpact"),CComVariant(pObj->m_TruckImpact[llType]));
-   pSave->put_Property(_T("LaneImpact"), CComVariant(pObj->m_LaneImpact[llType]));
+   pSave->put_Property(_T("TruckImpact"),CComVariant(pObj->m_LiveLoads.TruckImpact[llType]));
+   pSave->put_Property(_T("LaneImpact"), CComVariant(pObj->m_LiveLoads.LaneImpact[llType]));
 
-   LiveLoadSelectionContainer::size_type cnt = pObj->m_SelectedLiveLoads[llType].size();
+   LiveLoadSelectionContainer::size_type cnt = pObj->m_LiveLoads.SelectedLiveLoads[llType].size();
    pSave->put_Property(_T("VehicleCount"), CComVariant(cnt));
    {
       pSave->BeginUnit(_T("Vehicles"),1.0);
-      for (const auto& sel : pObj->m_SelectedLiveLoads[llType])
+      for (const auto& sel : pObj->m_LiveLoads.SelectedLiveLoads[llType])
       {
          const std::_tstring& name = sel.EntryName;
          pSave->put_Property(_T("VehicleName"), CComVariant(name.c_str()));
@@ -4836,9 +4835,9 @@ HRESULT CProjectAgentImp::SaveLiveLoad(IStructuredSave* pSave,std::shared_ptr<IE
       pSave->EndUnit(); // Vehicles
    }
 
-   // m_PedestrianLoadApplicationType
+   // m_LiveLoads.PedestrianLoadApplicationType
    // Save valid values only for non-rating llTypes
-   LONG app_type = (llType<pgsTypes::lltDesign || llType>pgsTypes::lltFatigue) ? INVALID_INDEX : pObj->m_PedestrianLoadApplicationType[llType];
+   LONG app_type = (llType<pgsTypes::lltDesign || llType>pgsTypes::lltFatigue) ? INVALID_INDEX : pObj->m_LiveLoads.PedestrianLoadApplicationType[llType];
    pSave->put_Property(_T("PedestrianLoadApplicationType"), CComVariant(app_type));
 
 
@@ -4868,7 +4867,7 @@ HRESULT CProjectAgentImp::LoadLiveLoad(IStructuredLoad* pLoad,std::shared_ptr<IE
       return hr;
    }
 
-   pObj->m_TruckImpact[llType] = var.dblVal;
+   pObj->m_LiveLoads.TruckImpact[llType] = var.dblVal;
 
    var.Clear();
    var.vt = VT_R8;
@@ -4878,7 +4877,7 @@ HRESULT CProjectAgentImp::LoadLiveLoad(IStructuredLoad* pLoad,std::shared_ptr<IE
       return hr;
    }
 
-   pObj->m_LaneImpact[llType] = var.dblVal;
+   pObj->m_LiveLoads.LaneImpact[llType] = var.dblVal;
 
    var.Clear();
    var.vt = VT_INDEX;
@@ -4897,7 +4896,7 @@ HRESULT CProjectAgentImp::LoadLiveLoad(IStructuredLoad* pLoad,std::shared_ptr<IE
          return hr;
       }
 
-      pObj->m_SelectedLiveLoads[llType].clear();
+      pObj->m_LiveLoads.SelectedLiveLoads[llType].clear();
 
       bool was_pedestrian=false; // pedestrian loads used to be saved as vehicles
       for (IndexType vehIndex = 0; vehIndex < nVehicles; vehIndex++)
@@ -4921,13 +4920,13 @@ HRESULT CProjectAgentImp::LoadLiveLoad(IStructuredLoad* pLoad,std::shared_ptr<IE
          {
             LiveLoadSelection sel;
             sel.EntryName = vnam;
-            pObj->m_SelectedLiveLoads[llType].insert(sel);
+            pObj->m_LiveLoads.SelectedLiveLoads[llType].insert(sel);
          }
       }
 
       // assocated library entry
-      LiveLoadSelectionIterator iter(pObj->m_SelectedLiveLoads[llType].begin());
-      LiveLoadSelectionIterator end(pObj->m_SelectedLiveLoads[llType].end());
+      LiveLoadSelectionIterator iter(pObj->m_LiveLoads.SelectedLiveLoads[llType].begin());
+      LiveLoadSelectionIterator end(pObj->m_LiveLoads.SelectedLiveLoads[llType].end());
       for ( ; iter != end; iter++ )
       {
          LiveLoadSelection& sel(const_cast<LiveLoadSelection&>(*iter));
@@ -4946,7 +4945,7 @@ HRESULT CProjectAgentImp::LoadLiveLoad(IStructuredLoad* pLoad,std::shared_ptr<IE
          return hr;
       }
 
-      // m_PedestrianLoadApplicationType
+      // m_LiveLoads.PedestrianLoadApplicationType
       if (vers>1.0)
       {
          var.Clear();
@@ -4961,14 +4960,14 @@ HRESULT CProjectAgentImp::LoadLiveLoad(IStructuredLoad* pLoad,std::shared_ptr<IE
          if(!(llType<pgsTypes::lltDesign || llType>pgsTypes::lltFatigue))
          {
             ATLASSERT(var.lVal!=INVALID_INDEX);
-            pObj->m_PedestrianLoadApplicationType[llType] = (PedestrianLoadApplicationType)var.lVal;
+            pObj->m_LiveLoads.PedestrianLoadApplicationType[llType] = (PedestrianLoadApplicationType)var.lVal;
          }
       }
       else
       {
          if(!(llType<pgsTypes::lltDesign || llType>pgsTypes::lltFatigue))
          {
-            pObj->m_PedestrianLoadApplicationType[llType] = was_pedestrian ? ILiveLoads::PedConcurrentWithVehicular : ILiveLoads::PedDontApply;
+            pObj->m_LiveLoads.PedestrianLoadApplicationType[llType] = was_pedestrian ? ILiveLoads::PedConcurrentWithVehicular : ILiveLoads::PedDontApply;
          }
       }
    }
@@ -5016,22 +5015,23 @@ bool CProjectAgentImp::AssertValid() const
 
 BEGIN_STRSTORAGEMAP(CProjectAgentImp,_T("ProjectData"),8.0)
    BEGIN_UNIT(_T("ProjectProperties"),_T("Project Properties"),1.0)
-      PROPERTY(_T("BridgeName"),SDT_STDSTRING, m_BridgeName )
-      PROPERTY(_T("BridgeId"),  SDT_STDSTRING, m_BridgeID )
-      PROPERTY(_T("JobNumber"), SDT_STDSTRING, m_JobNumber )
-      PROPERTY(_T("Engineer"),  SDT_STDSTRING, m_Engineer )
-      PROPERTY(_T("Company"),   SDT_STDSTRING, m_Company )
-      PROPERTY(_T("Comments"),  SDT_STDSTRING, m_Comments )
+      PROPERTY(_T("BridgeName"),SDT_STDSTRING, m_Properties.BridgeName )
+      PROPERTY(_T("BridgeId"),  SDT_STDSTRING, m_Properties.BridgeID )
+      PROPERTY(_T("JobNumber"), SDT_STDSTRING, m_Properties.JobNumber )
+      PROPERTY(_T("Engineer"),  SDT_STDSTRING, m_Properties.Engineer )
+      PROPERTY(_T("Company"),   SDT_STDSTRING, m_Properties.Company )
+      PROPERTY(_T("Comments"),  SDT_STDSTRING, m_Properties.Comments )
    END_UNIT // Project Properties
 
-   BEGIN_UNIT(_T("ProjectSettings"),_T("Project Settings"),1.0)
+   BEGIN_UNIT(_T("ProjectSettings"),_T("Project Settings"),2.0)
       PROP_CALLBACK(CProjectAgentImp::UnitModeProc)
+      PROP_CALLBACK(CProjectAgentImp::InputRuleSetProc) // added in version 2
       //PROPERTY(_T("Units"), SDT_I4, m_Units )
    END_UNIT // Project Settings
 
    BEGIN_UNIT(_T("Environment"), _T("Environmental Parameters"), 2.0)
-    //PROPERTY(_T("ExpCond"), SDT_I4, m_ExposureCondition )
-    //PROPERTY(_T("RelHumidity"), SDT_R8, m_RelHumidity )
+    //PROPERTY(_T("ExpCond"), SDT_I4, m_Environment.ExposureCondition )
+    //PROPERTY(_T("RelHumidity"), SDT_R8, m_Environment.RelHumidity )
     PROP_CALLBACK(CProjectAgentImp::EnvironmentProc)
    END_UNIT // Environment
 
@@ -5057,12 +5057,12 @@ BEGIN_STRSTORAGEMAP(CProjectAgentImp,_T("ProjectData"),8.0)
    PROP_CALLBACK(CProjectAgentImp::SpecificationProc)
 
    BEGIN_UNIT(_T("LoadModifiers"),_T("Load Modifiers"), 1.0 )
-      PROPERTY(_T("DuctilityLevel"),   SDT_I4, m_DuctilityLevel )
-      PROPERTY(_T("DuctilityFactor"),  SDT_R8, m_DuctilityFactor )
-      PROPERTY(_T("ImportanceLevel"),  SDT_I4, m_ImportanceLevel )
-      PROPERTY(_T("ImportanceFactor"), SDT_R8, m_ImportanceFactor )
-      PROPERTY(_T("RedundancyLevel"),  SDT_I4, m_RedundancyLevel )
-      PROPERTY(_T("RedundancyFactor"), SDT_R8, m_RedundancyFactor )
+      PROPERTY(_T("DuctilityLevel"),   SDT_I4, m_LoadModifiers.DuctilityLevel )
+      PROPERTY(_T("DuctilityFactor"),  SDT_R8, m_LoadModifiers.DuctilityFactor )
+      PROPERTY(_T("ImportanceLevel"),  SDT_I4, m_LoadModifiers.ImportanceLevel )
+      PROPERTY(_T("ImportanceFactor"), SDT_R8, m_LoadModifiers.ImportanceFactor )
+      PROPERTY(_T("RedundancyLevel"),  SDT_I4, m_LoadModifiers.RedundancyLevel )
+      PROPERTY(_T("RedundancyFactor"), SDT_R8, m_LoadModifiers.RedundancyFactor )
    END_UNIT // Load Modifiers
 
    PROP_CALLBACK(CProjectAgentImp::LoadFactorsProc)
@@ -5087,6 +5087,7 @@ bool CProjectAgentImp::RegisterInterfaces()
    REGISTER_INTERFACE(IEnvironment);
    REGISTER_INTERFACE(IRoadwayData);
    REGISTER_INTERFACE(IBridgeDescription);
+   REGISTER_INTERFACE(IProjectEdit);
    REGISTER_INTERFACE(ISegmentData);
    REGISTER_INTERFACE(IShear);
    REGISTER_INTERFACE(ILongitudinalRebar);
@@ -5124,6 +5125,10 @@ bool CProjectAgentImp::Init()
    m_scidLoadDescriptionWarning   = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
    m_scidConnectionGeometryWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsConnectionGeometryStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
 
+   // The document's Undo list records every edit of the project. Extension agents can join too, so their input is edited together with it
+   GET_IFACE(IEAFTransactions, pTransactions);
+   pTransactions->JoinEdits(m_Edits);
+
    return true;
 }
 
@@ -5131,23 +5136,26 @@ bool CProjectAgentImp::Reset()
 {
    EAF_AGENT_RESET;
 
+   GET_IFACE(IEAFTransactions, pTransactions);
+   pTransactions->LeaveEdits(m_Edits); // this empties the Undo list, which has copies of our data
+
    if ( m_pLibMgr )
    {
       ReleaseBridgeLibraryEntries();
 
       // Spec Library
       const SpecLibrary& rspeclib = *(m_pLibMgr->GetSpecLibrary());
-      if (m_pSpecEntry!=0)
+      if (m_Specification.pEntry!=0)
       {
          release_library_entry( &m_LibObserver,
-                                m_pSpecEntry,
+                                m_Specification.pEntry,
                                 *(m_pLibMgr->GetSpecLibrary()) );
       }
 
 
       // Rating Spec Library
       release_library_entry( &m_LibObserver, 
-                             m_pRatingEntry,
+                             m_Rating.pEntry,
                              *(m_pLibMgr->GetRatingLibrary()) );
 
 
@@ -5158,7 +5166,7 @@ bool CProjectAgentImp::Reset()
       {
          pgsTypes::LiveLoadType llType = (pgsTypes::LiveLoadType)i;
          LiveLoadSelectionIterator it;
-         for (it = m_SelectedLiveLoads[llType].begin(); it != m_SelectedLiveLoads[llType].end(); it++)
+         for (it = m_LiveLoads.SelectedLiveLoads[llType].begin(); it != m_LiveLoads.SelectedLiveLoads[llType].end(); it++)
          {
             if ( it->pEntry )
             {
@@ -5457,6 +5465,7 @@ void CProjectAgentImp::ReleaseBridgeLibraryEntries()
          release_library_entry( &m_LibObserver,
                                 m_BridgeDescription.GetLeftRailingSystem()->GetExteriorRailing(),
                                 m_pLibMgr->GetTrafficBarrierLibrary());
+         m_BridgeDescription.GetLeftRailingSystem()->SetExteriorRailing(nullptr);
       }
 
       if ( m_BridgeDescription.GetLeftRailingSystem()->GetInteriorRailing() )
@@ -5464,6 +5473,7 @@ void CProjectAgentImp::ReleaseBridgeLibraryEntries()
          release_library_entry( &m_LibObserver,
                                 m_BridgeDescription.GetLeftRailingSystem()->GetInteriorRailing(),
                                 m_pLibMgr->GetTrafficBarrierLibrary());
+         m_BridgeDescription.GetLeftRailingSystem()->SetInteriorRailing(nullptr);
       }
 
 
@@ -5472,6 +5482,7 @@ void CProjectAgentImp::ReleaseBridgeLibraryEntries()
          release_library_entry( &m_LibObserver,
                                 m_BridgeDescription.GetRightRailingSystem()->GetExteriorRailing(),
                                 m_pLibMgr->GetTrafficBarrierLibrary());
+         m_BridgeDescription.GetRightRailingSystem()->SetExteriorRailing(nullptr);
       }
 
       if ( m_BridgeDescription.GetRightRailingSystem()->GetInteriorRailing() )
@@ -5479,6 +5490,7 @@ void CProjectAgentImp::ReleaseBridgeLibraryEntries()
          release_library_entry( &m_LibObserver,
                                 m_BridgeDescription.GetRightRailingSystem()->GetInteriorRailing(),
                                 m_pLibMgr->GetTrafficBarrierLibrary());
+         m_BridgeDescription.GetRightRailingSystem()->SetInteriorRailing(nullptr);
       }
    }
 }
@@ -5651,37 +5663,8 @@ void CProjectAgentImp::UpdateTimeDependentMaterials()
    // The spec was changed from one that did not use time-step analysis to
    // one that does. We want to keep the concrete parameters the same so
    // update them here
-   GroupIndexType nGroups = m_BridgeDescription.GetGirderGroupCount();
-   for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
-   {
-      CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
-      {
-         CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
-         SegmentIndexType nSegments = pGirder->GetSegmentCount();
-         for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
-         {
-            CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
-
-            EventIndexType eventIdx = m_BridgeDescription.GetTimelineManager()->GetSegmentErectionEventIndex(pSegment->GetID());
-            const CTimelineEvent* pEvent = m_BridgeDescription.GetTimelineManager()->GetEventByIndex(eventIdx);
-            Float64 ti = pEvent->GetConstructSegmentsActivity().GetTotalCuringDuration();
-
-            pSegment->Material.Concrete.bBasePropertiesOnInitialValues = false;
-
-            pSegment->Material.Concrete.bACIUserParameters = true;
-            WBFL::Materials::ACI209Concrete::ComputeParameters(pSegment->Material.Concrete.Fci,ti,pSegment->Material.Concrete.Fc,28.0,&pSegment->Material.Concrete.A,&pSegment->Material.Concrete.B);
-            pSegment->Material.Concrete.A = WBFL::Units::ConvertToSysUnits(pSegment->Material.Concrete.A,WBFL::Units::Measure::Day);
-
-            pSegment->Material.Concrete.bCEBFIPUserParameters = true;
-            WBFL::Materials::CEBFIPConcrete::ComputeParameters(pSegment->Material.Concrete.Fci,ti,pSegment->Material.Concrete.Fc,28.0,&pSegment->Material.Concrete.S);
-
-            CClosureJointData* pClosureJoint = pSegment->GetClosureJoint(pgsTypes::metEnd);
-            ATLASSERT(pClosureJoint == nullptr); // we can't go from a non-time step method to a time-step method unless we have a regular precast girder bridge. For a regular precast girder bridge, there aren't any closure joints
-         }
-      }
-   }
+   // There aren't any closure joints. We can't go from a non-time step method to a time-step method unless we have a regular precast girder bridge.
+   CStrengthCurveFitter(m_BridgeDescription, m_Specification.pEntry->GetPrestressLossCriteria().TimeDependentConcreteModel).Fit();
 
    // There isn't an f'ci for the deck so we can't curve fit the time-dependent model
    // Do nothing and use the default values...
@@ -5747,8 +5730,8 @@ void CProjectAgentImp::UpdateStrandMaterial()
    }
 
    // change the units
-   WBFL::LRFD::BDSManager::SetEdition( m_pSpecEntry->GetSpecificationCriteria().GetEdition() );
-   WBFL::LRFD::BDSManager::SetUnits( m_pSpecEntry->GetSpecificationCriteria().Units );
+   WBFL::LRFD::BDSManager::SetEdition( m_Specification.pEntry->GetSpecificationCriteria().GetEdition() );
+   WBFL::LRFD::BDSManager::SetUnits( m_Specification.pEntry->GetSpecificationCriteria().Units );
 
    // Get the new strand material based on the new units
    for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
@@ -5993,29 +5976,34 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    // This library manager contains data that has been removed from some library entries
    WBFL::EAF::UnitMode unitMode;
    psgLibraryManager temp_manager;
-   hr = pgslibLoadLibrary(pStrLoad, &temp_manager, &unitMode, false/*not loading master library*/);
-   if (FAILED(hr))
-   {
-      return WBFL::EAF::Broker::LoadResult::Error;
-   }
+   pgslibLoadLibrary(pStrLoad, &temp_manager, &unitMode, false/*not loading master library*/);
 
    // merge project library into master library and deal with conflicts
    GET_IFACE(IUpdateTemplates,pUpdateTemplates);
    bool bForceUpdate = pUpdateTemplates->UpdatingTemplates();
 
+   GET_IFACE(IEAFNotification, pNotification);
+   auto& notifications = pNotification->GetNotificationService();
+
    ConflictList the_conflict_list;
-   if (!psglibDealWithLibraryConflicts(&the_conflict_list, m_pLibMgr, temp_manager, false, bForceUpdate))
+   if (!psglibDealWithLibraryConflicts(&the_conflict_list, m_pLibMgr, temp_manager, false, bForceUpdate, notifications))
    {
       return WBFL::EAF::Broker::LoadResult::Error;
    }
 
+
+   const bool bLibraryEntriesReplaced = the_conflict_list.AreEntriesReplaced();
+   if (the_conflict_list.AreThereAnyConflicts() && !bForceUpdate && psglibGetLibraryConflictChoice(notifications) != LibraryConflictChoice::Ask)
+   {
+      // The user wasn't asked, so tell what happened
+      const auto message = _T("These library entries are different in the project and in the master library:\n") + the_conflict_list.GetDescription();
+      GET_IFACE(IEAFStatusCenter, pStatusCenter);
+      pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, message.c_str()));
+   }
 
    // load project data - library conflicts not resolved yet (see call to ResolveLibraryConflicts below)
    STRSTG_LOAD( hr, pStrLoad, pProgress );
-   if ( FAILED(hr) )
-   {
-      return WBFL::EAF::Broker::LoadResult::Error;
-   }
+   WBFL::Tools::ThrowIfLoadFailed(hr); // the document tells the user the reason, such as a file of a newer version
 
    IndexType curveIdx = 0;
    for (auto& curve : m_AlignmentData2.CompoundCurves)
@@ -6036,18 +6024,18 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    // there were a couple of settings moved from the spec library entry into the main program
    // if the values for this project are still in the library entry, get them now
    const SpecLibrary* pTempSpecLib = temp_manager.GetSpecLibrary();
-   const SpecLibraryEntry* pTempSpecEntry = pTempSpecLib->LookupEntry( m_Spec.c_str() );
+   const SpecLibraryEntry* pTempSpecEntry = pTempSpecLib->LookupEntry( m_Specification.Name.c_str() );
    const auto& refactored_spec_library_parameters = pTempSpecEntry->GetRefactoredParameters();
    if (refactored_spec_library_parameters.HasAnalysisType() )
    {
       ATLASSERT(m_bGetAnalysisTypeFromLibrary);
-      m_AnalysisType = refactored_spec_library_parameters.GetAnalysisType();
+      m_Specification.AnalysisType = refactored_spec_library_parameters.GetAnalysisType();
    }
 
    if (refactored_spec_library_parameters.HasLLDFRangeOfApplicabilityAction() )
    {
       ATLASSERT(m_bGetIgnoreROAFromLibrary);
-      m_RangeOfApplicabilityAction = refactored_spec_library_parameters.GetRangeOfApplicabilityAction();
+      m_Specification.RangeOfApplicabilityAction = refactored_spec_library_parameters.GetRangeOfApplicabilityAction();
    }
 
    // release our lock on the library entry - however this will not delete it so
@@ -6130,7 +6118,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
 
       m_BridgeDescription.CopyDown(false, false, true, false, false, false, false); // copy the joint spacing down to the individual span/pier level
 
-      if (m_pSpecEntry->GetPrestressLossCriteria().LossMethod != PrestressLossCriteria::LossMethodType::TIME_STEP)
+      if (m_Specification.pEntry->GetPrestressLossCriteria().LossMethod != PrestressLossCriteria::LossMethodType::TIME_STEP)
       {
          // spacing type is a factor in the timeline... better update it
          CreatePrecastGirderBridgeTimelineEvents();
@@ -6221,7 +6209,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    {
       CString strMsg;
       strMsg.Format(_T("The %s library needs at least %d entries. Default entries have been created."),gdrLib.GetDisplayName().c_str(),nMinEntries);
-      AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
+      notifications.Notify(WBFL::EAF::NotificationSeverity::Warning, strMsg.GetString());
       for ( IndexType i = 0; i < (nMinEntries-nEntries); i++ )
       {
          gdrLib.NewEntry(gdrLib.GetUniqueEntryName().c_str());
@@ -6259,7 +6247,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    {
       CString strMsg;
       strMsg.Format(_T("The %s library needs at least %d entries. Default entries have been created."),tbLib.GetDisplayName().c_str(),nMinEntries);
-      AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
+      notifications.Notify(WBFL::EAF::NotificationSeverity::Warning, strMsg.GetString());
       for ( IndexType i = 0; i < (nMinEntries-nEntries); i++ )
       {
          tbLib.NewEntry(tbLib.GetUniqueEntryName().c_str());
@@ -6292,7 +6280,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    {
       CString strMsg;
       strMsg.Format(_T("The %s library needs at least %d entries. Default entries have been created."),pSpecLib->GetDisplayName().c_str(),nMinEntries);
-      AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
+      notifications.Notify(WBFL::EAF::NotificationSeverity::Warning, strMsg.GetString());
       for ( IndexType i = 0; i < (nMinEntries-nEntries); i++ )
       {
          pSpecLib->NewEntry(pSpecLib->GetUniqueEntryName().c_str());
@@ -6311,7 +6299,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    {
       CString strMsg;
       strMsg.Format(_T("The %s library needs at least %d entries. Default entries have been created."),pRatingLib->GetDisplayName().c_str(),nMinEntries);
-      AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
+      notifications.Notify(WBFL::EAF::NotificationSeverity::Warning, strMsg.GetString());
       for ( IndexType i = 0; i < (nMinEntries-nEntries); i++ )
       {
          pRatingLib->NewEntry(pRatingLib->GetUniqueEntryName().c_str());
@@ -6421,6 +6409,18 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
       UseBridgeLibraryEntries();
    }
 
+   RepairMissingBridgeLibraryEntries();
+
+   // Files from before the curves were fitted again when the curing time changed can have a curve for another age
+   if (m_Specification.pEntry && m_Specification.pEntry->GetPrestressLossCriteria().LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP)
+   {
+      if (0 < CStrengthCurveFitter(m_BridgeDescription, m_Specification.pEntry->GetPrestressLossCriteria().TimeDependentConcreteModel).Refit())
+      {
+         GET_IFACE(IEAFStatusCenter, pStatusCenter);
+         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, _T("The curing time was changed after the concrete strength curves were fitted. The curves have been fitted again, so they have the initial strength at the end of the curing time and f'c at 28 days. Check the time-dependent properties of the concrete.")));
+      }
+   }
+
    GirderLibrary& girderLibrary = GetGirderLibrary();
    WBFL::Library::KeyListType keyList;
    girderLibrary.KeyList(keyList);
@@ -6450,7 +6450,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    {
       CString strMsg;
       strMsg.Format(_T("%s\r\n\r\nSee Status Center for Details"),strBadLoads);
-      AfxMessageBox(strMsg,MB_OK | MB_ICONEXCLAMATION);
+      notifications.Notify(WBFL::EAF::NotificationSeverity::Warning, strMsg.GetString());
       GET_IFACE(IEAFStatusCenter,pStatusCenter);
       pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidLoadDescriptionWarning, strBadLoads));
 
@@ -6501,7 +6501,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
 
       if ( bBCChanged )
       {
-         AfxMessageBox(_T("Some boundary conditions were not compatible with the bridge model. The boundary conditions have been updated. See Status Center for more information."), MB_OK | MB_ICONEXCLAMATION);
+         notifications.Notify(WBFL::EAF::NotificationSeverity::Warning, _T("Some boundary conditions were not compatible with the bridge model. The boundary conditions have been updated. See Status Center for more information."));
       }
    }
 
@@ -6536,7 +6536,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
 
       // Another change made in version 8 was to have the option to use haunch depths when computing composite section properties. This was
       // only allowed in PGSuper prior to this. Look at the setting in the spec entry and alert the user if haunch is now used in section props.
-      const auto& haunch_criteria = m_pSpecEntry->GetHaunchCriteria();
+      const auto& haunch_criteria = m_Specification.pEntry->GetHaunchCriteria();
       if (haunch_criteria.HaunchAnalysisSectionPropertiesType != pgsTypes::hspZeroHaunch)
       {
          CString msg;
@@ -6556,6 +6556,8 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
          pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidLoadDescriptionWarning, strMsg));
       }
    }
+
+   CorrectTemporaryStrandUsage();
 
    // The UI was allowing some invalid pier connection geometry. The code that follows checks for the invalid geometry and fixes it.
    // If the input is altered, a warning is posted to the status center.
@@ -6603,9 +6605,31 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    // Set pier labeling. This data is also in the BridgeAgent, but we use static members in the pgsPierLabel class for performance
    pgsPierLabel::SetPierLabelSettings(m_BridgeDescription.GetDisplayStartSupportType(), m_BridgeDescription.GetDisplayEndSupportType(), m_BridgeDescription.GetDisplayStartingPierNumber());
 
+   // The entries of the master library can break rules that the ones in the file didn't, so the file isn't to blame
+   if (bLibraryEntriesReplaced) m_InputRuleSet = PGS::InputRuleSet::None;
+   RequireInputFromProgram();
+
    Fire_BridgeChanged();
 
    return (the_conflict_list.AreThereAnyConflicts() ? WBFL::EAF::Broker::LoadResult::Modified : WBFL::EAF::Broker::LoadResult::Success);
+}
+
+void CProjectAgentImp::RequireInputFromProgram() const
+{
+   const auto errors = PGS::InputRuleSet::GetErrorsNotFromProgram(m_Edits.GetValidationReport(), m_InputRuleSet);
+   if (!errors.HasErrors()) return; // other problems are listed in the Status Center (ValidationStatus)
+
+   constexpr IndexType MaxErrors = 10;
+   std::_tstring message(_T("The file can't be opened. It has input that isn't valid, and that the program doesn't save. The file was changed by something else, or it is damaged."));
+   WBFL::System::ContextFields context;
+   IndexType nErrors = 0;
+   for (const auto& entry : errors.GetEntries())
+   {
+      if (nErrors++ < MaxErrors) message += _T("\n- ") + entry.Message;
+      context.push_back({ _T("rule"), entry.Rule });
+   }
+   if (MaxErrors < nErrors) message += std::format(_T("\n- and {} more"), nErrors - MaxErrors);
+   PGS_THROW_INPUT(FileNotFromProgram, message, context);
 }
 
 bool CProjectAgentImp::Save(WBFL::System::IStructuredSave* pNativeStrSave)
@@ -6644,6 +6668,42 @@ bool CProjectAgentImp::Save(WBFL::System::IStructuredSave* pNativeStrSave)
 
 
    return true;
+}
+
+void CProjectAgentImp::CorrectTemporaryStrandUsage()
+{
+   // The girder dialog doesn't allow pretensioned temporary strands in a precambered girder, but scripts and imports could
+   // make them, so files can have them.
+   std::_tstring strSegments;
+   const GroupIndexType nGroups = m_BridgeDescription.GetGirderGroupCount();
+   for (GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++)
+   {
+      CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(grpIdx);
+      const GirderIndexType nGirders = pGroup->GetGirderCount();
+      for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
+      {
+         CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
+         const SegmentIndexType nSegments = pGirder->GetSegmentCount();
+         for (SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++)
+         {
+            if (pGirder->GetSegment(segIdx)->CorrectTemporaryStrandUsage())
+            {
+               if (!strSegments.empty()) strSegments += _T("; ");
+               strSegments += SEGMENT_LABEL(CSegmentKey(grpIdx, gdrIdx, segIdx));
+            }
+         }
+      }
+   }
+
+   if (strSegments.empty()) return;
+
+   CString strMsg;
+   strMsg.Format(_T("Temporary strands must be post-tensioned when girders are precambered. The temporary strands have been changed from pretensioned to post-tensioned immediately before lifting in: %s."), strSegments.c_str());
+   GET_IFACE(IEAFStatusCenter, pStatusCenter);
+   pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, strMsg));
+
+   GET_IFACE(IEAFDocument, pDoc);
+   pDoc->SetModified();
 }
 
 void CProjectAgentImp::ValidateStrands(const CSegmentKey& segmentKey,CPrecastSegmentData* pSegment,bool fromLibrary)
@@ -6905,86 +6965,110 @@ void CProjectAgentImp::ValidateStrands(const CSegmentKey& segmentKey,CPrecastSeg
 // IProjectProperties
 LPCTSTR CProjectAgentImp::GetBridgeName() const
 {
-   return m_BridgeName.c_str();
+   return m_Properties.BridgeName.c_str();
 }
 
 void CProjectAgentImp::SetBridgeName(LPCTSTR name)
 {
-   if ( m_BridgeName != name )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set bridge name"));
+
+   if ( m_Properties.BridgeName != name )
    {
-      m_BridgeName = name;
+      m_Properties.BridgeName = name;
       Fire_ProjectPropertiesChanged();
    }
+
+   edit.Commit();
 }
 
 LPCTSTR CProjectAgentImp::GetBridgeID() const
 {
-   return m_BridgeID.c_str();
+   return m_Properties.BridgeID.c_str();
 }
 
 void CProjectAgentImp::SetBridgeID(LPCTSTR bid)
 {
-   if ( m_BridgeID != bid )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set bridge ID"));
+
+   if ( m_Properties.BridgeID != bid )
    {
-      m_BridgeID = bid;
+      m_Properties.BridgeID = bid;
       Fire_ProjectPropertiesChanged();
    }
+
+   edit.Commit();
 }
 
 LPCTSTR CProjectAgentImp::GetJobNumber() const
 {
-   return m_JobNumber.c_str();
+   return m_Properties.JobNumber.c_str();
 }
 
 void CProjectAgentImp::SetJobNumber(LPCTSTR jid)
 {
-   if ( m_JobNumber != jid )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set job number"));
+
+   if ( m_Properties.JobNumber != jid )
    {
-      m_JobNumber = jid;
+      m_Properties.JobNumber = jid;
       Fire_ProjectPropertiesChanged();
    }
+
+   edit.Commit();
 }
 
 LPCTSTR CProjectAgentImp::GetEngineer() const
 {
-   return m_Engineer.c_str();
+   return m_Properties.Engineer.c_str();
 }
 
 void CProjectAgentImp::SetEngineer(LPCTSTR eng)
 {
-   if ( m_Engineer != eng )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set engineer"));
+
+   if ( m_Properties.Engineer != eng )
    {
-      m_Engineer = eng;
+      m_Properties.Engineer = eng;
       Fire_ProjectPropertiesChanged();
    }
+
+   edit.Commit();
 }
 
 LPCTSTR CProjectAgentImp::GetCompany() const
 {
-   return m_Company.c_str();
+   return m_Properties.Company.c_str();
 }
 
 void CProjectAgentImp::SetCompany(LPCTSTR company)
 {
-   if ( m_Company != company )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set company"));
+
+   if ( m_Properties.Company != company )
    {
-      m_Company = company;
+      m_Properties.Company = company;
       Fire_ProjectPropertiesChanged();
    }
+
+   edit.Commit();
 }
 
 LPCTSTR CProjectAgentImp::GetComments() const
 {
-   return m_Comments.c_str();
+   return m_Properties.Comments.c_str();
 }
 
 void CProjectAgentImp::SetComments(LPCTSTR comments)
 {
-   if ( m_Comments != comments )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set comments"));
+
+   if ( m_Properties.Comments != comments )
    {
-      m_Comments = comments;
+      m_Properties.Comments = comments;
       Fire_ProjectPropertiesChanged();
    }
+
+   edit.Commit();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -6992,46 +7076,57 @@ void CProjectAgentImp::SetComments(LPCTSTR comments)
 //
 pgsTypes::ExposureCondition CProjectAgentImp::GetExposureCondition() const
 {
-   return m_ExposureCondition;
+   return m_Environment.ExposureCondition;
 }
 
 void CProjectAgentImp::SetExposureCondition(pgsTypes::ExposureCondition newVal)
 {
-   if ( m_ExposureCondition != newVal )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set exposure condition"));
+
+   if ( m_Environment.ExposureCondition != newVal )
    {
-      m_ExposureCondition = newVal;
+      m_Environment.ExposureCondition = newVal;
       Fire_ExposureConditionChanged();
    }
+
+   edit.Commit();
 }
 
 pgsTypes::ClimateCondition CProjectAgentImp::GetClimateCondition() const
 {
-    return m_ClimateCondition;
+    return m_Environment.ClimateCondition;
 }
 
 void CProjectAgentImp::SetClimateCondition(pgsTypes::ClimateCondition newVal)
 {
-    if (m_ClimateCondition != newVal)
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set climate condition"));
+
+    if (m_Environment.ClimateCondition != newVal)
     {
-        m_ClimateCondition = newVal;
+        m_Environment.ClimateCondition = newVal;
         Fire_ClimateConditionChanged();
     }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetRelHumidity() const
 {
-   return m_RelHumidity;
+   return m_Environment.RelHumidity;
 }
 
 void CProjectAgentImp::SetRelHumidity(Float64 newVal)
 {
-   ATLASSERT( 0 <= newVal && newVal <= 100 );
+   m_Check.InRange(newVal, 0, 100, _T("relative humidity"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set rel humidity"));
 
-   if ( !IsEqual( m_RelHumidity, newVal ) )
+   if ( !IsEqual( m_Environment.RelHumidity, newVal ) )
    {
-      m_RelHumidity = newVal;
+      m_Environment.RelHumidity = newVal;
       Fire_RelHumidityChanged();
    }
+
+   edit.Commit();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -7039,11 +7134,15 @@ void CProjectAgentImp::SetRelHumidity(Float64 newVal)
 //
 void CProjectAgentImp::SetAlignmentData2(const AlignmentData2& data)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set alignment"));
+
    if ( m_AlignmentData2 != data )
    {
       m_AlignmentData2 = data;
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 const AlignmentData2& CProjectAgentImp::GetAlignmentData2() const
@@ -7053,11 +7152,15 @@ const AlignmentData2& CProjectAgentImp::GetAlignmentData2() const
 
 void CProjectAgentImp::SetProfileData2(const ProfileData2& data)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set profile"));
+
    if ( m_ProfileData2 != data )
    {
       m_ProfileData2 = data;
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 const ProfileData2& CProjectAgentImp::GetProfileData2() const
@@ -7067,11 +7170,15 @@ const ProfileData2& CProjectAgentImp::GetProfileData2() const
 
 void CProjectAgentImp::SetRoadwaySectionData(const RoadwaySectionData& data)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set roadway section data"));
+
    if ( m_RoadwaySectionData != data )
    {
       m_RoadwaySectionData = data;
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 const RoadwaySectionData& CProjectAgentImp::GetRoadwaySectionData() const
@@ -7088,20 +7195,24 @@ const CBridgeDescription2* CProjectAgentImp::GetBridgeDescription() const
 
 void CProjectAgentImp::SetBridgeDescription(const CBridgeDescription2& desc)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set bridge description"));
+
    ASSERT(desc.IsValidBridge());
 
    if ( m_BridgeDescription != desc )
    {
-      ReleaseBridgeLibraryEntries();
+      CBridgeLibraryEntryScope entries(*this);
 
       m_BridgeDescription = desc; // make an assignment... copies everything including IDs and Indices
       m_BridgeDescription.AddMissingCastLongitudinalJointEvent();
       m_LoadManager.SetTimelineManager(m_BridgeDescription.GetTimelineManager());
 
-      UseBridgeLibraryEntries();
+      entries.UseAgain();
 
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 const CDeckDescription2* CProjectAgentImp::GetDeckDescription() const
@@ -7111,12 +7222,16 @@ const CDeckDescription2* CProjectAgentImp::GetDeckDescription() const
 
 void CProjectAgentImp::SetDeckDescription(const CDeckDescription2& deck)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set deck description"));
+
    if ( deck != (*m_BridgeDescription.GetDeckDescription()) )
    {
       m_BridgeDescription.GetDeckDescription()->CopyDeckData(&deck);
       m_BridgeDescription.AddMissingCastLongitudinalJointEvent();
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 SpanIndexType CProjectAgentImp::GetSpanCount() const
@@ -7131,17 +7246,22 @@ const CSpanData2* CProjectAgentImp::GetSpan(SpanIndexType spanIdx) const
 
 void CProjectAgentImp::SetSpan(SpanIndexType spanIdx,const CSpanData2& spanData)
 {
+   m_Check.Span(spanIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set span"));
+
    if ( *m_BridgeDescription.GetSpan(spanIdx) != spanData )
    {
-      ReleaseBridgeLibraryEntries();
+      CBridgeLibraryEntryScope entries(*this);
 
       // copy the data, don't alter ID or Index
       m_BridgeDescription.GetSpan(spanIdx)->CopySpanData(&spanData);
       
-      UseBridgeLibraryEntries();
+      entries.UseAgain();
 
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 GroupIndexType CProjectAgentImp::GetGirderGroupCount() const
@@ -7171,23 +7291,33 @@ const CPierData2* CProjectAgentImp::FindPier(PierIDType pierID) const
 
 void CProjectAgentImp::SetPierByIndex(PierIndexType pierIdx,const CPierData2& pierData)
 {
+   m_Check.Pier(pierIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set pier"));
+
    if ( *m_BridgeDescription.GetPier(pierIdx) != pierData )
    {
-      ReleaseBridgeLibraryEntries();
+      CBridgeLibraryEntryScope entries(*this);
       
       // Copy data only, don't alter ID or Index
       m_BridgeDescription.GetPier(pierIdx)->CopyPierData(&pierData);
 
-      UseBridgeLibraryEntries();
+      entries.UseAgain();
       
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetPierByID(PierIDType pierID,const CPierData2& pierData)
 {
+   m_Check.PierID(pierID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set pier"));
+
    const CPierData2* pPier = FindPier(pierID);
    SetPierByIndex(pPier->GetIndex(),pierData);
+
+   edit.Commit();
 }
 
 SupportIndexType CProjectAgentImp::GetTemporarySupportCount() const
@@ -7207,17 +7337,29 @@ const CTemporarySupportData* CProjectAgentImp::FindTemporarySupport(SupportIDTyp
 
 void CProjectAgentImp::SetTemporarySupportByIndex(SupportIndexType tsIdx,const CTemporarySupportData& tsData)
 {
+   m_Check.TemporarySupport(tsIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set temporary support"));
+
    if ( *m_BridgeDescription.GetTemporarySupport(tsIdx) != tsData )
    {
+      CBridgeLibraryEntryScope entries(*this);
       m_BridgeDescription.SetTemporarySupportByIndex(tsIdx,tsData);
+      entries.UseAgain();
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetTemporarySupportByID(SupportIDType tsID,const CTemporarySupportData& tsData)
 {
+   m_Check.TemporarySupportID(tsID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set temporary support"));
+
    const CTemporarySupportData* pTS = m_BridgeDescription.FindTemporarySupport(tsID);
    SetTemporarySupportByIndex(pTS->GetIndex(),tsData);
+
+   edit.Commit();
 }
 
 const CSplicedGirderData* CProjectAgentImp::GetGirder(const CGirderKey& girderKey) const
@@ -7233,12 +7375,18 @@ const CSplicedGirderData* CProjectAgentImp::FindGirder(GirderIDType gdrID) const
 
 void CProjectAgentImp::SetGirder(const CGirderKey& girderKey,const CSplicedGirderData& girder)
 {
+   m_Check.Girder(girderKey);
    CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(girderKey.groupIndex);
    CSplicedGirderData* pGirder = pGroup->GetGirder(girderKey.girderIndex);
+   if (pGirder->GetSegmentCount() != girder.GetSegmentCount())
+   {
+      PGS_THROW_INPUT(InvalidValue, _T("The girder must have as many segments as the girder it replaces."), { {_T("segments"), girder.GetSegmentCount()} });
+   }
+
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder"));
+
    if ( *pGirder != girder )
    {
-      ATLASSERT(pGirder->GetSegmentCount() == girder.GetSegmentCount() );
-
       // for girder spacing defined by there top width, there is a scenario where the top width of a single girder can
       // be changed by editing the girder alone (as opposed to editing all of the girders in a group at once).
       // if the top width of one girder is made different than the others, the top width grouping has to be adjusted
@@ -7262,13 +7410,13 @@ void CProjectAgentImp::SetGirder(const CGirderKey& girderKey,const CSplicedGirde
          bTopWidthChanged = true;
       }
 
-      ReleaseGirderLibraryEntries();
+      CBridgeLibraryEntryScope entries(*this);
 
       // do the copy
       // copy data only. Don't alter ID or Index
       pGirder->CopySplicedGirderData(&girder);
 
-      UseGirderLibraryEntries();
+      entries.UseAgain();
 
       if (bTopWidthChanged && pGroup->GetGirderTopWidthGroupCount() <= 1)
       {
@@ -7278,6 +7426,8 @@ void CProjectAgentImp::SetGirder(const CGirderKey& girderKey,const CSplicedGirde
 
       Fire_GirderChanged(girderKey,0/*no hint*/);
    }
+
+   edit.Commit();
 }
 
 const CPTData* CProjectAgentImp::GetPostTensioning(const CGirderKey& girderKey) const
@@ -7288,14 +7438,21 @@ const CPTData* CProjectAgentImp::GetPostTensioning(const CGirderKey& girderKey) 
 
 void CProjectAgentImp::SetPostTensioning(const CGirderKey& girderKey,const CPTData& ptData)
 {
+   m_Check.Girder(girderKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set post tensioning"));
+
    CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(girderKey.groupIndex);
    CSplicedGirderData* pGirder = pGroup->GetGirder(girderKey.girderIndex);
    CPTData* pPTData = pGirder->GetPostTensioning();
    if ( *pPTData != ptData )
    {
+      CBridgeLibraryEntryScope entries(*this);
       *pPTData = ptData;
+      entries.UseAgain();
       Fire_GirderChanged(girderKey,GCH_POSTTENSIONING_CONFIGURATION);
    }
+
+   edit.Commit();
 }
 
 const CPrecastSegmentData* CProjectAgentImp::GetPrecastSegmentData(const CSegmentKey& segmentKey) const
@@ -7307,6 +7464,9 @@ const CPrecastSegmentData* CProjectAgentImp::GetPrecastSegmentData(const CSegmen
 
 void CProjectAgentImp::SetPrecastSegmentData(const CSegmentKey& segmentKey,const CPrecastSegmentData& segment)
 {
+   m_Check.Segment(segmentKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set precast segment data"));
+
    CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(segmentKey.groupIndex);
    CSplicedGirderData* pGirder = pGroup->GetGirder(segmentKey.girderIndex);
    CPrecastSegmentData* pSegment = pGirder->GetSegment(segmentKey.segmentIndex);
@@ -7314,15 +7474,17 @@ void CProjectAgentImp::SetPrecastSegmentData(const CSegmentKey& segmentKey,const
    if ( *pSegment != segment )
    {
       // copy only data. don't alter ID or Index
-      ReleaseSegmentLibraryEntries(pSegment);
+      CBridgeLibraryEntryScope entries(*this);
 
       pSegment->CopySegmentData(&segment,true);
 
-      UseSegmentLibraryEntries(pSegment);
+      entries.UseAgain();
 
 
       Fire_GirderChanged(segmentKey,0/*no hint*/);
    }
+
+   edit.Commit();
 }
 
 const CClosureJointData* CProjectAgentImp::GetClosureJointData(const CSegmentKey& closureKey) const
@@ -7335,6 +7497,9 @@ const CClosureJointData* CProjectAgentImp::GetClosureJointData(const CSegmentKey
 
 void CProjectAgentImp::SetClosureJointData(const CSegmentKey& closureKey,const CClosureJointData& closure)
 {
+   m_Check.ClosureJoint(closureKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set closure joint data"));
+
    CGirderGroupData*    pGroup   = m_BridgeDescription.GetGirderGroup(closureKey.groupIndex);
    CSplicedGirderData*  pGirder  = pGroup->GetGirder(closureKey.girderIndex);
    CPrecastSegmentData* pSegment = pGirder->GetSegment(closureKey.segmentIndex);
@@ -7350,37 +7515,59 @@ void CProjectAgentImp::SetClosureJointData(const CSegmentKey& closureKey,const C
       pClosure->CopyClosureJointData(&closure);
       Fire_GirderChanged(closureKey,0/*no hint*/);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetSpanLength(SpanIndexType spanIdx,Float64 newLength)
 {
+   m_Check.Span(spanIdx);
+   m_Check.Positive(newLength, _T("span length"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set span length"));
+
    if ( m_BridgeDescription.SetSpanLength(spanIdx,newLength) )
    {
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::MovePier(PierIndexType pierIdx,Float64 newStation,pgsTypes::MovePierOption moveOption)
 {
+   m_Check.Pier(pierIdx);
+   m_Check.Number(newStation, _T("station"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Move pier"));
+
    if ( m_BridgeDescription.MovePier(pierIdx,newStation,moveOption) )
    {
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 SupportIndexType CProjectAgentImp::MoveTemporarySupport(SupportIndexType tsIdx,Float64 newStation)
 {
+   m_Check.TemporarySupport(tsIdx);
+   m_Check.Number(newStation, _T("station"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Move temporary support"));
+
    SupportIndexType newIndex = m_BridgeDescription.MoveTemporarySupport(tsIdx,newStation);
    if ( newIndex != INVALID_INDEX )
    {
       Fire_BridgeChanged();
    }
 
+   edit.Commit();
    return newIndex;
 }
 
 void CProjectAgentImp::SetMeasurementType(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace,pgsTypes::MeasurementType mt)
 {
+   m_Check.Pier(pierIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set measurement type"));
+
    CPierData2* pPier = m_BridgeDescription.GetPier(pierIdx);
    CGirderSpacing2* pSpacing = pPier->GetGirderSpacing(pierFace);
 
@@ -7389,10 +7576,15 @@ void CProjectAgentImp::SetMeasurementType(PierIndexType pierIdx,pgsTypes::PierFa
       pSpacing->SetMeasurementType(mt);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetMeasurementLocation(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace,pgsTypes::MeasurementLocation ml)
 {
+   m_Check.Pier(pierIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set measurement location"));
+
    CPierData2* pPier = m_BridgeDescription.GetPier(pierIdx);
    CGirderSpacing2* pSpacing = pPier->GetGirderSpacing(pierFace);
    if ( pSpacing->GetMeasurementLocation() != ml )
@@ -7400,10 +7592,15 @@ void CProjectAgentImp::SetMeasurementLocation(PierIndexType pierIdx,pgsTypes::Pi
       pSpacing->SetMeasurementLocation(ml);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetSlabOffset(Float64 slabOffset)
 {
+   m_Check.NotNegative(slabOffset, _T("slab offset"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set slab offset"));
+
    if ( m_BridgeDescription.GetSlabOffsetType() != pgsTypes::sotBridge ||
         !IsEqual(slabOffset,m_BridgeDescription.GetSlabOffset()) )
    {
@@ -7412,20 +7609,34 @@ void CProjectAgentImp::SetSlabOffset(Float64 slabOffset)
       m_BridgeDescription.SetSlabOffset(slabOffset);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetWearingSurfaceType(pgsTypes::WearingSurfaceType wearingSurfaceType)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set wearing surface type"));
+
    if ( m_BridgeDescription.GetDeckDescription()->WearingSurface != wearingSurfaceType )
    {
       m_BridgeDescription.GetDeckDescription()->WearingSurface = wearingSurfaceType;
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetHaunchInputDepthType(pgsTypes::HaunchInputDepthType type)
 {
-   m_BridgeDescription.SetHaunchInputDepthType(type);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set haunch input depth type"));
+
+   if (m_BridgeDescription.GetHaunchInputDepthType() != type)
+   {
+      m_BridgeDescription.SetHaunchInputDepthType(type);
+      Fire_BridgeChanged();
+   }
+
+   edit.Commit();
 }
 
 pgsTypes::HaunchInputDepthType CProjectAgentImp::GetHaunchInputDepthType() const
@@ -7435,11 +7646,15 @@ pgsTypes::HaunchInputDepthType CProjectAgentImp::GetHaunchInputDepthType() const
 
 void CProjectAgentImp::SetSlabOffsetType(pgsTypes::SlabOffsetType offsetType)
 {
-   if ( m_BridgeDescription.GetSlabOffsetType() != pgsTypes::sotSegment || m_BridgeDescription.GetSlabOffsetType() != offsetType )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set slab offset type"));
+
+   if ( m_BridgeDescription.GetSlabOffsetType() != offsetType )
    {
       m_BridgeDescription.SetSlabOffsetType(offsetType);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 pgsTypes::SlabOffsetType CProjectAgentImp::GetSlabOffsetType() const
@@ -7449,6 +7664,10 @@ pgsTypes::SlabOffsetType CProjectAgentImp::GetSlabOffsetType() const
 
 void CProjectAgentImp::SetSlabOffset(SupportIndexType supportIdx, pgsTypes::PierFaceType face, Float64 offset)
 {
+   m_Check.Pier(supportIdx);
+   m_Check.NotNegative(offset, _T("slab offset"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set slab offset"));
+
       CPierData2* pPier = m_BridgeDescription.GetPier(supportIdx);
       if (m_BridgeDescription.GetSlabOffsetType() != pgsTypes::sotBearingLine || !IsEqual(pPier->GetSlabOffset(face), offset))
       {
@@ -7456,10 +7675,17 @@ void CProjectAgentImp::SetSlabOffset(SupportIndexType supportIdx, pgsTypes::Pier
          m_BridgeDescription.SetSlabOffsetType(pgsTypes::sotBearingLine);
          Fire_BridgeChanged();
       }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetSlabOffset(SupportIndexType supportIdx, Float64 backSlabOffset,Float64 aheadSlabOffset)
 {
+   m_Check.Pier(supportIdx);
+   m_Check.NotNegative(backSlabOffset, _T("back slab offset"));
+   m_Check.NotNegative(aheadSlabOffset, _T("ahead slab offset"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set slab offset"));
+
       CPierData2* pPier = m_BridgeDescription.GetPier(supportIdx);
       if (m_BridgeDescription.GetSlabOffsetType() != pgsTypes::sotBearingLine || !IsEqual(pPier->GetSlabOffset(pgsTypes::Back), backSlabOffset) || !IsEqual(pPier->GetSlabOffset(pgsTypes::Ahead), aheadSlabOffset))
       {
@@ -7467,6 +7693,8 @@ void CProjectAgentImp::SetSlabOffset(SupportIndexType supportIdx, Float64 backSl
          m_BridgeDescription.SetSlabOffsetType(pgsTypes::sotBearingLine);
          Fire_BridgeChanged();
       }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetSlabOffset(SupportIndexType supportIdx, pgsTypes::PierFaceType face) const
@@ -7483,6 +7711,10 @@ void CProjectAgentImp::GetSlabOffset(SupportIndexType supportIdx, Float64* pBack
 
 void CProjectAgentImp::SetSlabOffset(const CSegmentKey& segmentKey, pgsTypes::MemberEndType end, Float64 offset)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.NotNegative(offset, _T("slab offset"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set slab offset"));
+
    CPrecastSegmentData* pSegment = m_BridgeDescription.GetSegment(segmentKey);
    if (m_BridgeDescription.GetSlabOffsetType() != pgsTypes::sotSegment || !IsEqual(pSegment->GetSlabOffset(end), offset))
    {
@@ -7490,10 +7722,17 @@ void CProjectAgentImp::SetSlabOffset(const CSegmentKey& segmentKey, pgsTypes::Me
       m_BridgeDescription.SetSlabOffsetType(pgsTypes::sotSegment);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetSlabOffset(const CSegmentKey& segmentKey, Float64 startSlabOffset, Float64 endSlabOffset)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.NotNegative(startSlabOffset, _T("start slab offset"));
+   m_Check.NotNegative(endSlabOffset, _T("end slab offset"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set slab offset"));
+
    CPrecastSegmentData* pSegment = m_BridgeDescription.GetSegment(segmentKey);
    if (m_BridgeDescription.GetSlabOffsetType() != pgsTypes::sotSegment || !IsEqual(pSegment->GetSlabOffset(pgsTypes::metStart), startSlabOffset) || !IsEqual(pSegment->GetSlabOffset(pgsTypes::metEnd), endSlabOffset))
    {
@@ -7501,6 +7740,8 @@ void CProjectAgentImp::SetSlabOffset(const CSegmentKey& segmentKey, Float64 star
       m_BridgeDescription.SetSlabOffsetType(pgsTypes::sotSegment);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetSlabOffset(const CSegmentKey& segmentKey,pgsTypes::MemberEndType end) const
@@ -7517,11 +7758,16 @@ void CProjectAgentImp::GetSlabOffset(const CSegmentKey& segmentKey, Float64* pSt
 
 void CProjectAgentImp::SetFillet( Float64 Fillet)
 {
+   m_Check.NotNegative(Fillet, _T("fillet"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set fillet"));
+
    if ( !IsEqual(Fillet,m_BridgeDescription.GetFillet()) )
    {
       m_BridgeDescription.SetFillet(Fillet);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetFillet() const
@@ -7531,11 +7777,15 @@ Float64 CProjectAgentImp::GetFillet() const
 
 void CProjectAgentImp::SetAssumedExcessCamberType(pgsTypes::AssumedExcessCamberType type)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set assumed excess camber type"));
+
    if ( m_BridgeDescription.GetAssumedExcessCamberType() != type )
    {
       m_BridgeDescription.SetAssumedExcessCamberType(type);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 pgsTypes::AssumedExcessCamberType CProjectAgentImp::GetAssumedExcessCamberType() const
@@ -7545,6 +7795,9 @@ pgsTypes::AssumedExcessCamberType CProjectAgentImp::GetAssumedExcessCamberType()
 
 void CProjectAgentImp::SetAssumedExcessCamber( Float64 assumedExcessCamber)
 {
+   m_Check.Number(assumedExcessCamber, _T("assumed excess camber"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set assumed excess camber"));
+
    if ( m_BridgeDescription.GetAssumedExcessCamberType() != pgsTypes::aecBridge ||
         !IsEqual(assumedExcessCamber,m_BridgeDescription.GetAssumedExcessCamber()) )
    {
@@ -7553,10 +7806,16 @@ void CProjectAgentImp::SetAssumedExcessCamber( Float64 assumedExcessCamber)
       m_BridgeDescription.SetAssumedExcessCamber(assumedExcessCamber);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetAssumedExcessCamber(SpanIndexType spanIdx, Float64 assumedExcessCamber)
 {
+   m_Check.Span(spanIdx);
+   m_Check.Number(assumedExcessCamber, _T("assumed excess camber"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set assumed excess camber"));
+
    CSpanData2* pSpan = m_BridgeDescription.GetSpan(spanIdx);
    if ( m_BridgeDescription.GetAssumedExcessCamberType() != pgsTypes::aecSpan || 
         !IsEqual(pSpan->GetAssumedExcessCamber(0), assumedExcessCamber) )
@@ -7565,10 +7824,16 @@ void CProjectAgentImp::SetAssumedExcessCamber(SpanIndexType spanIdx, Float64 ass
       pSpan->SetAssumedExcessCamber(assumedExcessCamber);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetAssumedExcessCamber( SpanIndexType spanIdx, GirderIndexType gdrIdx, Float64 assumedExcessCamber)
 {
+   m_Check.GirderInSpan(spanIdx, gdrIdx);
+   m_Check.Number(assumedExcessCamber, _T("assumed excess camber"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set assumed excess camber"));
+
    CSpanData2* pSpan = m_BridgeDescription.GetSpan(spanIdx);
    if ( m_BridgeDescription.GetAssumedExcessCamberType() != pgsTypes::aecGirder ||
        !IsEqual(pSpan->GetAssumedExcessCamber(gdrIdx), assumedExcessCamber) )
@@ -7577,6 +7842,8 @@ void CProjectAgentImp::SetAssumedExcessCamber( SpanIndexType spanIdx, GirderInde
       pSpan->SetAssumedExcessCamber(gdrIdx, assumedExcessCamber);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetAssumedExcessCamber( SpanIndexType spanIdx, GirderIndexType gdrIdx) const
@@ -7587,11 +7854,15 @@ Float64 CProjectAgentImp::GetAssumedExcessCamber( SpanIndexType spanIdx, GirderI
 
 void CProjectAgentImp::SetHaunchInputLocationType(pgsTypes::HaunchInputLocationType type)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set haunch input location type"));
+
    if (m_BridgeDescription.GetHaunchInputLocationType() != type)
    {
       m_BridgeDescription.SetHaunchInputLocationType(type);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 pgsTypes::HaunchInputLocationType CProjectAgentImp::GetHaunchInputLocationType() const
@@ -7601,11 +7872,15 @@ pgsTypes::HaunchInputLocationType CProjectAgentImp::GetHaunchInputLocationType()
 
 void CProjectAgentImp::SetHaunchLayoutType(pgsTypes::HaunchLayoutType type)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set haunch layout type"));
+
    if (m_BridgeDescription.GetHaunchLayoutType() != type)
    {
       m_BridgeDescription.SetHaunchLayoutType(type);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 pgsTypes::HaunchLayoutType CProjectAgentImp::GetHaunchLayoutType() const
@@ -7615,11 +7890,15 @@ pgsTypes::HaunchLayoutType CProjectAgentImp::GetHaunchLayoutType() const
 
 void CProjectAgentImp::SetHaunchInputDistributionType(pgsTypes::HaunchInputDistributionType type)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set haunch input distribution type"));
+
    if (m_BridgeDescription.GetHaunchInputDistributionType() != type)
    {
       m_BridgeDescription.SetHaunchInputDistributionType(type);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 pgsTypes::HaunchInputDistributionType CProjectAgentImp::GetHaunchInputDistributionType() const
@@ -7629,95 +7908,118 @@ pgsTypes::HaunchInputDistributionType CProjectAgentImp::GetHaunchInputDistributi
 
 void CProjectAgentImp::SetDirectHaunchDepths4Bridge(const std::vector<Float64>& haunchDepths)
 {
+   for (const auto depth : haunchDepths) m_Check.NotNegative(depth, _T("haunch depth"));
    pgsTypes::HaunchInputDepthType haunchInputDepthType = m_BridgeDescription.GetHaunchInputDepthType();
    pgsTypes::HaunchInputLocationType haunchInputLocationType = m_BridgeDescription.GetHaunchInputLocationType();
    pgsTypes::HaunchInputDistributionType haunchInputDistributionType = m_BridgeDescription.GetHaunchInputDistributionType();
    if (pgsTypes::hidACamber==haunchInputDepthType || pgsTypes::hilSame4Bridge!=haunchInputLocationType || haunchDepths.size()!=haunchInputDistributionType)
    {
-      ATLASSERT(0); // Setting(s) are wrong above. Do nothing
-   }
-   else
-   {
-      m_BridgeDescription.SetDirectHaunchDepths(haunchDepths);
-      Fire_BridgeChanged();
+      PGS_THROW_INPUT(InvalidValue, _T("The haunch depths can't be set this way, because the haunch input settings of the bridge are for another way."));
    }
 
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set direct haunch depths"));
+
+   m_BridgeDescription.SetDirectHaunchDepths(haunchDepths);
+   Fire_BridgeChanged();
+
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetDirectHaunchDepthsPerSpan(SpanIndexType spanIdx,const std::vector<Float64>& haunchDepths)
 {
+   m_Check.Span(spanIdx);
+   for (const auto depth : haunchDepths) m_Check.NotNegative(depth, _T("haunch depth"));
    pgsTypes::HaunchInputDepthType haunchInputDepthType = m_BridgeDescription.GetHaunchInputDepthType();
    pgsTypes::HaunchInputLocationType haunchInputLocationType = m_BridgeDescription.GetHaunchInputLocationType();
    pgsTypes::HaunchLayoutType haunchLayoutType = m_BridgeDescription.GetHaunchLayoutType();
    pgsTypes::HaunchInputDistributionType haunchInputDistributionType = m_BridgeDescription.GetHaunchInputDistributionType();
    if (pgsTypes::hidACamber==haunchInputDepthType || pgsTypes::hilSame4AllGirders!=haunchInputLocationType || haunchLayoutType!=pgsTypes::hltAlongSpans || haunchDepths.size()!=haunchInputDistributionType )
    {
-      ATLASSERT(0); // setting(s) are wrong above. Do nothing
+      PGS_THROW_INPUT(InvalidValue, _T("The haunch depths can't be set this way, because the haunch input settings of the bridge are for another way."));
    }
-   else
-   {
-      CSpanData2* pSpan = m_BridgeDescription.GetSpan(spanIdx);
-      pSpan->SetDirectHaunchDepths(haunchDepths);
-      Fire_BridgeChanged();
-   }
+
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set direct haunch depths per span"));
+
+   CSpanData2* pSpan = m_BridgeDescription.GetSpan(spanIdx);
+   pSpan->SetDirectHaunchDepths(haunchDepths);
+   Fire_BridgeChanged();
+
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetDirectHaunchDepthsPerSpan(SpanIndexType spanIdx,GirderIndexType gdrIdx,const std::vector<Float64>& haunchDepths)
 {
+   m_Check.GirderInSpan(spanIdx, gdrIdx);
+   for (const auto depth : haunchDepths) m_Check.NotNegative(depth, _T("haunch depth"));
    pgsTypes::HaunchInputDepthType haunchInputDepthType = m_BridgeDescription.GetHaunchInputDepthType();
    pgsTypes::HaunchInputLocationType haunchInputLocationType = m_BridgeDescription.GetHaunchInputLocationType();
    pgsTypes::HaunchLayoutType haunchLayoutType = m_BridgeDescription.GetHaunchLayoutType();
    pgsTypes::HaunchInputDistributionType haunchInputDistributionType = m_BridgeDescription.GetHaunchInputDistributionType();
    if (pgsTypes::hidACamber==haunchInputDepthType || pgsTypes::hilPerEach!=haunchInputLocationType || haunchLayoutType!=pgsTypes::hltAlongSpans || haunchDepths.size()!=haunchInputDistributionType)
    {
-      ATLASSERT(0); // setting(s) are wrong above. Do nothing
+      PGS_THROW_INPUT(InvalidValue, _T("The haunch depths can't be set this way, because the haunch input settings of the bridge are for another way."));
    }
-   else
-   {
-      CSpanData2* pSpan = m_BridgeDescription.GetSpan(spanIdx);
-      pSpan->SetDirectHaunchDepths(gdrIdx, haunchDepths);
-      Fire_BridgeChanged();
-   }
+
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set direct haunch depths per span"));
+
+   CSpanData2* pSpan = m_BridgeDescription.GetSpan(spanIdx);
+   pSpan->SetDirectHaunchDepths(gdrIdx, haunchDepths);
+   Fire_BridgeChanged();
+
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetDirectHaunchDepthsPerSegment(GroupIndexType group,SegmentIndexType segmentIdx,const std::vector<Float64>& haunchDepths)
 {
+   m_Check.Segment(CSegmentKey(group, 0, segmentIdx));
+   for (const auto depth : haunchDepths) m_Check.NotNegative(depth, _T("haunch depth"));
    pgsTypes::HaunchInputDepthType haunchInputDepthType = m_BridgeDescription.GetHaunchInputDepthType();
    pgsTypes::HaunchInputLocationType haunchInputLocationType = m_BridgeDescription.GetHaunchInputLocationType();
    pgsTypes::HaunchLayoutType haunchLayoutType = m_BridgeDescription.GetHaunchLayoutType();
    pgsTypes::HaunchInputDistributionType haunchInputDistributionType = m_BridgeDescription.GetHaunchInputDistributionType();
    if (pgsTypes::hidACamber==haunchInputDepthType || pgsTypes::hilPerEach!=haunchInputLocationType || haunchLayoutType!=pgsTypes::hltAlongSegments || haunchDepths.size()!=haunchInputDistributionType)
    {
-      ATLASSERT(0); // setting(s) are wrong above. Do nothing
+      PGS_THROW_INPUT(InvalidValue, _T("The haunch depths can't be set this way, because the haunch input settings of the bridge are for another way."));
    }
-   else
+
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set direct haunch depths per segment"));
+
+   CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(group);
+   GirderIndexType nGdrs = pGroup->GetGirderCount();
+   for (GirderIndexType iGdr = 0; iGdr < nGdrs; iGdr++)
    {
-      CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(group);
-      GirderIndexType nGdrs = pGroup->GetGirderCount();
-      for (GirderIndexType iGdr = 0; iGdr < nGdrs; iGdr++)
-      {
-         pGroup->GetGirder(iGdr)->GetSegment(segmentIdx)->SetDirectHaunchDepths(haunchDepths);
-         Fire_BridgeChanged();
-      }
+      pGroup->GetGirder(iGdr)->GetSegment(segmentIdx)->SetDirectHaunchDepths(haunchDepths);
+      Fire_BridgeChanged();
    }
+
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetDirectHaunchDepthsPerSegment(GroupIndexType group,GirderIndexType gdrIdx,SegmentIndexType segmentIdx,const std::vector<Float64>& haunchDepths)
 {
+   m_Check.Segment(CSegmentKey(group, gdrIdx, segmentIdx));
+   for (const auto depth : haunchDepths) m_Check.NotNegative(depth, _T("haunch depth"));
    pgsTypes::HaunchInputDepthType haunchInputDepthType = m_BridgeDescription.GetHaunchInputDepthType();
    pgsTypes::HaunchInputLocationType haunchInputLocationType = m_BridgeDescription.GetHaunchInputLocationType();
    pgsTypes::HaunchLayoutType haunchLayoutType = m_BridgeDescription.GetHaunchLayoutType();
    pgsTypes::HaunchInputDistributionType haunchInputDistributionType = m_BridgeDescription.GetHaunchInputDistributionType();
    if (pgsTypes::hidACamber==haunchInputDepthType || pgsTypes::hilPerEach!=haunchInputLocationType || haunchLayoutType!=pgsTypes::hltAlongSegments || haunchDepths.size()!=haunchInputDistributionType)
    {
-      ATLASSERT(0); // setting(s) are wrong above. Do nothing
+      PGS_THROW_INPUT(InvalidValue, _T("The haunch depths can't be set this way, because the haunch input settings of the bridge are for another way."));
    }
-   else
-   {
-      CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(group);
-      pGroup->GetGirder(gdrIdx)->GetSegment(segmentIdx)->SetDirectHaunchDepths(haunchDepths);
-      Fire_BridgeChanged();
-   }
+
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set direct haunch depths per segment"));
+
+   CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(group);
+   pGroup->GetGirder(gdrIdx)->GetSegment(segmentIdx)->SetDirectHaunchDepths(haunchDepths);
+   Fire_BridgeChanged();
+
+
+   edit.Commit();
 }
 
 std::vector<Float64> CProjectAgentImp::GetDirectHaunchDepthsPerSpan(SpanIndexType spanIdx,GirderIndexType gdrIdx)
@@ -7790,20 +8092,28 @@ const CTimelineManager* CProjectAgentImp::GetTimelineManager() const
 
 void CProjectAgentImp::SetTimelineManager(const CTimelineManager& timelineMgr)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set timeline manager"));
+
    if (*m_BridgeDescription.GetTimelineManager() != timelineMgr)
    {
       m_BridgeDescription.SetTimelineManager(&timelineMgr);
 
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 EventIndexType CProjectAgentImp::AddTimelineEvent(const CTimelineEvent& timelineEvent)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Add timeline event"));
+
    EventIndexType idx;
-   m_BridgeDescription.GetTimelineManager()->AddTimelineEvent(timelineEvent,true,&idx);
+   m_Check.TimelineResult(m_BridgeDescription.GetTimelineManager()->AddTimelineEvent(timelineEvent,true,&idx));
 
    Fire_BridgeChanged();
+
+   edit.Commit();
    return idx;
 }
 
@@ -7824,28 +8134,40 @@ const CTimelineEvent* CProjectAgentImp::GetEventByID(EventIDType eventID) const
 
 void CProjectAgentImp::SetEventByIndex(EventIndexType eventIdx,const CTimelineEvent& timelineEvent)
 {
+   m_Check.Event(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set event"));
+
    const CTimelineEvent* pTimelineEvent = m_BridgeDescription.GetTimelineManager()->GetEventByIndex(eventIdx);
    if ( *pTimelineEvent != timelineEvent )
    {
-      CTimelineEvent* pNewEvent = new CTimelineEvent(timelineEvent);
-      m_BridgeDescription.GetTimelineManager()->SetEventByIndex(eventIdx,pNewEvent,true);
+      m_Check.TimelineResult(m_BridgeDescription.GetTimelineManager()->SetEventByIndex(eventIdx,timelineEvent,true));
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetEventByID(EventIDType eventID,const CTimelineEvent& timelineEvent)
 {
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set event"));
+
    const CTimelineEvent* pTimelineEvent = m_BridgeDescription.GetTimelineManager()->GetEventByID(eventID);
    if ( *pTimelineEvent != timelineEvent )
    {
-      CTimelineEvent* pNewEvent = new CTimelineEvent(timelineEvent);
-      m_BridgeDescription.GetTimelineManager()->SetEventByID(eventID,pNewEvent,true);
+      m_Check.TimelineResult(m_BridgeDescription.GetTimelineManager()->SetEventByID(eventID,timelineEvent,true));
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetSegmentConstructionEventByIndex(const CSegmentKey& segmentKey,EventIndexType eventIdx)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment construction event"));
+
    const CPrecastSegmentData* pSegment = m_BridgeDescription.GetGirderGroup(segmentKey.groupIndex)->GetGirder(segmentKey.girderIndex)->GetSegment(segmentKey.segmentIndex);
    SegmentIDType segmentID = pSegment->GetID();
 
@@ -7854,10 +8176,16 @@ void CProjectAgentImp::SetSegmentConstructionEventByIndex(const CSegmentKey& seg
       m_BridgeDescription.GetTimelineManager()->SetSegmentConstructionEventByIndex(segmentID,eventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetSegmentConstructionEventByID(const CSegmentKey& segmentKey,EventIDType eventID)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment construction event"));
+
    const CPrecastSegmentData* pSegment = m_BridgeDescription.GetGirderGroup(segmentKey.groupIndex)->GetGirder(segmentKey.girderIndex)->GetSegment(segmentKey.segmentIndex);
    SegmentIDType segmentID = pSegment->GetID();
 
@@ -7866,6 +8194,8 @@ void CProjectAgentImp::SetSegmentConstructionEventByID(const CSegmentKey& segmen
       m_BridgeDescription.GetTimelineManager()->SetSegmentConstructionEventByID(segmentID,eventID);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 EventIndexType CProjectAgentImp::GetSegmentConstructionEventIndex(const CSegmentKey& segmentKey) const
@@ -7891,6 +8221,10 @@ EventIndexType CProjectAgentImp::GetPierErectionEvent(PierIndexType pierIdx) con
 
 void CProjectAgentImp::SetPierErectionEventByIndex(PierIndexType pierIdx,EventIndexType eventIdx)
 {
+   m_Check.Pier(pierIdx);
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set pier erection event"));
+
    const CPierData2* pPier = m_BridgeDescription.GetPier(pierIdx);
    PierIDType pierID = pPier->GetID();
 
@@ -7899,10 +8233,16 @@ void CProjectAgentImp::SetPierErectionEventByIndex(PierIndexType pierIdx,EventIn
       m_BridgeDescription.GetTimelineManager()->SetPierErectionEventByIndex(pierID,eventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetPierErectionEventByID(PierIndexType pierIdx,EventIDType eventID)
 {
+   m_Check.Pier(pierIdx);
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set pier erection event"));
+
    const CPierData2* pPier = m_BridgeDescription.GetPier(pierIdx);
    PierIDType pierID = pPier->GetID();
 
@@ -7911,18 +8251,32 @@ void CProjectAgentImp::SetPierErectionEventByID(PierIndexType pierIdx,EventIDTyp
       m_BridgeDescription.GetTimelineManager()->SetPierErectionEventByID(pierID,eventID);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetTempSupportEventsByIndex(SupportIndexType tsIdx,EventIndexType erectIdx,EventIndexType removeIdx)
 {
+   m_Check.TemporarySupport(tsIdx);
+   m_Check.EventOrNone(erectIdx);
+   m_Check.EventOrNone(removeIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set temp support events"));
+
    const CTemporarySupportData* pTS = m_BridgeDescription.GetTemporarySupport(tsIdx);
    SupportIDType tsID = pTS->GetID();
 
    SetTempSupportEventsByID(tsID,erectIdx,removeIdx);
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetTempSupportEventsByID(SupportIDType tsID,EventIndexType erectIdx,EventIndexType removeIdx)
 {
+   m_Check.TemporarySupportID(tsID);
+   m_Check.EventOrNone(erectIdx);
+   m_Check.EventOrNone(removeIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set temp support events"));
+
    EventIndexType currErectEventIdx, currRemoveEventIdx;
    m_BridgeDescription.GetTimelineManager()->GetTempSupportEvents(tsID,&currErectEventIdx,&currRemoveEventIdx);
    if ( erectIdx != currErectEventIdx || removeIdx != currRemoveEventIdx )
@@ -7930,10 +8284,16 @@ void CProjectAgentImp::SetTempSupportEventsByID(SupportIDType tsID,EventIndexTyp
       m_BridgeDescription.GetTimelineManager()->SetTempSupportEvents(tsID,erectIdx,removeIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetSegmentErectionEventByIndex(const CSegmentKey& segmentKey,EventIndexType eventIdx)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment erection event"));
+
    const CPrecastSegmentData* pSegment = m_BridgeDescription.GetGirderGroup(segmentKey.groupIndex)->GetGirder(segmentKey.girderIndex)->GetSegment(segmentKey.segmentIndex);
    SegmentIDType segmentID = pSegment->GetID();
 
@@ -7942,10 +8302,16 @@ void CProjectAgentImp::SetSegmentErectionEventByIndex(const CSegmentKey& segment
       m_BridgeDescription.GetTimelineManager()->SetSegmentErectionEventByIndex(segmentID,eventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetSegmentErectionEventByID(const CSegmentKey& segmentKey,EventIDType eventID)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment erection event"));
+
    const CPrecastSegmentData* pSegment = m_BridgeDescription.GetGirderGroup(segmentKey.groupIndex)->GetGirder(segmentKey.girderIndex)->GetSegment(segmentKey.segmentIndex);
    SegmentIDType segmentID = pSegment->GetID();
 
@@ -7954,6 +8320,8 @@ void CProjectAgentImp::SetSegmentErectionEventByID(const CSegmentKey& segmentKey
       m_BridgeDescription.GetTimelineManager()->SetSegmentErectionEventByID(segmentID,eventID);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 EventIndexType CProjectAgentImp::GetSegmentErectionEventIndex(const CSegmentKey& segmentKey) const
@@ -7974,29 +8342,43 @@ EventIDType CProjectAgentImp::GetSegmentErectionEventID(const CSegmentKey& segme
 
 void CProjectAgentImp::SetSegmentEventsByIndex(const CSegmentKey& segmentKey,EventIndexType constructionEventIdx,EventIndexType erectionEventIdx)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.EventOrNone(constructionEventIdx);
+   m_Check.EventOrNone(erectionEventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment events"));
+
    const CPrecastSegmentData* pSegment = m_BridgeDescription.GetGirderGroup(segmentKey.groupIndex)->GetGirder(segmentKey.girderIndex)->GetSegment(segmentKey.segmentIndex);
    SegmentIDType segmentID = pSegment->GetID();
 
-   if ( constructionEventIdx != m_BridgeDescription.GetTimelineManager()->GetSegmentConstructionEventIndex(segmentID) && 
+   if ( constructionEventIdx != m_BridgeDescription.GetTimelineManager()->GetSegmentConstructionEventIndex(segmentID) ||
         erectionEventIdx     != m_BridgeDescription.GetTimelineManager()->GetSegmentErectionEventIndex(segmentID) )
    {
       m_BridgeDescription.GetTimelineManager()->SetSegmentEvents(segmentID,constructionEventIdx,erectionEventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetSegmentEventsByID(const CSegmentKey& segmentKey,EventIDType constructionEventID,EventIDType erectionEventID)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.EventID(constructionEventID);
+   m_Check.EventID(erectionEventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment events"));
+
    const CPrecastSegmentData* pSegment = m_BridgeDescription.GetGirderGroup(segmentKey.groupIndex)->GetGirder(segmentKey.girderIndex)->GetSegment(segmentKey.segmentIndex);
    SegmentIDType segmentID = pSegment->GetID();
 
-   if ( constructionEventID != m_BridgeDescription.GetTimelineManager()->GetSegmentConstructionEventID(segmentID) && 
+   if ( constructionEventID != m_BridgeDescription.GetTimelineManager()->GetSegmentConstructionEventID(segmentID) ||
         erectionEventID     != m_BridgeDescription.GetTimelineManager()->GetSegmentErectionEventID(segmentID) )
    {
       m_BridgeDescription.GetTimelineManager()->SetSegmentConstructionEventByID(segmentID,constructionEventID);
       m_BridgeDescription.GetTimelineManager()->SetSegmentErectionEventByID(segmentID,erectionEventID);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::GetSegmentEventsByIndex(const CSegmentKey& segmentKey,EventIndexType* constructionEventIdx,EventIndexType* erectionEventIdx) const
@@ -8025,22 +8407,34 @@ EventIDType CProjectAgentImp::GetCastClosureJointEventID(GroupIndexType grpIdx,I
 
 void CProjectAgentImp::SetCastClosureJointEventByIndex(GroupIndexType grpIdx,IndexType closureIdx,EventIndexType eventIdx)
 {
+   m_Check.ClosureJoint(grpIdx, closureIdx);
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set cast closure joint event"));
+
    const CClosureJointData* pClosure = m_BridgeDescription.GetGirderGroup(grpIdx)->GetGirder(0)->GetClosureJoint(closureIdx);
    if ( eventIdx != m_BridgeDescription.GetTimelineManager()->GetCastClosureJointEventIndex(pClosure) )
    {
       m_BridgeDescription.GetTimelineManager()->SetCastClosureJointEventByIndex(pClosure,eventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetCastClosureJointEventByID(GroupIndexType grpIdx,IndexType closureIdx,IDType eventID)
 {
+   m_Check.ClosureJoint(grpIdx, closureIdx);
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set cast closure joint event"));
+
    const CClosureJointData* pClosure = m_BridgeDescription.GetGirderGroup(grpIdx)->GetGirder(0)->GetClosureJoint(closureIdx);
    if ( eventID != m_BridgeDescription.GetTimelineManager()->GetCastClosureJointEventID(pClosure) )
    {
       m_BridgeDescription.GetTimelineManager()->SetCastClosureJointEventByID(pClosure,eventID);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 EventIndexType CProjectAgentImp::GetStressTendonEventIndex(const CGirderKey& girderKey,DuctIndexType ductIdx) const
@@ -8059,24 +8453,34 @@ EventIDType CProjectAgentImp::GetStressTendonEventID(const CGirderKey& girderKey
 
 void CProjectAgentImp::SetStressTendonEventByIndex(const CGirderKey& girderKey,DuctIndexType ductIdx,EventIndexType eventIdx)
 {
-   ASSERT_GIRDER_KEY(girderKey);
+   m_Check.Duct(girderKey, ductIdx);
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set stress tendon event"));
+
    GirderIDType girderID = m_BridgeDescription.GetGirderGroup(girderKey.groupIndex)->GetGirder(girderKey.girderIndex)->GetID();
    if ( eventIdx != m_BridgeDescription.GetTimelineManager()->GetStressTendonEventIndex(girderID,ductIdx) )
    {
       m_BridgeDescription.GetTimelineManager()->SetStressTendonEventByIndex(girderID,ductIdx,eventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetStressTendonEventByID(const CGirderKey& girderKey,DuctIndexType ductIdx,EventIDType eventID)
 {
-   ASSERT_GIRDER_KEY(girderKey);
+   m_Check.Duct(girderKey, ductIdx);
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set stress tendon event"));
+
    GirderIDType girderID = m_BridgeDescription.GetGirderGroup(girderKey.groupIndex)->GetGirder(girderKey.girderIndex)->GetID();
    if ( eventID != m_BridgeDescription.GetTimelineManager()->GetStressTendonEventID(girderID,ductIdx) )
    {
       m_BridgeDescription.GetTimelineManager()->SetStressTendonEventByID(girderID,ductIdx,eventID);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 EventIndexType CProjectAgentImp::GetCastLongitudinalJointEventIndex() const
@@ -8091,6 +8495,9 @@ EventIDType CProjectAgentImp::GetCastLongitudinalJointEventID() const
 
 int CProjectAgentImp::SetCastLongitudinalJointEventByIndex(EventIndexType eventIdx, bool bAdjustTimeline)
 {
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set cast longitudinal joint event"));
+
    int result = TLM_SUCCESS;
    if (eventIdx != m_BridgeDescription.GetTimelineManager()->GetCastLongitudinalJointEventIndex())
    {
@@ -8101,11 +8508,15 @@ int CProjectAgentImp::SetCastLongitudinalJointEventByIndex(EventIndexType eventI
       }
    }
 
+   edit.Commit();
    return result;
 }
 
 int CProjectAgentImp::SetCastLongitudinalJointEventByID(EventIDType eventID, bool bAdjustTimeline)
 {
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set cast longitudinal joint event"));
+
    int result = TLM_SUCCESS;
    if (eventID != m_BridgeDescription.GetTimelineManager()->GetCastLongitudinalJointEventID())
    {
@@ -8115,6 +8526,8 @@ int CProjectAgentImp::SetCastLongitudinalJointEventByID(EventIDType eventID, boo
          Fire_BridgeChanged();
       }
    }
+
+   edit.Commit();
    return result;
 }
 
@@ -8130,6 +8543,9 @@ EventIDType CProjectAgentImp::GetCastDeckEventID() const
 
 int CProjectAgentImp::SetCastDeckEventByIndex(EventIndexType eventIdx,bool bAdjustTimeline)
 {
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set cast deck event"));
+
    int result = TLM_SUCCESS;
    if ( eventIdx != m_BridgeDescription.GetTimelineManager()->GetCastDeckEventIndex() )
    {
@@ -8140,11 +8556,15 @@ int CProjectAgentImp::SetCastDeckEventByIndex(EventIndexType eventIdx,bool bAdju
       }
    }
 
+   edit.Commit();
    return result;
 }
 
 int CProjectAgentImp::SetCastDeckEventByID(EventIDType eventID,bool bAdjustTimeline)
 {
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set cast deck event"));
+
    int result = TLM_SUCCESS;
    if ( eventID != m_BridgeDescription.GetTimelineManager()->GetCastDeckEventID() )
    {
@@ -8154,6 +8574,8 @@ int CProjectAgentImp::SetCastDeckEventByID(EventIDType eventID,bool bAdjustTimel
          Fire_BridgeChanged();
       }
    }
+
+   edit.Commit();
    return result;
 }
 
@@ -8169,20 +8591,30 @@ EventIDType CProjectAgentImp::GetIntermediateDiaphragmsLoadEventID() const
 
 void CProjectAgentImp::SetIntermediateDiaphragmsLoadEventByIndex(EventIndexType eventIdx)
 {
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set intermediate diaphragms load event"));
+
    if (eventIdx != m_BridgeDescription.GetTimelineManager()->GetIntermediateDiaphragmsLoadEventIndex())
    {
       m_BridgeDescription.GetTimelineManager()->SetIntermediateDiaphragmsLoadEventByIndex(eventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetIntermediateDiaphragmsLoadEventByID(EventIDType eventID)
 {
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set intermediate diaphragms load event"));
+
    if (eventID != m_BridgeDescription.GetTimelineManager()->GetIntermediateDiaphragmsLoadEventID())
    {
       m_BridgeDescription.GetTimelineManager()->SetIntermediateDiaphragmsLoadEventByID(eventID);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 EventIndexType CProjectAgentImp::GetRailingSystemLoadEventIndex() const
@@ -8197,20 +8629,30 @@ EventIDType CProjectAgentImp::GetRailingSystemLoadEventID() const
 
 void CProjectAgentImp::SetRailingSystemLoadEventByIndex(EventIndexType eventIdx)
 {
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set railing system load event"));
+
    if ( eventIdx != m_BridgeDescription.GetTimelineManager()->GetRailingSystemLoadEventIndex() )
    {
       m_BridgeDescription.GetTimelineManager()->SetRailingSystemLoadEventByIndex(eventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetRailingSystemLoadEventByID(EventIDType eventID)
 {
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set railing system load event"));
+
    if ( eventID != m_BridgeDescription.GetTimelineManager()->GetRailingSystemLoadEventID() )
    {
       m_BridgeDescription.GetTimelineManager()->SetRailingSystemLoadEventByID(eventID);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 EventIndexType CProjectAgentImp::GetOverlayLoadEventIndex() const
@@ -8225,20 +8667,30 @@ EventIDType CProjectAgentImp::GetOverlayLoadEventID() const
 
 void CProjectAgentImp::SetOverlayLoadEventByIndex(EventIndexType eventIdx)
 {
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set overlay load event"));
+
    if ( eventIdx != m_BridgeDescription.GetTimelineManager()->GetOverlayLoadEventIndex() )
    {
       m_BridgeDescription.GetTimelineManager()->SetOverlayLoadEventByIndex(eventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetOverlayLoadEventByID(EventIDType eventID)
 {
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set overlay load event"));
+
    if ( eventID != m_BridgeDescription.GetTimelineManager()->GetOverlayLoadEventID() )
    {
       m_BridgeDescription.GetTimelineManager()->SetOverlayLoadEventByID(eventID);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 EventIndexType CProjectAgentImp::GetLiveLoadEventIndex() const
@@ -8253,20 +8705,30 @@ EventIDType CProjectAgentImp::GetLiveLoadEventID() const
 
 void CProjectAgentImp::SetLiveLoadEventByIndex(EventIndexType eventIdx)
 {
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set live load event"));
+
    if ( eventIdx != m_BridgeDescription.GetTimelineManager()->GetLiveLoadEventIndex() )
    {
       m_BridgeDescription.GetTimelineManager()->SetLiveLoadEventByIndex(eventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetLiveLoadEventByID(EventIDType eventID)
 {
+   m_Check.EventID(eventID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set live load event"));
+
    if ( eventID != m_BridgeDescription.GetTimelineManager()->GetLiveLoadEventID() )
    {
       m_BridgeDescription.GetTimelineManager()->SetLiveLoadEventByID(eventID);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 GroupIDType CProjectAgentImp::GetGroupID(GroupIndexType groupIdx) const
@@ -8322,11 +8784,15 @@ SegmentIDType CProjectAgentImp::GetSegmentID(const CSegmentKey& segmentKey) cons
 
 void CProjectAgentImp::SetBearingType(pgsTypes::BearingType offsetType)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set bearing type"));
+
    if (offsetType != GetBearingType())
    {
       m_BridgeDescription.SetBearingType(offsetType);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 pgsTypes::BearingType CProjectAgentImp::GetBearingType() const
@@ -8336,6 +8802,9 @@ pgsTypes::BearingType CProjectAgentImp::GetBearingType() const
 
 void CProjectAgentImp::SetBearingData(const CBearingData2* pBearingData)
 {
+   PRECONDITION_NOT_NULL(pBearingData);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set bearing data"));
+
    if ( m_BridgeDescription.GetBearingType() != pgsTypes::brtBridge ||
         *pBearingData != *m_BridgeDescription.GetBearingData() )
    {
@@ -8343,10 +8812,16 @@ void CProjectAgentImp::SetBearingData(const CBearingData2* pBearingData)
       m_BridgeDescription.SetBearingData(*pBearingData);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetBearingData(GroupIndexType grpIdx, PierIndexType pierIdx, pgsTypes::PierFaceType face, const CBearingData2* pBearingData)
 {
+   m_Check.Pier(pierIdx);
+   PRECONDITION_NOT_NULL(pBearingData);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set bearing data"));
+
    if ( m_BridgeDescription.GetBearingType() != pgsTypes::brtPier ||
         *pBearingData != *m_BridgeDescription.GetPier(pierIdx)->GetBearingData(0,face))
    {
@@ -8354,10 +8829,16 @@ void CProjectAgentImp::SetBearingData(GroupIndexType grpIdx, PierIndexType pierI
       m_BridgeDescription.GetPier(pierIdx)->SetBearingData(0,face,*pBearingData);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetBearingData(GroupIndexType grpIdx, PierIndexType pierIdx, pgsTypes::PierFaceType face, GirderIndexType gdrIdx, const CBearingData2* pBearingData)
 {
+   m_Check.GirderAtPier(pierIdx, face, gdrIdx);
+   PRECONDITION_NOT_NULL(pBearingData);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set bearing data"));
+
    if ( m_BridgeDescription.GetBearingType() != pgsTypes::brtGirder ||
         *pBearingData != *m_BridgeDescription.GetPier(pierIdx)->GetBearingData(gdrIdx,face))
    {
@@ -8365,6 +8846,8 @@ void CProjectAgentImp::SetBearingData(GroupIndexType grpIdx, PierIndexType pierI
       m_BridgeDescription.GetPier(pierIdx)->SetBearingData(gdrIdx,face,*pBearingData);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 const CBearingData2* CProjectAgentImp::GetBearingData(PierIDType pierIdx, pgsTypes::PierFaceType face, GirderIndexType gdrIdx) const
@@ -8386,6 +8869,11 @@ void CProjectAgentImp::SetConnectionGeometry(PierIndexType pierIdx, pgsTypes::Pi
                                              Float64 endDist, ConnectionLibraryEntry::EndDistanceMeasurementType endDistMeasure,
                                              Float64 bearingOffset, ConnectionLibraryEntry::BearingOffsetMeasurementType bearingOffsetMeasurementType)
 {
+   m_Check.Pier(pierIdx);
+   m_Check.Number(endDist, _T("end distance"));
+   m_Check.Number(bearingOffset, _T("bearing offset"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set connection geometry"));
+
    CPierData2* pPier = m_BridgeDescription.GetPier(pierIdx);
    bool wasSet = false;
    wasSet |= pPier->SetGirderEndDistance(face, endDist, endDistMeasure);
@@ -8395,6 +8883,8 @@ void CProjectAgentImp::SetConnectionGeometry(PierIndexType pierIdx, pgsTypes::Pi
    {
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::GetConnectionGeometry(PierIndexType pierIdx, pgsTypes::PierFaceType face,
@@ -8404,16 +8894,6 @@ void CProjectAgentImp::GetConnectionGeometry(PierIndexType pierIdx, pgsTypes::Pi
    const CPierData2* pPier = m_BridgeDescription.GetPier(pierIdx);
    std::tie(*endDist,*endDistMeasure) = pPier->GetGirderEndDistance(face, true);
    std::tie(*bearingOffset,*bearingOffsetMeasure) = pPier->GetBearingOffset(face, true);
-}
-
-void CProjectAgentImp::SetPierDiaphragmData(PierIndexType pierIdx, pgsTypes::PierFaceType face,
-                                    Float64 height, Float64 width, ConnectionLibraryEntry::DiaphragmLoadType loadType, Float64 loadLocation)
-{
-   CPierData2* pPier = m_BridgeDescription.GetPier(pierIdx);
-   pPier->SetDiaphragmHeight(face, height);
-   pPier->SetDiaphragmWidth(face, width);
-   pPier->SetDiaphragmLoadType(face, loadType);
-   pPier->SetDiaphragmLoadLocation(face, loadLocation);
 }
 
 void CProjectAgentImp::GetPierDiaphragmData(PierIndexType pierIdx, pgsTypes::PierFaceType face,
@@ -8507,6 +8987,9 @@ bool CProjectAgentImp::AreGirdersCompatible(const CBridgeDescription2& bridgeDes
 
 void CProjectAgentImp::SetGirderSpacing(PierIndexType pierIdx,pgsTypes::PierFaceType face,const CGirderSpacing2& spacing)
 {
+   m_Check.Pier(pierIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder spacing"));
+
    CPierData2* pPier = m_BridgeDescription.GetPier(pierIdx);
    CGirderSpacing2* pSpacing = pPier->GetGirderSpacing(face);
 
@@ -8515,38 +8998,58 @@ void CProjectAgentImp::SetGirderSpacing(PierIndexType pierIdx,pgsTypes::PierFace
       *pSpacing = spacing;
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetGirderSpacingAtStartOfGroup(GroupIndexType grpIdx,const CGirderSpacing2& spacing)
 {
+   m_Check.Group(grpIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder spacing at start of group"));
+
    CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(grpIdx);
    CPierData2* pPier = pGroup->GetPier(pgsTypes::metStart);
    PierIndexType pierIdx = pPier->GetIndex();
    SetGirderSpacing(pierIdx,pgsTypes::Ahead,spacing);
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetGirderSpacingAtEndOfGroup(GroupIndexType grpIdx,const CGirderSpacing2& spacing)
 {
+   m_Check.Group(grpIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder spacing at end of group"));
+
    CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(grpIdx);
    CPierData2* pPier = pGroup->GetPier(pgsTypes::metEnd);
    PierIndexType pierIdx = pPier->GetIndex();
    SetGirderSpacing(pierIdx,pgsTypes::Back,spacing);
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetGirderName(const CGirderKey& girderKey, LPCTSTR strGirderName)
 {
-   ATLASSERT( !m_BridgeDescription.UseSameGirderForEntireBridge() );
+   m_Check.Girder(girderKey);
+   m_Check.GirderEntry(strGirderName);
+   if (m_BridgeDescription.UseSameGirderForEntireBridge())
+   {
+      PGS_THROW_INPUT(InvalidValue, _T("The bridge uses the same type of girder everywhere, so the type can't be changed for one girder."));
+   }
+
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder name"));
+
    CSplicedGirderData* pGirder = m_BridgeDescription.GetGirderGroup(girderKey.groupIndex)->GetGirder(girderKey.girderIndex);
 
    if ( std::_tstring(pGirder->GetGirderName()) != std::_tstring(strGirderName) )
    {
-      ReleaseGirderLibraryEntries();
+      CBridgeLibraryEntryScope entries(*this);
 
       GirderIndexType gdrIdx = pGirder->GetIndex();
       GroupIndexType girderTypeGroupIdx = pGirder->GetGirderGroup()->CreateGirderTypeGroup(girderKey.girderIndex,girderKey.girderIndex);
       pGirder->GetGirderGroup()->SetGirderName(girderTypeGroupIdx,strGirderName);
 
-      UseGirderLibraryEntries();
+      entries.UseAgain();
 
 #if defined _DEBUG
       ATLASSERT( pGirder->GetGirderLibraryEntry()->GetName() == std::_tstring(pGirder->GetGirderName()) );
@@ -8554,85 +9057,124 @@ void CProjectAgentImp::SetGirderName(const CGirderKey& girderKey, LPCTSTR strGir
 
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetGirderGroup(GroupIndexType grpIdx,const CGirderGroupData& girderGroup)
 {
+   m_Check.Group(grpIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder group"));
+
    CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(grpIdx);
    if ( *pGroup != girderGroup )
    {
-      ReleaseBridgeLibraryEntries();
+      CBridgeLibraryEntryScope entries(*this);
       pGroup->CopyGirderGroupData(&girderGroup,true/*copy data only*/);
-      UseBridgeLibraryEntries();
+      entries.UseAgain();
 
-      if ( !m_BridgeDescription.UseSameGirderForEntireBridge() || !m_BridgeDescription.UseSameNumberOfGirdersInAllGroups() )
-      {
-         Fire_BridgeChanged();
-      }
+      Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetGirderCount(GroupIndexType grpIdx,GirderIndexType nGirders)
 {
+   m_Check.Group(grpIdx);
+   m_Check.InRange((Float64)nGirders, 1, MAX_GIRDERS_PER_SPAN, _T("number of girders"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder count"));
+
    CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(grpIdx);
    if ( pGroup->GetGirderCount() != nGirders )
    {
-      ReleaseGirderLibraryEntries();
+      CBridgeLibraryEntryScope entries(*this);
       
       pGroup->SetGirderCount(nGirders);
 
-      UseGirderLibraryEntries();
+      entries.UseAgain();
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetBoundaryCondition(PierIndexType pierIdx,pgsTypes::BoundaryConditionType connectionType)
 {
+   m_Check.BoundaryPier(pierIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set boundary condition"));
+
    CPierData2* pPier = m_BridgeDescription.GetPier(pierIdx);
-   ATLASSERT(pPier->IsBoundaryPier());// this should be a boundary pier
    if ( pPier->GetBoundaryConditionType() != connectionType )
    {
       pPier->SetBoundaryConditionType(connectionType);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetBoundaryCondition(PierIndexType pierIdx,pgsTypes::PierSegmentConnectionType connectionType,EventIndexType castClosureEventIdx)
 {
+   m_Check.InteriorPier(pierIdx);
+   m_Check.EventOrNone(castClosureEventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set boundary condition"));
+
    CPierData2* pPier = m_BridgeDescription.GetPier(pierIdx);
-   ATLASSERT(pPier->IsInteriorPier());// this should not be a boundary pier
    if ( pPier->GetSegmentConnectionType() != connectionType )
    {
       pPier->SetSegmentConnectionType(connectionType,castClosureEventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetBoundaryCondition(SupportIndexType tsIdx, pgsTypes::TemporarySupportType supportType)
 {
+   m_Check.TemporarySupport(tsIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set boundary condition"));
+
    CTemporarySupportData* pTS = m_BridgeDescription.GetTemporarySupport(tsIdx);
    if (pTS->GetSupportType() != supportType)
    {
       pTS->SetSupportType(supportType);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetBoundaryCondition(SupportIndexType tsIdx, pgsTypes::TempSupportSegmentConnectionType connectionType, EventIndexType castClosureEventIdx)
 {
+   m_Check.TemporarySupport(tsIdx);
+   m_Check.EventOrNone(castClosureEventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set boundary condition"));
+
    CTemporarySupportData* pTS = m_BridgeDescription.GetTemporarySupport(tsIdx);
    if (pTS->GetConnectionType() != connectionType)
    {
       pTS->SetConnectionType(connectionType, castClosureEventIdx);
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::DeletePier(PierIndexType pierIdx,pgsTypes::PierFaceType faceForSpan)
 {
-   ATLASSERT( 1 < m_BridgeDescription.GetSpanCount() );
+   m_Check.Pier(pierIdx);
+   if ((faceForSpan == pgsTypes::Back && pierIdx == 0) || (faceForSpan == pgsTypes::Ahead && pierIdx == m_BridgeDescription.GetSpanCount()))
+   {
+      PGS_THROW_INPUT(InvalidValue, _T("There isn't a span on this side of the pier."), { {_T("pier"), pierIdx} });
+   }
+
    if ( m_BridgeDescription.GetSpanCount() < 2 )
-      return;
+   {
+      PGS_THROW_INPUT(BridgeCantBeBuilt, _T("The last span can't be removed."));
+   }
+
+   WBFL::EAF::EditScope edit(m_Edits, _T("Delete pier"));
 
    SpanIndexType spanIdx;
    pgsTypes::RemovePierType removePierType;
@@ -8648,59 +9190,96 @@ void CProjectAgentImp::DeletePier(PierIndexType pierIdx,pgsTypes::PierFaceType f
       removePierType = pgsTypes::PrevPier;
    }
 
-   ReleaseBridgeLibraryEntries();
+   CBridgeLibraryEntryScope entries(*this);
 
    m_BridgeDescription.RemoveSpan(spanIdx,removePierType);
 
-   UseBridgeLibraryEntries();
+   entries.UseAgain();
 
    CBridgeChangedHint* pHint = new CBridgeChangedHint;
    pHint->PierIdx = pierIdx;
    pHint->PierFace = faceForSpan;
    pHint->bAdded = false;
    Fire_BridgeChanged(pHint);
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::InsertSpan(PierIndexType refPierIdx,pgsTypes::PierFaceType pierFace,Float64 spanLength,const CSpanData2* pSpanData,const CPierData2* pPierData,bool bCreateNewGroup,EventIndexType eventIdx)
 {
-   ReleaseBridgeLibraryEntries();
+   m_Check.Pier(refPierIdx);
+   m_Check.Positive(spanLength, _T("span length"));
+   m_Check.EventOrNone(eventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Insert span"));
+
+   CBridgeLibraryEntryScope entries(*this);
    
    m_BridgeDescription.InsertSpan(refPierIdx,pierFace,spanLength,pSpanData,pPierData,bCreateNewGroup,eventIdx);
    
-   UseBridgeLibraryEntries();
+   entries.UseAgain();
 
    CBridgeChangedHint* pHint = new CBridgeChangedHint;
    pHint->PierIdx = refPierIdx;
    pHint->PierFace = pierFace;
    pHint->bAdded = true;
    Fire_BridgeChanged(pHint);
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::InsertTemporarySupport(CTemporarySupportData* pTSData,EventIndexType erectionEventIdx,EventIndexType removalEventIdx,EventIndexType castClosureJointEventIdx)
 {
+   PRECONDITION_NOT_NULL(pTSData);
+   m_Check.EventOrNone(erectionEventIdx);
+   m_Check.EventOrNone(removalEventIdx);
+   m_Check.EventOrNone(castClosureJointEventIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Insert temporary support"));
+
+   CBridgeLibraryEntryScope entries(*this); // segments are split or joined
    m_BridgeDescription.AddTemporarySupport(pTSData,erectionEventIdx,removalEventIdx,castClosureJointEventIdx);
+   entries.UseAgain();
    Fire_BridgeChanged();
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::DeleteTemporarySupportByIndex(SupportIndexType tsIdx)
 {
+   m_Check.TemporarySupport(tsIdx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Delete temporary support"));
+
+   CBridgeLibraryEntryScope entries(*this); // segments are split or joined
    m_BridgeDescription.RemoveTemporarySupportByIndex(tsIdx);
+   entries.UseAgain();
    Fire_BridgeChanged();
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::DeleteTemporarySupportByID(SupportIDType tsID)
 {
+   m_Check.TemporarySupportID(tsID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Delete temporary support"));
+
+   CBridgeLibraryEntryScope entries(*this); // segments are split or joined
    m_BridgeDescription.RemoveTemporarySupportByID(tsID);
+   entries.UseAgain();
    Fire_BridgeChanged();
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetLiveLoadDistributionFactorMethod(pgsTypes::DistributionFactorMethod method)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set live load distribution factor method"));
+
    if ( m_BridgeDescription.GetDistributionFactorMethod() != method )
    {
       m_BridgeDescription.SetDistributionFactorMethod(method);
       Fire_LiveLoadChanged();
    }
+
+   edit.Commit();
 }
 
 pgsTypes::DistributionFactorMethod CProjectAgentImp::GetLiveLoadDistributionFactorMethod() const
@@ -8710,16 +9289,20 @@ pgsTypes::DistributionFactorMethod CProjectAgentImp::GetLiveLoadDistributionFact
 
 void CProjectAgentImp::UseSameNumberOfGirdersInAllGroups(bool bUseSame)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Use same number of girders in all groups"));
+
    if ( m_BridgeDescription.UseSameNumberOfGirdersInAllGroups() != bUseSame )
    {
-      ReleaseBridgeLibraryEntries();
+      CBridgeLibraryEntryScope entries(*this);
 
       m_BridgeDescription.UseSameNumberOfGirdersInAllGroups(bUseSame);
 
-      UseBridgeLibraryEntries();
+      entries.UseAgain();
 
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::UseSameNumberOfGirdersInAllGroups() const
@@ -8729,28 +9312,39 @@ bool CProjectAgentImp::UseSameNumberOfGirdersInAllGroups() const
 
 void CProjectAgentImp::SetGirderCount(GirderIndexType nGirders)
 {
+   m_Check.InRange((Float64)nGirders, 1, MAX_GIRDERS_PER_SPAN, _T("number of girders"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder count"));
+
    if ( m_BridgeDescription.GetGirderCount() != nGirders )
    {
+      CBridgeLibraryEntryScope entries(*this); // the added girders have the entries of the girder they are copied from
       m_BridgeDescription.SetGirderCount(nGirders);
+      entries.UseAgain();
       if ( m_BridgeDescription.UseSameNumberOfGirdersInAllGroups() )
       {
          Fire_BridgeChanged();
       }
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::UseSameGirderForEntireBridge(bool bSame)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Use same girder for entire bridge"));
+
    if ( m_BridgeDescription.UseSameGirderForEntireBridge() != bSame )
    {
-      ReleaseBridgeLibraryEntries();
+      CBridgeLibraryEntryScope entries(*this);
       
       m_BridgeDescription.UseSameGirderForEntireBridge(bSame);
       
-      UseBridgeLibraryEntries();
+      entries.UseAgain();
 
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::UseSameGirderForEntireBridge() const
@@ -8760,29 +9354,38 @@ bool CProjectAgentImp::UseSameGirderForEntireBridge() const
 
 void CProjectAgentImp::SetGirderName(LPCTSTR strGirderName)
 {
+   m_Check.GirderEntry(strGirderName);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder name"));
+
    if (std::_tstring(m_BridgeDescription.GetGirderName()) != std::_tstring(strGirderName))
    {
-      ReleaseBridgeLibraryEntries();
+      CBridgeLibraryEntryScope entries(*this);
       
       m_BridgeDescription.SetGirderName(strGirderName);
       
-      UseBridgeLibraryEntries();
+      entries.UseAgain();
 
       if ( m_BridgeDescription.UseSameGirderForEntireBridge() )
       {
          Fire_BridgeChanged();
       }
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetGirderSpacingType(pgsTypes::SupportedBeamSpacing sbs)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder spacing type"));
+
    if ( m_BridgeDescription.GetGirderSpacingType() != sbs )
    {
       m_BridgeDescription.SetGirderSpacingType(sbs);
       m_BridgeDescription.AddMissingCastLongitudinalJointEvent();
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 pgsTypes::SupportedBeamSpacing CProjectAgentImp::GetGirderSpacingType() const
@@ -8792,6 +9395,9 @@ pgsTypes::SupportedBeamSpacing CProjectAgentImp::GetGirderSpacingType() const
 
 void CProjectAgentImp::SetGirderSpacing(Float64 spacing)
 {
+   m_Check.NotNegative(spacing, _T("girder spacing"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder spacing"));
+
    if ( !IsEqual(m_BridgeDescription.GetGirderSpacing(),spacing) )
    {
       m_BridgeDescription.SetGirderSpacing(spacing);
@@ -8801,10 +9407,14 @@ void CProjectAgentImp::SetGirderSpacing(Float64 spacing)
          Fire_BridgeChanged();
       }
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetMeasurementType(pgsTypes::MeasurementType mt)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set measurement type"));
+
    if ( m_BridgeDescription.GetMeasurementType() != mt )
    {
       m_BridgeDescription.SetMeasurementType(mt);
@@ -8813,6 +9423,8 @@ void CProjectAgentImp::SetMeasurementType(pgsTypes::MeasurementType mt)
          Fire_BridgeChanged();
       }
    }
+
+   edit.Commit();
 }
 
 pgsTypes::MeasurementType CProjectAgentImp::GetMeasurementType() const
@@ -8823,6 +9435,8 @@ pgsTypes::MeasurementType CProjectAgentImp::GetMeasurementType() const
 
 void CProjectAgentImp::SetMeasurementLocation(pgsTypes::MeasurementLocation ml)
 {
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set measurement location"));
+
    if ( m_BridgeDescription.GetMeasurementLocation() != ml )
    {
       m_BridgeDescription.SetMeasurementLocation(ml);
@@ -8831,6 +9445,8 @@ void CProjectAgentImp::SetMeasurementLocation(pgsTypes::MeasurementLocation ml)
          Fire_BridgeChanged();
       }
    }
+
+   edit.Commit();
 }
 
 pgsTypes::MeasurementLocation CProjectAgentImp::GetMeasurementLocation() const
@@ -8854,7 +9470,9 @@ const WBFL::Materials::PsStrand* CProjectAgentImp::GetStrandMaterial(const CSegm
 
 void CProjectAgentImp::SetStrandMaterial(const CSegmentKey& segmentKey,pgsTypes::StrandType type,const WBFL::Materials::PsStrand* pMaterial)
 {
-   ATLASSERT(pMaterial != nullptr);
+   m_Check.Segment(segmentKey);
+   PRECONDITION_NOT_NULL(pMaterial);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set strand material"));
 
    if ( type == pgsTypes::Permanent )
    {
@@ -8870,6 +9488,8 @@ void CProjectAgentImp::SetStrandMaterial(const CSegmentKey& segmentKey,pgsTypes:
       m_bUpdateJackingForce = true;
       Fire_GirderChanged(segmentKey,GCH_STRAND_MATERIAL);
    }
+
+   edit.Commit();
 }
 
 const CGirderMaterial* CProjectAgentImp::GetSegmentMaterial(const CSegmentKey& segmentKey) const
@@ -8880,12 +9500,17 @@ const CGirderMaterial* CProjectAgentImp::GetSegmentMaterial(const CSegmentKey& s
 
 void CProjectAgentImp::SetSegmentMaterial(const CSegmentKey& segmentKey,const CGirderMaterial& material)
 {
+   m_Check.Segment(segmentKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment material"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( pSegment->Material != material )
    {
       pSegment->Material = material;
       Fire_GirderChanged(segmentKey,GCH_CONCRETE);
    }
+
+   edit.Commit();
 }
 
 const CStrandData* CProjectAgentImp::GetStrandData(const CSegmentKey& segmentKey) const
@@ -8896,12 +9521,17 @@ const CStrandData* CProjectAgentImp::GetStrandData(const CSegmentKey& segmentKey
 
 void CProjectAgentImp::SetStrandData(const CSegmentKey& segmentKey,const CStrandData& strands)
 {
+   m_Check.Segment(segmentKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set strand data"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( pSegment->Strands != strands )
    {
       pSegment->Strands = strands;
       Fire_GirderChanged(segmentKey,GCH_PRESTRESSING_CONFIGURATION);
    }
+
+   edit.Commit();
 }
 
 const CSegmentPTData* CProjectAgentImp::GetSegmentPTData(const CSegmentKey& segmentKey) const
@@ -8912,12 +9542,19 @@ const CSegmentPTData* CProjectAgentImp::GetSegmentPTData(const CSegmentKey& segm
 
 void CProjectAgentImp::SetSegmentPTData(const CSegmentKey& segmentKey,const CSegmentPTData& tendons)
 {
+   m_Check.Segment(segmentKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment PT data"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( pSegment->Tendons != tendons )
    {
+      CBridgeLibraryEntryScope entries(*this);
       pSegment->Tendons = tendons;
+      entries.UseAgain();
       Fire_GirderChanged(segmentKey,GCH_PRESTRESSING_CONFIGURATION);
    }
+
+   edit.Commit();
 }
 
 const CHandlingData* CProjectAgentImp::GetHandlingData(const CSegmentKey& segmentKey) const
@@ -9043,19 +9680,20 @@ void CProjectAgentImp::ConvertLegacyExtendedStrandData(CPrecastSegmentData* pSeg
 
 void CProjectAgentImp::SetHandlingData(const CSegmentKey& segmentKey,const CHandlingData& handling)
 {
+   m_Check.Segment(segmentKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set handling data"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( pSegment->HandlingData != handling )
    {
-      const HaulTruckLibrary* pHaulTruckLibrary = m_pLibMgr->GetHaulTruckLibrary();
-
-      release_library_entry(&m_LibObserver,pSegment->HandlingData.pHaulTruckLibraryEntry,*pHaulTruckLibrary);
-
+      CBridgeLibraryEntryScope entries(*this);
       pSegment->HandlingData = handling;
-
-      use_library_entry(&m_LibObserver,pSegment->HandlingData.HaulTruckName,&pSegment->HandlingData.pHaulTruckLibraryEntry,*pHaulTruckLibrary);
+      entries.UseAgain();
 
       Fire_GirderChanged(segmentKey,GCH_LIFTING_CONFIGURATION | GCH_SHIPPING_CONFIGURATION);
    }
+
+   edit.Commit();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -9076,6 +9714,9 @@ void CProjectAgentImp::GetSegmentStirrupMaterial(const CSegmentKey& segmentKey,W
 
 void CProjectAgentImp::SetSegmentStirrupMaterial(const CSegmentKey& segmentKey,WBFL::Materials::Rebar::Type type,WBFL::Materials::Rebar::Grade grade)
 {
+   m_Check.Segment(segmentKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment stirrup material"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( pSegment->ShearData.ShearBarType != type || pSegment->ShearData.ShearBarGrade != grade)
    {
@@ -9083,6 +9724,8 @@ void CProjectAgentImp::SetSegmentStirrupMaterial(const CSegmentKey& segmentKey,W
       pSegment->ShearData.ShearBarGrade = grade;
       Fire_GirderChanged(segmentKey,GCH_STIRRUPS);
    }
+
+   edit.Commit();
 }
 
 const CShearData2* CProjectAgentImp::GetSegmentShearData(const CSegmentKey& segmentKey) const
@@ -9093,12 +9736,17 @@ const CShearData2* CProjectAgentImp::GetSegmentShearData(const CSegmentKey& segm
 
 void CProjectAgentImp::SetSegmentShearData(const CSegmentKey& segmentKey,const CShearData2& shearData)
 {
+   m_Check.Segment(segmentKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment shear data"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( pSegment->ShearData != shearData )
    {
       pSegment->ShearData = shearData;
       Fire_GirderChanged(segmentKey,GCH_STIRRUPS);
    }
+
+   edit.Commit();
 }
 
 std::_tstring CProjectAgentImp::GetClosureJointStirrupMaterial(const CClosureKey& closureKey) const
@@ -9116,6 +9764,9 @@ void CProjectAgentImp::GetClosureJointStirrupMaterial(const CClosureKey& closure
 
 void CProjectAgentImp::SetClosureJointStirrupMaterial(const CClosureKey& closureKey,WBFL::Materials::Rebar::Type type,WBFL::Materials::Rebar::Grade grade)
 {
+   m_Check.ClosureJoint(closureKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set closure joint stirrup material"));
+
    CPrecastSegmentData* pSegment = GetSegment(closureKey);
    CClosureJointData* pClosureJoint = pSegment->GetClosureJoint(pgsTypes::metEnd);
    if ( pClosureJoint->GetStirrups().ShearBarType != type || pClosureJoint->GetStirrups().ShearBarGrade != grade)
@@ -9124,6 +9775,8 @@ void CProjectAgentImp::SetClosureJointStirrupMaterial(const CClosureKey& closure
       pClosureJoint->GetStirrups().ShearBarGrade = grade;
       Fire_GirderChanged(closureKey,GCH_STIRRUPS);
    }
+
+   edit.Commit();
 }
 
 const CShearData2* CProjectAgentImp::GetClosureJointShearData(const CClosureKey& closureKey) const
@@ -9140,6 +9793,9 @@ const CShearData2* CProjectAgentImp::GetClosureJointShearData(const CClosureKey&
 
 void CProjectAgentImp::SetClosureJointShearData(const CClosureKey& closureKey,const CShearData2& shearData)
 {
+   m_Check.ClosureJoint(closureKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set closure joint shear data"));
+
    CPrecastSegmentData* pSegment = GetSegment(closureKey);
    CClosureJointData* pClosureJoint = pSegment->GetClosureJoint(pgsTypes::metEnd);
    if ( pClosureJoint && pClosureJoint->GetStirrups() != shearData )
@@ -9147,6 +9803,8 @@ void CProjectAgentImp::SetClosureJointShearData(const CClosureKey& closureKey,co
       pClosureJoint->SetStirrups(shearData);
       Fire_GirderChanged(closureKey,GCH_STIRRUPS);
    }
+
+   edit.Commit();
 }
 
 const CShearData2* CProjectAgentImp::GetSegmentShearLibraryData(const CSegmentKey& segmentKey, bool& bIsEqualityWarning) const
@@ -9175,6 +9833,9 @@ void CProjectAgentImp::GetSegmentLongitudinalRebarMaterial(const CSegmentKey& se
 
 void CProjectAgentImp::SetSegmentLongitudinalRebarMaterial(const CSegmentKey& segmentKey,WBFL::Materials::Rebar::Type type,WBFL::Materials::Rebar::Grade grade)
 {
+   m_Check.Segment(segmentKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment longitudinal rebar material"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( pSegment->LongitudinalRebarData.BarGrade != grade || pSegment->LongitudinalRebarData.BarType != type )
    {
@@ -9182,6 +9843,8 @@ void CProjectAgentImp::SetSegmentLongitudinalRebarMaterial(const CSegmentKey& se
       pSegment->LongitudinalRebarData.BarType = type;
       Fire_GirderChanged(segmentKey,GCH_LONGITUDINAL_REBAR);
    }
+
+   edit.Commit();
 }
 
 const CLongitudinalRebarData* CProjectAgentImp::GetSegmentLongitudinalRebarData(const CSegmentKey& segmentKey) const
@@ -9192,12 +9855,17 @@ const CLongitudinalRebarData* CProjectAgentImp::GetSegmentLongitudinalRebarData(
 
 void CProjectAgentImp::SetSegmentLongitudinalRebarData(const CSegmentKey& segmentKey,const CLongitudinalRebarData& data)
 {
+   m_Check.Segment(segmentKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set segment longitudinal rebar data"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( pSegment->LongitudinalRebarData != data )
    {
       pSegment->LongitudinalRebarData = data;
       Fire_GirderChanged(segmentKey,GCH_LONGITUDINAL_REBAR);
    }
+
+   edit.Commit();
 }
 
 std::_tstring CProjectAgentImp::GetClosureJointLongitudinalRebarMaterial(const CClosureKey& closureKey) const
@@ -9215,6 +9883,9 @@ void CProjectAgentImp::GetClosureJointLongitudinalRebarMaterial(const CClosureKe
 
 void CProjectAgentImp::SetClosureJointLongitudinalRebarMaterial(const CClosureKey& closureKey,WBFL::Materials::Rebar::Type type,WBFL::Materials::Rebar::Grade grade)
 {
+   m_Check.ClosureJoint(closureKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set closure joint longitudinal rebar material"));
+
    CPrecastSegmentData* pSegment = GetSegment(closureKey);
    CClosureJointData* pClosureJoint = pSegment->GetClosureJoint(pgsTypes::metEnd);
    if ( pClosureJoint->GetRebar().BarGrade != grade || pClosureJoint->GetRebar().BarType != type )
@@ -9223,6 +9894,8 @@ void CProjectAgentImp::SetClosureJointLongitudinalRebarMaterial(const CClosureKe
       pClosureJoint->GetRebar().BarType = type;
       Fire_GirderChanged(closureKey,GCH_LONGITUDINAL_REBAR);
    }
+
+   edit.Commit();
 }
 
 const CLongitudinalRebarData* CProjectAgentImp::GetClosureJointLongitudinalRebarData(const CClosureKey& closureKey) const
@@ -9234,6 +9907,9 @@ const CLongitudinalRebarData* CProjectAgentImp::GetClosureJointLongitudinalRebar
 
 void CProjectAgentImp::SetClosureJointLongitudinalRebarData(const CClosureKey& closureKey,const CLongitudinalRebarData& data)
 {
+   m_Check.ClosureJoint(closureKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set closure joint longitudinal rebar data"));
+
    CPrecastSegmentData* pSegment = GetSegment(closureKey);
    CClosureJointData* pClosureJoint = pSegment->GetClosureJoint(pgsTypes::metEnd);
    if ( pClosureJoint->GetRebar() != data )
@@ -9241,6 +9917,8 @@ void CProjectAgentImp::SetClosureJointLongitudinalRebarData(const CClosureKey& c
       pClosureJoint->GetRebar() = data;
       Fire_GirderChanged(closureKey,GCH_LONGITUDINAL_REBAR);
    }
+
+   edit.Commit();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -9260,6 +9938,11 @@ Float64 CProjectAgentImp::GetRightLiftingLoopLocation(const CSegmentKey& segment
 
 void CProjectAgentImp::SetLiftingLoopLocations(const CSegmentKey& segmentKey,Float64 left,Float64 right)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.Number(left, _T("left lifting point"));
+   m_Check.Number(right, _T("right lifting point"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set lifting loop locations"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( !IsEqual(pSegment->HandlingData.LeftLiftPoint,left) ||
         !IsEqual(pSegment->HandlingData.RightLiftPoint,right) )
@@ -9268,6 +9951,8 @@ void CProjectAgentImp::SetLiftingLoopLocations(const CSegmentKey& segmentKey,Flo
       pSegment->HandlingData.RightLiftPoint = right;
       Fire_GirderChanged(segmentKey,GCH_LIFTING_CONFIGURATION);
    }
+
+   edit.Commit();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -9288,6 +9973,11 @@ Float64 CProjectAgentImp::GetLeadingOverhang(const CSegmentKey& segmentKey) cons
 
 void CProjectAgentImp::SetTruckSupportLocations(const CSegmentKey& segmentKey,Float64 trailing,Float64 leading)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.Number(trailing, _T("trailing support point"));
+   m_Check.Number(leading, _T("leading support point"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set truck support locations"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( !IsEqual(pSegment->HandlingData.TrailingSupportPoint,trailing) ||
         !IsEqual(pSegment->HandlingData.LeadingSupportPoint,leading) )
@@ -9296,6 +9986,8 @@ void CProjectAgentImp::SetTruckSupportLocations(const CSegmentKey& segmentKey,Fl
       pSegment->HandlingData.LeadingSupportPoint = leading;
       Fire_GirderChanged(segmentKey,GCH_SHIPPING_CONFIGURATION);
    }
+
+   edit.Commit();
 }
 
 LPCTSTR CProjectAgentImp::GetHaulTruck(const CSegmentKey& segmentKey) const
@@ -9306,20 +9998,21 @@ LPCTSTR CProjectAgentImp::GetHaulTruck(const CSegmentKey& segmentKey) const
 
 void CProjectAgentImp::SetHaulTruck(const CSegmentKey& segmentKey,LPCTSTR lpszHaulTruck)
 {
+   m_Check.Segment(segmentKey);
+   m_Check.HaulTruckEntry(lpszHaulTruck);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set haul truck"));
+
    CPrecastSegmentData* pSegment = GetSegment(segmentKey);
    if ( pSegment->HandlingData.HaulTruckName != std::_tstring(lpszHaulTruck) )
    {
-      const HaulTruckLibrary* pHaulTruckLibrary = m_pLibMgr->GetHaulTruckLibrary();
-      release_library_entry(&m_LibObserver,pSegment->HandlingData.pHaulTruckLibraryEntry,*pHaulTruckLibrary);
-
+      CBridgeLibraryEntryScope entries(*this);
       pSegment->HandlingData.HaulTruckName = lpszHaulTruck;
-
-      const HaulTruckLibraryEntry* pHaulTruckEntry;
-      use_library_entry(&m_LibObserver,pSegment->HandlingData.HaulTruckName,&pHaulTruckEntry,*pHaulTruckLibrary);
-      pSegment->HandlingData.pHaulTruckLibraryEntry = pHaulTruckEntry;
+      entries.UseAgain();
 
       Fire_GirderChanged(segmentKey,GCH_SHIPPING_CONFIGURATION);
    }
+
+   edit.Commit();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -9330,7 +10023,7 @@ bool CProjectAgentImp::IsRatingEnabled() const
    for (int i = 0; i < (int)pgsTypes::lrLoadRatingTypeCount; i++)
    {
       pgsTypes::LoadRatingType ratingType = (pgsTypes::LoadRatingType)i;
-      if (m_bEnableRating[ratingType])
+      if (m_Rating.bEnableRating[ratingType])
       {
          return true;
       }
@@ -9340,62 +10033,84 @@ bool CProjectAgentImp::IsRatingEnabled() const
 
 bool CProjectAgentImp::IsRatingEnabled(pgsTypes::LoadRatingType ratingType) const
 {
-   return m_bEnableRating[ratingType];
+   return m_Rating.bEnableRating[ratingType];
 }
 
 void CProjectAgentImp::EnableRating(pgsTypes::LoadRatingType ratingType,bool bEnable)
 {
-   if ( m_bEnableRating[ratingType] != bEnable )
+   m_Check.EnumIndex(ratingType, pgsTypes::lrLoadRatingTypeCount, _T("load rating type"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Enable rating"));
+
+   if ( m_Rating.bEnableRating[ratingType] != bEnable )
    {
-      m_bEnableRating[ratingType] = bEnable;
+      m_Rating.bEnableRating[ratingType] = bEnable;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 std::_tstring CProjectAgentImp::GetRatingSpecification() const
 {
-   return m_RatingSpec;
+   return m_Rating.Name;
 }
 
 void CProjectAgentImp::SetRatingSpecification(const std::_tstring& spec)
 {
-   if ( m_RatingSpec != spec )
+   m_Check.RatingEntry(spec);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set rating specification"));
+
+   if ( m_Rating.Name != spec )
    {
       InitRatingSpecification(spec);
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::IncludePedestrianLiveLoad(bool bInclude)
 {
-   if ( m_bIncludePedestrianLiveLoad != bInclude )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Include pedestrian live load"));
+
+   if ( m_Rating.bIncludePedestrianLiveLoad != bInclude )
    {
-      m_bIncludePedestrianLiveLoad = bInclude;
+      m_Rating.bIncludePedestrianLiveLoad = bInclude;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::IncludePedestrianLiveLoad() const
 {
-   return m_bIncludePedestrianLiveLoad;
+   return m_Rating.bIncludePedestrianLiveLoad;
 }
 
 void CProjectAgentImp::SetADTT(Int16 adtt)
 {
-   if ( m_ADTT != adtt )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set ADTT"));
+
+   if ( m_Rating.ADTT != adtt )
    {
-      m_ADTT = adtt;
+      m_Rating.ADTT = adtt;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Int16 CProjectAgentImp::GetADTT() const
 {
-   return m_ADTT;
+   return m_Rating.ADTT;
 }
 
 void CProjectAgentImp::SetGirderConditionFactor(const CSegmentKey& girderKey,pgsTypes::ConditionFactorType conditionFactorType,Float64 conditionFactor)
 {
+   m_Check.Girder(girderKey);
+   m_Check.Positive(conditionFactor, _T("condition factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set girder condition factor"));
+
    CGirderGroupData* pGroup = m_BridgeDescription.GetGirderGroup(girderKey.groupIndex);
    CSplicedGirderData* pGirder = pGroup->GetGirder(girderKey.girderIndex);
 
@@ -9403,9 +10118,10 @@ void CProjectAgentImp::SetGirderConditionFactor(const CSegmentKey& girderKey,pgs
    {
       pGirder->SetConditionFactorType(conditionFactorType);
       pGirder->SetConditionFactor(conditionFactor);
-#pragma Reminder("UPDATE: fire an event???")
-      // change condition factor and see if load rating report refreshes
+      RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::GetGirderConditionFactor(const CSegmentKey& girderKey,pgsTypes::ConditionFactorType* pConditionFactorType,Float64 *pConditionFactor) const
@@ -9423,6 +10139,9 @@ Float64 CProjectAgentImp::GetGirderConditionFactor(const CSegmentKey& girderKey)
 
 void CProjectAgentImp::SetDeckConditionFactor(pgsTypes::ConditionFactorType conditionFactorType,Float64 conditionFactor)
 {
+   m_Check.Positive(conditionFactor, _T("condition factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set deck condition factor"));
+
    CDeckDescription2* pDeck = m_BridgeDescription.GetDeckDescription();
 
    if ( pDeck->Condition != conditionFactorType || !IsEqual(pDeck->ConditionFactor,conditionFactor) )
@@ -9432,6 +10151,8 @@ void CProjectAgentImp::SetDeckConditionFactor(pgsTypes::ConditionFactorType cond
 
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::GetDeckConditionFactor(pgsTypes::ConditionFactorType* pConditionFactorType,Float64 *pConditionFactor) const
@@ -9449,136 +10170,188 @@ Float64 CProjectAgentImp::GetDeckConditionFactor() const
 
 void CProjectAgentImp::SetSystemFactorFlexure(Float64 sysFactor)
 {
-   if ( !IsEqual(m_SystemFactorFlexure,sysFactor) )
+   m_Check.Positive(sysFactor, _T("system factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set system factor flexure"));
+
+   if ( !IsEqual(m_Rating.SystemFactorFlexure,sysFactor) )
    {
-      m_SystemFactorFlexure = sysFactor;
+      m_Rating.SystemFactorFlexure = sysFactor;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetSystemFactorFlexure() const
 {
-   return m_SystemFactorFlexure;
+   return m_Rating.SystemFactorFlexure;
 }
 
 void CProjectAgentImp::SetSystemFactorShear(Float64 sysFactor)
 {
-   if ( !IsEqual(m_SystemFactorShear,sysFactor) )
+   m_Check.Positive(sysFactor, _T("system factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set system factor shear"));
+
+   if ( !IsEqual(m_Rating.SystemFactorShear,sysFactor) )
    {
-      m_SystemFactorShear = sysFactor;
+      m_Rating.SystemFactorShear = sysFactor;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetSystemFactorShear() const
 {
-   return m_SystemFactorShear;
+   return m_Rating.SystemFactorShear;
 }
 
 void CProjectAgentImp::SetDeadLoadFactor(pgsTypes::LimitState ls,Float64 gDC)
 {
-   if ( !IsEqual(m_gDC[ls],gDC) )
+   m_Check.EnumIndex(ls, pgsTypes::LimitStateCount, _T("limit state"));
+   m_Check.Number(gDC, _T("load factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set dead load factor"));
+
+   if ( !IsEqual(m_Rating.gDC[ls],gDC) )
    {
-      m_gDC[ls] = gDC;
+      m_Rating.gDC[ls] = gDC;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetDeadLoadFactor(pgsTypes::LimitState ls) const
 {
-   return m_gDC[ls];
+   return m_Rating.gDC[ls];
 }
 
 void CProjectAgentImp::SetWearingSurfaceFactor(pgsTypes::LimitState ls,Float64 gDW)
 {
-   if ( !IsEqual(m_gDW[ls],gDW) )
+   m_Check.EnumIndex(ls, pgsTypes::LimitStateCount, _T("limit state"));
+   m_Check.Number(gDW, _T("load factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set wearing surface factor"));
+
+   if ( !IsEqual(m_Rating.gDW[ls],gDW) )
    {
-      m_gDW[ls] = gDW;
+      m_Rating.gDW[ls] = gDW;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetWearingSurfaceFactor(pgsTypes::LimitState ls) const
 {
-   return m_gDW[ls];
+   return m_Rating.gDW[ls];
 }
 
 void CProjectAgentImp::SetCreepFactor(pgsTypes::LimitState ls,Float64 gCR)
 {
-   if ( !IsEqual(m_gCR[ls],gCR) )
+   m_Check.EnumIndex(ls, pgsTypes::LimitStateCount, _T("limit state"));
+   m_Check.Number(gCR, _T("load factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set creep factor"));
+
+   if ( !IsEqual(m_Rating.gCR[ls],gCR) )
    {
-      m_gCR[ls] = gCR;
+      m_Rating.gCR[ls] = gCR;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetCreepFactor(pgsTypes::LimitState ls) const
 {
-   return m_gCR[ls];
+   return m_Rating.gCR[ls];
 }
 
 void CProjectAgentImp::SetShrinkageFactor(pgsTypes::LimitState ls,Float64 gSH)
 {
-   if ( !IsEqual(m_gSH[ls],gSH) )
+   m_Check.EnumIndex(ls, pgsTypes::LimitStateCount, _T("limit state"));
+   m_Check.Number(gSH, _T("load factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set shrinkage factor"));
+
+   if ( !IsEqual(m_Rating.gSH[ls],gSH) )
    {
-      m_gSH[ls] = gSH;
+      m_Rating.gSH[ls] = gSH;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetShrinkageFactor(pgsTypes::LimitState ls) const
 {
-   return m_gSH[ls];
+   return m_Rating.gSH[ls];
 }
 
 
 void CProjectAgentImp::SetRelaxationFactor(pgsTypes::LimitState ls,Float64 gRE)
 {
-   if ( !IsEqual(m_gRE[ls],gRE) )
+   m_Check.EnumIndex(ls, pgsTypes::LimitStateCount, _T("limit state"));
+   m_Check.Number(gRE, _T("load factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set relaxation factor"));
+
+   if ( !IsEqual(m_Rating.gRE[ls],gRE) )
    {
-      m_gRE[ls] = gRE;
+      m_Rating.gRE[ls] = gRE;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetRelaxationFactor(pgsTypes::LimitState ls) const
 {
-   return m_gRE[ls];
+   return m_Rating.gRE[ls];
 }
 
 void CProjectAgentImp::SetSecondaryEffectsFactor(pgsTypes::LimitState ls,Float64 gPS)
 {
-   if ( !IsEqual(m_gPS[ls],gPS) )
+   m_Check.EnumIndex(ls, pgsTypes::LimitStateCount, _T("limit state"));
+   m_Check.Number(gPS, _T("load factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set secondary effects factor"));
+
+   if ( !IsEqual(m_Rating.gPS[ls],gPS) )
    {
-      m_gPS[ls] = gPS;
+      m_Rating.gPS[ls] = gPS;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetSecondaryEffectsFactor(pgsTypes::LimitState ls) const
 {
-   return m_gPS[ls];
+   return m_Rating.gPS[ls];
 }
 
 void CProjectAgentImp::SetLiveLoadFactor(pgsTypes::LimitState ls,Float64 gLL)
 {
-   if ( !IsEqual(m_gLL[ls],gLL) )
+   m_Check.EnumIndex(ls, pgsTypes::LimitStateCount, _T("limit state"));
+   m_Check.Number(gLL, _T("load factor"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set live load factor"));
+
+   if ( !IsEqual(m_Rating.gLL[ls],gLL) )
    {
-      m_gLL[ls] = gLL;
+      m_Rating.gLL[ls] = gLL;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetLiveLoadFactor(pgsTypes::LimitState ls,bool bResolveIfDefault) const
 {
-   const RatingLibraryEntry* pRatingEntry = GetRatingEntry( m_RatingSpec.c_str() );
+   const RatingLibraryEntry* pRatingEntry = GetRatingEntry( m_Rating.Name.c_str() );
    return GetLiveLoadFactor(ls,GetSpecialPermitType(),GetADTT(),pRatingEntry,bResolveIfDefault);
 }
 
 Float64 CProjectAgentImp::GetLiveLoadFactor(pgsTypes::LimitState ls,pgsTypes::SpecialPermitType specialPermitType,Int16 adtt,const RatingLibraryEntry* pRatingEntry,bool bResolveIfDefault) const
 {
    // returns < 0 if needs to be computed from rating library entry
-   Float64 gLL = m_gLL[ls];
+   Float64 gLL = m_Rating.gLL[ls];
    if ( gLL < 0 && bResolveIfDefault )
    {
       pgsTypes::LoadRatingType ratingType = ::RatingTypeFromLimitState(ls);
@@ -9649,103 +10422,138 @@ Float64 CProjectAgentImp::GetLiveLoadFactor(pgsTypes::LimitState ls,pgsTypes::Sp
 
 void CProjectAgentImp::SetAllowableTensionCoefficient(pgsTypes::LoadRatingType ratingType,Float64 t,bool bLimitStress,Float64 fmax)
 {
+   m_Check.EnumIndex(ratingType, pgsTypes::lrLoadRatingTypeCount, _T("load rating type"));
+   m_Check.NotNegative(t, _T("tension stress coefficient"));
+   m_Check.Number(fmax, _T("limiting tension stress"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set allowable tension coefficient"));
+
    TensionStressParams params(t, bLimitStress, fmax);
-   if(m_AllowableTensileStress[ratingType] != params)
+   if(m_Rating.AllowableTensileStress[ratingType] != params)
    {
-      m_AllowableTensileStress[ratingType] = params;
+      m_Rating.AllowableTensileStress[ratingType] = params;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetAllowableTensionCoefficient(pgsTypes::LoadRatingType ratingType,bool* pbLimitStress,Float64* pfmax) const
 {
-   *pbLimitStress = m_AllowableTensileStress[ratingType].bLimitStress;
-   *pfmax = m_AllowableTensileStress[ratingType].fMax;
-   return m_AllowableTensileStress[ratingType].coefficient;
+   *pbLimitStress = m_Rating.AllowableTensileStress[ratingType].bLimitStress;
+   *pfmax = m_Rating.AllowableTensileStress[ratingType].fMax;
+   return m_Rating.AllowableTensileStress[ratingType].coefficient;
 }
 
 void CProjectAgentImp::RateForStress(pgsTypes::LoadRatingType ratingType,bool bRateForStress)
 {
-   if ( m_bRateForStress[ratingType] != bRateForStress )
+   m_Check.EnumIndex(ratingType, pgsTypes::lrLoadRatingTypeCount, _T("load rating type"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Rate for stress"));
+
+   if ( m_Rating.bRateForStress[ratingType] != bRateForStress )
    {
-      m_bRateForStress[ratingType] = bRateForStress;
+      m_Rating.bRateForStress[ratingType] = bRateForStress;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::RateForStress(pgsTypes::LoadRatingType ratingType) const
 {
-   return m_bRateForStress[ratingType];
+   return m_Rating.bRateForStress[ratingType];
 }
 
 void CProjectAgentImp::RateForShear(pgsTypes::LoadRatingType ratingType,bool bRateForShear)
 {
-   if ( m_bRateForShear[ratingType] != bRateForShear )
+   m_Check.EnumIndex(ratingType, pgsTypes::lrLoadRatingTypeCount, _T("load rating type"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Rate for shear"));
+
+   if ( m_Rating.bRateForShear[ratingType] != bRateForShear )
    {
-      m_bRateForShear[ratingType] = bRateForShear;
+      m_Rating.bRateForShear[ratingType] = bRateForShear;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::RateForShear(pgsTypes::LoadRatingType ratingType) const
 {
-   return m_bRateForShear[ratingType];
+   return m_Rating.bRateForShear[ratingType];
 }
 
 void CProjectAgentImp::ExcludeLegalLoadLaneLoading(bool bExclude)
 {
-   if ( m_bExcludeLegalLoadLaneLoading != bExclude )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Exclude legal load lane loading"));
+
+   if ( m_Rating.bExcludeLegalLoadLaneLoading != bExclude )
    {
-      m_bExcludeLegalLoadLaneLoading = bExclude;
+      m_Rating.bExcludeLegalLoadLaneLoading = bExclude;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::ExcludeLegalLoadLaneLoading() const
 {
-   return m_bExcludeLegalLoadLaneLoading;
+   return m_Rating.bExcludeLegalLoadLaneLoading;
 }
 
 void CProjectAgentImp::CheckYieldStress(pgsTypes::LoadRatingType ratingType,bool bCheckYieldStress)
 {
-   if ( m_bCheckYieldStress[ratingType] != bCheckYieldStress )
+   m_Check.EnumIndex(ratingType, pgsTypes::lrLoadRatingTypeCount, _T("load rating type"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Check yield stress"));
+
+   if ( m_Rating.bCheckYieldStress[ratingType] != bCheckYieldStress )
    {
-      m_bCheckYieldStress[ratingType] = bCheckYieldStress;
+      m_Rating.bCheckYieldStress[ratingType] = bCheckYieldStress;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::CheckYieldStress(pgsTypes::LoadRatingType ratingType) const
 {
-   return m_bCheckYieldStress[ratingType];
+   return m_Rating.bCheckYieldStress[ratingType];
 }
 
 void CProjectAgentImp::SetYieldStressLimitCoefficient(Float64 x)
 {
-   if ( !IsEqual(x,m_AllowableYieldStressCoefficient) )
+   m_Check.Positive(x, _T("yield stress limit coefficient"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set yield stress limit coefficient"));
+
+   if ( !IsEqual(x,m_Rating.AllowableYieldStressCoefficient) )
    {
-      m_AllowableYieldStressCoefficient = x;
+      m_Rating.AllowableYieldStressCoefficient = x;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetYieldStressLimitCoefficient() const
 {
-   return m_AllowableYieldStressCoefficient;
+   return m_Rating.AllowableYieldStressCoefficient;
 }
 
 void CProjectAgentImp::SetSpecialPermitType(pgsTypes::SpecialPermitType type)
 {
-   if ( type != m_SpecialPermitType )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set special permit type"));
+
+   if ( type != m_Rating.SpecialPermitType )
    {
-      m_SpecialPermitType = type;
+      m_Rating.SpecialPermitType = type;
       RatingSpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 pgsTypes::SpecialPermitType CProjectAgentImp::GetSpecialPermitType() const
 {
-   return m_SpecialPermitType;
+   return m_Rating.SpecialPermitType;
 }
 
 Float64 CProjectAgentImp::GetStrengthLiveLoadFactor(pgsTypes::LoadRatingType ratingType,AxleConfiguration& axleConfig) const
@@ -9924,18 +10732,21 @@ Float64 CProjectAgentImp::GetReactionServiceLiveLoadFactor(PierIndexType pierIdx
 //
 std::_tstring CProjectAgentImp::GetSpecification() const
 {
-   return m_Spec;
+   return m_Specification.Name;
 }
 
 void CProjectAgentImp::SetSpecification(const std::_tstring& spec)
 {
-   if ( m_Spec != spec )
+   m_Check.SpecificationEntry(spec);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set specification"));
+
+   if ( m_Specification.Name != spec )
    {
-      bool oldSpecTimeStepMethod = m_pSpecEntry->GetPrestressLossCriteria().LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP ? true : false;
+      bool oldSpecTimeStepMethod = m_Specification.pEntry->GetPrestressLossCriteria().LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP ? true : false;
       
       InitSpecification(spec);
       
-      bool newSpecTimeStepMethod = m_pSpecEntry->GetPrestressLossCriteria().LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP ? true : false;
+      bool newSpecTimeStepMethod = m_Specification.pEntry->GetPrestressLossCriteria().LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP ? true : false;
 
       if ( oldSpecTimeStepMethod == false && newSpecTimeStepMethod == true )
       {
@@ -9945,18 +10756,20 @@ void CProjectAgentImp::SetSpecification(const std::_tstring& spec)
       
       SpecificationChanged(true);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::GetTrafficBarrierDistribution(GirderIndexType* pNGirders,pgsTypes::TrafficBarrierDistribution* pDistType) const
 {
-   const auto& dead_load_distribution_criteria = m_pSpecEntry->GetDeadLoadDistributionCriteria();
+   const auto& dead_load_distribution_criteria = m_Specification.pEntry->GetDeadLoadDistributionCriteria();
    *pNGirders = dead_load_distribution_criteria.MaxGirdersTrafficBarrier;
    *pDistType = dead_load_distribution_criteria.TrafficBarrierDistribution;
 }
 
 pgsTypes::OverlayLoadDistributionType CProjectAgentImp::GetOverlayLoadDistributionType() const
 {
-   const auto& dead_load_distribution_criteria = m_pSpecEntry->GetDeadLoadDistributionCriteria();
+   const auto& dead_load_distribution_criteria = m_Specification.pEntry->GetDeadLoadDistributionCriteria();
    return dead_load_distribution_criteria.OverlayDistribution;
 }
 
@@ -9972,28 +10785,28 @@ pgsTypes::HaunchLoadComputationType CProjectAgentImp::GetHaunchLoadComputationTy
       }
       else
       {
-         const auto& haunch_criteria = m_pSpecEntry->GetHaunchCriteria();
+         const auto& haunch_criteria = m_Specification.pEntry->GetHaunchCriteria();
          return haunch_criteria.HaunchLoadComputationType;
       }
    }
    else
    {
       // Direct input
-      const auto& haunch_criteria = m_pSpecEntry->GetHaunchCriteria();
+      const auto& haunch_criteria = m_Specification.pEntry->GetHaunchCriteria();
       return haunch_criteria.HaunchLoadComputationType;
    }
 }
 
 Float64 CProjectAgentImp::GetCamberTolerance() const
 {
-   const auto& haunch_criteria = m_pSpecEntry->GetHaunchCriteria();
+   const auto& haunch_criteria = m_Specification.pEntry->GetHaunchCriteria();
    ATLASSERT(haunch_criteria.HaunchLoadComputationType == pgsTypes::hlcDetailedAnalysis);
    return haunch_criteria.HaunchLoadCamberTolerance;
 }
 
 Float64 CProjectAgentImp::GetHaunchLoadCamberFactor() const
 {
-   const auto& haunch_criteria = m_pSpecEntry->GetHaunchCriteria();
+   const auto& haunch_criteria = m_Specification.pEntry->GetHaunchCriteria();
    ATLASSERT( haunch_criteria.HaunchLoadComputationType == pgsTypes::hlcDetailedAnalysis);
    return haunch_criteria.HaunchLoadCamberFactor;
 }
@@ -10020,7 +10833,7 @@ bool CProjectAgentImp::IsAssumedExcessCamberInputEnabled(bool considerDeckType) 
 bool CProjectAgentImp::IsAssumedExcessCamberForLoad() const
 {
    GET_IFACE(IBridge,pBridge);
-   const auto& haunch_criteria = m_pSpecEntry->GetHaunchCriteria();
+   const auto& haunch_criteria = m_Specification.pEntry->GetHaunchCriteria();
    return pBridge->GetHaunchInputDepthType()==pgsTypes::hidACamber && haunch_criteria.HaunchLoadComputationType == pgsTypes::hlcDetailedAnalysis;
 }
 
@@ -10028,26 +10841,26 @@ bool CProjectAgentImp::IsAssumedExcessCamberForSectProps() const
 {
    GET_IFACE(IDocumentType, pDocType);
    bool bIsSplicedGirder = (pDocType->IsPGSpliceDocument() ? true : false);
-   const auto& haunch_criteria = m_pSpecEntry->GetHaunchCriteria();
+   const auto& haunch_criteria = m_Specification.pEntry->GetHaunchCriteria();
    return !bIsSplicedGirder && haunch_criteria.HaunchAnalysisSectionPropertiesType == pgsTypes::hspDetailedDescription;
 }
 
 void CProjectAgentImp::GetTaperedSolePlateRequirements(bool* pbCheckTaperedSolePlate, Float64* pTaperedSolePlateThreshold) const
 {
-   const auto& bearing_criteria = m_pSpecEntry->GetBearingCriteria();
+   const auto& bearing_criteria = m_Specification.pEntry->GetBearingCriteria();
    *pbCheckTaperedSolePlate = bearing_criteria.bAlertTaperedSolePlateRequirement;
    *pTaperedSolePlateThreshold = bearing_criteria.TaperedSolePlateInclinationThreshold;
 }
 
 void CProjectAgentImp::GetBearingCheckRequirements() const
 {
-    const auto& bearing_criteria = m_pSpecEntry->GetBearingCriteria();
+    const auto& bearing_criteria = m_Specification.pEntry->GetBearingCriteria();
     // placeholder so spec check reports and bearing objects can have access to bearing criteria
 }
 
 ISpecification::PrincipalWebStressCheckType CProjectAgentImp::GetPrincipalWebStressCheckType(const CSegmentKey& segmentKey) const
 {
-   const auto& principal_tension_stress_criteria = m_pSpecEntry->GetPrincipalTensionStressCriteria();
+   const auto& principal_tension_stress_criteria = m_Specification.pEntry->GetPrincipalTensionStressCriteria();
 
    // spliced girder files always analyze principal web stress
    GET_IFACE(IDocumentType, pDocType);
@@ -10117,31 +10930,35 @@ ISpecification::PrincipalWebStressCheckType CProjectAgentImp::GetPrincipalWebStr
 
 WBFL::LRFD::BDSManager::Edition CProjectAgentImp::GetSpecificationType() const
 {
-   return m_pSpecEntry->GetSpecificationCriteria().GetEdition();
+   return m_Specification.pEntry->GetSpecificationCriteria().GetEdition();
 }
 
 Uint16 CProjectAgentImp::GetMomentCapacityMethod() const
 {
-   return m_pSpecEntry->GetMomentCapacityCriteria().OverReinforcedMomentCapacity == 0 ? LRFD_METHOD : WSDOT_METHOD;
+   return m_Specification.pEntry->GetMomentCapacityCriteria().OverReinforcedMomentCapacity == 0 ? LRFD_METHOD : WSDOT_METHOD;
 }
 
 void CProjectAgentImp::SetAnalysisType(pgsTypes::AnalysisType analysisType)
 {
-   if ( m_AnalysisType != analysisType )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set analysis type"));
+
+   if ( m_Specification.AnalysisType != analysisType )
    {
-      m_AnalysisType = analysisType;
+      m_Specification.AnalysisType = analysisType;
       Fire_AnalysisTypeChanged();
    }
+
+   edit.Commit();
 }
 
 pgsTypes::AnalysisType CProjectAgentImp::GetAnalysisType() const
 {
-   return m_AnalysisType;
+   return m_Specification.AnalysisType;
 }
 
 const SlabOffsetCriteria& CProjectAgentImp::GetSlabOffsetCriteria() const
 {
-   return m_pSpecEntry->GetSlabOffsetCriteria();
+   return m_Specification.pEntry->GetSlabOffsetCriteria();
 }
 
 bool CProjectAgentImp::DesignSlabHaunch() const
@@ -10166,7 +10983,7 @@ std::vector<arDesignOptions> CProjectAgentImp::GetDesignOptions(const CGirderKey
    std::vector<arDesignOptions> options;
 
    GET_IFACE(ILibrary,pLib);
-   const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(m_Spec.c_str());
+   const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(m_Specification.Name.c_str());
 
    const auto& lifting_criteria = pSpecEntry->GetLiftingCriteria();
    const auto& harped_strand_design_criteria = pSpecEntry->GetHarpedStrandDesignCriteria();
@@ -10301,8 +11118,8 @@ void CProjectAgentImp::EnumLiveLoadNames( std::vector<std::_tstring>* pNames) co
    const LiveLoadLibrary& prj_lib = *(m_pLibMgr->GetLiveLoadLibrary());
    psglibCreateLibNameEnum( pNames, prj_lib);
 
-   std::vector<std::_tstring>::const_iterator iter(m_ReservedLiveLoads.begin());
-   for ( ; iter != m_ReservedLiveLoads.end(); iter++ )
+   std::vector<std::_tstring>::const_iterator iter(m_LiveLoads.ReservedLiveLoads.begin());
+   for ( ; iter != m_LiveLoads.ReservedLiveLoads.end(); iter++ )
    {
       pNames->insert(pNames->begin(),*iter);
    }
@@ -10615,69 +11432,85 @@ const HaulTruckLibraryEntry* CProjectAgentImp::GetHaulTruckEntry(LPCTSTR lpszNam
 //
 void CProjectAgentImp::SetDuctilityFactor(ILoadModifiers::Level level,Float64 value)
 {
-   if ( level != m_DuctilityLevel || !IsEqual(m_DuctilityFactor,value) )
+   m_Check.Positive(value, _T("load modifier"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set ductility factor"));
+
+   if ( level != m_LoadModifiers.DuctilityLevel || !IsEqual(m_LoadModifiers.DuctilityFactor,value) )
    {
-      m_DuctilityLevel = level;
-      m_DuctilityFactor = value;
+      m_LoadModifiers.DuctilityLevel = level;
+      m_LoadModifiers.DuctilityFactor = value;
       Fire_LoadModifiersChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetImportanceFactor(ILoadModifiers::Level level,Float64 value)
 {
-   if ( level != m_ImportanceLevel || !IsEqual(m_ImportanceFactor,value) )
+   m_Check.Positive(value, _T("load modifier"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set importance factor"));
+
+   if ( level != m_LoadModifiers.ImportanceLevel || !IsEqual(m_LoadModifiers.ImportanceFactor,value) )
    {
-      m_ImportanceLevel = level;
-      m_ImportanceFactor = value;
+      m_LoadModifiers.ImportanceLevel = level;
+      m_LoadModifiers.ImportanceFactor = value;
       Fire_LoadModifiersChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetRedundancyFactor(ILoadModifiers::Level level,Float64 value)
 {
-   if ( level != m_RedundancyLevel || !IsEqual(m_RedundancyFactor,value) )
+   m_Check.Positive(value, _T("load modifier"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set redundancy factor"));
+
+   if ( level != m_LoadModifiers.RedundancyLevel || !IsEqual(m_LoadModifiers.RedundancyFactor,value) )
    {
-      m_RedundancyLevel = level;
-      m_RedundancyFactor = value;
+      m_LoadModifiers.RedundancyLevel = level;
+      m_LoadModifiers.RedundancyFactor = value;
       Fire_LoadModifiersChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetDuctilityFactor() const
 {
-   return m_DuctilityFactor;
+   return m_LoadModifiers.DuctilityFactor;
 }
 
 Float64 CProjectAgentImp::GetImportanceFactor() const
 {
-   return m_ImportanceFactor;
+   return m_LoadModifiers.ImportanceFactor;
 }
 
 Float64 CProjectAgentImp::GetRedundancyFactor() const
 {
-   return m_RedundancyFactor;
+   return m_LoadModifiers.RedundancyFactor;
 }
 
 ILoadModifiers::Level CProjectAgentImp::GetDuctilityLevel() const
 {
-   return m_DuctilityLevel;
+   return m_LoadModifiers.DuctilityLevel;
 }
 
 ILoadModifiers::Level CProjectAgentImp::GetImportanceLevel() const
 {
-   return m_ImportanceLevel;
+   return m_LoadModifiers.ImportanceLevel;
 }
 
 ILoadModifiers::Level CProjectAgentImp::GetRedundancyLevel() const
 {
-   return m_RedundancyLevel;
+   return m_LoadModifiers.RedundancyLevel;
 }
 
 ////////////////////////////////////////////////////////////////////////
 // IImportProjectLibrary
 bool CProjectAgentImp::ImportProjectLibraries(IStructuredLoad* pStrLoad)
 {
-   return psglibImportEntries(pStrLoad,m_pLibMgr);
+   GET_IFACE(IEAFNotification, pNotification);
+   return psglibImportEntries(pStrLoad,m_pLibMgr,pNotification->GetNotificationService());
 }
 
 //////////////////////////////////////////////////////////////////
@@ -10688,10 +11521,10 @@ void CProjectAgentImp::SpecificationChanged(bool bFireEvent)
    UpdateStrandMaterial();
    VerifyRebarGrade();
 
-   if ( m_pSpecEntry->GetPrestressLossCriteria().LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP)
+   if ( m_Specification.pEntry->GetPrestressLossCriteria().LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP)
    {
       // analysis type must be continuous if the spec is using the time step loss method
-      m_AnalysisType = pgsTypes::Continuous;
+      m_Specification.AnalysisType = pgsTypes::Continuous;
 
       // future overlay is not a valid wearing surface type for time step loss method
       if (m_BridgeDescription.GetDeckDescription()->WearingSurface == pgsTypes::wstFutureOverlay)
@@ -10700,7 +11533,7 @@ void CProjectAgentImp::SpecificationChanged(bool bFireEvent)
       }
    }
 
-   if ( m_pSpecEntry->GetPrestressLossCriteria().LossMethod != PrestressLossCriteria::LossMethodType::TIME_STEP )
+   if ( m_Specification.pEntry->GetPrestressLossCriteria().LossMethod != PrestressLossCriteria::LossMethodType::TIME_STEP )
    {
       // the timeline is based on settings in the project criteria for non-time-step loss methods (using the Creep and Camber timing parameters)
       CreatePrecastGirderBridgeTimelineEvents();
@@ -10749,8 +11582,14 @@ IndexType CProjectAgentImp::GetPointLoadCount() const
 
 IndexType CProjectAgentImp::AddPointLoad(EventIDType eventID,const CPointLoadData& pld)
 {
+   m_Check.EventID(eventID);
+   m_Check.LoadPlace(pld.m_SpanKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Add point load"));
+
    IndexType idx = m_LoadManager.AddPointLoad(eventID,pld);
    FireContinuityRelatedSpanChange(pld.m_SpanKey,GCH_LOADING_ADDED);
+
+   edit.Commit();
    return idx;
 }
 
@@ -10776,6 +11615,11 @@ EventIDType CProjectAgentImp::GetPointLoadEventID(LoadIDType loadID) const
 
 void CProjectAgentImp::UpdatePointLoad(IndexType idx, EventIDType eventID,const CPointLoadData& pld)
 {
+   m_Check.PointLoad(idx);
+   m_Check.EventID(eventID);
+   m_Check.LoadPlace(pld.m_SpanKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Update point load"));
+
    bool bMovedGirders;
    CSpanKey prevKey;
    if ( m_LoadManager.UpdatePointLoad(idx,eventID,pld,&bMovedGirders,&prevKey) )
@@ -10788,10 +11632,17 @@ void CProjectAgentImp::UpdatePointLoad(IndexType idx, EventIDType eventID,const 
 
       FireContinuityRelatedSpanChange(pld.m_SpanKey,GCH_LOADING_CHANGED);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::UpdatePointLoadByID(LoadIDType loadID, EventIDType eventID, const CPointLoadData& pld)
 {
+   m_Check.PointLoadID(loadID);
+   m_Check.EventID(eventID);
+   m_Check.LoadPlace(pld.m_SpanKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Update point load"));
+
    bool bMovedGirders;
    CSpanKey prevKey;
    if (m_LoadManager.UpdatePointLoadByID(loadID, eventID, pld, &bMovedGirders, &prevKey))
@@ -10804,20 +11655,32 @@ void CProjectAgentImp::UpdatePointLoadByID(LoadIDType loadID, EventIDType eventI
 
       FireContinuityRelatedSpanChange(pld.m_SpanKey, GCH_LOADING_CHANGED);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::DeletePointLoad(IndexType idx)
 {
+   m_Check.PointLoad(idx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Delete point load"));
+
    CSpanKey key;
    m_LoadManager.DeletePointLoad(idx,&key);
    FireContinuityRelatedSpanChange(key,GCH_LOADING_REMOVED);
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::DeletePointLoadByID(LoadIDType loadID)
 {
+   m_Check.PointLoadID(loadID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Delete point load"));
+
    CSpanKey key;
    m_LoadManager.DeletePointLoadByID(loadID, &key);
    FireContinuityRelatedSpanChange(key, GCH_LOADING_REMOVED);
+
+   edit.Commit();
 }
 
 std::vector<CPointLoadData> CProjectAgentImp::GetPointLoads(const CSpanKey& spanKey) const
@@ -10832,8 +11695,14 @@ IndexType CProjectAgentImp::GetDistributedLoadCount() const
 
 IndexType CProjectAgentImp::AddDistributedLoad(EventIDType eventID,const CDistributedLoadData& pld)
 {
+   m_Check.EventID(eventID);
+   m_Check.LoadPlace(pld.m_SpanKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Add distributed load"));
+
    IndexType idx = m_LoadManager.AddDistributedLoad(eventID,pld);
    FireContinuityRelatedSpanChange(pld.m_SpanKey,GCH_LOADING_ADDED);
+
+   edit.Commit();
    return idx;
 }
 
@@ -10859,6 +11728,11 @@ EventIDType CProjectAgentImp::GetDistributedLoadEventID(LoadIDType loadID) const
 
 void CProjectAgentImp::UpdateDistributedLoad(IndexType idx, EventIDType eventID,const CDistributedLoadData& pld)
 {
+   m_Check.DistributedLoad(idx);
+   m_Check.EventID(eventID);
+   m_Check.LoadPlace(pld.m_SpanKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Update distributed load"));
+
    bool bMovedGirder;
    CSpanKey prevKey;
    if ( m_LoadManager.UpdateDistributedLoad(idx,eventID,pld,&bMovedGirder,&prevKey) )
@@ -10869,10 +11743,17 @@ void CProjectAgentImp::UpdateDistributedLoad(IndexType idx, EventIDType eventID,
       }
       FireContinuityRelatedSpanChange(pld.m_SpanKey,GCH_LOADING_CHANGED);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::UpdateDistributedLoadByID(LoadIDType loadID, EventIDType eventID, const CDistributedLoadData& pld)
 {
+   m_Check.DistributedLoadID(loadID);
+   m_Check.EventID(eventID);
+   m_Check.LoadPlace(pld.m_SpanKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Update distributed load"));
+
    bool bMovedGirder;
    CSpanKey prevKey;
    if (m_LoadManager.UpdateDistributedLoadByID(loadID, eventID, pld, &bMovedGirder, &prevKey))
@@ -10883,20 +11764,32 @@ void CProjectAgentImp::UpdateDistributedLoadByID(LoadIDType loadID, EventIDType 
       }
       FireContinuityRelatedSpanChange(pld.m_SpanKey, GCH_LOADING_CHANGED);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::DeleteDistributedLoad(IndexType idx)
 {
+   m_Check.DistributedLoad(idx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Delete distributed load"));
+
    CSpanKey key;
    m_LoadManager.DeleteDistributedLoad(idx, &key);
    FireContinuityRelatedSpanChange(key, GCH_LOADING_REMOVED);
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::DeleteDistributedLoadByID(LoadIDType loadID)
 {
+   m_Check.DistributedLoadID(loadID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Delete distributed load"));
+
    CSpanKey key;
    m_LoadManager.DeleteDistributedLoadByID(loadID, &key);
    FireContinuityRelatedSpanChange(key, GCH_LOADING_REMOVED);
+
+   edit.Commit();
 }
 
 std::vector<CDistributedLoadData> CProjectAgentImp::GetDistributedLoads(const CSpanKey& spanKey) const
@@ -10911,8 +11804,14 @@ IndexType CProjectAgentImp::GetMomentLoadCount() const
 
 IndexType CProjectAgentImp::AddMomentLoad(EventIDType eventID,const CMomentLoadData& pld)
 {
+   m_Check.EventID(eventID);
+   m_Check.LoadPlace(pld.m_SpanKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Add moment load"));
+
    IndexType idx = m_LoadManager.AddMomentLoad(eventID,pld);
    FireContinuityRelatedSpanChange(pld.m_SpanKey,GCH_LOADING_ADDED);
+
+   edit.Commit();
    return idx;
 }
 
@@ -10938,6 +11837,11 @@ EventIDType CProjectAgentImp::GetMomentLoadEventID(LoadIDType loadID) const
 
 void CProjectAgentImp::UpdateMomentLoad(IndexType idx, EventIDType eventID,const CMomentLoadData& pld)
 {
+   m_Check.MomentLoad(idx);
+   m_Check.EventID(eventID);
+   m_Check.LoadPlace(pld.m_SpanKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Update moment load"));
+
    bool bMovedGirder;
    CSpanKey prevKey;
    if ( m_LoadManager.UpdateMomentLoad(idx,eventID,pld,&bMovedGirder,&prevKey) )
@@ -10948,10 +11852,17 @@ void CProjectAgentImp::UpdateMomentLoad(IndexType idx, EventIDType eventID,const
       }
       FireContinuityRelatedSpanChange(pld.m_SpanKey,GCH_LOADING_CHANGED);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::UpdateMomentLoadByID(LoadIDType loadID, EventIDType eventID, const CMomentLoadData& pld)
 {
+   m_Check.MomentLoadID(loadID);
+   m_Check.EventID(eventID);
+   m_Check.LoadPlace(pld.m_SpanKey);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Update moment load"));
+
    bool bMovedGirder;
    CSpanKey prevKey;
    if (m_LoadManager.UpdateMomentLoadByID(loadID, eventID, pld, &bMovedGirder, &prevKey))
@@ -10962,20 +11873,32 @@ void CProjectAgentImp::UpdateMomentLoadByID(LoadIDType loadID, EventIDType event
       }
       FireContinuityRelatedSpanChange(pld.m_SpanKey, GCH_LOADING_CHANGED);
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::DeleteMomentLoad(IndexType idx)
 {
+   m_Check.MomentLoad(idx);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Delete moment load"));
+
    CSpanKey key;
    m_LoadManager.DeleteMomentLoad(idx, &key);
    FireContinuityRelatedSpanChange(key, GCH_LOADING_REMOVED);
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::DeleteMomentLoadByID(LoadIDType loadID)
 {
+   m_Check.MomentLoadID(loadID);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Delete moment load"));
+
    CSpanKey key;
    m_LoadManager.DeleteMomentLoadByID(loadID, &key);
    FireContinuityRelatedSpanChange(key, GCH_LOADING_REMOVED);
+
+   edit.Commit();
 }
 
 std::vector<CMomentLoadData> CProjectAgentImp::GetMomentLoads(const CSpanKey& spanKey) const
@@ -10985,11 +11908,16 @@ std::vector<CMomentLoadData> CProjectAgentImp::GetMomentLoads(const CSpanKey& sp
 
 void CProjectAgentImp::SetConstructionLoad(Float64 load)
 {
+   m_Check.Number(load, _T("construction load"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set construction load"));
+
    if ( !IsEqual(load,m_ConstructionLoad) )
    {
       m_ConstructionLoad = load;
       Fire_ConstructionLoadChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetConstructionLoad() const
@@ -10999,6 +11927,13 @@ Float64 CProjectAgentImp::GetConstructionLoad() const
 
 ////////////////////////////////////////////////////////////////////////
 // IEvents
+std::shared_ptr<IUIEvents> CProjectAgentImp::GetUIEvents()
+{
+   // Every edit asks for it, and the broker logs a warning each time an interface isn't found, so it is looked up once
+   if (!m_pUIEvents) m_pUIEvents = m_pBroker->FindInterface<IUIEvents>(IID_IUIEvents);
+   return m_pUIEvents->lock();
+}
+
 void CProjectAgentImp::HoldEvents()
 {
    ATLASSERT(0 <= m_EventHoldCount);
@@ -11007,8 +11942,7 @@ void CProjectAgentImp::HoldEvents()
 
    Fire_OnHoldEvents();
 
-   GET_IFACE(IUIEvents,pUIEvents);
-   pUIEvents->HoldEvents(true);
+   if (auto pUIEvents = GetUIEvents()) pUIEvents->HoldEvents(true);
 }
 
 void CProjectAgentImp::FirePendingEvents()
@@ -11063,12 +11997,9 @@ void CProjectAgentImp::FirePendingEvents()
          {
             // eliminate duplicates
             m_PendingBridgeChangedHints.erase(std::unique(m_PendingBridgeChangedHints.begin(), m_PendingBridgeChangedHints.end()), m_PendingBridgeChangedHints.end());
-            std::vector<CBridgeChangedHint*>::iterator iter(m_PendingBridgeChangedHints.begin());
-            std::vector<CBridgeChangedHint*>::iterator end(m_PendingBridgeChangedHints.end());
-            for (; iter != end; iter++)
+            for (auto& hint : m_PendingBridgeChangedHints)
             {
-               CBridgeChangedHint* pHint = *iter;
-               Fire_BridgeChanged(pHint);
+               Fire_BridgeChanged(hint.release()); // deletes it
             }
             m_PendingBridgeChangedHints.clear();
          }
@@ -11082,7 +12013,14 @@ void CProjectAgentImp::FirePendingEvents()
 
          if (WBFL::System::IsAnySet(m_PendingEvents, EVT_SPECIFICATION))
          {
-            SpecificationChanged(true);
+            if (m_Edits.IsFiringEvents())
+            {
+               Fire_SpecificationChanged(); // the edit has updated the data that depends on it
+            }
+            else
+            {
+               SpecificationChanged(true);
+            }
          }
 
          if (WBFL::System::IsAnySet(m_PendingEvents, EVT_RATING_SPECIFICATION))
@@ -11135,11 +12073,11 @@ void CProjectAgentImp::FirePendingEvents()
 
       Fire_OnFirePendingEvents();
 
-      GET_IFACE(IUIEvents, pUIEvents);
-      pUIEvents->FirePendingEvents();
+      if (auto pUIEvents = GetUIEvents()) pUIEvents->FirePendingEvents();
    }
-   catch (...)
+   catch (...) // conformance: the events that are left aren't kept for the next change; the exception goes on unchanged
    {
+      m_PendingBridgeChangedHints.clear();
       m_PendingEventsHash.clear();
       m_PendingEvents = 0;
 
@@ -11154,51 +12092,51 @@ void CProjectAgentImp::CancelPendingEvents()
    if ( m_EventHoldCount <= 0 && !m_bFiringEvents )
    {
       m_EventHoldCount = 0;
+      m_PendingBridgeChangedHints.clear();
       m_PendingEventsHash.clear();
       m_PendingEvents = 0;
    }
 
    Fire_OnCancelPendingEvents();
 
-   GET_IFACE(IUIEvents,pUIEvents);
-   pUIEvents->CancelPendingEvents();
+   if (auto pUIEvents = GetUIEvents()) pUIEvents->CancelPendingEvents();
 }
 
 ////////////////////////////////////////////////////////////////////////
 // ILimits
 Float64 CProjectAgentImp::GetMaxSlabFc(pgsTypes::ConcreteType concType) const
 {
-   return m_pSpecEntry->GetLimitsCriteria().MaxSlabFc[concType];
+   return m_Specification.pEntry->GetLimitsCriteria().MaxSlabFc[concType];
 }
 
 Float64 CProjectAgentImp::GetMaxSegmentFci(pgsTypes::ConcreteType concType) const
 {
-   return m_pSpecEntry->GetLimitsCriteria().MaxSegmentFci[concType];
+   return m_Specification.pEntry->GetLimitsCriteria().MaxSegmentFci[concType];
 }
 
 Float64 CProjectAgentImp::GetMaxSegmentFc(pgsTypes::ConcreteType concType) const
 {
-   return m_pSpecEntry->GetLimitsCriteria().MaxSegmentFc[concType];
+   return m_Specification.pEntry->GetLimitsCriteria().MaxSegmentFc[concType];
 }
 
 Float64 CProjectAgentImp::GetMaxClosureFci(pgsTypes::ConcreteType concType) const
 {
-   return m_pSpecEntry->GetLimitsCriteria().MaxClosureFci[concType];
+   return m_Specification.pEntry->GetLimitsCriteria().MaxClosureFci[concType];
 }
 
 Float64 CProjectAgentImp::GetMaxClosureFc(pgsTypes::ConcreteType concType) const
 {
-   return m_pSpecEntry->GetLimitsCriteria().MaxClosureFc[concType];
+   return m_Specification.pEntry->GetLimitsCriteria().MaxClosureFc[concType];
 }
 
 Float64 CProjectAgentImp::GetMaxConcreteUnitWeight(pgsTypes::ConcreteType concType) const
 {
-   return m_pSpecEntry->GetLimitsCriteria().MaxConcreteUnitWeight[concType];
+   return m_Specification.pEntry->GetLimitsCriteria().MaxConcreteUnitWeight[concType];
 }
 
 Float64 CProjectAgentImp::GetMaxConcreteAggSize(pgsTypes::ConcreteType concType) const
 {
-   return m_pSpecEntry->GetLimitsCriteria().MaxConcreteAggSize[concType];
+   return m_Specification.pEntry->GetLimitsCriteria().MaxConcreteAggSize[concType];
 }
 
 /////////////////////////////////////////////////////////////////////////
@@ -11235,14 +12173,21 @@ const CLoadFactors* CProjectAgentImp::GetLoadFactors() const
 
 void CProjectAgentImp::SetLoadFactors(const CLoadFactors& loadFactors)
 {
-   m_LoadFactors = loadFactors;
-   Fire_LoadModifiersChanged(); // not exactly the right event, but will cause everything to be re combined
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set load factors"));
+
+   if (m_LoadFactors != loadFactors)
+   {
+      m_LoadFactors = loadFactors;
+      Fire_LoadModifiersChanged(); // not exactly the right event, but will cause everything to be re combined
+   }
+
+   edit.Commit();
 }
 
 // ILiveLoads
 bool CProjectAgentImp::IsLiveLoadDefined(pgsTypes::LiveLoadType llType) const
 {
-   if ( m_SelectedLiveLoads[llType].empty() )
+   if ( m_LiveLoads.SelectedLiveLoads[llType].empty() )
    {
       return false;
    }
@@ -11255,11 +12200,11 @@ ILiveLoads::PedestrianLoadApplicationType CProjectAgentImp::GetPedestrianLoadApp
    if (llType<pgsTypes::lltDesign || llType>pgsTypes::lltFatigue)
    {
       // Rating Live Loads
-      return m_bIncludePedestrianLiveLoad ? ILiveLoads::PedConcurrentWithVehicular : ILiveLoads::PedDontApply;
+      return m_Rating.bIncludePedestrianLiveLoad ? ILiveLoads::PedConcurrentWithVehicular : ILiveLoads::PedDontApply;
    }
    else
    {
-      return m_PedestrianLoadApplicationType[llType];
+      return m_LiveLoads.PedestrianLoadApplicationType[llType];
    }
 }
 
@@ -11268,25 +12213,28 @@ void CProjectAgentImp::SetPedestrianLoadApplication(pgsTypes::LiveLoadType llTyp
    if (llType<pgsTypes::lltDesign || llType>pgsTypes::lltFatigue)
    {
       // This function is not applicable for Rating Live Loads
-      ATLASSERT(false);
+      PGS_THROW_INPUT(InvalidValue, _T("The pedestrian load application is only for the design, permit and fatigue live loads."), { {_T("live load type"), (Int32)llType} });
    }
-   else
+
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set pedestrian load application"));
+
+   if (m_LiveLoads.PedestrianLoadApplicationType[llType] != PedLoad)
    {
-      if (m_PedestrianLoadApplicationType[llType] != PedLoad)
-      {
-         m_PedestrianLoadApplicationType[llType] = PedLoad;
-         Fire_LiveLoadChanged();
-      }
+      m_LiveLoads.PedestrianLoadApplicationType[llType] = PedLoad;
+      Fire_LiveLoadChanged();
    }
+
+
+   edit.Commit();
 }
 
 std::vector<std::_tstring> CProjectAgentImp::GetLiveLoadNames(pgsTypes::LiveLoadType llType) const
 {
    std::vector<std::_tstring> strNames;
-   strNames.reserve(m_SelectedLiveLoads[llType].size());
+   strNames.reserve(m_LiveLoads.SelectedLiveLoads[llType].size());
 
-   LiveLoadSelectionIterator iter(m_SelectedLiveLoads[llType].begin());
-   LiveLoadSelectionIterator iterEnd(m_SelectedLiveLoads[llType].end());
+   LiveLoadSelectionIterator iter(m_LiveLoads.SelectedLiveLoads[llType].begin());
+   LiveLoadSelectionIterator iterEnd(m_LiveLoads.SelectedLiveLoads[llType].end());
    for ( ; iter != iterEnd; iter++ )
    {
       const LiveLoadSelection& lls = *iter;
@@ -11299,12 +12247,16 @@ std::vector<std::_tstring> CProjectAgentImp::GetLiveLoadNames(pgsTypes::LiveLoad
 
 void CProjectAgentImp::SetLiveLoadNames(pgsTypes::LiveLoadType llType,const std::vector<std::_tstring>& names)
 {
+   m_Check.EnumIndex(llType, pgsTypes::lltLiveLoadTypeCount, _T("live load type"));
+   for (const auto& name : names) if (!IsReservedLiveLoad(name)) m_Check.LiveLoadEntry(name);
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set live load names"));
+
    bool change = false;
 
    // first see of any data has changed
-   if (names.size() == m_SelectedLiveLoads[llType].size())
+   if (names.size() == m_LiveLoads.SelectedLiveLoads[llType].size())
    {
-      for (const auto& selection : m_SelectedLiveLoads[llType])
+      for (const auto& selection : m_LiveLoads.SelectedLiveLoads[llType])
       {
          std::vector<std::_tstring>::const_iterator its = std::find(names.begin(), names.end(), selection.EntryName);
          if (its == names.end())
@@ -11324,7 +12276,7 @@ void CProjectAgentImp::SetLiveLoadNames(pgsTypes::LiveLoadType llType,const std:
       LiveLoadLibrary* pLiveLoadLibrary = m_pLibMgr->GetLiveLoadLibrary();
 
       // one of the selected entries have changed - first release all entries
-      for (const auto& selection : m_SelectedLiveLoads[llType])
+      for (const auto& selection : m_LiveLoads.SelectedLiveLoads[llType])
       {
          if ( selection.pEntry != nullptr )
          {
@@ -11334,7 +12286,7 @@ void CProjectAgentImp::SetLiveLoadNames(pgsTypes::LiveLoadType llType,const std:
          }
       }
 
-      m_SelectedLiveLoads[llType].clear();
+      m_LiveLoads.SelectedLiveLoads[llType].clear();
 
       // add new references
       std::vector<std::_tstring>::const_iterator its(names.begin());
@@ -11354,45 +12306,59 @@ void CProjectAgentImp::SetLiveLoadNames(pgsTypes::LiveLoadType llType,const std:
                                *pLiveLoadLibrary);
          }
 
-         m_SelectedLiveLoads[llType].insert(selection);
+         m_LiveLoads.SelectedLiveLoads[llType].insert(selection);
       }
 
       Fire_LiveLoadChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetTruckImpact(pgsTypes::LiveLoadType llType) const
 {
-   return m_TruckImpact[llType];
+   return m_LiveLoads.TruckImpact[llType];
 }
 
 void CProjectAgentImp::SetTruckImpact(pgsTypes::LiveLoadType llType,Float64 impact)
 {
-   if ( !IsEqual(m_TruckImpact[llType],impact) )
+   m_Check.EnumIndex(llType, pgsTypes::lltLiveLoadTypeCount, _T("live load type"));
+   m_Check.Number(impact, _T("dynamic load allowance"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set truck impact"));
+
+   if ( !IsEqual(m_LiveLoads.TruckImpact[llType],impact) )
    {
-      m_TruckImpact[llType] = impact;
+      m_LiveLoads.TruckImpact[llType] = impact;
       Fire_LiveLoadChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetLaneImpact(pgsTypes::LiveLoadType llType) const
 {
-   return m_LaneImpact[llType];
+   return m_LiveLoads.LaneImpact[llType];
 }
 
 void CProjectAgentImp::SetLaneImpact(pgsTypes::LiveLoadType llType,Float64 impact)
 {
-   if ( !IsEqual(m_LaneImpact[llType],impact) )
+   m_Check.EnumIndex(llType, pgsTypes::lltLiveLoadTypeCount, _T("live load type"));
+   m_Check.Number(impact, _T("dynamic load allowance"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set lane impact"));
+
+   if ( !IsEqual(m_LiveLoads.LaneImpact[llType],impact) )
    {
-      m_LaneImpact[llType] = impact;
+      m_LiveLoads.LaneImpact[llType] = impact;
       Fire_LiveLoadChanged();
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::IsReservedLiveLoad(const std::_tstring& strName) const
 {
-   std::vector<std::_tstring>::const_iterator iter(m_ReservedLiveLoads.begin());
-   std::vector<std::_tstring>::const_iterator iter_end(m_ReservedLiveLoads.end());
+   std::vector<std::_tstring>::const_iterator iter(m_LiveLoads.ReservedLiveLoads.begin());
+   std::vector<std::_tstring>::const_iterator iter_end(m_LiveLoads.ReservedLiveLoads.end());
    for ( ; iter != iter_end; iter++ )
    {
       const std::_tstring& rname = *iter;
@@ -11407,16 +12373,20 @@ bool CProjectAgentImp::IsReservedLiveLoad(const std::_tstring& strName) const
 
 void CProjectAgentImp::SetRangeOfApplicabilityAction(WBFL::LRFD::RangeOfApplicabilityAction action)
 {
-   if ( m_RangeOfApplicabilityAction != action )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set range of applicability action"));
+
+   if ( m_Specification.RangeOfApplicabilityAction != action )
    {
-      m_RangeOfApplicabilityAction = action;
+      m_Specification.RangeOfApplicabilityAction = action;
       Fire_LiveLoadChanged();
    }
+
+   edit.Commit();
 }
 
 WBFL::LRFD::RangeOfApplicabilityAction CProjectAgentImp::GetRangeOfApplicabilityAction() const
 {
-   return m_RangeOfApplicabilityAction;
+   return m_Specification.RangeOfApplicabilityAction;
 }
 
 std::_tstring CProjectAgentImp::GetLLDFSpecialActionText() const
@@ -11429,11 +12399,11 @@ std::_tstring CProjectAgentImp::GetLLDFSpecialActionText() const
    {
       return std::_tstring(_T("  Note: The project criteria was overriden: All live load distribution factors computed using the Lever Rule."));
    }
-   else if (m_RangeOfApplicabilityAction==WBFL::LRFD::RangeOfApplicabilityAction::Ignore)
+   else if (m_Specification.RangeOfApplicabilityAction==WBFL::LRFD::RangeOfApplicabilityAction::Ignore)
    {
       return std::_tstring(_T(" Note that range of applicability requirements are ignored. The equations in LRFD 4.6.2.2 are used regardless of their validity."));
    }
-   else if (m_RangeOfApplicabilityAction==WBFL::LRFD::RangeOfApplicabilityAction::IgnoreUseLeverRule)
+   else if (m_Specification.RangeOfApplicabilityAction==WBFL::LRFD::RangeOfApplicabilityAction::IgnoreUseLeverRule)
    {
       return std::_tstring(_T(" Note that the lever rule used to compute distribution factors if the range of applicability requirements are exceeded."));
    }
@@ -11447,16 +12417,20 @@ std::_tstring CProjectAgentImp::GetLLDFSpecialActionText() const
 // IEffectiveFlangeWidth
 bool CProjectAgentImp::IgnoreEffectiveFlangeWidthLimits() const
 {
-   return m_bIgnoreEffectiveFlangeWidthLimits;
+   return m_Specification.bIgnoreEffectiveFlangeWidthLimits;
 }
 
 void CProjectAgentImp::IgnoreEffectiveFlangeWidthLimits(bool bIgnore)
 {
-   if ( bIgnore != m_bIgnoreEffectiveFlangeWidthLimits )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Ignore effective flange width limits"));
+
+   if ( bIgnore != m_Specification.bIgnoreEffectiveFlangeWidthLimits )
    {
-      m_bIgnoreEffectiveFlangeWidthLimits = bIgnore;
+      m_Specification.bIgnoreEffectiveFlangeWidthLimits = bIgnore;
       Fire_BridgeChanged();
    }
+
+   edit.Commit();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -11536,13 +12510,13 @@ std::_tstring CProjectAgentImp::GetLossMethodDescription() const
 PrestressLossCriteria::LossMethodType CProjectAgentImp::GetLossMethod() const
 {
    PrestressLossCriteria::LossMethodType loss_method;
-   if ( m_bGeneralLumpSum )
+   if ( m_Losses.bGeneralLumpSum )
    {
       loss_method = PrestressLossCriteria::LossMethodType::GENERAL_LUMPSUM;
    }
    else
    {
-      const SpecLibraryEntry* pSpecEntry = GetSpecEntry(m_Spec.c_str());
+      const SpecLibraryEntry* pSpecEntry = GetSpecEntry(m_Specification.Name.c_str());
       loss_method = pSpecEntry->GetPrestressLossCriteria().LossMethod;
    }
 
@@ -11551,237 +12525,316 @@ PrestressLossCriteria::LossMethodType CProjectAgentImp::GetLossMethod() const
 
 PrestressLossCriteria::TimeDependentConcreteModelType CProjectAgentImp::GetTimeDependentModel() const
 {
-   const SpecLibraryEntry* pSpecEntry = GetSpecEntry(m_Spec.c_str());
+   const SpecLibraryEntry* pSpecEntry = GetSpecEntry(m_Specification.Name.c_str());
    return pSpecEntry->GetPrestressLossCriteria().TimeDependentConcreteModel;
 }
 
 void CProjectAgentImp::IgnoreCreepEffects(bool bIgnore)
 {
-   if ( m_bIgnoreCreepEffects != bIgnore )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Ignore creep effects"));
+
+   if ( m_Losses.bIgnoreCreepEffects != bIgnore )
    {
-      m_bIgnoreCreepEffects = bIgnore;
+      m_Losses.bIgnoreCreepEffects = bIgnore;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::IgnoreCreepEffects() const
 {
-   return m_bIgnoreCreepEffects;
+   return m_Losses.bIgnoreCreepEffects;
 }
 
 void CProjectAgentImp::IgnoreShrinkageEffects(bool bIgnore)
 {
-   if ( m_bIgnoreShrinkageEffects != bIgnore )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Ignore shrinkage effects"));
+
+   if ( m_Losses.bIgnoreShrinkageEffects != bIgnore )
    {
-      m_bIgnoreShrinkageEffects = bIgnore;
+      m_Losses.bIgnoreShrinkageEffects = bIgnore;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::IgnoreShrinkageEffects() const
 {
-   return m_bIgnoreShrinkageEffects;
+   return m_Losses.bIgnoreShrinkageEffects;
 }
 
 void CProjectAgentImp::IgnoreRelaxationEffects(bool bIgnore)
 {
-   if ( m_bIgnoreRelaxationEffects != bIgnore )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Ignore relaxation effects"));
+
+   if ( m_Losses.bIgnoreRelaxationEffects != bIgnore )
    {
-      m_bIgnoreRelaxationEffects = bIgnore;
+      m_Losses.bIgnoreRelaxationEffects = bIgnore;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::IgnoreRelaxationEffects() const
 {
-   return m_bIgnoreRelaxationEffects;
+   return m_Losses.bIgnoreRelaxationEffects;
 }
 
 void CProjectAgentImp::IgnoreTimeDependentEffects(bool bIgnoreCreep,bool bIgnoreShrinkage,bool bIgnoreRelaxation)
 {
-   if ( m_bIgnoreCreepEffects != bIgnoreCreep || m_bIgnoreShrinkageEffects != bIgnoreShrinkage || m_bIgnoreRelaxationEffects != bIgnoreRelaxation )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Ignore time dependent effects"));
+
+   if ( m_Losses.bIgnoreCreepEffects != bIgnoreCreep || m_Losses.bIgnoreShrinkageEffects != bIgnoreShrinkage || m_Losses.bIgnoreRelaxationEffects != bIgnoreRelaxation )
    {
-      m_bIgnoreCreepEffects      = bIgnoreCreep;
-      m_bIgnoreShrinkageEffects  = bIgnoreShrinkage;
-      m_bIgnoreRelaxationEffects = bIgnoreRelaxation;
+      m_Losses.bIgnoreCreepEffects      = bIgnoreCreep;
+      m_Losses.bIgnoreShrinkageEffects  = bIgnoreShrinkage;
+      m_Losses.bIgnoreRelaxationEffects = bIgnoreRelaxation;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::SetTendonPostTensionParameters(Float64 Dset,Float64 wobble,Float64 friction)
 {
-   if ( !IsEqual(m_Dset_PT,Dset) || !IsEqual(m_WobbleFriction_PT,wobble) || !IsEqual(m_FrictionCoefficient_PT,friction) )
+   m_Check.NotNegative(Dset, _T("anchor set"));
+   m_Check.NotNegative(wobble, _T("wobble coefficient"));
+   m_Check.NotNegative(friction, _T("friction coefficient"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set tendon post tension parameters"));
+
+   if ( !IsEqual(m_Losses.Dset_PT,Dset) || !IsEqual(m_Losses.WobbleFriction_PT,wobble) || !IsEqual(m_Losses.FrictionCoefficient_PT,friction) )
    {
-      m_Dset_PT                = Dset;
-      m_WobbleFriction_PT      = wobble;
-      m_FrictionCoefficient_PT = friction;
+      m_Losses.Dset_PT                = Dset;
+      m_Losses.WobbleFriction_PT      = wobble;
+      m_Losses.FrictionCoefficient_PT = friction;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::GetTendonPostTensionParameters(Float64* Dset,Float64* wobble,Float64* friction) const
 {
-   *Dset     = m_Dset_PT;
-   *wobble   = m_WobbleFriction_PT;
-   *friction = m_FrictionCoefficient_PT;
+   *Dset     = m_Losses.Dset_PT;
+   *wobble   = m_Losses.WobbleFriction_PT;
+   *friction = m_Losses.FrictionCoefficient_PT;
 }
 
 void CProjectAgentImp::SetTemporaryStrandPostTensionParameters(Float64 Dset,Float64 wobble,Float64 friction)
 {
-   if ( !IsEqual(m_Dset_TTS,Dset) || !IsEqual(m_WobbleFriction_TTS,wobble) || !IsEqual(m_FrictionCoefficient_TTS,friction) )
+   m_Check.NotNegative(Dset, _T("anchor set"));
+   m_Check.NotNegative(wobble, _T("wobble coefficient"));
+   m_Check.NotNegative(friction, _T("friction coefficient"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set temporary strand post tension parameters"));
+
+   if ( !IsEqual(m_Losses.Dset_TTS,Dset) || !IsEqual(m_Losses.WobbleFriction_TTS,wobble) || !IsEqual(m_Losses.FrictionCoefficient_TTS,friction) )
    {
-      m_Dset_TTS                = Dset;
-      m_WobbleFriction_TTS      = wobble;
-      m_FrictionCoefficient_TTS = friction;
+      m_Losses.Dset_TTS                = Dset;
+      m_Losses.WobbleFriction_TTS      = wobble;
+      m_Losses.FrictionCoefficient_TTS = friction;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 void CProjectAgentImp::GetTemporaryStrandPostTensionParameters(Float64* Dset,Float64* wobble,Float64* friction) const
 {
-   *Dset     = m_Dset_TTS;
-   *wobble   = m_WobbleFriction_TTS;
-   *friction = m_FrictionCoefficient_TTS;
+   *Dset     = m_Losses.Dset_TTS;
+   *wobble   = m_Losses.WobbleFriction_TTS;
+   *friction = m_Losses.FrictionCoefficient_TTS;
 }
 
 void CProjectAgentImp::UseGeneralLumpSumLosses(bool bLumpSum)
 {
-   if ( bLumpSum != m_bGeneralLumpSum )
+   WBFL::EAF::EditScope edit(m_Edits, _T("Use general lump sum losses"));
+
+   if ( bLumpSum != m_Losses.bGeneralLumpSum )
    {
-      m_bGeneralLumpSum = bLumpSum;
+      m_Losses.bGeneralLumpSum = bLumpSum;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 bool CProjectAgentImp::UseGeneralLumpSumLosses() const
 {
-   return m_bGeneralLumpSum;
+   return m_Losses.bGeneralLumpSum;
 }
 
 Float64 CProjectAgentImp::GetBeforeXferLosses() const
 {
-   return m_BeforeXferLosses;
+   return m_Losses.BeforeXferLosses;
 }
 
 void CProjectAgentImp::SetBeforeXferLosses(Float64 loss)
 {
-   if ( !IsEqual(m_BeforeXferLosses,loss) )
+   m_Check.Number(loss, _T("prestress loss"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set before xfer losses"));
+
+   if ( !IsEqual(m_Losses.BeforeXferLosses,loss) )
    {
-      m_BeforeXferLosses = loss;
+      m_Losses.BeforeXferLosses = loss;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetAfterXferLosses() const
 {
-   return m_AfterXferLosses;
+   return m_Losses.AfterXferLosses;
 }
 
 void CProjectAgentImp::SetAfterXferLosses(Float64 loss)
 {
-   if ( !IsEqual(m_AfterXferLosses,loss) )
+   m_Check.Number(loss, _T("prestress loss"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set after xfer losses"));
+
+   if ( !IsEqual(m_Losses.AfterXferLosses,loss) )
    {
-      m_AfterXferLosses = loss;
+      m_Losses.AfterXferLosses = loss;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetLiftingLosses() const
 {
-   return m_LiftingLosses;
+   return m_Losses.LiftingLosses;
 }
 
 void CProjectAgentImp::SetLiftingLosses(Float64 loss)
 {
-   if ( !IsEqual(m_LiftingLosses,loss) )
+   m_Check.Number(loss, _T("prestress loss"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set lifting losses"));
+
+   if ( !IsEqual(m_Losses.LiftingLosses,loss) )
    {
-      m_LiftingLosses = loss;
+      m_Losses.LiftingLosses = loss;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetShippingLosses() const
 {
-   return m_ShippingLosses;
+   return m_Losses.ShippingLosses;
 }
 
 void CProjectAgentImp::SetShippingLosses(Float64 loss)
 {
-   if ( !IsEqual(m_ShippingLosses,loss) )
+   m_Check.Number(loss, _T("prestress loss"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set shipping losses"));
+
+   if ( !IsEqual(m_Losses.ShippingLosses,loss) )
    {
-      m_ShippingLosses = loss;
+      m_Losses.ShippingLosses = loss;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetBeforeTempStrandRemovalLosses() const
 {
-   return m_BeforeTempStrandRemovalLosses;
+   return m_Losses.BeforeTempStrandRemovalLosses;
 }
 
 void CProjectAgentImp::SetBeforeTempStrandRemovalLosses(Float64 loss)
 {
-   if ( !IsEqual(m_BeforeTempStrandRemovalLosses,loss) )
+   m_Check.Number(loss, _T("prestress loss"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set before temp strand removal losses"));
+
+   if ( !IsEqual(m_Losses.BeforeTempStrandRemovalLosses,loss) )
    {
-      m_BeforeTempStrandRemovalLosses = loss;
+      m_Losses.BeforeTempStrandRemovalLosses = loss;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetAfterTempStrandRemovalLosses() const
 {
-   return m_AfterTempStrandRemovalLosses;
+   return m_Losses.AfterTempStrandRemovalLosses;
 }
 
 void CProjectAgentImp::SetAfterTempStrandRemovalLosses(Float64 loss)
 {
-   if ( !IsEqual(m_AfterTempStrandRemovalLosses,loss) )
+   m_Check.Number(loss, _T("prestress loss"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set after temp strand removal losses"));
+
+   if ( !IsEqual(m_Losses.AfterTempStrandRemovalLosses,loss) )
    {
-      m_AfterTempStrandRemovalLosses = loss;
+      m_Losses.AfterTempStrandRemovalLosses = loss;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetAfterDeckPlacementLosses() const
 {
-   return m_AfterDeckPlacementLosses;
+   return m_Losses.AfterDeckPlacementLosses;
 }
 
 void CProjectAgentImp::SetAfterDeckPlacementLosses(Float64 loss)
 {
-   if ( !IsEqual(m_AfterDeckPlacementLosses,loss) )
+   m_Check.Number(loss, _T("prestress loss"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set after deck placement losses"));
+
+   if ( !IsEqual(m_Losses.AfterDeckPlacementLosses,loss) )
    {
-      m_AfterDeckPlacementLosses = loss;
+      m_Losses.AfterDeckPlacementLosses = loss;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetAfterSIDLLosses() const
 {
-   return m_AfterSIDLLosses;
+   return m_Losses.AfterSIDLLosses;
 }
 
 void CProjectAgentImp::SetAfterSIDLLosses(Float64 loss)
 {
-   if ( !IsEqual(m_AfterSIDLLosses,loss) )
+   m_Check.Number(loss, _T("prestress loss"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set after SIDL losses"));
+
+   if ( !IsEqual(m_Losses.AfterSIDLLosses,loss) )
    {
-      m_AfterSIDLLosses = loss;
+      m_Losses.AfterSIDLLosses = loss;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 Float64 CProjectAgentImp::GetFinalLosses() const
 {
-   return m_FinalLosses;
+   return m_Losses.FinalLosses;
 }
 
 void CProjectAgentImp::SetFinalLosses(Float64 loss)
 {
-   if ( !IsEqual(m_FinalLosses,loss) )
+   m_Check.Number(loss, _T("prestress loss"));
+   WBFL::EAF::EditScope edit(m_Edits, _T("Set final losses"));
+
+   if ( !IsEqual(m_Losses.FinalLosses,loss) )
    {
-      m_FinalLosses = loss;
+      m_Losses.FinalLosses = loss;
       Fire_OnLossParametersChanged();
    }
+
+   edit.Commit();
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -11971,24 +13024,24 @@ bool CProjectAgentImp::ResolveLibraryConflicts(const ConflictList& rList)
 
    // Spec Library
    const SpecLibrary& rspeclib = *(m_pLibMgr->GetSpecLibrary());
-   if (rList.IsConflict(rspeclib, m_Spec, &new_name))
+   if (rList.IsConflict(rspeclib, m_Specification.Name, &new_name))
    {
-      m_Spec = new_name;
+      m_Specification.Name = new_name;
    }
 
 
    // a little game here to set up the spec library entry
    // when the library manager is set, PGSuper latches onto the first
    // spec lib entry. We need to release that entry and hook onto the
-   // the real entry. Save the current name, clear the m_Spec data entry
+   // the real entry. Save the current name, clear the m_Specification.Name data entry
    // so it looks like the spec is being changed, then set the specification
-   std::_tstring specName = m_Spec;
-   m_Spec = _T("");
+   std::_tstring specName = m_Specification.Name;
+   m_Specification.Name = _T("");
    InitSpecification(specName);
 
    // now that the spec library entry has been set, see if there are any obsolete
    // values in the library that need to be brought into the project agent
-   const auto& refactored_spec_library_parameters = m_pSpecEntry->GetRefactoredParameters();
+   const auto& refactored_spec_library_parameters = m_Specification.pEntry->GetRefactoredParameters();
    if (refactored_spec_library_parameters.HasLoadFactors() )
    {
       // recover parameters that are no longer part of the spec library entry
@@ -12009,45 +13062,45 @@ bool CProjectAgentImp::ResolveLibraryConflicts(const ConflictList& rList)
 
    if (refactored_spec_library_parameters.HasLumpSumLosses()) // old general lump sum method
    {
-      m_bGeneralLumpSum               = true;
-      m_BeforeXferLosses              = refactored_spec_library_parameters.GetBeforeXferLosses();
-      m_AfterXferLosses               = refactored_spec_library_parameters.GetAfterXferLosses();
-      m_LiftingLosses                 = refactored_spec_library_parameters.GetLiftingLosses();
-      m_ShippingLosses                = refactored_spec_library_parameters.GetShippingLosses();
-      m_BeforeTempStrandRemovalLosses = refactored_spec_library_parameters.GetBeforeTempStrandRemovalLosses();
-      m_AfterTempStrandRemovalLosses  = refactored_spec_library_parameters.GetAfterTempStrandRemovalLosses();
-      m_AfterDeckPlacementLosses      = refactored_spec_library_parameters.GetAfterDeckPlacementLosses();
-      m_AfterSIDLLosses               = refactored_spec_library_parameters.GetAfterSIDLLosses();
-      m_FinalLosses                   = refactored_spec_library_parameters.GetFinalLosses();
+      m_Losses.bGeneralLumpSum               = true;
+      m_Losses.BeforeXferLosses              = refactored_spec_library_parameters.GetBeforeXferLosses();
+      m_Losses.AfterXferLosses               = refactored_spec_library_parameters.GetAfterXferLosses();
+      m_Losses.LiftingLosses                 = refactored_spec_library_parameters.GetLiftingLosses();
+      m_Losses.ShippingLosses                = refactored_spec_library_parameters.GetShippingLosses();
+      m_Losses.BeforeTempStrandRemovalLosses = refactored_spec_library_parameters.GetBeforeTempStrandRemovalLosses();
+      m_Losses.AfterTempStrandRemovalLosses  = refactored_spec_library_parameters.GetAfterTempStrandRemovalLosses();
+      m_Losses.AfterDeckPlacementLosses      = refactored_spec_library_parameters.GetAfterDeckPlacementLosses();
+      m_Losses.AfterSIDLLosses               = refactored_spec_library_parameters.GetAfterSIDLLosses();
+      m_Losses.FinalLosses                   = refactored_spec_library_parameters.GetFinalLosses();
    }
 
    if (refactored_spec_library_parameters.HasPTParameters() )
    {
-      m_Dset_PT                = refactored_spec_library_parameters.GetAnchorSet();
-      m_WobbleFriction_PT      = refactored_spec_library_parameters.GetWobbleFrictionCoefficient();
-      m_FrictionCoefficient_PT = refactored_spec_library_parameters.GetFrictionCoefficient();
+      m_Losses.Dset_PT                = refactored_spec_library_parameters.GetAnchorSet();
+      m_Losses.WobbleFriction_PT      = refactored_spec_library_parameters.GetWobbleFrictionCoefficient();
+      m_Losses.FrictionCoefficient_PT = refactored_spec_library_parameters.GetFrictionCoefficient();
 
-      m_Dset_TTS                = m_Dset_PT;
-      m_WobbleFriction_TTS      = m_WobbleFriction_PT;
-      m_FrictionCoefficient_TTS = m_FrictionCoefficient_PT;
+      m_Losses.Dset_TTS                = m_Losses.Dset_PT;
+      m_Losses.WobbleFriction_TTS      = m_Losses.WobbleFriction_PT;
+      m_Losses.FrictionCoefficient_TTS = m_Losses.FrictionCoefficient_PT;
    }
 
 
    // Rating Library
    const RatingLibrary& rratinglib = *(m_pLibMgr->GetRatingLibrary());
-   if (rList.IsConflict(rratinglib, m_RatingSpec, &new_name))
+   if (rList.IsConflict(rratinglib, m_Rating.Name, &new_name))
    {
-      m_RatingSpec = new_name;
+      m_Rating.Name = new_name;
    }
 
 
    // a little game here to set up the spec library entry
    // when the library manager is set, PGSuper latches onto the first
    // spec lib entry. We need to release that entry and hook onto the
-   // the real entry. Save the current name, clear the m_Spec data entry
+   // the real entry. Save the current name, clear the m_Specification.Name data entry
    // so it looks like the spec is being changed, then set the specification
-   std::_tstring ratingSpecName = m_RatingSpec;
-   m_RatingSpec = _T("");
+   std::_tstring ratingSpecName = m_Rating.Name;
+   m_Rating.Name = _T("");
    InitRatingSpecification(ratingSpecName);
 
    if (rList.AreThereAnyConflicts())
@@ -12281,106 +13334,106 @@ void CProjectAgentImp::RemoveSegmentStatusItems(const CSegmentKey& segmentKey)
 
 void CProjectAgentImp::InitSpecification(const std::_tstring& spec)
 {
-   if ( m_Spec != spec )
+   if ( m_Specification.Name != spec )
    {
-      m_Spec.erase();
-      m_Spec = spec;
+      m_Specification.Name.erase();
+      m_Specification.Name = spec;
 
       release_library_entry( &m_LibObserver, 
-                             m_pSpecEntry,
+                             m_Specification.pEntry,
                              *(m_pLibMgr->GetSpecLibrary()) );
 
       use_library_entry( &m_LibObserver,
-                         m_Spec,
-                         &m_pSpecEntry,
+                         m_Specification.Name,
+                         &m_Specification.pEntry,
                          *(m_pLibMgr->GetSpecLibrary()) );
 
-      WBFL::LRFD::BDSManager::SetEdition( m_pSpecEntry->GetSpecificationCriteria().GetEdition() );
-      WBFL::LRFD::BDSManager::SetUnits( m_pSpecEntry->GetSpecificationCriteria().Units );
+      WBFL::LRFD::BDSManager::SetEdition( m_Specification.pEntry->GetSpecificationCriteria().GetEdition() );
+      WBFL::LRFD::BDSManager::SetUnits( m_Specification.pEntry->GetSpecificationCriteria().Units );
    }
 }
 
 void CProjectAgentImp::InitRatingSpecification(const std::_tstring& spec)
 {
-   if ( m_RatingSpec != spec )
+   if ( m_Rating.Name != spec )
    {
-      m_RatingSpec.erase();
-      m_RatingSpec = spec;
+      m_Rating.Name.erase();
+      m_Rating.Name = spec;
 
       release_library_entry( &m_LibObserver, 
-                             m_pRatingEntry,
+                             m_Rating.pEntry,
                              *(m_pLibMgr->GetRatingLibrary()) );
 
       use_library_entry( &m_LibObserver,
-                         m_RatingSpec,
-                         &m_pRatingEntry,
+                         m_Rating.Name,
+                         &m_Rating.pEntry,
                          *(m_pLibMgr->GetRatingLibrary()) );
 
-      WBFL::LRFD::MBEManager::SetEdition( m_pRatingEntry->GetSpecificationVersion() );
+      WBFL::LRFD::MBEManager::SetEdition( m_Rating.pEntry->GetSpecificationVersion() );
 
       // update live load factors
-      if ( m_pRatingEntry->GetSpecificationVersion() < WBFL::LRFD::MBEManager::Edition::SecondEditionWith2013Interims )
+      if ( m_Rating.pEntry->GetSpecificationVersion() < WBFL::LRFD::MBEManager::Edition::SecondEditionWith2013Interims )
       {
-         const CLiveLoadFactorModel& design_inventory_model = m_pRatingEntry->GetLiveLoadFactorModel(pgsTypes::lrDesign_Inventory);
+         const CLiveLoadFactorModel& design_inventory_model = m_Rating.pEntry->GetLiveLoadFactorModel(pgsTypes::lrDesign_Inventory);
          if ( !design_inventory_model.AllowUserOverride() )
          {
-            m_gLL[pgsTypes::StrengthI_Inventory]  = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceIII_Inventory] = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthI_Inventory]  = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceIII_Inventory] = COMPUTE_LLDF;
          }
 
-         const CLiveLoadFactorModel& design_operating_model = m_pRatingEntry->GetLiveLoadFactorModel(pgsTypes::lrDesign_Operating);
+         const CLiveLoadFactorModel& design_operating_model = m_Rating.pEntry->GetLiveLoadFactorModel(pgsTypes::lrDesign_Operating);
          if ( !design_operating_model.AllowUserOverride() )
          {
-            m_gLL[pgsTypes::StrengthI_Operating]  = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceIII_Operating] = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthI_Operating]  = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceIII_Operating] = COMPUTE_LLDF;
          }
 
-         const CLiveLoadFactorModel& legal_routine_model = m_pRatingEntry->GetLiveLoadFactorModel(pgsTypes::lrLegal_Routine);
+         const CLiveLoadFactorModel& legal_routine_model = m_Rating.pEntry->GetLiveLoadFactorModel(pgsTypes::lrLegal_Routine);
          if ( !legal_routine_model.AllowUserOverride() )
          {
-            m_gLL[pgsTypes::StrengthI_LegalRoutine]  = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceIII_LegalRoutine] = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthI_LegalRoutine]  = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceIII_LegalRoutine] = COMPUTE_LLDF;
          }
 
-         const CLiveLoadFactorModel& legal_special_model = m_pRatingEntry->GetLiveLoadFactorModel(pgsTypes::lrLegal_Special);
+         const CLiveLoadFactorModel& legal_special_model = m_Rating.pEntry->GetLiveLoadFactorModel(pgsTypes::lrLegal_Special);
          if ( !legal_special_model.AllowUserOverride() )
          {
-            m_gLL[pgsTypes::StrengthI_LegalSpecial]  = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceIII_LegalSpecial] = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthI_LegalSpecial]  = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceIII_LegalSpecial] = COMPUTE_LLDF;
          }
 
-         const CLiveLoadFactorModel& permit_routine_model = m_pRatingEntry->GetLiveLoadFactorModel(pgsTypes::lrPermit_Routine);
+         const CLiveLoadFactorModel& permit_routine_model = m_Rating.pEntry->GetLiveLoadFactorModel(pgsTypes::lrPermit_Routine);
          if ( !permit_routine_model.AllowUserOverride() )
          {
-            m_gLL[pgsTypes::StrengthII_PermitRoutine]  = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceI_PermitRoutine]    = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthII_PermitRoutine]  = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceI_PermitRoutine]    = COMPUTE_LLDF;
          }
 
-         if ( m_SpecialPermitType == pgsTypes::ptSingleTripWithEscort )
+         if ( m_Rating.SpecialPermitType == pgsTypes::ptSingleTripWithEscort )
          {
-            const CLiveLoadFactorModel& permit_special_single_trip_escorted_model = m_pRatingEntry->GetLiveLoadFactorModel(pgsTypes::ptSingleTripWithEscort);
+            const CLiveLoadFactorModel& permit_special_single_trip_escorted_model = m_Rating.pEntry->GetLiveLoadFactorModel(pgsTypes::ptSingleTripWithEscort);
             if ( !permit_special_single_trip_escorted_model.AllowUserOverride() )
             {
-               m_gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
-               m_gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
             }
          }
-         else if ( m_SpecialPermitType == pgsTypes::ptSingleTripWithTraffic )
+         else if ( m_Rating.SpecialPermitType == pgsTypes::ptSingleTripWithTraffic )
          {
-            const CLiveLoadFactorModel& permit_special_single_trip_traffic_model = m_pRatingEntry->GetLiveLoadFactorModel(pgsTypes::ptSingleTripWithTraffic);
+            const CLiveLoadFactorModel& permit_special_single_trip_traffic_model = m_Rating.pEntry->GetLiveLoadFactorModel(pgsTypes::ptSingleTripWithTraffic);
             if ( !permit_special_single_trip_traffic_model.AllowUserOverride() )
             {
-               m_gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
-               m_gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
             }
          }
-         else if ( m_SpecialPermitType == pgsTypes::ptMultipleTripWithTraffic )
+         else if ( m_Rating.SpecialPermitType == pgsTypes::ptMultipleTripWithTraffic )
          {
-            const CLiveLoadFactorModel& permit_special_multiple_trip_traffic_model = m_pRatingEntry->GetLiveLoadFactorModel(pgsTypes::ptMultipleTripWithTraffic);
+            const CLiveLoadFactorModel& permit_special_multiple_trip_traffic_model = m_Rating.pEntry->GetLiveLoadFactorModel(pgsTypes::ptMultipleTripWithTraffic);
             if ( !permit_special_multiple_trip_traffic_model.AllowUserOverride() )
             {
-               m_gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
-               m_gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
             }
          }
          else
@@ -12390,73 +13443,73 @@ void CProjectAgentImp::InitRatingSpecification(const std::_tstring& spec)
       }
       else
       {
-         const CLiveLoadFactorModel2& design_inventory_model = m_pRatingEntry->GetLiveLoadFactorModel2(pgsTypes::lrDesign_Inventory);
+         const CLiveLoadFactorModel2& design_inventory_model = m_Rating.pEntry->GetLiveLoadFactorModel2(pgsTypes::lrDesign_Inventory);
          if ( !design_inventory_model.AllowUserOverride() )
          {
-            m_gLL[pgsTypes::StrengthI_Inventory]  = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceIII_Inventory] = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthI_Inventory]  = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceIII_Inventory] = COMPUTE_LLDF;
          }
 
-         const CLiveLoadFactorModel2& design_operating_model = m_pRatingEntry->GetLiveLoadFactorModel2(pgsTypes::lrDesign_Operating);
+         const CLiveLoadFactorModel2& design_operating_model = m_Rating.pEntry->GetLiveLoadFactorModel2(pgsTypes::lrDesign_Operating);
          if ( !design_operating_model.AllowUserOverride() )
          {
-            m_gLL[pgsTypes::StrengthI_Operating]  = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceIII_Operating] = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthI_Operating]  = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceIII_Operating] = COMPUTE_LLDF;
          }
 
-         const CLiveLoadFactorModel2& legal_routine_model = m_pRatingEntry->GetLiveLoadFactorModel2(pgsTypes::lrLegal_Routine);
+         const CLiveLoadFactorModel2& legal_routine_model = m_Rating.pEntry->GetLiveLoadFactorModel2(pgsTypes::lrLegal_Routine);
          if ( !legal_routine_model.AllowUserOverride() )
          {
-            m_gLL[pgsTypes::StrengthI_LegalRoutine]  = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceIII_LegalRoutine] = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthI_LegalRoutine]  = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceIII_LegalRoutine] = COMPUTE_LLDF;
          }
 
-         const CLiveLoadFactorModel2& legal_special_model = m_pRatingEntry->GetLiveLoadFactorModel2(pgsTypes::lrLegal_Special);
+         const CLiveLoadFactorModel2& legal_special_model = m_Rating.pEntry->GetLiveLoadFactorModel2(pgsTypes::lrLegal_Special);
          if ( !legal_special_model.AllowUserOverride() )
          {
-            m_gLL[pgsTypes::StrengthI_LegalSpecial]  = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceIII_LegalSpecial] = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthI_LegalSpecial]  = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceIII_LegalSpecial] = COMPUTE_LLDF;
          }
 
-         const CLiveLoadFactorModel2& emergency_model = m_pRatingEntry->GetLiveLoadFactorModel2(pgsTypes::lrLegal_Emergency);
+         const CLiveLoadFactorModel2& emergency_model = m_Rating.pEntry->GetLiveLoadFactorModel2(pgsTypes::lrLegal_Emergency);
          if (!emergency_model.AllowUserOverride())
          {
-            m_gLL[pgsTypes::StrengthI_LegalEmergency] = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceIII_LegalEmergency] = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthI_LegalEmergency] = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceIII_LegalEmergency] = COMPUTE_LLDF;
          }
 
-         const CLiveLoadFactorModel2& permit_routine_model = m_pRatingEntry->GetLiveLoadFactorModel2(pgsTypes::lrPermit_Routine);
+         const CLiveLoadFactorModel2& permit_routine_model = m_Rating.pEntry->GetLiveLoadFactorModel2(pgsTypes::lrPermit_Routine);
          if ( !permit_routine_model.AllowUserOverride() )
          {
-            m_gLL[pgsTypes::StrengthII_PermitRoutine]  = COMPUTE_LLDF;
-            m_gLL[pgsTypes::ServiceI_PermitRoutine]    = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::StrengthII_PermitRoutine]  = COMPUTE_LLDF;
+            m_Rating.gLL[pgsTypes::ServiceI_PermitRoutine]    = COMPUTE_LLDF;
          }
 
-         if ( m_SpecialPermitType == pgsTypes::ptSingleTripWithEscort )
+         if ( m_Rating.SpecialPermitType == pgsTypes::ptSingleTripWithEscort )
          {
-            const CLiveLoadFactorModel2& permit_special_single_trip_escorted_model = m_pRatingEntry->GetLiveLoadFactorModel2(pgsTypes::ptSingleTripWithEscort);
+            const CLiveLoadFactorModel2& permit_special_single_trip_escorted_model = m_Rating.pEntry->GetLiveLoadFactorModel2(pgsTypes::ptSingleTripWithEscort);
             if ( !permit_special_single_trip_escorted_model.AllowUserOverride() )
             {
-               m_gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
-               m_gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
             }
          }
-         else if ( m_SpecialPermitType == pgsTypes::ptSingleTripWithTraffic )
+         else if ( m_Rating.SpecialPermitType == pgsTypes::ptSingleTripWithTraffic )
          {
-            const CLiveLoadFactorModel2& permit_special_single_trip_traffic_model = m_pRatingEntry->GetLiveLoadFactorModel2(pgsTypes::ptSingleTripWithTraffic);
+            const CLiveLoadFactorModel2& permit_special_single_trip_traffic_model = m_Rating.pEntry->GetLiveLoadFactorModel2(pgsTypes::ptSingleTripWithTraffic);
             if ( !permit_special_single_trip_traffic_model.AllowUserOverride() )
             {
-               m_gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
-               m_gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
             }
          }
-         else if ( m_SpecialPermitType == pgsTypes::ptMultipleTripWithTraffic )
+         else if ( m_Rating.SpecialPermitType == pgsTypes::ptMultipleTripWithTraffic )
          {
-            const CLiveLoadFactorModel2& permit_special_multiple_trip_traffic_model = m_pRatingEntry->GetLiveLoadFactorModel2(pgsTypes::ptMultipleTripWithTraffic);
+            const CLiveLoadFactorModel2& permit_special_multiple_trip_traffic_model = m_Rating.pEntry->GetLiveLoadFactorModel2(pgsTypes::ptMultipleTripWithTraffic);
             if ( !permit_special_multiple_trip_traffic_model.AllowUserOverride() )
             {
-               m_gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
-               m_gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial]  = COMPUTE_LLDF;
+               m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial]    = COMPUTE_LLDF;
             }
          }
          else
@@ -12554,7 +13607,7 @@ const CPrecastSegmentData* CProjectAgentImp::GetSegment(const CSegmentKey& segme
 
 void CProjectAgentImp::CreatePrecastGirderBridgeTimelineEvents()
 {
-   const SpecLibraryEntry* pSpecEntry = GetSpecEntry(m_Spec.c_str());
+   const SpecLibraryEntry* pSpecEntry = GetSpecEntry(m_Specification.Name.c_str());
 
    // need to capture the mapping between user defined load IDs and event indicies
    // when we clear the timeline, the mapping is lost

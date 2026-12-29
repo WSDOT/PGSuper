@@ -255,7 +255,6 @@ STDMETHODIMP pgsDocProxyAgent::Reset()
 STDMETHODIMP pgsDocProxyAgent::ShutDown()
 {
    AGENT_CLEAR_INTERFACE_CACHE;
-   CLOSE_LOGFILE;
 
    //
    // Detach to connection points

@@ -22,6 +22,7 @@
 #pragma once
 
 #include "PsgLibLib.h"
+#include <System\ValidationReport.h>
 
 #include <StrData.h>
 
@@ -276,6 +277,13 @@ public:
 
    void SetStrandDefinitionType(pgsTypes::StrandDefinitionType permStrandsType);
    pgsTypes::StrandDefinitionType GetStrandDefinitionType() const;
+
+   /// Adds the problems in this input to the report. A value that isn't used, such as the jacking force of strands the
+   /// girder doesn't have, or a jacking force that is calculated, can be an old one. It isn't checked.
+   void Validate(WBFL::System::ValidationReport& report) const;
+
+   /// Adds the problems with harp points and debonding that don't fit in the length of the segment to the report
+   void ValidateLengths(Float64 segmentLength, WBFL::System::ValidationReport& report) const;
 
    HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,Float64* pVersion);
 	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);

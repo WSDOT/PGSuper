@@ -24,13 +24,18 @@
 #include "DesignLog.h"
 #include <PgsExt\SegmentDesignArtifact.h>
 #include <PGSuperTypes.h>
+#include <System\TextConversion.h>
 #include <exception>
 #include <filesystem>
+#include <fstream>
 
 namespace pgsDesignLog
 {
-   // true while a designer log is open. Checked by every DLOG statement.
-   static bool g_bEnabled = false;
+   static thread_local WBFL::System::LogSeverity tl_LineSeverity = WBFL::System::LogSeverity::Debug;
+
+   LineSeverity::LineSeverity(WBFL::System::LogSeverity severity) : m_Previous(tl_LineSeverity) { tl_LineSeverity = severity; }
+   LineSeverity::~LineSeverity() { tl_LineSeverity = m_Previous; }
+   WBFL::System::LogSeverity LineSeverity::GetCurrent() { return tl_LineSeverity; }
 
    // Reads a setting from the environment. Returns false if it is not set.
    static bool GetSetting(LPCTSTR lpszName, std::_tstring* pValue)
@@ -104,15 +109,21 @@ namespace pgsDesignLog
       return names[outcome];
    }
 
-   bool IsDetailEnabled()
+   // the setting for the designer's own log file
+   static bool IsDetailRequested()
    {
       std::_tstring value;
       return GetSetting(_T("PGS_DESIGN_LOG_DETAIL"), &value) && !value.empty() && value[0] != _T('0');
    }
 
-   bool IsEnabled()
+   bool IsDetailEnabled()
    {
-      return g_bEnabled;
+      return IsEnabled(WBFL::System::LogSeverity::Trace);
+   }
+
+   bool IsEnabled(WBFL::System::LogSeverity severity)
+   {
+      return WBFL::System::Logger::IsEnabled(severity) && WBFL::System::Logger::WouldKeep(Category, severity);
    }
 
    bool IsRequested()
@@ -123,7 +134,7 @@ namespace pgsDesignLog
          return value[0] != _T('0');
       }
 
-#if defined ENABLE_LOGGING
+#if defined _DEBUG
       return true;  // Debug builds log by default (this was the behavior before the log could be controlled)
 #else
       return false; // Release builds only log on request
@@ -234,6 +245,46 @@ namespace pgsDesignLog
    }
 };
 
+// The designer's own log file. The Logger calls it with every record of the category, but each project has its own designer and its
+// own file, so a file only takes the lines of its designer.
+class pgsDesignLogContext::FileSink : public WBFL::System::LogSink
+{
+public:
+   explicit FileSink(const std::filesystem::path& path) : m_File(path, std::ios::binary | std::ios::trunc)
+   {
+      SetCategoryFilter(pgsDesignLog::Category);
+      SetLevel(pgsDesignLog::IsDetailRequested() ? WBFL::System::LogSeverity::Trace : WBFL::System::LogSeverity::Debug);
+      WriteTimeStamp(_T("Log opened "));
+   }
+
+   ~FileSink() { WriteTimeStamp(_T("Log closed ")); }
+
+   bool IsOpen() const { return m_File.is_open(); }
+
+   // Only the text. The time, severity and scopes of the record are in the application log
+   void Write(const WBFL::System::LogRecord& record) override { if (tl_pWriting == this) WriteText(record.GetMessage()); }
+   void Flush() override { m_File.flush(); }
+
+   // Records that are logged on this thread while this object exists are for this file
+   class Selection
+   {
+   public:
+      explicit Selection(const FileSink* pFile) { tl_pWriting = pFile; }
+      ~Selection() { tl_pWriting = nullptr; }
+      Selection(const Selection&) = delete;
+      Selection& operator=(const Selection&) = delete;
+   };
+
+private:
+   void WriteText(const std::_tstring& text) { m_File << WBFL::System::ToUtf8(text) << "\r\n"; m_File.flush(); } // the file is complete up to the last line if the program ends unexpectedly
+   void WriteTimeStamp(LPCTSTR text) { WriteText(text + WBFL::System::LogRecord(WBFL::System::LogSeverity::Debug, pgsDesignLog::Category, _T(""), nullptr, 0).GetTimeText()); }
+
+   std::ofstream m_File;
+   static thread_local const FileSink* tl_pWriting;
+};
+
+thread_local const pgsDesignLogContext::FileSink* pgsDesignLogContext::FileSink::tl_pWriting = nullptr;
+
 pgsDesignLogContext::pgsDesignLogContext() :
    LogContext()
 {
@@ -248,13 +299,6 @@ bool pgsDesignLogContext::Open(const std::_tstring& strFilePath)
 {
    Close();
 
-   CComPtr<ILogFile> logFile;
-   HRESULT hr = logFile.CoCreateInstance(CLSID_LogFile);
-   if (FAILED(hr))
-   {
-      return false;
-   }
-
    // the folder must exist for the log file to be created
    std::error_code ec;
    std::filesystem::path parent = std::filesystem::path(strFilePath).parent_path();
@@ -263,20 +307,18 @@ bool pgsDesignLogContext::Open(const std::_tstring& strFilePath)
       std::filesystem::create_directories(parent, ec);
    }
 
-   DWORD dwCookie;
-   hr = logFile->Open(strFilePath.c_str(), &dwCookie);
-   if (FAILED(hr))
+   auto pFile = std::make_shared<FileSink>(strFilePath);
+   if (!pFile->IsOpen())
    {
-      std::_tstring msg(_T("PGSuper: Unable to open designer log file ") + strFilePath + _T("\n"));
-      ::OutputDebugString(msg.c_str());
+      WBFL_LOG(pgsDesignLog::Category, Warning, _T("The designer's log file {} can't be opened. Check PGS_DESIGN_LOG_FILE."), strFilePath);
       return false;
    }
 
-   LogContext::SetLog(logFile, dwCookie);
+   m_pFile = pFile;
+   WBFL::System::Logger::AddSink(m_pFile);
    m_strFilePath = strFilePath;
    m_Depth = 0;
    m_Iteration = INVALID_INDEX;
-   pgsDesignLog::g_bEnabled = true;
    return true;
 }
 
@@ -302,17 +344,9 @@ void pgsDesignLogContext::Close()
       WriteLine();
    }
 
-   CComPtr<ILogFile> logFile;
-   DWORD dwCookie;
-   GetLog(&logFile, &dwCookie);
-   if (logFile)
-   {
-      logFile->Close(dwCookie); // writes the "Log closed" time stamp
-   }
-
-   LogContext::SetLog(nullptr, 0);
+   WBFL::System::Logger::RemoveSink(m_pFile);
+   m_pFile.reset(); // writes the "Log closed" time stamp
    m_strFilePath.clear();
-   pgsDesignLog::g_bEnabled = false;
 }
 
 WBFL::Debug::LogContext& pgsDesignLogContext::operator<<(const std::_tstring& s)
@@ -478,8 +512,8 @@ void pgsDesignLogContext::WriteLine()
    m_Line.clear();
    m_bLinePending = false;
 
-   // Prefix every physical line, including those created by new-line characters embedded in the message
-   std::_tstring out;
+   // Prefix every physical line, including those created by new-line characters embedded in the message. Each is a record.
+   const FileSink::Selection selection(m_pFile.get());
    std::_tstring::size_type start = 0;
    while (true)
    {
@@ -487,8 +521,7 @@ void pgsDesignLogContext::WriteLine()
       std::_tstring line = prefix + text.substr(start, pos == std::_tstring::npos ? std::_tstring::npos : pos - start);
       std::_tstring::size_type last = line.find_last_not_of(_T(" \t\r"));
       line.erase(last == std::_tstring::npos ? 0 : last + 1);
-      out += line;
-      out += _T('\n');
+      WBFL::System::Logger::LogText(pgsDesignLog::Category, pgsDesignLog::LineSeverity::GetCurrent(), _T(__FILE__), __LINE__, std::move(line));
 
       if (pos == std::_tstring::npos || pos + 1 == text.size())
       {
@@ -497,8 +530,6 @@ void pgsDesignLogContext::WriteLine()
 
       start = pos + 1;
    }
-
-   LogContext::operator<<(out.c_str());
 }
 
 pgsDesignLogScope::pgsDesignLogScope(WBFL::Debug::LogContext& log, std::_tstring&& title) :
@@ -518,6 +549,7 @@ pgsDesignLogScope::pgsDesignLogScope(WBFL::Debug::LogContext& log, std::_tstring
    if (m_pDesignLog)
    {
       m_pDesignLog->BeginScope();
+      m_LogScope.emplace(m_Title);
    }
 }
 
@@ -530,6 +562,7 @@ pgsDesignLogScope::~pgsDesignLogScope()
 
    try
    {
+      m_LogScope.reset();
       if (m_pDesignLog)
       {
          m_pDesignLog->EndScope();
@@ -551,7 +584,7 @@ pgsDesignLogScope::~pgsDesignLogScope()
 
       m_Log << os.str() << WBFL::Debug::endl;
    }
-   catch (...)
+   catch (...) // conformance: a destructor
    {
       // never throw from a destructor
    }

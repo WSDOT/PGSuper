@@ -44,9 +44,6 @@ void txnEditPrecastSegment::Execute()
    
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents, pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    m_OldSegmentData.clear();
 
@@ -83,9 +80,6 @@ void txnEditPrecastSegment::Undo()
    
    auto pBroker = EAFGetBroker();
 
-   GET_IFACE2(pBroker,IEvents, pEvents);
-   // Exception-safe holder to keep from fireing events until we are done
-   CIEventsHolder event_holder(pEvents);
 
    std::set<txnEditPrecastSegmentData>::iterator iter(m_OldSegmentData.begin());
    std::set<txnEditPrecastSegmentData>::iterator end(m_OldSegmentData.end());

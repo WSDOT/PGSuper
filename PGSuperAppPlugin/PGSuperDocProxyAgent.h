@@ -335,7 +335,6 @@ private:
    IDType m_ReportCookie;
 
    int m_EventHoldCount;
-   bool m_bFiringEvents;
    struct UIEvent
    {
       CView* pSender;

@@ -134,7 +134,7 @@
     <ClCompile>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>..\Include;;$(ARPDIR)\BridgeLink\Include</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>BUILDPGSEXTLIB;_USRDLL;_DEBUG;WIN32;_WINDOWS;ENABLE_LOGGING;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>BUILDPGSEXTLIB;_USRDLL;_DEBUG;WIN32;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
       <PrecompiledHeader>Use</PrecompiledHeader>
@@ -248,7 +248,6 @@
     <ClCompile Include="IntervalTool.cpp" />
     <ClCompile Include="KdotHaulingAnalysisArtifact.cpp" />
     <ClCompile Include="LiftHaulConstants.cpp" />
-    <ClCompile Include="MacroTxn.cpp" />
     <ClCompile Include="main.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
@@ -289,7 +288,6 @@
     <ClCompile Include="StressRatingArtifact.cpp" />
     <ClCompile Include="TemplateManager.cpp" />
     <ClCompile Include="TendonStressArtifact.cpp" />
-    <ClCompile Include="ThreadManager.cpp" />
     <ClCompile Include="TimelineItemListBox.cpp" />
     <ClCompile Include="YieldStressRatioArtifact.cpp" />
   </ItemGroup>
@@ -335,6 +333,7 @@
     <ClInclude Include="..\Include\PgsExt\HaunchShapeComboBox.h" />
     <ClInclude Include="..\Include\PgsExt\HoldDownForceArtifact.h" />
     <ClInclude Include="..\Include\PgsExt\InsertDeleteLoad.h" />
+    <ClInclude Include="..\Include\PgsExt\IgnoreRangeOfApplicability.h" />
     <ClInclude Include="..\Include\PgsExt\IntervalTool.h" />
     <ClInclude Include="..\Include\PgsExt\ISummaryRatingArtifact.h" />
     <ClInclude Include="..\Include\PgsExt\KdotHaulingAnalysisArtifact.h" />
@@ -375,7 +374,6 @@
     <ClInclude Include="..\Include\PgsExt\StrandStressArtifact.h" />
     <ClInclude Include="..\Include\PgsExt\StressRatingArtifact.h" />
     <ClInclude Include="..\Include\PgsExt\TendonStressArtifact.h" />
-    <ClInclude Include="..\Include\PgsExt\ThreadManager.h" />
     <ClInclude Include="..\Include\PgsExt\TimelineItemListBox.h" />
     <ClInclude Include="..\Include\PgsExt\TransferLength.h" />
     <ClInclude Include="..\Include\PgsExt\YieldStressRatioArtifact.h" />

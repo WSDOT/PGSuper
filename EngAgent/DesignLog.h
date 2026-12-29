@@ -47,7 +47,7 @@
 // environment variables (read when a design starts):
 //
 //    PGS_DESIGN_LOG=1|0         enable/disable the log. Default: enabled in Debug builds
-//                               (ENABLE_LOGGING), disabled in Release builds.
+//                               (_DEBUG), disabled in Release builds.
 //    PGS_DESIGN_LOG_FILE=path   log file name and location. May be a directory (ends with \ or
 //                               is an existing folder), in which case the file name is
 //                               "{project}_Designer.log". Tokens: {project} (project file title),
@@ -57,13 +57,24 @@
 //                               current working folder, same as before.
 //    PGS_DESIGN_LOG_DETAIL=1    also log bulky per-calculation detail (LOG_DETAIL)
 //
-// When the log is disabled, DLOG statements do not evaluate their arguments, so there is
-// no cost beyond testing a flag. Designer code uses DLOG (not LOG) so that it is independent
-// of ENABLE_LOGGING, which controls the other agent logs.
+// The log is the category PGS.Designer of WBFL's Logger, so it can be controlled like every other
+// category too (/v:PGS.Designer=Debug, WBFL_LOG=PGS.Designer=Debug). The environment variables
+// above add a file for each project, with only the designer's lines, in the format above.
+// The levels say who a line is for:
+//
+//    Info    the tagged lines: what the designer decided, and why. For engineers, in the application log
+//    Debug   DLOG and scopes: how it got there. In the flight recorder, so the last steps of a design
+//            that fails are in the application log with the failure
+//    Trace   LOG_DETAIL. Only on request
+//
+// Statements do not evaluate their arguments if nobody keeps the line.
 
 #include <IFace/Tools.h>
 #include <Units\Convert.h>
 #include <WBFLTools\LogContext.h>
+#include <System\Logger.h>
+#include <memory>
+#include <optional>
 #include <string>
 #include <sstream>
 #include <iomanip>
@@ -105,13 +116,31 @@ namespace pgsDesignLog
    // One line description of design options, e.g. "flexure=Debonding, fill=GridOrder, shear=LayoutStirrups, ..."
    std::_tstring DescribeDesignOptions(const arDesignOptions& options);
 
-   // Returns true if a designer log is open and being written. DLOG statements do nothing otherwise.
-   bool IsEnabled();
+   // The category of the log
+   constexpr LPCTSTR Category = _T("PGS.Designer");
 
-   // Returns true if detailed logging (LOG_DETAIL) is requested (PGS_DESIGN_LOG_DETAIL)
+   // Returns true if somebody keeps lines of this severity: the designer's log file, the application log or the flight recorder.
+   // The statements do nothing otherwise.
+   bool IsEnabled(WBFL::System::LogSeverity severity = WBFL::System::LogSeverity::Debug);
+
+   // Lines that are written while this object exists have its severity. All others are Debug.
+   class LineSeverity
+   {
+   public:
+      explicit LineSeverity(WBFL::System::LogSeverity severity);
+      ~LineSeverity();
+      LineSeverity(const LineSeverity&) = delete;
+      LineSeverity& operator=(const LineSeverity&) = delete;
+      static WBFL::System::LogSeverity GetCurrent();
+
+   private:
+      WBFL::System::LogSeverity m_Previous;
+   };
+
+   // Returns true if somebody keeps the bulky detail (LOG_DETAIL): PGS_DESIGN_LOG_DETAIL for the log file, or level Trace
    bool IsDetailEnabled();
 
-   // Returns true if the designer log should be written (PGS_DESIGN_LOG, or the build default)
+   // Returns true if the designer's own log file should be written (PGS_DESIGN_LOG, or the build default)
    bool IsRequested();
 
    // Resolves the log file path from PGS_DESIGN_LOG_FILE (or the default) for the given project
@@ -124,7 +153,7 @@ namespace pgsDesignLog
    WBFL::Debug::LogContext& NullLog();
 };
 
-// Designer log. Buffers each line and writes it with the iteration prefix and scope indentation.
+// Designer log. Buffers each line and sends it to the Logger with the iteration prefix and scope indentation.
 // Anything holding a WBFL::Debug::LogContext& to it (strand design tool, hauling checkers, etc)
 // gets the same formatting for free.
 class pgsDesignLogContext : public LogContext
@@ -136,7 +165,7 @@ public:
    pgsDesignLogContext(const pgsDesignLogContext&) = delete;
    pgsDesignLogContext& operator=(const pgsDesignLogContext&) = delete;
 
-   // Opens the log file. Returns false if it could not be opened.
+   // Opens the designer's own log file. Lines go to the application's log with or without it. Returns false if it could not be opened.
    bool Open(const std::_tstring& strFilePath);
    bool IsOpen() const;
    const std::_tstring& GetFilePath() const;
@@ -171,6 +200,9 @@ public:
 private:
    void WriteLine();
 
+   class FileSink; // writes the log file
+
+   std::shared_ptr<FileSink> m_pFile; // nullptr if there is no file
    std::_tstring m_strFilePath;
    std::_tostringstream m_Line;
    bool m_bLinePending = false;
@@ -179,8 +211,8 @@ private:
 };
 
 // RAII helper that opens a scope in the log, indents everything logged while it is alive,
-// and closes the scope with the elapsed time and an optional result. Does nothing when the
-// designer log is not enabled.
+// and closes the scope with the elapsed time and an optional result. Does nothing when
+// nobody keeps the lines.
 class pgsDesignLogScope
 {
 public:
@@ -200,38 +232,34 @@ private:
    std::_tstring m_Title;
    std::_tstring m_Result;
    std::chrono::steady_clock::time_point m_Start;
+   std::optional<WBFL::System::LogScope> m_LogScope; // records in the application log have the title of the step
 };
 
 // Log types used by the designer and the tools and checkers it shares its log with.
-// These are the same in all builds, unlike SHARED_LOGFILE and friends in IFace/Tools.h.
 #define DESIGN_SHARED_LOGFILE WBFL::Debug::LogContext&
 #define DESIGN_LOGFILE m_Log
 #define DECLARE_DESIGN_SHARED_LOGFILE WBFL::Debug::LogContext& m_Log
 #define DECLARE_DESIGN_LOGFILE mutable pgsDesignLogContext m_Log
 #define DESIGN_LOGGER static_cast<WBFL::Debug::LogContext&>(m_Log)
 
-// For code outside the designer (e.g. EngAgentImp) that calls design tools/checkers.
-// Passes the caller's own log in builds with ENABLE_LOGGING, otherwise a log that discards everything.
-#if defined ENABLE_LOGGING
-#define AGENT_LOGGER_FOR_DESIGN_TOOLS static_cast<WBFL::Debug::LogContext&>(const_cast<LogContext&>(static_cast<const LogContext&>(m_Log)))
-#else
+// For code outside the designer (e.g. EngAgentImp) that calls design tools/checkers: a log that discards everything.
 #define AGENT_LOGGER_FOR_DESIGN_TOOLS pgsDesignLog::NullLog()
-#endif
-
-// The LOGGER macro in Tools.h uses const_cast<LogContext*>, which does not compile when m_Log
-// is derived from LogContext. This version works for LogContext and any class derived from it.
-#if defined ENABLE_LOGGING
-#undef LOGGER
-#define LOGGER const_cast<LogContext&>(static_cast<const LogContext&>(m_Log))
-#endif
 
 #if defined ENABLE_DESIGN_LOGGING
 
-// Writes a line to the designer log. Arguments are only evaluated if the log is enabled.
-#define DLOG(_x_) do { if (pgsDesignLog::IsEnabled()) { m_Log << _x_ << WBFL::Debug::endl; } } while(0)
+// Writes a line to the designer log. Arguments are only evaluated if somebody keeps the line.
+#define DESIGN_LOG_LINE(_severity_, _x_) \
+   do { \
+      if (pgsDesignLog::IsEnabled(WBFL::System::LogSeverity::_severity_)) \
+      { \
+         const pgsDesignLog::LineSeverity _line_severity_(WBFL::System::LogSeverity::_severity_); \
+         m_Log << _x_ << WBFL::Debug::endl; \
+      } \
+   } while(0)
+#define DLOG(_x_) DESIGN_LOG_LINE(Debug, _x_)
 
-// Bulky, per-calculation detail. Only written when PGS_DESIGN_LOG_DETAIL=1
-#define LOG_DETAIL(_x_) do { if (pgsDesignLog::IsEnabled() && pgsDesignLog::IsDetailEnabled()) { m_Log << _x_ << WBFL::Debug::endl; } } while(0)
+// Bulky, per-calculation detail. Only written when PGS_DESIGN_LOG_DETAIL=1 or the level of PGS.Designer is Trace
+#define LOG_DETAIL(_x_) DESIGN_LOG_LINE(Trace, _x_)
 
 // Opens a log scope that lasts until the end of the enclosing C++ block.
 // _x_ is a stream expression, e.g. DESIGN_LOG_SCOPE(_T("DesignMidZone trial ") << iter)
@@ -251,6 +279,7 @@ private:
 
 #else
 
+#define DESIGN_LOG_LINE(_severity_, _x_)
 #define DLOG(_x_)
 #define LOG_DETAIL(_x_)
 #define DESIGN_LOG_SCOPE(_x_)
@@ -260,10 +289,10 @@ private:
 
 #endif // ENABLE_DESIGN_LOGGING
 
-// Tagged log messages (see conventions above)
-#define LOG_FAIL(_x_)    DLOG(_T("[FAIL] ")    << _x_)
-#define LOG_ACTION(_x_)  DLOG(_T("[ACTION] ")  << _x_)
-#define LOG_RESTART(_x_) DLOG(_T("[RESTART] ") << _x_)
-#define LOG_ABORT(_x_)   DLOG(_T("[ABORT] ")   << _x_)
-#define LOG_WARN(_x_)    DLOG(_T("[WARN] ")    << _x_)
-#define LOG_OK(_x_)      DLOG(_T("[OK] ")      << _x_)
+// Tagged log messages (see conventions above). They are the decisions of the designer, so they are Info
+#define LOG_FAIL(_x_)    DESIGN_LOG_LINE(Info, _T("[FAIL] ")    << _x_)
+#define LOG_ACTION(_x_)  DESIGN_LOG_LINE(Info, _T("[ACTION] ")  << _x_)
+#define LOG_RESTART(_x_) DESIGN_LOG_LINE(Info, _T("[RESTART] ") << _x_)
+#define LOG_ABORT(_x_)   DESIGN_LOG_LINE(Info, _T("[ABORT] ")   << _x_)
+#define LOG_WARN(_x_)    DESIGN_LOG_LINE(Info, _T("[WARN] ")    << _x_)
+#define LOG_OK(_x_)      DESIGN_LOG_LINE(Info, _T("[OK] ")      << _x_)

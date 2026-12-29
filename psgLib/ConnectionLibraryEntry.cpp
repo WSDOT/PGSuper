@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include "LibraryDisplayUnits.h"
 #include <PsgLib\ConnectionLibraryEntry.h>
 #include <PsgLib\DifferenceItem.h>
 
@@ -408,8 +409,7 @@ bool ConnectionLibraryEntry::IsEqual(const ConnectionLibraryEntry& rOther,bool b
 
 bool ConnectionLibraryEntry::Compare(const ConnectionLibraryEntry& rOther, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool& bMustRename, bool bReturnOnFirstDifference, bool considerName) const
 {
-   CEAFApp* pApp = EAFGetApp();
-   const WBFL::Units::IndirectMeasure* pDisplayUnits = pApp->GetDisplayUnits();
+   const auto* pDisplayUnits = PGS::Library::GetDisplayUnits();
 
    bMustRename = false;
 

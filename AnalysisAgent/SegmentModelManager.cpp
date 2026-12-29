@@ -54,8 +54,8 @@
 #include <iterator>
 #include <algorithm>
 
-CSegmentModelManager::CSegmentModelManager(SHARED_LOGFILE lf,std::weak_ptr<WBFL::EAF::Broker> pBroker) :
-LOGFILE(lf),m_pBroker(pBroker)
+CSegmentModelManager::CSegmentModelManager(std::weak_ptr<WBFL::EAF::Broker> pBroker) :
+m_pBroker(pBroker)
 {
 }
 
@@ -2690,11 +2690,6 @@ PoiIDPairType CSegmentModelManager::AddPointOfInterest(CSegmentModelData* pModel
 {
    PoiIDPairType femID = pgsGirderModelFactory::AddPointOfInterest(*pModelData->Model, poi);
    pModelData->PoiMap.AddMap( poi, femID );
-
-#if defined ENABLE_LOGGING
-   Float64 Xpoi = poi.GetDistFromStart();
-   LOG("Adding POI " << femID.first << " at " << WBFL::Units::ConvertFromSysUnits(Xpoi,WBFL::Units::Measure::Feet) << " ft");
-#endif
 
    return femID;
 }

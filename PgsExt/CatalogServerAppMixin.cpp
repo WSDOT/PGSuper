@@ -371,7 +371,6 @@ void CCatalogServerAppMixin::UpdateCache()
       {
          if ( AreUpdatesPending() )
          {
-//            LOG(_T("Time to update cache and Updates are pending"));
             // this is not the first time, it is time to check for updates,
             // and sure enough there are updates pending.... do the update
             CString strMsg;
@@ -466,10 +465,8 @@ void CCatalogServerAppMixin::RecursiveDelete(LPCTSTR pstr)
 
 bool CCatalogServerAppMixin::IsTimeToUpdateCache() const
 {
-//   LOG(_T("IsTimeToUpdateCache()"));
    if ( m_SharedResourceType == srtDefault )
    {
-//      LOG(_T("Using default resource type, no updating"));
       return false;
    }
 
@@ -477,12 +474,10 @@ bool CCatalogServerAppMixin::IsTimeToUpdateCache() const
    bool bTimeToUpdate = false;
    if ( m_CacheUpdateFrequency == Never )
    {
-//      LOG(_T("Never update"));
       bTimeToUpdate = false;
    }
    else if ( m_CacheUpdateFrequency == Always )
    {
-//      LOG(_T("Always update"));
       bTimeToUpdate = true;
    }
    else 
@@ -493,17 +488,14 @@ bool CCatalogServerAppMixin::IsTimeToUpdateCache() const
       Int16 update_frequency = 0; // in days
       if ( m_CacheUpdateFrequency == Daily )
       {
-//         LOG(_T("Update daily"));
          update_frequency = 1;
       }
       else if ( m_CacheUpdateFrequency == Weekly )
       {
-//         LOG(_T("Update weekly"));
          update_frequency = 7;
       }
       else if ( m_CacheUpdateFrequency == Monthly )
       {
-//         LOG(_T("Update monthly"));
          update_frequency = 30;
       }
 
@@ -515,7 +507,6 @@ bool CCatalogServerAppMixin::IsTimeToUpdateCache() const
       }
    }
 
-//   LOG(_T("Time to update = ") << (bTimeToUpdate ? _T("Yes") : _T("No")));
    return bTimeToUpdate;
 }
 
@@ -524,7 +515,6 @@ bool CCatalogServerAppMixin::AreUpdatesPending() const
    // get the MD5 files from the Internet or local network, compute the MD5 of the cache
    // if different, then there is an update pending
 
-//   LOG(_T("AreUpdatesPending()"));
 
    bool bUpdatesPending = false;
    if ( m_SharedResourceType == srtDefault )
@@ -571,7 +561,6 @@ bool CCatalogServerAppMixin::AreUpdatesPending() const
       ATLASSERT(false);
    }
 
-//   LOG(_T("Pending updates = ") << (bUpdatesPending ? _T("Yes") : _T("No")));
    return bUpdatesPending;
 }
 
@@ -581,7 +570,6 @@ bool CCatalogServerAppMixin::DoCacheUpdate()
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
    CEAFApp* pApp = EAFGetApp();
 
-//   LOG(_T("DoUpdateCache()"));
 
    // create a progress window
    CComPtr<IProgressMonitorWindow> wndProgress;

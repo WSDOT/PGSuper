@@ -70,16 +70,17 @@
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <AdditionalIncludeDirectories>$(VCInstallDir)UnitTest\include;..\Include;..\ConfigPackager;$(ARPDIR)\BridgeLink\Include;$(BOOSTDIR);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>_DEBUG;WIN32;_WINDOWS;_USRDLL;ENABLE_LOGGING;BUILDPGSEXTLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_DEBUG;WIN32;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <UseFullPaths>true</UseFullPaths>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
-      <AdditionalLibraryDirectories>$(VCInstallDir)UnitTest\lib;$(ARPDIR)\WBFL\RegFreeCOM\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <!-- The headers name this library, but the tests don't use it. It is built by the same solution and may not exist yet -->
-      <IgnoreSpecificDefaultLibraries>PGSuperLibrary.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <AdditionalLibraryDirectories>$(VCInstallDir)UnitTest\lib;$(ARPDIR)\WBFL\RegFreeCOM\$(Platform)\$(Configuration);$(ARPDIR)\BridgeLink\RegFreeCOM\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
+    <Manifest>
+      <AdditionalManifestFiles>$(ARPDIR)\WBFL\RegFreeCOM\WBFL.manifest</AdditionalManifestFiles>
+    </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -89,7 +90,7 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
       <AdditionalIncludeDirectories>$(VCInstallDir)UnitTest\include;..\Include;..\ConfigPackager;$(ARPDIR)\BridgeLink\Include;$(BOOSTDIR);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>NDEBUG;WIN32;_WINDOWS;_USRDLL;BUILDPGSEXTLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;WIN32;_WINDOWS;_USRDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <UseFullPaths>true</UseFullPaths>
       <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
@@ -97,19 +98,23 @@
       <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalLibraryDirectories>$(VCInstallDir)UnitTest\lib;$(ARPDIR)\WBFL\RegFreeCOM\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <!-- The headers name this library, but the tests don't use it. It is built by the same solution and may not exist yet -->
-      <IgnoreSpecificDefaultLibraries>PGSuperLibrary.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+      <AdditionalLibraryDirectories>$(VCInstallDir)UnitTest\lib;$(ARPDIR)\WBFL\RegFreeCOM\$(Platform)\$(Configuration);$(ARPDIR)\BridgeLink\RegFreeCOM\$(Platform)\$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
+    <Manifest>
+      <AdditionalManifestFiles>$(ARPDIR)\WBFL\RegFreeCOM\WBFL.manifest</AdditionalManifestFiles>
+    </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="CatalogServersTests.cpp" />
     <ClCompile Include="ConfigurationManifestTests.cpp" />
     <ClCompile Include="GirderScheduleDimensionsTests.cpp" />
     <ClCompile Include="MomentRatingFactorTests.cpp" />
-    <ClCompile Include="PGSExceptionsTests.cpp">
-      <PreprocessorDefinitions>PSGLIBLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-    </ClCompile>
+    <ClCompile Include="PGSExceptionsTests.cpp" />
+    <ClCompile Include="PrecastSegmentDataTests.cpp" />
+    <ClCompile Include="BridgeRulesTests.cpp" />
+    <ClCompile Include="CalculationAgentTests.cpp" />
+    <ClCompile Include="ProjectAgentTests.cpp" />
+    <ClCompile Include="ProjectSession.cpp" />
     <ClCompile Include="SolverFailureLogTests.cpp" />
     <ClCompile Include="..\WSDOTAgent\GirderScheduleDimensions.cpp" />
     <ClCompile Include="..\ConfigPackager\ConfigurationManifest.cpp" />
@@ -120,12 +125,10 @@
     <ClCompile Include="..\PgsExt\CatalogServer.cpp" />
     <ClCompile Include="..\PgsExt\CatalogServers.cpp" />
     <ClCompile Include="..\PgsExt\TemplateManager.cpp" />
-    <ClCompile Include="..\psgLib\PGSExceptions.cpp">
-      <PreprocessorDefinitions>PSGLIBLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\ConfigPackager\ConfigurationManifest.h" />
+    <ClInclude Include="ProjectSession.h" />
     <ClInclude Include="..\Include\PgsExt\CatalogServers.h" />
     <ClInclude Include="..\Include\psgLib\PGSExceptions.h" />
   </ItemGroup>

@@ -122,6 +122,8 @@ void CAlignmentProfileView::Dump(CDumpContext& dc) const
 
 void CAlignmentProfileView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint) 
 {
+   if (UpdateError(lHint, pHint)) return; // OnDraw shows the message
+
    CBridgeViewPane::OnUpdate(pSender,lHint,pHint);
    UpdateDisplayObjects();
    UpdateDrawingScale();

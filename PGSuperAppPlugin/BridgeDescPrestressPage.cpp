@@ -35,6 +35,7 @@
 #include "GirderSegmentStrandsPage.h" // replace with real dialog header when we have it
 
 #include <PgsExt\DesignConfigUtil.h>
+#include <PgsExt/IgnoreRangeOfApplicability.h>
 #include <PsgLib\Helpers.h>
 
 
@@ -282,14 +283,13 @@ void CGirderDescPrestressPage::DoDataExchange(CDataExchange* pDX)
    DDX_CBItemData(pDX, IDC_TTS_USE, ttsUsage );
    if ( pDX->m_bSaveAndValidate )
    {
-      Float64 precamber = pParent->m_pSegment->Precamber;
-      if (!IsZero(precamber) && ttsUsage == pgsTypes::ttsPretensioned && pParent->m_pSegment->Strands.GetStrandCount(pgsTypes::Temporary) != 0)
+      pParent->m_pSegment->Strands.SetTemporaryStrandUsage(ttsUsage);
+      if (!pParent->m_pSegment->IsTemporaryStrandUsageValid())
       {
          AfxMessageBox(_T("Temporary top strands must be post-tensioned when girders are precambered"));
          pDX->PrepareCtrl(IDC_TTS_USE);
          pDX->Fail();
       }
-      pParent->m_pSegment->Strands.SetTemporaryStrandUsage(ttsUsage);
    }
 
    if (pDX->m_bSaveAndValidate && pParent->m_pSegment->Strands.IsPjackCalculated(pgsTypes::Temporary))
@@ -1185,37 +1185,11 @@ Float64 CGirderDescPrestressPage::GetMaxPjack(StrandIndexType nStrands,pgsTypes:
    auto pBroker = EAFGetBroker();
    GET_IFACE2( pBroker, IPretensionForce, pPSForce );
 
-   // TRICK CODE
-   // If strand stresses are limited immediate prior to transfer, prestress losses must be computed between jacking and prestress transfer in 
-   // order to compute PjackMax. Losses are computed from transfer to final in one shot. The side of effect of this is that a bridge analysis
-   // model must be built and in doing so, live load distribution factors must be computed. If the live load distribution factors cannot
-   // be computed because of a range of applicability issue, an exception will be thrown.
-   //
-   // This exception adversely impacts the behavior of this dialog. To prevent these problems, capture the current ROA setting, change ROA to
-   // "Ignore", compute PjackMax, and then restore the ROA setting.
+   // The jacking force can need losses, and losses need distribution factors that can be computed
+   const CIgnoreRangeOfApplicability ignore(pBroker);
 
-   GET_IFACE2(pBroker,IEvents,pEvents);
-   pEvents->HoldEvents();
-
-   GET_IFACE2(pBroker,ILiveLoads,pLiveLoads);
-   WBFL::LRFD::RangeOfApplicabilityAction action = pLiveLoads->GetRangeOfApplicabilityAction();
-   pLiveLoads->SetRangeOfApplicabilityAction(WBFL::LRFD::RangeOfApplicabilityAction::Ignore);
-
-   Float64 PjackMax;
-   try
-   {
-      CGirderDescDlg* pParent = (CGirderDescDlg*)GetParent();
-      PjackMax = pPSForce->GetPjackMax(pParent->m_SegmentKey,*pParent->m_pSegment->Strands.GetStrandMaterial(strandType), nStrands);
-   }
-   catch (... )
-   {
-      pLiveLoads->SetRangeOfApplicabilityAction(action);
-      pEvents->CancelPendingEvents();
-      throw;
-   }
-
-   pLiveLoads->SetRangeOfApplicabilityAction(action);
-   pEvents->CancelPendingEvents();
+   CGirderDescDlg* pParent = (CGirderDescDlg*)GetParent();
+   const Float64 PjackMax = pPSForce->GetPjackMax(pParent->m_SegmentKey,*pParent->m_pSegment->Strands.GetStrandMaterial(strandType), nStrands);
 
    return PjackMax;
 }

@@ -35,7 +35,7 @@
 #include <IFace\Intervals.h>
 #include <EAF\EAFDisplayUnits.h>
 
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include <limits>
 #include <algorithm>
@@ -188,7 +188,7 @@ std::shared_ptr<pgsHaulingAnalysisArtifact> pgsWsdotGirderHaulingChecker::Design
       pStatusCenter->Add(std::make_shared<pgsHaulTruckStatusItem>(m_StatusGroupID, m_scidHaulTruck, strMsg));
 
       strMsg += _T("\nSee Status Center for details");
-      THROW_UNWIND(strMsg, -1);
+      PGS_THROW_UNWIND(ModelHasErrors, strMsg.GetString());
    }
    std::vector<const HaulTruckLibraryEntry*> vHaulTrucks;
    GET_IFACE2(GetBroker(),ILibrary,pLib);

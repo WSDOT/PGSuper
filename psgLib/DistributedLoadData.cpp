@@ -24,6 +24,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
 #include <PsgLib\DistributedLoadData.h>
 
 //////////////////////////////////////////////////////////////////////
@@ -43,6 +44,25 @@ m_Fractional(true),
 m_Description(_T(""))
 {
 
+}
+
+void CDistributedLoadData::Validate(WBFL::System::ValidationReport& report) const
+{
+   using namespace WBFL::System;
+   RequireNumber(report, m_WStart, _T("PGS.Load.Magnitude"), _T("The magnitude of the load"));
+   if (m_Type == UserLoads::Uniform) return; // it is on the entire span, and the other values aren't used
+
+   RequireNumber(report, m_WEnd, _T("PGS.Load.Magnitude"), _T("The magnitude of the load"));
+   RequireZeroOrMore(report, m_StartLocation, _T("PGS.Load.Location"), _T("The start of the load"));
+   const ContextFields context{ {_T("start"), m_StartLocation}, {_T("end"), m_EndLocation} };
+   if (!(m_StartLocation < m_EndLocation))
+   {
+      report.AddError(_T("PGS.Load.StartBeforeEnd"), _T("The start of the load must be before its end."), context);
+   }
+   if (m_Fractional && !::IsLE(m_EndLocation, 1.0))
+   {
+      report.AddError(_T("PGS.Load.FractionalLocation"), _T("A location that is a fraction of the span can't be more than 1."), context);
+   }
 }
 
 bool CDistributedLoadData::operator == (const CDistributedLoadData& rOther) const

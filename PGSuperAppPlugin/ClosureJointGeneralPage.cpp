@@ -288,11 +288,13 @@ void CClosureJointGeneralPage::OnMoreConcreteProperties()
    dlg.m_ACI.m_bUserParameters = pParent->m_ClosureJoint.GetConcrete().bACIUserParameters;
    dlg.m_ACI.m_A               = pParent->m_ClosureJoint.GetConcrete().A;
    dlg.m_ACI.m_B               = pParent->m_ClosureJoint.GetConcrete().B;
+   dlg.m_ACI.m_FitAge = pParent->m_ClosureJoint.GetConcrete().ACIFitAge;
    dlg.m_ACI.m_CureMethod      = pParent->m_ClosureJoint.GetConcrete().CureMethod;
    dlg.m_ACI.m_CementType      = pParent->m_ClosureJoint.GetConcrete().ACI209CementType;
 
    dlg.m_CEBFIP.m_bUserParameters = pParent->m_ClosureJoint.GetConcrete().bCEBFIPUserParameters;
    dlg.m_CEBFIP.m_S               = pParent->m_ClosureJoint.GetConcrete().S;
+   dlg.m_CEBFIP.m_FitAge = pParent->m_ClosureJoint.GetConcrete().CEBFIPFitAge;
    dlg.m_CEBFIP.m_BetaSc          = pParent->m_ClosureJoint.GetConcrete().BetaSc;
    dlg.m_CEBFIP.m_CementType      = pParent->m_ClosureJoint.GetConcrete().CEBFIPCementType;
 
@@ -342,11 +344,13 @@ void CClosureJointGeneralPage::OnMoreConcreteProperties()
       pParent->m_ClosureJoint.GetConcrete().bACIUserParameters = dlg.m_ACI.m_bUserParameters;
       pParent->m_ClosureJoint.GetConcrete().A                  = dlg.m_ACI.m_A;
       pParent->m_ClosureJoint.GetConcrete().B                  = dlg.m_ACI.m_B;
+      pParent->m_ClosureJoint.GetConcrete().ACIFitAge = dlg.m_ACI.m_FitAge;
       pParent->m_ClosureJoint.GetConcrete().CureMethod         = dlg.m_ACI.m_CureMethod;
       pParent->m_ClosureJoint.GetConcrete().ACI209CementType   = dlg.m_ACI.m_CementType;
 
       pParent->m_ClosureJoint.GetConcrete().bCEBFIPUserParameters = dlg.m_CEBFIP.m_bUserParameters;
       pParent->m_ClosureJoint.GetConcrete().S                     = dlg.m_CEBFIP.m_S;
+      pParent->m_ClosureJoint.GetConcrete().CEBFIPFitAge = dlg.m_CEBFIP.m_FitAge;
       pParent->m_ClosureJoint.GetConcrete().BetaSc                = dlg.m_CEBFIP.m_BetaSc;
       pParent->m_ClosureJoint.GetConcrete().CEBFIPCementType      = dlg.m_CEBFIP.m_CementType;
 

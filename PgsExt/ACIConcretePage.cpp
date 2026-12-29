@@ -24,6 +24,7 @@
 //
 
 #include <PgsExt\PgsExtLib.h>
+#include <tuple>
 #include "resource.h"
 #include <PgsExt\ACIConcretePage.h>
 #include <PgsExt\ConcreteDetailsDlg.h>
@@ -53,6 +54,8 @@ void CACIConcretePage::DoDataExchange(CDataExchange* pDX)
 {
 	CPropertyPage::DoDataExchange(pDX);
 
+   const auto before = std::make_pair(m_A,m_B);
+
    CEAFApp* pApp = EAFGetApp();
    const WBFL::Units::IndirectMeasure* pDisplayUnits = pApp->GetDisplayUnits();
 
@@ -61,6 +64,23 @@ void CACIConcretePage::DoDataExchange(CDataExchange* pDX)
    DDX_CBItemData(pDX,IDC_CEMENT_TYPE,m_CementType);
    DDX_UnitValueAndTag(pDX,IDC_ALPHA,IDC_ALPHA_UNIT,m_A,pDisplayUnits->Time3);
    DDX_Text(pDX,IDC_BETA,m_B);
+
+   // The window shows rounded values. If the user didn't change them, keep the exact ones, and their fit.
+   std::array<CString,2> shown;
+   GetDlgItemText(IDC_ALPHA,shown[0]);
+   GetDlgItemText(IDC_BETA,shown[1]);
+   if ( pDX->m_bSaveAndValidate )
+   {
+      if ( shown == m_Shown )
+      {
+         std::tie(m_A,m_B) = before;
+      }
+      else
+      {
+         m_FitAge = 0; // typed by the user
+      }
+   }
+   m_Shown = shown;
 
    if ( pDX->m_bSaveAndValidate )
    {
@@ -167,6 +187,7 @@ void CACIConcretePage::OnCompute()
       {
          m_A = dlg.m_A;
          m_B = dlg.m_B;
+         m_FitAge = WBFL::Units::ConvertFromSysUnits(dlg.m_t1,WBFL::Units::Measure::Day);
          pParent->m_fci = dlg.m_fc1;
          pParent->m_fc28 = dlg.m_fc2;
       }
@@ -181,6 +202,8 @@ void CACIConcretePage::OnCompute()
 void CACIConcretePage::UpdateParameters()
 {
    UpdateData(TRUE);
+
+   m_FitAge = 0; // from the table
 
    WBFL::Materials::ACI209Concrete::GetModelParameters((WBFL::Materials::CuringType)m_CureMethod,
                                          (WBFL::Materials::CementType)m_CementType,

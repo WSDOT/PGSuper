@@ -35,7 +35,7 @@
 
 #include <EAF\EAFStatusCenter.h>
 #include <PgsExt\StatusItem.h>
-#include <PGSuperException.h>
+#include <PsgLib\PGSExceptions.h>
 
 #include <psgLib/PrincipalTensionStressCriteria.h>
 #include <psgLib/SpecLibraryEntry.h>
@@ -86,7 +86,7 @@ const LOSSDETAILS* TimeStepLossEngineer::GetLosses(const pgsPointOfInterest& poi
       pStatusCenter->Add(std::make_shared<pgsProjectCriteriaStatusItem>(m_StatusGroupID, m_scidProjectCriteria, msg.c_str()));
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
-      THROW_UNWIND(msg.c_str(),XREASON_PROJECT_CRITERIA);
+      PGS_THROW_UNWIND(ProjectCriteria, msg);
    }
 
    CGirderKey girderKey(poi.GetSegmentKey());

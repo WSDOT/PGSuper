@@ -1,6 +1,6 @@
 Logging {#logging}
 ==================
-> **Status (December 2026): decided, and being implemented.** "The session log" works today. The categories of PGSuper are planned. Until they are in place, the agent logs and the environment variables of the designer log, described at the end, are still in use.
+> **Status (December 2026): decided, and being implemented.** "The session log" works today. The categories of PGSuper are being added: `PGS.Edits` and `PGS.Designer` are in place, and the separate agent logs are gone.
 
 # The session log
 BridgeLink writes a log for every session, in Release builds too:
@@ -48,8 +48,8 @@ WBFL_LOG_TIMED(_T("PGS.Analysis"), _T("BuildModel"));   // how long the block to
 - Don't log an exception that you throw. The code that ends the request logs it.
 - Put what is repeated many times, such as every POI, at Trace.
 
-# Designer log (planned)
-The designer writes to `PGS.Designer`. It keeps a file for each project, in the format that @ref designer_log describes.
+# Designer log
+The designer writes to `PGS.Designer`. It also keeps a file for each project, in the format that @ref designer_log describes.
 
 Level | What it has | For
 ------|-------------|----
@@ -57,59 +57,24 @@ Info | Decisions and their reasons: a check that failed, a changed concrete stre
 Debug | How the design got there | Developers and support
 Trace | Detailed calculations | Developers, when asked for
 
-`PGS_DESIGN_LOG`, `PGS_DESIGN_LOG_FILE` and `PGS_DESIGN_LOG_DETAIL` keep working.
+`PGS_DESIGN_LOG`, `PGS_DESIGN_LOG_FILE` and `PGS_DESIGN_LOG_DETAIL` are for the file. The session log gets the decisions (Info) without any setting.
 
-# Until then: agent logs and the designer log
-The agent logs will be removed. Their useful lines become Debug lines in the category of the agent.
+# The agent logs are gone
+The separate log of each agent (`AnalysisAgent.log`, `EngAgent.log`, ...) has been removed, with `ENABLE_LOGGING` and these macros of `IFace/Tools.h`: `DECLARE_LOGFILE`, `CREATE_LOGFILE`, `CLOSE_LOGFILE`, `LOG`, `LOGX`, `LOG_EXECUTION_TIME`, `DECLARE_SHARED_LOGFILE`, `SHARED_LOGFILE`, `LOGFILE` and `LOGGER`.
 
-## Agent Logs
-### Enabling the Agent Logs
-Agent logs are compiled in when `ENABLE_LOGGING` is defined. It is defined in the Debug configuration of these projects:
-
-AnalysisAgent, Beams, BridgeAgent, EngAgent, GraphingAgent, PgsExt, ProjectAgent, psgLib, ReportAgent, SpecAgent, TestAgent, TxDOTAgent, WSDOTAgent
-
-It isn't defined in any Release configuration. The EngAgent Release configuration has `xENABLE_LOGGING`, which is turned off by the leading `x`. To turn on the agent logs in a Release build, remove the `x` or add `ENABLE_LOGGING` to the project's preprocessor definitions. Rebuild the project after changing it. There is no run-time setting for the agent logs.
-
-### Log Files
-Each object that calls `CREATE_LOGFILE(name)` writes `name.log`. The name has no folder, so the file is in the current working folder. It is replaced each time it is opened.
-
-File | Written by
------|-----------
-`AnalysisAgent.log` | `CAnalysisAgentImp`
-`BridgeAgent.log` | `CBridgeAgentImp`
-`EngAgent.log` | `CEngAgentImp`
-`LoadRating.log` | `pgsLoadRater`
-`MomentCapacity.log` | `pgsMomentCapacityEngineer`
-`SpecAgent.log` | `CSpecAgentImp`
-`TxDOTAgent.log` | `CTxDOTAgentImp`
-`WSDOTAgent.log` | `CWSDOTAgentImp`
-
-### Writing to an Agent Log
-The macros are in `IFace/Tools.h`. When `ENABLE_LOGGING` isn't defined, they do nothing, and `LOG_EXECUTION_TIME(x)` runs `x` without timing it.
-
-Macro | Use
-------|----
-`DECLARE_LOGFILE` | Declares the log in a class (`m_Log`)
-`CREATE_LOGFILE(name)` | Opens `name.log`
-`CLOSE_LOGFILE` | Closes the log
-`LOG(x)` | Writes a line. `x` is a stream expression
-`LOGX(x)` | Writes a line that starts with the source file and line number
-`LOG_EXECUTION_TIME(x)` | Runs `x` and logs how long it took, in seconds
-`DECLARE_SHARED_LOGFILE`, `SHARED_LOGFILE`, `LOGFILE`, `LOGGER` | Pass a log to helper objects
-
-Code that only exists for an agent log should be inside `#if defined ENABLE_LOGGING`.
+An extension agent that uses them removes the first three. It uses `WBFL_LOG` in place of `LOG`, and `WBFL_LOG_TIMED` in place of `LOG_EXECUTION_TIME`.
 
 ## Designer Log
-The girder designer writes its own log. See @ref designer_log for the log format, how to read it, and how to write to it.
+The girder designer also writes a log file of its own, if it is asked to. See @ref designer_log for the log format, how to read it, and how to write to it.
 
 ### Enabling the Designer Log
-The designer log is compiled into all builds when `ENABLE_DESIGN_LOGGING` is defined. It is defined in `EngAgent/DesignLog.h`. Comment out that line to remove designer logging from the build.
+The designer log is compiled into all builds if `ENABLE_DESIGN_LOGGING` is defined. It is defined in `EngAgent/DesignLog.h`. Comment out that line to remove designer logging from the build.
 
-It is controlled at run time with environment variables. The log is opened when the first design starts, so set the variables before starting PGSuper or BridgeLink. The commands are different in Command Prompt (`set PGS_DESIGN_LOG=1`) and PowerShell (`$env:PGS_DESIGN_LOG = "1"`). In PowerShell, `set` doesn't set an environment variable. See @ref designer_log for examples.
+The file is controlled at run time with environment variables. It is opened when the first design starts, so set the variables before starting PGSuper or BridgeLink. The commands are different in Command Prompt (`set PGS_DESIGN_LOG=1`) and PowerShell (`$env:PGS_DESIGN_LOG = "1"`). In PowerShell, `set` doesn't set an environment variable. See @ref designer_log for examples.
 
 Variable | Values | Description
 ---------|--------|------------
-`PGS_DESIGN_LOG` | `1` or `0` | Turns the designer log on or off. When it isn't set, the log is on in Debug builds (`ENABLE_LOGGING`) and off in Release builds.
+`PGS_DESIGN_LOG` | `1` or `0` | Turns the log file on or off. When it isn't set, the file is written in Debug builds and not in Release builds.
 `PGS_DESIGN_LOG_FILE` | path | Name and location of the log file. When it isn't set, the log is `Designer_x64.log` in the current working folder. It can be a folder and can use the `{project}`, `{projectdir}`, `{timestamp}`, and `{pid}` tokens. See @ref designer_log.
 `PGS_DESIGN_LOG_DETAIL` | `1` or `0` | Also writes detailed calculations, such as moment capacity details at every POI. Off by default.
 
@@ -117,4 +82,4 @@ Any value that doesn't start with `0` turns a setting on.
 
 Debug builds write the designer log by default. If several designs run in the same folder at the same time, such as during a regression test run, set `PGS_DESIGN_LOG=0`, or set `PGS_DESIGN_LOG_FILE` to a folder so each project gets its own file.
 
-The designer code uses `DLOG` and the other macros in `DesignLog.h`, not `LOG`. The design tools and handling checkers write to the log they are given. During a design, that is the designer log. When code outside the designer calls them, such as `DesignLifting` and `DesignHauling` in `CEngAgentImp`, they are given `AGENT_LOGGER_FOR_DESIGN_TOOLS`. That is `EngAgent.log` in builds with `ENABLE_LOGGING`, and a log that discards everything in other builds.
+The designer code uses `DLOG` and the other macros in `DesignLog.h`. The design tools and handling checkers write to the log they are given. During a design, that is the designer log. When code outside the designer calls them, such as `DesignLifting` and `DesignHauling` in `CEngAgentImp`, they are given `AGENT_LOGGER_FOR_DESIGN_TOOLS`. It is a log that discards everything.

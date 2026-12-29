@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
 #include <PsgLib\HandlingData.h>
 
 /****************************************************************************
@@ -95,6 +96,30 @@ bool CHandlingData::operator==(const CHandlingData& rOther) const
 bool CHandlingData::operator!=(const CHandlingData& rOther) const
 {
    return !operator==(rOther);
+}
+
+void CHandlingData::Validate(WBFL::System::ValidationReport& report) const
+{
+   using namespace WBFL::System;
+
+   // Some support points have codes in place of a distance: -1 and -2 at release (end of the girder, bearing), -1 in storage (bearing)
+   auto isReleasePoint = [](Float64 x) { return IsZeroOrMore(x) || IsEqual(x, -1.0) || IsEqual(x, -2.0); };
+   auto isStoragePoint = [](Float64 x) { return IsZeroOrMore(x) || IsEqual(x, -1.0); };
+
+   if (!isReleasePoint(LeftReleasePoint) || !isReleasePoint(RightReleasePoint))
+   {
+      report.AddError(_T("PGS.Handling.ReleasePoint"), _T("The distance from the end of the girder to a support at release can't be less than zero."), { {_T("left"), LeftReleasePoint}, {_T("right"), RightReleasePoint} });
+   }
+
+   if (!isStoragePoint(LeftStoragePoint) || !isStoragePoint(RightStoragePoint))
+   {
+      report.AddError(_T("PGS.Handling.StoragePoint"), _T("The distance from the end of the girder to a storage support can't be less than zero."), { {_T("left"), LeftStoragePoint}, {_T("right"), RightStoragePoint} });
+   }
+
+   RequireZeroOrMore(report, LeftLiftPoint, _T("PGS.Handling.LeftLiftPoint"), _T("The distance from the left end of the girder to the lifting point"));
+   RequireZeroOrMore(report, RightLiftPoint, _T("PGS.Handling.RightLiftPoint"), _T("The distance from the right end of the girder to the lifting point"));
+   RequireZeroOrMore(report, LeadingSupportPoint, _T("PGS.Handling.LeadingOverhang"), _T("The leading overhang"));
+   RequireZeroOrMore(report, TrailingSupportPoint, _T("PGS.Handling.TrailingOverhang"), _T("The trailing overhang"));
 }
 
 HRESULT CHandlingData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)

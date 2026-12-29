@@ -26,7 +26,6 @@
 #include "GirderSpacing.h"
 #include "BridgeDescription.h"
 #include <WbflAtlExt.h>
-#include <PGSuperException.h>
 
 #include <PsgLib\GirderData.h>
 

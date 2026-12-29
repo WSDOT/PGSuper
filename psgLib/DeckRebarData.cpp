@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/InputRules.h>
 #include <PsgLib\DeckRebarData.h>
 #include <LRFD\RebarPool.h>
 #include <WBFLTools\StructuredStorageComAdapter.h>
@@ -104,6 +105,29 @@ HRESULT CDeckRebarData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgr
    pStrSave->EndUnit();
 
    return hr;
+}
+
+void CDeckRebarData::Validate(WBFL::System::ValidationReport& report) const
+{
+   using namespace WBFL::System;
+
+   auto checkMat = [&report](auto size, Float64 spacing, Float64 lumpSum, const ContextFields& context)
+   {
+      // without bars the spacing isn't used
+      if (size != WBFL::Materials::Rebar::Size::bsNone) RequirePositive(report, spacing, _T("PGS.DeckRebar.Spacing"), _T("The spacing of the deck reinforcement"), context);
+      RequireZeroOrMore(report, lumpSum, _T("PGS.DeckRebar.LumpSum"), _T("The lump sum area of the deck reinforcement"), context);
+   };
+
+   checkMat(TopRebarSize, TopSpacing, TopLumpSum, { {_T("mat"), _T("top")} });
+   checkMat(BottomRebarSize, BottomSpacing, BottomLumpSum, { {_T("mat"), _T("bottom")} });
+   for (size_t i = 0; i < NegMomentRebar.size(); i++)
+   {
+      const auto& bars = NegMomentRebar[i];
+      const ContextFields context{ {_T("row"), i} };
+      checkMat(bars.RebarSize, bars.Spacing, bars.LumpSum, context);
+      RequireZeroOrMore(report, bars.LeftCutoff, _T("PGS.DeckRebar.Cutoff"), _T("The distance from the pier to the end of a deck bar"), context);
+      RequireZeroOrMore(report, bars.RightCutoff, _T("PGS.DeckRebar.Cutoff"), _T("The distance from the pier to the end of a deck bar"), context);
+   }
 }
 
 HRESULT CDeckRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)

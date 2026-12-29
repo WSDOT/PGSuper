@@ -34,6 +34,7 @@
 #include <objbase.h>
 #include <initguid.h>
 
+#include <EAF/HeadlessDocument.h> // after initguid.h: it has interface IDs
 #include "PGSuperDocBase.h"
 #include "PGSuperUnits.h"
 #include "PGSPluginAppBase.h"
@@ -97,7 +98,7 @@
 
 #include <PsgLib\Helpers.h>
 
-#include "PGSuperException.h"
+#include <PsgLib\PGSExceptions.h>
 #include <System\FileStream.h>
 #include <System\StructuredLoadXml.h>
 #include <WBFLTools\StructuredStorageShim.h>
@@ -386,6 +387,16 @@ void CPGSDocBase::EnableAutoCalc(bool bEnable)
         OnUpdateNow();
       }
    }
+}
+
+bool CPGSDocBase::DiscardResults()
+{
+   // The agents hear the same event as after an edit, and it sets the modified flag. The project isn't changed.
+   const BOOL bIsModified = IsModified();
+   GET_IFACE(IProjectEdit, pEdit);
+   const bool bResult = pEdit->DiscardResults();
+   SetModifiedFlag(bIsModified);
+   return bResult;
 }
 
 void CPGSDocBase::OnUpdateNow()
@@ -2611,6 +2622,13 @@ void CPGSDocBase::HandleOpenDocumentError( PersistenceError error, LPCTSTR lpszP
       return;
    }
 
+   // Data that a newer program wrote can look wrong in many ways. The reason to tell is the version.
+   if ((error == PersistenceError::InvalidFormat || error == PersistenceError::Unknown) &&
+      WBFL::EAF::IsNewerVersion(m_FileCompatibilityState.GetApplicationVersionFromFile().GetString(), m_FileCompatibilityState.GetApplicationVersion().GetString()))
+   {
+      error = PersistenceError::BadVersion;
+   }
+
    CPGSuperDocTemplateBase* pTemplate = (CPGSuperDocTemplateBase*)GetDocTemplate();
 
 
@@ -3202,11 +3220,21 @@ bool CPGSDocBase::DoLoadMasterLibrary(const CString& strMasterLibraryFile)
    while(!bSuccess)
    {
       WBFL::EAF::UnitMode unitMode;
-      HRESULT hr = pgslibLoadLibrary(strFile,&m_LibMgr,&unitMode);
-      if ( FAILED(hr) )
+      std::_tstring strReason;
+      try
       {
-         WBFL_LOG(_T("PGS.Library"), Debug, _T("Failed to load master library"));
+         pgslibLoadLibrary(strFile, &m_LibMgr, &unitMode);
+      }
+      catch (const WBFL::System::XStructuredLoad& e)
+      {
+         WBFL::System::Logger::Exception(_T("PGS.Library"), e, WBFL::System::LogSeverity::Warning);
+         strReason = e.GetReasonCode() == WBFL::System::XStructuredLoad::Reason::BadVersion ? _T("The library was written by a newer version of the program.") : e.GetReasonText();
+      }
+
+      if ( !strReason.empty() )
+      {
          AfxFormatString1(err_msg, IDS_CORRUPTED_LIBRARY_FILE, strFile);
+         err_msg += CString(_T("\n\n")) + strReason.c_str();
 
          // if we are here, an error occurred. Issue the message and give
          // the user a chance to load another library file

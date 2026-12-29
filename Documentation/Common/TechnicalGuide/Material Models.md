@@ -37,6 +37,12 @@ Moist | III | 2.3 | 0.92
 Steam | I | 1.0 | 0.95
 Steam | III | 0.7 | 0.98
 
+The parameters can also be computed so the curve goes through f'ci at age t and f'c at 28 days. With r = f'ci/f'c
+
+b = (28r - t)/(r(28 - t)), a = 28(1 - b)
+
+This requires t < 28 days and r > t/28. If the age t is changed in the timeline, a and b are computed again with the same r.
+
 ### Modulus of Elasticity ###
 Modulus of elasticity is computed by ACI 209R-92 Equation 2-5.
 ![ACI 209R-92 Eqn. 2-5](ACI_Ec.png)
@@ -131,6 +137,8 @@ Rapid Hardening High Strength (RS) | 0.20
 Normal Hardening (N) | 0.25
 Rapid Hardening (R) | 0.25
 Slowly Hardening (SL) | 0.38
+
+The parameter can also be computed so the curve goes through f'ci at age t and f'c at 28 days: s = ln(f'ci/f'c)/(1 - (28/t)<sup>0.5</sup>). If the age t is changed in the timeline, s is computed again with the same f'ci/f'c.
 
 ### Modulus of Elasticity ###
 The modulus of elasticity is computed by CEB-FIP 1990 Eqn. 2.1-57.

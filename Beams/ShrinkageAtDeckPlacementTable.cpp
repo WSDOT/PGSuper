@@ -182,7 +182,7 @@ CShrinkageAtDeckPlacementTable* CShrinkageAtDeckPlacementTable::PrepareTable(Cha
       {
          if (IS_SI_UNITS(pDisplayUnits))
          {
-            *pParagraph << Equation(strImagePath + _T("KvsEqn-SI.png"), _T("k_{vs} = 1.45 - 0.05\\left(V/S\\right) \\ge 1.0"), Equation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("KvsEqn-SI.png"), _T("k_{vs} = 1.45 - 0.0051\\left(V/S\\right) \\ge 1.0"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {
@@ -193,7 +193,7 @@ CShrinkageAtDeckPlacementTable* CShrinkageAtDeckPlacementTable::PrepareTable(Cha
       {
          if (IS_SI_UNITS(pDisplayUnits))
          {
-            *pParagraph << Equation(strImagePath + _T("KvsEqn2006-SI.png"), _T("k_{vs} = 1.45 - 0.05\\left(V/S\\right) \\ge 0.0"), Equation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("KvsEqn2006-SI.png"), _T("k_{vs} = 1.45 - 0.0051\\left(V/S\\right) \\ge 0.0"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {
@@ -204,7 +204,7 @@ CShrinkageAtDeckPlacementTable* CShrinkageAtDeckPlacementTable::PrepareTable(Cha
       {
          if (IS_SI_UNITS(pDisplayUnits))
          {
-            *pParagraph << Equation(strImagePath + _T("KvsEqn2007-SI.png"), _T("k_s = 1.45 - 0.05\\left(V/S\\right) \\ge 1.0"), Equation::DisplayType::Block) << rptNewLine;
+            *pParagraph << Equation(strImagePath + _T("KvsEqn2007-SI.png"), _T("k_s = 1.45 - 0.0051\\left(V/S\\right) \\ge 1.0"), Equation::DisplayType::Block) << rptNewLine;
          }
          else
          {

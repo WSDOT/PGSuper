@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <CoordGeom/XCoordGeom.h>
 #include <IFace\Project.h> // For EventSink
 #include <IFace\Alignment.h>
 #include <IFace\Intervals.h>
@@ -58,9 +59,6 @@
 #include "ConcreteManager.h"
 #include "IntervalManager.h"
 
-#if defined _USE_MULTITHREADING
-#include <PgsExt\ThreadManager.h>
-#endif
 
 class gmTrafficBarrier;
 class ConfigStrandFillTool;
@@ -112,10 +110,6 @@ public:
       m_DeltaX = 0;
       m_DeltaY = 0;
 	}
-
-#if defined _USE_MULTITHREADING
-   CThreadManager m_ThreadManager;
-#endif
 
    // callback IDs for the status callbacks we register
    StatusCallbackIDType m_scidInformationalError;
@@ -1329,7 +1323,6 @@ public:
 
 private:
    EAF_DECLARE_AGENT_DATA;
-   DECLARE_LOGFILE;
 
    Uint16 m_Level;
    IDType m_dwBridgeDescCookie;
@@ -1412,7 +1405,6 @@ private:
    mutable std::unique_ptr<PoiLocationCache> m_pPoiLocationCache;
    void GetPoiLocation(const pgsPointOfInterest& poi, Float64* pStation, Float64* pOffset, IPoint2d** ppLocal, IPoint2d** ppGlobal) const;
    void InvalidatePoiLocationCache();
-   static UINT DeletePoiLocationCache(LPVOID pParam);
 
    // containers to cache shapes cut at various stations
    struct SectionCutKey
@@ -1458,7 +1450,6 @@ private:
    mutable SectProp m_LOTFSectionProperties;
 
    void InvalidateSectionProperties(pgsTypes::SectionPropertyType sectPropType);
-   static UINT DeleteSectionProperties(LPVOID pParam);
    pgsTypes::SectionPropertyType GetSectionPropertiesType() const; // returns the section properties types for the current section properties mode
    PoiIntervalKey GetSectionPropertiesKey(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::SectionPropertyType sectPropType) const;
 
@@ -1471,7 +1462,6 @@ private:
    std::unique_ptr<pgsPoiMgr> m_pPoiMgr;
    pgsPoiMgr* CreatePoiManager();
    void InvalidatePointsOfInterest();
-   static UINT DeletePoiManager(LPVOID pParam);
    std::set<CGirderKey> m_ValidatedPoi;
 
    // keeps track of which girders have had critical sections locations determined
@@ -1525,6 +1515,12 @@ private:
    void ConfigureSegmentHaulingStabilityProblem(const CSegmentKey& segmentKey,bool bUseConfig,const HANDLINGCONFIG& handlingConfig,std::shared_ptr<ISegmentHaulingDesignPointsOfInterest> pPoiD,WBFL::Stability::HaulingStabilityProblem* problem) const;
 
    void Invalidate( Uint16 level );
+
+   [[noreturn]] void ReportBridgeError(const std::_tstring& message) const;
+   [[noreturn]] void ReportGeometryError(const WBFL::COGO::XCoordGeom& e) const;
+
+   // Discards everything that is built from the input. The items in the Status Center stay.
+   void DiscardModel();
    Uint16 Validate( Uint16 level );
    bool BuildCogoModel();
    bool BuildBridgeModel();
@@ -1536,6 +1532,7 @@ private:
 
    // helper functions for building the bridge model
    bool LayoutPiers();
+   void CheckSkewAngles(const CBridgeDescription2& bridgeDesc) const;
    void CheckSegmentLengths(const CBridgeDescription2& bridgeDesc);
    bool LayoutSsmHaunches();
    std::vector<Float64> GetHaunchDepth4ADimInput(const CPrecastSegmentData* pSegment);
