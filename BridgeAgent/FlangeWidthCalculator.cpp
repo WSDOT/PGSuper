@@ -37,7 +37,8 @@
 #include <IFace/PointOfInterest.h>
 
 #include <PsgLib\BridgeDescription2.h>
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
+#include <IFace\ExtendUI.h>
 #include <PsgLib\GirderLabel.h>
 #include <psgLib/GirderLibraryEntry.h>
 
@@ -64,10 +65,6 @@ CFlangeWidthCalculator::CFlangeWidthCalculator(std::weak_ptr<WBFL::EAF::Broker> 
    // Register status callbacks that we want to use
    auto broker = m_pBroker.lock();
    GET_IFACE2(broker,IEAFStatusCenter,pStatusCenter);
-   m_scidInformationalWarning        = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   m_scidBridgeDescriptionError      = pStatusCenter->RegisterCallback(std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
-   m_scidEffectiveFlangeWidthWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsEffectiveFlangeWidthStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   m_scidEffectiveFlangeWidthInfo    = pStatusCenter->RegisterCallback(std::make_shared<pgsEffectiveFlangeWidthStatusCallback>(WBFL::EAF::StatusSeverityType::Information));
 }
 
 
@@ -257,7 +254,7 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
       {
          std::_tostringstream os;
          os << "Limitations on effective flange width calculations defined in LRFD 4.6.2.6.1 have been ignored" << std::endl;
-         pStatusCenter->Add(std::make_shared<pgsEffectiveFlangeWidthStatusItem>(m_StatusGroupID, m_scidEffectiveFlangeWidthInfo, os.str().c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.EffectiveFlangeWidth.LimitsIgnored"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::EffectiveFlangeWidth)));
       }
 
       // start by checking applicability of the method
@@ -324,7 +321,7 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
                std::_tostringstream os;
                os << "The ratio of span length to girder spacing (L/S) is less than 2. The effective flange width cannot be computed (LRFD 4.6.2.6.1 and C4.6.2.6.1)" << std::endl;
 
-               pStatusCenter->Add(std::make_shared<pgsEffectiveFlangeWidthStatusItem>(m_StatusGroupID, m_scidEffectiveFlangeWidthWarning, os.str().c_str()));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.EffectiveFlangeWidth.SpanToSpacingRatio"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::EffectiveFlangeWidth)));
 
                os << "See Status Center for Details";
                PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
@@ -361,7 +358,7 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
 	            // overhang is too big
 	            std::_tostringstream os;
 	            os << SEGMENT_LABEL(segmentKey) << _T(": The deck overhang exceeds S/2. The overhang is taken to be equal to S/2 for purposes of computing the effective flange width and the effect of structurally continuous barriers has been ignored. (LRFD 4.6.2.6.1 and C4.6.2.6.1)") << std::endl;
-	            pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidInformationalWarning, os.str().c_str()));
+	            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.EffectiveFlangeWidth.Overhang"), os.str().c_str()));
 	
 	            wTrib = twLeft + twRight;
 	         }
@@ -463,7 +460,7 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
 	            std::_tostringstream os;
 	            os << "The maximum skew angle in the bridge system exceeds the limit of 75 degrees for computing effective flange width (LRFD 4.6.2.6.1)" << std::endl;
    	
-	            pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, os.str().c_str()));
+	            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.EffectiveFlangeWidth.CannotBeComputed"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
    	
 	            os << "See Status Center for Details";
 	            PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());

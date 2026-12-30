@@ -40,7 +40,8 @@
 #include <algorithm>
 #include <numeric>
 
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
+#include <IFace\ExtendUI.h>
 #include <PgsExt\GirderModelFactory.H>
 
 #include "DesignCodes.h"
@@ -48,7 +49,6 @@
 #include "AlternativeTensileStressCalculator.h"
 
 #include "KdotGirderHaulingChecker.h"
-#include "StatusItems.h"
 
 #include "PGSuperUnits.h"
 
@@ -60,8 +60,6 @@ pgsKdotGirderHaulingChecker::pgsKdotGirderHaulingChecker(std::weak_ptr<WBFL::EAF
    m_pBroker = pBroker;
    m_StatusGroupID = statusGroupID;
 
-   GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
-   m_scidBunkPointLocation  = pStatusCenter->RegisterCallback( std::make_shared<pgsBunkPointLocationStatusCallback>() );
 }
 
 std::shared_ptr<pgsHaulingAnalysisArtifact> pgsKdotGirderHaulingChecker::CheckHauling(const CSegmentKey& segmentKey, DESIGN_SHARED_LOGFILE DESIGN_LOGFILE)
@@ -357,7 +355,7 @@ void pgsKdotGirderHaulingChecker::PrepareHaulingAnalysisArtifact(const CSegmentK
       GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
 
       LPCTSTR msg = _T("Hauling support overhang cannot exceed one-half of the span length");
-      pStatusCenter->Add(std::make_shared<pgsBunkPointLocationStatusItem>(segmentKey, pgsTypes::metStart, m_StatusGroupID, m_scidBunkPointLocation, msg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.BunkPointLocation"), msg, PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_LIFTING)));
 
       std::_tstring str(msg);
       str += std::_tstring(_T("\nSee Status Center for details"));
@@ -398,7 +396,7 @@ void pgsKdotGirderHaulingChecker::PrepareHaulingAnalysisArtifact(const CSegmentK
 
       CString strMsg;
       strMsg.Format(_T("%s: Left bunk point is less than the absolute minimum value of %s"),SEGMENT_LABEL(segmentKey),::FormatDimension(min_bunk_point_loc,pDisplayUnits->GetSpanLengthUnit()));
-      pStatusCenter->Add(std::make_shared<pgsBunkPointLocationStatusItem>(segmentKey, pgsTypes::metStart, m_StatusGroupID, m_scidBunkPointLocation, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.LeftBunkPointLocation"), strMsg, PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_LIFTING)));
    }
 
    if ( Roh < min_bunk_point_loc )
@@ -408,7 +406,7 @@ void pgsKdotGirderHaulingChecker::PrepareHaulingAnalysisArtifact(const CSegmentK
 
       CString strMsg;
       strMsg.Format(_T("%s: Right bunk point is less than the absolute minimum value of %s"),SEGMENT_LABEL(segmentKey),::FormatDimension(min_bunk_point_loc,pDisplayUnits->GetSpanLengthUnit()));
-      pStatusCenter->Add(std::make_shared<pgsBunkPointLocationStatusItem>(segmentKey, pgsTypes::metEnd, m_StatusGroupID, m_scidBunkPointLocation, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.RightBunkPointLocation"), strMsg, PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_LIFTING)));
    }
 
    pArtifact.SetElasticModulusOfGirderConcrete(Ec);

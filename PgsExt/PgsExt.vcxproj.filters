@@ -180,9 +180,6 @@
     <ClCompile Include="RatingArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="RefinedAnalysisOptionsDlg.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="ReinforcementFatigueArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -196,9 +193,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SegmentDesignArtifact.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="SegmentRelatedStatusItem.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SegmentStabilityArtifact.cpp">
@@ -222,19 +216,16 @@
     <ClCompile Include="ShearRatingArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="SpanGirderRelatedStatusItem.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="SplittingCheckArtifact.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="StabilityAnalysisPoint.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="DistributionFactorStatus.cpp">
+    <ClCompile Include="InputStatus.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="StatusItem.cpp">
+    <ClCompile Include="DistributionFactorStatus.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="StirrupCheckArtifact.cpp">
@@ -481,9 +472,6 @@
     <ClInclude Include="..\Include\PgsExt\RatingArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="RefinedAnalysisOptionsDlg.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\ReinforcementFatigueArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -500,9 +488,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\SegmentDesignArtifact.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\SegmentRelatedStatusItem.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\SegmentStabilityArtifact.h">
@@ -526,19 +511,16 @@
     <ClInclude Include="..\Include\PgsExt\ShearRatingArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\SpanGirderRelatedStatusItem.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\SplittingCheckArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\StabilityAnalysisPoint.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\DistributionFactorStatus.h">
+    <ClInclude Include="..\Include\PgsExt\InputStatus.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\Include\PgsExt\StatusItem.h">
+    <ClInclude Include="..\Include\PgsExt\DistributionFactorStatus.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\StirrupCheckArtifact.h">

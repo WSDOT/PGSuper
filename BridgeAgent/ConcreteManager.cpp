@@ -24,6 +24,8 @@
 #include "BridgeAgent.h"
 #include "ConcreteManager.h"
 #include <EAF\EAFStatusCenter.h>
+#include <PgsExt\InputStatus.h>
+#include <IFace\ExtendUI.h>
 #include <EAF\EAFDisplayUnits.h>
 
 #include <IFace\Project.h>
@@ -76,8 +78,6 @@ void CConcreteManager::Init(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGro
    m_StatusGroupID = statusGroupID;
 
    GET_IFACE(IEAFStatusCenter,pStatusCenter);
-   m_scidConcreteStrengthWarning  = pStatusCenter->RegisterCallback(std::make_shared<pgsConcreteStrengthStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   m_scidConcreteStrengthError    = pStatusCenter->RegisterCallback(std::make_shared<pgsConcreteStrengthStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
 
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    m_pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -394,8 +394,7 @@ void CConcreteManager::ValidateConcrete() const
 
       std::_tstring strMsg = os.str();
 
-      CSegmentKey dummyKey;
-      pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::RailingSystem, pgsConcreteStrengthStatusItem::Density, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.RailingConcrete.Density"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_RAILING)));
    }
 
    if ( !IsConcreteDensityInRange(m_pRailingConcrete[pgsTypes::tboRight]->GetStrengthDensity(),(pgsTypes::ConcreteType)m_pRailingConcrete[pgsTypes::tboRight]->GetType()) )
@@ -412,8 +411,7 @@ void CConcreteManager::ValidateConcrete() const
 
       std::_tstring strMsg = os.str();
 
-      CSegmentKey dummyKey;
-      pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::RailingSystem, pgsConcreteStrengthStatusItem::Density, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.RailingConcrete.Density"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_RAILING)));
    }
 
    // Check Deck concrete
@@ -435,8 +433,7 @@ void CConcreteManager::ValidateConcrete() const
                           : _T("Deck concrete cannot be less than 4 KSI per LRFD 5.4.2.1");
             CString strMsg;
             strMsg.Format(_T("Casting Region %d: %s"), LABEL_INDEX(regionIdx), strNote);
-            CSegmentKey dummyKey;
-            pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::Slab, pgsConcreteStrengthStatusItem::FinalStrength, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.DeckConcrete.FinalStrength"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
             //strMsg += std::_tstring(_T("\nSee Status Center for Details"));
             //THROW_UNWIND(strMsg.c_str(),-1);
          }
@@ -448,8 +445,7 @@ void CConcreteManager::ValidateConcrete() const
             os << _T("Deck concrete strength (" << (LPCTSTR)::FormatDimension(fc28, pDisplayUnits->GetStressUnit()) << ") exceeds the ") << (LPCTSTR)::FormatDimension(fcMax, pDisplayUnits->GetStressUnit()) << _T(" concrete strength limit per LRFD 5.1");
             std::_tstring strMsg = os.str();
 
-            CSegmentKey dummyKey;
-            pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::Slab, pgsConcreteStrengthStatusItem::FinalStrength, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.DeckConcrete.FinalStrength"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
          }
 
          Float64 max_slab_fc = pLimits->GetMaxSlabFc(slabConcreteType);
@@ -459,8 +455,7 @@ void CConcreteManager::ValidateConcrete() const
             os << _T("Deck concrete strength (" << (LPCTSTR)::FormatDimension(fc28,pDisplayUnits->GetStressUnit()) << ") exceeds the normal value of ") << (LPCTSTR)::FormatDimension(max_slab_fc,pDisplayUnits->GetStressUnit());
             std::_tstring strMsg = os.str();
 
-            CSegmentKey dummyKey;
-            pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::Slab, pgsConcreteStrengthStatusItem::FinalStrength, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.DeckConcrete.FinalStrength"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
          }
 
          ATLASSERT(!IsUHPC(slabConcreteType)); // deck can't be UHPC
@@ -468,8 +463,7 @@ void CConcreteManager::ValidateConcrete() const
          {
             // PCI UHPC SDG E.C4.2 recommends deck concrete by normal weight and have a minimum f'c of 6 ksi
             CString strMsg(_T("PCI UHPC SDG E.C4.2 recommends that PCI-UHPC girders with conventional concrete deck, the deck should be normal weight concrete and have a minimum specified compressive strength of 6.0 KSI"));
-            CSegmentKey dummyKey;
-            pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::Slab, pgsConcreteStrengthStatusItem::FinalStrength, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.DeckConcrete.FinalStrength"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
          }
 
          Float64 max_wc = pLimits->GetMaxConcreteUnitWeight(slabConcreteType);
@@ -483,8 +477,7 @@ void CConcreteManager::ValidateConcrete() const
 
             std::_tstring strMsg = os.str();
 
-            CSegmentKey dummyKey;
-            pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::Slab, pgsConcreteStrengthStatusItem::Density, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.DeckConcrete.Density"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
          }
 
          Float64 weight_density = pDeckConcrete->GetWeightDensity();
@@ -495,8 +488,7 @@ void CConcreteManager::ValidateConcrete() const
 
             std::_tstring strMsg = os.str();
 
-            CSegmentKey dummyKey;
-            pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::Slab, pgsConcreteStrengthStatusItem::DensityForWeight, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.DeckConcrete.DensityForWeight"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
          }
 
          if ( !IsConcreteDensityInRange(strength_density, slabConcreteType) )
@@ -513,8 +505,7 @@ void CConcreteManager::ValidateConcrete() const
 
             std::_tstring strMsg = os.str();
 
-            CSegmentKey dummyKey;
-            pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::Slab, pgsConcreteStrengthStatusItem::Density, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.DeckConcrete.Density"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
          }
 
          Float64 max_agg_size = pLimits->GetMaxConcreteAggSize(slabConcreteType);
@@ -528,8 +519,7 @@ void CConcreteManager::ValidateConcrete() const
 
             std::_tstring strMsg = os.str();
 
-            CSegmentKey dummyKey;
-            pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::Slab, pgsConcreteStrengthStatusItem::AggSize, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.DeckConcrete.AggSize"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
          }
       }
       regionIdx++;
@@ -549,8 +539,7 @@ void CConcreteManager::ValidateConcrete() const
          std::_tstring strMsg;
          strMsg = bSI ? _T("Longitudinal joint concrete cannot be less than 28 MPa per LRFD 5.4.2.1")
             : _T("Longitudinal joint concrete cannot be less than 4 KSI per LRFD 5.4.2.1");
-         CSegmentKey dummyKey;
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::LongitudinalJoint, pgsConcreteStrengthStatusItem::FinalStrength, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.JointConcrete.FinalStrength"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
          //strMsg += std::_tstring(_T("\nSee Status Center for Details"));
          //THROW_UNWIND(strMsg.c_str(),-1);
       }
@@ -561,8 +550,7 @@ void CConcreteManager::ValidateConcrete() const
          os << _T("Longitudinal joint strength (" << (LPCTSTR)::FormatDimension(fc28, pDisplayUnits->GetStressUnit()) << ") exceeds the ") << (LPCTSTR)::FormatDimension(fcMax, pDisplayUnits->GetStressUnit()) << _T(" concrete strength limit per LRFD 5.1");
          std::_tstring strMsg = os.str();
 
-         CSegmentKey dummyKey;
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::LongitudinalJoint, pgsConcreteStrengthStatusItem::FinalStrength, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.JointConcrete.FinalStrength"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
       }
 
       //Float64 max_slab_fc = pLimits->GetMaxSlabFc(slabConcreteType);
@@ -573,9 +561,7 @@ void CConcreteManager::ValidateConcrete() const
 
       //   std::_tstring strMsg = os.str();
 
-      //   CSegmentKey dummyKey;
-      //   pgsConcreteStrengthStatusItem* pStatusItem = new pgsConcreteStrengthStatusItem(pgsConcreteStrengthStatusItem::Slab, pgsConcreteStrengthStatusItem::FinalStrength, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str());
-      //   pStatusCenter->Add(pStatusItem);
+      //   pStatusCenter->Post(...);
       //}
 
       Float64 max_wc = pLimits->GetMaxConcreteUnitWeight(jointConcreteType);
@@ -589,8 +575,7 @@ void CConcreteManager::ValidateConcrete() const
 
          std::_tstring strMsg = os.str();
 
-         CSegmentKey dummyKey;
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::LongitudinalJoint, pgsConcreteStrengthStatusItem::Density, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.JointConcrete.Density"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
       }
 
       Float64 weight_density = m_pLongitudinalJointConcrete->GetWeightDensity();
@@ -601,8 +586,7 @@ void CConcreteManager::ValidateConcrete() const
 
          std::_tstring strMsg = os.str();
 
-         CSegmentKey dummyKey;
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::LongitudinalJoint, pgsConcreteStrengthStatusItem::DensityForWeight, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.JointConcrete.DensityForWeight"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
       }
 
       if (!IsConcreteDensityInRange(strength_density, jointConcreteType))
@@ -619,8 +603,7 @@ void CConcreteManager::ValidateConcrete() const
 
          std::_tstring strMsg = os.str();
 
-         CSegmentKey dummyKey;
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::LongitudinalJoint, pgsConcreteStrengthStatusItem::Density, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.JointConcrete.Density"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
       }
 
       Float64 max_agg_size = pLimits->GetMaxConcreteAggSize(jointConcreteType);
@@ -634,8 +617,7 @@ void CConcreteManager::ValidateConcrete() const
 
          std::_tstring strMsg = os.str();
 
-         CSegmentKey dummyKey;
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(pgsConcreteStrengthStatusItem::LongitudinalJoint, pgsConcreteStrengthStatusItem::AggSize, dummyKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.JointConcrete.AggSize"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
       }
    }
 
@@ -653,11 +635,11 @@ void CConcreteManager::ValidateConcrete() const
          {
             CSegmentKey segmentKey(grpIdx,gdrIdx,segIdx);
 
-            ValidateConcreteParameters(m_pSegmentConcrete[segmentKey],pgsConcreteStrengthStatusItem::GirderSegment,SEGMENT_LABEL(segmentKey),segmentKey);
+            ValidateConcreteParameters(m_pSegmentConcrete[segmentKey],ConcreteElement::GirderSegment,SEGMENT_LABEL(segmentKey),segmentKey);
 
             if ( segIdx < nSegments-1 )
             {
-               ValidateConcreteParameters(m_pClosureConcrete[segmentKey],pgsConcreteStrengthStatusItem::ClosureJoint,CLOSURE_LABEL(segmentKey),segmentKey);
+               ValidateConcreteParameters(m_pClosureConcrete[segmentKey],ConcreteElement::ClosureJoint,CLOSURE_LABEL(segmentKey),segmentKey);
             }
          }
       }
@@ -789,9 +771,9 @@ void CConcreteManager::ValidateLongitudinalJointConcrete() const
    m_bIsLongitudinalJointValidated = true;
 }
 
-void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Materials::ConcreteBase>& pConcrete, pgsConcreteStrengthStatusItem::ConcreteType elementType, LPCTSTR strLabel, const CSegmentKey& segmentKey) const
+void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Materials::ConcreteBase>& pConcrete, ConcreteElement elementType, LPCTSTR strLabel, const CSegmentKey& segmentKey) const
 {
-   ATLASSERT(elementType == pgsConcreteStrengthStatusItem::GirderSegment || elementType == pgsConcreteStrengthStatusItem::ClosureJoint);
+   const auto location = elementType == ConcreteElement::GirderSegment ? PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL) : PGS::MakeClosureJointLocation(segmentKey, CLOSUREJOINTDLG_PAGE_GENERAL);
 
    // these interfaces not used unless there is a problem
    GET_IFACE_NOCHECK(IEAFDisplayUnits, pDisplayUnits);
@@ -812,7 +794,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
       if (WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::NinthEdition2020)
       {
          strMsg = _T("The project criteria must be based on AASHTO LRFD 9th Edition 2020 or later when PCI UHPC materials are used.");
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::Specification, segmentKey, m_StatusGroupID, m_scidConcreteStrengthError, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Concrete.Specification"), strMsg.c_str(), location));
       }
 
       Float64 fci_min = WBFL::Units::ConvertToSysUnits(10.0, WBFL::Units::Measure::KSI);
@@ -823,7 +805,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::ReleaseStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.ReleaseStrength"), strMsg.c_str(), location));
       }
 
       Float64 fcMin = WBFL::Units::ConvertToSysUnits(17.4, WBFL::Units::Measure::KSI);
@@ -832,7 +814,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
          std::_tostringstream os;
          os << strLabel << _T(": Concrete strength, f'c (") << (LPCTSTR)::FormatDimension(fc28, pDisplayUnits->GetStressUnit()) << _T(") is less that minimum performance criteria for PCI UHPC materials (") << (LPCTSTR)::FormatDimension(fcMin, pDisplayUnits->GetStressUnit()) << _T(")");
          strMsg = os.str();
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::FinalStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.FinalStrength"), strMsg.c_str(), location));
       }
 
       Float64 ffc;
@@ -849,7 +831,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::FirstPeakFlexuralStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.FirstPeakFlexuralStrength"), strMsg.c_str(), location));
       }
    }
    else if (concreteType == pgsTypes::UHPC)
@@ -857,7 +839,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
       if (WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::NinthEdition2020)
       {
          strMsg = _T("The project criteria must be based on AASHTO LRFD 9th Edition 2020 or later when UHPC materials are used.");
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::Specification, segmentKey, m_StatusGroupID, m_scidConcreteStrengthError, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Concrete.Specification"), strMsg.c_str(), location));
       }
 
       Float64 fc_min = WBFL::Units::ConvertToSysUnits(17.5, WBFL::Units::Measure::KSI); // GS 1.1.1
@@ -868,7 +850,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::FinalStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthError, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Concrete.FinalStrength"), strMsg.c_str(), location));
       }
 
       const auto* pLRFDConcrete = dynamic_cast<const WBFL::LRFD::LRFDConcreteBase*>(pConcrete.get());
@@ -881,7 +863,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::DesignEffectiveCrackingStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthError, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Concrete.DesignEffectiveCrackingStrength"), strMsg.c_str(), location));
       }
 
       Float64 ftloc = pLRFDConcrete->GetCrackLocalizationStrength();
@@ -892,7 +874,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::CrackLocalizationStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthError, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Concrete.CrackLocalizationStrength"), strMsg.c_str(), location));
       }
 
       Float64 etloc = pLRFDConcrete->GetCrackLocalizationStrain();
@@ -904,7 +886,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::CrackLocalizationStrain, segmentKey, m_StatusGroupID, m_scidConcreteStrengthError, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Concrete.CrackLocalizationStrain"), strMsg.c_str(), location));
       }
 
       Float64 fci_min = WBFL::Units::ConvertToSysUnits(14.0, WBFL::Units::Measure::KSI);
@@ -915,7 +897,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::ReleaseStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.ReleaseStrength"), strMsg.c_str(), location));
       }
 
 
@@ -927,7 +909,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::InitialEffectiveCrackingStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.InitialEffectiveCrackingStrength"), strMsg.c_str(), location));
       }
    }
    else
@@ -945,7 +927,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
       fcMax = WBFL::Units::ConvertToSysUnits(fcMax, WBFL::Units::Measure::KSI);
 
       Float64 max_fci, max_fc;
-      if (elementType == pgsConcreteStrengthStatusItem::GirderSegment)
+      if (elementType == ConcreteElement::GirderSegment)
       {
          max_fci = pLimits->GetMaxSegmentFci(concreteType);
          max_fc = pLimits->GetMaxSegmentFc(concreteType);
@@ -961,7 +943,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
          std::_tostringstream os;
          os << strLabel << _T(": Concrete strength, f'c, is less that permitted by LRFD 5.4.2.1");
          strMsg = os.str();
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::FinalStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.FinalStrength"), strMsg.c_str(), location));
       }
 
 
@@ -971,7 +953,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
          os << strLabel << _T(" strength (" << (LPCTSTR)::FormatDimension(fc28, pDisplayUnits->GetStressUnit()) << ") exceeds the ") << (LPCTSTR)::FormatDimension(fcMax, pDisplayUnits->GetStressUnit()) << _T(" concrete strength limit per LRFD 5.1");
          std::_tstring strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::FinalStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.FinalStrength"), strMsg.c_str(), location));
       }
 
       if (max_fci < fci && !IsEqual(max_fci, fci, WBFL::Units::ConvertToSysUnits(0.001, WBFL::Units::Measure::KSI)))
@@ -981,7 +963,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::ReleaseStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.ReleaseStrength"), strMsg.c_str(), location));
       }
 
       if (max_fc < fc28 && !IsEqual(max_fc, fc28, WBFL::Units::ConvertToSysUnits(0.001, WBFL::Units::Measure::KSI)))
@@ -991,7 +973,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::FinalStrength, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.FinalStrength"), strMsg.c_str(), location));
       }
 
       Float64 max_wc = pLimits->GetMaxConcreteUnitWeight(concreteType);
@@ -1003,7 +985,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::Density, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.Density"), strMsg.c_str(), location));
       }
 
       wc = pConcrete->GetWeightDensity();
@@ -1014,7 +996,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::DensityForWeight, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.DensityForWeight"), strMsg.c_str(), location));
       }
 
       if (!IsConcreteDensityInRange(pConcrete->GetStrengthDensity(), concreteType))
@@ -1035,7 +1017,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::DensityForWeight, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.DensityForWeight"), strMsg.c_str(), location));
       }
 
       Float64 max_agg_size = pLimits->GetMaxConcreteAggSize(concreteType);
@@ -1046,7 +1028,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::AggSize, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.AggSize"), strMsg.c_str(), location));
       }
 
       // There are certain combinations of input, when Ec or Eci is user input and the other value
@@ -1062,7 +1044,7 @@ void CConcreteManager::ValidateConcreteParameters(std::unique_ptr<WBFL::Material
 
          strMsg = os.str();
 
-         pStatusCenter->Add(std::make_shared<pgsConcreteStrengthStatusItem>(elementType, pgsConcreteStrengthStatusItem::Modulus, segmentKey, m_StatusGroupID, m_scidConcreteStrengthWarning, strMsg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Concrete.Modulus"), strMsg.c_str(), location));
       }
    }
 }

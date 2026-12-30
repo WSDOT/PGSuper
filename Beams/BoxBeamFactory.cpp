@@ -40,7 +40,6 @@
 #include <PsgLib\BridgeDescription2.h>
 
 #include <EAF/EAFStatusCenter.h>
-#include <PgsExt\StatusItem.h>
 #include <System\XStructuredLoad.h>
 
 #include <GenericBridgeModel/GenericBridgeModel.h>

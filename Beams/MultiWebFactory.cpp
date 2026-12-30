@@ -44,7 +44,6 @@
 #include <PsgLib\BridgeDescription2.h>
 
 #include <EAF/EAFStatusCenter.h>
-#include <PgsExt\StatusItem.h>
 #include <PgsExt/PoiMgr.h>
 
 #include <psgLib/SectionPropertiesCriteria.h>

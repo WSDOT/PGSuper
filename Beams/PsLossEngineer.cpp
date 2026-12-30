@@ -43,7 +43,7 @@
 
 
 #include <PgsExt\ReportPointOfInterest.h>
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <EAF/AutoProgress.h>
 #include <map>
@@ -133,12 +133,6 @@ PsLossEngineer::PsLossEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusG
    m_pBroker = pBroker;
    m_StatusGroupID = statusGroupID;
 
-   GET_IFACE2(GetBroker(), IEAFStatusCenter,pStatusCenter);
-   m_scidUnknown = pStatusCenter->RegisterCallback( std::make_shared<pgsUnknownErrorStatusCallback>() );
-   m_scidGirderDescriptionError = pStatusCenter->RegisterCallback( std::make_shared<pgsGirderDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error) );
-   m_scidGirderDescriptionWarning = pStatusCenter->RegisterCallback( std::make_shared<pgsGirderDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Warning) );
-   m_scidLRFDVersionError = pStatusCenter->RegisterCallback( std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Error) );
-   m_scidConcreteTypeError = pStatusCenter->RegisterCallback( std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Error) );
 }
 
 LOSSDETAILS PsLossEngineer::ComputeLosses(BeamType beamType,const pgsPointOfInterest& poi)
@@ -173,7 +167,7 @@ LOSSDETAILS PsLossEngineer::ComputeLosses(BeamType beamType,const pgsPointOfInte
       {
          GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
          std::_tstring msg(_T("The project criteria must be based on AASHTO LRFD 9th Edition 2020 or later and the prestress loss method must be set to Refined Estimate per LRFD 5.9.3.4 or Refined Estimate per WSDOT Bridge Design Manual in the Project Criteria for compatibility with PCI-UHPC Structural Design Guidance"));
-         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidConcreteTypeError, msg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.ConcreteType"), msg.c_str(), PGS::MakeLocation(PGS::InputPart::ProjectCriteria, _T("Losses"))));
 
          msg += std::_tstring(_T("\nSee Status Center for Details"));
          PGS_THROW_UNWIND(ProjectCriteria, msg);
@@ -495,7 +489,7 @@ void PsLossEngineer::LossesByRefinedEstimateBefore2005(BeamType beamType,const p
       auto reason = PGS::XUnwind::Reason::OutsideSpecification;
       std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": ");
 
-      std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem;
+      WBFL::EAF::StatusEntry entry;
 
       if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fpjOutOfRange )
       {
@@ -507,23 +501,22 @@ void PsLossEngineer::LossesByRefinedEstimateBefore2005(BeamType beamType,const p
          {
             msg += _T("Prestress losses could not be computed because the prestress jacking stress fpj does not exceed 0.5fpu (see Article ") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.4.2c"),_T("5.9.3.4.2c"))) + _T("\nAdjust the prestress jacking forces");
          }
-         pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_PRESTRESS, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.JackingStress"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS));
       }
       else if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fcOutOfRange )
       {
          msg += _T("Concrete strength is out of range per LRFD 5.4.2.1 and ") +  std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.1"),_T("5.9.3.1")));
-         pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_STRANDEXT, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Losses.ConcreteStrength"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL));
       }
       else
       {
          reason = PGS::XUnwind::Reason::AnalysisFailed;
          msg += _T("Prestress losses could not be computed because an unspecified error occurred");
-         pStatusItem = std::make_shared<pgsUnknownErrorStatusItem>(m_StatusGroupID, m_scidUnknown, _T(__FILE__), __LINE__, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.CannotBeComputed"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS));
       }
 
       GET_IFACE2(GetBroker(), IEAFStatusCenter,pStatusCenter);
-      ATLASSERT(pStatusItem != nullptr);
-      pStatusCenter->Add(pStatusItem);
+      pStatusCenter->Post(m_StatusGroupID, std::move(entry));
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
       PGS::Throw<PGS::XUnwind>(reason, msg, _T(__FILE__), __LINE__); // the library's exception becomes the cause
@@ -831,7 +824,7 @@ void PsLossEngineer::LossesByRefinedEstimate2005(BeamType beamType,const pgsPoin
       auto reason = PGS::XUnwind::Reason::OutsideSpecification;
       std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(". ");
 
-      std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem;
+      WBFL::EAF::StatusEntry entry;
 
       if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fpjOutOfRange )
       {
@@ -843,28 +836,27 @@ void PsLossEngineer::LossesByRefinedEstimate2005(BeamType beamType,const pgsPoin
          {
             msg += _T("Prestress losses could not be computed because the prestress jacking stress fpj does not exceed 0.5fpu (see Article") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.4.2c"),_T("5.9.3.4.2c"))) + _T("\nAdjust the prestress jacking forces");
          }
-         pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_PRESTRESS, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.JackingStress"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS));
       }
       else if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::StrandType )
       {
          msg += _T("The relaxation loss of 1.2 ksi can only be used with low relaxation strands (see Article ") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.4.2c"),_T("5.9.3.4.2c"))) +_T("\nChange the strand type or select a different method for computing losses");
-         pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_PRESTRESS, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.StrandType"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS));
       }
       else if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fcOutOfRange )
       {
          msg += _T("Concrete strength is out of range per LRFD 5.4.2.1 and ") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.1"),_T("5.9.3.1")));
-         pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_STRANDEXT, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Losses.ConcreteStrength"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL));
       }
       else
       {
          reason = PGS::XUnwind::Reason::AnalysisFailed;
          msg += _T("Prestress losses could not be computed because an unspecified error occurred");
-         pStatusItem = std::make_shared<pgsUnknownErrorStatusItem>(m_StatusGroupID, m_scidUnknown, _T(__FILE__), __LINE__, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.CannotBeComputed"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS));
       }
 
       GET_IFACE2(GetBroker(), IEAFStatusCenter,pStatusCenter);
-      ATLASSERT(pStatusItem != nullptr);
-      pStatusCenter->Add(pStatusItem);
+      pStatusCenter->Post(m_StatusGroupID, std::move(entry));
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
       PGS::Throw<PGS::XUnwind>(reason, msg, _T(__FILE__), __LINE__); // the library's exception becomes the cause
@@ -1089,7 +1081,7 @@ WBFL::LRFD::ElasticShortening::FcgpComputationMethod PsLossEngineer::LossesByRef
          GET_IFACE2(GetBroker(), IEAFStatusCenter,pStatusCenter);
          std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": ");
          msg += _T("Either the Jacking stress is not equal to 0.75Fpu, or Debonded strands are present, or Temporary strands are present, or the girder is Not Prismatic. Therefore, for the calculation of elastic shortening; an iterative solution was used to find Fcgp after release rather than assuming 0.7*Fpu per the TxDOT design manual.");
-         pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_PRESTRESS, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Losses.ApproximateMethod"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS)));
       }
    }
    catch( const WBFL::LRFD::XPsLosses& e )
@@ -1097,7 +1089,7 @@ WBFL::LRFD::ElasticShortening::FcgpComputationMethod PsLossEngineer::LossesByRef
       auto reason = PGS::XUnwind::Reason::OutsideSpecification;
       std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": ");
 
-      std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem;
+      WBFL::EAF::StatusEntry entry;
 
       if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fpjOutOfRange )
       {
@@ -1109,23 +1101,22 @@ WBFL::LRFD::ElasticShortening::FcgpComputationMethod PsLossEngineer::LossesByRef
          {
             msg += _T("Prestress losses could not be computed because the prestress jacking stress fpj does not exceed 0.5fpu (see Article %s\nAdjust the prestress jacking forces") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.4.2c"), _T("5.9.3.4.2c")));
          }
-         pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_PRESTRESS, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.JackingStress"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS));
       }
       else if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fcOutOfRange )
       {
          msg += _T("Concrete strength is out of range per LRFD 5.4.2.1 and ") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.1"), _T("5.9.3.1")));
-         pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_STRANDEXT, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Losses.ConcreteStrength"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL));
       }
       else
       {
          reason = PGS::XUnwind::Reason::AnalysisFailed;
          msg += _T("Prestress losses could not be computed because an unspecified error occurred");
-         pStatusItem = std::make_shared<pgsUnknownErrorStatusItem>(m_StatusGroupID, m_scidUnknown, _T(__FILE__), __LINE__, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.CannotBeComputed"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS));
       }
 
       GET_IFACE2(GetBroker(), IEAFStatusCenter,pStatusCenter);
-      ATLASSERT(pStatusItem != nullptr);
-      pStatusCenter->Add(pStatusItem);
+      pStatusCenter->Post(m_StatusGroupID, std::move(entry));
 
       msg += _T("\nSee Status Center for Details");
       PGS::Throw<PGS::XUnwind>(reason, msg, _T(__FILE__), __LINE__); // the library's exception becomes the cause
@@ -1199,7 +1190,7 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
    {
       GET_IFACE2(GetBroker(), IEAFStatusCenter,pStatusCenter);
       std::_tstring msg(_T("The approximate estimate of time-dependent losses given in LRFD ") +  std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.3"),_T("5.9.3.3"))) + _T(" is for members made from normal-weight concrete"));
-      pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidConcreteTypeError, msg.c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.ConcreteType"), msg.c_str(), PGS::MakeLocation(PGS::InputPart::ProjectCriteria, _T("Losses"))));
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
       PGS_THROW_UNWIND(OutsideSpecification, msg);
@@ -1325,7 +1316,7 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
          {
             GET_IFACE2(GetBroker(), IEAFStatusCenter,pStatusCenter);
             std::_tstring msg(_T("The approximate estimates of time-dependent prestress losses given in Eq ") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.3-1"),_T("5.9.3.3-1"))) + _T(" are intended for sections with composite decks only."));
-            pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidLRFDVersionError, msg.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.SpecificationEdition"), msg.c_str(), PGS::MakeLocation(PGS::InputPart::ProjectCriteria, _T("Losses"))));
 
             msg += std::_tstring(_T("\nSee Status Center for Details"));
             PGS_THROW_UNWIND(OutsideSpecification, msg);
@@ -1419,7 +1410,7 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
       auto reason = PGS::XUnwind::Reason::OutsideSpecification;
       std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": ");
 
-      std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem;
+      WBFL::EAF::StatusEntry entry;
 
       if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fpjOutOfRange )
       {
@@ -1431,23 +1422,22 @@ void PsLossEngineer::LossesByApproxLumpSum(BeamType beamType,const pgsPointOfInt
          {
             msg += _T("Prestress losses could not be computed because the prestress jacking stress fpj does not exceed 0.5fpu (see Article ") +  std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.4.2c"),_T("5.9.3.4.2c"))) +_T(")\nAdjust the prestress jacking forces");
          }
-         pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_PRESTRESS, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.JackingStress"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS));
       }
       else if ( e.GetReasonCode() == WBFL::LRFD::XPsLosses::Reason::fcOutOfRange )
       {
          msg += _T("Concrete strength is out of range per LRFD 5.4.2.1 and ") + std::_tstring(WBFL::LRFD::LrfdCw8th(_T("5.9.5.1"),_T("5.9.3.1")));
-         pStatusItem = std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_GENERAL, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Losses.ConcreteStrength"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL));
       }
       else
       {
          reason = PGS::XUnwind::Reason::AnalysisFailed;
          msg += _T("Prestress losses could not be computed because an unspecified error occurred");
-         pStatusItem = std::make_shared<pgsUnknownErrorStatusItem>(m_StatusGroupID, m_scidUnknown, _T(__FILE__), __LINE__, msg.c_str());
+         entry = PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.CannotBeComputed"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS));
       }
 
       GET_IFACE2(GetBroker(), IEAFStatusCenter,pStatusCenter);
-      ATLASSERT(pStatusItem != nullptr);
-      pStatusCenter->Add(pStatusItem);
+      pStatusCenter->Post(m_StatusGroupID, std::move(entry));
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
       PGS::Throw<PGS::XUnwind>(reason, msg, _T(__FILE__), __LINE__); // the library's exception becomes the cause

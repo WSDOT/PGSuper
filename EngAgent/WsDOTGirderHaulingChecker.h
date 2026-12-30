@@ -60,8 +60,6 @@ private:
    inline std::shared_ptr<WBFL::EAF::Broker> GetBroker() const { return m_pBroker.lock(); }
 
    StatusGroupIDType m_StatusGroupID;
-   StatusCallbackIDType m_scidBunkPointLocation;
-   StatusCallbackIDType m_scidHaulTruck;
 
 #if defined _DEBUG
    void AnalyzeHauling(const CSegmentKey& segmentKey,bool bUseConfig,const HANDLINGCONFIG& config,std::shared_ptr<ISegmentHaulingDesignPointsOfInterest> pPOId,WBFL::Stability::HaulingCheckArtifact& pArtifact,const WBFL::Stability::HaulingStabilityProblem** ppStabilityProblem);

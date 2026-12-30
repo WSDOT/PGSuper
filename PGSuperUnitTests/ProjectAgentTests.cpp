@@ -368,7 +368,7 @@ namespace PGSuperUnitTests
       int nItems = 0;
       for (IndexType i = 0; i < statusCenter.Count(); i++)
       {
-         if (std::wstring(statusCenter.GetByIndex(i)->GetDescription()).find(text) != std::wstring::npos) nItems++;
+         if (statusCenter.GetEntry(statusCenter.GetItems()[i]).Finding.Message.find(text) != std::wstring::npos) nItems++;
       }
       return nItems;
    }

@@ -28,7 +28,6 @@
 #include <PsgLib\TrafficBarrierEntry.h>
 #include <PsgLib\SpecLibraryEntry.h>
 #include <PsgLib\BridgeDescription2.h>
-#include <PgsExt\StatusItem.h>
 #include <PsgLib\GirderLabel.h>
 
 #include <IFace\Bridge.h>

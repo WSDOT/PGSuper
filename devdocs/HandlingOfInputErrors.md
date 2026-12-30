@@ -71,4 +71,4 @@ Double click an item to see its details: the message and, for some items, what c
 
 Some problems have more than one solution, and the engineer has to choose. The most important example is a bridge that is outside of the range of applicability of the live load distribution factor equations. The choices are to ignore the limits, to use the lever rule where a limit is exceeded, to use the lever rule for all factors, or to enter the factors. The program never makes this choice.
 
-A script or another program without windows can read the same items and make the same choices. @ref WBFL_EAF_StatusCenter tells how to post an item. (Some items still have a window of their own. They are being changed.)
+A script or another program without windows can read the same items and make the same choices. @ref WBFL_EAF_StatusCenter tells how to post an item. The functions in `PgsExt/InputStatus.h` make an item for a part of the input, such as a girder, a pier or a load.

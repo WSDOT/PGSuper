@@ -40,7 +40,7 @@
 #include <limits>
 #include <algorithm>
 
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
 #include <PgsExt\GirderModelFactory.H>
 
 #include "DesignCodes.h"
@@ -48,7 +48,6 @@
 #include "AlternativeTensileStressCalculator.h"
 
 #include "WsdotGirderHaulingChecker.h"
-#include "StatusItems.h"
 
 #include "PGSuperUnits.h"
 
@@ -103,9 +102,6 @@ pgsWsdotGirderHaulingChecker::pgsWsdotGirderHaulingChecker(std::weak_ptr<WBFL::E
    m_pBroker = pBroker;
    m_StatusGroupID = statusGroupID;
 
-   GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
-   m_scidBunkPointLocation = pStatusCenter->RegisterCallback( std::make_shared<pgsBunkPointLocationStatusCallback>() );
-   m_scidHaulTruck         = pStatusCenter->RegisterCallback( std::make_shared<pgsHaulTruckStatusCallback>() );
 }
 
 std::shared_ptr<pgsHaulingAnalysisArtifact> pgsWsdotGirderHaulingChecker::CheckHauling(const CSegmentKey& segmentKey, DESIGN_SHARED_LOGFILE DESIGN_LOGFILE)
@@ -185,7 +181,7 @@ std::shared_ptr<pgsHaulingAnalysisArtifact> pgsWsdotGirderHaulingChecker::Design
       GET_IFACE2(GetBroker(),IEAFStatusCenter, pStatusCenter);
 
       CString strMsg = _T("The haul truck library is empty. Please define haul trucks in the Haul Truck library.");
-      pStatusCenter->Add(std::make_shared<pgsHaulTruckStatusItem>(m_StatusGroupID, m_scidHaulTruck, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Library.NoHaulTrucks"), strMsg, PGS::MakeLocation(PGS::InputPart::Library)));
 
       strMsg += _T("\nSee Status Center for details");
       PGS_THROW_UNWIND(ModelHasErrors, strMsg.GetString());

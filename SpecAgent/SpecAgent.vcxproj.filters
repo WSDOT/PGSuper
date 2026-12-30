@@ -10,9 +10,6 @@
     <ClCompile Include="StdAfx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="StatusItems.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="LRFDSplittingCheckEngineer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -50,9 +47,6 @@
     </ClInclude>
     <ClInclude Include="..\Include\IFace\TransverseReinforcementSpec.h">
       <Filter>IFace</Filter>
-    </ClInclude>
-    <ClInclude Include="StatusItems.h">
-      <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="CLSID.h">
       <Filter>Header Files</Filter>

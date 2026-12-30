@@ -42,7 +42,6 @@
 
 #include <Beams\Helper.h>
 
-#include <PgsExt\StatusItem.h>
 #include <PgsExt/PoiMgr.h>
 
 #include <PsgLib\BridgeDescription2.h>

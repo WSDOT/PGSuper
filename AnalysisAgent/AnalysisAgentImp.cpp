@@ -22,11 +22,12 @@
 
 // AnalysisAgentImp.cpp : Implementation of CAnalysisAgent
 #include "stdafx.h"
+#include <PgsExt\InputStatus.h>
+#include <IFace\ExtendUI.h>
 #include <System\Logger.h>
 #include "AnalysisAgent.h"
 #include "AnalysisAgentImp.h"
 #include "CLSID.h"
-#include "StatusItems.h"
 #include <pgsExt\AnalysisResult.h>
 #include <PsgLib\PGSExceptions.h>
 
@@ -1144,7 +1145,6 @@ bool CAnalysisAgentImp::Init()
 
    // Register status callbacks that we want to use
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
-   m_scidVSRatio = pStatusCenter->RegisterCallback(std::make_shared<pgsVSRatioStatusCallback>());
 
    m_pSegmentModelManager = std::make_unique<CSegmentModelManager>(m_pBroker);
    m_pGirderModelManager  = std::make_unique<CGirderModelManager>(m_pBroker,m_StatusGroupID);
@@ -6650,7 +6650,7 @@ CREEPCOEFFICIENTDETAILS CAnalysisAgentImp::GetCreepCoefficientDetails(const CSeg
        std::_tstring strMsg(_T("V/S Ratio exceeds maximum value per C5.4.2.3.2. Use a different method for estimating creep"));
 
        GET_IFACE(IEAFStatusCenter, pStatusCenter);
-       pStatusCenter->Add(std::make_shared<pgsVSRatioStatusItem>(segmentKey, m_StatusGroupID, m_scidVSRatio, strMsg.c_str()));
+       pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.VolumeSurfaceRatio"), (std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": ") + strMsg).c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL)));
 
        PGS_THROW_UNWIND(OutsideSpecification, strMsg);
    }

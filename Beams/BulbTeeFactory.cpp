@@ -49,7 +49,7 @@
 #include <psgLib/GirderLibraryEntry.h>
 #include <psgLib/SpecLibraryEntry.h>
 
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
 #include <PgsExt/PoiMgr.h>
 #include <System\XStructuredLoad.h>
 
@@ -70,17 +70,6 @@ BulbTeeFactory::BulbTeeFactory() :
 
    auto pBroker = EAFGetBroker();
 
-
-   // It's possible for the library editor to call this code. In that case there is no broker
-   if (pBroker)
-   {
-      GET_IFACE2(pBroker, IEAFStatusCenter, pStatusCenter);
-      m_scidInformationalWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   }
-   else
-   {
-      m_scidInformationalWarning = 0;
-   }
 
    m_bHaveOldTopFlangeThickening = false;
    m_OldTopFlangeThickening = 0; // this is used to hold the old D8 value
@@ -1244,7 +1233,7 @@ void BulbTeeFactory::GetTopFlangeParameters(std::shared_ptr<WBFL::EAF::Broker> p
       {
          GET_IFACE2(pBroker,IEAFStatusCenter,pStatusCenter);
          std::_tstring str(_T("The decked girder at ") + std::_tstring(SEGMENT_LABEL(segmentKey)) + _T("\'s top flange has more than one crown point above it. Only one crown point will be used to model the top of the girder."));
-         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidInformationalWarning, str.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.SeveralCrownPoints"), str.c_str()));
       }
 
       if (topWidthType == pgsTypes::twtCenteredCG)

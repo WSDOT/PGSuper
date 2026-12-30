@@ -37,7 +37,8 @@
 #include <PsgLib\DistributedLoadData.h>
 #include <PsgLib\MomentLoadData.h>
 #include <PsgLib\ClosureJointData.h>
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
+#include <IFace\ExtendUI.h>
 
 #include <psgLib/GirderLibraryEntry.h>
 
@@ -94,7 +95,6 @@ void CIntervalManager::Init(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGrou
 
    auto broker = m_pBroker.lock();
    GET_IFACE2(broker, IEAFStatusCenter, pStatusCenter);
-   m_scidTimelineError = pStatusCenter->RegisterCallback(std::make_shared<pgsTimelineStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
 }
 
 void CIntervalManager::BuildIntervals(const CTimelineManager* pTimelineMgr)
@@ -110,7 +110,7 @@ void CIntervalManager::BuildIntervals(const CTimelineManager* pTimelineMgr)
 
       strError += _T("\nUse the timeline manager to correct the error.");
       GET_IFACE2(broker, IEAFStatusCenter, pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsTimelineStatusItem>(m_StatusGroupID, m_scidTimelineError, strError));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Timeline.Invalid"), strError, PGS::MakeLocation(PGS::InputPart::Timeline)));
 
       strError += _T("\n\nSee the Status Center for details");
    }

@@ -187,13 +187,13 @@ Chapter* CTOGATitlePageBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
 
       row = 1;
       CString strSeverityType[] = { _T("Information"), _T("Warning"), _T("Error") };
-      for ( IndexType i = 0; i < nItems; i++ )
+      for (auto id : pStatusCenter->GetItems())
       {
-         auto pItem = pStatusCenter->GetByIndex(i);
+         const auto entry = pStatusCenter->GetEntry(id);
 
          // Trim span/girder information. TOGA doesn't want this
          // Blasts anything left of the first ":"
-         std::_tstring msg = pItem->GetDescription();
+         std::_tstring msg = entry.Finding.Message;
          std::size_t loc = msg.find(_T(':'));
          if (loc != std::_tstring::npos)
             msg.erase(0,loc+1);
@@ -201,15 +201,15 @@ Chapter* CTOGATitlePageBuilder::Build(const std::shared_ptr<const WBFL::ReportMg
          std::pair< std::set<std::_tstring>::iterator, bool > it = messages.insert(msg);
          if (it.second) // no dup's
          {
-            WBFL::EAF::StatusSeverityType severity = pStatusCenter->GetSeverity(pItem);
+            const auto severity = static_cast<int>(entry.Finding.Severity);
 
             // Set text and cell background
             Style::FontColor colors[] = {Style::LightGreen, Style::Yellow, Style::Red };
-            Style::FontColor color = colors[+severity];
+            Style::FontColor color = colors[severity];
             (*pTable)(row, 0) << new BackgroundColor(color);
             (*pTable)(row, 0).SetFillBackGroundColor(color);
 
-            (*pTable)(row,0) << strSeverityType[+severity];
+            (*pTable)(row,0) << strSeverityType[severity];
             (*pTable)(row++,1) << msg;
          }
       }

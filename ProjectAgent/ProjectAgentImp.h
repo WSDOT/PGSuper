@@ -110,16 +110,9 @@ public:
 	CProjectAgentImp(); 
    virtual ~CProjectAgentImp();
 
-   StatusCallbackIDType m_scidBridgeDescriptionInfo;
 
    Uint32 m_InputRuleSet = PGS::InputRuleSet::Current; // the rules that the file was saved with (InputRuleSet.h)
    void RequireInputFromProgram() const;
-   StatusCallbackIDType m_scidBridgeDescriptionWarning;
-   StatusCallbackIDType m_scidBridgeDescriptionError;
-   StatusCallbackIDType m_scidGirderDescriptionWarning;
-   StatusCallbackIDType m_scidRebarStrengthWarning;
-   StatusCallbackIDType m_scidLoadDescriptionWarning;
-   StatusCallbackIDType m_scidConnectionGeometryWarning;
 
 // IAgent
 public:
@@ -737,7 +730,7 @@ private:
    EAF_DECLARE_AGENT_DATA;
 
    // status items must be managed by span girder
-   void AddSegmentStatusItem(const CSegmentKey& segmentKey, const std::_tstring& message);
+   void AddSegmentStatusItem(const CSegmentKey& segmentKey, LPCTSTR rule, const std::_tstring& message);
    void RemoveSegmentStatusItems(const CSegmentKey& segmentKey);
 
    // save hash value and vector of status ids

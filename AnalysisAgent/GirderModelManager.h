@@ -315,8 +315,6 @@ private:
    CProductLoadMap m_ProductLoadMap;
    pgsTypes::ProductForceType GetProductForceType(const CComBSTR& bstrLoadGroup) const;
 
-   StatusCallbackIDType m_scidInformationalError;
-   StatusCallbackIDType m_scidBridgeDescriptionError;
 
    // There is one girder model for each girder line in the bridge model.
    mutable std::map<GirderIndexType,CGirderModelData> m_GirderModels;

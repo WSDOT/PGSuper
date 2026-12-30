@@ -69,7 +69,6 @@ public:
    CAnalysisAgentImp();
 
    // callback IDs for the status callbacks we register
-   StatusCallbackIDType m_scidVSRatio;
 
 // Agent
 public:

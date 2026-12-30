@@ -59,8 +59,6 @@ private:
    std::weak_ptr<WBFL::EAF::Broker> m_pBroker;
    inline std::shared_ptr<WBFL::EAF::Broker> GetBroker() const { return m_pBroker.lock(); }
    StatusGroupIDType m_StatusGroupID;
-   StatusCallbackIDType m_scidLiftingSupportLocationError;
-   StatusCallbackIDType m_scidLiftingSupportLocationWarning;
 
    std::shared_ptr<WBFL::Stability::LiftingCheckArtifact> AnalyzeLifting(const CSegmentKey& segmentKey,bool bUseConfig,const HANDLINGCONFIG& liftConfig,std::shared_ptr<ISegmentLiftingDesignPointsOfInterest> pPoiD,const WBFL::Stability::LiftingStabilityProblem** ppStabilityProblem = nullptr);
 };

@@ -32,7 +32,6 @@
 #include <PsgLib\GirderLabel.h>
 #include <psgLib/GirderLibraryEntry.h>
 
-#include <PgsExt\StatusItem.h>
 #include <IFace\Bridge.h>
 #include <IFace\Project.h>
 #include <IFace\DistributionFactors.h>

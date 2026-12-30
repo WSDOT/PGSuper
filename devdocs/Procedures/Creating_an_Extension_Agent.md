@@ -177,6 +177,11 @@ Where | What belongs there
 - Don't show a message box or a dialog while your data is loaded, checked or calculated. Report the problem from `Validate`,
   or throw.
 
+## Telling the user about a problem
+Post an item to the Status Center when there is a problem with the input, or when a result can't be calculated. An item is data: a severity, a rule, a message, where the input is, and the changes that solve the problem. A script and an MCP server can read it too, so an item has no window of its own. @ref WBFL_EAF_StatusCenter tells how.
+
+Remove your items when the problem is gone, usually by removing all of them before the input is checked again.
+
 ## Data of your own
 An extension that adds data to the project keeps it in a class derived from `WBFL::EAF::EditableInput`,
 and joins the edits of the project. `ExampleInput.h` has the whole class of the example:

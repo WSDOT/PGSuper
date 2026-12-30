@@ -55,7 +55,6 @@
 #include <Math\CompositeFunction.h>
 #include <Math\LinearFunction.h>
 
-#include "StatusItems.h"
 #include "ConcreteManager.h"
 #include "IntervalManager.h"
 
@@ -112,21 +111,6 @@ public:
 	}
 
    // callback IDs for the status callbacks we register
-   StatusCallbackIDType m_scidInformationalError;
-   StatusCallbackIDType m_scidInformationalWarning;
-   StatusCallbackIDType m_scidBridgeDescriptionError;
-   StatusCallbackIDType m_scidBridgeDescriptionWarning;
-   StatusCallbackIDType m_scidAlignmentWarning;
-   StatusCallbackIDType m_scidAlignmentError;
-   StatusCallbackIDType m_scidGirderDescriptionWarning;
-   StatusCallbackIDType m_scidGirderDescriptionInform;
-   StatusCallbackIDType m_scidGirderDescriptionError;
-   StatusCallbackIDType m_scidPointLoadWarning;
-   StatusCallbackIDType m_scidDistributedLoadWarning;
-   StatusCallbackIDType m_scidMomentLoadWarning;
-   StatusCallbackIDType m_scidZeroOverlayWarning;
-   StatusCallbackIDType m_scidConnectionGeometryWarning;
-   StatusCallbackIDType m_scidConnectionGeometryError;
 
 // IAgent
 public:

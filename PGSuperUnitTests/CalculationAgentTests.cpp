@@ -767,5 +767,51 @@ namespace PGSuperUnitTests
          Assert::IsTrue(0 < table.Spans.front().Shear.Fatigue);
          Assert::ExpectException<PGS::XInput>([&] { pInput->Enter(rows); });
       }
+
+      // The item finds its load by ID. It used to edit the load with that position in the list, which is another load after one is deleted.
+      TEST_METHOD(ALoadThatIsNotOnTheBridge_CanBeDeletedFromItsItem)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         auto pBroker = session.GetBroker();
+         GET_IFACE2(pBroker, IUserDefinedLoadData, pLoads);
+         GET_IFACE2(pBroker, IBridgeDescription, pBridge);
+         GET_IFACE2(pBroker, IUserDefinedLoads, pLoadsOnBridge);
+         GET_IFACE2(pBroker, IEAFStatusCenter, pStatusCenter);
+
+         const auto eventID = pBridge->GetTimelineManager()->GetEventByIndex(pBridge->GetEventCount() - 1)->GetID();
+         CPointLoadData load;
+         load.m_SpanKey = CSpanKey(0, 1);
+         load.m_Fractional = true;
+         load.m_Location = 0.5;
+         load.m_Magnitude = 1000;
+         const auto first = pLoads->GetPointLoadCount();
+         pLoads->AddPointLoad(eventID, load);
+         load.m_Magnitude = 0; // this load isn't used
+         pLoads->AddPointLoad(eventID, load);
+         pLoads->DeletePointLoad(first);
+         const auto loadID = pLoads->GetPointLoad(first)->m_ID;
+
+         const auto findItem = [&](LPCTSTR rule) -> StatusItemIDType
+         {
+            pLoadsOnBridge->GetPointLoads(0, CSpanKey(0, 1)); // the loads are checked when they are needed
+            for (auto id : pStatusCenter->GetItems()) if (pStatusCenter->GetEntry(id).Finding.Rule == rule) return id;
+            return INVALID_ID;
+         };
+         const auto id = findItem(_T("PGS.Load.ZeroMagnitude"));
+         Assert::IsTrue(id != INVALID_ID);
+         const auto entry = pStatusCenter->GetEntry(id);
+         Assert::AreEqual(_T("PGS.PointLoad"), entry.Location->Part.c_str());
+         Assert::AreEqual(std::to_wstring(loadID).c_str(), entry.Location->IDs.front().Value.c_str());
+         Assert::IsTrue(pStatusCenter->CanRemove(id));
+
+         const auto txnCount = session.GetTxnManager().GetTxnCount();
+         pStatusCenter->Resolve(id, _T("DeleteLoad"));
+         Assert::AreEqual(first, pLoads->GetPointLoadCount());
+         Assert::AreEqual(txnCount + 1, session.GetTxnManager().GetTxnCount(), L"one step");
+         Assert::IsTrue(findItem(_T("PGS.Load.ZeroMagnitude")) == INVALID_ID);
+         session.GetTxnManager().Undo();
+         Assert::AreEqual(first + 1, pLoads->GetPointLoadCount());
+         Assert::IsTrue(findItem(_T("PGS.Load.ZeroMagnitude")) != INVALID_ID);
+      }
    };
 }

@@ -28,7 +28,6 @@
 #include "ProjectAgentImp.h"
 #include "StrengthCurveFitter.h"
 #include "InputRuleSet.h"
-#include "StatusItems.h"
 #include "LibraryEntryUse.h"
 #include <PsgLib/PGSExceptions.h>
 #include <EAF/EAFNotification.h>
@@ -67,7 +66,7 @@
 #include "txnEditBridgeDescription.h"
 
 #include <EAF/AutoProgress.h>
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
 #include <PsgLib\GirderLabel.h>
 #include <PsgLib\Helpers.h>
 #include <PsgLib\GirderData.h>
@@ -5140,13 +5139,6 @@ bool CProjectAgentImp::Init()
    EAF_AGENT_INIT;
 
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
-   m_scidBridgeDescriptionInfo    = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Information));
-   m_scidBridgeDescriptionWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   m_scidBridgeDescriptionError   = pStatusCenter->RegisterCallback(std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
-   m_scidGirderDescriptionWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsGirderDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   m_scidRebarStrengthWarning     = pStatusCenter->RegisterCallback(std::make_shared<pgsRebarStrengthStatusCallback>());
-   m_scidLoadDescriptionWarning   = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   m_scidConnectionGeometryWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsConnectionGeometryStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
 
    // The document's Undo list records every edit of the project. Extension agents can join too, so their input is edited together with it
    GET_IFACE(IEAFTransactions, pTransactions);
@@ -5821,7 +5813,7 @@ void CProjectAgentImp::VerifyRebarGrade()
                   LABEL_GROUP(grpIdx), LABEL_GIRDER(gdrIdx), LABEL_SEGMENT(segIdx),
                   WBFL::LRFD::RebarPool::GetMaterialName(pSegment->LongitudinalRebarData.BarType, pSegment->LongitudinalRebarData.BarGrade).c_str());
 
-               pStatusCenter->Add(std::make_shared<pgsRebarStrengthStatusItem>(pSegment->GetSegmentKey(), pgsRebarStrengthStatusItem::Transverse, m_StatusGroupID, m_scidRebarStrengthWarning, strMsg));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Rebar.Longitudinal"), strMsg, PGS::MakeGirderLocation(pSegment->GetSegmentKey(), GIRDERDLG_PAGE_LONGREBAR)));
             }
             else if (WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::SixthEditionWith2013Interims && (pSegment->LongitudinalRebarData.BarGrade == WBFL::Materials::Rebar::Grade100 || pSegment->LongitudinalRebarData.BarGrade == WBFL::Materials::Rebar::Grade120))
             {
@@ -5835,7 +5827,7 @@ void CProjectAgentImp::VerifyRebarGrade()
                               LABEL_GROUP(grpIdx),LABEL_GIRDER(gdrIdx),LABEL_SEGMENT(segIdx),
                               WBFL::LRFD::RebarPool::GetMaterialName(pSegment->LongitudinalRebarData.BarType, pSegment->LongitudinalRebarData.BarGrade).c_str());
 
-               pStatusCenter->Add(std::make_shared<pgsRebarStrengthStatusItem>(pSegment->GetSegmentKey(), pgsRebarStrengthStatusItem::Longitudinal, m_StatusGroupID, m_scidRebarStrengthWarning, strMsg));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Rebar.Longitudinal"), strMsg, PGS::MakeGirderLocation(pSegment->GetSegmentKey(), GIRDERDLG_PAGE_LONGREBAR)));
             }
 
             if (WBFL::LRFD::BDSManager::GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEdition2004 && (pSegment->ShearData.ShearBarGrade == WBFL::Materials::Rebar::Grade75 || pSegment->ShearData.ShearBarGrade == WBFL::Materials::Rebar::Grade80 || pSegment->ShearData.ShearBarGrade == WBFL::Materials::Rebar::Grade100 || pSegment->ShearData.ShearBarGrade == WBFL::Materials::Rebar::Grade120))
@@ -5850,7 +5842,7 @@ void CProjectAgentImp::VerifyRebarGrade()
                   LABEL_GROUP(grpIdx), LABEL_GIRDER(gdrIdx), LABEL_SEGMENT(segIdx),
                   WBFL::LRFD::RebarPool::GetMaterialName(pSegment->ShearData.ShearBarType, pSegment->ShearData.ShearBarGrade).c_str());
 
-               pStatusCenter->Add(std::make_shared<pgsRebarStrengthStatusItem>(pSegment->GetSegmentKey(), pgsRebarStrengthStatusItem::Transverse, m_StatusGroupID, m_scidRebarStrengthWarning, strMsg));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Rebar.Transverse"), strMsg, PGS::MakeGirderLocation(pSegment->GetSegmentKey(), GIRDERDLG_PAGE_SHEAR)));
             }
             else if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::SixthEditionWith2013Interims && (pSegment->ShearData.ShearBarGrade == WBFL::Materials::Rebar::Grade100 || pSegment->ShearData.ShearBarGrade == WBFL::Materials::Rebar::Grade120))
             {
@@ -5864,7 +5856,7 @@ void CProjectAgentImp::VerifyRebarGrade()
                               LABEL_GROUP(grpIdx),LABEL_GIRDER(gdrIdx),LABEL_SEGMENT(segIdx),
                               WBFL::LRFD::RebarPool::GetMaterialName(pSegment->ShearData.ShearBarType, pSegment->ShearData.ShearBarGrade).c_str());
 
-               pStatusCenter->Add(std::make_shared<pgsRebarStrengthStatusItem>(pSegment->GetSegmentKey(), pgsRebarStrengthStatusItem::Transverse, m_StatusGroupID, m_scidRebarStrengthWarning, strMsg));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Rebar.Transverse"), strMsg, PGS::MakeGirderLocation(pSegment->GetSegmentKey(), GIRDERDLG_PAGE_SHEAR)));
             }
 
             CClosureJointData* pClosure = pSegment->GetClosureJoint(pgsTypes::metEnd);
@@ -5881,7 +5873,7 @@ void CProjectAgentImp::VerifyRebarGrade()
                      WBFL::LRFD::BDSManager::GetEditionAsString(WBFL::LRFD::BDSManager::Edition::ThirdEdition2004),
                      LABEL_GROUP(grpIdx), LABEL_GIRDER(gdrIdx), LABEL_SEGMENT(segIdx),
                      WBFL::LRFD::RebarPool::GetMaterialName(pClosure->GetRebar().BarType, pClosure->GetRebar().BarGrade).c_str());
-                  pStatusCenter->Add(std::make_shared<pgsRebarStrengthStatusItem>(pClosure->GetClosureKey(), pgsRebarStrengthStatusItem::Transverse, m_StatusGroupID, m_scidRebarStrengthWarning, strMsg));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Rebar.Longitudinal"), strMsg, PGS::MakeClosureJointLocation(pClosure->GetClosureKey(), CLOSUREJOINTDLG_PAGE_LONGITUDINAL)));
                }
                else if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::SixthEditionWith2013Interims && (pClosure->GetRebar().BarGrade == WBFL::Materials::Rebar::Grade100 || pClosure->GetRebar().BarGrade == WBFL::Materials::Rebar::Grade120))
                {
@@ -5895,7 +5887,7 @@ void CProjectAgentImp::VerifyRebarGrade()
                                  LABEL_GROUP(grpIdx),LABEL_GIRDER(gdrIdx),LABEL_SEGMENT(segIdx),
                                  WBFL::LRFD::RebarPool::GetMaterialName(pClosure->GetRebar().BarType, pClosure->GetRebar().BarGrade).c_str());
 
-                  pStatusCenter->Add(std::make_shared<pgsRebarStrengthStatusItem>(pClosure->GetClosureKey(), pgsRebarStrengthStatusItem::Longitudinal, m_StatusGroupID, m_scidRebarStrengthWarning, strMsg));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Rebar.Longitudinal"), strMsg, PGS::MakeClosureJointLocation(pClosure->GetClosureKey(), CLOSUREJOINTDLG_PAGE_LONGITUDINAL)));
                }
 
                if (WBFL::LRFD::BDSManager::GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEdition2004 && (pClosure->GetStirrups().ShearBarGrade == WBFL::Materials::Rebar::Grade75 || pClosure->GetStirrups().ShearBarGrade == WBFL::Materials::Rebar::Grade80 || pClosure->GetStirrups().ShearBarGrade == WBFL::Materials::Rebar::Grade100 || pClosure->GetStirrups().ShearBarGrade == WBFL::Materials::Rebar::Grade120))
@@ -5909,7 +5901,7 @@ void CProjectAgentImp::VerifyRebarGrade()
                      WBFL::LRFD::BDSManager::GetEditionAsString(WBFL::LRFD::BDSManager::Edition::ThirdEdition2004),
                      LABEL_GROUP(grpIdx), LABEL_GIRDER(gdrIdx), LABEL_SEGMENT(segIdx),
                      WBFL::LRFD::RebarPool::GetMaterialName(pClosure->GetStirrups().ShearBarType, pClosure->GetStirrups().ShearBarGrade).c_str());
-                  pStatusCenter->Add(std::make_shared<pgsRebarStrengthStatusItem>(pClosure->GetClosureKey(), pgsRebarStrengthStatusItem::Transverse, m_StatusGroupID, m_scidRebarStrengthWarning, strMsg));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Rebar.Transverse"), strMsg, PGS::MakeClosureJointLocation(pClosure->GetClosureKey(), CLOSUREJOINTDLG_PAGE_STIRRUPS)));
                }
                else if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::SixthEditionWith2013Interims && (pClosure->GetStirrups().ShearBarGrade == WBFL::Materials::Rebar::Grade100 || pClosure->GetStirrups().ShearBarGrade == WBFL::Materials::Rebar::Grade120))
                {
@@ -5922,7 +5914,7 @@ void CProjectAgentImp::VerifyRebarGrade()
                                  WBFL::LRFD::BDSManager::GetEditionAsString(WBFL::LRFD::BDSManager::Edition::SixthEditionWith2013Interims),
                                  LABEL_GROUP(grpIdx),LABEL_GIRDER(gdrIdx),LABEL_SEGMENT(segIdx),
                                  WBFL::LRFD::RebarPool::GetMaterialName(pClosure->GetStirrups().ShearBarType, pClosure->GetStirrups().ShearBarGrade).c_str());
-                  pStatusCenter->Add(std::make_shared<pgsRebarStrengthStatusItem>(pClosure->GetClosureKey(), pgsRebarStrengthStatusItem::Transverse, m_StatusGroupID, m_scidRebarStrengthWarning, strMsg));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Rebar.Transverse"), strMsg, PGS::MakeClosureJointLocation(pClosure->GetClosureKey(), CLOSUREJOINTDLG_PAGE_STIRRUPS)));
                }
             }
          } // next segment
@@ -5943,7 +5935,7 @@ void CProjectAgentImp::VerifyRebarGrade()
          WBFL::LRFD::BDSManager::GetEditionAsString(WBFL::LRFD::BDSManager::Edition::ThirdEdition2004, false),
          WBFL::LRFD::RebarPool::GetMaterialName(pDeck->DeckRebarData.TopRebarType, pDeck->DeckRebarData.TopRebarGrade).c_str());
 
-      pStatusCenter->Add(std::make_shared<pgsRebarStrengthStatusItem>(CSegmentKey(), pgsRebarStrengthStatusItem::Deck, m_StatusGroupID, m_scidRebarStrengthWarning, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Rebar.Deck"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECKREBAR)));
    }
    else if ( WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::SixthEditionWith2013Interims && (pDeck->DeckRebarData.TopRebarGrade == WBFL::Materials::Rebar::Grade100 || pDeck->DeckRebarData.TopRebarGrade == WBFL::Materials::Rebar::Grade120))
    {
@@ -5958,7 +5950,7 @@ void CProjectAgentImp::VerifyRebarGrade()
                      WBFL::LRFD::BDSManager::GetEditionAsString(WBFL::LRFD::BDSManager::Edition::SixthEditionWith2013Interims,false),
                      WBFL::LRFD::RebarPool::GetMaterialName(pDeck->DeckRebarData.TopRebarType, pDeck->DeckRebarData.TopRebarGrade).c_str());
 
-      pStatusCenter->Add(std::make_shared<pgsRebarStrengthStatusItem>(CSegmentKey(), pgsRebarStrengthStatusItem::Deck, m_StatusGroupID, m_scidRebarStrengthWarning, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Rebar.Deck"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECKREBAR)));
    }
 }
 
@@ -5976,7 +5968,7 @@ void CProjectAgentImp::ValidateBridgeModel()
 
    if ( !m_BridgeDescription.IsStable() )
    {
-      m_BridgeStabilityStatusItemID = pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, _T("Bridge model is unstable. Modify the boundary conditions.")));
+      m_BridgeStabilityStatusItemID = pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.Unstable"), _T("Bridge model is unstable. Modify the boundary conditions."), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_FRAMING)));
    }
 
 }
@@ -6022,7 +6014,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
       // The user wasn't asked, so tell what happened
       const auto message = _T("These library entries are different in the project and in the master library:\n") + the_conflict_list.GetDescription();
       GET_IFACE(IEAFStatusCenter, pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, message.c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Library.Conflicts"), message.c_str()));
    }
 
    // load project data - library conflicts not resolved yet (see call to ResolveLibraryConflicts below)
@@ -6040,7 +6032,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
          CString strMsg;
          strMsg.Format(_T("Horizontal curve %d: The curve radius is less than the minimum so it has been set to 0 to model an angle point in the alignment."), LABEL_INDEX(curveIdx));
 
-         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, strMsg));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Alignment.HorizontalCurveRadius"), strMsg, PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT)));
       }
       curveIdx++;
    }
@@ -6359,7 +6351,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
          CString strMsg;
          strMsg.Format(_T("The %s library needs at least %d entries. Default entries have been created."), pDuctLibrary->GetDisplayName().c_str(), nMinEntries);
 
-         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, strMsg));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Library.DefaultEntries"), strMsg));
 
          bUpdateLibraryUsage = true;
 
@@ -6405,7 +6397,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
       CString strMsg;
       strMsg.Format(_T("The %s library needs at least %d entries. Default entries have been created."), pHaulTruckLibrary->GetDisplayName().c_str(), nMinEntries);
 
-      pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Library.DefaultEntries"), strMsg));
 
       bUpdateLibraryUsage = true;
 
@@ -6447,7 +6439,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
       if (0 < CStrengthCurveFitter(m_BridgeDescription, m_Specification.pEntry->GetPrestressLossCriteria().TimeDependentConcreteModel).Refit())
       {
          GET_IFACE(IEAFStatusCenter, pStatusCenter);
-         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, _T("The curing time was changed after the concrete strength curves were fitted. The curves have been fitted again, so they have the initial strength at the end of the curing time and f'c at 28 days. Check the time-dependent properties of the concrete.")));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Concrete.StrengthCurveFittedAgain"), _T("The curing time was changed after the concrete strength curves were fitted. The curves have been fitted again, so they have the initial strength at the end of the curing time and f'c at 28 days. Check the time-dependent properties of the concrete.")));
       }
    }
 
@@ -6482,7 +6474,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
       strMsg.Format(_T("%s\r\n\r\nSee Status Center for Details"),strBadLoads);
       notifications.Notify(WBFL::EAF::NotificationSeverity::Warning, strMsg.GetString());
       GET_IFACE(IEAFStatusCenter,pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidLoadDescriptionWarning, strBadLoads));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Load.NotLoaded"), strBadLoads));
 
       GET_IFACE(IEAFDocument,pDoc);
       pDoc->SetModified();
@@ -6509,7 +6501,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
                   CPierData2::AsString(newBC,true)
                   );
                GET_IFACE(IEAFStatusCenter, pStatusCenter);
-               pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, strMsg));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Pier.BoundaryConditionChanged"), strMsg, PGS::MakePierLocation(pPier->GetIndex(), PIERDLG_PAGE_CONNECTIONS)));
 
                GET_IFACE(IEAFDocument, pDoc);
                pDoc->SetModified();
@@ -6543,7 +6535,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
       CString strMsg;
       strMsg.Format(_T("Multiple fillet values were input in this file and are no longer supported in this version of PGSuper. The max value will be used. A single fillet value of %s will be set for the entire bridge.\r\n\r\nSee Status Center for Details"), ::FormatDimension(fillet,pDisplayUnits->GetComponentDimUnit()));
       GET_IFACE(IEAFStatusCenter, pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Deck.OneFillet"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
    }
 
    if (pDocType->IsPGSpliceDocument() && m_BridgeDescription.GetHaunchInputDepthType() == pgsTypes::hidACamber && m_BridgeDescription.GetDeckDescription()->GetDeckType() != pgsTypes::sdtNone)
@@ -6562,7 +6554,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
 
       CString strMsg(_T("Definition of haunch depths using the slab offset method is no longer supported in PGSplice. Haunch input data has been converted to the direct input method. A Geometry Control Event has been added to the timeline at the Open to Traffic event. It is very likely that this has changed haunch loads slightly, and thus dead load responses. It is also likely that roadway elevation checks will be changed significantly. Please review haunch dead loads and finished elevation checks accordingly."));
       GET_IFACE(IEAFStatusCenter,pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidLoadDescriptionWarning, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Deck.HaunchConverted"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
 
       // Another change made in version 8 was to have the option to use haunch depths when computing composite section properties. This was
       // only allowed in PGSuper prior to this. Look at the setting in the spec entry and alert the user if haunch is now used in section props.
@@ -6583,7 +6575,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
          strMsg += msg;
          strMsg += CString(_T("This will likely change analysis results compared to the prior version.  Please review composite section properties and responses accordingly. "));
          strMsg += CString(_T("\nIf desired, you can change back to the original setting by editing the Project Criteria and selecting the Ignore Haunch option."));
-         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidLoadDescriptionWarning, strMsg));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Deck.HaunchInSectionProperties"), strMsg, PGS::MakeLocation(PGS::InputPart::ProjectCriteria)));
       }
    }
 
@@ -6606,7 +6598,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
             CString strMsg;
             strMsg.Format(_T("End Distance was greater than Bearing Offset on the Back side of Pier %s. The End Distance was changed to match the Bearing Offset. Review Pier %s connection geometry."), LABEL_PIER(pierIdx), LABEL_PIER(pierIdx));
             GET_IFACE(IEAFStatusCenter, pStatusCenter);
-            pStatusCenter->Add(std::make_shared<pgsConnectionGeometryStatusItem>(m_StatusGroupID, m_scidConnectionGeometryWarning, pierIdx, strMsg));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Pier.EndDistanceChanged"), strMsg, PGS::MakePierLocation(pierIdx, PIERDLG_PAGE_CONNECTIONS)));
          }
       }
 
@@ -6620,7 +6612,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
             CString strMsg;
             strMsg.Format(_T("End Distance was greater than Bearing Offset on the Ahead side of Pier %s. The End Distance was changed to match the Bearing Offset. Review Pier %s connection geometry."), LABEL_PIER(pierIdx), LABEL_PIER(pierIdx));
             GET_IFACE(IEAFStatusCenter, pStatusCenter);
-            pStatusCenter->Add(std::make_shared<pgsConnectionGeometryStatusItem>(m_StatusGroupID, m_scidConnectionGeometryWarning, pierIdx, strMsg));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Pier.EndDistanceChanged"), strMsg, PGS::MakePierLocation(pierIdx, PIERDLG_PAGE_CONNECTIONS)));
          }
       }
    }
@@ -6728,7 +6720,7 @@ void CProjectAgentImp::CorrectTemporaryStrandUsage()
    CString strMsg;
    strMsg.Format(_T("Temporary strands must be post-tensioned when girders are precambered. The temporary strands have been changed from pretensioned to post-tensioned immediately before lifting in: %s."), strSegments.c_str());
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
-   pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, strMsg));
+   pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Girder.TemporaryStrandsPostTensioned"), strMsg));
 
    GET_IFACE(IEAFDocument, pDoc);
    pDoc->SetModified();
@@ -6788,7 +6780,7 @@ void CProjectAgentImp::ValidateStrands(const CSegmentKey& segmentKey,CPrecastSeg
       if ( !(vst&&vhp&&vtp) )
       {
          std::_tstring msg(std::_tstring(SEGMENT_LABEL(segmentKey)) + _T("Direct filled strands no longer fit in girder because library entry changed. All strands were removed."));
-         AddSegmentStatusItem(segmentKey, msg);
+         AddSegmentStatusItem(segmentKey, _T("PGS.Girder.StrandsRemoved"), msg);
 
          clean = false;
          pSegment->Strands.ResetPrestressData();
@@ -6856,7 +6848,7 @@ void CProjectAgentImp::ValidateStrands(const CSegmentKey& segmentKey,CPrecastSeg
             std::_tostringstream msg;
             msg << segmentLabel << _T(" specified debonding that is not allowed by the library entry. The invalid debond regions were removed.");
             auto message = msg.str();
-            AddSegmentStatusItem(segmentKey, message);
+            AddSegmentStatusItem(segmentKey, _T("PGS.Girder.DebondingRemoved"), message);
          }
       }
    }
@@ -6871,7 +6863,7 @@ void CProjectAgentImp::ValidateStrands(const CSegmentKey& segmentKey,CPrecastSeg
          {
             std::_tostringstream msg;
             msg << segmentLabel << _T(": ") << pSegment->Strands.GetStrandCount(pgsTypes::Permanent)<<_T(" permanent strands no longer valid because library entry changed. All strands were removed.");
-            AddSegmentStatusItem(segmentKey, msg.str());
+            AddSegmentStatusItem(segmentKey, _T("PGS.Girder.StrandsRemoved"), msg.str());
 
             clean = false;
             pSegment->Strands.ResetPrestressData();
@@ -6886,7 +6878,7 @@ void CProjectAgentImp::ValidateStrands(const CSegmentKey& segmentKey,CPrecastSeg
          {
             std::_tostringstream msg;
             msg << segmentLabel << _T(": ") << pSegment->Strands.GetStrandCount(pgsTypes::Straight) <<_T(" straight, ") << pSegment->Strands.GetStrandCount(pgsTypes::Harped) << _T(" harped strands is no longer valid because library entry changed. All strands were removed.");
-            AddSegmentStatusItem(segmentKey, msg.str());
+            AddSegmentStatusItem(segmentKey, _T("PGS.Girder.StrandsRemoved"), msg.str());
 
             clean = false;
             pSegment->Strands.ResetPrestressData();
@@ -6903,7 +6895,7 @@ void CProjectAgentImp::ValidateStrands(const CSegmentKey& segmentKey,CPrecastSeg
       {
          std::_tostringstream msg;
          msg<< segmentLabel << _T(": ") << pSegment->Strands.GetStrandCount(pgsTypes::Temporary) << _T(" temporary strands are no longer valid because library entry changed. All temporary strands were removed.");
-         AddSegmentStatusItem(segmentKey, msg.str());
+         AddSegmentStatusItem(segmentKey, _T("PGS.Girder.TemporaryStrandsRemoved"), msg.str());
 
          clean = false;
          pSegment->Strands.ResetPrestressData();
@@ -6975,7 +6967,7 @@ void CProjectAgentImp::ValidateStrands(const CSegmentKey& segmentKey,CPrecastSeg
             {
                std::_tostringstream msg;
                msg << segmentLabel << _T(" specified debonding that is not allowed by the library entry. The invalid debond regions were removed.");
-               AddSegmentStatusItem(segmentKey, msg.str());
+               AddSegmentStatusItem(segmentKey, _T("PGS.Girder.DebondingRemoved"), msg.str());
             }
          }
       }
@@ -13303,7 +13295,7 @@ void CProjectAgentImp::DealWithGirderLibraryChanges(bool fromLibrary)
                   os << _T("Span ") << LABEL_SPAN(segmentKey.groupIndex) << _T(" Girder ") << LABEL_GIRDER(segmentKey.girderIndex);
                }
                os << _T(": The minimum longitudinal spacing of debonding termination locations in the girder library is shorter than the transfer length (e.g., ") << ndb_max << Sub2(_T("d"),_T("b")) << _T(". This may cause the debonding design algorithm to generate designs that do not pass a specification check.") << std::endl;
-               AddSegmentStatusItem(segmentKey, os.str() );
+               AddSegmentStatusItem(segmentKey, _T("PGS.Girder.DebondSpacing"), os.str() );
             }
 
 
@@ -13323,11 +13315,11 @@ void CProjectAgentImp::DealWithGirderLibraryChanges(bool fromLibrary)
    } // grooup loop
 }
 
-void CProjectAgentImp::AddSegmentStatusItem(const CSegmentKey& segmentKey,const std::_tstring& message)
+void CProjectAgentImp::AddSegmentStatusItem(const CSegmentKey& segmentKey, LPCTSTR rule, const std::_tstring& message)
 {
    // first post message
    GET_IFACE(IEAFStatusCenter,pStatusCenter);
-   StatusItemIDType st_id = pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_GENERAL, m_StatusGroupID, m_scidGirderDescriptionWarning, message.c_str()));
+   StatusItemIDType st_id = pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, rule, message.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL)));
 
    // then store message id's for a segment
    StatusIterator iter = m_CurrentGirderStatusItems.find(segmentKey);
@@ -14215,7 +14207,7 @@ void CProjectAgentImp::UpgradeBearingData()
                   // Bearing data was not loaded at start up. Need to tell user that data should be initialized
                   CString strMsg(_T("New Bearing Data at Piers was added in this version of the program. The data was not available when this file was last saved. You may want to investigate the bearing information and make sure it is appropriate for this project."));
                   GET_IFACE(IEAFStatusCenter,pStatusCenter);
-                  pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionWarning, pgsBridgeDescriptionStatusItem::Bearings, strMsg));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bearings.NewData"), strMsg, PGS::MakeLocation(PGS::InputPart::Bearings)));
 
                   postedMsg = true;
                   break;

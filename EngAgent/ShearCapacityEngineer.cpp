@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <PgsExt\InputStatus.h>
 #include "EngAgent.h"
 #include "ShearCapacityEngineer.h"
 #include <Units\Convert.h>
@@ -45,7 +46,6 @@
 #include <psgLib/ShearCapacityCriteria.h>
 #include <psgLib/LimitStateConcreteStrengthCriteria.h>
 
-#include <PgsExt\statusitem.h>
 #include <PgsExt\DesignConfigUtil.h>
 #include <PsgLib\GirderLabel.h>
 
@@ -56,8 +56,6 @@
 pgsShearCapacityEngineer::pgsShearCapacityEngineer(std::weak_ptr<WBFL::EAF::Broker> pBroker,StatusGroupIDType statusGroupID) :
    m_pBroker(pBroker), m_StatusGroupID(statusGroupID)
 {
-   GET_IFACE2(GetBroker(),IEAFStatusCenter, pStatusCenter);
-   m_scidGirderDescriptionError = pStatusCenter->RegisterCallback(std::make_shared<pgsGirderDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
 }
 
 void pgsShearCapacityEngineer::ComputeShearCapacity(IntervalIndexType intervalIdx, pgsTypes::LimitState limitState, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig, SHEARCAPACITYDETAILS* pscd) const
@@ -166,7 +164,7 @@ void pgsShearCapacityEngineer::ComputeShearCapacityDetails(IntervalIndexType int
       GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
 
       std::_tstring msg =  std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": An error occurred while computing shear capacity");
-      pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_SHEAR, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Shear.CannotBeComputed"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_SHEAR)));
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
       PGS_THROW_UNWIND(AnalysisFailed, msg);
@@ -1132,7 +1130,7 @@ bool pgsShearCapacityEngineer::ComputeVcc(const pgsPointOfInterest& poi, SHEARCA
          GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
 
          std::_tstring msg(std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": Error computing shear capacity - could not converge on a solution"));
-         pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_STRANDEXT, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Shear.NoConvergence"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_STRANDEXT)));
 
          msg += std::_tstring(_T("\nSee Status Center for Details"));
          PGS_THROW_UNWIND(AnalysisFailed, msg);

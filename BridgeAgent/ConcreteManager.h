@@ -27,7 +27,6 @@
 #include <PsgLib\Keys.h>
 #include <Materials/Materials.h>
 #include <LRFD\LRFD.h>
-#include "StatusItems.h"
 #include <map>
 
 ///////////////////////////////////////////////////////////////////////
@@ -211,7 +210,8 @@ private:
    void ValidateRailingSystemConcrete() const;
    void ValidateDeckConcrete() const;
    void ValidateLongitudinalJointConcrete() const;
-   void ValidateConcreteParameters(std::unique_ptr<WBFL::Materials::ConcreteBase>& pConcrete,pgsConcreteStrengthStatusItem::ConcreteType elementType,LPCTSTR strLabel,const CSegmentKey& segmentKey) const;
+   enum class ConcreteElement { GirderSegment, ClosureJoint };
+   void ValidateConcreteParameters(std::unique_ptr<WBFL::Materials::ConcreteBase>& pConcrete,ConcreteElement elementType,LPCTSTR strLabel,const CSegmentKey& segmentKey) const;
    bool IsConcreteDensityInRange(Float64 density,pgsTypes::ConcreteType type) const;
 
    // create new concrete material objects given the basic concrete input information
@@ -266,8 +266,6 @@ private:
    mutable std::array<std::unique_ptr<WBFL::Materials::ConcreteBase>, 2> m_pRailingConcrete; // index is pgsTypes::TrafficBarrierOrientation
 
    // callback IDs for the status callbacks we register
-   StatusCallbackIDType m_scidConcreteStrengthWarning;
-   StatusCallbackIDType m_scidConcreteStrengthError;
 
    // Many methods return a reference to a unique_ptr. If the pointer is null
    // we can't return nullptr, we need to return a reference to a unique_ptr object.

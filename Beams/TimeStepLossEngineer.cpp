@@ -34,7 +34,7 @@
 #include <PsgLib\GirderLabel.h>
 
 #include <EAF\EAFStatusCenter.h>
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
 #include <PsgLib\PGSExceptions.h>
 
 #include <psgLib/PrincipalTensionStressCriteria.h>
@@ -71,8 +71,6 @@ TimeStepLossEngineer::TimeStepLossEngineer(std::weak_ptr<WBFL::EAF::Broker> pBro
 PsLossEngineerBase(pBroker,statusGroupID)
 {
    m_Bat = pgsTypes::ContinuousSpan;
-   GET_IFACE2(pBroker.lock(), IEAFStatusCenter, pStatusCenter);
-   m_scidProjectCriteria = pStatusCenter->RegisterCallback( std::make_shared<pgsProjectCriteriaStatusCallback>() );
 }
 
 const LOSSDETAILS* TimeStepLossEngineer::GetLosses(const pgsPointOfInterest& poi,IntervalIndexType intervalIdx)
@@ -83,7 +81,7 @@ const LOSSDETAILS* TimeStepLossEngineer::GetLosses(const pgsPointOfInterest& poi
       std::_tstring msg(_T("Prestress losses cannot be computed. Use Project Criteria that specifies the time-step method for prestress loss calculations."));
       
       GET_IFACE2(GetBroker(), IEAFStatusCenter,pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsProjectCriteriaStatusItem>(m_StatusGroupID, m_scidProjectCriteria, msg.c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Losses.TimeStepNeeded"), msg.c_str(), PGS::MakeLocation(PGS::InputPart::ProjectCriteria, _T("Losses"))));
 
       msg += std::_tstring(_T("\nSee Status Center for Details"));
       PGS_THROW_UNWIND(ProjectCriteria, msg);

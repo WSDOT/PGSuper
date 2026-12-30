@@ -214,7 +214,6 @@ public:
 protected:
    std::weak_ptr<WBFL::EAF::Broker> m_pBroker; // weak: the agent that has this object is one of the broker's
    StatusGroupIDType m_StatusGroupID;
-   StatusCallbackIDType m_scidTimelineError;
 
    bool m_bIsPGSuper; // used to customize labels
 

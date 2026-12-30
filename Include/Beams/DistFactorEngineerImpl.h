@@ -34,7 +34,6 @@
 #include <IFace/PointOfInterest.h>
 
 #include <PsgLib\PGSExceptions.h>
-#include <PgsExt\StatusItem.h>
 #include <PgsExt\DistributionFactorStatus.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <psgLib/LiveLoadDistributionCriteria.h>

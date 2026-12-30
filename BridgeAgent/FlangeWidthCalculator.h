@@ -78,10 +78,6 @@ public:
 private:
    std::weak_ptr<WBFL::EAF::Broker> m_pBroker; // weak: the agent that has this object is one of the broker's
    StatusGroupIDType m_StatusGroupID;
-   StatusCallbackIDType m_scidInformationalWarning;
-   StatusCallbackIDType m_scidBridgeDescriptionError;
-   StatusCallbackIDType m_scidEffectiveFlangeWidthWarning;
-   StatusCallbackIDType m_scidEffectiveFlangeWidthInfo;
    bool m_bUseTribWidth{ false };
 
    // these take a while to calculate and are needed often

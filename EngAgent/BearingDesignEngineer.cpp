@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <PgsExt\InputStatus.h>
 #include "EngAgent.h"
 #include <algorithm>
 #include "BearingDesignEngineer.h"
@@ -40,7 +41,6 @@
 #include <IFace/Limits.h>
 #include <LRFD\Rebar.h>
 
-#include "StatusItems.h"
 
 #include <Reporting\ReactionInterfaceAdapters.h>
 
@@ -50,7 +50,6 @@
 #include <psgLib/LimitStateConcreteStrengthCriteria.h>
 #include <psgLib/BearingCriteria.h>
 
-#include <PgsExt\statusitem.h>
 #include <PsgLib\LoadFactors.h>
 #include <PgsExt\DesignConfigUtil.h>
 #include <PsgLib\GirderLabel.h>
@@ -1419,9 +1418,6 @@ void pgsBearingDesignEngineer::GetThermalExpansionDetails(BEARINGSHEARDEFORMATIO
 
          GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
 
-         StatusCallbackIDType scidBearingWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-
-         StatusGroupIDType statusGroupID = pStatusCenter->CreateStatusGroupID();
 
          WBFL::EngTools::BearingCalculator brgCalc;
 
@@ -1436,10 +1432,7 @@ void pgsBearingDesignEngineer::GetThermalExpansionDetails(BEARINGSHEARDEFORMATIO
          //    CString msg;
          //    msg.Format(_T("Bearing height input (%s) does not equal the computed height. The computed height is used in the spec check report."),
          //        reactionLocation.PierLabel.c_str());
-         //    std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem = std::make_shared<pgsBridgeDescriptionStatusItem>(
-         //        m_StatusGroupID, scidBearingWarning, pgsBridgeDescriptionStatusItem::Bearings, msg);
-         //    pStatusCenter->Add(pStatusItem);
-         //    m_CurrentBearingDesignStatusItems.emplace_back(pStatusItem->GetID());
+         //    pStatusCenter->Post(...);
          //}
 
          if (criteria.IsLiveLoadDeflectionExceeded(llDef))
@@ -1447,20 +1440,14 @@ void pgsBearingDesignEngineer::GetThermalExpansionDetails(BEARINGSHEARDEFORMATIO
              CString msg;
              msg.Format(_T("Instantaneous live load deflection (%s) exceeds the recommended limit."), 
                  reactionLocation.PierLabel.c_str());
-             std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem = std::make_shared<pgsBridgeDescriptionStatusItem>(
-                 m_StatusGroupID, scidBearingWarning, pgsBridgeDescriptionStatusItem::Bearings, msg);
-             pStatusCenter->Add(pStatusItem);
-             m_CurrentBearingDesignStatusItems.emplace_back(pStatusItem->GetID());
+             m_CurrentBearingDesignStatusItems.emplace_back(pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bearings.LiveLoadDeflection"), msg, PGS::MakeLocation(PGS::InputPart::Bearings))));
          }
 
          if (criteria.IsTotalLoadExceeded(reactionDetails.totalReaction))
          {
              CString msg;
              msg.Format(_T("The total vertical load (%s) exceeds the maximum limit."), reactionLocation.PierLabel.c_str());
-             std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem = std::make_shared<pgsBridgeDescriptionStatusItem>(
-                 m_StatusGroupID, scidBearingWarning, pgsBridgeDescriptionStatusItem::Bearings, msg);
-             pStatusCenter->Add(pStatusItem);
-             m_CurrentBearingDesignStatusItems.emplace_back(pStatusItem->GetID());
+             m_CurrentBearingDesignStatusItems.emplace_back(pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bearings.TotalLoad"), msg, PGS::MakeLocation(PGS::InputPart::Bearings))));
          }
 
         if (criteria.bRequiredIntermediateElastomerThickness &&
@@ -1468,22 +1455,14 @@ void pgsBearingDesignEngineer::GetThermalExpansionDetails(BEARINGSHEARDEFORMATIO
         {
             CString msg;
             msg.Format(_T("Intermediate elastomer thickness (%s) does not equal the required thickness."), reactionLocation.PierLabel.c_str());
-            std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem = std::make_shared<pgsBridgeDescriptionStatusItem>(
-                m_StatusGroupID, scidBearingWarning, pgsBridgeDescriptionStatusItem::Bearings, msg);
-            GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
-            pStatusCenter->Add(pStatusItem);
-            m_CurrentBearingDesignStatusItems.emplace_back(pStatusItem->GetID());
+            m_CurrentBearingDesignStatusItems.emplace_back(pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bearings.ElastomerThickness"), msg, PGS::MakeLocation(PGS::InputPart::Bearings))));
         }
         if (criteria.bMinimumTotalBearingHeight &&
             brgData.Height < criteria.MinimumTotalBearingHeight)
         {
             CString msg;
             msg.Format(_T("Total bearing height (%s) is below the minimum limit."), reactionLocation.PierLabel.c_str());
-            std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem = std::make_shared<pgsBridgeDescriptionStatusItem>(
-                m_StatusGroupID, scidBearingWarning, pgsBridgeDescriptionStatusItem::Bearings, msg);
-            GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
-            pStatusCenter->Add(pStatusItem);
-            m_CurrentBearingDesignStatusItems.emplace_back(pStatusItem->GetID());
+            m_CurrentBearingDesignStatusItems.emplace_back(pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bearings.TotalHeight"), msg, PGS::MakeLocation(PGS::InputPart::Bearings))));
         }
 
 
@@ -1496,11 +1475,7 @@ void pgsBearingDesignEngineer::GetThermalExpansionDetails(BEARINGSHEARDEFORMATIO
             msg.Format(_T("Distance (%s) from edge of bearing to edge of %s bottom flange is outside of the acceptable range."),
                 FormatDimension(dist, pDisplayUnits->GetDeflectionUnit()),
                 pgsGirderLabel::GetGirderLabel(girderKey).c_str());
-            std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem = std::make_shared<pgsBridgeDescriptionStatusItem>(
-                m_StatusGroupID, scidBearingWarning, pgsBridgeDescriptionStatusItem::Bearings, msg);
-            GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
-            pStatusCenter->Add(pStatusItem);
-            m_CurrentBearingDesignStatusItems.emplace_back(pStatusItem->GetID());
+            m_CurrentBearingDesignStatusItems.emplace_back(pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bearings.EdgeDistance"), msg, PGS::MakeLocation(PGS::InputPart::Bearings))));
         }
 
         if (criteria.bRequiredBearingEdgeToGirderEdgeDistance &&
@@ -1511,11 +1486,7 @@ void pgsBearingDesignEngineer::GetThermalExpansionDetails(BEARINGSHEARDEFORMATIO
             msg.Format(_T("Distance (%s) from edge of bearing to edge of %s bottom flange does not equal the required distance."),
                 FormatDimension(dist, pDisplayUnits->GetDeflectionUnit()),
                 pgsGirderLabel::GetGirderLabel(girderKey).c_str());
-            std::shared_ptr<WBFL::EAF::StatusItem> pStatusItem = std::make_shared<pgsBridgeDescriptionStatusItem>(
-                m_StatusGroupID, scidBearingWarning, pgsBridgeDescriptionStatusItem::Bearings, msg);
-            GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
-            pStatusCenter->Add(pStatusItem);
-            m_CurrentBearingDesignStatusItems.emplace_back(pStatusItem->GetID());
+            m_CurrentBearingDesignStatusItems.emplace_back(pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bearings.EdgeDistanceRequired"), msg, PGS::MakeLocation(PGS::InputPart::Bearings))));
         }
 
 

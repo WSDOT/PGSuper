@@ -368,20 +368,20 @@ Chapter* CPGSpliceTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Repo
 
       row = 1;
       CString strSeverityType[] = { _T("Information"), _T("Warning"), _T("Error") };
-      for ( IndexType i = 0; i < nItems; i++ )
+      for (auto id : pStatusCenter->GetItems())
       {
-         auto pItem = pStatusCenter->GetByIndex(i);
+         const auto entry = pStatusCenter->GetEntry(id);
 
-         WBFL::EAF::StatusSeverityType severity = pStatusCenter->GetSeverity(pItem);
+         const auto severity = static_cast<int>(entry.Finding.Severity);
 
          // Set text and cell background
          Style::FontColor colors[] = {Style::LightGreen, Style::Yellow, Style::Red };
-         Style::FontColor color = colors[+severity];
+         Style::FontColor color = colors[severity];
          (*pTable)(row, 0) << new BackgroundColor(color);
          (*pTable)(row, 0).SetFillBackGroundColor(color);
 
-         (*pTable)(row,0) << strSeverityType[+severity];
-         (*pTable)(row++,1) << pItem->GetDescription();
+         (*pTable)(row,0) << strSeverityType[severity];
+         (*pTable)(row++,1) << entry.Finding.Message;
       }
    }
 

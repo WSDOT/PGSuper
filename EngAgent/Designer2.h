@@ -378,8 +378,6 @@ private:
    StatusGroupIDType m_StatusGroupID;
 
    // ID of the status callbacks we have registered
-   StatusCallbackIDType m_scidLiveLoad;
-   StatusCallbackIDType m_scidBridgeDescriptionError;
 
    mutable std::shared_ptr<pgsStrandDesignTool> m_StrandDesignTool;
    mutable pgsShearDesignTool  m_ShearDesignTool;

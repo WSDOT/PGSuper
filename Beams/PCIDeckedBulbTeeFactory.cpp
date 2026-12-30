@@ -45,7 +45,7 @@
 #include <PsgLib\GirderLabel.h>
 
 #include <EAF/EAFStatusCenter.h>
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
 #include <PgsExt/PoiMgr.h>
 
 #include <Beams\Interfaces.h>
@@ -70,17 +70,6 @@ PCIDeckedBulbTeeFactory::PCIDeckedBulbTeeFactory() : BeamFactory()
    StatusGroupIDType m_StatusGroupID = INVALID_ID;
 
    auto pBroker = EAFGetBroker();
-
-   // It's possible for the library editor to call this code. In that case there is no broker
-   if (pBroker)
-   {
-      GET_IFACE2(pBroker, IEAFStatusCenter, pStatusCenter);
-      m_scidInformationalWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning)); 
-   }
-   else
-   {
-      m_scidInformationalWarning = 0;
-   }
 
    // Initialize with default values... This are not necessarily valid dimensions
    m_DimNames.emplace_back(_T("W1")); // W1 in shape
@@ -1164,8 +1153,7 @@ void PCIDeckedBulbTeeFactory::GetTopWidth(std::shared_ptr<WBFL::EAF::Broker> pBr
 //      {
 //         GET_IFACE2(pBroker,IEAFStatusCenter,pStatusCenter);
 //         std::_tstring str(_T("The decked girder at ") + std::_tstring(SEGMENT_LABEL(segmentKey)) + _T("\'s top flange has more than one crown point above it. Only one crown point will be used to model the top of the girder."));
-//         pgsInformationalStatusItem* pStatusItem = new pgsInformationalStatusItem(m_StatusGroupID,m_scidInformationalWarning,str.c_str());
-//         pStatusCenter->Add(pStatusItem);
+//         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.SeveralCrownPoints"), str.c_str()));
 //      }
 //
 //      if (topWidthType == pgsTypes::twtCenteredCG)

@@ -70,7 +70,7 @@
 #include <PsgLib\DistributedLoadData.h>
 #include <PsgLib\MomentLoadData.h>
 
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
 #include <PsgLib\GirderLabel.h>
 
 #include <psgLib/LimitStateConcreteStrengthCriteria.h>
@@ -516,7 +516,7 @@ void CBridgeAgentImp::DiscardModel()
 void CBridgeAgentImp::ReportBridgeError(const std::_tstring& message) const
 {
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
-   pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, message.c_str()));
+   pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.CannotBeModeled"), message.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
    PGS_THROW_UNWIND(ModelHasErrors, message);
 }
 
@@ -715,7 +715,7 @@ void CBridgeAgentImp::ValidatePointLoads()
          {
             CString strMsg;
             strMsg.Format(_T("Span %s for point load is out of range. Max span number is %d. This load will be ignored."), LABEL_SPAN(pPointLoad->m_SpanKey.spanIndex),nSpans);
-            pStatusCenter->Add(std::make_shared<pgsPointLoadStatusItem>(pPointLoad->m_ID, m_LoadStatusGroupID, m_scidPointLoadWarning, strMsg, pPointLoad->m_SpanKey));
+            pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::PointLoad, pPointLoad->m_ID, _T("PGS.Load.SpanDoesNotExist"), strMsg));
             continue; // break out of this cycle
          }
          else
@@ -746,7 +746,7 @@ void CBridgeAgentImp::ValidatePointLoads()
             {
                CString strMsg;
                strMsg.Format(_T("Girder %s for point load is out of range. Max girder number is %s. This load will be ignored."), LABEL_GIRDER(pPointLoad->m_SpanKey.girderIndex), LABEL_GIRDER(nGirders-1));
-               pStatusCenter->Add(std::make_shared<pgsPointLoadStatusItem>(pPointLoad->m_ID, m_LoadStatusGroupID, m_scidPointLoadWarning, strMsg, pPointLoad->m_SpanKey));
+               pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::PointLoad, pPointLoad->m_ID, _T("PGS.Load.GirderDoesNotExist"), strMsg));
                continue;
             }
             else
@@ -821,7 +821,7 @@ void CBridgeAgentImp::ValidatePointLoads()
 
                CString strMsg;
                strMsg.Format(_T("Magnitude of point load is zero - %s"),strLabel);
-               pStatusCenter->Add(std::make_shared<pgsPointLoadStatusItem>(pPointLoad->m_ID, m_LoadStatusGroupID, m_scidPointLoadWarning, strMsg, thisSpanKey));
+               pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::PointLoad, pPointLoad->m_ID, _T("PGS.Load.ZeroMagnitude"), strMsg));
             }
 
             upl.m_Magnitude = pPointLoad->m_Magnitude;
@@ -834,7 +834,7 @@ void CBridgeAgentImp::ValidatePointLoads()
             {
                CString strMsg;
                strMsg.Format(_T("Load is located on span cantilever, however span is not cantilevered. This load will be ignored. - %s"), strLabel);
-               pStatusCenter->Add(std::make_shared<pgsPointLoadStatusItem>(pPointLoad->m_ID, m_LoadStatusGroupID, m_scidPointLoadWarning, strMsg, thisSpanKey));
+               pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::PointLoad, pPointLoad->m_ID, _T("PGS.Load.NotCantilevered"), strMsg));
                continue;
             }
 
@@ -842,7 +842,7 @@ void CBridgeAgentImp::ValidatePointLoads()
             {
                CString strMsg;
                strMsg.Format(_T("Load is located on span cantilever, however span is not cantilevered. This load will be ignored. - %s"),strLabel);
-               pStatusCenter->Add(std::make_shared<pgsPointLoadStatusItem>(pPointLoad->m_ID, m_LoadStatusGroupID, m_scidPointLoadWarning, strMsg, thisSpanKey));
+               pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::PointLoad, pPointLoad->m_ID, _T("PGS.Load.NotCantilevered"), strMsg));
                continue;
             }
 
@@ -867,7 +867,7 @@ void CBridgeAgentImp::ValidatePointLoads()
                {
                   CString strMsg;
                   strMsg.Format(_T("Fractional location value for point load is out of range. Value must range from 0.0 to 1.0. This load will be ignored. - %s"),strLabel);
-                  pStatusCenter->Add(std::make_shared<pgsPointLoadStatusItem>(pPointLoad->m_ID, m_LoadStatusGroupID, m_scidPointLoadWarning, strMsg, thisSpanKey));
+                  pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::PointLoad, pPointLoad->m_ID, _T("PGS.Load.LocationOutOfRange"), strMsg));
                   continue;
                }
             }
@@ -883,7 +883,7 @@ void CBridgeAgentImp::ValidatePointLoads()
                   {
                      CString strMsg;
                      strMsg.Format(_T("Location value for point load is out of range. Value must range from 0.0 to start cantilever length. This load will be ignored. - %s"),strLabel);
-                     pStatusCenter->Add(std::make_shared<pgsPointLoadStatusItem>(pPointLoad->m_ID, m_LoadStatusGroupID, m_scidPointLoadWarning, strMsg, thisSpanKey));
+                     pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::PointLoad, pPointLoad->m_ID, _T("PGS.Load.LocationOutOfRange"), strMsg));
                      continue;
                   }
                }
@@ -897,7 +897,7 @@ void CBridgeAgentImp::ValidatePointLoads()
                   {
                      CString strMsg;
                      strMsg.Format(_T("Location value for point load is out of range. Value must range from 0.0 to end cantilever length. This load will be ignored. - %s"),strLabel);
-                     pStatusCenter->Add(std::make_shared<pgsPointLoadStatusItem>(pPointLoad->m_ID, m_LoadStatusGroupID, m_scidPointLoadWarning, strMsg, thisSpanKey));
+                     pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::PointLoad, pPointLoad->m_ID, _T("PGS.Load.LocationOutOfRange"), strMsg));
                      continue;
                   }
                }
@@ -911,7 +911,7 @@ void CBridgeAgentImp::ValidatePointLoads()
                   {
                      CString strMsg;
                      strMsg.Format(_T("Location value for point load is out of range. Value must range from 0.0 to span length. This load will be ignored. - %s"),strLabel);
-                     pStatusCenter->Add(std::make_shared<pgsPointLoadStatusItem>(pPointLoad->m_ID, m_LoadStatusGroupID, m_scidPointLoadWarning, strMsg, thisSpanKey));
+                     pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::PointLoad, pPointLoad->m_ID, _T("PGS.Load.LocationOutOfRange"), strMsg));
                      continue;
                   }
                }
@@ -985,7 +985,7 @@ void CBridgeAgentImp::ValidateDistributedLoads()
          {
             CString strMsg;
             strMsg.Format(_T("Span %s for Distributed load is out of range. Max span number is %d. This load will be ignored."), LABEL_SPAN(pDistLoad->m_SpanKey.spanIndex),nSpans);
-            pStatusCenter->Add(std::make_shared<pgsDistributedLoadStatusItem>(pDistLoad->m_ID, m_LoadStatusGroupID, m_scidDistributedLoadWarning, strMsg, pDistLoad->m_SpanKey));
+            pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::DistributedLoad, pDistLoad->m_ID, _T("PGS.Load.SpanDoesNotExist"), strMsg));
             continue; // break out of this cycle
          }
          else
@@ -1016,7 +1016,7 @@ void CBridgeAgentImp::ValidateDistributedLoads()
             {
                CString strMsg;
                strMsg.Format(_T("Girder %s for Distributed load is out of range. Max girder number is %s. This load will be ignored."), LABEL_GIRDER(pDistLoad->m_SpanKey.girderIndex), LABEL_GIRDER(nGirders-1));
-               pStatusCenter->Add(std::make_shared<pgsDistributedLoadStatusItem>(pDistLoad->m_ID, m_LoadStatusGroupID, m_scidDistributedLoadWarning, strMsg, pDistLoad->m_SpanKey));
+               pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::DistributedLoad, pDistLoad->m_ID, _T("PGS.Load.GirderDoesNotExist"), strMsg));
                continue;
             }
             else
@@ -1086,7 +1086,7 @@ void CBridgeAgentImp::ValidateDistributedLoads()
                {
                   CString strMsg;
                   strMsg.Format(_T("Magnitude of Distributed load is zero - %s"),strLabel);
-                  pStatusCenter->Add(std::make_shared<pgsDistributedLoadStatusItem>(pDistLoad->m_ID, m_LoadStatusGroupID, m_scidDistributedLoadWarning, strMsg, thisSpanKey));
+                  pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::DistributedLoad, pDistLoad->m_ID, _T("PGS.Load.ZeroMagnitude"), strMsg));
                }
 
                // uniform load
@@ -1103,7 +1103,7 @@ void CBridgeAgentImp::ValidateDistributedLoads()
                {
                   CString strMsg;
                   strMsg.Format(_T("Magnitude of Distributed load is zero - %s"), strLabel);
-                  pStatusCenter->Add(std::make_shared<pgsDistributedLoadStatusItem>(pDistLoad->m_ID, m_LoadStatusGroupID, m_scidDistributedLoadWarning, strMsg, thisSpanKey));
+                  pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::DistributedLoad, pDistLoad->m_ID, _T("PGS.Load.ZeroMagnitude"), strMsg));
                }
 
                upl.m_WStart = pDistLoad->m_WStart;
@@ -1114,7 +1114,7 @@ void CBridgeAgentImp::ValidateDistributedLoads()
                {
                   CString strMsg;
                   strMsg.Format(_T("Start location of distributed load is greater than end location. This load will be ignored. - %s"),strLabel);
-                  pStatusCenter->Add(std::make_shared<pgsDistributedLoadStatusItem>(pDistLoad->m_ID, m_LoadStatusGroupID, 103, strMsg, thisSpanKey));
+                  pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::DistributedLoad, pDistLoad->m_ID, _T("PGS.Load.EndBeforeStart"), strMsg));
                   continue;
                }
 
@@ -1130,7 +1130,7 @@ void CBridgeAgentImp::ValidateDistributedLoads()
                   {
                      CString strMsg;
                      strMsg.Format(_T("Fractional location value for Distributed load is out of range. Value must range from 0.0 to 1.0. This load will be ignored. - %s"),strLabel);
-                     pStatusCenter->Add(std::make_shared<pgsDistributedLoadStatusItem>(pDistLoad->m_ID, m_LoadStatusGroupID, m_scidDistributedLoadWarning, strMsg, thisSpanKey));
+                     pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::DistributedLoad, pDistLoad->m_ID, _T("PGS.Load.LocationOutOfRange"), strMsg));
                      continue;
                   }
                }
@@ -1156,7 +1156,7 @@ void CBridgeAgentImp::ValidateDistributedLoads()
                   {
                      CString strMsg;
                      strMsg.Format(_T("Location value for Distributed load is out of range. Value must range from 0.0 to span length. This load will be ignored. - %s"),strLabel);
-                     pStatusCenter->Add(std::make_shared<pgsDistributedLoadStatusItem>(loadIdx, m_LoadStatusGroupID, m_scidDistributedLoadWarning, strMsg, thisSpanKey));
+                     pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::DistributedLoad, pDistLoad->m_ID, _T("PGS.Load.LocationOutOfRange"), strMsg));
                      continue;
                   }
                }
@@ -1240,7 +1240,7 @@ void CBridgeAgentImp::ValidateMomentLoads()
          {
             CString strMsg;
             strMsg.Format(_T("Span %s for moment load is out of range. Max span number is %d. This load will be ignored."), LABEL_SPAN(pMomentLoad->m_SpanKey.spanIndex),nSpans);
-            pStatusCenter->Add(std::make_shared<pgsMomentLoadStatusItem>(pMomentLoad->m_ID, m_LoadStatusGroupID, m_scidMomentLoadWarning, strMsg, pMomentLoad->m_SpanKey));
+            pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::MomentLoad, pMomentLoad->m_ID, _T("PGS.Load.SpanDoesNotExist"), strMsg));
             continue; // break out of this cycle
          }
          else
@@ -1271,7 +1271,7 @@ void CBridgeAgentImp::ValidateMomentLoads()
             {
                CString strMsg;
                strMsg.Format(_T("Girder %s for moment load is out of range. Max girder number is %s. This load will be ignored."), LABEL_GIRDER(pMomentLoad->m_SpanKey.girderIndex), LABEL_GIRDER(nGirders-1));
-               pStatusCenter->Add(std::make_shared<pgsMomentLoadStatusItem>(pMomentLoad->m_ID, m_LoadStatusGroupID, m_scidMomentLoadWarning, strMsg, pMomentLoad->m_SpanKey));
+               pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::MomentLoad, pMomentLoad->m_ID, _T("PGS.Load.GirderDoesNotExist"), strMsg));
                continue;
             }
             else
@@ -1331,7 +1331,7 @@ void CBridgeAgentImp::ValidateMomentLoads()
             {
                CString strMsg;
                strMsg.Format(_T("Magnitude of moment load is zero - %s"),strLabel);
-               pStatusCenter->Add(std::make_shared<pgsMomentLoadStatusItem>(pMomentLoad->m_ID, m_LoadStatusGroupID, m_scidMomentLoadWarning, strMsg, thisSpanKey));
+               pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::MomentLoad, pMomentLoad->m_ID, _T("PGS.Load.ZeroMagnitude"), strMsg));
             }
 
             upl.m_Magnitude = pMomentLoad->m_Magnitude;
@@ -1348,7 +1348,7 @@ void CBridgeAgentImp::ValidateMomentLoads()
                {
                   CString strMsg;
                   strMsg.Format(_T("Fractional location value for moment load is out of range. Value must range from 0.0 to 1.0. This load will be ignored. - %s"),strLabel);
-                  pStatusCenter->Add(std::make_shared<pgsMomentLoadStatusItem>(pMomentLoad->m_ID, m_LoadStatusGroupID, m_scidMomentLoadWarning, strMsg, thisSpanKey));
+                  pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::MomentLoad, pMomentLoad->m_ID, _T("PGS.Load.LocationOutOfRange"), strMsg));
                   continue;
                }
             }
@@ -1362,7 +1362,7 @@ void CBridgeAgentImp::ValidateMomentLoads()
                {
                   CString strMsg;
                   strMsg.Format(_T("Location value for moment load is out of range. Value must range from 0.0 to span length. This load will be ignored. - %s"),strLabel);
-                  pStatusCenter->Add(std::make_shared<pgsMomentLoadStatusItem>(pMomentLoad->m_ID, m_LoadStatusGroupID, m_scidMomentLoadWarning, strMsg, thisSpanKey));
+                  pStatusCenter->Post(m_LoadStatusGroupID, PGS::CreateLoadStatus(m_pBroker, PGS::InputPart::MomentLoad, pMomentLoad->m_ID, _T("PGS.Load.LocationOutOfRange"), strMsg));
                   continue;
                }
             }
@@ -1691,7 +1691,7 @@ bool CBridgeAgentImp::BuildCogoModel()
                os << _T("The central angle of horizontal curve ") << curveID << _T(" is 0 or 180 degrees. Horizontal curve was modeled as a single point at the PI location.");
                std::_tstring strMsg = os.str();
                GET_IFACE(IEAFStatusCenter,pStatusCenter);
-               pStatusCenter->Add(std::make_shared<pgsAlignmentDescriptionStatusItem>(m_StatusGroupID, m_scidAlignmentError, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT, strMsg.c_str()));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Alignment.HorizontalCurveAngle"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT)));
                
                m_CogoModel->StorePointEx(pointID, pi);
                m_CogoModel->AddPathElementToAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID, petPoint, pointID);
@@ -1765,7 +1765,7 @@ bool CBridgeAgentImp::BuildCogoModel()
                      std::_tstring strMsg = os.str();
                      
                      GET_IFACE(IEAFStatusCenter,pStatusCenter);
-                     pStatusCenter->Add(std::make_shared<pgsAlignmentDescriptionStatusItem>(m_StatusGroupID, m_scidAlignmentWarning, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT, strMsg.c_str()));
+                     pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Alignment.HorizontalCurveAdjusted"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT)));
 
                      strMsg += std::_tstring(_T("\nSee Status Center for Details"));
                   }
@@ -1776,7 +1776,7 @@ bool CBridgeAgentImp::BuildCogoModel()
                      std::_tstring strMsg = os.str();
                      
                      GET_IFACE(IEAFStatusCenter,pStatusCenter);
-                     pStatusCenter->Add(std::make_shared<pgsAlignmentDescriptionStatusItem>(m_StatusGroupID, m_scidAlignmentError, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT, strMsg.c_str()));
+                     pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Alignment.HorizontalCurveOverlap"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT)));
 
                      strMsg += std::_tstring(_T("\nSee Status Center for Details"));
                   }
@@ -1796,7 +1796,7 @@ bool CBridgeAgentImp::BuildCogoModel()
 
                std::_tstring strMsg = os.str();
                GET_IFACE(IEAFStatusCenter,pStatusCenter);
-               pStatusCenter->Add(std::make_shared<pgsAlignmentDescriptionStatusItem>(m_StatusGroupID, m_scidAlignmentError, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT, strMsg.c_str()));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Alignment.HorizontalCurveIgnored"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT)));
 
                continue;
             }
@@ -1914,7 +1914,7 @@ bool CBridgeAgentImp::BuildCogoModel()
             std::_tstring strMsg = os.str();
 
             GET_IFACE(IEAFStatusCenter,pStatusCenter);
-            pStatusCenter->Add(std::make_shared<pgsAlignmentDescriptionStatusItem>(m_StatusGroupID, m_scidAlignmentWarning, ALIGNMENTDLG_PAGE_PROFILE, strMsg.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Alignment.VerticalCurveZeroLength"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_PROFILE)));
          }
 
          // add a vertical curve
@@ -1948,7 +1948,7 @@ bool CBridgeAgentImp::BuildCogoModel()
             std::_tstring strMsg = os.str();
 
             GET_IFACE(IEAFStatusCenter,pStatusCenter);
-            pStatusCenter->Add(std::make_shared<pgsAlignmentDescriptionStatusItem>(m_StatusGroupID, m_scidAlignmentError, ALIGNMENTDLG_PAGE_PROFILE, strMsg.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Alignment.VerticalCurveOverlap"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_PROFILE)));
 
             strMsg += std::_tstring(_T("\nSee Status Center for Details"));
 //            THROW_UNWIND(strMsg.c_str(),-1);
@@ -1985,7 +1985,7 @@ bool CBridgeAgentImp::BuildCogoModel()
             std::_tstring strMsg = os.str();
 
             GET_IFACE(IEAFStatusCenter,pStatusCenter);
-            pStatusCenter->Add(std::make_shared<pgsAlignmentDescriptionStatusItem>(m_StatusGroupID, m_scidAlignmentWarning, ALIGNMENTDLG_PAGE_PROFILE, strMsg.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Alignment.VerticalCurveSameGrades"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_PROFILE)));
          }
 
          pbg_station   = pvi_station;
@@ -2177,7 +2177,7 @@ bool CBridgeAgentImp::BuildBridgeModel()
    {
       GET_IFACE(IEAFStatusCenter, pStatusCenter);
       CString strMsg(_T("Girder dimensions are not compatible."));
-      pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.GirderDimensionsIncompatible"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
 
       strMsg += _T("\nSee Status Center for Details");
       PGS_THROW_UNWIND(ModelHasErrors, strMsg.GetString());
@@ -2209,17 +2209,17 @@ bool CBridgeAgentImp::BuildBridgeModel()
       }
    }
 
-   const auto report_girder_problem = [this](const CSegmentKey& segmentKey, LPCTSTR page, const std::_tstring& message, bool isError)
+   const auto report_girder_problem = [this](const CSegmentKey& segmentKey, LPCTSTR page, LPCTSTR rule, const std::_tstring& message, bool isError)
    {
       GET_IFACE(IEAFStatusCenter, pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, page, m_StatusGroupID, isError ? m_scidGirderDescriptionError : m_scidGirderDescriptionWarning, message.c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(isError ? PGS::Severity::Error : PGS::Severity::Warning, rule, message.c_str(), PGS::MakeGirderLocation(segmentKey, page)));
    };
 
    // the layout of the tendons and of an overlay deck needs the girder sections of the bridge model
    CComPtr<IBridgeGeometry> bridgeGeometry;
    m_BridgeGeometry->QueryInterface(&bridgeGeometry);
    CBridgeModelBuilder builder(m_pBroker, *pBridgeDesc, m_IntervalManager);
-   builder.SetReportProblem([&](const CGirderKey& girderKey, const std::_tstring& message, bool isError) { report_girder_problem(CSegmentKey(girderKey, ALL_SEGMENTS), GIRDERDLG_PAGE_GENERAL, message, isError); });
+   builder.SetReportProblem([&](const CGirderKey& girderKey, const std::_tstring& message, bool isError) { report_girder_problem(CSegmentKey(girderKey, ALL_SEGMENTS), GIRDERDLG_PAGE_GENERAL, _T("PGS.Girder.Section"), message, isError); });
    m_pBridgeModel = builder.CreateBridge(cogoUtil::GetInnerBridgeGeometry(bridgeGeometry), m_GirderOrientationCollection);
    m_pFlangeWidthCalculator = std::make_shared<CFlangeWidthCalculator>(m_pBroker, m_StatusGroupID);
    GET_IFACE(ILibrary, pLib);
@@ -2237,7 +2237,7 @@ bool CBridgeAgentImp::BuildBridgeModel()
          CGirderRebarChecker(*pGroup->GetGirder(gdrIdx), GetMemberModel(CGirderKey(grpIdx, gdrIdx))).Check(
             [this](const CSegmentKey& segmentKey) { return CGirderRebarChecker::Concrete{ GetSegmentConcreteType(segmentKey), GetSegmentMaxAggrSize(segmentKey), GetSegmentConcreteFiberLength(segmentKey) }; },
             [](const CSegmentKey& segmentKey) { return pgsGirderLabel::GetSegmentLabel(segmentKey); },
-            [&](const CSegmentKey& segmentKey, const std::_tstring& message) { report_girder_problem(segmentKey, GIRDERDLG_PAGE_LONGREBAR, message, false); });
+            [&](const CSegmentKey& segmentKey, const std::_tstring& message) { report_girder_problem(segmentKey, GIRDERDLG_PAGE_LONGREBAR, _T("PGS.Girder.LongitudinalRebar"), message, false); });
       }
    }
 
@@ -2300,7 +2300,7 @@ void CBridgeAgentImp::CheckSegmentLengths(const CBridgeDescription2& bridgeDesc)
    if (message.empty()) return;
 
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
-   pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, message.c_str()));
+   pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.SegmentLength"), message.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
    message += _T("\nSee Status Center for Details");
    PGS_THROW_UNWIND(ModelHasErrors, message);
 }
@@ -2572,7 +2572,7 @@ std::vector<Float64> CBridgeAgentImp::GetHaunchDepth4ADimInput(const CPrecastSeg
       {
          msg.Format(_T("The girder top chord for span %s, girder %s intrudes into the bottom of the slab at mid-span."),LABEL_SPAN(segmentKey.groupIndex),LABEL_GIRDER(segmentKey.girderIndex));
       }
-      pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionWarning, pgsBridgeDescriptionStatusItem::Deck, msg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bridge.GirderIntrudesIntoSlab"), msg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
    }
 
    return { startHaunch, midHaunch, endHaunch };
@@ -2698,7 +2698,7 @@ void CBridgeAgentImp::ValidateGirders()
             {
                CString strMsg;
                strMsg.Format(_T("%s: Temporary strands are not in the top half of the girder"), SEGMENT_LABEL(segmentKey));
-               pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidInformationalWarning, strMsg));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.TemporaryStrandLocation"), strMsg, PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS)));
             }
 
             // check strand drape...
@@ -2731,7 +2731,7 @@ void CBridgeAgentImp::ValidateGirders()
                if ((start_slope != Float64_Max && 0.0 < start_slope) || (end_slope != Float64_Max && end_slope < 0.0))
                {
                   std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": Strand drape is upside down");
-                  pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_GENERAL, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str()));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.StrandDrape"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL)));
                }
             }
 
@@ -2740,7 +2740,7 @@ void CBridgeAgentImp::ValidateGirders()
             if ( !pSegment->AreSegmentVariationsValid(framing_length) )
             {
                std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": Segment variation dimensions are invalid.");
-               pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_GENERAL, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str()));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Girder.SegmentVariation"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL)));
 
                //strMsg += _T("See Status Center for Details");
                //THROW_UNWIND(os.str().c_str(),XREASON_INVALID_SEGMENT_VARIATION);
@@ -2762,8 +2762,7 @@ void CBridgeAgentImp::ValidateGirders()
                         {
                            std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey))
                               + _T(": Web thickening zone overlaps end block zone. Reduce the thickening length, transition length, or end block length.");
-                           pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(
-                              segmentKey, GIRDERDLG_PAGE_GENERAL, m_StatusGroupID, m_scidGirderDescriptionError, msg.c_str()));
+                           pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Girder.WebThickeningOverlap"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL)));
                         }
                         break;
                      }
@@ -2777,7 +2776,7 @@ void CBridgeAgentImp::ValidateGirders()
                GetNumDebondedStrands(segmentKey, pgsTypes::Straight, pgsTypes::dbetEither) > 0)
             {
                std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": Has a mix of Harped and Debonded strands. Specification checks for debond constructability may be inaccurate.");
-               pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_PRESTRESS, m_StatusGroupID, m_scidGirderDescriptionWarning, msg.c_str()));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.HarpedAndDebonded"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_PRESTRESS)));
             }
 
             // validate connection geometry (segment end must be at or into continuous diaphragms)
@@ -2817,7 +2816,7 @@ void CBridgeAgentImp::ValidateGirders()
                   {
                      CString strMsg;
                      strMsg.Format(_T("%s end of %s does not engage continuity diaphragm at Pier %s.\r\nPrecast elements must engage pier diaphragms to make the continuity connection. There is a gap between the end of this element and the diaphragm. Update the connection geometry and the diaphragm dimensions."), endType == pgsTypes::metStart ? _T("Start") : _T("End"), SEGMENT_LABEL(segmentKey), LABEL_PIER(pierIdx));
-                     pStatusCenter->Add(std::make_shared<pgsConnectionGeometryStatusItem>(m_StatusGroupID, m_scidConnectionGeometryWarning, pierIdx, strMsg));
+                     pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Pier.ContinuityDiaphragm"), strMsg, PGS::MakePierLocation(pierIdx, PIERDLG_PAGE_CONNECTIONS)));
                   }
                }
             }
@@ -2864,7 +2863,7 @@ void CBridgeAgentImp::ValidateGirders()
                   const CPierData2* pPier = pIBridgeDesc->GetPier(pierIdx);
                   CString strMsg;
                   strMsg.Format(_T("The bearings on the ahead side of %s for Girder %s, are wider than the bottom of the girder. Additional width is ignored in transverse tie force calculation (LRFD 5.9.4.4.3)"),LABEL_PIER_EX(pPier->IsAbutment(),pierIdx),LABEL_GIRDER(segmentKey.girderIndex));
-                  pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionWarning, pgsBridgeDescriptionStatusItem::Bearings, strMsg));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bearings.WiderThanGirder"), strMsg, PGS::MakeLocation(PGS::InputPart::Bearings)));
                }
             }
 
@@ -2894,7 +2893,7 @@ void CBridgeAgentImp::ValidateGirders()
                   const CPierData2* pPier = pIBridgeDesc->GetPier(pierIdx);
                   CString strMsg;
                   strMsg.Format(_T("The bearings on the back side of %s for Girder %s, are wider than the bottom of the girder. Additional width is ignored in transverse tie force calculation (LRFD 5.9.4.4.3)"),LABEL_PIER_EX(pPier->IsAbutment(),pierIdx),LABEL_GIRDER(segmentKey.girderIndex));
-                  pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionWarning, pgsBridgeDescriptionStatusItem::Bearings, strMsg));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bearings.WiderThanGirder"), strMsg, PGS::MakeLocation(PGS::InputPart::Bearings)));
                }
             }
 
@@ -2925,7 +2924,7 @@ void CBridgeAgentImp::ValidateGirders()
                {
                   CString strMsg;
                   strMsg.Format(_T("The boundary condition at %s must be Hinge or Roller."), LABEL_PIER_EX(pPier->IsAbutment(), pierIdx));
-                  pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::Framing, strMsg));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Pier.BoundaryCondition"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_FRAMING)));
                }
             }
 
@@ -3515,7 +3514,7 @@ void CBridgeAgentImp::LayoutHarpingPointPoi(const CSegmentKey& segmentKey,Float6
          << _T(" are located outside of the bearings. You can fix this by increasing the segment length, or")
          << _T(" by changing the harping point location in the girder library entry.")<<std::endl;
 
-      pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, os.str().c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Girder.HarpingPointLocation"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
    }
 
    VERIFY(m_pPoiMgr->AddPointOfInterest(poiHP1) != INVALID_ID);
@@ -3961,7 +3960,7 @@ void CBridgeAgentImp::LayoutPoiForSlabBarCutoffs(const CGirderKey& girderKey)
                cutoff = next_span_length;
                CString strMsg;
                strMsg.Format(_T("The right bar cut off length at %s is greater than the span length. The cut off length is adjusted to the span length"), LABEL_PIER_EX(IsAbutment(pierIdx),pierIdx));
-               pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionWarning, pgsBridgeDescriptionStatusItem::Deck, strMsg));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Deck.BarCutoffLength"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
             }
 
             Float64 offset = cutoff *cos(skewAngle);
@@ -4008,7 +4007,7 @@ void CBridgeAgentImp::LayoutPoiForSlabBarCutoffs(const CGirderKey& girderKey)
 
                CString strMsg;
                strMsg.Format(_T("The left bar cut off length at %s is greater than the span length. The cut off length is adjusted to the span length"), LABEL_PIER_EX(IsAbutment(pierIdx), pierIdx));
-               pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionWarning, pgsBridgeDescriptionStatusItem::Deck, strMsg));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Deck.BarCutoffLength"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
             }
 
             Float64 offset = cutoff *cos(skewAngle);
@@ -4743,21 +4742,6 @@ bool CBridgeAgentImp::Init()
    m_HandlingParametersGroupID = pStatusCenter->CreateStatusGroupID();
 
    // Register status callbacks that we want to use
-   m_scidInformationalError       = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
-   m_scidInformationalWarning     = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning)); 
-   m_scidBridgeDescriptionError   = pStatusCenter->RegisterCallback(std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
-   m_scidBridgeDescriptionWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   m_scidAlignmentWarning         = pStatusCenter->RegisterCallback(std::make_shared<pgsAlignmentDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   m_scidAlignmentError           = pStatusCenter->RegisterCallback(std::make_shared<pgsAlignmentDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
-   m_scidGirderDescriptionWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsGirderDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   m_scidGirderDescriptionInform  = pStatusCenter->RegisterCallback(std::make_shared<pgsGirderDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Information));
-   m_scidGirderDescriptionError   = pStatusCenter->RegisterCallback(std::make_shared<pgsGirderDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
-   m_scidPointLoadWarning         = pStatusCenter->RegisterCallback(std::make_shared<pgsPointLoadStatusCallback>(WBFL::EAF::StatusSeverityType::Information));
-   m_scidDistributedLoadWarning   = pStatusCenter->RegisterCallback(std::make_shared<pgsDistributedLoadStatusCallback>(WBFL::EAF::StatusSeverityType::Information));
-   m_scidMomentLoadWarning        = pStatusCenter->RegisterCallback(std::make_shared<pgsMomentLoadStatusCallback>(WBFL::EAF::StatusSeverityType::Information));
-   m_scidZeroOverlayWarning       = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Information));
-   m_scidConnectionGeometryWarning = pStatusCenter->RegisterCallback(std::make_shared<pgsConnectionGeometryStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   m_scidConnectionGeometryError   = pStatusCenter->RegisterCallback(std::make_shared<pgsConnectionGeometryStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
 
    m_IntervalManager.Init(m_pBroker, m_StatusGroupID);
 
@@ -8434,7 +8418,7 @@ std::vector<IntermediateDiaphragm> CBridgeAgentImp::GetPrecastDiaphragms(const C
          GET_IFACE(IEAFStatusCenter,pStatusCenter);
          std::_tstring str(_T("An interior diaphragm is located off the precast element. The diaphragm load will not be applied. Check the diaphragm rules."));
 
-         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidInformationalWarning, str.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.DiaphragmLocation"), str.c_str()));
          break;
       }
 
@@ -8652,7 +8636,7 @@ std::vector<IntermediateDiaphragm> CBridgeAgentImp::GetCastInPlaceDiaphragms(con
          GET_IFACE(IEAFStatusCenter,pStatusCenter);
          std::_tstring str(_T("An interior diaphragm is located outside of the span length. The diaphragm load will not be applied. Check the diaphragm rules for this girder."));
 
-         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidInformationalWarning, str.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.DiaphragmLocation"), str.c_str()));
          break;
       }
 
@@ -14298,7 +14282,7 @@ ZoneIndexType CBridgeAgentImp::GetPrimaryZoneCount(const CSegmentKey& segmentKey
                   {
                      strMsg.Format(_T("Group %d Girder %s Segment %d: %s is shorter than the stirrup layout. For symmetrical stirrup zones, the zones beyond mid-point are ignored"),LABEL_GROUP(segmentKey.groupIndex),LABEL_GIRDER(segmentKey.girderIndex),LABEL_SEGMENT(segmentKey.segmentIndex),strGirderLabel);
                   }
-                  pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_SHEAR, m_StatusGroupID, m_scidGirderDescriptionWarning, strMsg));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.StirrupLayoutTooLong"), strMsg, PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_SHEAR)));
                }
                return 2*(zoneIdx+1)-1;
             }
@@ -14328,7 +14312,7 @@ ZoneIndexType CBridgeAgentImp::GetPrimaryZoneCount(const CSegmentKey& segmentKey
                   {
                      strMsg.Format(_T("Group %d Girder %s Segment %d: %s is shorter than the stirrup layout. Stirrup zones beyond the end of the %s are ignored"),LABEL_GROUP(segmentKey.groupIndex),LABEL_GIRDER(segmentKey.girderIndex),LABEL_SEGMENT(segmentKey.segmentIndex),strGirderLabel,strGirderLabel);
                   }
-                  pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_SHEAR, m_StatusGroupID, m_scidGirderDescriptionInform, strMsg));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Girder.StirrupLayoutTooLong"), strMsg, PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_SHEAR)));
                }
                return (zoneIdx+1);
             }
@@ -23052,7 +23036,7 @@ InterfaceShearWidthDetails CBridgeAgentImp::GetInterfaceShearWidthDetails(const 
       strMsg.Format(_T("%s, The interface shear width is a negative value after applying interface shear width reductions. An interface shear width of 0.0 will be used"),GIRDER_LABEL(segmentKey));
 
       GET_IFACE(IEAFStatusCenter,pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionWarning, pgsBridgeDescriptionStatusItem::Deck, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Deck.InterfaceShearWidth"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
 
    }
 
@@ -24413,7 +24397,7 @@ std::pair<Float64, Float64> CBridgeAgentImp::GetSegmentLiftingLoopLocations(cons
       GET_IFACE(IEAFStatusCenter, pStatusCenter);
       CString strMsg;
       strMsg.Format(_T("Lifting loop locations are past the center of the girder for %s. Lifting loops assumed to be at the ends of the girder."), SEGMENT_LABEL(segmentKey));
-      pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_LIFTING, m_HandlingParametersGroupID, m_scidGirderDescriptionWarning, strMsg));
+      pStatusCenter->Post(m_HandlingParametersGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.LiftingPointLocation"), strMsg, PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_LIFTING)));
    }
    return { Loh,Roh };
 }
@@ -24432,7 +24416,7 @@ std::pair<Float64, Float64> CBridgeAgentImp::GetSegmentBunkPointLocations(const 
       GET_IFACE(IEAFStatusCenter, pStatusCenter);
       CString strMsg;
       strMsg.Format(_T("Bunk point locations are past the center of the girder for %s. Bunk points are assumed to be at the ends of the girder."), SEGMENT_LABEL(segmentKey));
-      pStatusCenter->Add(std::make_shared<pgsGirderDescriptionStatusItem>(segmentKey, GIRDERDLG_PAGE_LIFTING, m_HandlingParametersGroupID, m_scidGirderDescriptionWarning, strMsg));
+      pStatusCenter->Post(m_HandlingParametersGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.BunkPointLocation"), strMsg, PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_LIFTING)));
    }
    return { Loh,Roh };
 }
@@ -28116,7 +28100,7 @@ void CBridgeAgentImp::CheckBridge()
    {
       CString strMsg(_T("An overlay is specified, but the overlay load is zero."));
       GET_IFACE(IEAFStatusCenter,pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidZeroOverlayWarning, strMsg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Deck.OverlayLoadZero"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_DECK)));
    }
 
    // make sure all girders have positive lengths
@@ -28136,7 +28120,7 @@ void CBridgeAgentImp::CheckBridge()
                std::_tostringstream os;
                os << SEGMENT_LABEL(segmentKey) << _T(" does not have a positive length.") << std::endl;
 
-               pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, os.str().c_str()));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.SegmentLength"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
             }
 
 
@@ -28151,7 +28135,7 @@ void CBridgeAgentImp::CheckBridge()
                   os << _T("Closure joint length for Group ") << LABEL_GROUP(grpIdx) << _T(" Girder ") << LABEL_GIRDER(gdrIdx) << _T(" at the end of Segment ") << LABEL_SEGMENT(segIdx)
                      << _T(" must be greater than zero.") << std::endl;
 
-                  pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::Framing, os.str().c_str()));
+                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.ClosureJoint.Length"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_FRAMING)));
                }
             }
          } // next segment
@@ -28191,7 +28175,7 @@ void CBridgeAgentImp::CheckBridge()
             << (bBack && bAhead ? _T("back and ahead sides") : (bBack ? _T("back side") : _T("ahead side")))
             << _T(" extend past the pier line. Revise the girder end distance or bearing offset, or how they are measured, in the connection details for this pier.") << std::endl;
 
-         pStatusCenter->Add(std::make_shared<pgsConnectionGeometryStatusItem>(m_StatusGroupID, m_scidConnectionGeometryError, pierIdx, os.str().c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Pier.BearingsPastPierLine"), os.str().c_str(), PGS::MakePierLocation(pierIdx, PIERDLG_PAGE_CONNECTIONS)));
       }
    }
 
@@ -28232,7 +28216,7 @@ void CBridgeAgentImp::CheckBridge()
          std::_tostringstream os;
          os << _T("Abutment/Pier/Temporary Support line ") << LABEL_PIER(pierLineIdx-1) << _T(" intersects with abutment/pier/temporary support line ") << LABEL_PIER(pierLineIdx) << _T(". This is invalid framing geometry.") << std::endl;
 
-         pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::Framing, os.str().c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.PierLinesIntersect"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_FRAMING)));
       }
 
       pntLeft1 = pntLeft2;
@@ -28263,7 +28247,7 @@ void CBridgeAgentImp::CheckBridge()
          std::_tostringstream os;
          os << _T("Deck Casting region ") << LABEL_INDEX(regionIdx) << _T(" has a length of zero. Revise deck casting regions.") << std::endl;
 
-         pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::DeckCasting, os.str().c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.DeckCasting.RegionLength"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::DeckCasting)));
       }
 
       if (regionIdx == 0)
@@ -28278,7 +28262,7 @@ void CBridgeAgentImp::CheckBridge()
             std::_tostringstream os;
             os << _T("Deck Casting regions ") << LABEL_INDEX(regionIdx-1) << _T(" and ") << LABEL_INDEX(regionIdx) << _T(" do not share a common boundary. Revise deck casting regions.") << std::endl;
 
-            pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::DeckCasting, os.str().c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.DeckCasting.RegionBoundaries"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::DeckCasting)));
          }
 
          XbLast = XbEnd;

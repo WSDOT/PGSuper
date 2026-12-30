@@ -24,6 +24,7 @@
 #include "PGSuperDocProxyAgent.h"
 #include <EAF\EAFInputWindows.h>
 #include <PgsExt\DistributionFactorStatus.h>
+#include <PgsExt\InputStatus.h>
 #include "PGSuperDoc.h"
 #include "PGSpliceDoc.h"
 
@@ -36,7 +37,6 @@
 #include <EAF/EAFStatusCenter.h>
 #include <IFace\Bridge.h>
 #include <EAF\EAFUIIntegration.h>
-#include <EAF\StatusItem.h>
 
 #include <PsgLib\BridgeDescription2.h>
 #include "PGSuperApp.h"
@@ -500,6 +500,38 @@ void CPGSuperDocProxyAgent::AddInputWindows()
 {
    GET_IFACE(IEAFInputWindows,pWindows);
    VERIFY(pWindows->AddInputWindow(PGS::DistributionFactorsPart, [this](const auto&) { m_pMyDocument->OnLoadsLldf(); }));
+
+   using Location = WBFL::EAF::InputLocation;
+   const auto add = [&](LPCTSTR part, std::function<void(const Location&)> open) { VERIFY(pWindows->AddInputWindow(part, std::move(open))); };
+   add(PGS::InputPart::Bridge, [this](const Location& at) { EditBridgeDescription(at.Page.c_str()); });
+   add(PGS::InputPart::Alignment, [this](const Location& at) { EditAlignmentDescription(at.Page.c_str()); });
+   add(PGS::InputPart::Girder, [this](const Location& at)
+   {
+      const auto key = PGS::GetSegmentKey(at);
+      if (key.segmentIndex == INVALID_INDEX) EditGirderDescription(key, at.Page.c_str());
+      else EditSegmentDescription(key, at.Page.c_str());
+   });
+   add(PGS::InputPart::ClosureJoint, [this](const Location& at) { EditClosureJointDescription(PGS::GetSegmentKey(at), at.Page.c_str()); });
+   add(PGS::InputPart::Pier, [this](const Location& at) { EditPierDescription(PGS::GetLocationID(at, _T("pier")), at.Page.c_str()); });
+   add(PGS::InputPart::Bearings, [this](const Location&) { EditBearings(); });
+   add(PGS::InputPart::DeckCasting, [this](const Location&) { EditCastDeckActivity(); });
+   add(PGS::InputPart::LiveLoads, [this](const Location&) { EditLiveLoads(); });
+   add(PGS::InputPart::Library, [this](const Location&) { CreateLibraryEditorView(); });
+   add(PGS::InputPart::ProjectCriteria, [this](const Location& at)
+   {
+      GET_IFACE(ISpecification, pSpec);
+      GET_IFACE(ILibrary, pLib);
+      const auto* pEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
+      if (pEntry && pEntry->IsEditingEnabled()) pLib->GetSpecLibrary()->EditEntry(pEntry->GetName().c_str(), at.Page == _T("Losses") ? SPEC_PAGE_LOSSES : SPEC_PAGE_DESCRIPTION);
+      else SelectProjectCriteria(); // an entry of the master library can't be changed, but another one can be selected
+   });
+   add(PGS::InputPart::Timeline, [this](const Location&) { EditTimeline(); });
+   add(PGS::InputPart::EffectiveFlangeWidth, [this](const Location&) { EditEffectiveFlangeWidth(); });
+
+   // by ID: the position of a load changes when another load is deleted
+   add(PGS::InputPart::PointLoad, [this](const Location& at) { EditPointLoadByID((LoadIDType)PGS::GetLocationID(at, _T("load"))); });
+   add(PGS::InputPart::DistributedLoad, [this](const Location& at) { EditDistributedLoadByID((LoadIDType)PGS::GetLocationID(at, _T("load"))); });
+   add(PGS::InputPart::MomentLoad, [this](const Location& at) { EditMomentLoadByID((LoadIDType)PGS::GetLocationID(at, _T("load"))); });
 
    // The user sees the calculated factors, and can change them, before the project has them
    VERIFY(pWindows->AddResolutionWindow(PGS::RangeOfApplicabilityRule, PGS::DirectInputResolution, [this](auto) { m_pMyDocument->EnterLldf(); }));

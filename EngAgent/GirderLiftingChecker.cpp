@@ -37,7 +37,7 @@
 #include <limits>
 #include <algorithm>
 
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
 #include <PgsExt\GirderModelFactory.H>
 
 #include "DesignCodes.h"
@@ -45,7 +45,6 @@
 
 #include "GirderHandlingChecker.h"
 #include "GirderLiftingChecker.h"
-#include "StatusItems.h"
 
 #include "PGSuperUnits.h"
 
@@ -56,9 +55,6 @@ pgsGirderLiftingChecker::pgsGirderLiftingChecker(std::weak_ptr<WBFL::EAF::Broker
    m_pBroker = pBroker;
    m_StatusGroupID = statusGroupID;
 
-   GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
-   m_scidLiftingSupportLocationError   = pStatusCenter->RegisterCallback( std::make_shared<pgsLiftingSupportLocationStatusCallback>(WBFL::EAF::StatusSeverityType::Error) );
-   m_scidLiftingSupportLocationWarning = pStatusCenter->RegisterCallback( std::make_shared<pgsLiftingSupportLocationStatusCallback>(WBFL::EAF::StatusSeverityType::Warning) );
 }
 
 std::shared_ptr<WBFL::Stability::LiftingCheckArtifact> pgsGirderLiftingChecker::CheckLifting(const CSegmentKey& segmentKey)

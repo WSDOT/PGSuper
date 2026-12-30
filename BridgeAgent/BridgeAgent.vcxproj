@@ -219,10 +219,8 @@
     <ClCompile Include="StrandModelBuilder.cpp" />
     <ClCompile Include="FlangeWidthCalculator.cpp" />
     <ClCompile Include="ConcreteManager.cpp" />
-    <ClCompile Include="DealWithLoadDlg.cpp" />
     <ClCompile Include="DeckEdgeBuilder.cpp" />
     <ClCompile Include="IntervalManager.cpp" />
-    <ClCompile Include="StatusItems.cpp" />
     <ClCompile Include="StdAfx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
@@ -268,11 +266,9 @@
     <ClInclude Include="CalculatedMaterial.h" />
     <ClInclude Include="CLSID.h" />
     <ClInclude Include="ConcreteManager.h" />
-    <ClInclude Include="DealWithLoadDlg.h" />
     <ClInclude Include="DeckEdgeBuilder.h" />
     <ClInclude Include="IntervalManager.h" />
     <ClInclude Include="Resource.h" />
-    <ClInclude Include="StatusItems.h" />
     <ClInclude Include="StdAfx.h" />
   </ItemGroup>
   <ItemGroup>

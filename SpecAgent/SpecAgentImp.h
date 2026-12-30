@@ -350,7 +350,6 @@ private:
 
    IDType m_dwBridgeDescCookie;
 
-   StatusCallbackIDType m_scidHaulTruckError;
 
    const pgsSplittingCheckEngineer& GetSplittingCheckEngineer(const CSegmentKey& segmentKey) const;
    std::unique_ptr<pgsLRFDSplittingCheckEngineer> m_pLRFDSplittingCheckEngineer;

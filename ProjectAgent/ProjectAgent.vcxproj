@@ -198,7 +198,6 @@
     <ClCompile Include="ProjectEditCheck.cpp" />
     <ClCompile Include="ProjectAgent.cpp" />
     <ClCompile Include="ProjectAgentImp.cpp" />
-    <ClCompile Include="StatusItems.cpp" />
     <ClCompile Include="StdAfx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
@@ -230,7 +229,6 @@
     <ClInclude Include="ProjectEditCheck.h" />
     <ClInclude Include="ProjectAgentImp.h" />
     <ClInclude Include="Resource.h" />
-    <ClInclude Include="StatusItems.h" />
     <ClInclude Include="StdAfx.h" />
     <ClInclude Include="txnEditBridgeDescription.h" />
     <ClInclude Include="XSectionData.h" />

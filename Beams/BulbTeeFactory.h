@@ -114,7 +114,6 @@ namespace PGS
          mutable bool m_bHaveOldTopFlangeThickening; // set to true if we have an old D8 value that hasn't been retrieved yet (this is just for debugging... we don't want to override a value and lose it)
          mutable Float64 m_OldTopFlangeThickening; /// this is the obsolete D8 value we just loaded
 
-         StatusCallbackIDType m_scidInformationalWarning;
          mutable StatusGroupIDType m_StatusGroupID;
 
          void GetDimensions(const BeamFactory::Dimensions& dimensions, Float64& c1,

@@ -22,10 +22,11 @@
 
 // SpecAgentImp.cpp : Implementation of CSpecAgentImp
 #include "stdafx.h"
+#include <PgsExt\InputStatus.h>
+#include <IFace\ExtendUI.h>
 #include <PsgLib\PGSExceptions.h>
 #include "SpecAgent.h"
 #include "SpecAgentImp.h"
-#include "StatusItems.h"
 #include <algorithm>
 
 #include <PsgLib\BridgeDescription2.h>
@@ -97,7 +98,6 @@ bool CSpecAgentImp::Init()
    EAF_AGENT_INIT;
 
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
-   m_scidHaulTruckError = pStatusCenter->RegisterCallback(std::make_shared<pgsHaulTruckStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
 
    m_pLRFDSplittingCheckEngineer = std::make_unique<pgsLRFDSplittingCheckEngineer>(m_pBroker);
    m_pPCIUHPCSplittingCheckEngineer = std::make_unique<pgsPCIUHPCSplittingCheckEngineer>(m_pBroker);
@@ -4330,7 +4330,7 @@ void CSpecAgentImp::ValidateHaulTruck(const CPrecastSegmentData* pSegment) const
       }
 
       GET_IFACE(IEAFStatusCenter, pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsHaulTruckStatusItem>(m_StatusGroupID, m_scidHaulTruckError, strMsg, segmentKey));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Girder.NoHaulTruck"), strMsg, PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_LIFTING)));
 
       strMsg += "\r\nSee the Status Center for Details";
 

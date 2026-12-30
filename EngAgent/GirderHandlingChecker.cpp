@@ -33,14 +33,12 @@
 #include <EAF\EAFDisplayUnits.h>
 
 
-#include <PgsExt\StatusItem.h>
 #include <PgsExt\GirderModelFactory.H>
 
 #include "GirderHandlingChecker.h"
 #include "WsdotGirderHaulingChecker.h"
 #include "KdotGirderHaulingChecker.h"
 
-#include "StatusItems.h"
 #include "PGSuperUnits.h"
 
 

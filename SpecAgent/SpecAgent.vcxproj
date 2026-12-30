@@ -188,7 +188,6 @@
     <ClCompile Include="SpecAgent.cpp" />
     <ClCompile Include="SpecAgentImp.cpp" />
     <ClCompile Include="SplittingCheckEngineer.cpp" />
-    <ClCompile Include="StatusItems.cpp" />
     <ClCompile Include="StdAfx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
@@ -214,7 +213,6 @@
     <ClInclude Include="SpecAgent.h" />
     <ClInclude Include="SpecAgentImp.h" />
     <ClInclude Include="SplittingCheckEngineer.h" />
-    <ClInclude Include="StatusItems.h" />
     <ClInclude Include="StdAfx.h" />
   </ItemGroup>
   <ItemGroup>

@@ -22,6 +22,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <PgsExt\InputStatus.h>
 #include <System\Logger.h>
 #include <chrono>
 #include "EngAgent.h"
@@ -43,7 +44,6 @@
 #include <IFace/Limits.h>
 #include <IFace/PointOfInterest.h>
 
-#include <PgsExt\statusitem.h>
 #include <PsgLib\GirderLabel.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <PgsExt\DevelopmentLength.h>
@@ -190,8 +190,6 @@ pgsMomentCapacityEngineer::pgsMomentCapacityEngineer(std::shared_ptr<WBFL::EAF::
    m_pBroker = pBroker;
    m_StatusGroupID = statusGroupID;
 
-   GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
-   m_scidMomentCapacity = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
 }
 
 pgsMomentCapacityEngineer::~pgsMomentCapacityEngineer()
@@ -211,11 +209,6 @@ void pgsMomentCapacityEngineer::SetStatusGroupID(StatusGroupIDType statusGroupID
 {
    m_StatusGroupID = statusGroupID;
 
-   if (m_scidMomentCapacity == INVALID_ID)
-   {
-      GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
-      m_scidMomentCapacity = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning));
-   }
 }
 
 Float64 pgsMomentCapacityEngineer::GetMomentCapacity(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bPositiveMoment, const GDRCONFIG* pConfig) const
@@ -939,7 +932,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
                vFailures.empty() ? _T("") : vFailures.back().Error.c_str(),
                poi.GetID()
             );
-            pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidMomentCapacity, msg));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Moment.CannotBeComputed"), msg));
          }
       }
 
@@ -1255,7 +1248,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
          CString msg;
          msg.Format(_T("Bonded tension flexural reinforcement is not provided at %s from the left end of the girder (Location ID = %d). GS 1.6.3 requires the UHPC section to have bonded reinforcement. Capacity reduction factor set to 0.0"),
             FormatDimension(poi.GetDistFromStart(), pDisplayUnits->GetSpanLengthUnit()),poi.GetID());
-         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidMomentCapacity, msg));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Moment.BondedReinforcement"), msg));
 
          mcd.Phi = 0.0;
       }

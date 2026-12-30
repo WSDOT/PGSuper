@@ -32,7 +32,7 @@
 #include <PsgLib/PrestressLossCriteria.h>
 #include <PsgLib/SpecificationCriteria.h>
 #include <PsgLib/PTData.h>
-#include <PgsExt/StatusItem.h>
+#include <PgsExt\InputStatus.h>
 #include <EAF/EAFStatusCenter.h>
 #include <EAF/EAFUIIntegration.h>
 #include <Hints.h>
@@ -529,7 +529,7 @@ void CProjectAgentImp::RepairMissingBridgeLibraryEntries()
    for (const auto& name : missingTrucks)
    {
       const auto message = std::format(_T("The haul truck \"{}\" isn't in the library. \"{}\" is used in its place. Check the haul truck of the girders."), name, trucks.front());
-      pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, message.c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Library.HaulTruckReplaced"), message.c_str()));
    }
 
    // It isn't clear what to use for the others. The file is opened as it is, and the user is told once for each name.
@@ -538,7 +538,7 @@ void CProjectAgentImp::RepairMissingBridgeLibraryEntries()
       if (m_EntriesMissingInFile.emplace(library.GetDisplayName(), name).second)
       {
          const auto message = std::format(_T("The {} library doesn't have the entry \"{}\" that the bridge uses. Select another one."), library.GetDisplayName(), name);
-         pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionInfo, message.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Info, _T("PGS.Library.EntryMissing"), message.c_str()));
       }
    });
 }

@@ -62,11 +62,6 @@ namespace PGS
          std::shared_ptr<WBFL::EAF::Broker> GetBroker() { return m_pBroker.lock(); }
          std::weak_ptr<WBFL::EAF::Broker> m_pBroker;
          StatusGroupIDType m_StatusGroupID;
-         StatusCallbackIDType m_scidUnknown;
-         StatusCallbackIDType m_scidGirderDescriptionError;
-         StatusCallbackIDType m_scidGirderDescriptionWarning;
-         StatusCallbackIDType m_scidLRFDVersionError;
-         StatusCallbackIDType m_scidConcreteTypeError;
 
          LOSSDETAILS ComputeLosses(BeamType beamType,const pgsPointOfInterest& poi,const GDRCONFIG* pConfig);
 

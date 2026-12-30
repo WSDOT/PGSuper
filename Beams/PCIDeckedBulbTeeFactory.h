@@ -106,7 +106,6 @@ namespace PGS
          std::vector<Float64> m_DefaultDims;
          std::vector<const WBFL::Units::Length*> m_DimUnits[2];
 
-         StatusCallbackIDType m_scidInformationalWarning;
          mutable StatusGroupIDType m_StatusGroupID;
 
          void GetDimensions(const BeamFactory::Dimensions& dimensions, Float64& w1,

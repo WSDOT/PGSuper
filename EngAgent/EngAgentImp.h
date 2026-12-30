@@ -151,9 +151,6 @@ public:
    void SetMethod(pgsTypes::DistributionFactorMethod method, WBFL::LRFD::RangeOfApplicabilityAction action) override;
 
    // callback id's
-   StatusCallbackIDType m_scidUnknown;
-   StatusCallbackIDType m_scidBridgeDescriptionError;
-   StatusCallbackIDType m_scidBearingStrainWarning;
 
 // IAgent
 public:

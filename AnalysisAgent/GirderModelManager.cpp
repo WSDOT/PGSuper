@@ -26,7 +26,8 @@
 
 #include <PsgLib\LoadFactors.h>
 #include <PsgLib\GirderLabel.h>
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
+#include <IFace\ExtendUI.h>
 
 #include <PsgLib\PGSExceptions.h>
 
@@ -219,8 +220,6 @@ m_StatusGroupID(statusGroupID)
    ATLASSERT( SUCCEEDED(hr) );
 
    GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
-   m_scidInformationalError = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Error)); // informational with help for girder end offset error
-   m_scidBridgeDescriptionError = pStatusCenter->RegisterCallback(std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
    
    m_NextPoi = 0;
 }
@@ -8826,7 +8825,7 @@ void CGirderModelManager::ApplyOverlayLoad(ILBAMModel* pModel,pgsTypes::Analysis
          CString strMsg(_T("The distance between interior curb lines cannot be negative. Increase the deck width or decrease sidewalk widths."));
 
          GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
-         pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::Railing, strMsg));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.CurbLineDistance"), strMsg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_RAILING)));
 
          strMsg += _T(" See Status Center for Details");
          PGS_THROW_UNWIND(ModelHasErrors, strMsg.GetString());
@@ -14477,7 +14476,7 @@ void CGirderModelManager::CheckGirderEndGeometry(std::shared_ptr<IBridge> pBridg
       }
 
       GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidInformationalError, os.str().c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Girder.EndDistance"), os.str().c_str()));
 
       os<<"\r\nSee the Status Center for Details";
 
@@ -14503,7 +14502,7 @@ void CGirderModelManager::CheckGirderEndGeometry(std::shared_ptr<IBridge> pBridg
             << " Girder " << LABEL_GIRDER(girderKey.girderIndex) << " in Span " << LABEL_SPAN(girderKey.groupIndex) << ". \r\nThis problem can be resolved by increasing the girder's slab offset or decreasing the fillet depth.";
 
             GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
-            pStatusCenter->Add(std::make_shared<pgsInformationalStatusItem>(m_StatusGroupID, m_scidInformationalError, os.str().c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Deck.SlabOffset"), os.str().c_str()));
 
          os << "\r\nSee the Status Center for Details";
 

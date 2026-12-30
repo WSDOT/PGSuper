@@ -423,7 +423,6 @@ protected:
    CSelection m_Selection;
 
    // callback IDs for any status callbacks we register
-   StatusCallbackIDType m_scidInformationalError;
    StatusGroupIDType m_StatusGroupID;
 
    void LoadToolbarState() override;

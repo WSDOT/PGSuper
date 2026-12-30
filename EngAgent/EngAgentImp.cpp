@@ -39,7 +39,8 @@
 #include <IFace\Alignment.h>
 #include <IFace\GirderHandlingSpecCriteria.h>
 
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
+#include <IFace\ExtendUI.h>
 #include <PgsExt\DistributionFactorStatus.h>
 #include "DistributionFactorInput.h"
 #include <PsgLib\BridgeDescription2.h>
@@ -203,10 +204,9 @@ void CEngAgentImp::InvalidateAll()
          const auto& criteria = pSpecEntry->GetBearingCriteria();
          if (criteria.bCheck && criteria.AnalysisMethod == WBFL::EngTools::BearingAnalysisMethod::MethodB && !criteria.bUseAbsoluteStrainSum)
          {
-            pStatusCenter->Add(std::make_shared<WBFL::EAF::DefaultStatusItem>(m_StatusGroupID, m_scidBearingStrainWarning,
-               _T("Using signed strain contributions can produce artificially low combined strains when opposite-sign dead- and live-load rotations cancel after applying the 1.75 cyclic amplification factor. ")
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Bearings.SignedStrain"), _T("Using signed strain contributions can produce artificially low combined strains when opposite-sign dead- and live-load rotations cancel after applying the 1.75 cyclic amplification factor. ")
                _T("AASHTO LRFD Commentary C14.7.5.3.3 advises using the sum of absolute values when the directions of the loading components in the critical combination are unclear. ")
-               _T("Verify that the signed combination represents the governing case. Go to Bearings tab in Project Criteria to modify.")));
+               _T("Verify that the signed combination represents the governing case. Go to Bearings tab in Project Criteria to modify."), PGS::MakeLocation(PGS::InputPart::ProjectCriteria, _T("Bearings"))));
          }
       }
    }
@@ -874,7 +874,7 @@ std::vector<CRITSECTDETAILS> CEngAgentImp::CalculateShearCritSection(pgsTypes::L
          GET_IFACE(IEAFStatusCenter,pStatusCenter);
 
          std::_tstring msg(_T("An error occurred while locating the critical section for shear"));
-         pStatusCenter->Add(std::make_shared<pgsUnknownErrorStatusItem>(m_StatusGroupID, m_scidUnknown, _T(__FILE__), __LINE__, msg.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Shear.CriticalSection"), msg.c_str()));
 
          msg += std::_tstring(_T("\nSee Status Center for Details"));
          PGS_THROW_UNWIND(AnalysisFailed, msg);
@@ -926,9 +926,6 @@ bool CEngAgentImp::Init()
 
    // register the callback ID's we will be using
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
-   m_scidUnknown                = pStatusCenter->RegisterCallback( std::make_shared<pgsUnknownErrorStatusCallback>() );
-   m_scidBridgeDescriptionError = pStatusCenter->RegisterCallback( std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
-   m_scidBearingStrainWarning  = pStatusCenter->RegisterCallback(std::make_shared<WBFL::EAF::StatusItemCallback>(WBFL::EAF::StatusSeverityType::Warning));
 
    //
    // Attach to connection points for interfaces this agent depends on
@@ -2197,7 +2194,7 @@ Int32 CEngAgentImp::CheckCurvatureRequirements(const pgsPointOfInterest& poi) co
    {
       LPCTSTR msg = _T("The bridge must have at least two beams per span");
       GET_IFACE(IEAFStatusCenter,pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::Framing, msg));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.LiveLoad.TwoGirdersNeeded"), msg, PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_FRAMING)));
 
       std::_tstring strMsg(msg);
       strMsg += _T("\nSee Status Center for Details");

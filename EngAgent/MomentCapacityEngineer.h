@@ -94,7 +94,6 @@ private:
    std::weak_ptr<WBFL::EAF::Broker> m_pBroker; // weak, because the EngAgent has old engineers deleted by another thread, maybe after the broker is gone
    std::shared_ptr<WBFL::EAF::Broker> GetBroker() const { return m_pBroker.lock(); }
    StatusGroupIDType m_StatusGroupID;
-   StatusCallbackIDType m_scidMomentCapacity;
 
    class pgsBondTool
    {

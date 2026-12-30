@@ -153,7 +153,7 @@
 #include <PgsExt\GirderArtifact.h>
 #include <PgsExt\GirderDesignArtifact.h>
 #include <PsgLib\BridgeDescription2.h>
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
 #include <PgsExt\DesignConfigUtil.h>
 #include <PsgLib\ClosureJointData.h>
 
@@ -187,7 +187,6 @@
 
 #include <algorithm>
 
-#include <PgsExt\StatusItem.h>
 #include <PgsExt\MacroTxn.h>
 #include <System\Flags.h>
 
@@ -1986,9 +1985,7 @@ void CPGSDocBase::OnCreateFinalize()
 {
    CEAFBrokerDocument::OnCreateFinalize();
 
-   // Register callbacks for status items
    GET_IFACE(IEAFStatusCenter,pStatusCenter);
-   m_scidInformationalError  = pStatusCenter->RegisterCallback(std::make_shared<pgsInformationalStatusCallback>(WBFL::EAF::StatusSeverityType::Warning)); 
    m_StatusGroupID = pStatusCenter->CreateStatusGroupID();
 
 

@@ -42,7 +42,6 @@
 #include <IFace\Intervals.h>
 #include <EAF/EAFStatusCenter.h>
 
-#include <PgsExt\StatusItem.h>
 #include <PgsExt/PoiMgr.h>
 
 #include <Beams\Helper.h>

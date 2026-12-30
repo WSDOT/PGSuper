@@ -28,7 +28,7 @@
 #include <Reporting\LibraryUsageParagraph.h>
 #include <Reporting\GirderSeedDataComparisonParagraph.h>
 
-#include <PgsExt\SegmentRelatedStatusItem.h>
+#include <PgsExt\InputStatus.h>
 
 #include <IFace\VersionInfo.h>
 #include <IFace\DocumentType.h>
@@ -43,39 +43,20 @@ using namespace WBFL::Reporter;
 
 
 // inline functions to determine whether to print status center items
-bool DoPrintStatusItem(std::shared_ptr<WBFL::EAF::StatusItem> pItem, const CGirderKey& girderKey,SegmentIndexType nSegments)
+bool DoPrintStatusItem(const WBFL::EAF::StatusEntry& entry, const CGirderKey& girderKey,SegmentIndexType nSegments)
 {
-   auto pSegmentStatusItem = std::dynamic_pointer_cast<pgsSegmentRelatedStatusItem>(pItem);
-   if (pSegmentStatusItem != nullptr)
-   {
-      if ( nSegments == ALL_SEGMENTS )
-      {
-         return true;
-      }
-      else
-      {
-         for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
-         {
-            CSegmentKey segmentKey(girderKey,segIdx);
-            return pSegmentStatusItem->IsRelatedTo(segmentKey);
-         }
-      }
-   }
-   else
-   {
-      return true;
-   }
+   if (entry.Location) return nSegments == ALL_SEGMENTS || PGS::IsRelatedTo(*entry.Location, girderKey);
 
-   return false;
+   return true; // it isn't about one girder
 }
 
 bool DoPrintStatusCenter(std::shared_ptr<IEAFStatusCenter> pStatusCenter, IndexType nItems, const CGirderKey& girderKey,SegmentIndexType nSegments)
 {
-   for ( IndexType i = 0; i < nItems; i++ )
+   for (auto id : pStatusCenter->GetItems())
    {
-      auto pItem = pStatusCenter->GetByIndex(i);
+      const auto entry = pStatusCenter->GetEntry(id);
 
-      if (DoPrintStatusItem(pItem, girderKey, nSegments))
+      if (DoPrintStatusItem(entry, girderKey, nSegments))
       {
          return true;
       }
@@ -521,22 +502,22 @@ Chapter* CPGSuperTitlePageBuilder::Build(const std::shared_ptr<const WBFL::Repor
 
             row = 1;
             CString strSeverityType[] = { _T("Information"), _T("Warning"), _T("Error") };
-            for ( IndexType i = 0; i < nItems; i++ )
+            for (auto id : pStatusCenter->GetItems())
             {
-               auto pItem = pStatusCenter->GetByIndex(i);
+               const auto entry = pStatusCenter->GetEntry(id);
                
-               if ( DoPrintStatusItem(pItem, thisGirderKey, nSegments) )
+               if ( DoPrintStatusItem(entry, thisGirderKey, nSegments) )
                {
-                  WBFL::EAF::StatusSeverityType severity = pStatusCenter->GetSeverity(pItem);
+                  const auto severity = static_cast<int>(entry.Finding.Severity);
 
                   // Set text and cell background
                   Style::FontColor colors[] = {Style::LightGreen, Style::Yellow, Style::Red };
-                  Style::FontColor color = colors[+severity];
+                  Style::FontColor color = colors[severity];
                   (*pTable)(row, 0) << new BackgroundColor(color);
                   (*pTable)(row, 0).SetFillBackGroundColor(color);
 
-                  (*pTable)(row,0) << strSeverityType[+severity];
-                  (*pTable)(row++,1) << pItem->GetDescription();
+                  (*pTable)(row,0) << strSeverityType[severity];
+                  (*pTable)(row++,1) << entry.Finding.Message;
                }
             }
          } // next segment

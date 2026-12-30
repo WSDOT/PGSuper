@@ -40,7 +40,6 @@
 
 #include <Beams\Helper.h>
 #include <PgsExt/PoiMgr.h>
-#include <PgsExt\StatusItem.h>
 
 #include <PsgLib\BridgeDescription2.h>
 #include <psgLib/SectionPropertiesCriteria.h>

@@ -63,8 +63,8 @@
 
 #include <GenericBridgeModel/AlternativeTensileStress.h>
 
-#include "StatusItems.h"
-#include <PgsExt\StatusItem.h>
+#include <PgsExt\InputStatus.h>
+#include <IFace\ExtendUI.h>
 
 
 #include <PsgLib\PGSExceptions.h>
@@ -210,8 +210,6 @@ pgsDesigner2::pgsDesigner2(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGroup
    m_bShippingDesignIgnoreConfigurationLimits = false;
 
    GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
-   m_scidLiveLoad = pStatusCenter->RegisterCallback(std::make_shared<pgsLiveLoadStatusCallback>());
-   m_scidBridgeDescriptionError = pStatusCenter->RegisterCallback(std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
 
    // The designer log is opened when a design starts (see OpenDesignLog), when the project name is known
 }
@@ -696,7 +694,7 @@ const pgsGirderArtifact* pgsDesigner2::Check(const CGirderKey& girderKey) const
    {
       std::_tstring strMsg(_T("Live load is not defined."));
       GET_IFACE2(GetBroker(),IEAFStatusCenter,   pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsLiveLoadStatusItem>(m_StatusGroupID, m_scidLiveLoad, strMsg.c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.LiveLoad.NotDefined"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::LiveLoads)));
    }
 
    // going to need this inside the loop
@@ -3407,7 +3405,7 @@ void pgsDesigner2::CreateStirrupCheckAtPoisArtifact(const pgsPointOfInterest& po
          << _T(" (See LRFD ") << WBFL::LRFD::LrfdCw8th(_T("5.8.1.1"),_T("5.7.1.1"))<<_T(")");
 
       GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
-      pStatusCenter->Add(std::make_shared<pgsBridgeDescriptionStatusItem>(m_StatusGroupID, m_scidBridgeDescriptionError, pgsBridgeDescriptionStatusItem::General, os.str().c_str()));
+      pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Shear.SpanToDepthRatio"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
 
       os << std::endl << _T("See Status Center for Details");
       PGS_THROW_UNWIND(OutsideSpecification, os.str());

@@ -44,7 +44,6 @@
 #include <Beams\Helper.h>
 
 #include <PsgLib\BridgeDescription2.h>
-#include <PgsExt\StatusItem.h>
 #include <PgsExt/PoiMgr.h>
 
 #include <psgLib/SectionPropertiesCriteria.h>
