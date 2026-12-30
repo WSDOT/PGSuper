@@ -78,7 +78,7 @@ Chapter* CUserDefinedLoadsChapterBuilder::Build(const std::shared_ptr<const WBFL
    for ( GroupIndexType grpIdx = firstGroupIdx; grpIdx <= lastGroupIdx; grpIdx++ )
    {
       GirderIndexType nGirders = pBridge->GetGirderCount(grpIdx);
-      GirderIndexType firstGirderIdx = (girderKey.girderIndex == ALL_GIRDERS ? 0 : Min(girderKey.girderIndex,nGirders-1));
+      GirderIndexType firstGirderIdx = (girderKey.girderIndex == ALL_GIRDERS ? 0 : pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex);
       GirderIndexType lastGirderIdx  = (girderKey.girderIndex == ALL_GIRDERS ? nGirders-1 : firstGirderIdx);
 
       SpanIndexType firstSpanIdx,lastSpanIdx;

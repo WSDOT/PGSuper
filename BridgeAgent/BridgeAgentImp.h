@@ -209,6 +209,8 @@ public:
    GroupIndexType GetGirderGroupCount() const override;
    GirderIndexType GetGirderCount(GroupIndexType grpIdx) const override;
    GirderIndexType GetGirderlineCount() const override;
+   CGirderKey GetGirderInLine(GirderIndexType gdrLineIdx, GroupIndexType grpIdx) const override;
+   CSpanKey GetSpanInLine(GirderIndexType gdrLineIdx, SpanIndexType spanIdx) const override;
    void GetGirderline(GirderIndexType gdrLineIdx, std::vector<CGirderKey>* pvGirderKeys) const override;
    void GetGirderline(GirderIndexType gdrLineIdx, GroupIndexType startGroupIdx, GroupIndexType endGroupIdx, std::vector<CGirderKey>* pvGirderKeys) const override;
    void GetGirderline(const CGirderKey& girderKey, std::vector<CGirderKey>* pvGirderKeys) const override;

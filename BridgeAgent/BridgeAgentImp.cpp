@@ -5878,6 +5878,16 @@ GirderIndexType CBridgeAgentImp::GetGirderlineCount() const
    return nGirderLines;
 }
 
+CGirderKey CBridgeAgentImp::GetGirderInLine(GirderIndexType gdrLineIdx, GroupIndexType grpIdx) const
+{
+   return CGirderKey(grpIdx, Min(gdrLineIdx, GetGirderCount(grpIdx) - 1));
+}
+
+CSpanKey CBridgeAgentImp::GetSpanInLine(GirderIndexType gdrLineIdx, SpanIndexType spanIdx) const
+{
+   return CSpanKey(spanIdx, GetGirderInLine(gdrLineIdx, GetGirderGroupIndex(spanIdx)).girderIndex);
+}
+
 void CBridgeAgentImp::GetGirderline(GirderIndexType gdrLineIdx, std::vector<CGirderKey>* pvGirderKeys) const
 {
    GetGirderline(CGirderKey(ALL_GROUPS,gdrLineIdx),pvGirderKeys);
@@ -5890,14 +5900,10 @@ void CBridgeAgentImp::GetGirderline(GirderIndexType gdrLineIdx, GroupIndexType s
    ATLASSERT(endGroupIdx != INVALID_INDEX);
    ATLASSERT(startGroupIdx <= endGroupIdx);
 
-   GET_IFACE(IBridgeDescription, pIBridgeDesc);
-   const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    pvGirderKeys->reserve(endGroupIdx - startGroupIdx + 1);
    for (GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++)
    {
-      GirderIndexType nGirders = pBridgeDesc->GetGirderGroup(grpIdx)->GetGirderCount();
-      GirderIndexType gdrIdx = Min(gdrLineIdx, nGirders - 1);
-      pvGirderKeys->emplace_back(grpIdx, gdrIdx);
+      pvGirderKeys->push_back(GetGirderInLine(gdrLineIdx, grpIdx));
    }
 }
 
@@ -5927,9 +5933,7 @@ SegmentIndexType CBridgeAgentImp::GetSegmentCount(const CGirderKey& girderKey) c
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(girderKey.groupIndex);
-   GirderIndexType ngdrs = pGroup->GetGirderCount();
-   GirderIndexType idx = min(ngdrs-1, girderKey.girderIndex);
-   const CSplicedGirderData* pGirder = pGroup->GetGirder(idx);
+   const CSplicedGirderData* pGirder = pGroup->GetGirder(GetGirderInLine(girderKey.girderIndex, girderKey.groupIndex).girderIndex);
    return pGirder->GetSegmentCount();
 }
 
@@ -7154,8 +7158,7 @@ Float64 CBridgeAgentImp::GetGirderlineLength(GirderIndexType gdrLineIdx) const
    GroupIndexType nGroups = GetGirderGroupCount();
    for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
    {
-      GirderIndexType nGirders = GetGirderCount(grpIdx);
-      CGirderKey girderKey(grpIdx,Min(gdrLineIdx,nGirders-1));
+      CGirderKey girderKey = GetGirderInLine(gdrLineIdx,grpIdx);
       Float64 Lg = GetGirderLength(girderKey);
       Lgl += Lg;
    }
@@ -19138,8 +19141,7 @@ Float64 CBridgeAgentImp::ConvertGirderPathCoordinateToGirderCoordinate(const CGi
    // |   |          Segment 0                    \
    // |   +---------------------------------------/
 
-   GirderIndexType gdrIdx = Min(girderKey.girderIndex,GetGirderCount(girderKey.groupIndex)-1);
-   CSegmentKey segmentKey(girderKey.groupIndex,gdrIdx,0);
+   CSegmentKey segmentKey(GetGirderInLine(girderKey.girderIndex,girderKey.groupIndex),0);
    Float64 brgOffset = GetSegmentStartBearingOffset(segmentKey);
    Float64 endDist   = GetSegmentStartEndDistance(segmentKey);
    Float64 offset_dist = brgOffset - endDist;
@@ -19180,14 +19182,13 @@ Float64 CBridgeAgentImp::ConvertPoiToGirderlineCoordinate(const pgsPointOfIntere
       // this poi is in
       for (GroupIndexType grpIdx = 0; grpIdx < segmentKey.groupIndex; grpIdx++)
       {
-         CGirderKey girderKey(grpIdx, segmentKey.girderIndex);
-         girderKey.girderIndex = Min(girderKey.girderIndex, GetGirderCount(grpIdx) - 1);
+         CGirderKey girderKey = GetGirderInLine(segmentKey.girderIndex, grpIdx);
          Float64 girder_layout_length = GetGirderLayoutLength(girderKey);
          sum_girder_layout_length += girder_layout_length;
       }
 
       // sum_girder_layout_length is measured from CL Pier 0, we want it measured from the start face of the girder
-      CSegmentKey segKey(0, Min(segmentKey.girderIndex, GetGirderCount(0) - 1), 0);
+      CSegmentKey segKey(GetGirderInLine(segmentKey.girderIndex, 0), 0);
       Float64 brg_offset = GetSegmentStartBearingOffset(segKey);
       Float64 end_dist = GetSegmentStartEndDistance(segKey);
       Float64 start_offset = brg_offset - end_dist; // distance from CL Pier 0 to start face of girder
@@ -19208,7 +19209,7 @@ pgsPointOfInterest CBridgeAgentImp::ConvertGirderlineCoordinateToPoi(GirderIndex
 {
    // It will be easier to find which group Xgl is located in if we
    // convert it to a measurement from the Pier line at abutment 0.
-   CSegmentKey segmentKey(0, Min(GetGirderCount(0) - 1, gdrIdx), 0);
+   CSegmentKey segmentKey(GetGirderInLine(gdrIdx, 0), 0);
    Float64 brg_offset = GetSegmentStartBearingOffset(segmentKey);
    Float64 end_dist   = GetSegmentStartEndDistance(segmentKey);
    Float64 start_offset = brg_offset - end_dist;
@@ -19227,8 +19228,7 @@ pgsPointOfInterest CBridgeAgentImp::ConvertGirderlineCoordinateToPoi(GirderIndex
       Float64 Xend   = 0; // distance from Pier 0 to end of current group
       for ( grpIdx = 0; grpIdx < nGroups; grpIdx++ )
       {
-         GirderIndexType thisGdrIdx = Min(gdrIdx, GetGirderCount(grpIdx) - 1);
-         CGirderKey girderKey(grpIdx,thisGdrIdx);
+         CGirderKey girderKey = GetGirderInLine(gdrIdx, grpIdx);
          Xend += GetGirderLayoutLength(girderKey); // update end of current group
 
          if (grpIdx == nGroups - 1)
@@ -19263,7 +19263,7 @@ pgsPointOfInterest CBridgeAgentImp::ConvertGirderlineCoordinateToPoi(GirderIndex
    }
 
    Float64 Xgp = X - Xstart;
-   CGirderKey girderKey(grpIdx,Min(GetGirderCount(grpIdx)-1,gdrIdx));
+   CGirderKey girderKey = GetGirderInLine(gdrIdx,grpIdx);
    return ConvertGirderPathCoordinateToPoi(girderKey,Xgp);
 }
 
@@ -27348,10 +27348,7 @@ std::vector<IntervalIndexType> CBridgeAgentImp::GetUserDefinedLoadIntervals(cons
    // loads are defined by span, so loop over all the spans in the range
    for ( SpanIndexType spanIdx = startSpanIdx; spanIdx <= endSpanIdx; spanIdx++ )
    {
-      CSpanKey thisSpanKey(spanIdx,spanKey.girderIndex);
-
-      GirderIndexType nGirders = GetGirderCountBySpan(spanIdx);
-      thisSpanKey.girderIndex = Min(spanKey.girderIndex,nGirders-1);
+      CSpanKey thisSpanKey = GetSpanInLine(spanKey.girderIndex,spanIdx);
 
       for ( IntervalIndexType intervalIdx = 0; intervalIdx < nIntervals; intervalIdx++ )
       {
@@ -27382,10 +27379,7 @@ std::vector<IntervalIndexType> CBridgeAgentImp::GetUserDefinedLoadIntervals(cons
    // loads are defined by span, so loop over all the spans in the range
    for ( SpanIndexType spanIdx = startSpanIdx; spanIdx <= endSpanIdx; spanIdx++ )
    {
-      CSpanKey thisSpanKey(spanIdx,spanKey.girderIndex);
-
-      GirderIndexType nGirders = GetGirderCountBySpan(spanIdx);
-      thisSpanKey.girderIndex = Min(spanKey.girderIndex,nGirders-1);
+      CSpanKey thisSpanKey = GetSpanInLine(spanKey.girderIndex,spanIdx);
 
       for ( IntervalIndexType intervalIdx = 0; intervalIdx < nIntervals; intervalIdx++ )
       {
@@ -29345,7 +29339,7 @@ SpanIndexType CBridgeAgentImp::GetSpanIndex(Float64 Xb) const
 // Questions about a girder that doesn't exist are answered for the last girder of the group
 CSegmentKey CBridgeAgentImp::GetExistingSegment(const CSegmentKey& segmentKey) const
 {
-   return CSegmentKey(segmentKey.groupIndex, Min(segmentKey.girderIndex, GetGirderCount(segmentKey.groupIndex) - 1), segmentKey.segmentIndex);
+   return CSegmentKey(GetGirderInLine(segmentKey.girderIndex, segmentKey.groupIndex), segmentKey.segmentIndex);
 }
 
 const WBFL::GenericBridge::Tendon& CBridgeAgentImp::GetTendonModel(const CGirderKey& girderKey, DuctIndexType ductIdx) const

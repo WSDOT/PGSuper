@@ -388,8 +388,7 @@ std::vector<IntervalIndexType> CSpecAgentImp::GetStressCheckIntervals(const CGir
    GroupIndexType lastGroupIdx = (girderKey.groupIndex == ALL_GROUPS ? pBridge->GetGirderGroupCount() - 1 : firstGroupIdx);
    for (GroupIndexType grpIdx = firstGroupIdx; grpIdx <= lastGroupIdx; grpIdx++)
    {
-      IndexType nGirders = pBridge->GetGirderCount(grpIdx);
-      CGirderKey thisGirderKey(grpIdx, Min(girderKey.girderIndex,nGirders-1));
+      CGirderKey thisGirderKey = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx);
       SegmentIndexType nSegments = pBridge->GetSegmentCount(thisGirderKey);
       for (SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++)
       {

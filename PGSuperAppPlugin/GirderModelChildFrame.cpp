@@ -746,8 +746,7 @@ Float64 CGirderModelChildFrame::ConvertFromGirderlineCoordinate(Float64 Xgl) con
    
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker, IBridge, pBridge);
-   GirderIndexType nGirders = pBridge->GetGirderCount(0);
-   CSegmentKey segmentKey(0, Min(m_GirderKey.girderIndex, nGirders - 1), 0);
+   CSegmentKey segmentKey(pBridge->GetGirderInLine(m_GirderKey.girderIndex, 0), 0);
    Float64 brgOffset = pBridge->GetSegmentStartBearingOffset(segmentKey);
    Float64 endDist = pBridge->GetSegmentStartEndDistance(segmentKey);
    Float64 offset = brgOffset - endDist;
@@ -763,8 +762,7 @@ Float64 CGirderModelChildFrame::ConvertToGirderlineCoordinate(Float64 Xgl) const
    
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker, IBridge, pBridge);
-   GirderIndexType nGirders = pBridge->GetGirderCount(0);
-   CSegmentKey segmentKey(0, Min(m_GirderKey.girderIndex, nGirders - 1), 0);
+   CSegmentKey segmentKey(pBridge->GetGirderInLine(m_GirderKey.girderIndex, 0), 0);
    Float64 brgOffset = pBridge->GetSegmentStartBearingOffset(segmentKey);
    Float64 endDist = pBridge->GetSegmentStartEndDistance(segmentKey);
    Float64 offset = brgOffset - endDist;

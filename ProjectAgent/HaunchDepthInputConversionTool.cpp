@@ -1150,7 +1150,7 @@ void HaunchDepthInputConversionTool::InitializeGeometrics(bool bSingleGirderLine
          {
             const CGirderGroupData* pGroup = m_pBridgeDescr->GetGirderGroup(groupIdx);
 
-            GirderIndexType locGdrIdx = min(gdrIdx,pGroup->GetGirderCount()-1); // don't let girders overflow
+            GirderIndexType locGdrIdx = pBridge->GetGirderInLine(gdrIdx,groupIdx).girderIndex;
 
             const CSplicedGirderData* pGirder = pGroup->GetGirder(locGdrIdx);
             SegmentIndexType numSegs = pGirder->GetSegmentCount();
@@ -1179,7 +1179,7 @@ void HaunchDepthInputConversionTool::InitializeGeometrics(bool bSingleGirderLine
 
          for (SpanIndexType spanIdx = 0; spanIdx < numSpans; spanIdx++)
          {
-            GirderIndexType locGdrIdx = min(gdrIdx, pBridge->GetGirderCountBySpan(spanIdx)-1); // don't let gdridx overflow
+            GirderIndexType locGdrIdx = pBridge->GetSpanInLine(gdrIdx,spanIdx).girderIndex;
 
             CSpanKey spanKey(spanIdx,locGdrIdx);
             Float64 spanLength = pBridge->GetSpanLength(spanKey); // this is cl pier to cl pier
@@ -1213,7 +1213,7 @@ void HaunchDepthInputConversionTool::InitializeGeometrics(bool bSingleGirderLine
             {
                const CGirderGroupData* pGroup = m_pBridgeDescr->GetGirderGroup(groupIdx);
 
-               GirderIndexType locGdrIdx = min(gdrIdx,pGroup->GetGirderCount() - 1); // don't let girders overflow
+               GirderIndexType locGdrIdx = pBridge->GetGirderInLine(gdrIdx,groupIdx).girderIndex;
 
                const CSplicedGirderData* pGirder = pGroup->GetGirder(locGdrIdx);
 
@@ -1273,7 +1273,7 @@ void HaunchDepthInputConversionTool::InitializeGeometrics(bool bSingleGirderLine
                {
                   const CGirderGroupData* pGroup = m_pBridgeDescr->GetGirderGroup(groupIdx);
 
-                  GirderIndexType locGdrIdx = min(gdrIdx,pGroup->GetGirderCount() - 1); // don't let girders overflow
+                  GirderIndexType locGdrIdx = pBridge->GetGirderInLine(gdrIdx,groupIdx).girderIndex;
 
                   const CSplicedGirderData* pGirder = pGroup->GetGirder(locGdrIdx);
                   SegmentIndexType numSegs = pGirder->GetSegmentCount();
@@ -1321,7 +1321,7 @@ void HaunchDepthInputConversionTool::InitializeGeometrics(bool bSingleGirderLine
                {
                   const CSpanData2* pSpan = m_pBridgeDescr->GetSpan(spanIdx);
 
-                  GirderIndexType locGdrIdx = min(gdrIdx,pSpan->GetGirderCount() - 1); // don't let girders overflow
+                  GirderIndexType locGdrIdx = pBridge->GetSpanInLine(gdrIdx,spanIdx).girderIndex;
 
                   GirderIndexType sourceGdrIdx = hlt == pgsTypes::hilPerEach ? locGdrIdx : 0;
 

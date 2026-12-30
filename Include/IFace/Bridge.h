@@ -292,6 +292,13 @@ public:
    // returns the end to end length of the girder measured along the centerline of its segments
    virtual Float64 GetGirderLength(const CGirderKey& girderKey) const = 0;
 
+   // Returns the girder that is in a girder line in one girder group, or in one span. This is the one rule for which girder that is,
+   // and the GetGirderline functions use it. Never work out the index of a girder in another group with Min(gdrIdx,nGirders-1):
+   // the groups can have different numbers of girders, and the rule may change.
+   // Currently, a group with fewer girders than the line needs has its last girder in the line.
+   virtual CGirderKey GetGirderInLine(GirderIndexType gdrLineIdx, GroupIndexType grpIdx) const = 0;
+   virtual CSpanKey GetSpanInLine(GirderIndexType gdrLineIdx, SpanIndexType spanIdx) const = 0;
+
    // fills vGirderKeys with the girder keys that make up a girder line (does not empty the container)
    virtual void GetGirderline(GirderIndexType gdrLineIdx, std::vector<CGirderKey>* pvGirderKeys) const = 0;
 

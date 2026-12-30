@@ -9456,12 +9456,12 @@ Float64 CAnalysisAgentImp::GetContinuityStressLevel(PierIndexType pierIdx,const 
 
    if ( backGroupIdx != INVALID_INDEX )
    {
-      prev_group_gdr_idx = Min(gdrIdx,pBridge->GetGirderCount(backGroupIdx)-1);
+      prev_group_gdr_idx = pBridge->GetGirderInLine(gdrIdx,backGroupIdx).girderIndex;
    }
 
    if ( aheadGroupIdx != INVALID_INDEX )
    {
-      next_group_gdr_idx = Min(gdrIdx,pBridge->GetGirderCount(aheadGroupIdx)-1);
+      next_group_gdr_idx = pBridge->GetGirderInLine(gdrIdx,aheadGroupIdx).girderIndex;
    }
 
    IndexType nPOI = 0;

@@ -536,7 +536,7 @@ PoiList pgsBearingDesignEngineer::GetBearingPoiList(const CGirderKey girderKey, 
 
         for (GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++)
         {
-            GirderIndexType gdrIdx = Min(girderKey.girderIndex, pBridge->GetGirderCount(grpIdx) - 1);
+            GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
 
             // don't report girders that don't exist on bridge
             SegmentIndexType nSegments = pBridge->GetSegmentCount(CGirderKey(grpIdx, gdrIdx));

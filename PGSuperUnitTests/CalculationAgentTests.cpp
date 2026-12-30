@@ -290,6 +290,34 @@ namespace PGSuperUnitTests
          Assert::ExpectException<WBFL::System::XProgrammingError>([&] { pBridge->GetPierLocationInGirder(0, CGirderKey(1, 0)); });
       }
 
+      // The first group has five girders, so its last girder is in the fifth and the sixth line
+      TEST_METHOD(GirdersOfAGirderLine)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         MakeGroupsWithFiveAndSixGirders(session);
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         Assert::AreEqual(GirderIndexType(6), pBridge->GetGirderlineCount());
+         for (GirderIndexType lineIdx = 0; lineIdx < 6; lineIdx++)
+         {
+            const std::vector<CGirderKey> expected{ CGirderKey(0, lineIdx == 5 ? 4 : lineIdx), CGirderKey(1, lineIdx) };
+            std::vector<CGirderKey> vGirderKeys;
+            pBridge->GetGirderline(lineIdx, &vGirderKeys);
+            Assert::IsTrue(expected == vGirderKeys);
+
+            Float64 length = 0;
+            for (const auto& girderKey : expected)
+            {
+               Assert::IsTrue(girderKey == pBridge->GetGirderInLine(lineIdx, girderKey.groupIndex));
+               SpanIndexType startSpanIdx, endSpanIdx;
+               pBridge->GetGirderGroupSpans(girderKey.groupIndex, &startSpanIdx, &endSpanIdx);
+               for (SpanIndexType spanIdx = startSpanIdx; spanIdx <= endSpanIdx; spanIdx++)
+                  Assert::IsTrue(CSpanKey(spanIdx, girderKey.girderIndex) == pBridge->GetSpanInLine(lineIdx, spanIdx));
+               length += pBridge->GetGirderLength(girderKey);
+            }
+            Assert::AreEqual(length, pBridge->GetGirderlineLength(lineIdx), 0.0001);
+         }
+      }
+
       // The model is for a girder line. The sixth line has the last girder of the group with five, so two lines share a girder. That ended the
       // program. The time-step analysis can't do it, and says so. The lines that every group has are analyzed.
       TEST_METHOD(GroupsWithDifferentNumbersOfGirders_AreAnalyzedOrRefused)

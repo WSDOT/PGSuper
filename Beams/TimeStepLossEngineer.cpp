@@ -132,13 +132,12 @@ const LOSSDETAILS* TimeStepLossEngineer::GetLosses(const pgsPointOfInterest& poi
          
          // Get the loss objects for this girder line
          GET_IFACE2(GetBroker(), IBridgeDescription,pIBridgeDesc);
+         GET_IFACE2(GetBroker(), IBridge, pBridge); // m_pBridge is only set while losses are computed
          std::vector<LOSSES*> vpLosses;
          GroupIndexType nGroups = pIBridgeDesc->GetGirderGroupCount();
          for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
          {
-            GirderIndexType nGirdersThisGroup = pIBridgeDesc->GetGirderGroup(grpIdx)->GetGirderCount();
-            GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirdersThisGroup-1);
-            CGirderKey thisGirderKey(grpIdx,gdrIdx);
+            CGirderKey thisGirderKey = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx);
             
             std::map<CGirderKey,LOSSES>::iterator foundForThisGirder = m_Losses.find( thisGirderKey );
             ATLASSERT(foundForThisGirder != m_Losses.end());
@@ -587,8 +586,7 @@ void TimeStepLossEngineer::ComputeLosses(GirderIndexType girderLineIdx,IntervalI
       ATLASSERT(pvpLosses->size() == nGroups);
       for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
       {
-         GirderIndexType nGirdersThisGroup = m_pBridgeDesc->GetGirderGroup(grpIdx)->GetGirderCount();
-         GirderIndexType gdrIdx = Min(girderLineIdx,nGirdersThisGroup-1);
+         GirderIndexType gdrIdx = m_pBridge->GetGirderInLine(girderLineIdx,grpIdx).girderIndex;
          CGirderKey girderKey(grpIdx,gdrIdx);
 
          LOSSES* pLosses = (*pvpLosses)[grpIdx];
@@ -1425,8 +1423,7 @@ void TimeStepLossEngineer::ComputeSectionLosses(GirderIndexType girderLineIdx,In
 
       for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
       {
-         GirderIndexType nGirdersThisGroup = m_pBridgeDesc->GetGirderGroup(grpIdx)->GetGirderCount();
-         GirderIndexType gdrIdx = Min(girderLineIdx,nGirdersThisGroup-1);
+         GirderIndexType gdrIdx = m_pBridge->GetGirderInLine(girderLineIdx,grpIdx).girderIndex;
          CGirderKey girderKey(grpIdx,gdrIdx);
 
          LOSSES* pLosses = (*pvpLosses)[grpIdx];

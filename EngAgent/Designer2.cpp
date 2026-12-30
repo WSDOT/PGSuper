@@ -1033,8 +1033,7 @@ pgsGirderDesignArtifact pgsDesigner2::Design(const CGirderKey& girderKey,const s
    GET_IFACE2(GetBroker(),ILiveLoadDistributionFactors,pLLDF);
    for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
    {
-      GirderIndexType nGirdersThisGroup = pBridge->GetGirderCount(grpIdx);
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex, nGirdersThisGroup - 1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
 
       SpanIndexType startSpanIdx, endSpanIdx;
       pBridge->GetGirderGroupSpans(grpIdx, &startSpanIdx, &endSpanIdx);

@@ -2530,8 +2530,8 @@ Float64 CEngAgentImp::GetSkewCorrectionFactorForMoment(const CSpanKey& spanKey,p
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    const CSpanData2* pSpan = pBridgeDesc->GetSpan(spanKey.spanIndex);
    const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(pSpan);
-   GroupIndexType grpIdx = pGroup->GetIndex();
-   CGirderKey girderKey(grpIdx,Min(spanKey.girderIndex,pGroup->GetGirderCount()-1));
+   GET_IFACE(IBridge,pBridge);
+   CGirderKey girderKey = pBridge->GetGirderInLine(spanKey.girderIndex,pGroup->GetIndex());
 
    ValidateLiveLoadDistributionFactors(girderKey);
 
@@ -2551,8 +2551,8 @@ Float64 CEngAgentImp::GetSkewCorrectionFactorForShear(const CSpanKey& spanKey,pg
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    const CSpanData2* pSpan = pBridgeDesc->GetSpan(spanKey.spanIndex);
    const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(pSpan);
-   GroupIndexType grpIdx = pGroup->GetIndex();
-   CGirderKey girderKey(grpIdx,Min(spanKey.girderIndex,pGroup->GetGirderCount()-1));
+   GET_IFACE(IBridge,pBridge);
+   CGirderKey girderKey = pBridge->GetGirderInLine(spanKey.girderIndex,pGroup->GetIndex());
 
    ValidateLiveLoadDistributionFactors(girderKey);
 

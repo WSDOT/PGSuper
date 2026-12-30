@@ -907,15 +907,13 @@ void CGirderModelElevationView::BuildSupportDisplayObjects(CPGSDocBase* pDoc, st
 
    PierIndexType startPierIdx = pBridge->GetGirderGroupStartPier(startGroupIdx);
    Float64 groupOffset = 0;
-   GroupIndexType nGirdersThisGroup = pBridge->GetGirderCount(startGroupIdx);
-   GirderIndexType thisGirderIdx = Min(girderKey.girderIndex,nGirdersThisGroup-1);
+   GirderIndexType thisGirderIdx = pBridge->GetGirderInLine(girderKey.girderIndex,startGroupIdx).girderIndex;
    groupOffset = pBridge->GetPierLocationInGirder(startPierIdx,CGirderKey(startGroupIdx,thisGirderIdx));
 
    for ( GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++ )
    {
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
 
       CGirderKey thisGirderKey(grpIdx,gdrIdx);
 
@@ -1023,8 +1021,7 @@ void CGirderModelElevationView::BuildSegmentDisplayObjects(CPGSDocBase* pDoc,std
    for ( GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++ )
    {
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
       CGirderKey thisGirderKey(grpIdx,gdrIdx);
 
       COLORREF segmentFillColor(gdrIdx == girderKey.girderIndex ? SEGMENT_FILL_COLOR : SEGMENT_FILL_GHOST_COLOR);
@@ -1119,8 +1116,7 @@ void CGirderModelElevationView::BuildClosureJointDisplayObjects(CPGSDocBase* pDo
    for ( GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++ )
    {
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
       CGirderKey thisGirderKey(grpIdx,gdrIdx);
 
       const CSplicedGirderData* pGirder = pGroup->GetGirder(thisGirderKey.girderIndex);
@@ -1214,8 +1210,7 @@ void CGirderModelElevationView::BuildStrandDisplayObjects(CPGSDocBase* pDoc, std
    for (GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++ )
    {
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
       CGirderKey thisGirderKey(grpIdx,gdrIdx);
 
       const CSplicedGirderData* pGirder = pGroup->GetGirder(thisGirderKey.girderIndex);
@@ -1363,8 +1358,7 @@ void CGirderModelElevationView::BuildStrandCGDisplayObjects(CPGSDocBase* pDoc, s
    for (GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++ )
    {
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
       CGirderKey thisGirderKey(grpIdx,gdrIdx);
 
       const CSplicedGirderData* pGirder = pGroup->GetGirder(thisGirderKey.girderIndex);
@@ -1457,8 +1451,7 @@ void CGirderModelElevationView::BuildSegmentCGDisplayObjects(CPGSDocBase* pDoc, 
    for (GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++)
    {
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex, nGirders - 1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
       CGirderKey thisGirderKey(grpIdx, gdrIdx);
 
       Float64 running_segment_length = 0; // sum of the segment lengths from segIdx = 0 to current segment
@@ -1563,8 +1556,7 @@ void CGirderModelElevationView::BuildTendonDisplayObjects(CPGSDocBase* pDoc, std
    for ( GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++ )
    {
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
 
       CGirderKey thisGirderKey(grpIdx,gdrIdx);
 
@@ -1699,8 +1691,7 @@ void CGirderModelElevationView::BuildRebarDisplayObjects(CPGSDocBase* pDoc, std:
       Float64 running_segment_length = 0;
 
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
       CGirderKey thisGirderKey(grpIdx,gdrIdx);
 
       const CSplicedGirderData* pGirder = pGroup->GetGirder(thisGirderKey.girderIndex);
@@ -1846,8 +1837,7 @@ void CGirderModelElevationView::BuildPointLoadDisplayObjects(CPGSDocBase* pDoc, 
             }
 
             GroupIndexType grpIdx = pBridge->GetGirderGroupIndex(spanIdx);
-            GirderIndexType nGirders = pBridge->GetGirderCount(grpIdx);
-            GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+            GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
             CSpanKey spanKey(spanIdx,gdrIdx);
 
             CSpanKey startOfGroupSpanKey(pBridge->GetGirderGroupStartSpan(grpIdx), gdrIdx);
@@ -1981,8 +1971,7 @@ void CGirderModelElevationView::BuildDistributedLoadDisplayObjects(CPGSDocBase* 
             }
 
             GroupIndexType grpIdx = pBridge->GetGirderGroupIndex(spanIdx);
-            GirderIndexType nGirders = pBridge->GetGirderCount(grpIdx);
-            GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+            GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
             CSpanKey spanKey(spanIdx,gdrIdx);
 
             CSpanKey startOfGroupSpanKey(pBridge->GetGirderGroupStartSpan(grpIdx), gdrIdx);
@@ -2139,8 +2128,7 @@ void CGirderModelElevationView::BuildMomentLoadDisplayObjects(CPGSDocBase* pDoc,
             }
 
             GroupIndexType grpIdx = pBridge->GetGirderGroupIndex(spanIdx);
-            GirderIndexType nGirders = pBridge->GetGirderCount(grpIdx);
-            GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+            GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
             CSpanKey spanKey(spanIdx,gdrIdx);
 
             CSpanKey startOfGroupSpanKey(pBridge->GetGirderGroupStartSpan(grpIdx), gdrIdx);
@@ -2288,8 +2276,7 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
    for ( GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++ )
    {
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
       CGirderKey thisGirderKey(grpIdx,gdrIdx);
 
       const CSplicedGirderData* pGirder = pGroup->GetGirder(thisGirderKey.girderIndex);
@@ -2341,8 +2328,7 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
    for ( GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++ )
    {
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
 
       CGirderKey thisGirderKey(grpIdx,gdrIdx);
 
@@ -2665,7 +2651,7 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
       {
          CGirderKey gdrKey(girderKey);
          gdrKey.groupIndex = grpIdx;
-         gdrKey.girderIndex = Min(girderKey.girderIndex,pBridge->GetGirderCount(grpIdx)-1);
+         gdrKey.girderIndex = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
          Float64 group_length = pBridge->GetGirderLayoutLength(gdrKey);
          girderlineOffset -= group_length;
       }
@@ -2675,7 +2661,7 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
    if ( girderKey.groupIndex == ALL_GROUPS )
    {
       gdrKey.groupIndex = 0;
-      gdrKey.girderIndex = Min(girderKey.girderIndex,pBridge->GetGirderCount(0)-1);
+      gdrKey.girderIndex = pBridge->GetGirderInLine(girderKey.girderIndex,0).girderIndex;
    }
 
    Float64 brgOffset = pBridge->GetSegmentStartBearingOffset(CSegmentKey(gdrKey,0));
@@ -2765,8 +2751,7 @@ void CGirderModelElevationView::BuildStirrupDisplayObjects(CPGSDocBase* pDoc, st
    for ( GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++ )
    {
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(girderKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
       CGirderKey thisGirderKey(grpIdx,gdrIdx);
 
       const CSplicedGirderData* pGirder = pGroup->GetGirder(thisGirderKey.girderIndex);
@@ -3358,8 +3343,7 @@ Float64 CGirderModelElevationView::GetSpanStartLocation(const CSpanKey& spanKey)
    {
       const CSpanData2* pSpan = pBridgeDesc->GetSpan(spanIdx);
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(pSpan);
-      GirderIndexType nGirders = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(spanKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetSpanInLine(spanKey.girderIndex,spanIdx).girderIndex;
 
       std::vector<std::pair<SegmentIndexType,Float64>> vSegments = pBridge->GetSegmentLengths(CSpanKey(spanIdx,gdrIdx));
       std::vector<std::pair<SegmentIndexType,Float64>>::iterator iter(vSegments.begin());

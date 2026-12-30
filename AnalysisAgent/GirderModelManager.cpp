@@ -272,8 +272,8 @@ bool CGirderModelManager::HasShearKeyLoad(const CGirderKey& girderKeyOrig) const
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    pgsTypes::SupportedBeamSpacing spacingType = pBridgeDesc->GetGirderSpacingType();
 
-   GirderIndexType gdrIdx = min( girderKeyOrig.girderIndex, pBridgeDesc->GetGirderGroup(girderKeyOrig.groupIndex)->GetGirderCount()-1 );
-   CGirderKey girderKey(girderKeyOrig.groupIndex, gdrIdx);
+   GET_IFACE2(GetBroker(),IBridge,pBridge);
+   CGirderKey girderKey = pBridge->GetGirderInLine(girderKeyOrig.girderIndex, girderKeyOrig.groupIndex);
 
    // First check if this beam has a shear key
    if ( pGirder->HasShearKey(girderKey, spacingType))
@@ -292,7 +292,6 @@ bool CGirderModelManager::HasShearKeyLoad(const CGirderKey& girderKeyOrig) const
    // We have a continuous analysis - walk girder line
    // If any girder in the girder line has a shear key, then there is a shear key load
    // Note: Not bothering to check boundary conditions
-   GET_IFACE2(GetBroker(),IBridge,pBridge);
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
    for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
    {
@@ -300,8 +299,7 @@ bool CGirderModelManager::HasShearKeyLoad(const CGirderKey& girderKeyOrig) const
       {
          // if there are fewer girders in this group than in groupIdx,
          // adjust the girder index based on number of girders in group is.
-         GirderIndexType nGirdersInGroup = pBridge->GetGirderCount(grpIdx);
-         GirderIndexType gdrIdx = Min(nGirdersInGroup-1,girderKey.girderIndex);
+         GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx).girderIndex;
 
          if (pGirder->HasShearKey( CGirderKey(grpIdx,gdrIdx), spacingType))
          {
@@ -387,7 +385,7 @@ bool CGirderModelManager::HasSidewalkLoad(const CGirderKey& girderKey) const
    bool bHasSidewalkLoad = false;
 
    GET_IFACE2(GetBroker(),IBridge,pBridge);
-   GirderIndexType gdrIdx = min(girderKey.girderIndex, pBridge->GetGirderCount(girderKey.groupIndex)-1);
+   GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,girderKey.groupIndex).girderIndex;
 
    SegmentIndexType nSegments = pBridge->GetSegmentCount(girderKey);
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
@@ -427,7 +425,7 @@ bool CGirderModelManager::HasPedestrianLoad(const CGirderKey& girderKey) const
    {
       bHasPedLoad = false;
       GET_IFACE2(GetBroker(),IBridge,pBridge);
-      GirderIndexType gdrIdx = min(girderKey.girderIndex, pBridge->GetGirderCount(girderKey.groupIndex)-1);
+      GirderIndexType gdrIdx = pBridge->GetGirderInLine(girderKey.girderIndex,girderKey.groupIndex).girderIndex;
 
       SegmentIndexType nSegments = pBridge->GetSegmentCount(girderKey);
       for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
@@ -6473,8 +6471,7 @@ void CGirderModelManager::GetContraflexurePoints(const CSpanKey& spanKey,Float64
    Float64 span_start = 0;
    for ( SpanIndexType i = 0; i < spanKey.spanIndex; i++ )
    {
-      GirderIndexType nGirders = pBridge->GetGirderCountBySpan(i);
-      span_start += pBridge->GetSpanLength(CSpanKey(i,Min(spanKey.girderIndex,nGirders-1)));
+      span_start += pBridge->GetSpanLength(pBridge->GetSpanInLine(spanKey.girderIndex,i));
    }
 
    Float64 span_length = pBridge->GetSpanLength(spanKey);
@@ -7542,55 +7539,22 @@ void CGirderModelManager::CreateLBAMSupport(GirderIndexType gdrLineIdx,bool bCon
       // "per girder" is based on the average number of girders framing
       // into the pier
       Float64 nAvgGirders;
-      IndexType nGirders;
-      CGirderKey girderKey;
-      if ( backGroupIdx == INVALID_INDEX )
+      GroupIndexType grpIdx; // the group whose girder is used
+      if ( backGroupIdx == INVALID_INDEX || aheadGroupIdx == INVALID_INDEX )
       {
-         nGirders = pBridge->GetGirderCount(aheadGroupIdx);
-         nAvgGirders = (Float64)nGirders;
-
-         if ( gdrLineIdx <= nGirders )
-         {
-            girderKey.groupIndex = aheadGroupIdx;
-            girderKey.girderIndex = gdrLineIdx;
-         }
-         else
-         {
-            girderKey = CGirderKey(aheadGroupIdx,nGirders-1);
-         }
-      }
-      else if ( aheadGroupIdx == INVALID_INDEX )
-      {
-         nGirders = pBridge->GetGirderCount(backGroupIdx);
-         nAvgGirders = (Float64)nGirders;
-
-         if ( gdrLineIdx <= nGirders )
-         {
-            girderKey.groupIndex = backGroupIdx;
-            girderKey.girderIndex = gdrLineIdx;
-         }
-         else
-         {
-            girderKey = CGirderKey(backGroupIdx,nGirders-1);
-         }
+         grpIdx = (backGroupIdx == INVALID_INDEX ? aheadGroupIdx : backGroupIdx);
+         nAvgGirders = (Float64)pBridge->GetGirderCount(grpIdx);
       }
       else
       {
          GirderIndexType nGirdersBack = pBridge->GetGirderCount(backGroupIdx);
          GirderIndexType nGirdersAhead = pBridge->GetGirderCount(aheadGroupIdx);
          nAvgGirders = (nGirdersBack + nGirdersAhead)/2.0;
-         nGirders = Min(nGirdersBack,nGirdersAhead);
 
-         if ( gdrLineIdx <= nGirders )
-         {
-            girderKey.groupIndex = backGroupIdx;
-            girderKey.girderIndex = gdrLineIdx;
-         }
-         else
-         {
-            girderKey = CGirderKey(MinIndex(nGirdersBack,nGirdersAhead) == 0 ? backGroupIdx : aheadGroupIdx,Min(nGirdersBack,nGirdersAhead)-1);
-         }
+         // the group with fewer girders when it doesn't have a girder of its own in this line
+         grpIdx = (nGirdersAhead < nGirdersBack && nGirdersAhead <= gdrLineIdx ? aheadGroupIdx : backGroupIdx);
       }
+      CGirderKey girderKey = pBridge->GetGirderInLine(gdrLineIdx,grpIdx);
 
       // Total EA and EI is the sum of EA and EI for each column
       // Also, use the average column height as the height of the pier
@@ -8034,11 +7998,7 @@ void CGirderModelManager::CreateLBAMSuperstructureMembers(GirderIndexType gdr,bo
             }
             else
             {
-               nextSegmentKey.groupIndex = segmentKey.groupIndex + 1;
-               nextSegmentKey.girderIndex = segmentKey.girderIndex;
-               GirderIndexType nGirders = pBridge->GetGirderCount(nextSegmentKey.groupIndex);
-               nextSegmentKey.girderIndex = Min(nextSegmentKey.girderIndex,nGirders-1);
-               nextSegmentKey.segmentIndex = 0;
+               nextSegmentKey = CSegmentKey(pBridge->GetGirderInLine(segmentKey.girderIndex,segmentKey.groupIndex + 1),0);
             }
 
             Float64 left_brg_offset  = pBridge->GetSegmentEndBearingOffset(segmentKey);
@@ -9022,7 +8982,7 @@ void CGirderModelManager::ApplyOverlayLoad(ILBAMModel* pModel,pgsTypes::Analysis
             // Determine the load on the right side of the CL Pier
             vOverlayLoads.clear();
             CSegmentKey nextSegmentKey(segmentKey.groupIndex+1,segmentKey.girderIndex,0);
-            nextSegmentKey.girderIndex = Min(nextSegmentKey.girderIndex,pBridge->GetGirderCount(nextSegmentKey.groupIndex)-1);
+            nextSegmentKey.girderIndex = pBridge->GetGirderInLine(nextSegmentKey.girderIndex,nextSegmentKey.groupIndex).girderIndex;
             Float64 rightBrgOffset = pBridge->GetSegmentStartBearingOffset(nextSegmentKey);
             if ( !IsZero(rightBrgOffset) )
             {
@@ -9193,7 +9153,7 @@ void CGirderModelManager::ApplyConstructionLoad(ILBAMModel* pModel,pgsTypes::Ana
 
             // Determine the load on the right side of the CL Pier
             CSegmentKey nextSegmentKey(segmentKey.groupIndex+1,segmentKey.girderIndex,0);
-            nextSegmentKey.girderIndex = Min(nextSegmentKey.girderIndex,pBridge->GetGirderCount(nextSegmentKey.groupIndex)-1);
+            nextSegmentKey.girderIndex = pBridge->GetGirderInLine(nextSegmentKey.girderIndex,nextSegmentKey.groupIndex).girderIndex;
             Float64 rightBrgOffset = pBridge->GetSegmentStartBearingOffset(nextSegmentKey);
             if ( !IsZero(rightBrgOffset) )
             {
@@ -9427,7 +9387,7 @@ void CGirderModelManager::ApplyLongitudinalJointLoad(ILBAMModel* pModel, pgsType
 
             // Determine the load on the right side of the CL Pier
             CSegmentKey nextSegmentKey(segmentKey.groupIndex + 1, segmentKey.girderIndex, 0);
-            nextSegmentKey.girderIndex = Min(nextSegmentKey.girderIndex, pBridge->GetGirderCount(nextSegmentKey.groupIndex) - 1);
+            nextSegmentKey.girderIndex = pBridge->GetGirderInLine(nextSegmentKey.girderIndex,nextSegmentKey.groupIndex).girderIndex;
             Float64 rightBrgOffset = pBridge->GetSegmentStartBearingOffset(nextSegmentKey);
             if (!IsZero(rightBrgOffset))
             {
@@ -10416,16 +10376,14 @@ void CGirderModelManager::ApplyUserDefinedLoads(ILBAMModel* pModel,GirderIndexTy
 
    GET_IFACE2(GetBroker(),IIntervals,pIntervals);
    IntervalIndexType nIntervals = pIntervals->GetIntervalCount();
+   GET_IFACE2(GetBroker(),IBridge,pBridge);
    for ( SpanIndexType spanIdx = 0; spanIdx < nSpans; spanIdx++ )
    {
       const CSpanData2* pSpan = pBridgeDesc->GetSpan(spanIdx);
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(pSpan);
-      GirderIndexType nGirdersInGroup = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(gdr,nGirdersInGroup-1);
+      CSpanKey spanKey = pBridge->GetSpanInLine(gdr,spanIdx);
 
-      CSpanKey spanKey(spanIdx,gdrIdx);
-
-      IntervalIndexType erectionIntervalIdx = pIntervals->GetFirstSegmentErectionInterval(CGirderKey(pGroup->GetIndex(),gdrIdx));
+      IntervalIndexType erectionIntervalIdx = pIntervals->GetFirstSegmentErectionInterval(CGirderKey(pGroup->GetIndex(),spanKey.girderIndex));
 
       for ( IntervalIndexType intervalIdx = erectionIntervalIdx; intervalIdx < nIntervals; intervalIdx++ )
       {
@@ -10731,14 +10689,12 @@ void CGirderModelManager::ApplyLiveLoadDistributionFactors(GirderIndexType gdr,b
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 
    SpanIndexType nSpans = pBridgeDesc->GetSpanCount();
+   GET_IFACE2(GetBroker(),IBridge,pBridge);
    for ( SpanIndexType spanIdx = 0; spanIdx < nSpans; spanIdx++ )
    {
       const CSpanData2* pSpan = pBridgeDesc->GetSpan(spanIdx);
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(pSpan);
-      GirderIndexType nGirdersInGroup = pGroup->GetGirderCount();
-      GirderIndexType gdrIdx = Min(gdr,nGirdersInGroup-1);
-
-      CSpanKey spanKey(spanIdx,gdrIdx);
+      CSpanKey spanKey = pBridge->GetSpanInLine(gdr,spanIdx);
 
       IntervalIndexType liveLoadIntervalIdx = pIntervals->GetLiveLoadInterval();
 
@@ -14390,8 +14346,7 @@ void CGirderModelManager::ApplyLLDF_Support(const CSpanKey& spanKey,pgsTypes::Me
    if(0 < pierIdx)
    {
       SpanIndexType prevSpanIdx = (SpanIndexType)(pierIdx-1);
-      GirderIndexType nGirders = pBridge->GetGirderCountBySpan(prevSpanIdx);
-      GirderIndexType gdrIdx = Min(spanKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetSpanInLine(spanKey.girderIndex,prevSpanIdx).girderIndex;
       leftPedes = GetPedestrianLiveLoad(CSpanKey(prevSpanIdx,gdrIdx));
       nls++;
    }
@@ -14400,8 +14355,7 @@ void CGirderModelManager::ApplyLLDF_Support(const CSpanKey& spanKey,pgsTypes::Me
    if (pierIdx < nSpans)
    {
       SpanIndexType nextSpanIdx = (SpanIndexType)(pierIdx);
-      GirderIndexType nGirders = pBridge->GetGirderCountBySpan(nextSpanIdx);
-      GirderIndexType gdrIdx = Min(spanKey.girderIndex,nGirders-1);
+      GirderIndexType gdrIdx = pBridge->GetSpanInLine(spanKey.girderIndex,nextSpanIdx).girderIndex;
       rightPedes = GetPedestrianLiveLoad(CSpanKey(nextSpanIdx,gdrIdx));
       nls++;
    }
@@ -14793,12 +14747,12 @@ void CGirderModelManager::GetPierDiaphragmLoads( PierIndexType pierIdx, GirderIn
    if ( backGroupIdx == INVALID_INDEX )
    {
       girderKey.groupIndex = aheadGroupIdx;
-      girderKey.girderIndex = Min(gdrIdx,pBridge->GetGirderCount(aheadGroupIdx)-1);
+      girderKey.girderIndex = pBridge->GetGirderInLine(gdrIdx,aheadGroupIdx).girderIndex;
    }
    else
    {
       girderKey.groupIndex = backGroupIdx;
-      girderKey.girderIndex = Min(gdrIdx,pBridge->GetGirderCount(backGroupIdx)-1);
+      girderKey.girderIndex = pBridge->GetGirderInLine(gdrIdx,backGroupIdx).girderIndex;
    }
 
    pgsPointOfInterest poi = pPoi->GetPierPointOfInterest(girderKey,pierIdx);
@@ -16689,8 +16643,7 @@ MemberIDType CGirderModelManager::GetFirstSuperstructureMemberID(const CSegmentK
    // count number of SSMBRs in all groups and segments before the segment we are interested in
    for ( GroupIndexType g = 0; g < grpIdx; g++ )
    {
-      GirderIndexType nGirdersThisGroup = pBridge->GetGirderCount((GroupIndexType)g);
-      CGirderKey thisGirderKey(g,Min(gdrIdx,nGirdersThisGroup-1));
+      CGirderKey thisGirderKey = pBridge->GetGirderInLine(gdrIdx,g);
       SegmentIndexType nSegmentsThisGroup = pBridge->GetSegmentCount( thisGirderKey );
       for ( SegmentIndexType s = 0; s < nSegmentsThisGroup; s++ )
       {
