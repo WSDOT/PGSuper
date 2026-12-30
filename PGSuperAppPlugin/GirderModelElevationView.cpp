@@ -63,7 +63,6 @@
 
 #include <sstream>
 
-#include <WBFLGeometry/GeomHelpers.h>
 #include <System\Flags.h>
 
 // NOTE: See GirderModelChildFrame.cpp for information about the coordinate systems used in this view
@@ -1045,30 +1044,27 @@ void CGirderModelElevationView::BuildSegmentDisplayObjects(CPGSDocBase* pDoc,std
          EventIndexType erectSegmentEventIdx = pTimelineMgr->GetSegmentErectionEventIndex(segID);
          if ( erectSegmentEventIdx <= eventIdx )
          {
-            CComPtr<IShape> shape;
-            pIGirder->GetSegmentProfile(segmentKey,false,&shape); // X values are in girder path coordinates
+            auto shape = pIGirder->GetSegmentProfile(segmentKey,false); // X values are in girder path coordinates
 
-            CComQIPtr<IXYPosition> position(shape);
             if (!IsZero(group_offset))
             {
                // the group offset moves the segment to the right, based on all the groups
                // that have been previously drawn
-               position->Offset(group_offset, 0);
+               shape->Offset(group_offset, 0);
             }
 
             // create the display object
             auto doPnt = WBFL::DManip::PointDisplayObject::Create();
 
-            CComPtr<IPoint2d> pnt;
-            position->get_LocatorPoint(lpTopLeft,&pnt);
-            doPnt->SetPosition(geomUtil::GetPoint(pnt),false,false);
+            auto pnt = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopLeft);
+            doPnt->SetPosition(pnt,false,false);
 
             // create the drawing strategy
             auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
             doPnt->SetDrawingStrategy(strategy);
 
             // configure the strategy
-            strategy->SetShape(geomUtil::ConvertShape(shape));
+            strategy->SetShape(shape);
             strategy->SetSolidLineColor(SEGMENT_BORDER_COLOR);
             strategy->SetSolidFillColor(segmentFillColor);
             strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -1143,13 +1139,11 @@ void CGirderModelElevationView::BuildClosureJointDisplayObjects(CPGSDocBase* pDo
 
             // get the profile shape of the closure joint
             // shape is located with x = 0 at start of girder
-            CComPtr<IShape> shape;
-            pIGirder->GetClosureJointProfile(closureKey,&shape);
+            auto shape = pIGirder->GetClosureJointProfile(closureKey);
 
             // offset the shape by the length of all the girder groups that
             // came before the current group
-            CComQIPtr<IXYPosition> position(shape);
-            position->Offset(group_offset,0);
+            shape->Offset(group_offset,0);
 
             // create the display object
             auto doPnt = WBFL::DManip::PointDisplayObject::Create(segID);
@@ -1159,7 +1153,7 @@ void CGirderModelElevationView::BuildClosureJointDisplayObjects(CPGSDocBase* pDo
             doPnt->SetDrawingStrategy(strategy);
 
             // configure the strategy
-            strategy->SetShape(geomUtil::ConvertShape(shape));
+            strategy->SetShape(shape);
             strategy->SetSolidLineColor(CLOSURE_BORDER_COLOR);
             strategy->SetSolidFillColor(CLOSURE_FILL_COLOR);
             strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -1252,22 +1246,22 @@ void CGirderModelElevationView::BuildStrandDisplayObjects(CPGSDocBase* pDoc, std
                StrandIndexType nStrands = pStrandGeometry->GetStrandCount(segmentKey, strandType);
                for (StrandIndexType strandIdx = 0; strandIdx < nStrands; strandIdx++)
                {
-                  CComPtr<IPoint2dCollection> profilePoints;
-                  pStrandGeometry->GetStrandProfile(segmentKey, strandType, strandIdx, &profilePoints);
+                  auto profilePoints = pStrandGeometry->GetStrandProfile(segmentKey, strandType, strandIdx);
 
-                  profilePoints->Offset(group_offset + running_segment_length - start_offset, 0);
+                  for (auto& point : profilePoints)
+                  {
+                     point.Offset(group_offset + running_segment_length - start_offset, 0);
+                  }
 
-                  IndexType nPoints;
-                  profilePoints->get_Count(&nPoints);
+                  IndexType nPoints = profilePoints.size();
                   ATLASSERT(2 <= nPoints);
 
-                  CComPtr<IPoint2d> from_point, to_point;
-                  profilePoints->get_Item(0, &from_point);
+                  WBFL::Geometry::Point2d from_point, to_point;
+                  from_point = profilePoints[0];
                   for (IndexType pntIdx = 1; pntIdx < nPoints; pntIdx++)
                   {
-                     to_point.Release();
-                     profilePoints->get_Item(pntIdx, &to_point);
-                     BuildLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), STRAND_FILL_COLOR);
+                     to_point = profilePoints[pntIdx];
+                     BuildLine(pDL, from_point, to_point, STRAND_FILL_COLOR);
                      from_point = to_point;
                   } // next pntIdx
                } // next strandIdx
@@ -1282,41 +1276,38 @@ void CGirderModelElevationView::BuildStrandDisplayObjects(CPGSDocBase* pDoc, std
             {
                if (const auto bond = pStrandGeometry->GetBondedRegion(segmentKey, strandIdx, pgsTypes::Straight, nullptr))
                {
-                  CComPtr<IPoint2dCollection> profilePoints;
-                  pStrandGeometry->GetStrandProfile(segmentKey, pgsTypes::Straight, strandIdx, &profilePoints);
+                  auto profilePoints = pStrandGeometry->GetStrandProfile(segmentKey, pgsTypes::Straight, strandIdx);
 
-                  IndexType nPoints;
-                  profilePoints->get_Count(&nPoints);
+                  IndexType nPoints = profilePoints.size();
 
-                  profilePoints->Offset(group_offset + running_segment_length - start_offset, 0);
+                  for (auto& point : profilePoints)
+                  {
+                     point.Offset(group_offset + running_segment_length - start_offset, 0);
+                  }
 
                   if (!IsZero(bond->Start))
                   {
                      // Left debond point
-                     CComPtr<IPoint2d> left_debond;
-                     profilePoints->get_Item(0, &left_debond);
+                     auto left_debond = profilePoints[0];
 
-                     CComPtr<IPoint2d> from_point;
-                     from_point.CoCreateInstance(CLSID_Point2d);
-                     from_point->MoveEx(left_debond);
-                     from_point->put_X(group_offset + running_segment_length);
+                     WBFL::Geometry::Point2d from_point;
+                     from_point.Move(left_debond);
+                     from_point.X() = group_offset + running_segment_length;
 
-                     BuildLine(pDebondDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(left_debond), DEBOND_FILL_COLOR);
-                     BuildDebondTick(pDebondDL, geomUtil::GetPoint(left_debond), DEBOND_FILL_COLOR);
+                     BuildLine(pDebondDL, from_point, left_debond, DEBOND_FILL_COLOR);
+                     BuildDebondTick(pDebondDL, left_debond, DEBOND_FILL_COLOR);
                   }
 
                   if (!IsEqual(bond->End, segment_length))
                   {
-                     CComPtr<IPoint2d> right_debond;
-                     profilePoints->get_Item(nPoints - 1, &right_debond);
+                     auto right_debond = profilePoints[nPoints - 1];
 
-                     CComPtr<IPoint2d> to_point;
-                     to_point.CoCreateInstance(CLSID_Point2d);
-                     to_point->MoveEx(right_debond);
-                     to_point->put_X(group_offset + running_segment_length + segment_length);
+                     WBFL::Geometry::Point2d to_point;
+                     to_point.Move(right_debond);
+                     to_point.X() = group_offset + running_segment_length + segment_length;
 
-                     BuildLine(pDebondDL, geomUtil::GetPoint(right_debond), geomUtil::GetPoint(to_point), DEBOND_FILL_COLOR);
-                     BuildDebondTick(pDebondDL, geomUtil::GetPoint(right_debond), DEBOND_FILL_COLOR);
+                     BuildLine(pDebondDL, right_debond, to_point, DEBOND_FILL_COLOR);
+                     BuildDebondTick(pDebondDL, right_debond, DEBOND_FILL_COLOR);
                   }
                }
             }
@@ -1391,24 +1382,23 @@ void CGirderModelElevationView::BuildStrandCGDisplayObjects(CPGSDocBase* pDoc, s
                bIncludeTempStrands = false;
             }
 
-            CComPtr<IPoint2dCollection> profilePoints;
-            pStrandGeometry->GetStrandCGProfile(segmentKey, bIncludeTempStrands, &profilePoints);
+            auto profilePoints = pStrandGeometry->GetStrandCGProfile(segmentKey, bIncludeTempStrands);
 
-            profilePoints->Offset(group_offset + running_segment_length - start_offset, 0);
+            for (auto& point : profilePoints)
+            {
+               point.Offset(group_offset + running_segment_length - start_offset, 0);
+            }
 
-            IndexType nPoints;
-            profilePoints->get_Count(&nPoints);
+            IndexType nPoints = profilePoints.size();
             if (0 < nPoints)
             {
                ATLASSERT(2 <= nPoints);
-               CComPtr<IPoint2d> from_point;
-               profilePoints->get_Item(0, &from_point);
+               auto from_point = profilePoints[0];
                for (IndexType pntIdx = 1; pntIdx < nPoints; pntIdx++)
                {
-                  CComPtr<IPoint2d> to_point;
-                  profilePoints->get_Item(pntIdx, &to_point);
+                  auto to_point = profilePoints[pntIdx];
 
-                  BuildDashLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), STRAND_CG_COLOR_1, STRAND_CG_COLOR_2);
+                  BuildDashLine(pDL, from_point, to_point, STRAND_CG_COLOR_1, STRAND_CG_COLOR_2);
 
                   from_point = to_point;
                }
@@ -1498,9 +1488,8 @@ void CGirderModelElevationView::BuildSegmentCGDisplayObjects(CPGSDocBase* pDoc, 
             Float64 precamber = pCamber->GetPrecamber(poi, pgsTypes::pddErected);
             Float64 tft = pGirder->GetTopFlangeThickening(poi);
 
-            CComPtr<IPoint2d> prevPoint;
-            prevPoint.CoCreateInstance(CLSID_Point2d);
-            prevPoint->Move(X, -Yt + precamber + tft);
+            WBFL::Geometry::Point2d prevPoint;
+            prevPoint.Move(X, -Yt + precamber + tft);
 
             for (; iter != end; iter++)
             {
@@ -1513,11 +1502,10 @@ void CGirderModelElevationView::BuildSegmentCGDisplayObjects(CPGSDocBase* pDoc, 
                precamber = pCamber->GetPrecamber(poi, pgsTypes::pddErected);
                tft = pGirder->GetTopFlangeThickening(poi);
 
-               CComPtr<IPoint2d> thisPoint;
-               thisPoint.CoCreateInstance(CLSID_Point2d);
-               thisPoint->Move(X, -Yt + precamber + tft);
+               WBFL::Geometry::Point2d thisPoint;
+               thisPoint.Move(X, -Yt + precamber + tft);
 
-               BuildDashLine(pDL, geomUtil::GetPoint(prevPoint), geomUtil::GetPoint(thisPoint), SECTION_CG_COLOR_1, SECTION_CG_COLOR_2);
+               BuildDashLine(pDL, prevPoint, thisPoint, SECTION_CG_COLOR_1, SECTION_CG_COLOR_2);
 
                prevPoint = thisPoint;
             } // next poi
@@ -1585,37 +1573,32 @@ void CGirderModelElevationView::BuildTendonDisplayObjects(CPGSDocBase* pDoc, std
             bIsTendonInstalled = false;
          }
          
-         CComPtr<IPoint2dCollection> ductPoints;
-         pGirderTendonGeometry->GetDuctCenterline(thisGirderKey,ductIdx,&ductPoints); // this is in Girder Coordinates (measured from face of girder)
+         auto ductPoints = pGirderTendonGeometry->GetDuctCenterline(thisGirderKey,ductIdx); // this is in Girder Coordinates (measured from face of girder)
          
          // The view is working in Girder Path Coordinates. Need to convert the X values from Girder to Girder Path Cooordinates
 
-         IndexType nPoints;
-         ductPoints->get_Count(&nPoints);
-         CComPtr<IPoint2d> from_point;
-         ductPoints->get_Item(0,&from_point);
-         Float64 X,Y;
-         from_point->Location(&X,&Y);
+         IndexType nPoints = ductPoints.size();
+         auto from_point = ductPoints[0];
+         auto [X,Y] = from_point.GetLocation();
          X = pPoi->ConvertGirderCoordinateToGirderPathCoordinate(thisGirderKey,X);
          X += group_offset;
-         from_point->Move(X,Y);
+         from_point.Move(X,Y);
 
          for( IndexType pntIdx = 1; pntIdx < nPoints; pntIdx++ )
          {
-            CComPtr<IPoint2d> to_point;
-            ductPoints->get_Item(pntIdx,&to_point);
-            to_point->Location(&X,&Y);
+            auto to_point = ductPoints[pntIdx];
+            std::tie(X,Y) = to_point.GetLocation();
             X = pPoi->ConvertGirderCoordinateToGirderPathCoordinate(thisGirderKey,X);
             X += group_offset;
-            to_point->Move(X,Y);
+            to_point.Move(X,Y);
 
             if ( bIsTendonInstalled )
             {
-               BuildLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), GIRDER_TENDON_LINE_COLOR);
+               BuildLine(pDL, from_point, to_point, GIRDER_TENDON_LINE_COLOR);
             }
             else
             {
-               BuildDashLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), GIRDER_DUCT_LINE_COLOR1, GIRDER_DUCT_LINE_COLOR2);
+               BuildDashLine(pDL, from_point, to_point, GIRDER_DUCT_LINE_COLOR1, GIRDER_DUCT_LINE_COLOR2);
             }
 
             from_point = to_point;
@@ -1629,32 +1612,27 @@ void CGirderModelElevationView::BuildTendonDisplayObjects(CPGSDocBase* pDoc, std
          DuctIndexType nDucts = pSegmentTendonGeometry->GetDuctCount(segmentKey);
          for (DuctIndexType ductIdx = 0; ductIdx < nDucts; ductIdx++)
          {
-            CComPtr<IPoint2dCollection> ductPoints;
-            pSegmentTendonGeometry->GetDuctCenterline(segmentKey, ductIdx, &ductPoints); // this is in Segment Coordinates (measured from face of segment)
+            auto ductPoints = pSegmentTendonGeometry->GetDuctCenterline(segmentKey, ductIdx); // this is in Segment Coordinates (measured from face of segment)
 
             // The view is working in Girder Path Coordinates. Need to convert the X values from Segment to Girder Path Cooordinates
-            IndexType nPoints;
-            ductPoints->get_Count(&nPoints);
-            CComPtr<IPoint2d> from_point;
-            ductPoints->get_Item(0, &from_point);
-            Float64 X, Y;
-            from_point->Location(&X, &Y);
+            IndexType nPoints = ductPoints.size();
+            auto from_point = ductPoints[0];
+            auto [X,Y] = from_point.GetLocation();
             X = pPoi->ConvertSegmentCoordinateToGirderCoordinate(segmentKey, X);
             X = pPoi->ConvertGirderCoordinateToGirderPathCoordinate(thisGirderKey, X);
             X += group_offset;
-            from_point->Move(X, Y);
+            from_point.Move(X, Y);
 
             for (IndexType pntIdx = 1; pntIdx < nPoints; pntIdx++)
             {
-               CComPtr<IPoint2d> to_point;
-               ductPoints->get_Item(pntIdx, &to_point);
-               to_point->Location(&X, &Y);
+               auto to_point = ductPoints[pntIdx];
+               std::tie(X,Y) = to_point.GetLocation();
                X = pPoi->ConvertSegmentCoordinateToGirderCoordinate(segmentKey, X);
                X = pPoi->ConvertGirderCoordinateToGirderPathCoordinate(thisGirderKey, X);
                X += group_offset;
-               to_point->Move(X, Y);
+               to_point.Move(X, Y);
 
-               BuildLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), SEGMENT_TENDON_LINE_COLOR);
+               BuildLine(pDL, from_point, to_point, SEGMENT_TENDON_LINE_COLOR);
 
                from_point = to_point;
             } // next point
@@ -2255,9 +2233,7 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
    // need to layout dimension line witness lines in twips
    const long twip_offset = 1440/2;
 
-   CComPtr<IPoint2d> from_point, to_point;
-   from_point.CoCreateInstance(__uuidof(Point2d));
-   to_point.CoCreateInstance(__uuidof(Point2d));
+   WBFL::Geometry::Point2d from_point, to_point;
 
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    const CTimelineManager* pTimelineMgr = pBridgeDesc->GetTimelineManager();
@@ -2285,13 +2261,10 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
       {
          CSegmentKey segmentKey(thisGirderKey,segIdx);
 
-         CComPtr<IShape> shape;
-         pIGirder->GetSegmentProfile(segmentKey, false, &shape);
+         auto shape = pIGirder->GetSegmentProfile(segmentKey, false);
 
-         CComPtr<IRect2d> box;
-         shape->get_BoundingBox(&box);
-         Float64 H;
-         box->get_Height(&H);
+         auto box = shape->GetBoundingBox();
+         Float64 H = box.Height();
          Hg = Max(H, Hg);
 
          Float64 segment_length  = pBridge->GetSegmentLength(segmentKey); // end to end length of segment
@@ -2359,16 +2332,16 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
             Xgs = pPoi->ConvertPoiToGirderPathCoordinate(poiStart);
             Xge = pPoi->ConvertPoiToGirderPathCoordinate(poiEnd);
 
-            from_point->put_X(group_offset + Xgs);
-            from_point->put_Y(topPrecamberAdjustment + topFlangeThickeningAdjustment);
+            from_point.X() = group_offset + Xgs;
+            from_point.Y() = topPrecamberAdjustment + topFlangeThickeningAdjustment;
 
-            to_point->put_X(group_offset + Xge);
-            to_point->put_Y(topPrecamberAdjustment + topFlangeThickeningAdjustment);
+            to_point.X() = group_offset + Xge;
+            to_point.Y() = topPrecamberAdjustment + topFlangeThickeningAdjustment;
 
-            from_point->get_X(&x1);
-            to_point->get_X(&x2);
+            x1 = from_point.X();
+            x2 = to_point.X();
 
-            auto dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2 - x1);
+            auto dimLine = BuildDimensionLine(pDL, from_point, to_point, x2 - x1);
             dimLine->SetWitnessLength(twip_offset);
 
             if ( 1 < nSegments )
@@ -2402,16 +2375,16 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
                Xgs = pPoi->ConvertPoiToGirderPathCoordinate(poiStart);
                Xge = pPoi->ConvertPoiToGirderPathCoordinate(poiEnd);
 
-               from_point->put_X(group_offset + Xgs);
-               from_point->put_Y(topPrecamberAdjustment + topFlangeThickeningAdjustment);
+               from_point.X() = group_offset + Xgs;
+               from_point.Y() = topPrecamberAdjustment + topFlangeThickeningAdjustment;
 
-               to_point->put_X(group_offset + Xge);
-               to_point->put_Y(topPrecamberAdjustment + topFlangeThickeningAdjustment);
+               to_point.X() = group_offset + Xge;
+               to_point.Y() = topPrecamberAdjustment + topFlangeThickeningAdjustment;
 
-               from_point->get_X(&x1);
-               to_point->get_X(&x2);
+               x1 = from_point.X();
+               x2 = to_point.X();
 
-               auto dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2-x1);
+               auto dimLine = BuildDimensionLine(pDL, from_point, to_point, x2-x1);
                dimLine->SetWitnessLength(3*twip_offset/2);
             }
 
@@ -2429,16 +2402,16 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
             Xgs = pPoi->ConvertPoiToGirderPathCoordinate(poiStart);
             Xge = pPoi->ConvertPoiToGirderPathCoordinate(poiEnd);
 
-            from_point->put_X(group_offset + Xgs);
-            from_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+            from_point.X() = group_offset + Xgs;
+            from_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-            to_point->put_X(group_offset + Xge);
-            to_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+            to_point.X() = group_offset + Xge;
+            to_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-            from_point->get_X(&x1);
-            to_point->get_X(&x2);
+            x1 = from_point.X();
+            x2 = to_point.X();
 
-            dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2 - x1);
+            dimLine = BuildDimensionLine(pDL, from_point, to_point, x2 - x1);
             dimLine->SetWitnessLength(-twip_offset);
 
             StrandIndexType Nh = pStrandGeometry->GetStrandCount(segmentKey, pgsTypes::Harped);
@@ -2456,32 +2429,32 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
                Float64 Xgs = pPoi->ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, Xsp);
                Float64 Xge = pPoi->ConvertPoiToGirderPathCoordinate(vPoi.front());
 
-               from_point->put_X(group_offset + Xgs);
-               from_point->put_Y(topPrecamberAdjustment + topFlangeThickeningAdjustment);
+               from_point.X() = group_offset + Xgs;
+               from_point.Y() = topPrecamberAdjustment + topFlangeThickeningAdjustment;
 
-               to_point->put_X(group_offset + Xge);
-               to_point->put_Y(topPrecamberAdjustment + topFlangeThickeningAdjustment);
+               to_point.X() = group_offset + Xge;
+               to_point.Y() = topPrecamberAdjustment + topFlangeThickeningAdjustment;
 
-               from_point->get_X(&x1);
-               to_point->get_X(&x2);
+               x1 = from_point.X();
+               x2 = to_point.X();
 
-               dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2 - x1);
+               dimLine = BuildDimensionLine(pDL, from_point, to_point, x2 - x1);
                dimLine->SetWitnessLength(twip_offset / 2);
 
                Xgs = pPoi->ConvertPoiToGirderPathCoordinate(vPoi.back());
                Xsp = pPoi->ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, segment_length);
                Xge = pPoi->ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, Xsp);
 
-               from_point->put_X(group_offset + Xgs);
-               from_point->put_Y(topPrecamberAdjustment + topFlangeThickeningAdjustment);
+               from_point.X() = group_offset + Xgs;
+               from_point.Y() = topPrecamberAdjustment + topFlangeThickeningAdjustment;
 
-               to_point->put_X(group_offset + Xge);
-               to_point->put_Y(topPrecamberAdjustment + topFlangeThickeningAdjustment);
+               to_point.X() = group_offset + Xge;
+               to_point.Y() = topPrecamberAdjustment + topFlangeThickeningAdjustment;
 
-               from_point->get_X(&x1);
-               to_point->get_X(&x2);
+               x1 = from_point.X();
+               x2 = to_point.X();
 
-               dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2 - x1);
+               dimLine = BuildDimensionLine(pDL, from_point, to_point, x2 - x1);
                dimLine->SetWitnessLength(twip_offset / 2);
 
                // harp locations from cl bearing (along bottom)
@@ -2490,16 +2463,16 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
                Xgs = pPoi->ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, Xsp);
                Xge = pPoi->ConvertPoiToGirderPathCoordinate(vPoi.front());
 
-               from_point->put_X(group_offset + Xgs);
-               from_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+               from_point.X() = group_offset + Xgs;
+               from_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-               to_point->put_X(group_offset + Xge);
-               to_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+               to_point.X() = group_offset + Xge;
+               to_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-               from_point->get_X(&x1);
-               to_point->get_X(&x2);
+               x1 = from_point.X();
+               x2 = to_point.X();
 
-               dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2 - x1);
+               dimLine = BuildDimensionLine(pDL, from_point, to_point, x2 - x1);
                dimLine->SetWitnessLength(-twip_offset / 2);
 
                end_dist = pBridge->GetSegmentEndEndDistance(segmentKey);
@@ -2507,16 +2480,16 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
                Xsp = pPoi->ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, segment_length - end_dist);
                Xge = pPoi->ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, Xsp);
 
-               from_point->put_X(group_offset + Xgs);
-               from_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+               from_point.X() = group_offset + Xgs;
+               from_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-               to_point->put_X(group_offset + Xge);
-               to_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+               to_point.X() = group_offset + Xge;
+               to_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-               from_point->get_X(&x1);
-               to_point->get_X(&x2);
+               x1 = from_point.X();
+               x2 = to_point.X();
 
-               dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2 - x1);
+               dimLine = BuildDimensionLine(pDL, from_point, to_point, x2 - x1);
                dimLine->SetWitnessLength(-twip_offset / 2);
             }
 
@@ -2538,16 +2511,16 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
                Xgs = pPoi->ConvertPoiToGirderPathCoordinate(poiStart);
                Xge = pPoi->ConvertPoiToGirderPathCoordinate(poiEnd);
 
-               from_point->put_X(group_offset + Xgs);
-               from_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+               from_point.X() = group_offset + Xgs;
+               from_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-               to_point->put_X(group_offset + Xge);
-               to_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+               to_point.X() = group_offset + Xge;
+               to_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-               from_point->get_X(&x1);
-               to_point->get_X(&x2);
+               x1 = from_point.X();
+               x2 = to_point.X();
 
-               dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2-x1);
+               dimLine = BuildDimensionLine(pDL, from_point, to_point, x2-x1);
                dimLine->SetWitnessLength(-twip_offset);
             }
 
@@ -2566,16 +2539,16 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
                Xgs = pPoi->ConvertPoiToGirderPathCoordinate(poiStart);
                Xge = pPoi->ConvertPoiToGirderPathCoordinate(poiEnd);
 
-               from_point->put_X(group_offset + Xgs);
-               from_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+               from_point.X() = group_offset + Xgs;
+               from_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-               to_point->put_X(group_offset + Xge);
-               to_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+               to_point.X() = group_offset + Xge;
+               to_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-               from_point->get_X(&x1);
-               to_point->get_X(&x2);
+               x1 = from_point.X();
+               x2 = to_point.X();
 
-               dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2-x1);
+               dimLine = BuildDimensionLine(pDL, from_point, to_point, x2-x1);
                dimLine->SetWitnessLength(-twip_offset);
             }
 
@@ -2595,16 +2568,16 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
          Xgs = pPoi->ConvertPoiToGirderPathCoordinate(poiStart);
          Xge = pPoi->ConvertPoiToGirderPathCoordinate(poiEnd);
 
-         from_point->put_X(group_offset + Xgs);
-         from_point->put_Y(topPrecamberAdjustment + topFlangeThickeningAdjustment);
+         from_point.X() = group_offset + Xgs;
+         from_point.Y() = topPrecamberAdjustment + topFlangeThickeningAdjustment;
 
-         to_point->put_X(group_offset + Xge);
-         to_point->put_Y(topPrecamberAdjustment + topFlangeThickeningAdjustment);
+         to_point.X() = group_offset + Xge;
+         to_point.Y() = topPrecamberAdjustment + topFlangeThickeningAdjustment;
 
-         from_point->get_X(&x1);
-         to_point->get_X(&x2);
+         x1 = from_point.X();
+         x2 = to_point.X();
 
-         auto dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2-x1);
+         auto dimLine = BuildDimensionLine(pDL, from_point, to_point, x2-x1);
          dimLine->SetWitnessLength(2*twip_offset);
 
          // Overall length along the bottom
@@ -2623,16 +2596,16 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
          Xgs = pPoi->ConvertPoiToGirderPathCoordinate(poiStart);
          Xge = pPoi->ConvertPoiToGirderPathCoordinate(poiEnd);
 
-         from_point->put_X(group_offset + Xgs);
-         from_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+         from_point.X() = group_offset + Xgs;
+         from_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-         to_point->put_X(group_offset + Xge);
-         to_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+         to_point.X() = group_offset + Xge;
+         to_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-         from_point->get_X(&x1);
-         to_point->get_X(&x2);
+         x1 = from_point.X();
+         x2 = to_point.X();
 
-         dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2-x1);
+         dimLine = BuildDimensionLine(pDL, from_point, to_point, x2-x1);
          dimLine->SetWitnessLength(-2*twip_offset);
       }
 
@@ -2680,16 +2653,16 @@ void CGirderModelElevationView::BuildDimensionDisplayObjects(CPGSDocBase* pDoc, 
 
       Xge = pPoi->ConvertPoiToGirderlineCoordinate(poiEnd);
 
-      from_point->put_X(girderlineOffset + Xgs + offset);
-      from_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+      from_point.X() = girderlineOffset + Xgs + offset;
+      from_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-      to_point->put_X(girderlineOffset + Xge + offset);
-      to_point->put_Y(-HgEnds - bottomPrecamberAdjustment);
+      to_point.X() = girderlineOffset + Xge + offset;
+      to_point.Y() = -HgEnds - bottomPrecamberAdjustment;
 
-      from_point->get_X(&x1);
-      to_point->get_X(&x2);
+      x1 = from_point.X();
+      x2 = to_point.X();
 
-      auto dimLine = BuildDimensionLine(pDL, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), x2-x1);
+      auto dimLine = BuildDimensionLine(pDL, from_point, to_point, x2-x1);
       dimLine->SetWitnessLength(-3*twip_offset/2);
       dimLine->SetHiddenWitnessLength(twip_offset);
 

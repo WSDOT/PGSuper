@@ -408,24 +408,19 @@ void CDrawBeamTool::DrawSegment(Float64 beamShift, IntervalIndexType intervalIdx
 
    // Get segment profile, don't include shape in the closure joint region.
    // Coordinates are in the girder path coordinate system.
-   CComPtr<IShape> shape;
-   pIGirder->GetSegmentProfile(segmentKey, false/*exclude closure joint*/, &shape);
+   auto shape = pIGirder->GetSegmentProfile(segmentKey, false/*exclude closure joint*/);
 
    // map the points into the logical space of the graph
-   CComPtr<IPoint2dCollection> points;
-   shape->get_PolyPoints(&points); // these points are in girder path coordinates
+   auto points = shape->GetPolyPoints(); // these points are in girder path coordinates
 
-   IndexType nPoints;
-   points->get_Count(&nPoints);
+   IndexType nPoints = points.size();
 
    CPoint* pnts = new CPoint[nPoints];
    for (IndexType idx = 0; idx < nPoints; idx++)
    {
-      CComPtr<IPoint2d> pnt;
-      points->get_Item(idx, &pnt);
+      auto pnt = points[idx];
 
-      Float64 x, y;
-      pnt->Location(&x, &y);
+      auto [x,y] = pnt.GetLocation();
 
       Float64 Xgl = pPoi->ConvertGirderPathCoordinateToGirderlineCoordinate(segmentKey, x);
 
@@ -461,23 +456,18 @@ void CDrawBeamTool::DrawClosureJoint(Float64 beamShift, IntervalIndexType interv
    CPen* pOldPen = pDC->SelectObject(&closure_pen);
    CBrush* pOldBrush = (compositeClosureIntervalIdx <= intervalIdx) ? pDC->SelectObject(&closure_brush) : pDC->SelectObject(&ghost_brush);
 
-   CComPtr<IShape> shape;
-   pIGirder->GetClosureJointProfile(closureKey, &shape);
+   auto shape = pIGirder->GetClosureJointProfile(closureKey);
 
-   CComPtr<IPoint2dCollection> points;
-   shape->get_PolyPoints(&points); // these points are in girder path coordinates
+   auto points = shape->GetPolyPoints(); // these points are in girder path coordinates
 
-   IndexType nPoints;
-   points->get_Count(&nPoints);
+   IndexType nPoints = points.size();
 
    CPoint* pnts = new CPoint[nPoints];
    for (IndexType idx = 0; idx < nPoints; idx++)
    {
-      CComPtr<IPoint2d> pnt;
-      points->get_Item(idx, &pnt);
+      auto pnt = points[idx];
 
-      Float64 x, y;
-      pnt->Location(&x, &y);
+      auto [x,y] = pnt.GetLocation();
 
       Float64 Xgl = pPoi->ConvertGirderPathCoordinateToGirderlineCoordinate(closureKey, x);
 
@@ -998,8 +988,7 @@ void CDrawBeamTool::DrawTendons(Float64 beamShift,IntervalIndexType intervalIdx,
       DuctIndexType nSegmentDucts = pSegmentTendonGeometry->GetDuctCount(mySegmentKey);
       for (DuctIndexType ductIdx = 0; ductIdx < nSegmentDucts; ductIdx++)
       {
-         CComPtr<IPoint2dCollection> points;
-         pSegmentTendonGeometry->GetDuctCenterline(mySegmentKey, ductIdx, &points);
+         auto points = pSegmentTendonGeometry->GetDuctCenterline(mySegmentKey, ductIdx);
 
          Float64 segment_tendon_shift = ComputeSegmentShift(mySegmentKey);
 
@@ -1008,16 +997,13 @@ void CDrawBeamTool::DrawTendons(Float64 beamShift,IntervalIndexType intervalIdx,
          CPen pen(PS_SOLID, 1, color);
          CPen* pOldPen = pDC->SelectObject(&pen);
 
-         IndexType nPoints;
-         points->get_Count(&nPoints);
+         IndexType nPoints = points.size();
          CPoint* polyPnts = new CPoint[nPoints];
          for (IndexType pntIdx = 0; pntIdx < nPoints; pntIdx++)
          {
-            CComPtr<IPoint2d> point;
-            points->get_Item(pntIdx, &point);
+            auto point = points[pntIdx];
 
-            Float64 x, y;
-            point->Location(&x, &y);
+            auto [x,y] = point.GetLocation();
 
             Float64 WX = m_pUnitConverter->Convert(x + beamShift + tendonShift + segment_tendon_shift);
             Float64 WY = m_pUnitConverter->Convert(y);
@@ -1046,24 +1032,20 @@ void CDrawBeamTool::DrawTendons(Float64 beamShift,IntervalIndexType intervalIdx,
          continue; // don't draw if not yet installed
       }
 
-      CComPtr<IPoint2dCollection> points;
-      pGirderTendonGeometry->GetDuctCenterline(girderKey, ductIdx, &points);
+      auto points = pGirderTendonGeometry->GetDuctCenterline(girderKey, ductIdx);
 
       COLORREF color = GIRDER_TENDON_LINE_COLOR;
 
       CPen pen(PS_SOLID,1,color);
       CPen* pOldPen = pDC->SelectObject(&pen);
 
-      IndexType nPoints;
-      points->get_Count(&nPoints);
+      IndexType nPoints = points.size();
       CPoint* polyPnts = new CPoint[nPoints];
       for ( IndexType pntIdx = 0; pntIdx < nPoints; pntIdx++ )
       {
-         CComPtr<IPoint2d> point;
-         points->get_Item(pntIdx,&point);
+         auto point = points[pntIdx];
 
-         Float64 x,y;
-         point->Location(&x,&y);
+         auto [x,y] = point.GetLocation();
 
          Float64 WX = m_pUnitConverter->Convert(x+beamShift+tendonShift);
          Float64 WY = m_pUnitConverter->Convert(y);

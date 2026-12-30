@@ -94,7 +94,7 @@ public:
    // get data for a row
    bool GetRowData(ROWCOL nRow, Float64* pX,Float64* pY);
    // fill grid with data
-   void FillGrid(IPoint2dCollection* points);
+   void FillGrid(const std::vector<WBFL::Geometry::Point2d>& points);
 
 private:
    // set up styles for interior rows

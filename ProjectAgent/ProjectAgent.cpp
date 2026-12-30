@@ -36,7 +36,6 @@
 
 
 
-#include <WBFLCogo_i.c>
 
 #include "ProjectAgentImp.h"
 

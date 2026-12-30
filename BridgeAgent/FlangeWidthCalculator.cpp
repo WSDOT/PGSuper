@@ -378,8 +378,7 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
                PierIndexType nPiers = pBridge->GetPierCount();
                for (PierIndexType pierIdx = 0; pierIdx < nPiers; pierIdx++)
                {
-                  CComPtr<IDirection> pierDirection;
-                  pBridge->GetPierDirection(pierIdx, &pierDirection);
+                  const auto pierDirection = pBridge->GetPierDirection(pierIdx);
 
                   SpanIndexType spanIndex = pierIdx;
                   if (nPiers - 1 == pierIdx) // at the last pier... use the previous span index
@@ -429,18 +428,8 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
 
                      for (const auto& thisSegmentKey : vSegmentKeys)
                      {
-                        CComPtr<IDirection> girderDirection;
-                        pBridge->GetSegmentBearing(thisSegmentKey, &girderDirection);
-
-                        CComPtr<IDirection> girderNormal;
-                        girderDirection->Increment(CComVariant(PI_OVER_2), &girderNormal);
-
-                        CComPtr<IAngle> angle;
-                        girderNormal->AngleBetween(pierDirection, &angle);
-
-                        Float64 angle_value;
-                        angle->get_Value(&angle_value);
-
+                        const auto girderNormal = pBridge->GetSegmentBearing(thisSegmentKey).IncrementBy(PI_OVER_2);
+                        Float64 angle_value = girderNormal.AngleBetween(pierDirection).GetValue();
                         if (M_PI < angle_value)
                         {
                            angle_value = TWO_PI - angle_value;

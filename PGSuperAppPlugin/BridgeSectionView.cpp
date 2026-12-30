@@ -60,7 +60,6 @@
 
 #include <Materials/Materials.h>
 
-#include <WBFLGeometry/GeomHelpers.h>
 #include <System\Flags.h>
 
 // Display List Identifiers
@@ -308,23 +307,20 @@ void CBridgeSectionView::Dump(CDumpContext& dc) const
 	CBridgeViewPane::Dump(dc);
 }
 
-CString DumpPoints(IShape* pShape)
+CString DumpPoints(const WBFL::Geometry::Shape& shape)
 {
-   CComPtr<IPoint2dCollection> points;
-   pShape->get_PolyPoints(&points);
+   auto points = shape.GetPolyPoints();
 
-   IndexType nPoints;
-   points->get_Count(&nPoints);
+   IndexType nPoints = points.size();
 
    CString strDump;
    for ( IndexType i = 0; i < nPoints; i++ )
    {
-      CComPtr<IPoint2d> point;
-      points->get_Item(i,&point);
+      auto point = points[i];
 
       Float64 x,y;
-      point->get_X(&x);
-      point->get_Y(&y);
+      x = point.X();
+      y = point.Y();
 
       CString str;
       str.Format(_T("%f, %f\r\n"),WBFL::Units::ConvertFromSysUnits(x,WBFL::Units::Measure::Feet),WBFL::Units::ConvertFromSysUnits(y,WBFL::Units::Measure::Feet));
@@ -792,11 +788,9 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
 
    std::vector<pgsPointOfInterest> vPoi = GetPointsOfInterest();
 
-   CComPtr<IDirection> objDirAlignmentAtCut;
-   pAlignment->GetBearing(cut_station, &objDirAlignmentAtCut);
+   auto objDirAlignmentAtCut = pAlignment->GetBearing(cut_station);
 
-   Float64 dirAlignmentAtCut;
-   objDirAlignmentAtCut->get_Value(&dirAlignmentAtCut);
+   Float64 dirAlignmentAtCut = objDirAlignmentAtCut.GetValue();
 
    for (const auto& poi : vPoi)
    {
@@ -824,20 +818,16 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
       // get the girder shape before it is made composite (we don't want the deck with the shape)
       IntervalIndexType intervalIdx = pIntervals->GetErectSegmentInterval(thisSegmentKey);
 
-      CComPtr<IShape> shape;
-      pShapes->GetSegmentShape(intervalIdx,poi,true,pgsTypes::scBridge,&shape);
+      auto shape = pShapes->GetSegmentShape(intervalIdx,poi,true,pgsTypes::scBridge);
 
-      CComPtr<IPoint2d> point;
-      pBridge->GetPoint(poi, pgsTypes::pcGlobal, &point);
+      auto point = pBridge->GetPoint(poi, pgsTypes::pcGlobal);
       Float64 station, offset;
       pAlignment->GetStationAndOffset(pgsTypes::pcGlobal, point, &station, &offset);
       if (!IsEqual(station, cut_station))
       {
-         CComPtr<IDirection> segDirection;
-         pGirder->GetSegmentDirection(thisSegmentKey, &segDirection);
+         auto segDirection = pGirder->GetSegmentDirection(thisSegmentKey);
 
-         Float64 dirSegment;
-         segDirection->get_Value(&dirSegment);
+         Float64 dirSegment = segDirection.GetValue();
 
          Float64 skew = dirSegment - dirAlignmentAtCut;
 
@@ -846,33 +836,26 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
 
          if (!IsZero(shapeOffset))
          {
-            CComQIPtr<IXYPosition> position(shape);
-            position->Offset(shapeOffset, 0);
+            shape->Offset(shapeOffset, 0);
          }
 
          Float64 shear = 0;
-         CComPtr<IShape> skewedShape;
-         SkewGirderShape(-skew, shear, shape, &skewedShape);
-
-         shape = skewedShape;
+         shape = SkewGirderShape(-skew, shear, shape);
       }
 
-      CComQIPtr<IXYPosition> position(shape);
-      CComPtr<IPoint2d> pntTopCenter;
-      position->get_LocatorPoint(lpTopCenter,&pntTopCenter);
+      auto pntTopCenter = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter);
 
       // the work point is on the top flange at the centerline of the girder. This isn't the top center of a girder with a sloped top flange, or with different overhangs
       const auto girder_section = pGirder->GetGirderSection(poi);
       const auto workPoint = girder_section->GetWorkPoint();
       const auto topCenter = girder_section->GetShape().GetBoundingBox().TopCenter();
-      CComPtr<IPoint2d> pntWorkPoint;
-      pntTopCenter->Clone(&pntWorkPoint);
-      pntWorkPoint->Offset(workPoint.X() - topCenter.X(), workPoint.Y() - topCenter.Y());
-      dispObj->SetPosition(geomUtil::GetPoint(pntWorkPoint), false, false);
+      auto pntWorkPoint = pntTopCenter;
+      pntWorkPoint.Offset(workPoint.X() - topCenter.X(), workPoint.Y() - topCenter.Y());
+      dispObj->SetPosition(pntWorkPoint, false, false);
 
       // Drawing object for girder shape
       auto shape_draw_strategy = WBFL::DManip::ShapeDrawStrategy::Create();
-      shape_draw_strategy->SetShape(geomUtil::ConvertShape(shape));
+      shape_draw_strategy->SetShape(shape);
       shape_draw_strategy->SetSolidLineColor(segment_border_color);
       shape_draw_strategy->SetSolidFillColor(segment_fill_color);
       shape_draw_strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -891,20 +874,17 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
       {
          auto duct_draw_strategy = WBFL::DManip::ShapeDrawStrategy::Create();
 
-         CComPtr<IPoint2d> pntDuct;
-         pTendonGeom->GetSegmentDuctPoint(poi, ductIdx, &pntDuct);
+         auto pntDuct = pTendonGeom->GetSegmentDuctPoint(poi, ductIdx).value(); // the location is on the duct
 
          // pntDuct is in girder section coordinates (measured from top center of girder)
          // pntTopCenter is in bridge section coordinates
          // we want pntDuct in bridge section coordinates... duct x,y are relative offsets from
          // top center.... move the duct point
-         Float64 dx, dy;
-         pntDuct->Location(&dx, &dy);
+         auto [dx,dy] = pntDuct.GetLocation();
          
-         Float64 tx, ty;
-         pntTopCenter->Location(&tx, &ty);
+         auto [tx,ty] = pntTopCenter.GetLocation();
 
-         pntDuct->Move(tx + dx, ty + dy);
+         pntDuct.Move(tx + dx, ty + dy);
 
          Float64 diameter = pTendonGeom->GetOutsideDiameter(thisSegmentKey, ductIdx);
 
@@ -912,12 +892,8 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
          duct_draw_strategy->SetSolidFillColor(GetSysColor(COLOR_WINDOW)); // draw as a void
          duct_draw_strategy->SetSolidLineColor(SEGMENT_TENDON_BORDER_COLOR);
 
-         CComPtr<ICircle> circle;
-         circle.CoCreateInstance(CLSID_Circle);
-         circle->putref_Center(pntDuct);
-         circle->put_Radius(diameter / 2);
-         CComQIPtr<IShape> shape(circle);
-         duct_draw_strategy->SetShape(geomUtil::ConvertShape(shape));
+         const auto shape = std::make_shared<WBFL::Geometry::Circle>(pntDuct, diameter / 2);
+         duct_draw_strategy->SetShape(shape);
 
          compound_strategy->AddStrategy(duct_draw_strategy);
       }
@@ -930,8 +906,7 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
       draw_work_point_strategy->SetSolidLineColor(RED);
 
       pgsTypes::WorkPointLocation wploc = pBridgeDesc->GetWorkPointLocation();
-      CComPtr<IPoint2d> pntWP;
-      pntWorkPoint->Clone(&pntWP);
+      auto pntWP = pntWorkPoint;
 
       if (wploc == pgsTypes::wplBottomGirder)
       {
@@ -940,19 +915,15 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
          Float64 gdr_depth = pGirder->GetHeight(poi);
          Float64 wp_offset = pGirder->GetWorkPointShiftOffset(thisSegmentKey);
 
-         pntWP->Offset(wp_offset, -gdr_depth);
+         pntWP.Offset(wp_offset, -gdr_depth);
       }
       else
       {
          ATLASSERT(wploc == pgsTypes::wplTopGirder); // new option??
       }
 
-      CComPtr<ICircle> wpcircle;
-      wpcircle.CoCreateInstance(CLSID_Circle);
-      wpcircle->putref_Center(pntWP);
-      wpcircle->put_Radius(WBFL::Units::ConvertToSysUnits(0.75,WBFL::Units::Measure::Inch)); // 1.5" diameter point
-      CComQIPtr<IShape> wpshape(wpcircle);
-      draw_work_point_strategy->SetShape(geomUtil::ConvertShape(wpshape));
+      const auto wpshape = std::make_shared<WBFL::Geometry::Circle>(pntWP, WBFL::Units::ConvertToSysUnits(0.75,WBFL::Units::Measure::Inch)); // 1.5" diameter point
+      draw_work_point_strategy->SetShape(wpshape);
       compound_strategy->AddStrategy(draw_work_point_strategy); // draw second so it goes over the girder shape
 
       // If the work point is not at the top of the girder draw a cross hair at the top, since we will continue dimensioning here
@@ -981,11 +952,10 @@ void CBridgeSectionView::BuildGirderDisplayObjects()
       {
          auto doText = WBFL::DManip::TextBlock::Create();
          // label goes below the bottom of the girder, centered on the work point
-         CComPtr<IPoint2d> botCenter;
-         position->get_LocatorPoint(lpBottomCenter,&botCenter);
+         auto botCenter = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomCenter);
          Float64 xWP, yBottom;
-         pntWorkPoint->get_X(&xWP);
-         botCenter->get_Y(&yBottom);
+         xWP = pntWorkPoint.X();
+         yBottom = botCenter.Y();
          doText->SetPosition(WBFL::Geometry::Point2d(xWP, yBottom));
          CString strLabel;
          strLabel.Format(_T("%s"),LABEL_GIRDER(thisSegmentKey.girderIndex));
@@ -1073,35 +1043,31 @@ void CBridgeSectionView::BuildLongitudinalJointDisplayObject()
       // Display object for the girder cross section
       auto dispObj = WBFL::DManip::PointDisplayObject::Create();
 
-      CComPtr<IShape> leftJointShape, rightJointShape;
-      pShapes->GetJointShapes(intervalIdx, poi, true, pgsTypes::scBridge, &leftJointShape, &rightJointShape);
+      auto [leftJointShape, rightJointShape] = pShapes->GetJointShapes(intervalIdx, poi, true, pgsTypes::scBridge);
 
       if (leftJointShape == nullptr && rightJointShape == nullptr)
       {
          return; // there aren't any longitudinal joint
       }
 
-      CComPtr<ICompositeShape> compShape;
-      compShape.CoCreateInstance(CLSID_CompositeShape);
+      auto compShape = std::make_shared<WBFL::Geometry::CompositeShape>();
       if (leftJointShape)
       {
-         compShape->AddShape(leftJointShape, VARIANT_FALSE);
+         compShape->AddShape(leftJointShape);
       }
 
       if (rightJointShape)
       {
-         compShape->AddShape(rightJointShape, VARIANT_FALSE);
+         compShape->AddShape(rightJointShape);
       }
 
-      CComQIPtr<IShape> shape(compShape);
+      std::shared_ptr<WBFL::Geometry::Shape> shape(compShape);
 
-      CComQIPtr<IXYPosition> position(shape);
-      CComPtr<IPoint2d> topCenter;
-      position->get_LocatorPoint(lpTopCenter, &topCenter);
-      dispObj->SetPosition(geomUtil::GetPoint(topCenter), false, false);
+      auto topCenter = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter);
+      dispObj->SetPosition(topCenter, false, false);
 
       auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
-      strategy->SetShape(geomUtil::ConvertShape(shape));
+      strategy->SetShape(shape);
       strategy->SetSolidLineColor(joint_border_color);
       strategy->SetSolidFillColor(joint_fill_color);
       strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -1141,12 +1107,11 @@ void CBridgeSectionView::BuildDeckDisplayObjects()
 
    auto dispObj = WBFL::DManip::PointDisplayObject::Create();
 
-   CComPtr<IShape> shape;
-   pShapes->GetSlabShape(m_pFrame->GetCurrentCutLocation(), nullptr, true/*include haunch*/, &shape);
+   auto shape = pShapes->GetSlabShape(m_pFrame->GetCurrentCutLocation(), std::nullopt, true/*include haunch*/);
 
    auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
 
-   strategy->SetShape(geomUtil::ConvertShape(shape));
+   strategy->SetShape(shape);
    strategy->SetSolidLineColor(IsStructuralDeck(deckType) ? DECK_BORDER_COLOR : NONSTRUCTURAL_DECK_BORDER_COLOR);
    strategy->SetSolidFillColor(IsStructuralDeck(deckType) ? DECK_FILL_COLOR : NONSTRUCTURAL_DECK_FILL_COLOR);
    strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -1156,7 +1121,7 @@ void CBridgeSectionView::BuildDeckDisplayObjects()
    dispObj->SetDrawingStrategy(strategy);
 
    auto gravity_well = WBFL::DManip::ShapeGravityWellStrategy::Create();
-   gravity_well->SetShape(geomUtil::ConvertShape(shape));
+   gravity_well->SetShape(shape);
 
    dispObj->SetGravityWellStrategy(gravity_well);
 
@@ -1259,25 +1224,22 @@ void CBridgeSectionView::BuildOverlayDisplayObjects()
    right_offset = pBridge->GetRightOverlayToeOffset(Xb);
 
    GET_IFACE2(pBroker,IRoadway,pRoadway);
-   CComPtr<IPoint2dCollection> surfacePoints;
-   pRoadway->GetRoadwaySurface(station,nullptr,&surfacePoints);
+   auto surfacePoints = pRoadway->GetRoadwaySurface(station,0.0/*not skewed*/);
 
    TrimSurface(surfacePoints,left_offset,right_offset);
 
-   CComPtr<IPoint2d> pos;
-   surfacePoints->get_Item(0,&pos);
-   dispObj->SetPosition(geomUtil::GetPoint(pos),false,false);
+   auto pos = surfacePoints[0];
+   dispObj->SetPosition(pos,false,false);
 
    // create a poly shape to represent the overlay
-   CComPtr<IPolyShape> poly_shape;
-   poly_shape.CoCreateInstance(CLSID_PolyShape);
+   auto poly_shape = std::make_shared<WBFL::Geometry::Polygon>();
 
 
    // Create a drawing strategy
    auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
    // associate the shape with the strategy
-   CComQIPtr<IShape> shape(poly_shape);
-   strategy->SetShape(geomUtil::ConvertShape(shape));
+   std::shared_ptr<WBFL::Geometry::Shape> shape(poly_shape);
+   strategy->SetShape(shape);
 
    bool bIsFutureOverlay = pBridge->IsFutureOverlay();
    if ( bIsFutureOverlay )
@@ -1297,15 +1259,13 @@ void CBridgeSectionView::BuildOverlayDisplayObjects()
    dispObj->SetDrawingStrategy(strategy);
 
    // Fill up the polygon
-   IndexType nPoints;
-   surfacePoints->get_Count(&nPoints);
+   IndexType nPoints = surfacePoints.size();
 
    // points along the finished profile grade surface
    for (IndexType pntIdx = 0; pntIdx < nPoints; pntIdx++ )
    {
-      CComPtr<IPoint2d> pnt;
-      surfacePoints->get_Item(pntIdx,&pnt);
-      poly_shape->AddPointEx(pnt);
+      auto pnt = surfacePoints[pntIdx];
+      poly_shape->AddPoint(pnt);
    }
 
    // if it is a future overlay, the overlay is above the finished surface
@@ -1315,12 +1275,10 @@ void CBridgeSectionView::BuildOverlayDisplayObjects()
    // now work backwards, offset the points by the depth of the overlay
    for ( IndexType pntIdx = nPoints-1; pntIdx != INVALID_INDEX; pntIdx-- )
    {
-      CComPtr<IPoint2d> pnt;
-      surfacePoints->get_Item(pntIdx,&pnt);
-      CComPtr<IPoint2d> topPoint;
-      pnt->Clone(&topPoint);
-      topPoint->Offset(0,depth);
-      poly_shape->AddPointEx(topPoint);
+      auto pnt = surfacePoints[pntIdx];
+      auto topPoint = pnt;
+      topPoint.Offset(0,depth);
+      poly_shape->AddPoint(topPoint);
    }
 
    display_list->AddDisplayObject(dispObj);
@@ -1359,17 +1317,15 @@ void CBridgeSectionView::BuildTrafficBarrierDisplayObjects()
    Float64 left_curb_offset  = pBridge->GetLeftCurbOffset(cut_dist_from_start);
    Float64 right_curb_offset = pBridge->GetRightCurbOffset(cut_dist_from_start);
 
-   CComPtr<IDirection> normal;
-   pAlignment->GetBearingNormal(cut_station,&normal);
+   auto normal = pAlignment->GetBearingNormal(cut_station);
 
-   CComPtr<IShape> left_shape;
-   pShapes->GetLeftTrafficBarrierShape(cut_station,nullptr,&left_shape);
+   auto left_shape = pShapes->GetLeftTrafficBarrierShape(cut_station,std::nullopt);
 
    if ( left_shape )
    {
       auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
 
-      strategy->SetShape(geomUtil::ConvertShape(left_shape));
+      strategy->SetShape(left_shape);
       strategy->SetSolidLineColor(BARRIER_BORDER_COLOR);
       strategy->SetSolidFillColor(BARRIER_FILL_COLOR);
       strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -1393,14 +1349,13 @@ void CBridgeSectionView::BuildTrafficBarrierDisplayObjects()
    right_dispObj->SetTipDisplayTime(TOOLTIP_DURATION);
    right_dispObj->SetToolTipText(strTip);
 
-   CComPtr<IShape> right_shape;
-   pShapes->GetRightTrafficBarrierShape(cut_station,nullptr,&right_shape);
+   auto right_shape = pShapes->GetRightTrafficBarrierShape(cut_station,std::nullopt);
 
    if ( right_shape )
    {
       auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
 
-      strategy->SetShape(geomUtil::ConvertShape(right_shape));
+      strategy->SetShape(right_shape);
       strategy->SetSolidLineColor(BARRIER_BORDER_COLOR);
       strategy->SetSolidFillColor(BARRIER_FILL_COLOR);
       strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -1425,35 +1380,31 @@ void CBridgeSectionView::BuildTrafficBarrierDisplayObjects()
 
    Float64 elev = Max(left_elev,right_elev);
 
-   CComPtr<IPoint2d> p1, p2;
-   p1.CoCreateInstance(CLSID_Point2d);
-   p2.CoCreateInstance(CLSID_Point2d);
-   p1->Move(left_offset, elev);
-   p2->Move(right_offset,elev);
+   WBFL::Geometry::Point2d p1, p2;
+   p1.Move(left_offset, elev);
+   p2.Move(right_offset,elev);
 
-   auto socket1 = left_connectable->AddSocket(LEFT_CURB_SOCKET, geomUtil::GetPoint(p1));
-   auto socket2 = right_connectable->AddSocket(RIGHT_CURB_SOCKET,geomUtil::GetPoint(p2));
+   auto socket1 = left_connectable->AddSocket(LEFT_CURB_SOCKET, p1);
+   auto socket2 = right_connectable->AddSocket(RIGHT_CURB_SOCKET,p2);
 
    // Put sockets at slab edges
-   CComPtr<IPoint2d> pl,pr;
-   pl.CoCreateInstance(CLSID_Point2d);
-   pr.CoCreateInstance(CLSID_Point2d);
+   WBFL::Geometry::Point2d pl,pr;
 
    left_offset = pBridge->GetLeftSlabEdgeOffset(Xb);
    right_offset = pBridge->GetRightSlabEdgeOffset(Xb);
 
    if ( left_shape )
    {  
-      pl->put_X(left_offset);
-      pl->put_Y(elev);
-      left_connectable->AddSocket(LEFT_SLAB_EDGE_SOCKET, geomUtil::GetPoint(pl));
+      pl.X() = left_offset;
+      pl.Y() = elev;
+      left_connectable->AddSocket(LEFT_SLAB_EDGE_SOCKET, pl);
    }
 
    if ( right_shape )
    {
-      pr->put_X(right_offset);
-      pr->put_Y(elev);
-      right_connectable->AddSocket(RIGHT_SLAB_EDGE_SOCKET,geomUtil::GetPoint(pr));
+      pr.X() = right_offset;
+      pr.Y() = elev;
+      right_connectable->AddSocket(RIGHT_SLAB_EDGE_SOCKET,pr);
    }
 
    // Put sockets at edges of sidewalks
@@ -1462,24 +1413,24 @@ void CBridgeSectionView::BuildTrafficBarrierDisplayObjects()
    {
       pBarriers->GetSidewalkPedLoadEdges(pgsTypes::tboLeft,&int_edge,&ext_edge);
 
-      pl->put_X(left_offset+ext_edge);
-      pl->put_Y(elev);
-      left_connectable->AddSocket(LEFT_EXT_SW_SOCKET, geomUtil::GetPoint(pl));
+      pl.X() = left_offset+ext_edge;
+      pl.Y() = elev;
+      left_connectable->AddSocket(LEFT_EXT_SW_SOCKET, pl);
 
-      pl->put_X(left_offset+int_edge);
-      left_connectable->AddSocket(LEFT_INT_SW_SOCKET,geomUtil::GetPoint(pl));
+      pl.X() = left_offset+int_edge;
+      left_connectable->AddSocket(LEFT_INT_SW_SOCKET,pl);
    }
 
    if (pBarriers->HasSidewalk(pgsTypes::tboRight))
    {
       pBarriers->GetSidewalkPedLoadEdges(pgsTypes::tboRight,&int_edge,&ext_edge);
 
-      pl->put_X(right_offset-ext_edge);
-      pl->put_Y(elev);
-      right_connectable->AddSocket(RIGHT_EXT_SW_SOCKET, geomUtil::GetPoint(pl));
+      pl.X() = right_offset-ext_edge;
+      pl.Y() = elev;
+      right_connectable->AddSocket(RIGHT_EXT_SW_SOCKET, pl);
 
-      pl->put_X(right_offset-int_edge);
-      right_connectable->AddSocket(RIGHT_INT_SW_SOCKET, geomUtil::GetPoint(pl));
+      pl.X() = right_offset-int_edge;
+      right_connectable->AddSocket(RIGHT_INT_SW_SOCKET, pl);
    }
 
    // interior overlay sockets
@@ -1489,12 +1440,12 @@ void CBridgeSectionView::BuildTrafficBarrierDisplayObjects()
       left_icb_offset  = pBridge->GetLeftOverlayToeOffset(Xb);
       right_icb_offset = pBridge->GetRightOverlayToeOffset(Xb);
 
-      pl->put_X(left_icb_offset);
-      pl->put_Y(elev);
-      left_connectable->AddSocket(LEFT_INT_OVERLAY_SOCKET, geomUtil::GetPoint(pl));
+      pl.X() = left_icb_offset;
+      pl.Y() = elev;
+      left_connectable->AddSocket(LEFT_INT_OVERLAY_SOCKET, pl);
 
-      pl->put_X(right_icb_offset);
-      left_connectable->AddSocket(RIGHT_INT_OVERLAY_SOCKET, geomUtil::GetPoint(pl));
+      pl.X() = right_icb_offset;
+      left_connectable->AddSocket(RIGHT_INT_OVERLAY_SOCKET, pl);
    }
 
    // on the piers differently then a general dbl-click
@@ -1584,22 +1535,17 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
       auto dps = compound_strategy->GetStrategy(0);
       auto strategy = std::dynamic_pointer_cast<WBFL::DManip::ShapeDrawStrategy>(dps);
 
-      CComPtr<IShape> shape;
-      geomUtil::ConvertShape(strategy->GetShape().get(), &shape);
+      const auto shape = strategy->GetShape();
 
       // Get bottom center coordinates of teh exterior girders
-      CComQIPtr<IXYPosition> position(shape);
 
-      CComPtr<IPoint2d> p;
-      position->get_LocatorPoint(lpTopCenter, &p);
+      auto p = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter);
 
-      Float64 y;
-      p->get_Y(&y);
+      Float64 y = p.Y();
       yHighest = Max(y, yHighest);
 
-      CComPtr<IPoint2d> pl;
-      position->get_LocatorPoint(lpBottomCenter, &pl);
-      pl->get_Y(&y);
+      auto pl = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomCenter);
+      y = pl.Y();
       yLowest  = Min(y, yLowest);
    }
 
@@ -1754,10 +1700,8 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
 
       auto slabStrategy = std::dynamic_pointer_cast<WBFL::DManip::ShapeDrawStrategy>(dsSlab);
 
-      CComPtr<IShape> slabShape;
-      geomUtil::ConvertShape(slabStrategy->GetShape().get(),&slabShape);
+      const auto slabShape = slabStrategy->GetShape();
 
-      CComQIPtr<IXYPosition> slabPosition(slabShape);
 
       //
       // Create Left Slab Overhang Dimension Line
@@ -1769,13 +1713,12 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
          auto connector = std::dynamic_pointer_cast<WBFL::DManip::iConnector>(leftOverhangDimLine);
 
          // get bottom left of slab
-         CComPtr<IPoint2d> left_overhang_point;
-         slabPosition->get_LocatorPoint(lpBottomLeft,&left_overhang_point);
-         left_overhang_point->put_Y(yHighest);
+         auto left_overhang_point = slabShape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomLeft);
+         left_overhang_point.Y() = yHighest;
 
          // Add sockets to the display objects at these points
          auto leftOverhangConnectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doSlab);
-         auto leftOverhangSocket = leftOverhangConnectable->AddSocket(LEFT_OVERHANG_SOCKET,  geomUtil::GetPoint(left_overhang_point));
+         auto leftOverhangSocket = leftOverhangConnectable->AddSocket(LEFT_OVERHANG_SOCKET,  left_overhang_point);
 
          // get the plugs
          auto startPlug = connector->GetStartPlug();
@@ -1816,13 +1759,12 @@ void CBridgeSectionView::BuildDimensionLineDisplayObjects()
          auto connector = std::dynamic_pointer_cast<WBFL::DManip::iConnector>(rightOverhangDimLine);
 
          // get bottom right of slab
-         CComPtr<IPoint2d> right_overhang_point;
-         slabPosition->get_LocatorPoint(lpBottomRight,&right_overhang_point);
-         right_overhang_point->put_Y(yHighest);
+         auto right_overhang_point = slabShape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomRight);
+         right_overhang_point.Y() = yHighest;
 
          // Add sockets to the display objects at these points
          auto rightOverhangConnectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doSlab);
-         auto rightOverhangSocket = rightOverhangConnectable->AddSocket(RIGHT_OVERHANG_SOCKET, geomUtil::GetPoint(right_overhang_point));
+         auto rightOverhangSocket = rightOverhangConnectable->AddSocket(RIGHT_OVERHANG_SOCKET, right_overhang_point);
 
          // get the plugs
          auto startPlug = connector->GetStartPlug();
@@ -2282,13 +2224,11 @@ void CBridgeSectionView::BuildAlignmentDisplayObjects()
    Float64 Ydeck = pAlignment->GetElevation(cut_station,0); // deck elevation at alignment
    Float64 Yt = Ydeck + WBFL::Units::ConvertToSysUnits(1.0,WBFL::Units::Measure::Feet); // add a little so it projects over the roadway surface
 
-   CComPtr<IPoint2d> pnt1;
-   pnt1.CoCreateInstance(CLSID_Point2d);
-   pnt1->Move(Xcl,Yt);
+   WBFL::Geometry::Point2d pnt1;
+   pnt1.Move(Xcl,Yt);
 
-   CComPtr<IPoint2d> pnt2;
-   pnt2.CoCreateInstance(CLSID_Point2d);
-   pnt2->Move(Xcl,Yt - WBFL::Units::ConvertToSysUnits(3.0,WBFL::Units::Measure::Feet));
+   WBFL::Geometry::Point2d pnt2;
+   pnt2.Move(Xcl,Yt - WBFL::Units::ConvertToSysUnits(3.0,WBFL::Units::Measure::Feet));
 
    auto doAlignment = CreateLineDisplayObject(pnt1,pnt2);
    auto drawStrategy = doAlignment->GetDrawLineStrategy();
@@ -2308,7 +2248,7 @@ void CBridgeSectionView::BuildAlignmentDisplayObjects()
    displayList->AddDisplayObject(doAlignment);
 
    auto doText = WBFL::DManip::TextBlock::Create();
-   doText->SetPosition(geomUtil::GetPoint(pnt1));
+   doText->SetPosition(pnt1);
    doText->SetText(pRoadwayData->GetAlignmentData2().Name.c_str());
    doText->SetTextAlign(TA_BASELINE | TA_CENTER);
    doText->SetBkMode(TRANSPARENT);
@@ -2321,14 +2261,10 @@ void CBridgeSectionView::BuildAlignmentDisplayObjects()
    {
       Ydeck = pAlignment->GetElevation(cut_station,BLO);
       Yt = Ydeck + WBFL::Units::ConvertToSysUnits(1.0,WBFL::Units::Measure::Feet);
-      pnt1.Release();
-      pnt2.Release();
 
-      pnt1.CoCreateInstance(CLSID_Point2d);
-      pnt1->Move(Xcl+BLO,Yt);
+      pnt1.Move(Xcl+BLO,Yt);
 
-      pnt2.CoCreateInstance(CLSID_Point2d);
-      pnt2->Move(Xcl+BLO,Yt - WBFL::Units::ConvertToSysUnits(3.0,WBFL::Units::Measure::Feet));
+      pnt2.Move(Xcl+BLO,Yt - WBFL::Units::ConvertToSysUnits(3.0,WBFL::Units::Measure::Feet));
 
       auto doBridgeLine = CreateLineDisplayObject(pnt1,pnt2);
       auto drawStrategy = doBridgeLine->GetDrawLineStrategy();
@@ -2352,14 +2288,10 @@ void CBridgeSectionView::BuildAlignmentDisplayObjects()
 
       Ydeck = pAlignment->GetElevation(cut_station, pgl_offset);
       Yt = Ydeck + WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Feet);
-      pnt1.Release();
-      pnt2.Release();
 
-      pnt1.CoCreateInstance(CLSID_Point2d);
-      pnt1->Move(Xcl + pgl_offset, Yt);
+      pnt1.Move(Xcl + pgl_offset, Yt);
 
-      pnt2.CoCreateInstance(CLSID_Point2d);
-      pnt2->Move(Xcl + pgl_offset, Yt - WBFL::Units::ConvertToSysUnits(3.0, WBFL::Units::Measure::Feet));
+      pnt2.Move(Xcl + pgl_offset, Yt - WBFL::Units::ConvertToSysUnits(3.0, WBFL::Units::Measure::Feet));
 
       auto doPGL = CreateLineDisplayObject(pnt1, pnt2);
       auto drawStrategy = doPGL->GetDrawLineStrategy();
@@ -2371,7 +2303,7 @@ void CBridgeSectionView::BuildAlignmentDisplayObjects()
       displayList->AddDisplayObject(doPGL);
 
       auto doText = WBFL::DManip::TextBlock::Create();
-      doText->SetPosition(geomUtil::GetPoint(pnt1));
+      doText->SetPosition(pnt1);
       doText->SetText(_T("PGL"));
       doText->SetTextAlign(TA_BASELINE | TA_CENTER);
       doText->SetBkMode(TRANSPARENT);
@@ -2430,10 +2362,9 @@ void CBridgeSectionView::BuildRoadwayCrossSectionDisplayObjects()
    doAlignment->SetMaxTipWidth(TOOLTIP_WIDTH);
    doAlignment->SetTipDisplayTime(TOOLTIP_DURATION);
 
-   CComPtr<IPoint2d> pnt1, pnt2;
-   pnt1.CoCreateInstance(CLSID_Point2d);
-   pnt1->Move(left_offset, left_elev);
-   doAlignment->AddPoint(geomUtil::GetPoint(pnt1));
+   WBFL::Geometry::Point2d pnt1, pnt2;
+   pnt1.Move(left_offset, left_elev);
+   doAlignment->AddPoint(pnt1);
 
    bool bfinished = false;
    IndexType contrl_crown_point = pRoadway->GetAlignmentPointIndex(cut_station);
@@ -2445,8 +2376,7 @@ void CBridgeSectionView::BuildRoadwayCrossSectionDisplayObjects()
 
       if (left_offset < cp_offset && cp_offset < right_offset)
       {
-         pnt2.CoCreateInstance(CLSID_Point2d);
-         pnt2->Move(cp_offset, cp_elev);
+         pnt2.Move(cp_offset, cp_elev);
       }
       else if (right_offset < cp_offset)
       {
@@ -2454,71 +2384,68 @@ void CBridgeSectionView::BuildRoadwayCrossSectionDisplayObjects()
          cp_offset = right_offset;
          cp_elev = pRoadway->GetElevation(cut_station, right_offset);
 
-         pnt2.CoCreateInstance(CLSID_Point2d);
-         pnt2->Move(cp_offset, cp_elev);
+         pnt2.Move(cp_offset, cp_elev);
       }
-
-      if (pnt2)
+      else
       {
-         doAlignment->AddPoint(geomUtil::GetPoint(pnt2));
-
-         if (!bfinished)
-         {
-            // ridge points
-            auto dispPnt = WBFL::DManip::PointDisplayObject::Create();
-            dispPnt->SetPosition(geomUtil::GetPoint(pnt2),false,false);
-
-            auto draw_point_strategy = dispPnt->GetDrawingStrategy();
-            auto drawRwXsPointStrategy = std::dynamic_pointer_cast<WBFL::DManip::SimpleDrawPointStrategy>(draw_point_strategy);
-            drawRwXsPointStrategy->SetColor(ALIGNMENT_COLOR);
-            drawRwXsPointStrategy->SetLogicalPointSize((icp==contrl_crown_point) ? 12 : 8); // make controlling point bigger
-            drawRwXsPointStrategy->SetPointType(WBFL::DManip::PointType::Circle);
-
-            displayList->AddDisplayObject(dispPnt);
-         }
-
-         // Slope text
-         CComPtr<IPoint2d> txtLoc;
-         txtLoc.CoCreateInstance(CLSID_Point2d);
-         Float64 x1, x2, y1, y2;
-         pnt1->get_X(&x1);
-         pnt1->get_Y(&y1);
-         pnt2->get_X(&x2);
-         pnt2->get_Y(&y2);
-         txtLoc->Move((x1+x2)/2.0, (y1+y2)/2.0);
-
-         Float64 slope(0.0);
-         if (!IsEqual(x1, x2))
-         {
-            slope = (y2-y1)/(x2-x1);
-         }
-
-         auto doText = WBFL::DManip::TextBlock::Create();
-         doText->SetPosition(geomUtil::GetPoint(txtLoc));
-         Float64 angle = atan(slope) * 1800.0 / M_PI;
-         doText->SetAngle((LONG)angle); 
-
-         // change the slope from our analytical model to
-         // the sign convention of the input
-         // slopes down and away from the controlling crown point are < 0
-         if (pRoadwayData->GetRoadwaySectionData().slopeMeasure == RoadwaySectionData::RelativeToAlignmentPoint && icp <= contrl_crown_point)
-         {
-            slope *= -1;
-         }
-
-         CString strLabel;
-         strLabel.Format(_T("%.3f %s"), slope, strSlopeTag);
-         doText->SetText(strLabel);
-         doText->SetBkMode(TRANSPARENT);
-         doText->SetTextColor(ALIGNMENT_COLOR);
-         doText->SetTextAlign(TA_CENTER | TA_BOTTOM);
-         displayList->AddDisplayObject(doText);
-
-         // clean up for next point
-         pnt1.Release();
-         pnt2->Clone(&pnt1);
-         pnt2.Release();
+         continue; // the ridge point isn't on the deck
       }
+
+      doAlignment->AddPoint(pnt2);
+
+      if (!bfinished)
+      {
+         // ridge points
+         auto dispPnt = WBFL::DManip::PointDisplayObject::Create();
+         dispPnt->SetPosition(pnt2,false,false);
+
+         auto draw_point_strategy = dispPnt->GetDrawingStrategy();
+         auto drawRwXsPointStrategy = std::dynamic_pointer_cast<WBFL::DManip::SimpleDrawPointStrategy>(draw_point_strategy);
+         drawRwXsPointStrategy->SetColor(ALIGNMENT_COLOR);
+         drawRwXsPointStrategy->SetLogicalPointSize((icp==contrl_crown_point) ? 12 : 8); // make controlling point bigger
+         drawRwXsPointStrategy->SetPointType(WBFL::DManip::PointType::Circle);
+
+         displayList->AddDisplayObject(dispPnt);
+      }
+
+      // Slope text
+      WBFL::Geometry::Point2d txtLoc;
+      Float64 x1, x2, y1, y2;
+      x1 = pnt1.X();
+      y1 = pnt1.Y();
+      x2 = pnt2.X();
+      y2 = pnt2.Y();
+      txtLoc.Move((x1+x2)/2.0, (y1+y2)/2.0);
+
+      Float64 slope(0.0);
+      if (!IsEqual(x1, x2))
+      {
+         slope = (y2-y1)/(x2-x1);
+      }
+
+      auto doText = WBFL::DManip::TextBlock::Create();
+      doText->SetPosition(txtLoc);
+      Float64 angle = atan(slope) * 1800.0 / M_PI;
+      doText->SetAngle((LONG)angle); 
+
+      // change the slope from our analytical model to
+      // the sign convention of the input
+      // slopes down and away from the controlling crown point are < 0
+      if (pRoadwayData->GetRoadwaySectionData().slopeMeasure == RoadwaySectionData::RelativeToAlignmentPoint && icp <= contrl_crown_point)
+      {
+         slope *= -1;
+      }
+
+      CString strLabel;
+      strLabel.Format(_T("%.3f %s"), slope, strSlopeTag);
+      doText->SetText(strLabel);
+      doText->SetBkMode(TRANSPARENT);
+      doText->SetTextColor(ALIGNMENT_COLOR);
+      doText->SetTextAlign(TA_CENTER | TA_BOTTOM);
+      displayList->AddDisplayObject(doText);
+
+      // clean up for next point
+      pnt1 = pnt2;
 
       if (bfinished)
       {
@@ -2543,19 +2470,19 @@ void CBridgeSectionView::BuildRoadwayCrossSectionDisplayObjects()
    drop_site->SetDisplayObject(doAlignment);
 }
 
-std::shared_ptr<WBFL::DManip::iLineDisplayObject> CBridgeSectionView::CreateLineDisplayObject(IPoint2d* pntStart,IPoint2d* pntEnd)
+std::shared_ptr<WBFL::DManip::iLineDisplayObject> CBridgeSectionView::CreateLineDisplayObject(const WBFL::Geometry::Point2d& pntStart,const WBFL::Geometry::Point2d& pntEnd)
 {
    auto doPntStart = WBFL::DManip::PointDisplayObject::Create();
    doPntStart->Visible(false);
-   doPntStart->SetPosition(geomUtil::GetPoint(pntStart),false,false);
+   doPntStart->SetPosition(pntStart,false,false);
    auto connectable1 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doPntStart);
-   auto socket1 = connectable1->AddSocket(0,geomUtil::GetPoint(pntStart));
+   auto socket1 = connectable1->AddSocket(0,pntStart);
 
    auto doPntEnd = WBFL::DManip::PointDisplayObject::Create();
    doPntEnd->Visible(false);
-   doPntEnd->SetPosition(geomUtil::GetPoint(pntEnd), false, false);
+   doPntEnd->SetPosition(pntEnd, false, false);
    auto connectable2 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doPntEnd);
-   auto socket2 = connectable2->AddSocket(0,geomUtil::GetPoint(pntEnd));
+   auto socket2 = connectable2->AddSocket(0,pntEnd);
 
    auto doLine = WBFL::DManip::LineDisplayObject::Create();
 
@@ -2686,60 +2613,39 @@ BOOL CBridgeSectionView::OnMouseWheel(UINT nFlags,short zDelta,CPoint pt)
    return TRUE;
 }
 
-void CBridgeSectionView::TrimSurface(IPoint2dCollection* pPoints,Float64 Xleft,Float64 Xright)
+void CBridgeSectionView::TrimSurface(std::vector<WBFL::Geometry::Point2d>& points,Float64 Xleft,Float64 Xright)
 {
-   IndexType nPoints;
-   pPoints->get_Count(&nPoints);
-   for ( IndexType idx = 0; idx < nPoints-1; idx++ )
+   // Remove the points to the left of the left trimming line, except the last one of them
+   while (2 <= points.size() && points[0].X() < Xleft && points[1].X() < Xleft)
    {
-      CComPtr<IPoint2d> pnt1, pnt2;
-      pPoints->get_Item(idx,  &pnt1);
-      pPoints->get_Item(idx+1,&pnt2);
+      points.erase(points.begin());
+   }
 
-      Float64 x1,x2;
-      pnt1->get_X(&x1);
-      pnt2->get_X(&x2);
+   for ( IndexType idx = 0; idx+1 < points.size(); idx++ )
+   {
+      auto& pnt1 = points[idx];
+      auto& pnt2 = points[idx+1];
 
-      if ( x1 < Xleft && x2 < Xleft )
-      {
-         // pnt1 and pnt2 are to the left of the left trimming line
-         // remove pnt1 and try again
-         ATLASSERT(idx == 0);
-         pPoints->Remove(idx);
-         TrimSurface(pPoints,Xleft,Xright);
-         return;
-      }
+      const auto [x1,y1] = pnt1.GetLocation();
+      const auto [x2,y2] = pnt2.GetLocation();
 
       if ( x1 < Xleft && Xleft < x2 )
       {
          // found an intersecting line segment
          // find the intersection point at make this the left point
          ATLASSERT(idx == 0);
-         Float64 y1,y2;
-         pnt1->get_Y(&y1);
-         pnt2->get_Y(&y2);
-
-         Float64 y = ::LinInterp(Xleft-x1,y1,y2,x2-x1);
-         pnt1->Move(Xleft,y);
+         pnt1.Move(Xleft, ::LinInterp(Xleft-x1,y1,y2,x2-x1));
       }
 
       if ( x1 < Xright && Xright < x2 )
       {
          // found an interscting line segment
          // find the intersection point and make this the right point
-         Float64 y1,y2;
-         pnt1->get_Y(&y1);
-         pnt2->get_Y(&y2);
-
-         Float64 y = ::LinInterp(Xright-x1,y1,y2,x2-x1);
-         pnt2->Move(Xright,y);
+         pnt2.Move(Xright, ::LinInterp(Xright-x1,y1,y2,x2-x1));
 
          // remove all remaining points
-         for ( IndexType i = idx+2; i < nPoints-1; i++ )
-         {
-            pPoints->Remove(idx+2);
-         }
-         return; // leave now, the point container has been changed
+         points.erase(points.begin()+idx+2, points.end());
+         return;
       }
    }
 }
@@ -2762,8 +2668,7 @@ std::vector<pgsPointOfInterest> CBridgeSectionView::GetPointsOfInterest()
 
    Float64 cut_station = m_pFrame->GetCurrentCutLocation();
 
-   CComPtr<IDirection> dirAlignmentNormal;
-   pAlignment->GetBearingNormal(cut_station, &dirAlignmentNormal); // section cut is normal to the alignment
+   auto dirAlignmentNormal = pAlignment->GetBearingNormal(cut_station); // section cut is normal to the alignment
 
    std::vector<pgsPointOfInterest> vPoi;
    pPoi->GetPointsOfInterest(cut_station, dirAlignmentNormal, &vPoi);
@@ -2804,32 +2709,20 @@ std::vector<pgsPointOfInterest> CBridgeSectionView::GetPointsOfInterest()
    return vPoi;
 }
 
-void CBridgeSectionView::SkewGirderShape(Float64 skew, Float64 shear, IShape* pShape, IShape** ppSkewedShape)
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeSectionView::SkewGirderShape(Float64 skew, Float64 shear, std::shared_ptr<WBFL::Geometry::Shape> shape)
 {
    if (IsZero(skew))
    {
       // Not skewed... nothing to do
-      (*ppSkewedShape) = pShape;
-      (*ppSkewedShape)->AddRef();
-      return;
+      return shape;
    }
 
-   CComPtr<IRect2d> bbox;
-   pShape->get_BoundingBox(&bbox);
-   CComPtr<IPoint2d> pntTC;
-   bbox->get_TopCenter(&pntTC);
-   Float64 xcl,ycl;
-   pntTC->Location(&xcl, &ycl);
+   const auto [xcl,ycl] = shape->GetBoundingBox().TopCenter().GetLocation();
 
-   CComPtr<IPoint2dCollection> points;
-   pShape->get_PolyPoints(&points);
-   CComPtr<IPoint2d> pnt;
-   CComPtr<IEnumPoint2d> enumPoints;
-   points->get__Enum(&enumPoints);
-   while (enumPoints->Next(1, &pnt, nullptr) != S_FALSE)
+   auto points = shape->GetPolyPoints();
+   for (auto& pnt : points)
    {
-      Float64 x, y;
-      pnt->Location(&x, &y);
+      auto [x,y] = pnt.GetLocation();
 
       y -= ycl; // translate
       y += shear*(x - xcl); // shear
@@ -2839,15 +2732,10 @@ void CBridgeSectionView::SkewGirderShape(Float64 skew, Float64 shear, IShape* pS
       x /= cos(skew); // skew
       x += xcl; // translate
 
-      pnt->Move(x, y);
-
-      pnt.Release();
+      pnt.Move(x, y);
    }
 
-   CComPtr<IPolyShape> polyShape;
-   polyShape.CoCreateInstance(CLSID_PolyShape);
+   auto polyShape = std::make_shared<WBFL::Geometry::Polygon>();
    polyShape->AddPoints(points);
-
-   CComQIPtr<IShape> s(polyShape);
-   s.CopyTo(ppSkewedShape);
+   return polyShape;
 }

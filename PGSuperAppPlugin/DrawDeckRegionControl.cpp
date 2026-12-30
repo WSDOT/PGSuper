@@ -27,6 +27,7 @@
 #include "PGSuperPluginApp.h"
 #include "PGSuperColors.h"
 #include "DrawDeckRegionControl.h"
+#include "DrawPoints.h"
 #include "CastDeckDlg.h"
 
 #include <IFace/Tools.h>
@@ -84,17 +85,11 @@ void CDrawDeckRegionControl::OnPaint()
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker, IBridge, pBridge);
 
-   CComPtr<IPoint2d> pntLeft, pntBridge, pntRight;
-   CComPtr<IPoint2d> rotation_center, end_point;
-   pBridge->GetPierPoints(0, pgsTypes::pcLocal, &pntLeft, &rotation_center, &pntBridge, &pntRight);
-   pntLeft.Release();
-   pntBridge.Release();
-   pntRight.Release();
-   pBridge->GetPierPoints(nPiers-1, pgsTypes::pcLocal, &pntLeft, &end_point, &pntBridge, &pntRight);
+   const auto rotation_center = pBridge->GetPierPoints(0, pgsTypes::pcLocal).Alignment;
+   const auto end_point = pBridge->GetPierPoints(nPiers-1, pgsTypes::pcLocal).Alignment;
 
-   Float64 x1, y1, x2, y2;
-   rotation_center->Location(&x1,&y1);
-   end_point->Location(&x2,&y2);
+   const auto [x1,y1] = rotation_center.GetLocation();
+   const auto [x2,y2] = end_point.GetLocation();
 
    Float64 dx = x2 - x1;
    Float64 dy = y2 - y1;
@@ -102,42 +97,27 @@ void CDrawDeckRegionControl::OnPaint()
    Float64 angle = atan2(dy, dx);
 
    // Setup the coordinate mapping using the perimeter of the entire deck
-   CComPtr<IShape> shape;
-   CComPtr<ICompositeShape> compShape;
-   compShape.CoCreateInstance(CLSID_CompositeShape);
-
    CCastingRegion::RegionType regionType;
    IndexType sequenceIdx;
-   CComPtr<IPoint2dCollection> points;
-   pBridge->GetDeckCastingRegionPerimeter(0, 4, pgsTypes::pcLocal, &regionType, &sequenceIdx, &castDeckActivity, &points);
-   CComPtr<IPolyShape> polyShape;
-   polyShape.CoCreateInstance(CLSID_PolyShape);
-   polyShape->AddPoints(points);
-   polyShape->get_Shape(&shape);
-   compShape->AddShape(shape, VARIANT_FALSE);
-   shape.Release();
-   polyShape.Release();
-   points.Release();
-   pBridge->GetDeckCastingRegionPerimeter(nRegions - 1, 4, pgsTypes::pcLocal, &regionType, &sequenceIdx, &castDeckActivity, &points);
-   polyShape.CoCreateInstance(CLSID_PolyShape);
-   polyShape->AddPoints(points);
-   polyShape->get_Shape(&shape);
-   compShape->AddShape(shape, VARIANT_FALSE);
+   auto create_shape = [&rotation_center, angle](const std::vector<WBFL::Geometry::Point2d>& points)
+   {
+      auto polyShape = std::make_shared<WBFL::Geometry::Polygon>();
+      polyShape->AddPoints(points);
+      polyShape->Rotate(rotation_center, -angle); // draw the deck horizontal
+      return polyShape;
+   };
 
-   CComQIPtr<IXYPosition> position(compShape);
-   position->RotateEx(rotation_center, -angle);
+   WBFL::Geometry::CompositeShape compShape;
+   compShape.AddShape(create_shape(pBridge->GetDeckCastingRegionPerimeter(0, 4, pgsTypes::pcLocal, &regionType, &sequenceIdx, &castDeckActivity)));
+   compShape.AddShape(create_shape(pBridge->GetDeckCastingRegionPerimeter(nRegions - 1, 4, pgsTypes::pcLocal, &regionType, &sequenceIdx, &castDeckActivity)));
 
-   shape.Release();
-   compShape->get_Shape(&shape);
-
-   CComPtr<IRect2d> rect;
-   shape->get_BoundingBox(&rect);
+   auto rect = compShape.GetBoundingBox();
 
    Float64 left, top, bottom, right;
-   rect->get_Left(&left);
-   rect->get_Top(&top);
-   rect->get_Bottom(&bottom);
-   rect->get_Right(&right);
+   left = rect.Left();
+   top = rect.Top();
+   bottom = rect.Bottom();
+   right = rect.Right();
    WBFL::Graphing::Rect box(left, bottom, right, top);
    WBFL::Graphing::Size size = box.Size();
    WBFL::Graphing::Point org = box.Center();
@@ -169,26 +149,17 @@ void CDrawDeckRegionControl::OnPaint()
    {
       CCastingRegion::RegionType regionType;
       IndexType sequenceIdx;
-      CComPtr<IPoint2dCollection> regionPoints;
-      pBridge->GetDeckCastingRegionPerimeter(regionIdx, nPoints, pgsTypes::pcLocal, &regionType, &sequenceIdx, &castDeckActivity, &regionPoints);
+      auto regionPoints = pBridge->GetDeckCastingRegionPerimeter(regionIdx, nPoints, pgsTypes::pcLocal, &regionType, &sequenceIdx, &castDeckActivity);
 
       dc.SelectObject(regionType == CCastingRegion::Span ? &pm_brush : &nm_brush);
 
-      polyShape->Clear();
-      polyShape->AddPoints(regionPoints);
-      CComQIPtr<IXYPosition> position(polyShape);
-      position->RotateEx(rotation_center, -angle);
-
-      CComQIPtr<IShape> shape(polyShape);
-      Draw(&dc, mapper, shape, TRUE);
+      const auto shape = create_shape(regionPoints);
+      PGS::Drawing::DrawPolygon(&dc, mapper, shape->GetPolyPoints());
 
       // need to label sequence number
-      CComPtr<IShapeProperties> shapeProps;
-      shape->get_ShapeProperties(&shapeProps);
-      CComPtr<IPoint2d> pntCG;
-      shapeProps->get_Centroid(&pntCG);
-      WBFL::Graphing::Point cg;
-      pntCG->Location(&cg.X(), &cg.Y());
+      auto shapeProps = shape->GetProperties();
+      auto pntCG = shapeProps.GetCentroid();
+      WBFL::Graphing::Point cg(pntCG.X(), pntCG.Y());
       LONG dx, dy;
       mapper.WPtoDP(cg, &dx, &dy);
       CString strType(regionType == CCastingRegion::Pier ? _T("-M") : _T("+M"));
@@ -209,49 +180,6 @@ void CDrawDeckRegionControl::OnPaint()
    dc.SelectObject(pOldBrush);
    dc.SelectObject(pOldFont);
 }
-
-void CDrawDeckRegionControl::Draw(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IShape* pShape,BOOL bPolygon)
-{
-   CComPtr<IPoint2dCollection> polyPoints;
-   pShape->get_PolyPoints(&polyPoints);
-
-   IndexType nPoints;
-   polyPoints->get_Count(&nPoints);
-
-   IPoint2d** points = new IPoint2d*[nPoints];
-
-   CComPtr<IEnumPoint2d> enum_points;
-   polyPoints->get__Enum(&enum_points);
-
-   ULONG nFetched;
-   enum_points->Next((ULONG)nPoints,points,&nFetched);
-   ATLASSERT(nFetched == nPoints);
-
-   CPoint* dev_points = new CPoint[nPoints];
-   for ( IndexType i = 0; i < nPoints; i++ )
-   {
-      LONG dx,dy;
-      WBFL::Graphing::Point pnt;
-      points[i]->Location(&pnt.X(), &pnt.Y());
-      mapper.WPtoDP(pnt,&dx,&dy);
-      dev_points[i] = CPoint(dx,dy);
-
-      points[i]->Release();
-   }
-
-   if (bPolygon)
-   {
-      pDC->Polygon(dev_points, (int)nPoints);
-   }
-   else
-   {
-      pDC->Polyline(dev_points, (int)nPoints);
-   }
-
-   delete[] points;
-   delete[] dev_points;
-}
-
 
 BOOL CDrawDeckRegionControl::OnEraseBkgnd(CDC* pDC)
 {

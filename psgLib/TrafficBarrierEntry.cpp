@@ -21,6 +21,8 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <GeomModel/TrafficBarrier.h>
+#include <algorithm>
 #include "LibraryDisplayUnits.h"
 
 /****************************************************************************
@@ -63,7 +65,6 @@ m_WeightMethod(Compute),
 m_Weight(WBFL::Units::ConvertToSysUnits(0.100,WBFL::Units::Measure::KipPerFoot)),
 m_CurbOffset(0)
 {
-   m_BarrierPoints.CoCreateInstance(CLSID_Point2dCollection);
    m_bStructurallyContinuous = false;
 
    Float64 fc = WBFL::Units::ConvertToSysUnits(4.0,WBFL::Units::Measure::KSI);
@@ -78,8 +79,6 @@ m_CurbOffset(0)
 TrafficBarrierEntry::TrafficBarrierEntry(const TrafficBarrierEntry& rOther) :
 WBFL::Library::LibraryEntry(rOther)
 {
-   m_BarrierPoints.CoCreateInstance(CLSID_Point2dCollection);
-
    CopyValuesAndAttributes(rOther);
 }
 
@@ -103,25 +102,14 @@ bool TrafficBarrierEntry::SaveMe(WBFL::System::IStructuredSave* pSave)
 
    pSave->BeginUnit(_T("BarrierPoints"),1.0);
    
-   IndexType count;
-   m_BarrierPoints->get_Count(&count);
-   pSave->Property(_T("Count"),count);
+   pSave->Property(_T("Count"),(IndexType)m_BarrierPoints.size());
 
-   CComPtr<IEnumPoint2d> enum_points;
-   m_BarrierPoints->get__Enum(&enum_points);
-   CComPtr<IPoint2d> point;
-   while ( enum_points->Next(1,&point,nullptr) != S_FALSE )
+   for (const auto& point : m_BarrierPoints)
    {
-      Float64 x,y;
-      point->get_X(&x);
-      point->get_Y(&y);
-
       pSave->BeginUnit(_T("Point"),1.0);
-      pSave->Property(_T("X"),x);
-      pSave->Property(_T("Y"),y);
+      pSave->Property(_T("X"),point.X());
+      pSave->Property(_T("Y"),point.Y());
       pSave->EndUnit();
-
-      point.Release();
    }
    pSave->EndUnit();
 
@@ -142,7 +130,7 @@ bool TrafficBarrierEntry::SaveMe(WBFL::System::IStructuredSave* pSave)
 
 bool TrafficBarrierEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
 {
-   m_BarrierPoints->Clear();
+   m_BarrierPoints.clear();
 
    if(pLoad->BeginUnit(_T("TrafficBarrierEntry")))
    {
@@ -245,10 +233,7 @@ bool TrafficBarrierEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
                THROW_LOAD(InvalidFileFormat,pLoad);
 
 
-            CComPtr<IPoint2d> p;
-            p.CoCreateInstance(CLSID_Point2d);
-            p->Move(x,y);
-            m_BarrierPoints->Add(p);
+            m_BarrierPoints.emplace_back(x,y);
          }
 
          if ( !pLoad->EndUnit() ) // end of BarrierPoints/ExteriorBarrierPoints
@@ -452,20 +437,14 @@ bool TrafficBarrierEntry::Compare(const TrafficBarrierEntry& rOther, std::vector
 }
 
 //======================== ACCESS     =======================================
-void TrafficBarrierEntry::SetBarrierPoints(IPoint2dCollection* points)
+void TrafficBarrierEntry::SetBarrierPoints(const std::vector<WBFL::Geometry::Point2d>& points)
 {
-   CopyPoints(m_BarrierPoints,points);
+   m_BarrierPoints = points;
 }
 
-void TrafficBarrierEntry::GetBarrierPoints(IPoint2dCollection** points) const
+const std::vector<WBFL::Geometry::Point2d>& TrafficBarrierEntry::GetBarrierPoints() const
 {
-   CComPtr<IPoint2dCollection> p;
-   p.CoCreateInstance(CLSID_Point2dCollection);
-
-   (*points) = p;
-   (*points)->AddRef();
-
-   CopyPoints(*points,m_BarrierPoints);
+   return m_BarrierPoints;
 }
 
 void TrafficBarrierEntry::SetWeightMethod(TrafficBarrierEntry::WeightMethod method)
@@ -540,7 +519,7 @@ bool TrafficBarrierEntry::Edit(bool allowEditing,int nPage)
    dlg.m_CurbOffset   = m_CurbOffset;
    dlg.m_bStructurallyContinuous = m_bStructurallyContinuous;
 
-   CopyPoints(dlg.m_BarrierPoints,m_BarrierPoints);
+   dlg.m_BarrierPoints = m_BarrierPoints;
    
    dlg.m_Name    = this->GetName().c_str();
 
@@ -551,7 +530,7 @@ bool TrafficBarrierEntry::Edit(bool allowEditing,int nPage)
       SetWeight(dlg.m_Weight);
       SetWeightMethod(dlg.m_WeightMethod);
 
-      CopyPoints(m_BarrierPoints,dlg.m_BarrierPoints);
+      m_BarrierPoints = dlg.m_BarrierPoints;
 
       IsBarrierStructurallyContinuous(dlg.m_bStructurallyContinuous);
 
@@ -569,7 +548,7 @@ void TrafficBarrierEntry::CopyValuesAndAttributes(const TrafficBarrierEntry& rOt
 {
    __super::CopyValuesAndAttributes(rOther);
 
-   CopyPoints(m_BarrierPoints,rOther.m_BarrierPoints);
+   m_BarrierPoints = rOther.m_BarrierPoints;
 
    m_Weight = rOther.m_Weight;
    m_Ec     = rOther.m_Ec;
@@ -586,139 +565,37 @@ HICON  TrafficBarrierEntry::GetIcon() const
    return ::LoadIcon(AfxGetInstanceHandle(), MAKEINTRESOURCE(IDI_TRAFFIC_BARRIER_ENTRY) );
 }
 
-bool TrafficBarrierEntry::ComparePoints(IPoint2dCollection* points1,IPoint2dCollection* points2) const
+bool TrafficBarrierEntry::ComparePoints(const std::vector<WBFL::Geometry::Point2d>& points1,const std::vector<WBFL::Geometry::Point2d>& points2) const
 {
-   IndexType count1, count2;
-   points1->get_Count(&count1);
-   points2->get_Count(&count2);
-
-   if ( count1 != count2 )
-      return false;
-
-   for (IndexType i = 0; i < count1; i++ )
-   {
-      CComPtr<IPoint2d> p1,p2;
-      points1->get_Item(i,&p1);
-      points2->get_Item(i,&p2);
-
-      Float64 x1,y1;
-      p1->get_X(&x1);
-      p1->get_Y(&y1);
-
-      Float64 x2,y2;
-      p2->get_X(&x2);
-      p2->get_Y(&y2);
-
-      if ( !::IsEqual(x1,x2) || !::IsEqual(y1,y2) )
-         return false;
-   }
-
-   return true;
-}
-
-void TrafficBarrierEntry::CopyPoints(IPoint2dCollection* points1,IPoint2dCollection* points2) 
-{
-   points1->Clear();
-   CComPtr<IEnumPoint2d> enum_points;
-   points2->get__Enum(&enum_points);
-   CComPtr<IPoint2d> point;
-   while ( enum_points->Next(1,&point,nullptr) != S_FALSE )
-   {
-      Float64 x,y;
-      point->get_X(&x);
-      point->get_Y(&y);
-
-      CComPtr<IPoint2d> p;
-      p.CoCreateInstance(CLSID_Point2d);
-      p->Move(x,y);
-
-      points1->Add(p);
-
-      point.Release();
-   }
-}
-
-void TrafficBarrierEntry::CopyPoints(IPoint2dCollection* points1,IPoint2dCollection* points2) const
-{
-   points1->Clear();
-   CComPtr<IEnumPoint2d> enum_points;
-   points2->get__Enum(&enum_points);
-   CComPtr<IPoint2d> point;
-   while ( enum_points->Next(1,&point,nullptr) != S_FALSE )
-   {
-      Float64 x,y;
-      point->get_X(&x);
-      point->get_Y(&y);
-
-      CComPtr<IPoint2d> p;
-      p.CoCreateInstance(CLSID_Point2d);
-      p->Move(x,y);
-
-      points1->Add(p);
-
-      point.Release();
-   }
+   return std::equal(points1.begin(), points1.end(), points2.begin(), points2.end(),
+      [](const auto& p1, const auto& p2) { return ::IsEqual(p1.X(), p2.X()) && ::IsEqual(p1.Y(), p2.Y()); });
 }
 
 void TrafficBarrierEntry::ConvertDimensionsToPoints(Float64 x1,Float64 x2,Float64 x3,Float64 x4,Float64 x5,Float64 y1,Float64 y2,Float64 y3)
 {
    Float64 y4 = WBFL::Units::ConvertToSysUnits(7.0,WBFL::Units::Measure::Inch);
-   CComPtr<ITrafficBarrier> barrier;
-   barrier.CoCreateInstance(CLSID_TrafficBarrier);
-   barrier->put_X1(x1);
-   barrier->put_X2(x2);
-   barrier->put_X3(x3);
-   barrier->put_X4(x4);
-   barrier->put_X5(x5);
-   barrier->put_Y1(y1);
-   barrier->put_Y2(y2);
-   barrier->put_Y3(y3);
-   barrier->put_Y4(y4);
-
-   CComPtr<IPoint2d> hookPoint;
-   barrier->get_HookPoint(&hookPoint);
-   hookPoint->Move(0,0);
-
-   CComQIPtr<IShape> shape(barrier);
-   CComPtr<IPoint2dCollection> points;
-   shape->get_PolyPoints(&points);
-
-   CopyPoints(m_BarrierPoints,points);
+   auto hookPoint = std::make_shared<WBFL::Geometry::Point2d>(0,0);
+   WBFL::Geometry::TrafficBarrier barrier(x1,x2,x3,x4,x5,y1,y2,y3,y4,WBFL::Geometry::TrafficBarrier::Orientation::Left,hookPoint);
+   m_BarrierPoints = barrier.GetPolyPoints();
 }
 
-void TrafficBarrierEntry::CreatePolyShape(pgsTypes::TrafficBarrierOrientation orientation,IPolyShape** polyShape) const
+std::shared_ptr<WBFL::Geometry::Polygon> TrafficBarrierEntry::CreatePolyShape(pgsTypes::TrafficBarrierOrientation orientation) const
 {
-   CreatePolyShape(orientation,m_BarrierPoints,polyShape);
-}
+   auto shape = std::make_shared<WBFL::Geometry::Polygon>();
 
-void TrafficBarrierEntry::CreatePolyShape(pgsTypes::TrafficBarrierOrientation orientation,IPoint2dCollection* points,IPolyShape** polyShape) const
-{
-   CComPtr<IPolyShape> polyshape;
-   polyshape.CoCreateInstance(CLSID_PolyShape);
-
-   Float64 sign = (orientation == pgsTypes::tboLeft ? 1 : -1);
-
-   CComPtr<IEnumPoint2d> enum_points;
-   points->get__Enum(&enum_points);
-   CComPtr<IPoint2d> point;
-   while ( enum_points->Next(1,&point,nullptr) != S_FALSE )
+   const Float64 sign = (orientation == pgsTypes::tboLeft ? 1 : -1);
+   for (const auto& point : m_BarrierPoints)
    {
-      Float64 x,y;
-      point->get_X(&x);
-      point->get_Y(&y);
-      polyshape->AddPoint(sign*x,y);
-      point.Release();
+      shape->AddPoint(sign*point.X(),point.Y());
    }
 
-   IndexType nPoints;
-   polyshape->get_Count(&nPoints);
-   if ( nPoints == 0 )
+   if (m_BarrierPoints.empty())
    {
-      polyshape->AddPoint(0,0);
+      // a shape needs a point. This one has no area and so no weight.
+      shape->AddPoint(0,0);
    }
 
-   (*polyShape) = polyshape;
-   (*polyShape)->AddRef();
+   return shape;
 }
 
 //======================== ACCESS     =======================================

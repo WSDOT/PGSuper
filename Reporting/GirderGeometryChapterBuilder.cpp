@@ -32,7 +32,6 @@
 #include <IFace\Project.h>
 #include <IFace\DocumentType.h>
 
-#include <WBFLCogo.h>
 
 #include <PsgLib\PrecastSegmentData.h>
 
@@ -264,8 +263,7 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
 
             CSegmentKey segmentKey(girderKey,segIdx);
 
-            CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-            pGdr->GetSegmentEndPoints(segmentKey,pgsTypes::pcGlobal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
+            auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = pGdr->GetSegmentEndPoints(segmentKey,pgsTypes::pcGlobal);
 
             if ( 1 < nSegments)
             {
@@ -274,8 +272,8 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
 
             Float64 x,y;
 
-            pntPier1->get_X(&x);
-            pntPier1->get_Y(&y);
+            x = pntPier1.X();
+            y = pntPier1.Y();
             (*pTable)(row,col++) << cogoPoint.SetValue(x);
             (*pTable)(row,col++) << cogoPoint.SetValue(y);
 
@@ -284,8 +282,8 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
             elev = pAlignment->GetElevation(station,offset);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
-            pntEnd1->get_X(&x);
-            pntEnd1->get_Y(&y);
+            x = pntEnd1.X();
+            y = pntEnd1.Y();
             (*pTable)(row,col++) << cogoPoint.SetValue(x);
             (*pTable)(row,col++) << cogoPoint.SetValue(y);
 
@@ -293,8 +291,8 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
             elev = pAlignment->GetElevation(station,offset);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
-            pntBrg1->get_X(&x);
-            pntBrg1->get_Y(&y);
+            x = pntBrg1.X();
+            y = pntBrg1.Y();
             (*pTable)(row,col++) << cogoPoint.SetValue(x);
             (*pTable)(row,col++) << cogoPoint.SetValue(y);
 
@@ -302,8 +300,8 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
             elev = pAlignment->GetElevation(station,offset);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
-            pntBrg2->get_X(&x);
-            pntBrg2->get_Y(&y);
+            x = pntBrg2.X();
+            y = pntBrg2.Y();
             (*pTable)(row,col++) << cogoPoint.SetValue(x);
             (*pTable)(row,col++) << cogoPoint.SetValue(y);
 
@@ -311,8 +309,8 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
             elev = pAlignment->GetElevation(station,offset);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
-            pntEnd2->get_X(&x);
-            pntEnd2->get_Y(&y);
+            x = pntEnd2.X();
+            y = pntEnd2.Y();
             (*pTable)(row,col++) << cogoPoint.SetValue(x);
             (*pTable)(row,col++) << cogoPoint.SetValue(y);
 
@@ -320,8 +318,8 @@ void girder_points(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
             elev = pAlignment->GetElevation(station,offset);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
 
-            pntPier2->get_X(&x);
-            pntPier2->get_Y(&y);
+            x = pntPier2.X();
+            y = pntPier2.Y();
             (*pTable)(row,col++) << cogoPoint.SetValue(x);
             (*pTable)(row,col++) << cogoPoint.SetValue(y);
 
@@ -485,8 +483,7 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
 
             CSegmentKey segmentKey(girderKey,segIdx);
 
-            CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-            pGdr->GetSegmentEndPoints(segmentKey,pgsTypes::pcGlobal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
+            auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = pGdr->GetSegmentEndPoints(segmentKey,pgsTypes::pcGlobal);
 
             if ( 1 < nSegments )
             {
@@ -499,8 +496,8 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
             pAlignment->GetStationAndOffset(pgsTypes::pcGlobal,pntPier1,&station,&offset);
             elev = pAlignment->GetElevation(station,offset);
 
-            pntPier1->get_X(&x);
-            pntPier1->get_Y(&y);
+            x = pntPier1.X();
+            y = pntPier1.Y();
             (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
@@ -508,8 +505,8 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
             pAlignment->GetStationAndOffset(pgsTypes::pcGlobal,pntEnd1,&station,&offset);
             elev = pAlignment->GetElevation(station,offset);
 
-            pntEnd1->get_X(&x);
-            pntEnd1->get_Y(&y);
+            x = pntEnd1.X();
+            y = pntEnd1.Y();
             (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
@@ -517,8 +514,8 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
             pAlignment->GetStationAndOffset(pgsTypes::pcGlobal,pntBrg1,&station,&offset);
             elev = pAlignment->GetElevation(station,offset);
 
-            pntBrg1->get_X(&x);
-            pntBrg1->get_Y(&y);
+            x = pntBrg1.X();
+            y = pntBrg1.Y();
             (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
@@ -526,8 +523,8 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
             pAlignment->GetStationAndOffset(pgsTypes::pcGlobal,pntBrg2,&station,&offset);
             elev = pAlignment->GetElevation(station,offset);
 
-            pntBrg2->get_X(&x);
-            pntBrg2->get_Y(&y);
+            x = pntBrg2.X();
+            y = pntBrg2.Y();
             (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
@@ -535,8 +532,8 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
             pAlignment->GetStationAndOffset(pgsTypes::pcGlobal,pntEnd2,&station,&offset);
             elev = pAlignment->GetElevation(station,offset);
 
-            pntEnd2->get_X(&x);
-            pntEnd2->get_Y(&y);
+            x = pntEnd2.X();
+            y = pntEnd2.Y();
             (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
@@ -544,8 +541,8 @@ void girder_offsets(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
             pAlignment->GetStationAndOffset(pgsTypes::pcGlobal,pntPier2,&station,&offset);
             elev = pAlignment->GetElevation(station,offset);
 
-            pntPier2->get_X(&x);
-            pntPier2->get_Y(&y);
+            x = pntPier2.X();
+            y = pntPier2.Y();
             (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
             (*pTable)(row,col++) << RPT_OFFSET(offset,cogoPoint);
             (*pTable)(row,col++) << cogoPoint.SetValue(elev);
@@ -604,9 +601,6 @@ void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
    scalar.SetPrecision(4);
    scalar.SetTolerance(1.0e-6);
 
-   CComPtr<IDirectionDisplayUnitFormatter> direction_formatter;
-   direction_formatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
-   direction_formatter->put_BearingFormat(VARIANT_TRUE);
 
    std::_tstring strSlopeTag = pDisplayUnits->GetAlignmentLengthUnit().UnitOfMeasure.UnitTag();
 
@@ -716,15 +710,12 @@ void girder_lengths(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
             Float64 slope = pBridge->GetSegmentSlope(segmentKey);
             (*pTable)(row,col++) << scalar.SetValue(slope);
 
-            CComPtr<IDirection> gdr_bearing;
-            pBridge->GetSegmentBearing(segmentKey,&gdr_bearing);
-            Float64 gdr_bearing_value;
-            gdr_bearing->get_Value(&gdr_bearing_value);
+            auto gdr_bearing = pBridge->GetSegmentBearing(segmentKey);
+            Float64 gdr_bearing_value = gdr_bearing.GetValue();
 
-            CComBSTR bstrBearing;
-            direction_formatter->Format(gdr_bearing_value,CComBSTR("&deg;,\',\""),&bstrBearing);
+            const std::_tstring strBearing = WBFL::COGO::Direction(gdr_bearing_value).AsString(_T("&deg;,\',\""));
 
-            (*pTable)(row,col++) << RPT_BEARING(OLE2T(bstrBearing));
+            (*pTable)(row,col++) << RPT_BEARING(strBearing);
 
             row++;
          } // next segment
@@ -746,9 +737,6 @@ void girder_spacing(std::shared_ptr<WBFL::EAF::Broker>pBroker,std::shared_ptr<IE
 
    INIT_UV_PROTOTYPE( LengthUnitValue, spacingValue, pDisplayUnits->GetXSectionDimUnit(), false );
 
-   CComPtr<IAngleDisplayUnitFormatter> angle_formatter;
-   angle_formatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
-   angle_formatter->put_Signed(VARIANT_TRUE);
 
    GET_IFACE2(pBroker, IBridge, pBridge);
    GET_IFACE2(pBroker, IBridgeDescription, pBridgeDesc);
@@ -859,20 +847,18 @@ void girder_spacing(std::shared_ptr<WBFL::EAF::Broker>pBroker,std::shared_ptr<IE
          {
             CSegmentKey segmentKey(grpIdx, gdrIdx, segIdx);
 
-            CComPtr<IAngle> objStartAngle, objEndAngle;
-            pBridge->GetSegmentAngle(segmentKey, pgsTypes::metStart, &objStartAngle);
-            pBridge->GetSegmentAngle(segmentKey, pgsTypes::metEnd, &objEndAngle);
+            WBFL::COGO::Angle objStartAngle, objEndAngle;
+            objStartAngle = pBridge->GetSegmentAngle(segmentKey, pgsTypes::metStart);
+            objEndAngle = pBridge->GetSegmentAngle(segmentKey, pgsTypes::metEnd);
 
-            Float64 startAngle;
-            objStartAngle->get_Value(&startAngle);
+            Float64 startAngle = objStartAngle.GetValue();
             if (M_PI <= startAngle)
             {
                startAngle -= M_PI;
             }
             startAngle = M_PI - startAngle;
 
-            Float64 endAngle;
-            objEndAngle->get_Value(&endAngle);
+            Float64 endAngle = objEndAngle.GetValue();
             if (M_PI <= endAngle)
             {
                endAngle -= M_PI;
@@ -887,18 +873,16 @@ void girder_spacing(std::shared_ptr<WBFL::EAF::Broker>pBroker,std::shared_ptr<IE
             (*pTable)(row,4) << _T("");
 
 
-            CComBSTR bstrStartAngle;
-            angle_formatter->Format(startAngle,CComBSTR("°,\',\""),&bstrStartAngle);
-            (*pTable)(row,5) << RPT_ANGLE(OLE2T(bstrStartAngle));
+            const std::_tstring strStartAngle = WBFL::COGO::Angle(startAngle).AsString(_T("&deg;,\',\""), true);
+            (*pTable)(row,5) << RPT_ANGLE(strStartAngle);
 
             (*pTable)(row,6) << _T("");
             (*pTable)(row,7) << _T("");
             (*pTable)(row,8) << _T("");
             (*pTable)(row,9) << _T("");
 
-            CComBSTR bstrEndAngle;
-            angle_formatter->Format(endAngle,CComBSTR("°,\',\""),&bstrEndAngle);
-            (*pTable)(row,10) << RPT_ANGLE(OLE2T(bstrEndAngle));
+            const std::_tstring strEndAngle = WBFL::COGO::Angle(endAngle).AsString(_T("&deg;,\',\""), true);
+            (*pTable)(row,10) << RPT_ANGLE(strEndAngle);
 
             // girder spacing (between girders)
             if ( gdrIdx < nGirders-1 )

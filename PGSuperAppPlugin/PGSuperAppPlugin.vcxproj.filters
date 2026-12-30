@@ -966,6 +966,9 @@
     <ClInclude Include="DrawPrecastSegmentControl.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="DrawPoints.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="DrawStrandControl.h">
       <Filter>Header Files</Filter>
     </ClInclude>

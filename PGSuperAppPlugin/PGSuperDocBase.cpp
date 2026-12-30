@@ -48,8 +48,6 @@
 
 #include <WBFLTools_i.c>
 #include <WBFLUnitServer_i.c>
-#include <WBFLGeometry_i.c>
-#include <WBFLCogo_i.c>
 
 #include <PsgLib\PsgLib.h>
 #include <PsgLib\BeamFamilyManager.h>

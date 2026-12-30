@@ -25,7 +25,6 @@
 #include <map>
 #include <optional>
 #include <WBFLTools.h>
-#include <WBFLGeometry.h>
 
 #include <PGSuperTypes.h>
 
@@ -994,8 +993,6 @@ private:
 
    bool m_DoReportBearingElevationsAtGirderEdges;
 
-   bool IsEqual(IPoint2d* p1,IPoint2d* p2) const;
-   bool IsEqual(IPoint2dCollection* points1,IPoint2dCollection* points2) const;
 
    void AddDimension(const std::_tstring& name,Float64 value);
 

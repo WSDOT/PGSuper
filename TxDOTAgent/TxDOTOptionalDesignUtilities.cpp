@@ -118,8 +118,7 @@ OptionalDesignHarpedFillUtil::StrandRowSet OptionalDesignHarpedFillUtil::GetStra
    StrandRowSet strandrows;
 
    // Harped
-   CComPtr<IPoint2dCollection> hs_points;
-   pStrandGeometry->GetStrandPositions(midPoi, pgsTypes::Harped, &hs_points);
+   auto hs_points = pStrandGeometry->GetStrandPositions(midPoi, pgsTypes::Harped);
 
    RowIndexType nrows = pStrandGeometry->GetNumRowsWithStrand(midPoi,pgsTypes::Harped);
    for (RowIndexType rowIdx=0; rowIdx!=nrows; rowIdx++)
@@ -128,15 +127,12 @@ OptionalDesignHarpedFillUtil::StrandRowSet OptionalDesignHarpedFillUtil::GetStra
       for (std::vector<StrandIndexType>::iterator sit=hstrands.begin(); sit!=hstrands.end(); sit++)
       {
          StrandIndexType idx = *sit;
-         CComPtr<IPoint2d> point;
-         hs_points->get_Item(idx,&point);
-         Float64 Y;
-         point->get_Y(&Y);
+         auto point = hs_points[idx];
+         Float64 Y = point.Y();
 
          Float64 elev = hg + Y; // measure from bottom
 
-         Float64 X;
-         point->get_X(&X);
+         Float64 X = point.X();
 
          if (X>0.0)
          {
@@ -160,8 +156,7 @@ OptionalDesignHarpedFillUtil::StrandRowSet OptionalDesignHarpedFillUtil::GetStra
 
 
    // Straight
-   CComPtr<IPoint2dCollection> ss_points;
-   pStrandGeometry->GetStrandPositions(midPoi, pgsTypes::Straight, &ss_points);
+   auto ss_points = pStrandGeometry->GetStrandPositions(midPoi, pgsTypes::Straight);
 
    nrows = pStrandGeometry->GetNumRowsWithStrand(midPoi,pgsTypes::Straight);
    for (RowIndexType rowIdx=0; rowIdx!=nrows; rowIdx++)
@@ -170,15 +165,12 @@ OptionalDesignHarpedFillUtil::StrandRowSet OptionalDesignHarpedFillUtil::GetStra
       for (std::vector<StrandIndexType>::iterator sit=sstrands.begin(); sit!=sstrands.end(); sit++)
       {
          StrandIndexType idx = *sit;
-         CComPtr<IPoint2d> point;
-         ss_points->get_Item(idx,&point);
-         Float64 Y;
-         point->get_Y(&Y);
+         auto point = ss_points[idx];
+         Float64 Y = point.Y();
 
          Float64 elev = hg + Y; // measure from bottom
 
-         Float64 X;
-         point->get_X(&X);
+         Float64 X = point.X();
 
          if (X>0.0)
          {
@@ -390,18 +382,15 @@ StrandIndexType GetNumRaisedStraightStrands(std::shared_ptr<WBFL::EAF::Broker> p
    if (pStrandGeometry->GetAreHarpedStrandsForcedStraight(segmentKey) && 0 < pStrandGeometry->GetStrandCount(segmentKey, pgsTypes::Harped))
    {
 
-      CComPtr<IPoint2dCollection> pPoints;
-      pStrandGeometry->GetStrandPositions(pmid, pgsTypes::Harped, &pPoints);
+      auto pPoints = pStrandGeometry->GetStrandPositions(pmid, pgsTypes::Harped);
       StrandIndexType Ns;
-      pPoints->get_Count(&Ns);
+      Ns = pPoints.size();
       StrandIndexType strandIdx;
       for (strandIdx = 0; strandIdx < Ns; strandIdx++)
       {
-         CComPtr<IPoint2d> strand_point;
-         pPoints->get_Item(strandIdx, &strand_point);
+         auto strand_point = pPoints[strandIdx];
 
-         Float64 y;
-         strand_point->get_Y(&y); // measured in Girder Section Coordinates
+         Float64 y = strand_point.Y(); // measured in Girder Section Coordinates
          y *= -1.0;
          if (y < kt)
          {

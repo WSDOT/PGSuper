@@ -167,53 +167,44 @@ void pgsGirderHandlingChecker::GetRequirementsForAlternativeTensileStress(const 
        // Location of neutral axis from Bottom of Girder
 //       Yna = (IsZero(fBot) ? 0 : H - (fTop*H/(fTop-fBot)) );
 
-       CComPtr<IShape> shape;
-       pSectProps->GetGirderShape(poi,false,&shape);
+       auto shape = pSectProps->GetGirderShape(poi,false);
 
-       CComQIPtr<IXYPosition> position(shape);
-       CComPtr<IPoint2d> tc,bc;
-       position->get_LocatorPoint(lpTopCenter,   &tc);
-       position->get_LocatorPoint(lpBottomCenter,&bc);
+       WBFL::Geometry::Point2d tc,bc;
+       tc = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter);
+       bc = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomCenter);
 
        Float64 Xtop,Ytop;
        Float64 Xbot,Ybot;
-       tc->get_X(&Xtop);
-       tc->get_Y(&Ytop);
+       Xtop = tc.X();
+       Ytop = tc.Y();
 
-       bc->get_X(&Xbot);
-       bc->get_Y(&Ybot);
+       Xbot = bc.X();
+       Ybot = bc.Y();
 
        Float64 Wt, Wb;
        Wt = pGirder->GetTopWidth(poi);
        Wb = pGirder->GetBottomWidth(poi);
 
        // create a 3D plane to represent the stress plane
-       CComPtr<IPlane3d> plane;
-       plane.CoCreateInstance(CLSID_Plane3d);
-       CComPtr<IPoint3d> p1,p2,p3;
-       p1.CoCreateInstance(CLSID_Point3d);
-       p2.CoCreateInstance(CLSID_Point3d);
-       p3.CoCreateInstance(CLSID_Point3d);
+       WBFL::Geometry::Plane3d plane;
+       WBFL::Geometry::Point3d p1,p2,p3;
 
-       p1->Move( Xtop+Wt/2,Ytop,ftu);
-       p2->Move( Xtop-Wt/2,Ytop,ftd);
-       p3->Move( Xbot+Wb/2,Ybot,fbu);
+       p1.Move( Xtop+Wt/2,Ytop,ftu);
+       p2.Move( Xtop-Wt/2,Ytop,ftd);
+       p3.Move( Xbot+Wb/2,Ybot,fbu);
 
-       plane->ThroughPoints(p1,p2,p3);
+       plane.ThroughPoints(p1,p2,p3);
 
        // Determine neutral axis line by finding two points where z(stress) is zero
        Float64 ya,yb;
-       plane->GetY(-10000,0.00,&ya);
-       plane->GetY( 10000,0.00,&yb);
+       ya = plane.GetY(-10000,0.00);
+       yb = plane.GetY( 10000,0.00);
 
-       CComPtr<IPoint2d> pa,pb;
-       pa.CoCreateInstance(CLSID_Point2d);
-       pb.CoCreateInstance(CLSID_Point2d);
-       pa->Move(-10000,ya);
-       pb->Move( 10000,yb);
+       WBFL::Geometry::Point2d pa,pb;
+       pa.Move(-10000,ya);
+       pb.Move( 10000,yb);
 
-       CComPtr<ILine2d> line;
-       line.CoCreateInstance(CLSID_Line2d);
+       WBFL::Geometry::Line2d line;
 
        Float64 fAvg;
 
@@ -222,7 +213,7 @@ void pgsGirderHandlingChecker::GetRequirementsForAlternativeTensileStress(const 
        {
            // Tension top, compression bottom
            // line needs to go right to left
-          line->ThroughPoints(pb,pa);
+          line.ThroughPoints(pb,pa);
 
           fAvg = fTop / 2;
        }
@@ -230,18 +221,16 @@ void pgsGirderHandlingChecker::GetRequirementsForAlternativeTensileStress(const 
        {
            // Tension bottom
            // line needs to go left to right
-          line->ThroughPoints(pa,pb);
+          line.ThroughPoints(pa,pb);
 
           fAvg = fBot / 2;
        }
 
-       CComPtr<IShape> clipped_shape;
-       shape->ClipWithLine(line,&clipped_shape);
+       auto clipped_shape = shape->CreateClippedShape(line,WBFL::Geometry::Line2d::Side::Left);
 
-       CComPtr<IShapeProperties> props;
-       clipped_shape->get_ShapeProperties(&props);
+       auto props = clipped_shape->GetProperties();
 
-       props->get_Area(&At);
+       At = props.GetArea();
 
        T = fAvg * At;
     }

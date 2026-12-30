@@ -26,7 +26,9 @@
 // SYSTEM INCLUDES
 //
 #include <PGSuperTypes.h>
-#include <WBFLCogo.h>
+#include <CoordGeom/CoordGeom.h>
+#include <GeomModel/GeomModel.h>
+#include <optional>
 
 // PROJECT INCLUDES
 //
@@ -36,10 +38,6 @@
 
 // FORWARD DECLARATIONS
 //
-interface ICompoundCurve;
-interface IVerticalCurve;
-interface IDirection;
-interface IPoint2d;
 
 // MISCELLANEOUS
 //
@@ -75,24 +73,24 @@ public:
    // the least station of any alignment, profile, or cross section entry. The actual alignment has
    // infinite length, this method gives a reasonable starting point when a finite
    // alignment length is needed.
-   virtual void GetStartPoint(Float64 n,Float64* pStartStation,Float64* pStartElevation,Float64* pGrade,IPoint2d** ppPoint) const = 0;
+   virtual WBFL::Geometry::Point2d GetStartPoint(Float64 n,Float64* pStartStation,Float64* pStartElevation,Float64* pGrade) const = 0;
 
    // Gets the station, elevation, profile grade and coordinate of the end point of the alignment. The end point
    // is assumed to be at greater station of the 1/n of the last span length after the last pier and
    // the greatest station of any alignment, profile, or cross section entry. The actual alignment has
    // infinite length, this method gives a reasonable starting point when a finite
    // alignment length is needed.
-   virtual void GetEndPoint(Float64 n,Float64* pEndStation,Float64* pEndElevation,Float64* pGrade,IPoint2d** ppPoint) const = 0;
+   virtual WBFL::Geometry::Point2d GetEndPoint(Float64 n,Float64* pEndStation,Float64* pEndElevation,Float64* pGrade) const = 0;
 
    // Returns the cross slope
    virtual Float64 GetSlope(Float64 station,Float64 offset) const = 0;
 
    virtual Float64 GetProfileGrade(Float64 station) const = 0;
    virtual Float64 GetElevation(Float64 station,Float64 offset) const = 0;
-   virtual void GetBearing(Float64 station,IDirection** ppBearing) const = 0;
-   virtual void GetBearingNormal(Float64 station,IDirection** ppNormal) const = 0;
-   virtual void GetPoint(Float64 station,Float64 offset,IDirection* pBearing,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const = 0;
-   virtual void GetStationAndOffset(pgsTypes::PlanCoordinateType pcType,IPoint2d* point,Float64* pStation,Float64* pOffset) const = 0;
+   virtual WBFL::COGO::Direction GetBearing(Float64 station) const = 0;
+   virtual WBFL::COGO::Direction GetBearingNormal(Float64 station) const = 0;
+   virtual WBFL::Geometry::Point2d GetPoint(Float64 station,Float64 offset,const std::optional<WBFL::COGO::Direction>& pBearing,pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual void GetStationAndOffset(pgsTypes::PlanCoordinateType pcType,const WBFL::Geometry::Point2d& point,Float64* pStation,Float64* pOffset) const = 0;
 
    ////////////////////////
    // Horizontal Curves
@@ -102,17 +100,17 @@ public:
    virtual IndexType GetCurveCount() const = 0;
 
    // Returns a horizontal curve object.
-   virtual void GetCurve(IndexType hcIdx, pgsTypes::PlanCoordinateType pcType,ICompoundCurve** ppCurve) const = 0;
+   virtual std::shared_ptr<const WBFL::COGO::CompoundCurve> GetCurve(IndexType hcIdx, pgsTypes::PlanCoordinateType pcType) const = 0;
 
    // Returns the stations of key points for a horizontal curve
    virtual HCURVESTATIONS GetCurveStations(IndexType hcIdx) const = 0;
 
    virtual IndexType GetVertCurveCount() const = 0;
-   virtual void GetVertCurve(IndexType idx,IVerticalCurve** ppCurve) const = 0;
+   virtual std::shared_ptr<const WBFL::COGO::VerticalCurve> GetVertCurve(IndexType idx) const = 0;
 
    // returns the points along the roadway surface for a line at the specified station and a skew angle relative to the left alignment normal
    // the x value is the alignment offset, and the y value is the elevation of the surface
-   virtual void GetRoadwaySurface(Float64 station,IAngle* pSkewAngle,IPoint2dCollection** ppPoints) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetRoadwaySurface(Float64 station,const WBFL::COGO::Angle& skewAngle) const = 0;
 
    // returns number of crown points along alignment
    virtual IndexType GetCrownPointIndexCount(Float64 station) const = 0;
@@ -143,45 +141,46 @@ DEFINE_GUID(IID_IGeometry,
 class IGeometry
 {
 public:
+   // These functions throw WBFL::COGO::XCoordGeom when there is no solution, such as two parallel lines that never intersect
    // Measure
-   virtual HRESULT Angle(IPoint2d* from,IPoint2d* vertex,IPoint2d* to,IAngle** angle) const = 0;
-   virtual HRESULT Area(IPoint2dCollection* points,Float64* area) const = 0;
-   virtual HRESULT Distance(IPoint2d* from,IPoint2d* to,Float64* dist) const = 0;
-   virtual HRESULT Direction(IPoint2d* from,IPoint2d* to,IDirection** dir) const = 0;
-   virtual HRESULT Inverse(IPoint2d* from,IPoint2d* to,Float64* dist,IDirection** dir) const = 0;
+   virtual WBFL::COGO::Angle Angle(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& vertex,const WBFL::Geometry::Point2d& to) const = 0;
+   virtual Float64 Area(const std::vector<WBFL::Geometry::Point2d>& points) const = 0;
+   virtual Float64 Distance(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to) const = 0;
+   virtual WBFL::COGO::Direction Direction(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to) const = 0;
+   virtual std::pair<Float64,WBFL::COGO::Direction> Inverse(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to) const = 0;
 
    // Locate
-   virtual HRESULT ByDistAngle(IPoint2d* from,IPoint2d* to,Float64 dist,VARIANT varAngle,Float64 offset,IPoint2d** point) const = 0;
-   virtual HRESULT ByDistDefAngle(IPoint2d* from,IPoint2d* to,Float64 dist,VARIANT varDefAngle,Float64 offset,IPoint2d** point) const = 0;
-   virtual HRESULT ByDistDir(IPoint2d* from,Float64 dist,VARIANT varDir,Float64 offset,IPoint2d** point) const = 0;
-   virtual HRESULT PointOnLine(IPoint2d* from,IPoint2d* to,Float64 dist,Float64 offset,IPoint2d** point) const = 0;
-   virtual HRESULT ParallelLineByPoints(IPoint2d* from,IPoint2d* to,Float64 offset,IPoint2d** p1,IPoint2d** p2) const = 0;
-   virtual HRESULT ParallelLineSegment(ILineSegment2d* ls,Float64 offset,ILineSegment2d** linesegment) const = 0;
+   virtual WBFL::Geometry::Point2d ByDistAngle(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 dist,const WBFL::COGO::Angle& angle,Float64 offset) const = 0;
+   virtual WBFL::Geometry::Point2d ByDistDefAngle(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 dist,const WBFL::COGO::Angle& defAngle,Float64 offset) const = 0;
+   virtual WBFL::Geometry::Point2d ByDistDir(const WBFL::Geometry::Point2d& from,Float64 dist,const WBFL::COGO::Direction& direction,Float64 offset) const = 0;
+   virtual WBFL::Geometry::Point2d PointOnLine(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 dist,Float64 offset) const = 0;
+   virtual std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> ParallelLineByPoints(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 offset) const = 0;
+   virtual WBFL::Geometry::LineSegment2d ParallelLineSegment(const WBFL::Geometry::LineSegment2d& segment,Float64 offset) const = 0;
 
    // Intersect
-   virtual HRESULT Bearings(IPoint2d* p1,VARIANT varDir1,Float64 offset1,IPoint2d* p2,VARIANT varDir2,Float64 offset2,IPoint2d** point) const = 0;
-   virtual HRESULT BearingCircle(IPoint2d* p1,VARIANT varDir,Float64 offset,IPoint2d* center,Float64 radius,IPoint2d* nearest,IPoint2d** point) const = 0;
-   virtual HRESULT Circles(IPoint2d* p1,Float64 r1,IPoint2d* p2,Float64 r2,IPoint2d* nearest,IPoint2d** point) const = 0;
-   virtual HRESULT LineByPointsCircle(IPoint2d* p1,IPoint2d* p2,Float64 offset,IPoint2d* center,Float64 radius,IPoint2d* nearest,IPoint2d** point) const = 0;
-   virtual HRESULT LinesByPoints(IPoint2d* p11,IPoint2d* p12,Float64 offset1,IPoint2d* p21,IPoint2d* p22,Float64 offset2,IPoint2d** point) const = 0;
-   virtual HRESULT Lines(ILineSegment2d* l1,Float64 offset1,ILineSegment2d* l2,Float64 offset2,IPoint2d** point) const = 0;
-   virtual HRESULT LineSegmentCircle(ILineSegment2d* pSeg,Float64 offset,IPoint2d* center,Float64 radius,IPoint2d* nearest, IPoint2d** point) const = 0;
+   virtual WBFL::Geometry::Point2d Bearings(const WBFL::Geometry::Point2d& p1,const WBFL::COGO::Direction& dir1,Float64 offset1,const WBFL::Geometry::Point2d& p2,const WBFL::COGO::Direction& dir2,Float64 offset2) const = 0;
+   virtual WBFL::Geometry::Point2d BearingCircle(const WBFL::Geometry::Point2d& p1,const WBFL::COGO::Direction& direction,Float64 offset,const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& nearest) const = 0;
+   virtual WBFL::Geometry::Point2d Circles(const WBFL::Geometry::Point2d& p1,Float64 r1,const WBFL::Geometry::Point2d& p2,Float64 r2,const WBFL::Geometry::Point2d& nearest) const = 0;
+   virtual WBFL::Geometry::Point2d LineByPointsCircle(const WBFL::Geometry::Point2d& p1,const WBFL::Geometry::Point2d& p2,Float64 offset,const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& nearest) const = 0;
+   virtual WBFL::Geometry::Point2d LinesByPoints(const WBFL::Geometry::Point2d& p11,const WBFL::Geometry::Point2d& p12,Float64 offset1,const WBFL::Geometry::Point2d& p21,const WBFL::Geometry::Point2d& p22,Float64 offset2) const = 0;
+   virtual WBFL::Geometry::Point2d Lines(const WBFL::Geometry::LineSegment2d& l1,Float64 offset1,const WBFL::Geometry::LineSegment2d& l2,Float64 offset2) const = 0;
+   virtual WBFL::Geometry::Point2d LineSegmentCircle(const WBFL::Geometry::LineSegment2d& segment,Float64 offset,const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& nearest) const = 0;
 
    // Project
-   virtual HRESULT PointOnLineByPoints(IPoint2d* pnt,IPoint2d* start,IPoint2d* end,Float64 offset,IPoint2d** point) const = 0;
-   virtual HRESULT PointOnLineSegment(IPoint2d* from,ILineSegment2d* seg,Float64 offset,IPoint2d** point) const = 0;
+   virtual WBFL::Geometry::Point2d PointOnLineByPoints(const WBFL::Geometry::Point2d& point,const WBFL::Geometry::Point2d& start,const WBFL::Geometry::Point2d& end,Float64 offset) const = 0;
+   virtual WBFL::Geometry::Point2d PointOnLineSegment(const WBFL::Geometry::Point2d& point,const WBFL::Geometry::LineSegment2d& segment,Float64 offset) const = 0;
 
    // Divide
-   virtual HRESULT Arc(IPoint2d* from, IPoint2d* vertex, IPoint2d* to,IndexType nParts,IPoint2dCollection** points) const = 0;
-   virtual HRESULT BetweenPoints(IPoint2d* from, IPoint2d* to,IndexType nParts,IPoint2dCollection** points) const = 0;
-   virtual HRESULT LineSegment(ILineSegment2d* seg,IndexType nParts,IPoint2dCollection** points) const = 0;
-	virtual HRESULT CompoundCurve(ICompoundCurve* curve, IndexType nParts, IPoint2dCollection** points) const = 0;
-   virtual HRESULT Path(IPath* pPath,IndexType nParts,Float64 start,Float64 end,IPoint2dCollection** points) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> Arc(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& vertex,const WBFL::Geometry::Point2d& to,IndexType nParts) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> BetweenPoints(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,IndexType nParts) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> LineSegment(const WBFL::Geometry::LineSegment2d& segment,IndexType nParts) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> CompoundCurve(const WBFL::COGO::CompoundCurve& curve,IndexType nParts) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> Path(const WBFL::COGO::Path& path,IndexType nParts,Float64 start,Float64 end) const = 0;
 
    // Tangent
-   virtual HRESULT External(IPoint2d* center1, Float64 radius1,IPoint2d* center2,Float64 radius2,TangentSignType sign, IPoint2d** t1,IPoint2d** t2) const = 0;
-   virtual HRESULT Cross(IPoint2d* center1, Float64 radius1,IPoint2d* center2, Float64 radius2, TangentSignType sign, IPoint2d** t1,IPoint2d** t2) const = 0;
-   virtual HRESULT Point(IPoint2d* center, Float64 radius,IPoint2d* point, TangentSignType sign, IPoint2d** tangent) const = 0;
+   virtual std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> External(const WBFL::Geometry::Point2d& center1,Float64 radius1,const WBFL::Geometry::Point2d& center2,Float64 radius2,WBFL::COGO::TangentSign sign) const = 0;
+   virtual std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> Cross(const WBFL::Geometry::Point2d& center1,Float64 radius1,const WBFL::Geometry::Point2d& center2,Float64 radius2,WBFL::COGO::TangentSign sign) const = 0;
+   virtual WBFL::Geometry::Point2d Point(const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& point,WBFL::COGO::TangentSign sign) const = 0;
 };
 
 #endif // INCLUDED_IFACE_ALIGNMENT_H_

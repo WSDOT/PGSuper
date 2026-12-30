@@ -27,8 +27,9 @@
 #include <PsgLib\ISupportIcon.h>
 #include <libraryFw\LibraryEntry.h>
 
-#include <WBFLTools.h>
-#include <WBFLGeometry.h>
+#include <GeomModel/Polygon.h>
+#include <memory>
+#include <vector>
 
 #include <System\SubjectT.h>
 
@@ -108,10 +109,11 @@ public:
    // Get the icon for this entry
    virtual HICON GetIcon() const;
 
-   void SetBarrierPoints(IPoint2dCollection* points);
-   void GetBarrierPoints(IPoint2dCollection** points) const;
+   void SetBarrierPoints(const std::vector<WBFL::Geometry::Point2d>& points);
+   const std::vector<WBFL::Geometry::Point2d>& GetBarrierPoints() const;
 
-   void CreatePolyShape(pgsTypes::TrafficBarrierOrientation orientation,IPolyShape** polyShape) const;
+   // Creates the shape of the barrier. The points define a barrier on the left side, they are mirrored for the right side.
+   std::shared_ptr<WBFL::Geometry::Polygon> CreatePolyShape(pgsTypes::TrafficBarrierOrientation orientation) const;
 
    void SetWeightMethod(WeightMethod method);
    WeightMethod GetWeightMethod() const;
@@ -136,17 +138,14 @@ protected:
    void CopyValuesAndAttributes(const TrafficBarrierEntry& rOther);
 
 private:
-   CComPtr<IPoint2dCollection> m_BarrierPoints;
+   std::vector<WBFL::Geometry::Point2d> m_BarrierPoints;
    WeightMethod m_WeightMethod;
    Float64 m_Weight;
    Float64 m_Ec;
    Float64 m_CurbOffset; // offset from face of barrier to "notional" curb line
    bool m_bStructurallyContinuous;
 
-   bool ComparePoints(IPoint2dCollection* points1,IPoint2dCollection* points2) const;
-   void CopyPoints(IPoint2dCollection* points1,IPoint2dCollection* points2);
-   void CopyPoints(IPoint2dCollection* points1,IPoint2dCollection* points2) const;
+   bool ComparePoints(const std::vector<WBFL::Geometry::Point2d>& points1,const std::vector<WBFL::Geometry::Point2d>& points2) const;
    void ConvertDimensionsToPoints(Float64 x1,Float64 x2,Float64 x3,Float64 x4,Float64 x5,Float64 y1,Float64 y2,Float64 y3);
-   void CreatePolyShape(pgsTypes::TrafficBarrierOrientation orientation,IPoint2dCollection* points,IPolyShape** polyShape) const;
 };
 

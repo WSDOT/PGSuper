@@ -26,6 +26,8 @@
 //
 #include <vector>
 #include <PGSuperTypes.h>
+#include <CoordGeom/CoordGeom.h>
+#include <optional>
 #include "Details.h"
 #include "ReactionLocation.h"
 #include <pgsExt\CamberMultipliers.h>
@@ -1035,10 +1037,10 @@ public:
    //  The elevation takes into account slab offsets and excess camber. Direction defines a transverse line passing through poi. 
    // Left and Right elevations are computed where the transverse line intersects the edges of the girder. 
    // If pDirection is nullptr, the transverse line is taken to be normal to the girder
-   virtual void GetTopGirderElevation(const pgsPointOfInterest& poi,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const = 0;
+   virtual void GetTopGirderElevation(const pgsPointOfInterest& poi,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const = 0;
 
    // Function below is only valid for direct haunch input. 
-   virtual void GetTopGirderElevationEx(const pgsPointOfInterest& poi,IntervalIndexType interval,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const = 0;
+   virtual void GetTopGirderElevationEx(const pgsPointOfInterest& poi,IntervalIndexType interval,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const = 0;
 
    // Finished elevation, ONLY for NO-DECK girders at time of the GCE
    // Returns the finished top of girder elevation for the left, center, and right edges of the girder at the specified poi. The elevation takes into
@@ -1046,7 +1048,7 @@ public:
    // where the transverse line intersects the edges of the girder. If pDirection is nullptr, the transverse line is taken to be normal to the girder.
    // The depth of the overlay is included if applied at or before the GCE (future overlays are not included), otherwise this method is the same
    // as GetTopGirderElevation for no-deck bridges
-   virtual void GetFinishedElevation(const pgsPointOfInterest& poi,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const = 0;
+   virtual void GetFinishedElevation(const pgsPointOfInterest& poi,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const = 0;
 
    // Finished elevation for direct haunch input. Elevation can only be checked at CL girder because this is a hard point where the haunch depth is input. 
    // Haunch is pliable at left & right locations, so we return haunch depth at left/center/right to be checked against fillet dimension.

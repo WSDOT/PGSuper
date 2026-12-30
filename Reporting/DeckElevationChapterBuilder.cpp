@@ -36,7 +36,6 @@
 #include <psgLib/SlabOffsetCriteria.h>
 #include <psgLib/SpecLibraryEntry.h>
 
-#include <WBFLCogo.h>
 
 using namespace WBFL::Reporter;
 
@@ -303,8 +302,7 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(Chapter * pChapte
    const int Center = 1;
    const int Right = 2;
 
-   CComPtr<IDirection> direction;
-   direction.CoCreateInstance(CLSID_Direction);
+   WBFL::COGO::Direction direction;
 
    LPCTSTR lpszLocation[] = { _T("Left"),_T("Center"),_T("Right") };
 
@@ -312,17 +310,17 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(Chapter * pChapte
    {
       PierIndexType startPierIdx = (PierIndexType)spanIdx;
       PierIndexType endPierIdx = startPierIdx + 1;
-      CComPtr<IDirection> brgStart, brgEnd;
-      pBridge->GetPierDirection(startPierIdx, &brgStart);
-      pBridge->GetPierDirection(endPierIdx, &brgEnd);
+      WBFL::COGO::Direction brgStart, brgEnd;
+      brgStart = pBridge->GetPierDirection(startPierIdx);
+      brgEnd = pBridge->GetPierDirection(endPierIdx);
 
       Float64 startBearing, endBearing;
-      brgStart->get_Value(&startBearing);
-      brgEnd->get_Value(&endBearing);
+      startBearing = brgStart.GetValue();
+      endBearing = brgEnd.GetValue();
 
       Float64 brgStep = (endBearing - startBearing) / 11; // 10th points so use 11
       Float64 bearing = startBearing;
-      direction->put_Value(bearing);
+      direction.SetValue(bearing);
 
       std::_tostringstream os;
       os << _T("Span ") << LABEL_SPAN(spanIdx) << std::endl;
@@ -375,14 +373,11 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(Chapter * pChapte
          GroupIndexType grpIdx = pBridge->GetGirderGroupIndex(spanIdx);
          CSegmentKey segmentKey(grpIdx, gdrIdx, 0);
 
-         CComPtr<IDirection> segmentNormal;
-         pBridge->GetSegmentNormal(segmentKey,&segmentNormal);
+         auto segmentNormal = pBridge->GetSegmentNormal(segmentKey);
 
-         CComPtr<IAngle> skewAngle;
-         direction->AngleBetween(segmentNormal, &skewAngle);
+         auto skewAngle = direction.AngleBetween(segmentNormal);
 
-         Float64 angle;
-         skewAngle->get_Value(&angle);
+         Float64 angle = skewAngle.GetValue();
 
          Float64 cos_angle = cos(angle);
 
@@ -417,15 +412,12 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(Chapter * pChapte
             pGirder->GetTopWidth(poi, &edge_offset[Left], &edge_offset[Right]);
 
             // CL Girder location
-            CComPtr<IPoint2d> point_on_cl_girder;
-            pBridge->GetPoint(poi, pgsTypes::pcLocal, &point_on_cl_girder);
+            auto point_on_cl_girder = pBridge->GetPoint(poi, pgsTypes::pcLocal);
 
             // compute location of left and right edge, using the direction of the "cut line"
-            CComPtr<IPoint2d> point_on_left_edge;
-            pGeometry->ByDistDir(point_on_cl_girder, edge_offset[Left] / cos_angle, CComVariant(direction), 0, &point_on_left_edge);
+            auto point_on_left_edge = pGeometry->ByDistDir(point_on_cl_girder, edge_offset[Left] / cos_angle, direction, 0);
 
-            CComPtr<IPoint2d> point_on_right_edge;
-            pGeometry->ByDistDir(point_on_cl_girder, -edge_offset[Right] / cos_angle, CComVariant(direction), 0, &point_on_right_edge);
+            auto point_on_right_edge = pGeometry->ByDistDir(point_on_cl_girder, -edge_offset[Right] / cos_angle, direction, 0);
 
             // get station and offset of left, center, and right locations
             std::array<Float64,3> station, offset;
@@ -435,7 +427,7 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(Chapter * pChapte
 
             // get parameters for finished elevation... for no deck, the finished elevation is the top of the girder
             std::array<Float64,3> finished_elevation;
-            pDeformedGirderGeometry->GetFinishedElevation(poi, direction, &finished_elevation[Left], &finished_elevation[Center], &finished_elevation[Right]);
+            pDeformedGirderGeometry->GetFinishedElevation(poi, std::make_optional(direction), &finished_elevation[Left], &finished_elevation[Center], &finished_elevation[Right]);
 
             for (int i = 0; i < 3; i++) // left, center, right
             {
@@ -453,7 +445,7 @@ void CDeckElevationChapterBuilder::BuildNoDeckElevationContent(Chapter * pChapte
 
             col++;
             bearing += brgStep;
-            direction->put_Value(bearing);
+            direction.SetValue(bearing);
          } // next poi
 
          row += 3 * row_step;

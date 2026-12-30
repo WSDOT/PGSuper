@@ -401,9 +401,9 @@ public:
 
    // IDeformedGirderGeometry
    Float64 GetTopGirderElevation(const pgsPointOfInterest& poi,const GDRCONFIG* pConfig = nullptr) const override;
-   void GetTopGirderElevation(const pgsPointOfInterest& poi,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const override;
-   void GetTopGirderElevationEx(const pgsPointOfInterest& poi,IntervalIndexType interval,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const override;
-   void GetFinishedElevation(const pgsPointOfInterest& poi,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const override;
+   void GetTopGirderElevation(const pgsPointOfInterest& poi,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const override;
+   void GetTopGirderElevationEx(const pgsPointOfInterest& poi,IntervalIndexType interval,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const override;
+   void GetFinishedElevation(const pgsPointOfInterest& poi,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const override;
    Float64 GetFinishedElevation(const pgsPointOfInterest& poi,IntervalIndexType interval,Float64* pLftHaunch,Float64* pCtrHaunch,Float64* pRgtHaunch) const override;
 
 // IBridgeDescriptionEventSink
@@ -595,8 +595,8 @@ private:
    std::shared_ptr<WBFL::Math::LinearFunction> GetUnrecoverableDeflectionVariables(sagInterval sagint,pgsTypes::BridgeAnalysisType bat,IntervalIndexType storageIntervalIdx,const CSegmentKey& segmentKey,Float64* pDeflectionFactor) const;
 
    // Girder elevations for A dimension haunch input, and for direct haunch input are computed differently
-   void GetTopGirderElevation4ADim(const pgsPointOfInterest& poi,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const;
-   void GetTopGirderElevationEx4DirectHaunch(const pgsPointOfInterest& poi,IntervalIndexType interval,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const;
+   void GetTopGirderElevation4ADim(const pgsPointOfInterest& poi,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const;
+   void GetTopGirderElevationEx4DirectHaunch(const pgsPointOfInterest& poi,IntervalIndexType interval,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const;
    Float64 GetTopCLGirderElevationEx4DirectHaunch(const pgsPointOfInterest& poi,IntervalIndexType interval) const;
 
    // Girder chord must be adjusted so that zero deflection occurs at segment chord datums for elevation comp's. These functions 

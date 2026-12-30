@@ -116,18 +116,15 @@ inline StrandIndexType GetNumRaisedStraightStrands(std::shared_ptr<IStrandGeomet
    if (pStrandGeometry->GetAreHarpedStrandsForcedStraight(segmentKey) && 0 < pStrandGeometry->GetStrandCount(segmentKey, pgsTypes::Harped))
    {
 
-      CComPtr<IPoint2dCollection> pPoints;
-      pStrandGeometry->GetStrandPositions(pois, pgsTypes::Harped, &pPoints);
+      auto pPoints = pStrandGeometry->GetStrandPositions(pois, pgsTypes::Harped);
       StrandIndexType Ns;
-      pPoints->get_Count(&Ns);
+      Ns = pPoints.size();
       StrandIndexType strandIdx;
       for (strandIdx = 0; strandIdx < Ns; strandIdx++)
       {
-         CComPtr<IPoint2d> strand_point;
-         pPoints->get_Item(strandIdx, &strand_point);
+         auto strand_point = pPoints[strandIdx];
 
-         Float64 y;
-         strand_point->get_Y(&y); // measured in Girder Section Coordinates
+         Float64 y = strand_point.Y(); // measured in Girder Section Coordinates
          y *= -1.0;
          if (y < kt)
          {

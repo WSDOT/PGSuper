@@ -1774,9 +1774,8 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
                }
    
                // location of strand from top of girder
-               CComPtr<IPoint2d> point;
-                  m_pStrandGeom->GetStrandPosition(poi, strandIdx, strandType, &point);
-               point->get_Y(&strand.Ys);
+               auto point = m_pStrandGeom->GetStrandPosition(poi, strandIdx, strandType);
+               strand.Ys = point.Y();
 
                strand.E = EStrand[strandType];
 
@@ -1915,10 +1914,9 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
                // vertical component of prestress
                if (!IsZero(tsDetails.dPi[pgsTypes::pftPostTensioning]))
                {
-                  CComPtr<IVector3d> slope;
-                  m_pSegmentTendonGeometry->GetSegmentTendonSlope(poi, ductIdx, &slope);
+                  auto slope = m_pSegmentTendonGeometry->GetSegmentTendonSlope(poi, ductIdx);
                   Float64 Y;
-                  slope->get_Y(&Y); // ignore lateral aspect of slope, if present.
+                  Y = slope.Y(); // ignore lateral aspect of slope, if present.
 
                   Float64 vz = IsZero(Y) ? 0.0 : GetVertShearFromSlope(1 / Y);
                   tsDetails.dVi[pgsTypes::pftPostTensioning] -= tsDetails.dPi[pgsTypes::pftPostTensioning] * vz;
@@ -2049,10 +2047,9 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
                // vertical component of prestress
                if (!IsZero(tsDetails.dPi[pgsTypes::pftPostTensioning]))
                {
-                  CComPtr<IVector3d> slope;
-                  m_pGirderTendonGeometry->GetGirderTendonSlope(poi, ductIdx, &slope);
+                  auto slope = m_pGirderTendonGeometry->GetGirderTendonSlope(poi, ductIdx);
                   Float64 Y;
-                  slope->get_Y(&Y);
+                  Y = slope.Y();
                   Float64 vz = IsZero(Y) ? 0.0 : GetVertShearFromSlope(1 / Y);
 
                   tsDetails.dVi[pgsTypes::pftPostTensioning] -= tsDetails.dPi[pgsTypes::pftPostTensioning] * vz;
@@ -3464,10 +3461,9 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
                      // Change in shear force due to change in vert component of prestress force
                      if (!IsZero(dPi))
                      {
-                        CComPtr<IVector3d> slope;
-                        m_pSegmentTendonGeometry->GetSegmentTendonSlope(poi, ductIdx, &slope);
+                        auto slope = m_pSegmentTendonGeometry->GetSegmentTendonSlope(poi, ductIdx);
                         Float64 Y;
-                        slope->get_Y(&Y); // ignore lateral aspect of slope, if present.
+                        Y = slope.Y(); // ignore lateral aspect of slope, if present.
 
                         Float64 vz = IsZero(Y) ? 0.0 : GetVertShearFromSlope(1 / Y);
 
@@ -3486,10 +3482,9 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
 
                      if (!IsZero(dPi))
                      {
-                        CComPtr<IVector3d> slope;
-                        m_pSegmentTendonGeometry->GetSegmentTendonSlope(poi, ductIdx, &slope);
+                        auto slope = m_pSegmentTendonGeometry->GetSegmentTendonSlope(poi, ductIdx);
                         Float64 Y;
-                        slope->get_Y(&Y); // ignore lateral aspect of slope, if present.
+                        Y = slope.Y(); // ignore lateral aspect of slope, if present.
 
                         Float64 vz = IsZero(Y) ? 0.0 : GetVertShearFromSlope(1 / Y);
 
@@ -3508,10 +3503,9 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
 
                      if (!IsZero(dPi))
                      {
-                        CComPtr<IVector3d> slope;
-                        m_pSegmentTendonGeometry->GetSegmentTendonSlope(poi, ductIdx, &slope);
+                        auto slope = m_pSegmentTendonGeometry->GetSegmentTendonSlope(poi, ductIdx);
                         Float64 Y;
-                        slope->get_Y(&Y); // ignore lateral aspect of slope, if present.
+                        Y = slope.Y(); // ignore lateral aspect of slope, if present.
 
                         Float64 vz = IsZero(Y) ? 0.0 : GetVertShearFromSlope(1 / Y);
 
@@ -3594,10 +3588,9 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
                      // Change in vertical component of prestress
                      if (!IsZero(dPi))
                      {
-                        CComPtr<IVector3d> slope;
-                        m_pGirderTendonGeometry->GetGirderTendonSlope(poi, ductIdx, &slope);
+                        auto slope = m_pGirderTendonGeometry->GetGirderTendonSlope(poi, ductIdx);
                         Float64 Y;
-                        slope->get_Y(&Y);
+                        Y = slope.Y();
                         Float64 vz = IsZero(Y) ? 0.0 : GetVertShearFromSlope(1 / Y);
 
                         tsDetails.dVi[pgsTypes::pftPostTensioning] += dPi * vz;
@@ -3615,10 +3608,9 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
 
                      if (!IsZero(dPi))
                      {
-                        CComPtr<IVector3d> slope;
-                        m_pGirderTendonGeometry->GetGirderTendonSlope(poi, ductIdx, &slope);
+                        auto slope = m_pGirderTendonGeometry->GetGirderTendonSlope(poi, ductIdx);
                         Float64 Y;
-                        slope->get_Y(&Y);
+                        Y = slope.Y();
                         Float64 vz = IsZero(Y) ? 0.0 : GetVertShearFromSlope(1 / Y);
 
                         tsDetails.dVi[pgsTypes::pftPostTensioning] += dPi * vz;
@@ -3636,10 +3628,9 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
 
                      if (!IsZero(dPi))
                      {
-                        CComPtr<IVector3d> slope;
-                        m_pGirderTendonGeometry->GetGirderTendonSlope(poi, ductIdx, &slope);
+                        auto slope = m_pGirderTendonGeometry->GetGirderTendonSlope(poi, ductIdx);
                         Float64 Y;
-                        slope->get_Y(&Y);
+                        Y = slope.Y();
                         Float64 vz = IsZero(Y) ? 0.0 : GetVertShearFromSlope(1 / Y);
 
                         tsDetails.dVi[pgsTypes::pftPostTensioning] += dPi * vz;
@@ -5240,12 +5231,10 @@ void TimeStepLossEngineer::ComputePrincipalStressInWeb(IntervalIndexType interva
    // segment ducts
    for (DuctIndexType ductIdx = 0; ductIdx < nSegmentDucts; ductIdx++)
    {
-      CComPtr<IPoint2d> pPoint;
-      m_pSegmentTendonGeometry->GetSegmentDuctPoint(poi, ductIdx, &pPoint);
+      auto pPoint = m_pSegmentTendonGeometry->GetSegmentDuctPoint(poi, ductIdx);
       if (pPoint)
       {
-         Float64 dY;
-         pPoint->get_Y(&dY);
+         Float64 dY = pPoint->Y();
 
          if (InRange(bot_y, dY, top_y)) // don't add unless in web elevation
          {
@@ -5262,12 +5251,10 @@ void TimeStepLossEngineer::ComputePrincipalStressInWeb(IntervalIndexType interva
    // girder ducts
    for (DuctIndexType ductIdx = 0; ductIdx < nGirderDucts; ductIdx++)
    {
-      CComPtr<IPoint2d> pPoint;
-      m_pGirderTendonGeometry->GetGirderDuctPoint(poi, ductIdx, &pPoint);
+      auto pPoint = m_pGirderTendonGeometry->GetGirderDuctPoint(poi, ductIdx);
       if (pPoint)
       {
-         Float64 dY;
-         pPoint->get_Y(&dY);
+         Float64 dY = pPoint->Y();
 
          if (InRange(bot_y, dY, top_y)) // don't add unless in web elevation
          {

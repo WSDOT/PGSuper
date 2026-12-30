@@ -162,25 +162,22 @@ void CStrandLocations::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
       const pgsPointOfInterest& leftPoi(vPoi.front());
       const pgsPointOfInterest& rightPoi(vPoi.back());
 
-      CComPtr<IPoint2dCollection> leftPoints, rightPoints;
-      pStrandGeometry->GetStrandPositions(leftPoi, pgsTypes::Straight, &leftPoints);
-      pStrandGeometry->GetStrandPositions(rightPoi, pgsTypes::Straight, &rightPoints);
+      std::vector<WBFL::Geometry::Point2d> leftPoints, rightPoints;
+      leftPoints = pStrandGeometry->GetStrandPositions(leftPoi, pgsTypes::Straight);
+      rightPoints = pStrandGeometry->GetStrandPositions(rightPoi, pgsTypes::Straight);
       RowIndexType row = p_table->GetNumberOfHeaderRows();
       for (StrandIndexType is = 0; is < Ns; is++, row++)
       {
          col = 0;
          (*p_table)(row,col++) << is+1;
 
-         CComPtr<IPoint2d> leftPoint;
-         leftPoints->get_Item(is, &leftPoint);
-         Float64 x,y;
-         leftPoint->Location(&x,&y);
+         auto leftPoint = leftPoints[is];
+         auto [x,y] = leftPoint.GetLocation();
          (*p_table)(row,col++) << dim.SetValue(x);
          (*p_table)(row,col++) << dim.SetValue(y);
 
-         CComPtr<IPoint2d> rightPoint;
-         rightPoints->get_Item(is, &rightPoint);
-         rightPoint->Location(&x, &y);
+         auto rightPoint = rightPoints[is];
+         std::tie(x,y) = rightPoint.GetLocation();
          (*p_table)(row, col++) << dim.SetValue(x);
          (*p_table)(row, col++) << dim.SetValue(y);
 
@@ -272,9 +269,9 @@ void CStrandLocations::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
       const pgsPointOfInterest& leftPoi(vPoi.front());
       const pgsPointOfInterest& rightPoi(vPoi.back());
 
-      CComPtr<IPoint2dCollection> leftPoints, rightPoints;
-      pStrandGeometry->GetStrandPositions(leftPoi, pgsTypes::Temporary, &leftPoints);
-      pStrandGeometry->GetStrandPositions(rightPoi, pgsTypes::Temporary, &rightPoints);
+      std::vector<WBFL::Geometry::Point2d> leftPoints, rightPoints;
+      leftPoints = pStrandGeometry->GetStrandPositions(leftPoi, pgsTypes::Temporary);
+      rightPoints = pStrandGeometry->GetStrandPositions(rightPoi, pgsTypes::Temporary);
 
       RowIndexType row = p_table->GetNumberOfHeaderRows();
       for (StrandIndexType is = 0; is < Nt; is++, row++)
@@ -282,16 +279,13 @@ void CStrandLocations::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
          col = 0;
          (*p_table)(row,col++) << is+1;
 
-         CComPtr<IPoint2d> leftPoint;
-         leftPoints->get_Item(is, &leftPoint);
-         Float64 x, y;
-         leftPoint->Location(&x, &y);
+         auto leftPoint = leftPoints[is];
+         auto [x,y] = leftPoint.GetLocation();
          (*p_table)(row, col++) << dim.SetValue(x);
          (*p_table)(row, col++) << dim.SetValue(y);
 
-         CComPtr<IPoint2d> rightPoint;
-         rightPoints->get_Item(is, &rightPoint);
-         rightPoint->Location(&x, &y);
+         auto rightPoint = rightPoints[is];
+         std::tie(x,y) = rightPoint.GetLocation();
          (*p_table)(row, col++) << dim.SetValue(x);
          (*p_table)(row, col++) << dim.SetValue(y);
 
@@ -449,18 +443,15 @@ void CStrandLocations::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
             (*p_table)(0,4) << COLHDR(_T("Debonded from") << rptNewLine << _T("Right End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
          }
 
-         CComPtr<IPoint2dCollection> spts;
-         pStrandGeometry->GetStrandPositions(vPoi[i], pgsTypes::Harped, &spts);
+         auto spts = pStrandGeometry->GetStrandPositions(vPoi[i], pgsTypes::Harped);
 
          RowIndexType row = p_table->GetNumberOfHeaderRows();
          StrandIndexType is;
          for (is = 0; is < Nh; is++,row++)
          {
             (*p_table)(row, 0) << is + 1;
-            CComPtr<IPoint2d> spt;
-            spts->get_Item(is, &spt);
-            Float64 x,y;
-            spt->Location(&x,&y);
+            auto spt = spts[is];
+            auto [x,y] = spt.GetLocation();
             (*p_table)(row,1) << dim.SetValue(x);
             (*p_table)(row,2) << dim.SetValue(y);
 

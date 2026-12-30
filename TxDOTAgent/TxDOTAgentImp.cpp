@@ -28,6 +28,7 @@
 #include <EAF/EAFStatusCenter.h>
 #include <EAF/EAFReportManager.h>
 #include <IFace\Project.h>
+#include <IFace\DocumentType.h>
 #include <IFace\Artifact.h>
 #include <IFace\Test1250.h>
 #include <IFace\GirderHandling.h>
@@ -103,6 +104,14 @@ bool CTxDOTAgentImp::Init()
 {
    EAF_AGENT_INIT;
    m_pBroker->AddMappedCLSID(CComBSTR("{360F7694-BE5B-4E97-864F-EF3575689C6E}"), CComBSTR("{3700B253-8489-457C-8A6D-D174F95C457C}"));
+
+   // The reports are for girders with one segment. They look for the middle of the span in every segment, and a segment of a
+   // spliced girder doesn't always have it. PGSplice doesn't have these reports (WSDOT, 2026-12-30).
+   GET_IFACE(IDocumentType,pDocType);
+   if (!pDocType->IsPGSuperDocument())
+   {
+      return true;
+   }
 
    // Register our reports
    GET_IFACE(IEAFReportManager,pRptMgr);

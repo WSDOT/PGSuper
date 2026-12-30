@@ -32,8 +32,6 @@
 #include "AnalysisAgent.h"
 #include "CLSID.h"
 
-#include <WBFLGeometry_i.c>
-#include <WBFLCogo_i.c>
 
 #include <WBFLLBAMAnalysisUtility_i.c>
 #include <WBFLLBAMAnalysis_i.c>

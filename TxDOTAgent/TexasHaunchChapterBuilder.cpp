@@ -48,7 +48,6 @@
 #include <psgLib/SlabOffsetCriteria.h>
 #include <psgLib/SpecLibraryEntry.h>
 
-#include <WBFLCogo.h>
 
 using namespace WBFL::Reporter;
 

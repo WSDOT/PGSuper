@@ -110,11 +110,11 @@ protected:
    void UpdateGirderTooltips();
    CString GetBarrierToolTip(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CRailingSystem* pRailingSystem);
 
-   void TrimSurface(IPoint2dCollection* pPoints,Float64 Xleft,Float64 Xright);
+   void TrimSurface(std::vector<WBFL::Geometry::Point2d>& points,Float64 Xleft,Float64 Xright);
 
-   std::shared_ptr<WBFL::DManip::iLineDisplayObject> CreateLineDisplayObject(IPoint2d* pntStart,IPoint2d* pntEnd);
+   std::shared_ptr<WBFL::DManip::iLineDisplayObject> CreateLineDisplayObject(const WBFL::Geometry::Point2d& pntStart,const WBFL::Geometry::Point2d& pntEnd);
 
-   void SkewGirderShape(Float64 skew, Float64 shear, IShape* pShape, IShape** ppSkewedShape);
+   std::shared_ptr<WBFL::Geometry::Shape> SkewGirderShape(Float64 skew, Float64 shear, std::shared_ptr<WBFL::Geometry::Shape> shape);
 
    typedef std::map<CGirderKey,IDType> GirderIDCollection;
    GirderIDCollection m_GirderIDs; // maps girder keys into DMANIP display object IDs

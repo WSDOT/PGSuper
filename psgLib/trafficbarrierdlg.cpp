@@ -49,8 +49,6 @@ CTrafficBarrierDlg::CTrafficBarrierDlg(bool allowEditing,
 	m_Name = _T("");
 	//}}AFX_DATA_INIT
 
-   m_BarrierPoints.CoCreateInstance(CLSID_Point2dCollection);
-
    m_Ec = WBFL::Units::ConvertToSysUnits(WBFL::LRFD::ConcreteUtil::ModE(WBFL::Materials::ConcreteType::Normal, 4.0,155.0,false),WBFL::Units::Measure::KSI);
 
    m_bStructurallyContinuous = false;
@@ -80,7 +78,7 @@ void CTrafficBarrierDlg::DoDataExchange(CDataExchange* pDX)
 
    if ( pDX->m_bSaveAndValidate )
    {
-      m_PointsGrid.DownloadData(pDX,m_BarrierPoints);
+      m_BarrierPoints = m_PointsGrid.DownloadData(pDX);
    }
    else
    {
@@ -208,16 +206,12 @@ void CTrafficBarrierDlg::OnView()
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
-   UpdateData(TRUE);
+   if (!UpdateData(TRUE)) return; // the user was told what is wrong
 
    TrafficBarrierEntry entry;
    entry.SetBarrierPoints(m_BarrierPoints);
 
-   CComPtr<IPolyShape> polyshape;
-   entry.CreatePolyShape(pgsTypes::tboLeft,&polyshape);
-   CComQIPtr<IShape> shape(polyshape);
-
-   CTrafficBarrierViewDialog dlg(shape,this);
+   CTrafficBarrierViewDialog dlg(entry.CreatePolyShape(pgsTypes::tboLeft),this);
    dlg.DoModal();
 }
 

@@ -127,10 +127,9 @@ Chapter* CGirderTendonGeometryChapterBuilder::Build(const std::shared_ptr<const 
 			   {
 				   ductOffset = pTendonGeom->GetGirderDuctOffset(stressTendonIntervalIdx, poi, ductIdx);
 
-				   CComPtr<IVector3d> slope;
-				   pTendonGeom->GetGirderTendonSlope(poi, ductIdx, &slope);
-				   slope->get_X(&slopeX);
-				   slope->get_Y(&slopeY);
+				   auto slope = pTendonGeom->GetGirderTendonSlope(poi, ductIdx);
+				   slopeX = slope.X();
+				   slopeY = slope.Y();
 
                tendon_ecc = pTendonGeom->GetGirderTendonEccentricity(stressTendonIntervalIdx, poi, ductIdx);
 

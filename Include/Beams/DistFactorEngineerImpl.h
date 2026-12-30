@@ -22,7 +22,6 @@
 
 #pragma once
 
-#include <WBFLCogo.h>
 #include <Beams/BeamsExp.h>
 
 #include <IFace/Tools.h>
@@ -794,22 +793,22 @@ namespace PGS
          PierIndexType next_pier = INVALID_INDEX;
          GetIndicies(spanKey.spanIndex,dfType,curr_span,curr_pier,prev_span,next_span,prev_pier,next_pier);
 
-         CComPtr<IAngle> skew1, skew2;
+         WBFL::COGO::Angle skew1, skew2;
          if ( dfType == DFParam::Span )
          {
             // if this is a span DF... use the skews at each end
-            pBridge->GetPierSkew(prev_pier,&skew1);
-            pBridge->GetPierSkew(next_pier,&skew2);
+            skew1 = pBridge->GetPierSkew(prev_pier);
+            skew2 = pBridge->GetPierSkew(next_pier);
          }
          else
          {
             // if this is a pier DF... use the skew at this pier
-            pBridge->GetPierSkew(curr_pier,&skew1);
-            pBridge->GetPierSkew(curr_pier,&skew2);
+            skew1 = pBridge->GetPierSkew(curr_pier);
+            skew2 = pBridge->GetPierSkew(curr_pier);
          }
 
-         skew1->get_Value(&(pDetails->skew1));
-         skew2->get_Value(&(pDetails->skew2));
+         pDetails->skew1 = skew1.GetValue();
+         pDetails->skew2 = skew2.GetValue();
       }
 
       template <class T>

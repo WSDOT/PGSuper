@@ -307,35 +307,24 @@ bool CGirderStrandGrid::GetRowData(ROWCOL nRow, Float64* pX, Float64* pY)
    return true;
 }
 
-void CGirderStrandGrid::FillGrid(IPoint2dCollection* points)
+void CGirderStrandGrid::FillGrid(const std::vector<WBFL::Geometry::Point2d>& points)
 {
    GetParam()->SetLockReadOnly(FALSE);
-   IndexType count;
-   points->get_Count(&count);
-   if (0 < count)
+   if (!points.empty())
    {
       // size grid
-      for (IndexType i = 0; i < count; i++)
+      for (IndexType i = 0; i < points.size(); i++)
       {
 	      Insertrow();
       }
 
       // fill grid
       ROWCOL nRow=1;
-      CComPtr<IPoint2d> point;
-      CComPtr<IEnumPoint2d> enumpoints;
-      points->get__Enum(&enumpoints);
-      while ( enumpoints->Next(1,&point,nullptr) != S_FALSE )
+      for (const auto& point : points)
       {
-         Float64 x,y;
-         point->get_X(&x);
-         point->get_Y(&y);
-
-         SetValueRange(CGXRange(nRow, 1), x);
-         SetValueRange(CGXRange(nRow, 2), y);
+         SetValueRange(CGXRange(nRow, 1), point.X());
+         SetValueRange(CGXRange(nRow, 2), point.Y());
          nRow++;
-
-         point.Release();
       }
    }
 

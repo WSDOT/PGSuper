@@ -31,7 +31,8 @@
 #include <Details.h>
 
 #include <WBFLTools.h>
-#include <WBFLGeometry.h>
+#include <GeomModel/GeomModel.h>
+#include <CoordGeom/CoordGeom.h>
 
 #include <PsgLib\LongRebarInstance.h>
 #include <PsgLib\CastDeckActivity.h>
@@ -71,8 +72,6 @@ class CPierData2;
 interface IRCBeam2Ex;
 class IEAFDisplayUnits;
 
-interface IDirection;
-interface IAngle;
 
 class ISegmentLiftingDesignPointsOfInterest;
 class ISegmentHaulingDesignPointsOfInterest;
@@ -163,6 +162,37 @@ struct InterfaceShearWidthDetails
    MatingSurfaceIndexType nMatingSurfaces{ 0 };
 };
 
+// Points on the line of a pier or a temporary support
+struct PierPoints
+{
+   WBFL::Geometry::Point2d Left;      // intersection with the left edge of deck
+   WBFL::Geometry::Point2d Alignment; // intersection with the alignment
+   WBFL::Geometry::Point2d Bridge;    // intersection with the bridge line
+   WBFL::Geometry::Point2d Right;     // intersection with the right edge of deck
+};
+
+// Points on the centerline of a segment
+struct SegmentEndPoints
+{
+   WBFL::Geometry::Point2d Pier1; // intersection with the support line at the start of the segment
+   WBFL::Geometry::Point2d End1;  // start of the segment
+   WBFL::Geometry::Point2d Brg1;  // intersection with the bearing line at the start of the segment
+   WBFL::Geometry::Point2d Brg2;  // intersection with the bearing line at the end of the segment
+   WBFL::Geometry::Point2d End2;  // end of the segment
+   WBFL::Geometry::Point2d Pier2; // intersection with the support line at the end of the segment
+};
+
+// Points at the ends of a segment that define its outline in plan. Left and right are looking ahead on station.
+struct SegmentPlanPoints
+{
+   WBFL::Geometry::Point2d End1Left;
+   WBFL::Geometry::Point2d End1;
+   WBFL::Geometry::Point2d End1Right;
+   WBFL::Geometry::Point2d End2Right;
+   WBFL::Geometry::Point2d End2;
+   WBFL::Geometry::Point2d End2Left;
+};
+
 struct DeckOverhangDetails
 {
    Float64 Overhang{ 0.0 };             // horizontal distance from CL of the exterior web of the exterior girder to the edge of deck
@@ -173,7 +203,7 @@ struct DeckOverhangDetails
                                         // as the overhang
    bool bExists{ true };                // false when Overhang <= WebThickness/2, that is, when the edge of deck
                                         // does not reach past the exterior face of the exterior web
-   CComPtr<IPoint2d> pntDeckEdge;       // point where the measurement line intersects the edge of deck
+   WBFL::Geometry::Point2d pntDeckEdge;       // point where the measurement line intersects the edge of deck
    pgsPointOfInterest Poi;              // point of interest on the exterior girder where the overhang was measured
 };
 
@@ -379,16 +409,16 @@ public:
    virtual Float64 GetCLPierToSegmentEndDistance(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType,pgsTypes::MeasurementType measure) const = 0;
 
    // Returns the direction of a segment
-   virtual void GetSegmentBearing(const CSegmentKey& segmentKey, IDirection** ppBearing) const = 0;
+   virtual WBFL::COGO::Direction GetSegmentBearing(const CSegmentKey& segmentKey) const = 0;
 
    // Returns the direction of a segment normal
-   virtual void GetSegmentNormal(const CSegmentKey& segmentKey, IDirection** ppNormal) const = 0;
+   virtual WBFL::COGO::Direction GetSegmentNormal(const CSegmentKey& segmentKey) const = 0;
 
    // Returns the angle between a segment and the CL of its supporting element (pier or temporary support)
-   virtual void GetSegmentAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType,IAngle** ppAngle) const = 0;
+   virtual WBFL::COGO::Angle GetSegmentAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType) const = 0;
 
    // Returns the angle between the plane of the end face of a segment and its centerline
-   virtual void GetSegmentSkewAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType,IAngle** ppAngle) const = 0;
+   virtual WBFL::COGO::Angle GetSegmentSkewAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType) const = 0;
 
    // Returns the key for the segment that crosses the pier
    virtual CSegmentKey GetSegmentAtPier(PierIndexType pierIdx,const CGirderKey& girderKey) const = 0;
@@ -403,10 +433,10 @@ public:
    virtual Float64 GetSegmentOffset(const CSegmentKey& segmentKey,Float64 station) const = 0;
 
    // Returns a point on a segment, located at Xpoi from the start of the segment
-   virtual void GetPoint(const CSegmentKey& segmentKey,Float64 Xpoi,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const = 0;
+   virtual WBFL::Geometry::Point2d GetPoint(const CSegmentKey& segmentKey,Float64 Xpoi,pgsTypes::PlanCoordinateType pcType) const = 0;
 
    // Returns a point on a segment at a point of interest
-   virtual void GetPoint(const pgsPointOfInterest& poi,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const = 0;
+   virtual WBFL::Geometry::Point2d GetPoint(const pgsPointOfInterest& poi,pgsTypes::PlanCoordinateType pcType) const = 0;
 
    // Returns station and offset for a point on a segment
    virtual void GetStationAndOffset(const CSegmentKey& segmentKey,Float64 Xpoi,Float64* pStation,Float64* pOffset) const = 0;
@@ -415,10 +445,10 @@ public:
    virtual void GetStationAndOffset(const pgsPointOfInterest& poi,Float64* pStation,Float64* pOffset) const = 0;
 
    // Computes the intersection point of a segment and a pier. Returns true if the intersection is found
-   virtual bool GetSegmentPierIntersection(const CSegmentKey& segmentKey,PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const = 0;
+   virtual std::optional<WBFL::Geometry::Point2d> GetSegmentPierIntersection(const CSegmentKey& segmentKey,PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType) const = 0;
 
    // Computes the intersection point of a segment and a temporary support. Returns true if the intersection is found
-   virtual bool GetSegmentTempSupportIntersection(const CSegmentKey& segmentKey,SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const = 0;
+   virtual std::optional<WBFL::Geometry::Point2d> GetSegmentTempSupportIntersection(const CSegmentKey& segmentKey,SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType) const = 0;
 
    // Returns true if the girder is in an interior girder
    virtual bool IsInteriorGirder(const CGirderKey& girderKey) const = 0;
@@ -491,7 +521,7 @@ public:
    virtual void GetClosureJointSize(const CClosureKey& closureKey,Float64* pLeft,Float64* pRight) const = 0;
 
    // Returns the angle between segments that are joined at this closure joint
-   virtual void GetAngleBetweenSegments(const CClosureKey& closureKey,IAngle** ppAngle) const = 0;
+   virtual WBFL::COGO::Angle GetAngleBetweenSegments(const CClosureKey& closureKey) const = 0;
 
    ///////////////////////////////////////////////////
    // Diaphragms
@@ -618,20 +648,20 @@ public:
    virtual Float64 GetLeftOverlayToeOffset(const pgsPointOfInterest& poi) const = 0;
    virtual Float64 GetRightOverlayToeOffset(const pgsPointOfInterest& poi) const = 0;
 
-   virtual void GetSlabPerimeter(IndexType nPoints,pgsTypes::PlanCoordinateType pcType,IPoint2dCollection** points) const = 0;
-   virtual void GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType endSpanIdx,IndexType nPoints,pgsTypes::PlanCoordinateType pcType,IPoint2dCollection** points) const = 0;
-   virtual void GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstart, PierIndexType endPierIdx, Float64 Xend, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, IPoint2dCollection** points) const = 0;
-   virtual void GetSpanPerimeter(SpanIndexType spanIdx,IndexType nPoints,pgsTypes::PlanCoordinateType pcType,IPoint2dCollection** points) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetSlabPerimeter(IndexType nPoints,pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType endSpanIdx,IndexType nPoints,pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstart, PierIndexType endPierIdx, Float64 Xend, IndexType nPoints, pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetSpanPerimeter(SpanIndexType spanIdx,IndexType nPoints,pgsTypes::PlanCoordinateType pcType) const = 0;
 
-   virtual void GetLeftSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const = 0;
-   virtual void GetLeftSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const = 0;
-   virtual void GetRightSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const = 0;
-   virtual void GetRightSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const = 0;
+   virtual WBFL::Geometry::Point2d GetLeftSlabEdgePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual WBFL::Geometry::Point3d GetLeftSlabEdgePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual WBFL::Geometry::Point2d GetRightSlabEdgePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual WBFL::Geometry::Point3d GetRightSlabEdgePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const = 0;
 
-   virtual void GetLeftCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const = 0;
-   virtual void GetLeftCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const = 0;
-   virtual void GetRightCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const = 0;
-   virtual void GetRightCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const = 0;
+   virtual WBFL::Geometry::Point2d GetLeftCurbLinePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual WBFL::Geometry::Point3d GetLeftCurbLinePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual WBFL::Geometry::Point2d GetRightCurbLinePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual WBFL::Geometry::Point3d GetRightCurbLinePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const = 0;
 
    // Distance from Roadway surface to girder top chord. This is adjusted for temp support elevation adjustments, if applicable.
    virtual Float64 GetRoadwayToTopGirderChordDistance(const pgsPointOfInterest& poi) const = 0;
@@ -651,8 +681,8 @@ public:
    // Gets the perimeter of the deck casting region.
    // If startSpanIdx or endSpanIdx is specified, the perimeter of the region is constrained by the piers at the boundaries of this spans
    // To get the full region, use ALL_SPANS for startSpanIdx and endSpanIdx
-   virtual void GetDeckCastingRegionPerimeter(IndexType regionIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity, IPoint2dCollection** ppPoints) const = 0;
-   virtual void GetDeckCastingRegionPerimeter(IndexType regionIdx, SpanIndexType startSpanIdx, SpanIndexType endSpanIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity, IPoint2dCollection** ppPoints) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetDeckCastingRegionPerimeter(IndexType regionIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetDeckCastingRegionPerimeter(IndexType regionIdx, SpanIndexType startSpanIdx, SpanIndexType endSpanIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity) const = 0;
 
    ///////////////////////////////////////////////////
    // Pier data
@@ -661,9 +691,9 @@ public:
    virtual Float64 GetPierStation(PierIndexType pierIdx) const = 0;
    virtual Float64 GetBearingStation(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace) const = 0;
    virtual void GetWorkingPointLocation(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace,const CGirderKey& girderKey,Float64* pStation,Float64* pOffset) const = 0;
-   virtual void GetPierDirection(PierIndexType pierIdx,IDirection** ppDirection) const = 0;
-   virtual void GetPierSkew(PierIndexType pierIdx,IAngle** ppAngle) const = 0;
-   virtual void GetPierPoints(PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** left,IPoint2d** alignment,IPoint2d** bridge,IPoint2d** right) const = 0;
+   virtual WBFL::COGO::Direction GetPierDirection(PierIndexType pierIdx) const = 0;
+   virtual WBFL::COGO::Angle GetPierSkew(PierIndexType pierIdx) const = 0;
+   virtual PierPoints GetPierPoints(PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType) const = 0;
    virtual void IsContinuousAtPier(PierIndexType pierIdx,bool* pbLeft,bool* pbRight) const = 0;
    virtual void IsIntegralAtPier(PierIndexType pierIdx,bool* pbLeft,bool* pbRight) const = 0;
 
@@ -697,13 +727,13 @@ public:
 
    virtual Float64 GetDeckThickness() const = 0;
     // Returns the cross beam profile in Pier Coordinates
-   virtual void GetUpperXBeamProfile(PierIndexType pierIdx, IShape** ppShape) const = 0;
-   virtual void GetUpperXBeamProfile(const CPierData2& pierData, IPoint2dCollection** ppPoints) const = 0;
-   virtual void GetLowerXBeamProfile(PierIndexType pierIdx, IShape** ppShape) const = 0;
-   virtual void GetLowerXBeamProfile(const CPierData2& pierData, IPoint2dCollection** ppPoints) const = 0;
-   virtual void GetBottomXBeamProfile(const CPierData2& pierData, IPoint2dCollection** ppPoints) const = 0;
-   virtual void GetXBeamProfile(const CPierData2& pierData, pgsTypes::Stage stage, IShape** ppShape) const = 0;
-   virtual void GetPierBottomSurface(const CPierData2& pierData, IPoint2dCollection** ppPoints) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetUpperXBeamProfile(PierIndexType pierIdx) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetUpperXBeamProfile(const CPierData2& pierData) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetLowerXBeamProfile(PierIndexType pierIdx) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetLowerXBeamProfile(const CPierData2& pierData) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetBottomXBeamProfile(const CPierData2& pierData) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetXBeamProfile(const CPierData2& pierData, pgsTypes::Stage stage) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetPierBottomSurface(const CPierData2& pierData) const = 0;
    virtual Float64 ConvertPierToCurbLineCoordinate(PierIndexType pierIdx, Float64 Xpier) const = 0;
    virtual Float64 ConvertPierToCurbLineCoordinate(const CPierData2& pierData, Float64 Xpier) const = 0;
    virtual Float64 GetElevation(PierIndexType pierIdx, Float64 Xcl) const = 0;
@@ -714,10 +744,10 @@ public:
    virtual Float64 ConvertCurbLineToPierCoordinate(const CPierData2& pierData, Float64 Xcl) const = 0;
    virtual Float64 ConvertCurbLineToCrossBeamCoordinate(const CPierData2& pierData, Float64 Xcl) const = 0;
    virtual Float64 ConvertPierToCrossBeamCoordinate(const CPierData2& pierData, Float64 Xpier) const = 0;
-   virtual void GetXBeamShape(PierIndexType pierIdx, pgsTypes::Stage stage, Float64 Xxb, IShape** ppShape) const = 0;
-   virtual void GetXBeamShape(const CPierData2& pierData, pgsTypes::Stage stage, Float64 Xxb, IShape** ppShape) const = 0;
-   virtual void GetUpperXBeamShape(const CPierData2& pierData, Float64 Xxb, IShape** ppShape) const = 0;
-   virtual void GetLowerXBeamShape(const CPierData2& pierData, Float64 Xxb, IShape** ppShape) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetXBeamShape(PierIndexType pierIdx, pgsTypes::Stage stage, Float64 Xxb) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetXBeamShape(const CPierData2& pierData, pgsTypes::Stage stage, Float64 Xxb) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetUpperXBeamShape(const CPierData2& pierData, Float64 Xxb) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetLowerXBeamShape(const CPierData2& pierData, Float64 Xxb) const = 0;
    virtual void GetUpperXBeamDimensions(PierIndexType pierIdx, Float64* pd, Float64* pw) const = 0;
    virtual void GetUpperXBeamDimensions(const CPierData2& pierData, Float64* pd, Float64* pw) const = 0;
    virtual Float64 GetPierDepth(PierIndexType pierIdx, pgsTypes::Stage stage, Float64 xLoc) const = 0;
@@ -771,7 +801,7 @@ public:
    // gets the segment keys for the segments framing into the left and right side of a temporary support
    virtual void GetSegmentsAtTemporarySupport(GirderIndexType gdrIdx,SupportIndexType tsIdx,CSegmentKey* pLeftSegmentKey,CSegmentKey* pRightSegmentKey) const = 0;
 
-   virtual void GetTemporarySupportDirection(SupportIndexType tsIdx,IDirection** ppDirection) const = 0;
+   virtual WBFL::COGO::Direction GetTemporarySupportDirection(SupportIndexType tsIdx) const = 0;
 
    virtual Float64 GetTemporarySupportStation(SupportIndexType tsIdx) const = 0;
 
@@ -1239,9 +1269,9 @@ public:
    virtual WBFL::Geometry::Point2d GetEccentricity(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StrandType strandType, const GDRCONFIG* pConfig=nullptr) const = 0;
 
    // gets a profile view of a strand
-   virtual void GetStrandProfile(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType, StrandIndexType strandIdx, IPoint2dCollection** ppProfilePoints) const = 0;
-   virtual void GetStrandProfile(const CPrecastSegmentData* pSegment, const CStrandData* pStrands, pgsTypes::StrandType strandType, StrandIndexType strandIdx, IPoint2dCollection** ppProfilePoints) const = 0;
-   virtual void GetStrandCGProfile(const CSegmentKey& segmentKey, bool bIncTemp, IPoint2dCollection** ppProfilePoints) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetStrandProfile(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType, StrandIndexType strandIdx) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetStrandProfile(const CPrecastSegmentData* pSegment, const CStrandData* pStrands, pgsTypes::StrandType strandType, StrandIndexType strandIdx) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetStrandCGProfile(const CSegmentKey& segmentKey, bool bIncTemp) const = 0;
 
    // Returns the steepest slope at a point of interest for the harped strands. Slope is in the form 1:n (rise:run). This method returns n.
    // Slopes upward to the right have positive value (Slope is < 0 at left end of girder and > 0 at right end of girder
@@ -1280,8 +1310,8 @@ public:
    virtual StrandIndexType GetPreviousNumPermanentStrands(const CSegmentKey& segmentKey,StrandIndexType curNum) const = 0;
    virtual StrandIndexType GetPreviousNumPermanentStrands(LPCTSTR strGirderName,StrandIndexType curNum) const = 0;
    // Compute strand Indices as in girder library for given filled strands
-   virtual void ComputePermanentStrandIndices(const CSegmentKey& segmentKey, pgsTypes::StrandType strType, IIndexArray** permIndices) const = 0;
-   virtual void ComputePermanentStrandIndices(LPCTSTR strGirderName,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType strType, IIndexArray** permIndices) const = 0;
+   virtual std::vector<StrandIndexType> ComputePermanentStrandIndices(const CSegmentKey& segmentKey, pgsTypes::StrandType strType) const = 0;
+   virtual std::vector<StrandIndexType> ComputePermanentStrandIndices(LPCTSTR strGirderName,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType strType) const = 0;
 
    // Functions to compute ordered strand filling for straight/harped/temporary fill orders
    virtual bool IsValidNumStrands(const CSegmentKey& segmentKey,pgsTypes::StrandType type,StrandIndexType curNum) const = 0;
@@ -1316,11 +1346,11 @@ public:
 
    virtual Float64 GetJackingStress(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType, const GDRCONFIG* pConfig = nullptr) const = 0;
 
-   virtual void GetStrandPosition(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType type, IPoint2d** ppPoint) const = 0;
-   virtual void GetStrandPositions(const pgsPointOfInterest& poi, pgsTypes::StrandType type, IPoint2dCollection** ppPoints) const = 0;
-   virtual void GetStrandPositionEx(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType type, const PRESTRESSCONFIG& rconfig,IPoint2d** ppPoint) const = 0;
-   virtual void GetStrandPositionsEx(const pgsPointOfInterest& poi,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType type, IPoint2dCollection** ppPoints) const = 0; 
-   virtual void GetStrandPositionsEx(LPCTSTR strGirderName, Float64 HgStart,Float64 HgHp1,Float64 HgHp2,Float64 HgEnd,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType type, pgsTypes::MemberEndType endType, IPoint2dCollection** ppPoints) const = 0;
+   virtual WBFL::Geometry::Point2d GetStrandPosition(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType type) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetStrandPositions(const pgsPointOfInterest& poi, pgsTypes::StrandType type) const = 0;
+   virtual WBFL::Geometry::Point2d GetStrandPositionEx(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType type, const PRESTRESSCONFIG& rconfig) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetStrandPositionsEx(const pgsPointOfInterest& poi,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType type) const = 0; 
+   virtual std::vector<WBFL::Geometry::Point2d> GetStrandPositionsEx(LPCTSTR strGirderName, Float64 HgStart,Float64 HgHp1,Float64 HgHp2,Float64 HgEnd,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType type, pgsTypes::MemberEndType endType) const = 0;
 
    // Harped strands can be forced to be straight along their length
    virtual bool GetAreHarpedStrandsForcedStraight(const CSegmentKey& segmentKey) const = 0;
@@ -1392,8 +1422,8 @@ public:
    virtual bool CanDebondStrands(const CSegmentKey& segmentKey,pgsTypes::StrandType strandType) const = 0; // can debond any of the strands?
    virtual bool CanDebondStrands(LPCTSTR strGirderName,pgsTypes::StrandType strandType) const = 0; // can debond any of the strands?
    // returns long array of the same length as GetStrandPositions. 0==not debondable
-   virtual void ListDebondableStrands(const CSegmentKey& segmentKey,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType, IIndexArray** list) const = 0;
-   virtual void ListDebondableStrands(LPCTSTR strGirderName,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType, IIndexArray** list) const = 0; 
+   virtual std::vector<bool> ListDebondableStrands(const CSegmentKey& segmentKey,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType) const = 0;
+   virtual std::vector<bool> ListDebondableStrands(LPCTSTR strGirderName,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType) const = 0; 
 
    // Returns the indices of rows that have debonding
    virtual std::vector<RowIndexType> GetRowsWithDebonding(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType, const GDRCONFIG* pConfig = nullptr) const = 0;
@@ -1410,10 +1440,10 @@ public:
    // If LRFD 5.9.4.3.3 Item I applies (Single web, flange section, eg. I-Beam), the fraction of debonded strands is stored in pFraDebonded and the bottom flange to web width ratio is stored in pBottomFlangeToWebWidthRatio, otherwise
    // these parameters are invalid
    // Strands must be completely within the region for the "most be bonded" requirement to apply
-   virtual std::vector<CComPtr<IRect2d>> GetWebWidthProjectionsForDebonding(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType,Float64* pFraDebonded,Float64* pBottomFlangeToWebWidthRatio) const = 0;
-   virtual std::vector<CComPtr<IRect2d>> GetWebWidthProjectionsForDebonding(const pgsPointOfInterest& poi, bool bAlwaysReturnWebRegions, Float64* pFraDebonded, Float64* pBottomFlangeToWebWidthRatio) const = 0;
+   virtual std::vector<WBFL::Geometry::Rect2d> GetWebWidthProjectionsForDebonding(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType,Float64* pFraDebonded,Float64* pBottomFlangeToWebWidthRatio) const = 0;
+   virtual std::vector<WBFL::Geometry::Rect2d> GetWebWidthProjectionsForDebonding(const pgsPointOfInterest& poi, bool bAlwaysReturnWebRegions, Float64* pFraDebonded, Float64* pBottomFlangeToWebWidthRatio) const = 0;
 
-   virtual std::vector<CComPtr<IRect2d>> GetWebWidthProjections(const pgsPointOfInterest& poi) const = 0;
+   virtual std::vector<WBFL::Geometry::Rect2d> GetWebWidthProjections(const pgsPointOfInterest& poi) const = 0;
 
    // Functions to compute harped strand offsets based on available measurement types
    // Absolute offset is distance that raw strand grid locations are to be moved.
@@ -1515,7 +1545,7 @@ public:
    // are based on the section properties model defined in the project criteria
    virtual Float64 GetHg(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const = 0;
    virtual Float64 GetAg(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
-   virtual void GetCentroid(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, IPoint2d** ppCG) const = 0;
+   virtual WBFL::Geometry::Point2d GetCentroid(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const = 0;
    virtual Float64 GetIxx(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
    virtual Float64 GetIyy(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
    virtual Float64 GetIxy(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
@@ -1523,6 +1553,8 @@ public:
    virtual Float64 GetXright(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const = 0;
    virtual Float64 GetY(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig = nullptr) const = 0;
    virtual Float64 GetS(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation location, const GDRCONFIG* pConfig = nullptr) const = 0;
+   // Kern of the section, measured from its centroid. Prestressing at Kb below the centroid causes zero stress at the top, at Kt above the centroid zero stress at the
+   // bottom of the girder. The top is the top of the girder. It is the top of the composite deck if tendons are stressed after the deck is composite.
    virtual Float64 GetKt(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
    virtual Float64 GetKb(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
    virtual Float64 GetEIx(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const = 0;
@@ -1531,7 +1563,7 @@ public:
    // are based on the specified section property type
    virtual Float64 GetHg(pgsTypes::SectionPropertyType spType,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const = 0;
    virtual Float64 GetAg(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
-   virtual void GetCentroid(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, IPoint2d** ppCG) const = 0;
+   virtual WBFL::Geometry::Point2d GetCentroid(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const = 0;
    virtual Float64 GetIxx(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
    virtual Float64 GetIyy(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
    virtual Float64 GetIxy(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const = 0;
@@ -1622,7 +1654,7 @@ class IShapes
 {
 public:
    // returns the raw shape of the segment. Indices are locations for main girder shape and slab in the composite shape
-   virtual void GetSegmentShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bOrient,pgsTypes::SectionCoordinateType coordinateType,IShape** ppShape, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetSegmentShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bOrient,pgsTypes::SectionCoordinateType coordinateType, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const = 0;
 
    /// @brief Creates the shape of the segment, with the deck if it is composite. Voids and the other components of the section are cut out of it.
    /// @return the shape. nullptr if there isn't concrete at this location yet.
@@ -1633,29 +1665,29 @@ public:
    virtual std::unique_ptr<WBFL::GenericBridge::GirderSection> CreateSegmentSection(const CPrecastSegmentData& segment, Float64 Xs, pgsTypes::SectionBias sectionBias) const = 0;
 
    // returns the shape of the segment with any section removal (such as clipping for sacrificial depth)
-   virtual void GetSegmentSectionShape(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType csType, IShape** ppShape, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetSegmentSectionShape(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType csType, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const = 0;
 
-   virtual void GetSlabShape(Float64 station,IDirection* pDirection,bool bIncludeHaunch,IShape** ppShape) const = 0;
-   virtual void GetLeftTrafficBarrierShape(Float64 station,IDirection* pDirection,IShape** ppShape) const = 0;
-   virtual void GetRightTrafficBarrierShape(Float64 station,IDirection* pDirection,IShape** ppShape) const = 0;
-   virtual void GetJointShapes(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType coordinateType, IShape** ppLeftJointShape,IShape** ppRightJointShape) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetSlabShape(Float64 station,const std::optional<WBFL::COGO::Direction>& direction,bool bIncludeHaunch) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetLeftTrafficBarrierShape(Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetRightTrafficBarrierShape(Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const = 0;
+   virtual std::pair<std::shared_ptr<WBFL::Geometry::Shape>,std::shared_ptr<WBFL::Geometry::Shape>> GetJointShapes(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType coordinateType) const = 0;
 
    // get the slab shape at the given location including haunch parts
    // if bFollowMatingSurfaceProfile is true, the bottom of the haunch will follow the mating surface profile
    // regardless of haunchDepth
-   virtual void GetSlabAnalysisShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,Float64 haunchDepth,bool bFollowMatingSurfaceProfile,IShape** ppShape) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetSlabAnalysisShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,Float64 haunchDepth,bool bFollowMatingSurfaceProfile) const = 0;
 
    // Returns the shape of the deck slab with the haunches left out, in the same coordinates as GetSlabShape. Between the girders,
    // the bottom of the slab is the gross depth below the top of the deck. The overhang soffit ends at the outer top corner of the
    // exterior girders and the bottom of the slab goes from there to the inner fillet of the girder. The shape has the same points
    // at every station, even where the station is beyond the ends of the girders, so the shapes at a series of stations can be
    // joined into a solid. The haunch shapes (GetHaunchShape) fill the space between this shape and the girders.
-   virtual void GetSlabShapeWithoutHaunches(Float64 station,IDirection* pDirection,IShape** ppShape) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetSlabShapeWithoutHaunches(Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const = 0;
 
    // Returns the shape of the haunch over a mating surface of a segment (see IGirder::GetMatingSurfaceCount) in a section normal
    // to the segment at Xs. X is measured from the CL of the segment, normal to the segment, positive to the right looking from
    // the start to the end of the segment. Y is elevation.
-   virtual void GetHaunchShape(const CSegmentKey& segmentKey,Float64 Xs,MatingSurfaceIndexType msIdx,IShape** ppShape) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetHaunchShape(const CSegmentKey& segmentKey,Float64 Xs,MatingSurfaceIndexType msIdx) const = 0;
 };
 
 /*****************************************************************************
@@ -1781,9 +1813,9 @@ DEFINE_GUID(IID_ITempSupport,
 class ITempSupport
 {
 public:
-   virtual void GetControlPoints(SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppLeft,IPoint2d** ppAlignment_pt,IPoint2d** ppBridge_pt,IPoint2d** ppRight) const = 0;
-   virtual void GetDirection(SupportIndexType tsIdx,IDirection** ppDirection) const = 0;
-   virtual void GetSkew(SupportIndexType tsIdx,IAngle** ppAngle) const = 0;
+   virtual PierPoints GetControlPoints(SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType) const = 0;
+   virtual WBFL::COGO::Direction GetDirection(SupportIndexType tsIdx) const = 0;
+   virtual WBFL::COGO::Angle GetSkew(SupportIndexType tsIdx) const = 0;
    virtual std::vector<SupportIndexType> GetTemporarySupports(GroupIndexType grpIdx) const = 0;
    virtual std::vector<TEMPORARYSUPPORTELEVATIONDETAILS> GetElevationDetails(SupportIndexType tsIdx,GirderIndexType gdrIndex) const = 0;
 };
@@ -1826,7 +1858,7 @@ public:
 
    // Gets the mating surface profile. Returns true if successful. Can return false or a nullptr container if a mating surface profile is not available
    // if bGirderOnly is false, structural longitudinal joints are considered as part of the mating surface
-   virtual bool GetMatingSurfaceProfile(const pgsPointOfInterest& poi, MatingSurfaceIndexType msIdx, bool bGirderOnly, IPoint2dCollection** ppPoints) const = 0;
+   virtual std::optional<std::vector<WBFL::Geometry::Point2d>> GetMatingSurfaceProfile(const pgsPointOfInterest& poi, MatingSurfaceIndexType msIdx, bool bGirderOnly) const = 0;
 
    // Returns the number of top flanges
    virtual FlangeIndexType GetTopFlangeCount(const CGirderKey& girderKey) const = 0;
@@ -1943,10 +1975,10 @@ public:
    // pntEnd1/2 - location of the ends of the segments, on the CL Segment
    // 1 = start of segment
    // 2 = end of segment
-   virtual void GetSegmentEndPoints(const CSegmentKey& segmentKey,pgsTypes::PlanCoordinateType pcType,IPoint2d** pntPier1,IPoint2d** pntEnd1,IPoint2d** pntBrg1,IPoint2d** pntBrg2,IPoint2d** pntEnd2,IPoint2d** pntPier2) const = 0;
+   virtual SegmentEndPoints GetSegmentEndPoints(const CSegmentKey& segmentKey,pgsTypes::PlanCoordinateType pcType) const = 0;
 
    // Returns the four plan view points that define the outline of a segment
-   virtual void GetSegmentPlanPoints(const CSegmentKey& segmentKey, pgsTypes::PlanCoordinateType pcType, IPoint2d** ppEnd1Left, IPoint2d** ppEnd1,IPoint2d** ppEnd1Right, IPoint2d** ppEnd2Right, IPoint2d** ppEnd2,IPoint2d** ppEnd2Left) const = 0;
+   virtual SegmentPlanPoints GetSegmentPlanPoints(const CSegmentKey& segmentKey, pgsTypes::PlanCoordinateType pcType) const = 0;
 
    // Returns the orientation of the girder, as a slope
    // An orientation of 0 means the girder is plumb
@@ -1992,22 +2024,22 @@ public:
    virtual void GetStructuralLongitudinalJointWidth(const pgsPointOfInterest& poi, Float64* pLeft, Float64* pRight) const = 0;
 
    // Returns a plan view polygon shape of the segment
-   virtual void GetSegmentPlan(const CSegmentKey& segmentKey, IShape** ppShape) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetSegmentPlan(const CSegmentKey& segmentKey) const = 0;
 
    // Returns the shape of the segment profile. If bIncludeClosure is true, the segment shape
    // includes its projection into the closure joint. Y=0 is at the top of the segment
    // X values are in Girder Path Coordinates.
-   virtual void GetSegmentProfile(const CSegmentKey& segmentKey,bool bIncludeClosure,IShape** ppShape) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetSegmentProfile(const CSegmentKey& segmentKey,bool bIncludeClosure) const = 0;
 
    // Returns the shape of a the segment profile for a segment within the provided girder. If bIncludeClosure is
    // true, the segment shape includes its projection into the closure joint. Y=0 is at the top of the segment
    // X values are in Girder Path Coordinates.
-   virtual void GetSegmentProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pSplicedGirder,bool bIncludeClosure,IShape** ppShape) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetSegmentProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pSplicedGirder,bool bIncludeClosure) const = 0;
 
    // Returns the shape of the closure joint profile
    // X values are in Girder Path Coordinates.
    // Y = 0 is at the top of the closure joint
-   virtual void GetClosureJointProfile(const CClosureKey& closureKey, IShape** ppShape) const = 0;
+   virtual std::shared_ptr<WBFL::Geometry::Shape> GetClosureJointProfile(const CClosureKey& closureKey) const = 0;
 
    // Returns the height of the segment at the specified location (Xsp is in Segment Path Coordinates)
    virtual Float64 GetSegmentHeight(const CSegmentKey& segmentKey,const CSplicedGirderData* pSplicedGirder,Float64 Xsp) const = 0;
@@ -2030,9 +2062,9 @@ public:
    // Returns the slope of the girder due to precamber at the specified location
    virtual Float64 GetPrecamberSlope(const pgsPointOfInterest& poi) const = 0;
 
-   virtual void GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,bool bIncludeClosure,IPoint2dCollection** points) const = 0;
-   virtual void GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pSplicedGirder,bool bIncludeClosure,IPoint2dCollection** points) const = 0;
-   virtual void GetSegmentDirection(const CSegmentKey& segmentKey,IDirection** ppDirection) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,bool bIncludeClosure) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pSplicedGirder,bool bIncludeClosure) const = 0;
+   virtual WBFL::COGO::Direction GetSegmentDirection(const CSegmentKey& segmentKey) const = 0;
 
    virtual void GetSegmentEndDistance(const CSegmentKey& segmentKey,Float64* pStartEndDistance,Float64* pEndEndDistance) const = 0;
    virtual void GetSegmentEndDistance(const CSegmentKey& segmentKey,const CSplicedGirderData* pSplicedGirder,Float64* pStartEndDistance,Float64* pEndEndDistance) const = 0;
@@ -2077,19 +2109,19 @@ public:
 
    // returns the geometric centerline of a duct as a series of points. 
    // use this to plot ducts in the UI
-   virtual void GetDuctCenterline(const CGirderKey& girderKey,DuctIndexType ductIdx,IPoint2dCollection** ppPoints) const = 0;
-   virtual void GetDuctCenterline(const CGirderKey& girderKey,DuctIndexType ductIdx,IPoint3dCollection** ppPoints) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CGirderKey& girderKey,DuctIndexType ductIdx) const = 0;
+   virtual std::vector<WBFL::Geometry::Point3d> GetDuctCenterline3d(const CGirderKey& girderKey,DuctIndexType ductIdx) const = 0;
 
    // returns the geometric centerline of a duct for the duct configuration given. use this to plot ducts in the UI
    // if pGirder is nullptr, the current bridge model is used, otherwise the provided girder is used to get height values
-   virtual void GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, DuctIndexType ductIdx, const CPTData* pPTData, IPoint2dCollection** ppPoints) const = 0;
-   virtual void GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CDuctData* pDuctData, IPoint2dCollection** ppPoints) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, DuctIndexType ductIdx, const CPTData* pPTData) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CDuctData* pDuctData) const = 0;
 
    // returns the location of the centerline of the duct in girder section coordinates given a location in girder coordinates
-   virtual void GetGirderDuctPoint(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx,IPoint2d** ppPoint) const = 0;
+   virtual std::optional<WBFL::Geometry::Point2d> GetGirderDuctPoint(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx) const = 0;
 
    // returns the location of the centerline of the duct in girder section coordinates given a POI
-   virtual void GetGirderDuctPoint(const pgsPointOfInterest& poi,DuctIndexType ductIdx,IPoint2d** ppPoint) const = 0;
+   virtual std::optional<WBFL::Geometry::Point2d> GetGirderDuctPoint(const pgsPointOfInterest& poi,DuctIndexType ductIdx) const = 0;
 
    // returns the diameter of the duct
    virtual Float64 GetOutsideDiameter(const CGirderKey& girderKey,DuctIndexType ductIdx) const = 0;
@@ -2108,10 +2140,10 @@ public:
    // is always 1.0. X is the slope in the plane of girder cross section. Y is the slope along
    // the length of the girder. Slope is rise over run so it is computed as X/Z and Y/Z, however, Z is
    // always 1.0 so X and Y give the direct value for slope
-   virtual void GetGirderTendonSlope(const pgsPointOfInterest& poi,DuctIndexType ductIdx,IVector3d** ppSlope) const = 0;
+   virtual WBFL::Geometry::Vector3d GetGirderTendonSlope(const pgsPointOfInterest& poi,DuctIndexType ductIdx) const = 0;
 
    // get the slope of a tendon
-   virtual void GetGirderTendonSlope(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx,IVector3d** ppSlope) const = 0;
+   virtual WBFL::Geometry::Vector3d GetGirderTendonSlope(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx) const = 0;
 
    // returns the minimum radius of curvature of the tendon
    virtual Float64 GetMinimumRadiusOfCurvature(const CGirderKey& girderKey,DuctIndexType ductIdx) const = 0;
@@ -2180,24 +2212,24 @@ public:
 
    // returns the geometric centerline of a duct as a series of points. 
    // use this to plot ducts in the UI
-   virtual void GetDuctCenterline(const CSegmentKey& segmentKey, DuctIndexType ductIdx, IPoint2dCollection** ppPoints) const = 0;
-   virtual void GetDuctCenterline(const CSegmentKey& segmentKey, DuctIndexType ductIdx, IPoint3dCollection** ppPoints) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const = 0;
+   virtual std::vector<WBFL::Geometry::Point3d> GetDuctCenterline3d(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const = 0;
 
    // returns the geometric centerline of a duct for the duct configuration given. use this to plot ducts in the UI
    // if pSegment is nullptr, the current bridge model is used, otherwise the provided segment is used to  get height values
-   virtual void GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx, const CSegmentPTData* pPTData, IPoint2dCollection** ppPoints) const = 0;
-   virtual void GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData, IPoint2dCollection** ppPoints) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx, const CSegmentPTData* pPTData) const = 0;
+   virtual std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData) const = 0;
 
    // returns the location of the centerline of the duct in girder section coordinates given a location in segment coordinates
-   virtual void GetSegmentDuctPoint(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx, IPoint2d** ppPoint) const = 0;
+   virtual std::optional<WBFL::Geometry::Point2d> GetSegmentDuctPoint(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx) const = 0;
 
    // returns the location of the centerline of the duct in girder section coordinates given a POI
-   virtual void GetSegmentDuctPoint(const pgsPointOfInterest& poi, DuctIndexType ductIdx, IPoint2d** ppPoint) const = 0;
+   virtual std::optional<WBFL::Geometry::Point2d> GetSegmentDuctPoint(const pgsPointOfInterest& poi, DuctIndexType ductIdx) const = 0;
 
    // returns the location of the center of the specified duct for the duct configuration given. use this to plot ducts in the UI for girder cross sections
    // if pSegment is nullptr, the current bridge model is used, otherwise the provided pSegment is used
-   virtual void GetSegmentDuctPoint(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx, IPoint3d** ppPoint) const = 0;
-   virtual void GetSegmentDuctPoint(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData, IPoint3d** ppPoint) const = 0;
+   virtual WBFL::Geometry::Point3d GetSegmentDuctPoint3d(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx) const = 0;
+   virtual WBFL::Geometry::Point3d GetSegmentDuctPoint3d(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData) const = 0;
 
    // returns the diameter of the duct
    virtual Float64 GetOutsideDiameter(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const = 0;
@@ -2216,10 +2248,10 @@ public:
    // is always 1.0. X is the slope in the plane of girder cross section. Y is the slope along
    // the length of the girder. Slope is rise over run so it is computed as X/Z and Y/Z, however, Z is
    // always 1.0 so X and Y give the direct value for slope
-   virtual void GetSegmentTendonSlope(const pgsPointOfInterest& poi, DuctIndexType ductIdx, IVector3d** ppSlope) const = 0;
+   virtual WBFL::Geometry::Vector3d GetSegmentTendonSlope(const pgsPointOfInterest& poi, DuctIndexType ductIdx) const = 0;
 
    // get the slope of a tendon
-   virtual void GetSegmentTendonSlope(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx, IVector3d** ppSlope) const = 0;
+   virtual WBFL::Geometry::Vector3d GetSegmentTendonSlope(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx) const = 0;
 
    // returns the minimum radius of curvature of the tendon
    virtual Float64 GetMinimumRadiusOfCurvature(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const = 0;

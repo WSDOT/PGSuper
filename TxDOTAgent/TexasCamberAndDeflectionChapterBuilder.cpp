@@ -48,7 +48,6 @@
 #include <psgLib/LiveLoadDeflectionCriteria.h>
 #include <psgLib/CreepCriteria.h>
 
-#include <WBFLCogo.h>
 
 using namespace WBFL::Reporter;
 

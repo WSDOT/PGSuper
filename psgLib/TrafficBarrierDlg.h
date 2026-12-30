@@ -57,7 +57,7 @@ public:
    Float64 m_Weight;
    Float64 m_Ec;
 
-   CComPtr<IPoint2dCollection> m_BarrierPoints;
+   std::vector<WBFL::Geometry::Point2d> m_BarrierPoints;
 
    bool m_bStructurallyContinuous;
    Float64 m_CurbOffset;

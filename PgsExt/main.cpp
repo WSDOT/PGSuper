@@ -47,8 +47,6 @@
 #include <IFace/PointOfInterest.h>
 
 
-#include <WBFLCogo.h>
-#include <WBFLCogo_i.c>
 
 #include <WBFLTools.h>
 #include <WBFLTools_i.c>

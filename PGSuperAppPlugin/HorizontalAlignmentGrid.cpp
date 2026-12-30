@@ -275,26 +275,17 @@ void CHorizontalAlignmentGrid::SetRowData(ROWCOL nRow,CompoundCurveData& data)
 
    Float64 station = data.PIStation;
 
-   CComPtr<IStation> objStation;
-   objStation.CoCreateInstance(CLSID_Station);
-   objStation->put_Value(station);
-   CComBSTR bstrStation;
-   objStation->AsString(unit_mode,VARIANT_FALSE,&bstrStation);
-   SetValueRange(CGXRange(nRow,1),CString(bstrStation));
+   SetValueRange(CGXRange(nRow,1),WBFL::COGO::Station(station).AsString(pDisplayUnits->GetStationFormat()).c_str());
 
    if ( data.bFwdTangent )
    {
       // forward tangent is a bearing
-      CComBSTR bstrDirection;
-      pParent->m_DirFormatter->Format(data.FwdTangent,nullptr,&bstrDirection);
-      SetValueRange(CGXRange(nRow,2),CString(bstrDirection));
+      SetValueRange(CGXRange(nRow,2),WBFL::COGO::Direction(data.FwdTangent).AsString(_T(",,"),true/*bearing*/,false,true/*condensed*/).c_str());
    }
    else
    {
       // forward tangent is a delta angle
-      CComBSTR bstrAngle;
-      pParent->m_AngleFormatter->Format(data.FwdTangent,nullptr,&bstrAngle);
-      SetValueRange(CGXRange(nRow,2),CString(bstrAngle));
+      SetValueRange(CGXRange(nRow,2),WBFL::COGO::Angle(data.FwdTangent).AsString(_T(",,"),false/*unsigned, with L or R*/,true/*condensed*/).c_str());
    }
 
    Float64 radius = WBFL::Units::ConvertFromSysUnits(data.Radius,pDisplayUnits->GetAlignmentLengthUnit().UnitOfMeasure);

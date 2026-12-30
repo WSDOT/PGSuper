@@ -60,8 +60,6 @@ protected:
    bool m_bDrawAllDucts;
    WBFL::Graphing::PointMapper::MapMode m_MapMode;
 
-   void DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IShape* pShape);
-   void Draw(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IPoint2dCollection* pPolyPoints,BOOL bPolygon);
 };
 
 

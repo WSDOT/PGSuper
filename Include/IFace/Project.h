@@ -112,8 +112,6 @@ namespace PGS
 struct SlabOffsetCriteria;
 
 interface IStructuredLoad;
-interface IStation;
-interface IDirection;
 
 // MISCELLANEOUS
 //

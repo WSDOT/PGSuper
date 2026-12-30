@@ -72,7 +72,6 @@
 #include <PsgLib\ClosureJointData.h>
 #include <PsgLib\Helpers.h>
 
-#include <WBFLGeometry/GeomHelpers.h>
 #include <System\Flags.h>
 
 
@@ -740,8 +739,7 @@ void CBridgePlanView::UpdateSegmentTooltips()
             auto pDO = display_list->FindDisplayObject(ID);
             ATLASSERT(pDO != nullptr);
 
-            CComPtr<IDirection> direction;
-            pBridge->GetSegmentBearing(segmentKey, &direction);
+            auto direction = pBridge->GetSegmentBearing(segmentKey);
 
             CString strMsg1(_T("Double click to edit.\nRight click for more options."));
 
@@ -1002,13 +1000,11 @@ void CBridgePlanView::UpdateSectionCut(std::shared_ptr<WBFL::DManip::iPointDispl
    auto pBroker = EAFGetBroker();
    
    GET_IFACE2(pBroker,IRoadway,pRoadway);
-   CComPtr<IDirection> bearing;
-   pRoadway->GetBearing(station,&bearing);
+   auto bearing = pRoadway->GetBearing(station);
 
-   CComPtr<IPoint2d> point;
-   pRoadway->GetPoint(station,0.00,bearing,pgsTypes::pcGlobal,&point);
+   auto point = pRoadway->GetPoint(station,0.00,bearing,pgsTypes::pcGlobal);
 
-   pntDO->SetPosition(geomUtil::GetPoint(point),bRedraw,FALSE);
+   pntDO->SetPosition(point,bRedraw,FALSE);
 }
 
 void CBridgePlanView::HandleLButtonDblClk(UINT nFlags, CPoint logPoint) 
@@ -1184,27 +1180,25 @@ void CBridgePlanView::SetModelToWorldSpacingMapping()
    PierIndexType endPierIdx = pBridge->GetGirderGroupEndPier(m_EndGroupIdx == ALL_GROUPS ? pBridge->GetPierCount() - 1 : m_EndGroupIdx);
    
    // get point on alignment at first pier
-   CComPtr<IDirection> dir;
+   WBFL::COGO::Direction dir;
    Float64 station = pBridge->GetPierStation(startPierIdx);
-   pBridge->GetPierDirection(startPierIdx, &dir);
-   CComPtr<IPoint2d> rotation_center;
-   pAlignment->GetPoint(station, 0.00, dir, pgsTypes::pcGlobal, &rotation_center);
+   dir = pBridge->GetPierDirection(startPierIdx);
+   auto rotation_center = pAlignment->GetPoint(station, 0.00, dir, pgsTypes::pcGlobal);
 
    // get point on alignment at last pier
-   CComPtr<IPoint2d> end_point;
-   dir.Release();
+   WBFL::Geometry::Point2d end_point;
    station = pBridge->GetPierStation(endPierIdx);
-   pBridge->GetPierDirection(endPierIdx, &dir);
-   pAlignment->GetPoint(station, 0.00, dir, pgsTypes::pcGlobal, &end_point);
+   dir = pBridge->GetPierDirection(endPierIdx);
+   end_point = pAlignment->GetPoint(station, 0.00, dir, pgsTypes::pcGlobal);
 
    // get the direction of the line from the start of the bridge to the end
    // this represents the amount we want to rotate the display
 
    Float64 x1, y1, x2, y2;
-   rotation_center->get_X(&x1);
-   rotation_center->get_Y(&y1);
-   end_point->get_X(&x2);
-   end_point->get_Y(&y2);
+   x1 = rotation_center.X();
+   y1 = rotation_center.Y();
+   x2 = end_point.X();
+   y2 = end_point.Y();
 
    Float64 dx = x2 - x1;
    Float64 dy = y2 - y1;
@@ -1351,8 +1345,7 @@ void CBridgePlanView::BuildAlignmentDisplayObjects()
    // project the edges of the first and last pier onto the alignment
    // use the min/max station as the start and end of the bridge for purposes
    // of defining the alignment station range
-   CComPtr<IPoint2d> start_left, start_alignment, start_bridge, start_right;
-   pBridge->GetPierPoints(startPierIdx, pgsTypes::pcGlobal, &start_left, &start_alignment, &start_bridge, &start_right);
+   auto [start_left, start_alignment, start_bridge, start_right] = pBridge->GetPierPoints(startPierIdx, pgsTypes::pcGlobal);
    Float64 start1, start2, start3, start4, offset;
    pRoadway->GetStationAndOffset(pgsTypes::pcGlobal, start_left, &start1, &offset);
    pRoadway->GetStationAndOffset(pgsTypes::pcGlobal, start_alignment, &start2, &offset);
@@ -1361,8 +1354,7 @@ void CBridgePlanView::BuildAlignmentDisplayObjects()
    start_station = Min(start1, start2, start3, start4);
    start_station -= length1 / n;
 
-   CComPtr<IPoint2d> end_left, end_alignment, end_bridge, end_right;
-   pBridge->GetPierPoints(endPierIdx, pgsTypes::pcGlobal, &end_left, &end_alignment, &end_bridge, &end_right);
+   auto [end_left, end_alignment, end_bridge, end_right] = pBridge->GetPierPoints(endPierIdx, pgsTypes::pcGlobal);
    Float64 end1, end2, end3, end4;
    pRoadway->GetStationAndOffset(pgsTypes::pcGlobal, end_left, &end1, &offset);
    pRoadway->GetStationAndOffset(pgsTypes::pcGlobal, end_alignment, &end2, &offset);
@@ -1391,8 +1383,7 @@ void CBridgePlanView::BuildAlignmentDisplayObjects()
    auto doPGL = WBFL::DManip::PolyLineDisplayObject::Create();
 
    // model the alignment as a series of individual points
-   CComPtr<IDirection> bearing;
-   bearing.CoCreateInstance(CLSID_Direction);
+   WBFL::COGO::Direction bearing;
    IndexType nPoints = 50;
    Float64 station_inc = (end_station - start_station) / (nPoints - 1);
    std::vector<Float64> vStations;
@@ -1413,9 +1404,8 @@ void CBridgePlanView::BuildAlignmentDisplayObjects()
 
    for ( const auto& station : vStations)
    {
-      CComPtr<IPoint2d> pntAlignment;
-      pRoadway->GetPoint(station,0.00,bearing,pgsTypes::pcGlobal,&pntAlignment);
-      doAlignment->AddPoint(geomUtil::GetPoint(pntAlignment));
+      auto pntAlignment = pRoadway->GetPoint(station,0.00,bearing,pgsTypes::pcGlobal);
+      doAlignment->AddPoint(pntAlignment);
 
       Float64 pgl_offset = 0;
       if (bIsPGLOffsetFromAlignment)
@@ -1427,37 +1417,34 @@ void CBridgePlanView::BuildAlignmentDisplayObjects()
          pgl_offset = -offset;
       }
 
-      CComPtr<IDirection> normal;
+      WBFL::COGO::Direction normal;
       if (!IsZero(alignment_offset) || !IsZero(pgl_offset))
       {
-         pRoadway->GetBearingNormal(station, &normal);
+         normal = pRoadway->GetBearingNormal(station);
       }
 
       if ( !IsZero(alignment_offset) )
       {
-         CComPtr<IPoint2d> pntBridgeLine;
-         pRoadway->GetPoint(station,alignment_offset,normal,pgsTypes::pcGlobal,&pntBridgeLine);
-         doCLBridge->AddPoint(geomUtil::GetPoint(pntBridgeLine));
+         auto pntBridgeLine = pRoadway->GetPoint(station,alignment_offset,normal,pgsTypes::pcGlobal);
+         doCLBridge->AddPoint(pntBridgeLine);
       }
 
-      CComPtr<IPoint2d> pntPGL;
+      WBFL::Geometry::Point2d pntPGL;
       if (!IsZero(pgl_offset))
       {
-         pRoadway->GetPoint(station, pgl_offset, normal, pgsTypes::pcGlobal, &pntPGL);
-         doPGL->AddPoint(geomUtil::GetPoint(pntPGL));
+         pntPGL = pRoadway->GetPoint(station, pgl_offset, normal, pgsTypes::pcGlobal);
+         doPGL->AddPoint(pntPGL);
       }
 
       if (IsEqual(station, vStations.front()))
       {
          auto doText = WBFL::DManip::TextBlock::Create();
-         doText->SetPosition(geomUtil::GetPoint(pntAlignment));
+         doText->SetPosition(pntAlignment);
          doText->SetText(pRoadwayData->GetAlignmentData2().Name.c_str());
          doText->SetTextAlign(TA_BOTTOM | TA_LEFT);
          doText->SetBkMode(TRANSPARENT);
-         CComPtr<IDirection> bearing;
-         pRoadway->GetBearing(station, &bearing);
-         Float64 dir;
-         bearing->get_Value(&dir);
+         auto bearing = pRoadway->GetBearing(station);
+         Float64 dir = bearing.GetValue();
          long angle = long(1800.*dir / M_PI);
          angle = (900 < angle && angle < 2700) ? angle - 1800 : angle;
          doText->SetAngle(angle);
@@ -1466,7 +1453,7 @@ void CBridgePlanView::BuildAlignmentDisplayObjects()
          if (bIsPGLOffsetFromAlignment)
          {
             doText = WBFL::DManip::TextBlock::Create();
-            doText->SetPosition(geomUtil::GetPoint(pntPGL));
+            doText->SetPosition(pntPGL);
             doText->SetText(_T("PGL"));
             doText->SetTextAlign(TA_BOTTOM | TA_LEFT);
             doText->SetBkMode(TRANSPARENT);
@@ -1575,17 +1562,14 @@ void CBridgePlanView::BuildSegmentDisplayObjects()
          {
             CSegmentKey segmentKey(grpIdx,gdrIdx,segIdx);
 
-            CComPtr<IShape> shape;
-            pIGirder->GetSegmentPlan(segmentKey, &shape);
-            CComQIPtr<IPolyShape> polyShape(shape);
-            CComPtr<IPoint2d> pntStart, pntEnd;
-            IndexType nPoints;
-            polyShape->get_Count(&nPoints);
-            polyShape->get_Point(1, &pntStart);
-            polyShape->get_Point(2+(nPoints-6)/2+2, &pntEnd);
+            auto shape = pIGirder->GetSegmentPlan(segmentKey);
+            const auto points = shape->GetPolyPoints();
+            const IndexType nPoints = points.size();
+            const auto& pntStart = points[1];
+            const auto& pntEnd = points[2+(nPoints-6)/2+2];
 
             auto doSegment = WBFL::DManip::PointDisplayObject::Create();
-            doSegment->SetPosition(geomUtil::GetPoint(pntStart),false,false);
+            doSegment->SetPosition(pntStart,false,false);
 
             IDType ID = m_NextSegmentID++;
             m_SegmentIDs.insert( std::make_pair(segmentKey,ID) );
@@ -1602,7 +1586,7 @@ void CBridgePlanView::BuildSegmentDisplayObjects()
             }
 
             auto shapeDrawStrategy = WBFL::DManip::ShapeDrawStrategy::Create();
-            shapeDrawStrategy->SetShape(geomUtil::ConvertShape(shape));
+            shapeDrawStrategy->SetShape(shape);
             shapeDrawStrategy->Fill(true);
             shapeDrawStrategy->SetSolidFillColor(SEGMENT_FILL_COLOR);
             shapeDrawStrategy->SetSolidLineColor(SEGMENT_BORDER_COLOR);
@@ -1615,35 +1599,27 @@ void CBridgePlanView::BuildSegmentDisplayObjects()
             display_list->AddDisplayObject(doSegment);
 
             // direction to output text
-            CComPtr<IDirection> direction;
-            pBridge->GetSegmentBearing(segmentKey,&direction);
-            Float64 dir;
-            direction->get_Value(&dir);
+            auto direction = pBridge->GetSegmentBearing(segmentKey);
+            Float64 dir = direction.GetValue();
             long angle = long(1800.*dir/M_PI);
             angle = (900 < angle && angle < 2700 ) ? angle-1800 : angle;
 
             if ( WBFL::System::IsAnySet(settings, IDB_PV_LABEL_BEARINGS) )
             {
                // Labels the girder bearings            
-               CComPtr<IDirectionDisplayUnitFormatter> direction_formatter;
-               direction_formatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
-               direction_formatter->put_BearingFormat(VARIANT_TRUE);
                auto doText2 = WBFL::DManip::TextBlock::Create();
 
                Float64 x1,y1, x2,y2;
-               pntStart->Location(&x1,&y1);
-               pntEnd->Location(&x2,&y2);
+               std::tie(x1,y1) = pntStart.GetLocation();
+               std::tie(x2,y2) = pntEnd.GetLocation();
 
                Float64 x = x1 + (x2-x1)/2;
                Float64 y = y1 + (y2-y1)/2;
-               CComPtr<IPoint2d> pntText2;
-               pntText2.CoCreateInstance(CLSID_Point2d);
-               pntText2->Move(x,y);
-               doText2->SetPosition(geomUtil::GetPoint(pntText2));
+               WBFL::Geometry::Point2d pntText2;
+               pntText2.Move(x,y);
+               doText2->SetPosition(pntText2);
 
-               CComBSTR bstrBearing;
-               direction_formatter->Format(dir,CComBSTR("°,\',\""),&bstrBearing);
-               doText2->SetText(OLE2T(bstrBearing));
+               doText2->SetText(WBFL::COGO::Direction(dir).AsString(_T("\u00B0,\',\"")).c_str());
                doText2->SetAngle(angle);
                doText2->SetTextAlign(TA_BOTTOM | TA_LEFT);
                doText2->SetBkMode(TRANSPARENT);
@@ -1694,26 +1670,22 @@ void CBridgePlanView::BuildLongitudinalJointDisplayObject()
             CSegmentKey leftSegmentKey(groupIdx, gdrIdx, segIdx);
             CSegmentKey rightSegmentKey(groupIdx, gdrIdx+1, segIdx);
 
-            const int left = 0;
-            const int right = 1;
-            std::array<CComPtr<IPoint2d>, 2> pntEnd1Left, pntEnd1, pntEnd1Right, pntEnd2Right, pntEnd2, pntEnd2Left;
-            pIGirder->GetSegmentPlanPoints(leftSegmentKey, pgsTypes::pcGlobal, &pntEnd1Left[left], &pntEnd1[left], &pntEnd1Right[left], &pntEnd2Right[left], &pntEnd2[left], &pntEnd2Left[left]);
-            pIGirder->GetSegmentPlanPoints(rightSegmentKey, pgsTypes::pcGlobal, &pntEnd1Left[right], &pntEnd1[right], &pntEnd1Right[right], &pntEnd2Right[right], &pntEnd2[right], &pntEnd2Left[right]);
+            const auto leftPoints  = pIGirder->GetSegmentPlanPoints(leftSegmentKey,  pgsTypes::pcGlobal);
+            const auto rightPoints = pIGirder->GetSegmentPlanPoints(rightSegmentKey, pgsTypes::pcGlobal);
 
             auto doJoint = WBFL::DManip::PointDisplayObject::Create();
-            doJoint->SetPosition(geomUtil::GetPoint(pntEnd1[left]), false, false);
+            doJoint->SetPosition(leftPoints.End1, false, false);
 
-            CComPtr<IPolyShape> polyShape;
-            polyShape.CoCreateInstance(CLSID_PolyShape);
-            polyShape->AddPointEx(pntEnd1Left[right]);
-            polyShape->AddPointEx(pntEnd1Right[left]);
-            polyShape->AddPointEx(pntEnd2Right[left]);
-            polyShape->AddPointEx(pntEnd2Left[right]);
+            auto polyShape = std::make_shared<WBFL::Geometry::Polygon>();
+            polyShape->AddPoint(rightPoints.End1Left);
+            polyShape->AddPoint(leftPoints.End1Right);
+            polyShape->AddPoint(leftPoints.End2Right);
+            polyShape->AddPoint(rightPoints.End2Left);
 
-            CComQIPtr<IShape> shape(polyShape);
+            std::shared_ptr<WBFL::Geometry::Shape> shape(polyShape);
 
             auto shapeDrawStrategy = WBFL::DManip::ShapeDrawStrategy::Create();
-            shapeDrawStrategy->SetShape(geomUtil::ConvertShape(shape));
+            shapeDrawStrategy->SetShape(shape);
             shapeDrawStrategy->Fill(true);
             COLORREF fillColor = pBridgeDesc->HasStructuralLongitudinalJoints() ? JOINT_FILL_COLOR : JOINT_FILL_GHOST_COLOR;
             shapeDrawStrategy->SetSolidFillColor(fillColor);
@@ -1795,23 +1767,20 @@ void CBridgePlanView::BuildGirderDisplayObjects()
             if ( WBFL::System::IsAnySet(settings, IDB_PV_LABEL_GIRDERS) )
             {
                // direction to output text
-               CComPtr<IDirection> direction;
-               pBridge->GetSegmentBearing(segmentKey,&direction);
-               Float64 dir;
-               direction->get_Value(&dir);
+               auto direction = pBridge->GetSegmentBearing(segmentKey);
+               Float64 dir = direction.GetValue();
                long angle = long(1800.*dir/M_PI);
                angle = (900 < angle && angle < 2700 ) ? angle-1800 : angle;
 
                // segment end points
-               CComPtr<IPoint2d> pntSupport1,pntEnd1,pntBrg1,pntBrg2,pntEnd2,pntSupport2;
-               pIGirder->GetSegmentEndPoints(segmentKey,pgsTypes::pcGlobal,&pntSupport1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntSupport2);
+               auto [pntSupport1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntSupport2] = pIGirder->GetSegmentEndPoints(segmentKey,pgsTypes::pcGlobal);
 
                // girder labels
                Float64 x1,y1, x2,y2;
-               pntEnd1->get_X(&x1);
-               pntEnd1->get_Y(&y1);
-               pntEnd2->get_X(&x2);
-               pntEnd2->get_Y(&y2);
+               x1 = pntEnd1.X();
+               y1 = pntEnd1.Y();
+               x2 = pntEnd2.X();
+               y2 = pntEnd2.Y();
                Float64 x = x1 + (x2-x1)/4;
                Float64 y = y1 + (y2-y1)/4;
 
@@ -1888,32 +1857,28 @@ void CBridgePlanView::BuildPierDisplayObjects()
          // get station of the pier
          Float64 station = pPier->GetStation();
 
-         CComPtr<IDirection> direction;
-         pBridge->GetPierDirection(pierIdx, &direction);
+         auto direction = pBridge->GetPierDirection(pierIdx);
 
          // skew the pier so it parallels the alignment
-         CComPtr<IAngle> objSkew;
-         pBridge->GetPierSkew(pierIdx, &objSkew);
-         Float64 skew;
-         objSkew->get_Value(&skew);
+         auto objSkew = pBridge->GetPierSkew(pierIdx);
+         Float64 skew = objSkew.GetValue();
 
          // get the pier control points
-         CComPtr<IPoint2d> left, alignment_pt, bridge_pt, right;
-         pBridge->GetPierPoints(pierIdx, pgsTypes::pcGlobal, &left, &alignment_pt, &bridge_pt, &right);
+         auto [left, alignment_pt, bridge_pt, right] = pBridge->GetPierPoints(pierIdx, pgsTypes::pcGlobal);
 
          // create a point display object for the left side of the pier
          // add a socket to it
          auto doLeft = WBFL::DManip::PointDisplayObject::Create();
-         doLeft->SetPosition(geomUtil::GetPoint(left), false, false);
+         doLeft->SetPosition(left, false, false);
          auto connectable1 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doLeft);
-         auto socket1 = connectable1->AddSocket(0, geomUtil::GetPoint(left));
+         auto socket1 = connectable1->AddSocket(0, left);
 
          // create a point display object for the right side of the pier
          // add a socket to it
          auto doRight = WBFL::DManip::PointDisplayObject::Create();
-         doRight->SetPosition(geomUtil::GetPoint(right), false, false);
+         doRight->SetPosition(right, false, false);
          auto connectable2 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doRight);
-         auto socket2 = connectable2->AddSocket(0, geomUtil::GetPoint(right));
+         auto socket2 = connectable2->AddSocket(0, right);
 
          // create a line display object for the pier centerline
          auto doCenterLine = WBFL::DManip::LineDisplayObject::Create();
@@ -2137,11 +2102,9 @@ void CBridgePlanView::BuildPierDisplayObjects()
          Float64 alignmentOffset = pBridge->GetAlignmentOffset();
          alignmentOffset /= cos(skew);
 
-         CComPtr<IPoint2d> ahead_point;
-         pAlignment->GetPoint(station, -alignmentOffset, direction, pgsTypes::pcGlobal, &ahead_point);
+         auto ahead_point = pAlignment->GetPoint(station, -alignmentOffset, direction, pgsTypes::pcGlobal);
 
-         CComPtr<IPoint2d> back_point;
-         pAlignment->GetPoint(station, -alignmentOffset, direction, pgsTypes::pcGlobal, &back_point);
+         auto back_point = pAlignment->GetPoint(station, -alignmentOffset, direction, pgsTypes::pcGlobal);
 
          if (WBFL::System::IsAnySet(settings, IDB_PV_LABEL_PIERS))
          {
@@ -2151,14 +2114,13 @@ void CBridgePlanView::BuildPierDisplayObjects()
             CString strText;
             strText.Format(_T("%s"), LABEL_PIER_EX(pPier->IsAbutment(),pierIdx));
 
-            doPierName->SetPosition(geomUtil::GetPoint(ahead_point));
+            doPierName->SetPosition(ahead_point);
             doPierName->SetTextAlign(TA_BASELINE | TA_CENTER);
             doPierName->SetText(strText);
             doPierName->SetTextColor(BLACK);
             doPierName->SetBkMode(OPAQUE);
 
-            Float64 dir;
-            direction->get_Value(&dir);
+            Float64 dir = direction.GetValue();
             long angle = long(1800.*dir / M_PI);
             angle = (900 < angle && angle < 2700) ? angle - 1800 : angle;
             doPierName->SetAngle(angle);
@@ -2167,7 +2129,7 @@ void CBridgePlanView::BuildPierDisplayObjects()
             // pier station
             auto doStation = WBFL::DManip::EditableStationTextBlock::Create(pDisplayUnits->GetStationFormat());
             doStation->SetStation(station);
-            doStation->SetPosition(geomUtil::GetPoint(back_point));
+            doStation->SetPosition(back_point);
             doStation->SetTextAlign(TA_TOP | TA_CENTER);
             doStation->SetTextColor(BLACK);
             doStation->SetBkMode(OPAQUE);
@@ -2185,20 +2147,18 @@ void CBridgePlanView::BuildPierDisplayObjects()
 
             // connection
             Float64 right_slab_edge_offset = pBridge->GetRightSlabEdgeOffset(pierIdx);
-            CComPtr<IPoint2d> connection_label_point;
-            pAlignment->GetPoint(station, -right_slab_edge_offset / cos(skew), direction, pgsTypes::pcGlobal, &connection_label_point);
+            auto connection_label_point = pAlignment->GetPoint(station, -right_slab_edge_offset / cos(skew), direction, pgsTypes::pcGlobal);
 
             // make the baseline of the connection text parallel to the alignment
-            direction.Release();
-            pAlignment->GetBearing(station, &direction);
-            direction->get_Value(&dir);
+            direction = pAlignment->GetBearing(station);
+            dir = direction.GetValue();
 
             angle = long(1800.*dir / M_PI);
             angle = (900 < angle && angle < 2700) ? angle - 1800 : angle;
 
             auto doConnection = WBFL::DManip::TextBlock::Create();
             doConnection->SetSelectionType(WBFL::DManip::SelectionType::None);
-            doConnection->SetPosition(geomUtil::GetPoint(connection_label_point));
+            doConnection->SetPosition(connection_label_point);
             doConnection->SetTextColor(CONNECTION_LABEL_COLOR);
             doConnection->SetBkMode(TRANSPARENT);
             doConnection->SetAngle(angle);
@@ -2236,19 +2196,17 @@ void CBridgePlanView::BuildPierDisplayObjects()
 
                Float64 span_length = station - last_station;
 
-               CComPtr<IPoint2d> pntInSpan;
-               pAlignment->GetPoint(last_station + span_length / 2, 0.00, direction, pgsTypes::pcGlobal, &pntInSpan);
+               auto pntInSpan = pAlignment->GetPoint(last_station + span_length / 2, 0.00, direction, pgsTypes::pcGlobal);
 
-               CComPtr<IDirection> dirParallel;
-               pAlignment->GetBearing(last_station + span_length / 2, &dirParallel);
+               auto dirParallel = pAlignment->GetBearing(last_station + span_length / 2);
 
-               dirParallel->get_Value(&dir);
+               dir = dirParallel.GetValue();
                angle = long(1800.*dir / M_PI);
                angle = (900 < angle && angle < 2700) ? angle - 1800 : angle;
 
                auto doSpanLength = WBFL::DManip::EditableLengthUnitValueTextBlock::Create(pDisplayUnits->GetSpanLengthUnit());
                doSpanLength->SetValue(span_length);
-               doSpanLength->SetPosition(geomUtil::GetPoint(pntInSpan));
+               doSpanLength->SetPosition(pntInSpan);
                doSpanLength->SetTextAlign(TA_BASELINE | TA_CENTER);
                doSpanLength->SetTextColor(BLACK);
                doSpanLength->SetBkMode(OPAQUE);
@@ -2277,14 +2235,14 @@ void CBridgePlanView::BuildPierDisplayObjects()
          // create a point display object for the center of the pier
          // add a socket to it
          auto doAlignment = WBFL::DManip::PointDisplayObject::Create();
-         doAlignment->SetPosition(geomUtil::GetPoint(alignment_pt), false, false);
+         doAlignment->SetPosition(alignment_pt, false, false);
          auto connectable3 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doAlignment);
-         auto socket3 = connectable3->AddSocket(0, geomUtil::GetPoint(alignment_pt));
+         auto socket3 = connectable3->AddSocket(0, alignment_pt);
 
          auto doBridge = WBFL::DManip::PointDisplayObject::Create();
-         doBridge->SetPosition(geomUtil::GetPoint(bridge_pt), false, false);
+         doBridge->SetPosition(bridge_pt, false, false);
          auto connectable4 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doBridge);
-         auto socket4 = connectable4->AddSocket(0, geomUtil::GetPoint(bridge_pt));
+         auto socket4 = connectable4->AddSocket(0, bridge_pt);
 
          // get the connectors from the line
          auto connector2 = std::dynamic_pointer_cast<WBFL::DManip::iConnector>(doCenterLine2);
@@ -2351,11 +2309,10 @@ void CBridgePlanView::DrawBearings(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
         reactionLocation.PierIdx, faceType,
         reactionLocation.GirderKey.girderIndex);
 
-    CComPtr<IPoint2d> point;
-    pBridge->GetPoint(poi, pgsTypes::PlanCoordinateType::pcGlobal, &point);
+    auto point = pBridge->GetPoint(poi, pgsTypes::PlanCoordinateType::pcGlobal);
 
     auto doBearing = WBFL::DManip::PointDisplayObject::Create();
-    doBearing->SetPosition(geomUtil::GetPoint(point), false, false);
+    doBearing->SetPosition(point, false, false);
 
     auto bearingCnt = pBD->BearingCount;
 
@@ -2369,13 +2326,11 @@ void CBridgePlanView::DrawBearings(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
         Float64 bearing_width = pBD->Width;
         Float64 bearing_length = pBD->Length;
         Float64 x, y;
-        point->get_X(&x);
-        point->get_Y(&y);
+        x = point.X();
+        y = point.Y();
 
-        CComPtr<IAngle> pSkew;
-        pBridge->GetPierSkew(reactionLocation.PierIdx, &pSkew);
-        Float64 skew;
-        pSkew->get_Value(&skew);
+        auto pSkew = pBridge->GetPierSkew(reactionLocation.PierIdx);
+        Float64 skew = pSkew.GetValue();
 
         Float64 mid = ((int)bearingCnt - 1) / 2.0;
         Float64 d = ((int)brgIdx - mid) * pBD->Spacing;
@@ -2386,30 +2341,18 @@ void CBridgePlanView::DrawBearings(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
         x += d * ux;
         y += d * uy;
 
-        CComPtr<IDirection> direction;
-        pGirder->GetSegmentDirection(poi.GetSegmentKey(), &direction);
+        auto direction = pGirder->GetSegmentDirection(poi.GetSegmentKey());
 
-        Float64 dir;
-        direction->get_Value(&dir);
+        Float64 dir = direction.GetValue();
 
-        CComQIPtr<IShape> shape;
-        CComPtr<IPolyShape> rect;
-        CComPtr<ICircle> circle;
-
+        std::shared_ptr<WBFL::Geometry::Shape> shape;
         if (pBD->Shape == BearingShape::bsRound)
         {
-            circle.CoCreateInstance(CLSID_Circle);
-            CComPtr<IPoint2d>  circle_pnt;
-            circle_pnt.CoCreateInstance(CLSID_Point2d);
-            circle_pnt->put_X(x);
-            circle_pnt->put_Y(y);
-            circle->putref_Center(circle_pnt);
-            circle->put_Radius(pBD->Length * 0.5);
-            shape = circle;
+            shape = std::make_shared<WBFL::Geometry::Circle>(WBFL::Geometry::Point2d(x, y), pBD->Length * 0.5);
         }
         else
         {
-            rect.CoCreateInstance(CLSID_PolyShape);
+            auto rect = std::make_shared<WBFL::Geometry::Polygon>();
             rect->AddPoint(x - bearing_length * 0.5, y - bearing_width * 0.5);
             rect->AddPoint(x - bearing_length * 0.5, y + bearing_width * 0.5);
             rect->AddPoint(x + bearing_length * 0.5, y + bearing_width * 0.5);
@@ -2417,10 +2360,9 @@ void CBridgePlanView::DrawBearings(std::shared_ptr<WBFL::EAF::Broker> pBroker, c
             shape = rect;
         }
 
-        CComQIPtr<IXYPosition> position(shape);
-        position->RotateEx(point, dir);
+        shape->Rotate(point, dir);
 
-        shapeDrawStrategy->SetShape(geomUtil::ConvertShape(shape));
+        shapeDrawStrategy->SetShape(shape);
         shapeDrawStrategy->SetSolidFillColor(BEARING_FILL_COLOR);
         shapeDrawStrategy->SetSolidLineColor(BEARING_BORDER_COLOR);
         shapeDrawStrategy->Fill(true);
@@ -2636,34 +2578,30 @@ void CBridgePlanView::BuildTemporarySupportDisplayObjects()
       }
 
       // get the control points
-      CComPtr<IPoint2d> left,alignment_pt,bridge_pt,right;
-      pTemporarySupport->GetControlPoints(tsIdx,pgsTypes::pcGlobal,&left,&alignment_pt,&bridge_pt,&right);
+      auto [left, alignment_pt, bridge_pt, right] = pTemporarySupport->GetControlPoints(tsIdx,pgsTypes::pcGlobal);
 
-      CComPtr<IDirection> direction;
-      pTemporarySupport->GetDirection(tsIdx,&direction);
+      auto direction = pTemporarySupport->GetDirection(tsIdx);
 
-      CComPtr<IAngle> objSkew;
-      pTemporarySupport->GetSkew(tsIdx,&objSkew);
-      Float64 skew;
-      objSkew->get_Value(&skew);
+      auto objSkew = pTemporarySupport->GetSkew(tsIdx);
+      Float64 skew = objSkew.GetValue();
 
       // create a point display object for the left side of the support
       // add a socket to it
       auto doLeft = WBFL::DManip::PointDisplayObject::Create();
-      doLeft->SetPosition(geomUtil::GetPoint(left),false,false);
+      doLeft->SetPosition(left,false,false);
       display_list->AddDisplayObject(doLeft);
 
       auto connectable1 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doLeft);
-      auto socket1 = connectable1->AddSocket(0, geomUtil::GetPoint(left));
+      auto socket1 = connectable1->AddSocket(0, left);
 
       // create a point display object for the right side of the support
       // add a socket to it
       auto doRight = WBFL::DManip::PointDisplayObject::Create();
-      doRight->SetPosition(geomUtil::GetPoint(right),false,false);
+      doRight->SetPosition(right,false,false);
       display_list->AddDisplayObject(doRight);
 
       auto connectable2 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doRight);
-      auto socket2 = connectable2->AddSocket(0,geomUtil::GetPoint(right));
+      auto socket2 = connectable2->AddSocket(0,right);
 
       // create a line display object for the centerline
       auto doCenterLine = WBFL::DManip::LineDisplayObject::Create();
@@ -2790,11 +2728,9 @@ void CBridgePlanView::BuildTemporarySupportDisplayObjects()
       Float64 alignmentOffset = pBridgeDesc->GetAlignmentOffset();
       alignmentOffset /= cos(skew);
 
-      CComPtr<IPoint2d> ahead_point;
-      pAlignment->GetPoint(station,-alignmentOffset,direction,pgsTypes::pcGlobal,&ahead_point);
+      auto ahead_point = pAlignment->GetPoint(station,-alignmentOffset,direction,pgsTypes::pcGlobal);
 
-      CComPtr<IPoint2d> back_point;
-      pAlignment->GetPoint(station,-alignmentOffset,direction,pgsTypes::pcGlobal,&back_point);
+      auto back_point = pAlignment->GetPoint(station,-alignmentOffset,direction,pgsTypes::pcGlobal);
 
       if ( WBFL::System::IsAnySet(settings, IDB_PV_LABEL_PIERS) )
       {
@@ -2803,14 +2739,13 @@ void CBridgePlanView::BuildTemporarySupportDisplayObjects()
 
          CString strText;
          strText.Format(_T("TS %d"),LABEL_TEMPORARY_SUPPORT(tsIdx));
-         doPierName->SetPosition(geomUtil::GetPoint(ahead_point));
+         doPierName->SetPosition(ahead_point);
          doPierName->SetTextAlign(TA_BASELINE | TA_CENTER);
          doPierName->SetText(strText);
          doPierName->SetTextColor(BLACK);
          doPierName->SetBkMode(OPAQUE);
 
-         Float64 dir;
-         direction->get_Value(&dir);
+         Float64 dir = direction.GetValue();
          long angle = long(1800.*dir/M_PI);
          angle = (900 < angle && angle < 2700 ) ? angle-1800 : angle;
          doPierName->SetAngle(angle);
@@ -2819,7 +2754,7 @@ void CBridgePlanView::BuildTemporarySupportDisplayObjects()
          // label temporary support station
          auto doStation = WBFL::DManip::EditableStationTextBlock::Create();
          doStation->SetStation(station);
-         doStation->SetPosition(geomUtil::GetPoint(back_point));
+         doStation->SetPosition(back_point);
          doStation->SetTextAlign(TA_TOP | TA_CENTER);
          doStation->SetTextColor(BLACK);
          doStation->SetBkMode(OPAQUE);
@@ -2838,20 +2773,18 @@ void CBridgePlanView::BuildTemporarySupportDisplayObjects()
          // connection
          Float64 Xb = station - pBridgeDesc->GetPier(0)->GetStation();
          Float64 left_slab_edge_offset = pBridge->GetLeftSlabEdgeOffset(Xb);
-         CComPtr<IPoint2d> connection_label_point;
-         pAlignment->GetPoint(station,-left_slab_edge_offset/cos(skew),direction,pgsTypes::pcGlobal,&connection_label_point);
+         auto connection_label_point = pAlignment->GetPoint(station,-left_slab_edge_offset/cos(skew),direction,pgsTypes::pcGlobal);
 
          // make the baseline of the connection text parallel to the alignment
-         direction.Release();
-         pAlignment->GetBearing(station,&direction);
-         direction->get_Value(&dir);
+         direction = pAlignment->GetBearing(station);
+         dir = direction.GetValue();
 
          angle = long(1800.*dir/M_PI);
          angle = (900 < angle && angle < 2700 ) ? angle-1800 : angle;
 
          auto doConnection = WBFL::DManip::TextBlock::Create();
          doConnection->SetSelectionType(WBFL::DManip::SelectionType::None);
-         doConnection->SetPosition(geomUtil::GetPoint(connection_label_point));
+         doConnection->SetPosition(connection_label_point);
          if ( pTS->GetSupportType() == pgsTypes::ErectionTower )
          {
             doConnection->SetTextColor(TS_LABEL_COLOR);
@@ -2922,48 +2855,45 @@ void CBridgePlanView::BuildClosureJointDisplayObjects()
 
             Float64 top_width = pIGirder->GetTopWidth( pgsPointOfInterest(leftSegmentKey,0.0) );
 
-            CComPtr<IDirection> objDirection;
+            WBFL::COGO::Direction objDirection;
             if( pClosure )
             {
                if ( pClosure->GetTemporarySupport() )
                {
-                  pITemporarySupport->GetDirection(pClosure->GetTemporarySupport()->GetIndex(),&objDirection);
+                  objDirection = pITemporarySupport->GetDirection(pClosure->GetTemporarySupport()->GetIndex());
                }
                else
                {
-                  pIBridge->GetPierDirection(pClosure->GetPier()->GetIndex(),&objDirection);
+                  objDirection = pIBridge->GetPierDirection(pClosure->GetPier()->GetIndex());
                }
             }
             else
             {
-               pIBridge->GetPierDirection(pGirder->GetPier(pgsTypes::metStart)->GetIndex(),&objDirection);
+               objDirection = pIBridge->GetPierDirection(pGirder->GetPier(pgsTypes::metStart)->GetIndex());
             }
 
-            Float64 direction;
-            objDirection->get_Value(&direction);
+            Float64 direction = objDirection.GetValue();
 
 
             // get the segment geometry points
-            // array index is pgsTypes::Back = back side of closure, pgsTypes::Ahead = ahead side of closure
             // we want left segment (back) end 2 and right segment (ahead) end 1 points to 
             // build the display object
-            std::array<CComPtr<IPoint2d>, 2> pntSupport1,pntEnd1,pntBrg1,pntBrg2,pntEnd2,pntSupport2;
-            pIGirder->GetSegmentEndPoints(leftSegmentKey,  pgsTypes::pcGlobal,&pntSupport1[pgsTypes::Back], &pntEnd1[pgsTypes::Back], &pntBrg1[pgsTypes::Back], &pntBrg2[pgsTypes::Back], &pntEnd2[pgsTypes::Back], &pntSupport2[pgsTypes::Back]);
-            pIGirder->GetSegmentEndPoints(rightSegmentKey, pgsTypes::pcGlobal,&pntSupport1[pgsTypes::Ahead],&pntEnd1[pgsTypes::Ahead],&pntBrg1[pgsTypes::Ahead],&pntBrg2[pgsTypes::Ahead],&pntEnd2[pgsTypes::Ahead],&pntSupport2[pgsTypes::Ahead]);
+            const auto pntEndOfLeftSegment = pIGirder->GetSegmentEndPoints(leftSegmentKey,  pgsTypes::pcGlobal).End2;
+            const auto pntStartOfRightSegment = pIGirder->GetSegmentEndPoints(rightSegmentKey, pgsTypes::pcGlobal).End1;
 
             // create display objects for points at ends of segments
             // also add a socket for each point
             auto doEnd1 = WBFL::DManip::PointDisplayObject::Create();
-            doEnd1->SetPosition(geomUtil::GetPoint(pntEnd2[pgsTypes::Back]),false,false); // end of left segment
+            doEnd1->SetPosition(pntEndOfLeftSegment,false,false); // end of left segment
             doEnd1->Visible(FALSE);
             auto connectable_end1 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doEnd1);
-            auto socket_end1 = connectable_end1->AddSocket(0,geomUtil::GetPoint(pntEnd2[pgsTypes::Back]));
+            auto socket_end1 = connectable_end1->AddSocket(0,pntEndOfLeftSegment);
 
             auto doEnd2 = WBFL::DManip::PointDisplayObject::Create();
-            doEnd2->SetPosition(geomUtil::GetPoint(pntEnd1[pgsTypes::Ahead]),false,false); // start of right segment
+            doEnd2->SetPosition(pntStartOfRightSegment,false,false); // start of right segment
             doEnd2->Visible(FALSE);
             auto connectable_end2 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doEnd2);
-            auto socket_end2 = connectable_end2->AddSocket(0,geomUtil::GetPoint(pntEnd1[pgsTypes::Ahead]));
+            auto socket_end2 = connectable_end2->AddSocket(0,pntStartOfRightSegment);
 
             // create a display object for the closure
             auto doClosure = WBFL::DManip::LineDisplayObject::Create();
@@ -3002,16 +2932,16 @@ void CBridgePlanView::BuildClosureJointDisplayObjects()
             strategy1->SetLeftOffset(top_width/2);
             strategy1->SetRightOffset(top_width/2);
 
-            CComPtr<IDirection> objLeftSegmentBearing, objRightSegmentBearing;
-            pIGirder->GetSegmentDirection(leftSegmentKey, &objLeftSegmentBearing);
-            pIGirder->GetSegmentDirection(rightSegmentKey,&objRightSegmentBearing);
+            WBFL::COGO::Direction objLeftSegmentBearing, objRightSegmentBearing;
+            objLeftSegmentBearing = pIGirder->GetSegmentDirection(leftSegmentKey);
+            objRightSegmentBearing = pIGirder->GetSegmentDirection(rightSegmentKey);
 
-            CComPtr<IDirection> objLeftNormal, objRightNormal;
-            objLeftSegmentBearing->Increment(CComVariant(PI_OVER_2),&objLeftNormal);
-            objRightSegmentBearing->Increment(CComVariant(PI_OVER_2),&objRightNormal);
+            WBFL::COGO::Direction objLeftNormal, objRightNormal;
+            objLeftNormal = objLeftSegmentBearing.IncrementBy(PI_OVER_2);
+            objRightNormal = objRightSegmentBearing.IncrementBy(PI_OVER_2);
             Float64 left_normal, right_normal;
-            objLeftNormal->get_Value(&left_normal);
-            objLeftNormal->get_Value(&right_normal);
+            left_normal = objLeftNormal.GetValue();
+            right_normal = objLeftNormal.GetValue();
             Float64 start_skew = direction - left_normal;
             Float64 end_skew   = direction   - right_normal;
             strategy1->SetStartSkew(start_skew);
@@ -3064,22 +2994,19 @@ void CBridgePlanView::BuildSpanDisplayObjects()
       pBridge->GetGirderGroupSpans(groupIdx, &startSpanIdx, &endSpanIdx);
       for (SpanIndexType spanIdx = startSpanIdx; spanIdx <= endSpanIdx; spanIdx++)
       {
-         CComPtr<IPoint2dCollection> points;
-         pBridge->GetSpanPerimeter(spanIdx, 10, pgsTypes::pcGlobal, &points);
+         auto points = pBridge->GetSpanPerimeter(spanIdx, 10, pgsTypes::pcGlobal);
 
-         CComPtr<IPolyShape> poly_shape;
-         poly_shape.CoCreateInstance(CLSID_PolyShape);
+         auto poly_shape = std::make_shared<WBFL::Geometry::Polygon>();
          poly_shape->AddPoints(points);
 
 
          auto doPnt = WBFL::DManip::PointDisplayObject::Create();
-         CComPtr<IPoint2d> p;
-         points->get_Item(0, &p);
-         doPnt->SetPosition(geomUtil::GetPoint(p), false, false);
+         auto p = points[0];
+         doPnt->SetPosition(p, false, false);
 
          auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
-         CComQIPtr<IShape> shape(poly_shape);
-         strategy->SetShape(geomUtil::ConvertShape(shape));
+         std::shared_ptr<WBFL::Geometry::Shape> shape(poly_shape);
+         strategy->SetShape(shape);
          strategy->SetSolidLineColor(IsStructuralDeck(deckType) ? DECK_BORDER_COLOR : NONSTRUCTURAL_DECK_BORDER_COLOR);
          strategy->SetSolidFillColor(IsStructuralDeck(deckType) ? DECK_FILL_COLOR : NONSTRUCTURAL_DECK_FILL_COLOR);
          strategy->Fill(true);
@@ -3092,7 +3019,7 @@ void CBridgePlanView::BuildSpanDisplayObjects()
          doPnt->SetItemData((void*)pInfo, true);
 
          auto gravity_well = WBFL::DManip::ShapeGravityWellStrategy::Create();
-         gravity_well->SetShape(geomUtil::ConvertShape(shape));
+         gravity_well->SetShape(shape);
 
          doPnt->SetGravityWellStrategy(gravity_well);
 
@@ -3190,31 +3117,28 @@ void CBridgePlanView::BuildSlabDisplayObjects()
          pBridge->GetDeckCastingRegionLimits(regionIdx, &startPierIdx, &Xstart, &endPierIdx, &Xend, &regionType, &sequenceIdx);
 
          IndexType nPoints = 10;
-         CComPtr<IPoint2dCollection> points;
-         pBridge->GetDeckCastingRegionPerimeter(regionIdx, firstSpanIdx, lastSpanIdx, nPoints, pgsTypes::pcGlobal, &regionType, &sequenceIdx, nullptr, &points);
+         auto points = pBridge->GetDeckCastingRegionPerimeter(regionIdx, firstSpanIdx, lastSpanIdx, nPoints, pgsTypes::pcGlobal, &regionType, &sequenceIdx, nullptr);
 
          COLORREF deck_fill_color = (regionType == CCastingRegion::Span ? DECK_FILL_POS_MOMENT_REGION_COLOR : DECK_FILL_NEG_MOMENT_REGION_COLOR);
 
-         CComPtr<IPolyShape> poly_shape;
-         poly_shape.CoCreateInstance(CLSID_PolyShape);
+         auto poly_shape = std::make_shared<WBFL::Geometry::Polygon>();
          poly_shape->AddPoints(points);
 
          auto doDeckRegion = WBFL::DManip::PointDisplayObject::Create();
-         CComPtr<IPoint2d> p;
-         points->get_Item(0, &p);
-         doDeckRegion->SetPosition(geomUtil::GetPoint(p), false, false);
+         auto p = points[0];
+         doDeckRegion->SetPosition(p, false, false);
          doDeckRegion->SetSelectionType(WBFL::DManip::SelectionType::All);
 
          auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
-         CComQIPtr<IShape> shape(poly_shape);
-         strategy->SetShape(geomUtil::ConvertShape(shape));
+         std::shared_ptr<WBFL::Geometry::Shape> shape(poly_shape);
+         strategy->SetShape(shape);
          strategy->SetSolidLineColor(DECK_BORDER_COLOR);
          strategy->SetSolidFillColor(deck_fill_color);
          strategy->Fill(true);
          doDeckRegion->SetDrawingStrategy(strategy);
 
          auto gravity_well = WBFL::DManip::ShapeGravityWellStrategy::Create();
-         gravity_well->SetShape(geomUtil::ConvertShape(shape));
+         gravity_well->SetShape(shape);
 
          doDeckRegion->SetGravityWellStrategy(gravity_well);
 
@@ -3355,29 +3279,25 @@ void CBridgePlanView::BuildDiaphragmDisplayObjects()
                   Float64 station, offset;
                   pBridge->GetStationAndOffset(poi, &station, &offset);
 
-                  CComPtr<IDirection> normal;
-                  pAlignment->GetBearingNormal(station, &normal);
-                  CComPtr<IPoint2d> pntLeft;
-                  pAlignment->GetPoint(station, offset, normal, pgsTypes::pcGlobal, &pntLeft);
+                  auto normal = pAlignment->GetBearingNormal(station);
+                  auto pntLeft = pAlignment->GetPoint(station, offset, normal, pgsTypes::pcGlobal);
 
                   poi = pPoi->ConvertSpanPointToPoi(spanKey2, right_diaphragm.Location);
                   pBridge->GetStationAndOffset(poi, &station, &offset);
-                  normal.Release();
-                  pAlignment->GetBearingNormal(station, &normal);
-                  CComPtr<IPoint2d> pntRight;
-                  pAlignment->GetPoint(station, offset, normal, pgsTypes::pcGlobal, &pntRight);
+                  normal = pAlignment->GetBearingNormal(station);
+                  auto pntRight = pAlignment->GetPoint(station, offset, normal, pgsTypes::pcGlobal);
 
                   // create a point on the left side of the diaphragm
                   auto doLeft = WBFL::DManip::PointDisplayObject::Create();
-                  doLeft->SetPosition(geomUtil::GetPoint(pntLeft), false, false);
+                  doLeft->SetPosition(pntLeft, false, false);
                   auto connectable1 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doLeft);
-                  auto socket1 = connectable1->AddSocket(0, geomUtil::GetPoint(pntLeft));
+                  auto socket1 = connectable1->AddSocket(0, pntLeft);
 
                   // create a point on the right side of the diaphragm
                   auto doRight = WBFL::DManip::PointDisplayObject::Create();
-                  doRight->SetPosition(geomUtil::GetPoint(pntRight), false, false);
+                  doRight->SetPosition(pntRight, false, false);
                   auto connectable2 = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doRight);
-                  auto socket2 = connectable2->AddSocket(0, geomUtil::GetPoint(pntRight));
+                  auto socket2 = connectable2->AddSocket(0, pntRight);
 
                   // create a line for the diaphragm
                   auto doDiaphragmLine = WBFL::DManip::LineDisplayObject::Create();

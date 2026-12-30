@@ -113,6 +113,10 @@
     <ClCompile Include="PluginCallTests.cpp" />
     <ClCompile Include="PrecastSegmentDataTests.cpp" />
     <ClCompile Include="BridgeRulesTests.cpp" />
+    <ClCompile Include="RoadwayModelBuilderTests.cpp" />
+    <ClCompile Include="..\BridgeAgent\RoadwayModelBuilder.cpp">
+      <AdditionalIncludeDirectories>..\BridgeAgent;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="CalculationAgentTests.cpp" />
     <ClCompile Include="ProjectAgentTests.cpp" />
     <ClCompile Include="DamagedFileTests.cpp" />

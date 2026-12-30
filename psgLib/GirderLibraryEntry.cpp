@@ -48,7 +48,7 @@
 
 #include <WBFLSTL.h>
 
-#include <WBFLGeometry.h>
+#include <GeomModel/Primitives.h>
 
 #include <LRFD\RebarPool.h>
 
@@ -1677,11 +1677,9 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
             // locations at the ends and HP's. Major conversion here:
 
             // harped strands at end of girder
-            CComPtr<IPoint2dCollection> pEndStrandLocations;
-            pEndStrandLocations.CoCreateInstance(CLSID_Point2dCollection);
+            std::vector<WBFL::Geometry::Point2d> endStrandLocations;
 
             long num_harped=0;
-            std::vector<CComPtr<IPoint2d> > points;
             while(pLoad->BeginUnit(_T("HarpedStrandLocations")))
             {
                if(pLoad->GetVersion()!=1.0)
@@ -1707,19 +1705,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
                   THROW_LOAD(InvalidFileFormat,pLoad);
                }
 
-               CComPtr<IPoint2d> point;
-               point.CoCreateInstance(CLSID_Point2d);
-               point->Move(x,y);
-
-               if ( version < 2.0 )
-               {
-                  // if before version 2 of this Unit, cache the data for later processing
-                  points.push_back(point);
-               }
-               else
-               {
-                  pEndStrandLocations->Add(point);
-               }
+               endStrandLocations.emplace_back(x,y);
             }
 
             // the order of the strand pattern definition at the end of the girder changed
@@ -1727,16 +1713,11 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
             // up the strand Grid in reverse order.
             if( version < 2.0 )
             {
-               std::vector<CComPtr<IPoint2d> >::reverse_iterator iter;
-               for ( iter = points.rbegin(); iter != points.rend(); iter++ )
-               {
-                  pEndStrandLocations->Add(*iter);
-               }
+               std::reverse(endStrandLocations.begin(), endStrandLocations.end());
             }
 
             // harped strands at harping point
-            CComPtr<IPoint2dCollection> pHPStrandLocations;
-            pHPStrandLocations.CoCreateInstance(CLSID_Point2dCollection);
+            std::vector<WBFL::Geometry::Point2d> hpStrandLocations;
             if ( 1.2 <= version )
             {
                while(pLoad->BeginUnit(_T("HPStrandLocations")))
@@ -1762,10 +1743,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
                      THROW_LOAD(InvalidFileFormat,pLoad);
                   }
 
-                  CComPtr<IPoint2d> point;
-                  point.CoCreateInstance(CLSID_Point2d);
-                  point->Move(x,y);
-                  pHPStrandLocations->Add(point);
+                  hpStrandLocations.emplace_back(x,y);
                }
 
                pLoad->Property(_T("OddNumberOfHarpedStrands"),&m_bOddNumberOfHarpedStrands);
@@ -1789,34 +1767,23 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
                      y = bottomBundleLocation + topBundleLocation;
                   }
 
-                  CComPtr<IPoint2d> point;
-                  point.CoCreateInstance(CLSID_Point2d);
-                  point->Move(x,y);
-                  pHPStrandLocations->Add(point);
+                  hpStrandLocations.emplace_back(x,y);
                }
             }
 
             // now that we have our strands in pre-version 5.0 temp data structures, let's convert
-            IndexType end_cnt, hp_cnt;
-            pEndStrandLocations->get_Count(&end_cnt);
-            pHPStrandLocations->get_Count(&hp_cnt);
+            const IndexType end_cnt = endStrandLocations.size();
+            const IndexType hp_cnt  = hpStrandLocations.size();
 
             IndexType end_idx=0;
             for (IndexType hp_idx=0; hp_idx<hp_cnt; hp_idx++)
             {
-               CComPtr<IPoint2d> hp_pnt;
-               pHPStrandLocations->get_Item(hp_idx, &hp_pnt);
-               Float64 hpx, hpy;
-               hp_pnt->get_X(&hpx);
-               hp_pnt->get_Y(&hpy);
+               const auto [hpx, hpy] = hpStrandLocations[hp_idx].GetLocation();
 
                Float64 endx, endy;
                if (end_idx<end_cnt)
                {
-                  CComPtr<IPoint2d> end_pnt;
-                  pEndStrandLocations->get_Item(end_idx++, &end_pnt);
-                  end_pnt->get_X(&endx);
-                  end_pnt->get_Y(&endy);
+                  std::tie(endx, endy) = endStrandLocations[end_idx++].GetLocation();
                }
                else
                {
@@ -1833,11 +1800,8 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
                if (0.0 < hpx && IsZero(endx))
                {
                   // next end point better have x==0
-                  Float64 x;
-                  CComPtr<IPoint2d> end_pnt;
-                  pEndStrandLocations->get_Item(end_idx++, &end_pnt); // note increment
-                  end_pnt->get_X(&x);
-                  if (!IsZero(x))
+                  const IndexType idx = end_idx++; // note increment
+                  if (end_cnt <= idx || !IsZero(endStrandLocations[idx].X()))
                   {
                      ATLASSERT(false);
                      THROW_LOAD(InvalidFileFormat,pLoad);
@@ -1846,11 +1810,8 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
                if (0.0 < endx && IsZero(hpx))
                {
                   // next HP point better have x==0
-                  Float64 x;
-                  CComPtr<IPoint2d> hp_pnt;
-                  pHPStrandLocations->get_Item(++hp_idx, &hp_pnt); // note increment
-                  hp_pnt->get_X(&x);
-                  if (!IsZero(x))
+                  const IndexType idx = ++hp_idx; // note increment
+                  if (hp_cnt <= idx || !IsZero(hpStrandLocations[idx].X()))
                   {
                      ATLASSERT(false);
                      THROW_LOAD(InvalidFileFormat,pLoad);
@@ -4747,19 +4708,6 @@ HICON  GirderLibraryEntry::GetIcon() const
 //======================== LIFECYCLE  =======================================
 //======================== OPERATORS  =======================================
 //======================== OPERATIONS =======================================
-bool GirderLibraryEntry::IsEqual(IPoint2d* p1,IPoint2d* p2) const
-{
-   Float64 x1,y1;
-   p1->get_X(&x1);
-   p1->get_Y(&y1);
-
-   Float64 x2,y2;
-   p2->get_X(&x2);
-   p2->get_Y(&y2);
-
-   return ::IsEqual(x1,x2) && ::IsEqual(y1,y2);
-}
-
 bool GirderLibraryEntry::CanDebondStraightStrands() const
 {
    ConstStraightStrandIterator iter(m_StraightStrands.begin());
@@ -4907,33 +4855,6 @@ void GirderLibraryEntry::CheckDebondingInWebWidthProjections(bool bCheck)
 bool GirderLibraryEntry::CheckDebondingInWebWidthProjections() const
 {
    return m_bCheckDebondingInWebWidthProjections;
-}
-
-bool GirderLibraryEntry::IsEqual(IPoint2dCollection* points1,IPoint2dCollection* points2) const
-{
-   IndexType c1,c2;
-   points1->get_Count(&c1);
-   points2->get_Count(&c2);
-
-   if ( c1 != c2 )
-   {
-      return false;
-   }
-
-   IndexType idx;
-   for ( idx = 0; idx < c1; idx++ )
-   {
-      CComPtr<IPoint2d> p1, p2;
-      points1->get_Item(idx,&p1);
-      points2->get_Item(idx,&p2);
-
-      if ( !IsEqual(p1,p2) )
-      {
-         return false;
-      }
-   }
-
-   return true;
 }
 
 std::_tstring GirderLibraryEntry::GetSectionName() const

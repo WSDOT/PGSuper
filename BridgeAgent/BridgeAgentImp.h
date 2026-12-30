@@ -123,21 +123,21 @@ public:
 
 // IRoadway
 public:
-   void GetStartPoint(Float64 n,Float64* pStartStation,Float64* pStartElevation,Float64* pGrade,IPoint2d** ppPoint) const override;
-   void GetEndPoint(Float64 n,Float64* pEndStation,Float64* pEndlevation,Float64* pGrade,IPoint2d** ppPoint) const override;
+   WBFL::Geometry::Point2d GetStartPoint(Float64 n,Float64* pStartStation,Float64* pStartElevation,Float64* pGrade) const override;
+   WBFL::Geometry::Point2d GetEndPoint(Float64 n,Float64* pEndStation,Float64* pEndlevation,Float64* pGrade) const override;
    Float64 GetSlope(Float64 station,Float64 offset) const override;
    Float64 GetProfileGrade(Float64 station) const override;
    Float64 GetElevation(Float64 station,Float64 offset) const override;
-   void GetBearing(Float64 station,IDirection** ppBearing) const override;
-   void GetBearingNormal(Float64 station,IDirection** ppNormal) const override;
-   void GetPoint(Float64 station,Float64 offset,IDirection* pBearing,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const override;
-   void GetStationAndOffset(pgsTypes::PlanCoordinateType pcType,IPoint2d* point,Float64* pStation,Float64* pOffset) const override;
+   WBFL::COGO::Direction GetBearing(Float64 station) const override;
+   WBFL::COGO::Direction GetBearingNormal(Float64 station) const override;
+   WBFL::Geometry::Point2d GetPoint(Float64 station,Float64 offset,const std::optional<WBFL::COGO::Direction>& pBearing,pgsTypes::PlanCoordinateType pcType) const override;
+   void GetStationAndOffset(pgsTypes::PlanCoordinateType pcType,const WBFL::Geometry::Point2d& point,Float64* pStation,Float64* pOffset) const override;
    IndexType GetCurveCount() const override;
-   void GetCurve(IndexType idx, pgsTypes::PlanCoordinateType pcType,ICompoundCurve** ppCurve) const override;
+   std::shared_ptr<const WBFL::COGO::CompoundCurve> GetCurve(IndexType idx, pgsTypes::PlanCoordinateType pcType) const override;
    HCURVESTATIONS GetCurveStations(IndexType hcIdx) const override;
    IndexType GetVertCurveCount() const override;
-   void GetVertCurve(IndexType idx,IVerticalCurve** ppCurve) const override;
-   void GetRoadwaySurface(Float64 station,IAngle* pSkewAngle, IPoint2dCollection** ppPoints) const override;
+   std::shared_ptr<const WBFL::COGO::VerticalCurve> GetVertCurve(IndexType idx) const override;
+   std::vector<WBFL::Geometry::Point2d> GetRoadwaySurface(Float64 station,const WBFL::COGO::Angle& pSkewAngle) const override;
    IndexType GetCrownPointIndexCount(Float64 station) const override;
    IndexType GetAlignmentPointIndex(Float64 station) const override;
    Float64 GetAlignmentOffset(IndexType crownPointIdx, Float64 station) const override;
@@ -146,34 +146,34 @@ public:
 
 // IGeometry
 public:
-   HRESULT Angle(IPoint2d* from,IPoint2d* vertex,IPoint2d* to,IAngle** angle) const override;
-   HRESULT Area(IPoint2dCollection* points,Float64* area) const override;
-   HRESULT Distance(IPoint2d* from,IPoint2d* to,Float64* dist) const override;
-   HRESULT Direction(IPoint2d* from,IPoint2d* to,IDirection** dir) const override;
-   HRESULT Inverse(IPoint2d* from,IPoint2d* to,Float64* dist,IDirection** dir) const override;
-   HRESULT ByDistAngle(IPoint2d* from,IPoint2d* to,Float64 dist,VARIANT varAngle,Float64 offset,IPoint2d** point) const override;
-   HRESULT ByDistDefAngle(IPoint2d* from,IPoint2d* to,Float64 dist,VARIANT varDefAngle,Float64 offset,IPoint2d** point) const override;
-   HRESULT ByDistDir(IPoint2d* from,Float64 dist,VARIANT varDir,Float64 offset,IPoint2d** point) const override;
-   HRESULT PointOnLine(IPoint2d* from,IPoint2d* to,Float64 dist,Float64 offset,IPoint2d** point) const override;
-   HRESULT ParallelLineByPoints(IPoint2d* from,IPoint2d* to,Float64 offset,IPoint2d** p1,IPoint2d** p2) const override;
-   HRESULT ParallelLineSegment(ILineSegment2d* ls,Float64 offset,ILineSegment2d** linesegment) const override;
-   HRESULT Bearings(IPoint2d* p1,VARIANT varDir1,Float64 offset1,IPoint2d* p2,VARIANT varDir2,Float64 offset2,IPoint2d** point) const override;
-   HRESULT BearingCircle(IPoint2d* p1,VARIANT varDir,Float64 offset,IPoint2d* center,Float64 radius,IPoint2d* nearest,IPoint2d** point) const override;
-   HRESULT Circles(IPoint2d* p1,Float64 r1,IPoint2d* p2,Float64 r2,IPoint2d* nearest,IPoint2d** point) const override;
-   HRESULT LineByPointsCircle(IPoint2d* p1,IPoint2d* p2,Float64 offset,IPoint2d* center,Float64 radius,IPoint2d* nearest,IPoint2d** point) const override;
-   HRESULT LinesByPoints(IPoint2d* p11,IPoint2d* p12,Float64 offset1,IPoint2d* p21,IPoint2d* p22,Float64 offset2,IPoint2d** point) const override;
-   HRESULT Lines(ILineSegment2d* l1,Float64 offset1,ILineSegment2d* l2,Float64 offset2,IPoint2d** point) const override;
-   HRESULT LineSegmentCircle(ILineSegment2d* pSeg,Float64 offset,IPoint2d* center,Float64 radius,IPoint2d* nearest, IPoint2d** point) const override;
-   HRESULT PointOnLineByPoints(IPoint2d* pnt,IPoint2d* start,IPoint2d* end,Float64 offset,IPoint2d** point) const override;
-   HRESULT PointOnLineSegment(IPoint2d* from,ILineSegment2d* seg,Float64 offset,IPoint2d** point) const override;
-   HRESULT Arc(IPoint2d* from, IPoint2d* vertex, IPoint2d* to,IndexType nParts,IPoint2dCollection** points) const override;
-   HRESULT BetweenPoints(IPoint2d* from, IPoint2d* to,IndexType nParts,IPoint2dCollection** points) const override;
-   HRESULT LineSegment(ILineSegment2d* seg,IndexType nParts,IPoint2dCollection** points) const override;
-   HRESULT CompoundCurve(ICompoundCurve* curve, IndexType nParts, IPoint2dCollection** points) const override;
-   HRESULT Path(IPath* pPath,IndexType nParts,Float64 start,Float64 end,IPoint2dCollection** points) const override;
-   HRESULT External(IPoint2d* center1, Float64 radius1,IPoint2d* center2,Float64 radius2,TangentSignType sign, IPoint2d** t1,IPoint2d** t2) const override;
-   HRESULT Cross(IPoint2d* center1, Float64 radius1,IPoint2d* center2, Float64 radius2, TangentSignType sign, IPoint2d** t1,IPoint2d** t2) const override;
-   HRESULT Point(IPoint2d* center, Float64 radius,IPoint2d* point, TangentSignType sign, IPoint2d** tangent) const override;
+   WBFL::COGO::Angle Angle(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& vertex,const WBFL::Geometry::Point2d& to) const override;
+   Float64 Area(const std::vector<WBFL::Geometry::Point2d>& points) const override;
+   Float64 Distance(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to) const override;
+   WBFL::COGO::Direction Direction(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to) const override;
+   std::pair<Float64,WBFL::COGO::Direction> Inverse(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to) const override;
+   WBFL::Geometry::Point2d ByDistAngle(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 dist,const WBFL::COGO::Angle& angle,Float64 offset) const override;
+   WBFL::Geometry::Point2d ByDistDefAngle(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 dist,const WBFL::COGO::Angle& defAngle,Float64 offset) const override;
+   WBFL::Geometry::Point2d ByDistDir(const WBFL::Geometry::Point2d& from,Float64 dist,const WBFL::COGO::Direction& direction,Float64 offset) const override;
+   WBFL::Geometry::Point2d PointOnLine(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 dist,Float64 offset) const override;
+   std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> ParallelLineByPoints(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 offset) const override;
+   WBFL::Geometry::LineSegment2d ParallelLineSegment(const WBFL::Geometry::LineSegment2d& segment,Float64 offset) const override;
+   WBFL::Geometry::Point2d Bearings(const WBFL::Geometry::Point2d& p1,const WBFL::COGO::Direction& dir1,Float64 offset1,const WBFL::Geometry::Point2d& p2,const WBFL::COGO::Direction& dir2,Float64 offset2) const override;
+   WBFL::Geometry::Point2d BearingCircle(const WBFL::Geometry::Point2d& p1,const WBFL::COGO::Direction& direction,Float64 offset,const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& nearest) const override;
+   WBFL::Geometry::Point2d Circles(const WBFL::Geometry::Point2d& p1,Float64 r1,const WBFL::Geometry::Point2d& p2,Float64 r2,const WBFL::Geometry::Point2d& nearest) const override;
+   WBFL::Geometry::Point2d LineByPointsCircle(const WBFL::Geometry::Point2d& p1,const WBFL::Geometry::Point2d& p2,Float64 offset,const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& nearest) const override;
+   WBFL::Geometry::Point2d LinesByPoints(const WBFL::Geometry::Point2d& p11,const WBFL::Geometry::Point2d& p12,Float64 offset1,const WBFL::Geometry::Point2d& p21,const WBFL::Geometry::Point2d& p22,Float64 offset2) const override;
+   WBFL::Geometry::Point2d Lines(const WBFL::Geometry::LineSegment2d& l1,Float64 offset1,const WBFL::Geometry::LineSegment2d& l2,Float64 offset2) const override;
+   WBFL::Geometry::Point2d LineSegmentCircle(const WBFL::Geometry::LineSegment2d& segment,Float64 offset,const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& nearest) const override;
+   WBFL::Geometry::Point2d PointOnLineByPoints(const WBFL::Geometry::Point2d& point,const WBFL::Geometry::Point2d& start,const WBFL::Geometry::Point2d& end,Float64 offset) const override;
+   WBFL::Geometry::Point2d PointOnLineSegment(const WBFL::Geometry::Point2d& point,const WBFL::Geometry::LineSegment2d& segment,Float64 offset) const override;
+   std::vector<WBFL::Geometry::Point2d> Arc(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& vertex,const WBFL::Geometry::Point2d& to,IndexType nParts) const override;
+   std::vector<WBFL::Geometry::Point2d> BetweenPoints(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,IndexType nParts) const override;
+   std::vector<WBFL::Geometry::Point2d> LineSegment(const WBFL::Geometry::LineSegment2d& segment,IndexType nParts) const override;
+   std::vector<WBFL::Geometry::Point2d> CompoundCurve(const WBFL::COGO::CompoundCurve& curve,IndexType nParts) const override;
+   std::vector<WBFL::Geometry::Point2d> Path(const WBFL::COGO::Path& path,IndexType nParts,Float64 start,Float64 end) const override;
+   std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> External(const WBFL::Geometry::Point2d& center1,Float64 radius1,const WBFL::Geometry::Point2d& center2,Float64 radius2,WBFL::COGO::TangentSign sign) const override;
+   std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> Cross(const WBFL::Geometry::Point2d& center1,Float64 radius1,const WBFL::Geometry::Point2d& center2,Float64 radius2,WBFL::COGO::TangentSign sign) const override;
+   WBFL::Geometry::Point2d Point(const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& point,WBFL::COGO::TangentSign sign) const override;
 
 // IBridge
 public:
@@ -245,10 +245,10 @@ public:
    Float64 GetCLPierToCLBearingDistance(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType,pgsTypes::MeasurementType measure) const override;
    Float64 GetCLPierToSegmentEndDistance(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType,pgsTypes::MeasurementType measure) const override;
    Float64 GetSegmentOffset(const CSegmentKey& segmentKey,Float64 station) const override;
-   void GetSegmentAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType,IAngle** ppAngle) const override;
-   void GetSegmentSkewAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType,IAngle** ppAngle) const override;
-   void GetSegmentBearing(const CSegmentKey& segmentKey,IDirection** ppBearing) const override;
-   void GetSegmentNormal(const CSegmentKey& segmentKey, IDirection** ppNormal) const override;
+   WBFL::COGO::Angle GetSegmentAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType) const override;
+   WBFL::COGO::Angle GetSegmentSkewAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType) const override;
+   WBFL::COGO::Direction GetSegmentBearing(const CSegmentKey& segmentKey) const override;
+   WBFL::COGO::Direction GetSegmentNormal(const CSegmentKey& segmentKey) const override;
    CSegmentKey GetSegmentAtPier(PierIndexType pierIdx,const CGirderKey& girderKey) const override;
    void GetSegmentsAtPier(PierIndexType pierIdx, GirderIndexType gdrIdx, CSegmentKey* pBackSegmentKey, CSegmentKey* pAheadSegmentKey) const override;
    void GetSpansForSegment(const CSegmentKey& segmentKey,SpanIndexType* pStartSpanIdx,SpanIndexType* pEndSpanIdx) const override;
@@ -257,10 +257,10 @@ public:
    void ModelCantilevers(const CSegmentKey& segmentKey,bool* pbLeftCantilever,bool* pbRightCantilever) const override;
    void ModelCantilevers(const CSegmentKey& segmentKey, Float64 leftSupportDistance, Float64 rightSupportDistance, bool* pbLeftCantilever, bool* pbRightCantilever) const override;
    std::optional<SpanIndexType> GetSpan(Float64 station) const override;
-   void GetPoint(const CSegmentKey& segmentKey,Float64 Xpoi,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const override;
-   void GetPoint(const pgsPointOfInterest& poi,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const override;
-   bool GetSegmentPierIntersection(const CSegmentKey& segmentKey,PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const override;
-   bool GetSegmentTempSupportIntersection(const CSegmentKey& segmentKey,SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const override;
+   WBFL::Geometry::Point2d GetPoint(const CSegmentKey& segmentKey,Float64 Xpoi,pgsTypes::PlanCoordinateType pcType) const override;
+   WBFL::Geometry::Point2d GetPoint(const pgsPointOfInterest& poi,pgsTypes::PlanCoordinateType pcType) const override;
+   std::optional<WBFL::Geometry::Point2d> GetSegmentPierIntersection(const CSegmentKey& segmentKey,PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType) const override;
+   std::optional<WBFL::Geometry::Point2d> GetSegmentTempSupportIntersection(const CSegmentKey& segmentKey,SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType) const override;
    void GetStationAndOffset(const CSegmentKey& segmentKey,Float64 Xpoi,Float64* pStation,Float64* pOffset) const override;
    void GetStationAndOffset(const pgsPointOfInterest& poi,Float64* pStation,Float64* pOffset) const override;
    bool IsInteriorGirder(const CGirderKey& girderKey) const override;
@@ -271,7 +271,7 @@ public:
    bool AreGirderTopFlangesRoughened(const CSegmentKey& segmentKey) const override;
    Float64 GetClosureJointLength(const CClosureKey& closureKey) const override;
    void GetClosureJointSize(const CClosureKey& closureKey,Float64* pLeft,Float64* pRight) const override;
-   void GetAngleBetweenSegments(const CClosureKey& closureKey,IAngle** ppAngle) const override;
+   WBFL::COGO::Angle GetAngleBetweenSegments(const CClosureKey& closureKey) const override;
    void GetPierDiaphragmSize(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace,Float64* pW,Float64* pH) const override;
    void GetPierDiaphragmSize(const CPierData2& pierData,pgsTypes::PierFaceType pierFace,Float64* pW,Float64* pH) const override;
    bool DoesPierDiaphragmLoadGirder(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace) const override;
@@ -321,31 +321,31 @@ public:
    Float64 GetRightOverlayToeOffset(Float64 Xb) const override;
    Float64 GetLeftOverlayToeOffset(const pgsPointOfInterest& poi) const override;
    Float64 GetRightOverlayToeOffset(const pgsPointOfInterest& poi) const override;
-   void GetSlabPerimeter(IndexType nPoints,pgsTypes::PlanCoordinateType pcType,IPoint2dCollection** points) const override;
-   void GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType endSpanIdx,IndexType nPoints,pgsTypes::PlanCoordinateType pcType,IPoint2dCollection** points) const override;
-   void GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstart, PierIndexType endPierIdx, Float64 Xend, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, IPoint2dCollection** points) const override;
-   void GetSpanPerimeter(SpanIndexType spanIdx,IndexType nPoints,pgsTypes::PlanCoordinateType pcType,IPoint2dCollection** points) const override;
-   void GetLeftSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const override;
-   void GetLeftSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const override;
-   void GetRightSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const override;
-   void GetRightSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const override;
-   void GetLeftCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const override;
-   void GetLeftCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const override;
-   void GetRightCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const override;
-   void GetRightCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const override;
+   std::vector<WBFL::Geometry::Point2d> GetSlabPerimeter(IndexType nPoints,pgsTypes::PlanCoordinateType pcType) const override;
+   std::vector<WBFL::Geometry::Point2d> GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType endSpanIdx,IndexType nPoints,pgsTypes::PlanCoordinateType pcType) const override;
+   std::vector<WBFL::Geometry::Point2d> GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstart, PierIndexType endPierIdx, Float64 Xend, IndexType nPoints, pgsTypes::PlanCoordinateType pcType) const override;
+   std::vector<WBFL::Geometry::Point2d> GetSpanPerimeter(SpanIndexType spanIdx,IndexType nPoints,pgsTypes::PlanCoordinateType pcType) const override;
+   WBFL::Geometry::Point2d GetLeftSlabEdgePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const override;
+   WBFL::Geometry::Point3d GetLeftSlabEdgePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const override;
+   WBFL::Geometry::Point2d GetRightSlabEdgePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const override;
+   WBFL::Geometry::Point3d GetRightSlabEdgePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const override;
+   WBFL::Geometry::Point2d GetLeftCurbLinePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const override;
+   WBFL::Geometry::Point3d GetLeftCurbLinePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const override;
+   WBFL::Geometry::Point2d GetRightCurbLinePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const override;
+   WBFL::Geometry::Point3d GetRightCurbLinePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const override;
    Float64 GetRoadwayToTopGirderChordDistance(const pgsPointOfInterest& poi) const override;
    Float64 GetTopSlabToTopGirderChordDistance(const pgsPointOfInterest& poi) const override;
    Float64 GetTopSlabToTopGirderChordDistance(const pgsPointOfInterest& poi, Float64 Astart, Float64 Aend) const override;
    IndexType GetDeckCastingRegionCount() const override;
    void GetDeckCastingRegionLimits(IndexType regionIdx, PierIndexType* pStartPierIdx, Float64* pXstart, PierIndexType* pEndPierIdx, Float64* pXend, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity = nullptr) const override;
-   void GetDeckCastingRegionPerimeter(IndexType regionIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity, IPoint2dCollection** ppPoints) const override;
-   void GetDeckCastingRegionPerimeter(IndexType regionIdx, SpanIndexType startSpanIdx, SpanIndexType endSpanIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity, IPoint2dCollection** ppPoints) const override;
+   std::vector<WBFL::Geometry::Point2d> GetDeckCastingRegionPerimeter(IndexType regionIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity) const override;
+   std::vector<WBFL::Geometry::Point2d> GetDeckCastingRegionPerimeter(IndexType regionIdx, SpanIndexType startSpanIdx, SpanIndexType endSpanIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity) const override;
    Float64 GetPierStation(PierIndexType pierIdx) const override;
    Float64 GetBearingStation(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace) const override;
    void GetWorkingPointLocation(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace,const CGirderKey& girderKey,Float64* pStation,Float64* pOffset) const override;
-   void GetPierDirection(PierIndexType pierIdx,IDirection** ppDirection) const override;
-   void GetPierSkew(PierIndexType pierIdx,IAngle** ppAngle) const override;
-   void GetPierPoints(PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** left,IPoint2d** alignment,IPoint2d** bridge,IPoint2d** right) const override;
+   WBFL::COGO::Direction GetPierDirection(PierIndexType pierIdx) const override;
+   WBFL::COGO::Angle GetPierSkew(PierIndexType pierIdx) const override;
+   PierPoints GetPierPoints(PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType) const override;
    void IsContinuousAtPier(PierIndexType pierIdx,bool* pbLeft,bool* pbRight) const override;
    void IsIntegralAtPier(PierIndexType pierIdx,bool* pbLeft,bool* pbRight) const override;
    std::optional<Float64> GetPierLocationInSegment(PierIndexType pierIdx,const CSegmentKey& segmentKey) const override;
@@ -379,20 +379,20 @@ public:
    Float64 GetTemporarySupportStation(SupportIndexType tsIdx) const override;
    pgsTypes::TempSupportSegmentConnectionType GetSegmentConnectionTypeAtTemporarySupport(SupportIndexType tsIdx) const override;
    void GetSegmentsAtTemporarySupport(GirderIndexType gdrIdx,SupportIndexType tsIdx,CSegmentKey* pLeftSegmentKey,CSegmentKey* pRightSegmentKey) const override;
-   void GetTemporarySupportDirection(SupportIndexType tsIdx,IDirection** ppDirection) const override;
+   WBFL::COGO::Direction GetTemporarySupportDirection(SupportIndexType tsIdx) const override;
    bool HasTemporarySupportElevationAdjustments() const override;
    std::vector<BearingElevationDetails> GetBearingElevationDetails(PierIndexType pierIdx,pgsTypes::PierFaceType face,GirderIndexType gdrIdx, bool bIgnoreUnrecoverableDeformations) const override;
    std::vector<BearingElevationDetails> GetBearingElevationDetailsAtGirderEdges(PierIndexType pierIdx,pgsTypes::PierFaceType face,GirderIndexType gdrIdx) const override;
    void GetPierDisplaySettings(pgsTypes::DisplayEndSupportType* pStartPierType, pgsTypes::DisplayEndSupportType* pEndPierType, PierIndexType* pStartPierNumber) const override;
    Float64 GetDeckThickness() const override;
-   void GetUpperXBeamProfile(PierIndexType pierIdx, IShape** ppShape) const override;
-   void GetUpperXBeamProfile(const CPierData2& pierData, IPoint2dCollection** ppPoints) const override;
-   void GetLowerXBeamProfile(PierIndexType pierIdx, IShape** ppShape) const override;
-   void GetLowerXBeamProfile(const CPierData2& pierData, IPoint2dCollection** ppPoints) const override;
-   void GetBottomXBeamProfile(const CPierData2& pierData, IPoint2dCollection** ppPoints) const override;
-   void GetXBeamProfile(const CPierData2& pierData, pgsTypes::Stage stage, IShape** ppShape) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetUpperXBeamProfile(PierIndexType pierIdx) const override;
+   std::vector<WBFL::Geometry::Point2d> GetUpperXBeamProfile(const CPierData2& pierData) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetLowerXBeamProfile(PierIndexType pierIdx) const override;
+   std::vector<WBFL::Geometry::Point2d> GetLowerXBeamProfile(const CPierData2& pierData) const override;
+   std::vector<WBFL::Geometry::Point2d> GetBottomXBeamProfile(const CPierData2& pierData) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetXBeamProfile(const CPierData2& pierData, pgsTypes::Stage stage) const override;
    StageIndexType GetStageIndex(pgsTypes::Stage stage) const;
-   void GetPierBottomSurface(const CPierData2& pierData, IPoint2dCollection** ppPoints) const override;
+   std::vector<WBFL::Geometry::Point2d> GetPierBottomSurface(const CPierData2& pierData) const override;
    Float64 ConvertPierToCurbLineCoordinate(PierIndexType pierIdx, Float64 Xpier) const override;
    Float64 ConvertPierToCurbLineCoordinate(const CPierData2& pierData, Float64 Xpier) const override;
    Float64 GetElevation(PierIndexType pierIdx, Float64 Xcl) const override;
@@ -401,10 +401,10 @@ public:
    Float64 GetMaxColumnHeight(PierIndexType pierIdx) const override;
    Float64 ConvertPierToCrossBeamCoordinate(PierIndexType pierIdx, Float64 Xpier) const override;
    Float64 ConvertCurbLineToPierCoordinate(const CPierData2& pierData, Float64 Xcl) const override;
-   void GetXBeamShape(PierIndexType pierIdx, pgsTypes::Stage stage, Float64 Xxb, IShape** ppShape) const override;
-   void GetXBeamShape(const CPierData2& pierData, pgsTypes::Stage stage, Float64 Xxb, IShape** ppShape) const override;
-   void GetUpperXBeamShape(const CPierData2& pierData, Float64 Xxb, IShape** ppShape) const override;
-   void GetLowerXBeamShape(const CPierData2& pierData, Float64 Xxb, IShape** ppShape) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetXBeamShape(PierIndexType pierIdx, pgsTypes::Stage stage, Float64 Xxb) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetXBeamShape(const CPierData2& pierData, pgsTypes::Stage stage, Float64 Xxb) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetUpperXBeamShape(const CPierData2& pierData, Float64 Xxb) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetLowerXBeamShape(const CPierData2& pierData, Float64 Xxb) const override;
    void GetUpperXBeamDimensions(const CPierData2& pierData, Float64* pd, Float64* pw) const override;
    void GetUpperXBeamDimensions(PierIndexType pierIdx, Float64* pd, Float64* pw) const override;
    Float64 GetPierDepth(PierIndexType pierIdx, pgsTypes::Stage stage, Float64 xLoc) const override;
@@ -694,9 +694,9 @@ public:
    WBFL::Geometry::Point2d GetEccentricity(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bIncTemp, const GDRCONFIG* pConfig = nullptr) const override;
    WBFL::Geometry::Point2d GetEccentricity(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StrandType strandType, const GDRCONFIG* pConfig = nullptr) const override;
 
-   void GetStrandProfile(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType, StrandIndexType strandIdx, IPoint2dCollection** ppProfilePoints) const override;
-   void GetStrandProfile(const CPrecastSegmentData* pSegment, const CStrandData* pStrands,pgsTypes::StrandType strandType, StrandIndexType strandIdx, IPoint2dCollection** ppProfilePoints) const override;
-   void GetStrandCGProfile(const CSegmentKey& segmentKey, bool bIncTemp, IPoint2dCollection** ppProfilePoints) const override;
+   std::vector<WBFL::Geometry::Point2d> GetStrandProfile(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType, StrandIndexType strandIdx) const override;
+   std::vector<WBFL::Geometry::Point2d> GetStrandProfile(const CPrecastSegmentData* pSegment, const CStrandData* pStrands,pgsTypes::StrandType strandType, StrandIndexType strandIdx) const override;
+   std::vector<WBFL::Geometry::Point2d> GetStrandCGProfile(const CSegmentKey& segmentKey, bool bIncTemp) const override;
 
    Float64 GetMaxStrandSlope(const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
    Float64 GetMaxStrandSlope(const CSegmentKey& segmentKey) const override;
@@ -722,11 +722,11 @@ public:
    Float64 GetPjack(const CSegmentKey& segmentKey,pgsTypes::StrandType type, const GDRCONFIG* pConfig = nullptr) const override;
    Float64 GetPjack(const CSegmentKey& segmentKey,bool bIncTemp) const override;
    Float64 GetJackingStress(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType, const GDRCONFIG* pConfig = nullptr) const override;
-   void GetStrandPosition(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType type, IPoint2d** ppPoint) const override;
-   void GetStrandPositions(const pgsPointOfInterest& poi, pgsTypes::StrandType type, IPoint2dCollection** ppPoints) const override;
-   void GetStrandPositionEx(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType type, const PRESTRESSCONFIG& rconfig,IPoint2d** ppPoint) const override;
-   void GetStrandPositionsEx(const pgsPointOfInterest& poi,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType type, IPoint2dCollection** ppPoints) const override;
-   void GetStrandPositionsEx(LPCTSTR strGirderName, Float64 HgStart,Float64 HgHp1,Float64 HgHp2,Float64 HgEnd,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType type,pgsTypes::MemberEndType endType, IPoint2dCollection** ppPoints) const override;
+   WBFL::Geometry::Point2d GetStrandPosition(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType type) const override;
+   std::vector<WBFL::Geometry::Point2d> GetStrandPositions(const pgsPointOfInterest& poi, pgsTypes::StrandType type) const override;
+   WBFL::Geometry::Point2d GetStrandPositionEx(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType type, const PRESTRESSCONFIG& rconfig) const override;
+   std::vector<WBFL::Geometry::Point2d> GetStrandPositionsEx(const pgsPointOfInterest& poi,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType type) const override;
+   std::vector<WBFL::Geometry::Point2d> GetStrandPositionsEx(LPCTSTR strGirderName, Float64 HgStart,Float64 HgHp1,Float64 HgHp2,Float64 HgEnd,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType type,pgsTypes::MemberEndType endType) const override;
 
    // Harped strands can be forced to be straight along their length
    bool GetAreHarpedStrandsForcedStraight(const CSegmentKey& segmentKey) const override;
@@ -762,8 +762,8 @@ public:
    StrandIndexType GetNextNumPermanentStrands(LPCTSTR strGirderName,StrandIndexType curNum) const override;
    StrandIndexType GetPreviousNumPermanentStrands(const CSegmentKey& segmentKey,StrandIndexType curNum) const override;
    StrandIndexType GetPreviousNumPermanentStrands(LPCTSTR strGirderName,StrandIndexType curNum) const override;
-   void ComputePermanentStrandIndices(const CSegmentKey& segmentKey, pgsTypes::StrandType strType, IIndexArray** permIndices) const override;
-   void ComputePermanentStrandIndices(LPCTSTR strGirderName,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType strType, IIndexArray** permIndices) const override;
+   std::vector<StrandIndexType> ComputePermanentStrandIndices(const CSegmentKey& segmentKey, pgsTypes::StrandType strType) const override;
+   std::vector<StrandIndexType> ComputePermanentStrandIndices(LPCTSTR strGirderName,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType strType) const override;
 
 
    bool IsValidNumStrands(const CSegmentKey& segmentKey,pgsTypes::StrandType type,StrandIndexType curNum) const override;
@@ -810,16 +810,16 @@ public:
    bool CanDebondStrands(const CSegmentKey& segmentKey,pgsTypes::StrandType strandType) const override; // can debond any of the strands
    bool CanDebondStrands(LPCTSTR strGirderName,pgsTypes::StrandType strandType) const override;
    // returns long array of the same length as GetStrandPositions. 0==not debondable
-   void ListDebondableStrands(const CSegmentKey& segmentKey,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType, IIndexArray** list) const override;
-   void ListDebondableStrands(LPCTSTR strGirderName,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType, IIndexArray** list) const override; 
+   std::vector<bool> ListDebondableStrands(const CSegmentKey& segmentKey,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType) const override;
+   std::vector<bool> ListDebondableStrands(LPCTSTR strGirderName,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType) const override; 
 
    std::vector<RowIndexType> GetRowsWithDebonding(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType, const GDRCONFIG* pConfig) const override;
    IndexType GetDebondConfigurationCountByRow(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType, RowIndexType rowIdx, const GDRCONFIG* pConfig) const override;
    void GetDebondConfigurationByRow(const CSegmentKey& segmentKey, pgsTypes::StrandType strandType, RowIndexType rowIdx, IndexType configIdx, const GDRCONFIG* pConfig, Float64* pXstart, Float64* pLstrand, Float64* pCgX, Float64* pCgY, StrandIndexType* pnStrands) const override;
 
-   std::vector<CComPtr<IRect2d>> GetWebWidthProjectionsForDebonding(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType, Float64* pfraDebonded, Float64* pBottomFlangeToWebWidthRatio) const override;
-   std::vector<CComPtr<IRect2d>> GetWebWidthProjectionsForDebonding(const pgsPointOfInterest& poi, bool bAlwaysReturnWebRegions, Float64* pFraDebonded, Float64* pBottomFlangeToWebWidthRatio) const override;
-   std::vector<CComPtr<IRect2d>> GetWebWidthProjections(const pgsPointOfInterest& poi) const override;
+   std::vector<WBFL::Geometry::Rect2d> GetWebWidthProjectionsForDebonding(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType, Float64* pfraDebonded, Float64* pBottomFlangeToWebWidthRatio) const override;
+   std::vector<WBFL::Geometry::Rect2d> GetWebWidthProjectionsForDebonding(const pgsPointOfInterest& poi, bool bAlwaysReturnWebRegions, Float64* pFraDebonded, Float64* pBottomFlangeToWebWidthRatio) const override;
+   std::vector<WBFL::Geometry::Rect2d> GetWebWidthProjections(const pgsPointOfInterest& poi) const override;
 
    Float64 ComputeAbsoluteHarpedOffsetEnd(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType,const ConfigStrandFillVector& rHarpedFillArray, HarpedStrandOffsetType measurementType, Float64 offset) const override;
    Float64 ComputeAbsoluteHarpedOffsetEnd(LPCTSTR strGirderName,pgsTypes::MemberEndType endType,pgsTypes::AdjustableStrandType adjType,Float64 HgStart,Float64 HgHp1,Float64 HgHp2,Float64 HgEnd,const ConfigStrandFillVector& rHarpedFillArray, HarpedStrandOffsetType measurementType, Float64 offset) const override;
@@ -846,7 +846,7 @@ public:
 // IPointOfInterest
 public:
    void GetPointsOfInterest(const CSegmentKey& segmentKey,PoiList* pPoiList) const override;
-   void GetPointsOfInterest(Float64 station,IDirection* pDirection, std::vector<pgsPointOfInterest>* pvPoi) const override;
+   void GetPointsOfInterest(Float64 station,const std::optional<WBFL::COGO::Direction>& direction, std::vector<pgsPointOfInterest>* pvPoi) const override;
    void GetPointsOfInterest(const CSegmentKey& segmentKey,PoiAttributeType attrib, PoiList* pPoiList,Uint32 mode = POIFIND_OR) const override;
    void GetPointsOfInterest(const CSpanKey& spanKey, PoiList* pPoiList) const override;
    void GetPointsOfInterest(const CSpanKey& spanKey,PoiAttributeType attrib, PoiList* pPoiList,Uint32 mode = POIFIND_OR) const override;
@@ -854,10 +854,10 @@ public:
    void SortPoiList(PoiList* pPoiList) const override;
    const pgsPointOfInterest& GetPointOfInterest(PoiIDType poiID) const override;
    pgsPointOfInterest GetPointOfInterest(const CSegmentKey& segmentKey,Float64 Xs) const override;
-   std::optional<pgsPointOfInterest> GetPointOfInterest(const CSegmentKey& segmentKey,Float64 station,IDirection* pDirection) const override;
+   std::optional<pgsPointOfInterest> GetPointOfInterest(const CSegmentKey& segmentKey,Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const override;
    void GetCriticalSections(pgsTypes::LimitState ls,const CGirderKey& girderKey, PoiList* pPoiList) const override;
    void GetCriticalSections(pgsTypes::LimitState ls,const CGirderKey& girderKey,const GDRCONFIG& config, std::vector<pgsPointOfInterest>* pvPoi) const override;
-   std::optional<pgsPointOfInterest> GetPointOfInterest(const CGirderKey& girderKey,Float64 station,IDirection* pDirection,bool bProjectSegmentEnds) const override;
+   std::optional<pgsPointOfInterest> GetPointOfInterest(const CGirderKey& girderKey,Float64 station,const std::optional<WBFL::COGO::Direction>& direction,bool bProjectSegmentEnds) const override;
    const pgsPointOfInterest& GetNearestPointOfInterest(const CSegmentKey& segmentKey,Float64 Xs) const override;
    const pgsPointOfInterest& GetPrevPointOfInterest(PoiIDType poiID,PoiAttributeType attrib = 0,Uint32 mode = POIFIND_OR) const override;
    const pgsPointOfInterest& GetNextPointOfInterest(PoiIDType poiID,PoiAttributeType attrib = 0,Uint32 mode = POIFIND_OR) const override;
@@ -922,7 +922,7 @@ public:
 
    Float64 GetHg(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const override;
    Float64 GetAg(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
-   void GetCentroid(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, IPoint2d** ppCG) const override;
+   WBFL::Geometry::Point2d GetCentroid(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const override;
    Float64 GetIxx(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
    Float64 GetIyy(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
    Float64 GetIxy(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
@@ -936,7 +936,7 @@ public:
 
    Float64 GetHg(pgsTypes::SectionPropertyType spType,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const override;
    Float64 GetAg(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
-   void GetCentroid(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, IPoint2d** ppCG) const override;
+   WBFL::Geometry::Point2d GetCentroid(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const override;
    Float64 GetIxx(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
    Float64 GetIyy(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
    Float64 GetIxy(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, const GDRCONFIG* pConfig = nullptr) const override;
@@ -989,17 +989,17 @@ public:
 
 // IShapes
 public:
-   void GetSegmentShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bOrient,pgsTypes::SectionCoordinateType coordinateType,IShape** ppShape, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetSegmentShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bOrient,pgsTypes::SectionCoordinateType coordinateType, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const override;
    std::unique_ptr<WBFL::GenericBridge::GirderSection> CreateSegmentSection(const CPrecastSegmentData& segment, Float64 Xs, pgsTypes::SectionBias sectionBias) const override;
    std::unique_ptr<WBFL::Geometry::Shape> CreateSegmentShape(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::SectionCoordinateType coordinateType) const override;
-   void GetSegmentSectionShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi, bool bOrient,pgsTypes::SectionCoordinateType csType, IShape** ppShape, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const override;
-   void GetSlabShape(Float64 station,IDirection* pDirection,bool bIncludeHaunchbool,IShape** ppShape) const override;
-   void GetSlabShapeWithoutHaunches(Float64 station,IDirection* pDirection,IShape** ppShape) const override;
-   void GetHaunchShape(const CSegmentKey& segmentKey,Float64 Xs,MatingSurfaceIndexType msIdx,IShape** ppShape) const override;
-   void GetLeftTrafficBarrierShape(Float64 station,IDirection* pDirection,IShape** ppShape) const override;
-   void GetRightTrafficBarrierShape(Float64 station,IDirection* pDirection,IShape** ppShape) const override;
-   void GetJointShapes(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType coordinateType, IShape** ppLeftJointShape, IShape** ppRightJointShape) const override;
-   void GetSlabAnalysisShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,Float64 haunchDepth, bool bFollowMatingSurfaceProfile,IShape** ppShape) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetSegmentSectionShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi, bool bOrient,pgsTypes::SectionCoordinateType csType, IndexType* pGirderIndex=nullptr, IndexType* pSlabIndex=nullptr) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetSlabShape(Float64 station,const std::optional<WBFL::COGO::Direction>& direction,bool bIncludeHaunchbool) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetSlabShapeWithoutHaunches(Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetHaunchShape(const CSegmentKey& segmentKey,Float64 Xs,MatingSurfaceIndexType msIdx) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetLeftTrafficBarrierShape(Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetRightTrafficBarrierShape(Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const override;
+   std::pair<std::shared_ptr<WBFL::Geometry::Shape>,std::shared_ptr<WBFL::Geometry::Shape>> GetJointShapes(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType coordinateType) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetSlabAnalysisShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,Float64 haunchDepth, bool bFollowMatingSurfaceProfile) const override;
 
 // IBarriers
 public:
@@ -1068,9 +1068,9 @@ public:
 
 // ITempSupport
 public:
-   void GetControlPoints(SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppLeft,IPoint2d** ppAlignment_pt,IPoint2d** ppBridge_pt,IPoint2d** ppRight) const override;
-   void GetDirection(SupportIndexType tsIdx,IDirection** ppDirection) const override;
-   void GetSkew(SupportIndexType tsIdx,IAngle** ppAngle) const override;
+   PierPoints GetControlPoints(SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType) const override;
+   WBFL::COGO::Direction GetDirection(SupportIndexType tsIdx) const override;
+   WBFL::COGO::Angle GetSkew(SupportIndexType tsIdx) const override;
    std::vector<SupportIndexType> GetTemporarySupports(GroupIndexType grpIdx) const override;
    std::vector<TEMPORARYSUPPORTELEVATIONDETAILS> GetElevationDetails(SupportIndexType tsIdx,GirderIndexType gdrIndex) const override;
 
@@ -1083,7 +1083,7 @@ public:
    MatingSurfaceIndexType  GetMatingSurfaceCount(const CGirderKey& girderKey) const override;
    Float64 GetMatingSurfaceLocation(const pgsPointOfInterest& poi,MatingSurfaceIndexType msIdx, bool bGirderOnly = false) const override;
    Float64 GetMatingSurfaceWidth(const pgsPointOfInterest& poi,MatingSurfaceIndexType msIdx, bool bGirderOnly = false) const override;
-   bool GetMatingSurfaceProfile(const pgsPointOfInterest& poi, MatingSurfaceIndexType msIdx, bool bGirderOnly, IPoint2dCollection** ppPoints) const override;
+   std::optional<std::vector<WBFL::Geometry::Point2d>> GetMatingSurfaceProfile(const pgsPointOfInterest& poi, MatingSurfaceIndexType msIdx, bool bGirderOnly) const override;
    FlangeIndexType GetTopFlangeCount(const CGirderKey& girderKey) const override;
    Float64 GetTopFlangeLocation(const pgsPointOfInterest& poi,FlangeIndexType flangeIdx) const override;
    Float64 GetTopFlangeWidth(const pgsPointOfInterest& poi,FlangeIndexType flangeIdx) const override;
@@ -1121,8 +1121,8 @@ public:
    Float64 GetWebThickness(const pgsPointOfInterest& poi,WebIndexType webIdx) const override;
    Float64 GetCL2ExteriorWebDistance(const pgsPointOfInterest& poi) const override;
    Float64 GetWebWidth(const pgsPointOfInterest& poi) const override;
-   void GetSegmentEndPoints(const CSegmentKey& segmentKey,pgsTypes::PlanCoordinateType pcType,IPoint2d** pntPier1,IPoint2d** pntEnd1,IPoint2d** pntBrg1,IPoint2d** pntBrg2,IPoint2d** pntEnd2,IPoint2d** pntPier2) const override;
-   void GetSegmentPlanPoints(const CSegmentKey& segmentKey, pgsTypes::PlanCoordinateType pcType, IPoint2d** ppEnd1Left, IPoint2d** ppEnd1, IPoint2d** ppEnd1Right, IPoint2d** ppEnd2Right, IPoint2d** ppEnd2, IPoint2d** ppEnd2Left) const override;
+   SegmentEndPoints GetSegmentEndPoints(const CSegmentKey& segmentKey,pgsTypes::PlanCoordinateType pcType) const override;
+   SegmentPlanPoints GetSegmentPlanPoints(const CSegmentKey& segmentKey, pgsTypes::PlanCoordinateType pcType) const override;
    Float64 GetOrientation(const CSegmentKey& segmentKey) const override;
    Float64 GetWorkPointShiftOffset(const CSegmentKey& segmentKey) const override;
    Float64 GetTransverseTopFlangeSlope(const CSegmentKey& segmentKey) const override;
@@ -1142,14 +1142,14 @@ public:
    bool HasStructuralLongitudinalJoints() const override;
    Float64 GetStructuralLongitudinalJointWidth(const pgsPointOfInterest& poi) const override;
    void GetStructuralLongitudinalJointWidth(const pgsPointOfInterest& poi, Float64* pLeft, Float64* pRight) const override;
-   void GetSegmentPlan(const CSegmentKey& segmentKey, IShape** ppShape) const override;
-   void GetSegmentProfile(const CSegmentKey& segmentKey,bool bIncludeClosure,IShape** ppShape) const override;
-   void GetSegmentProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pGirder,bool bIncludeClosure,IShape** ppShape) const override;
-   void GetClosureJointProfile(const CClosureKey& closureKey, IShape** ppShape) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetSegmentPlan(const CSegmentKey& segmentKey) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetSegmentProfile(const CSegmentKey& segmentKey,bool bIncludeClosure) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetSegmentProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pGirder,bool bIncludeClosure) const override;
+   std::shared_ptr<WBFL::Geometry::Shape> GetClosureJointProfile(const CClosureKey& closureKey) const override;
    Float64 GetSegmentHeight(const CSegmentKey& segmentKey,const CSplicedGirderData* pSplicedGirder,Float64 Xsp) const override;
-   void GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,bool bIncludeClosure,IPoint2dCollection** points) const override;
-   void GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pGirder,bool bIncludeClosure,IPoint2dCollection** points) const override;
-   void GetSegmentDirection(const CSegmentKey& segmentKey,IDirection** ppDirection) const override;
+   std::vector<WBFL::Geometry::Point2d> GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,bool bIncludeClosure) const override;
+   std::vector<WBFL::Geometry::Point2d> GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pGirder,bool bIncludeClosure) const override;
+   WBFL::COGO::Direction GetSegmentDirection(const CSegmentKey& segmentKey) const override;
    void GetSegmentEndDistance(const CSegmentKey& segmentKey,Float64* pStartEndDistance,Float64* pEndEndDistance) const override;
    void GetSegmentEndDistance(const CSegmentKey& segmentKey,const CSplicedGirderData* pGirder,Float64* pStartEndDistance,Float64* pEndEndDistance) const override;
    void GetSegmentBearingOffset(const CSegmentKey& segmentKey,Float64* pStartBearingOffset,Float64* pEndBearingOffset) const override;
@@ -1168,20 +1168,20 @@ public:
    DuctIndexType GetDuctCount(const CGirderKey& girderKey) const override;
    void GetDuctRange(const CGirderKey& girderKey, DuctIndexType ductIdx, Float64* pXgs, Float64* pXge) const override;
    bool IsOnDuct(const pgsPointOfInterest& poi, DuctIndexType ductIdx) const override;
-   void GetDuctCenterline(const CGirderKey& girderKey,DuctIndexType ductIdx,IPoint2dCollection** ppPoints) const override;
-   void GetDuctCenterline(const CGirderKey& girderKey,DuctIndexType ductIdx,IPoint3dCollection** ppPoints) const override;
-   void GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, DuctIndexType ductIdx, const CPTData* pPTData, IPoint2dCollection** ppPoints) const override;
-   void GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CDuctData* pDuctData, IPoint2dCollection** ppPoints) const override;
-   void GetGirderDuctPoint(const pgsPointOfInterest& poit,DuctIndexType ductIdx,IPoint2d** ppPoint) const override;
-   void GetGirderDuctPoint(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx,IPoint2d** ppPoint) const override;
+   std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CGirderKey& girderKey,DuctIndexType ductIdx) const override;
+   std::vector<WBFL::Geometry::Point3d> GetDuctCenterline3d(const CGirderKey& girderKey,DuctIndexType ductIdx) const override;
+   std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, DuctIndexType ductIdx, const CPTData* pPTData) const override;
+   std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CDuctData* pDuctData) const override;
+   std::optional<WBFL::Geometry::Point2d> GetGirderDuctPoint(const pgsPointOfInterest& poit,DuctIndexType ductIdx) const override;
+   std::optional<WBFL::Geometry::Point2d> GetGirderDuctPoint(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx) const override;
    Float64 GetOutsideDiameter(const CGirderKey& girderKey,DuctIndexType ductIdx) const override;
    Float64 GetInsideDiameter(const CGirderKey& girderKey,DuctIndexType ductIdx) const override;
    Float64 GetNominalDiameter(const CGirderKey& girderKey, DuctIndexType ductIdx) const override;
    Float64 GetInsideDuctArea(const CGirderKey& girderKey,DuctIndexType ductIdx) const override;
    StrandIndexType GetTendonStrandCount(const CGirderKey& girderKey,DuctIndexType ductIdx) const override;
    Float64 GetGirderTendonArea(const CGirderKey& girderKey,IntervalIndexType intervalIdx,DuctIndexType ductIdx) const override;
-   void GetGirderTendonSlope(const pgsPointOfInterest& poi,DuctIndexType ductIdx,IVector3d** ppSlope) const override;
-   void GetGirderTendonSlope(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx,IVector3d** ppSlope) const override;
+   WBFL::Geometry::Vector3d GetGirderTendonSlope(const pgsPointOfInterest& poi,DuctIndexType ductIdx) const override;
+   WBFL::Geometry::Vector3d GetGirderTendonSlope(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx) const override;
    Float64 GetMinimumRadiusOfCurvature(const CGirderKey& girderKey,DuctIndexType ductIdx) const override;
    Float64 GetPjack(const CGirderKey& girderKey,DuctIndexType ductIdx) const override;
    Float64 GetFpj(const CGirderKey& girderKey,DuctIndexType ductIdx) const override;
@@ -1201,22 +1201,22 @@ public:
    DuctIndexType GetDuctCount(const CSegmentKey& segmentKey) const override;
    DuctIndexType GetMaxDuctCount(const CGirderKey& girderKey) const override;
    bool IsOnDuct(const pgsPointOfInterest& poi) const override;
-   void GetDuctCenterline(const CSegmentKey& segmentKey, DuctIndexType ductIdx, IPoint2dCollection** ppPoints) const override;
-   void GetDuctCenterline(const CSegmentKey& segmentKey, DuctIndexType ductIdx, IPoint3dCollection** ppPoints) const override;
-   void GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx, const CSegmentPTData* pPTData, IPoint2dCollection** ppPoints) const override;
-   void GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData, IPoint2dCollection** ppPoints) const override;
-   void GetSegmentDuctPoint(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx, IPoint2d** ppPoint) const override;
-   void GetSegmentDuctPoint(const pgsPointOfInterest& poi, DuctIndexType ductIdx, IPoint2d** ppPoint) const override;
-   void GetSegmentDuctPoint(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx, IPoint3d** ppPoint) const override;
-   void GetSegmentDuctPoint(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData, IPoint3d** ppPoint) const override;
+   std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const override;
+   std::vector<WBFL::Geometry::Point3d> GetDuctCenterline3d(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const override;
+   std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx, const CSegmentPTData* pPTData) const override;
+   std::vector<WBFL::Geometry::Point2d> GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData) const override;
+   std::optional<WBFL::Geometry::Point2d> GetSegmentDuctPoint(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx) const override;
+   std::optional<WBFL::Geometry::Point2d> GetSegmentDuctPoint(const pgsPointOfInterest& poi, DuctIndexType ductIdx) const override;
+   WBFL::Geometry::Point3d GetSegmentDuctPoint3d(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx) const override;
+   WBFL::Geometry::Point3d GetSegmentDuctPoint3d(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData) const override;
    Float64 GetOutsideDiameter(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const override;
    Float64 GetInsideDiameter(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const override;
    Float64 GetNominalDiameter(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const override;
    Float64 GetInsideDuctArea(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const override;
    StrandIndexType GetTendonStrandCount(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const override;
    Float64 GetSegmentTendonArea(const CSegmentKey& segmentKey, IntervalIndexType intervalIdx, DuctIndexType ductIdx) const override;
-   void GetSegmentTendonSlope(const pgsPointOfInterest& poi, DuctIndexType ductIdx, IVector3d** ppSlope) const override;
-   void GetSegmentTendonSlope(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx, IVector3d** ppSlope) const override;
+   WBFL::Geometry::Vector3d GetSegmentTendonSlope(const pgsPointOfInterest& poi, DuctIndexType ductIdx) const override;
+   WBFL::Geometry::Vector3d GetSegmentTendonSlope(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx) const override;
    Float64 GetMinimumRadiusOfCurvature(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const override;
    Float64 GetPjack(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const override;
    Float64 GetFpj(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const override;
@@ -1318,13 +1318,12 @@ private:
    StatusGroupIDType m_LoadStatusGroupID; // ID used to identify user load-related status items created by this agent
    StatusGroupIDType m_HandlingParametersGroupID; // ID used to identify handling parameter related status items created by this agent
 
-   CComPtr<ICogoEngine> m_CogoEngine; // this is not the cogo model!!! just an engine to do computations with
-   CComPtr<ICogoModel> m_CogoModel;
+   std::shared_ptr<WBFL::COGO::Model> m_CogoModel; // the roadway
    std::shared_ptr<WBFL::GenericBridge::Bridge> m_pBridgeModel;
    std::shared_ptr<CFlangeWidthCalculator> m_pFlangeWidthCalculator;
    std::unique_ptr<CGirderSectionCalculator> m_pSectionCalculator;
    CBridgeStrands m_Strands;
-   CComPtr<IBridgeGeometry> m_BridgeGeometry; // the framing plan
+   std::shared_ptr<WBFL::COGO::BridgeFramingGeometry> m_BridgeGeometry; // the framing plan
 
    // Add these values to local coordinates to get global coordinates
    Float64 m_DeltaX;
@@ -1335,7 +1334,7 @@ private:
    std::map<IndexType,std::pair<IndexType,IDType>> m_VertCurveKeys;
 
    // gets a horizontal curve in local coordinates without making a copy
-   void GetCurve(IndexType idx, ICompoundCurve** ppCurve) const;
+   std::shared_ptr<const WBFL::COGO::CompoundCurve> GetCurve(IndexType idx) const;
 
    // Cache state of asymmetric prestressing information
    enum AsymmetricPrestressing  { Unknown, Yes,  No  };
@@ -1382,14 +1381,14 @@ private:
       PoiIDType ID;
       Float64 Station;
       Float64 Offset;
-      CComPtr<IPoint2d> pntLocal;
-      CComPtr<IPoint2d> pntGlobal;
+      WBFL::Geometry::Point2d pntLocal;
+      WBFL::Geometry::Point2d pntGlobal;
 
       bool operator<(const PoiLocation& other) const { return ID < other.ID; }
    };
    typedef std::set<PoiLocation> PoiLocationCache;
    mutable std::unique_ptr<PoiLocationCache> m_pPoiLocationCache;
-   void GetPoiLocation(const pgsPointOfInterest& poi, Float64* pStation, Float64* pOffset, IPoint2d** ppLocal, IPoint2d** ppGlobal) const;
+   std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> GetPoiLocation(const pgsPointOfInterest& poi, Float64* pStation, Float64* pOffset) const;
    void InvalidatePoiLocationCache();
 
    // containers to cache shapes cut at various stations
@@ -1418,7 +1417,7 @@ private:
          return false;
       }
    };
-   typedef std::map<SectionCutKey,CComPtr<IShape> > ShapeContainer;
+   using ShapeContainer = std::map<SectionCutKey, std::shared_ptr<const WBFL::Geometry::Shape>>;
    mutable ShapeContainer m_DeckShapes; // cache
    mutable ShapeContainer m_LeftBarrierShapes;
    mutable ShapeContainer m_RightBarrierShapes;
@@ -1441,7 +1440,7 @@ private:
 
    CGirderSectionCalculator::Cut GetCut(const pgsPointOfInterest& poi) const;
    WBFL::GenericBridgeTools::HaunchMethod GetHaunchMethod() const;
-   void CreateGirderShape(const SectProp& props, IShape** ppShape) const;
+   std::shared_ptr<WBFL::Geometry::Shape> CreateGirderShape(const SectProp& props) const;
    Float64 ComputeY(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::StressLocation location,const WBFL::Geometry::ShapeProperties& sprops) const;
 
    // Points of interest for precast segments (precast girders/spliced girder segments)
@@ -1513,18 +1512,15 @@ private:
    bool BuildGirders();
    void ValidateGirders();
 
-   // helper function for computing station range for roadway surface objects
-   std::pair<Float64,Float64> ComputeReasonableSurfaceStationRange(const CBridgeDescription2* pBridgeDesc, const AlignmentData2& alignmentData, IAlignment* pAlignment);
-
    // helper functions for building the bridge model
    bool LayoutPiers();
    void CheckSkewAngles(const CBridgeDescription2& bridgeDesc) const;
-   Float64 GetDistanceFromStartOfSegment(const CSegmentKey& segmentKey,IPoint2d* pntLocation) const;
+   Float64 GetDistanceFromStartOfSegment(const CSegmentKey& segmentKey,const WBFL::Geometry::Point2d& pntLocation) const;
    void CheckSegmentLengths(const CBridgeDescription2& bridgeDesc);
    bool LayoutSsmHaunches();
    std::vector<Float64> GetHaunchDepth4ADimInput(const CPrecastSegmentData* pSegment);
    void UpdateStrands(const CPrecastSegmentData& input);
-   void CreateStrandProfile(const CSegmentKey& segmentKey, std::vector<WBFL::Geometry::Point2d> profile, IPoint2dCollection** ppProfilePoints) const;
+   std::vector<WBFL::Geometry::Point2d> CreateStrandProfile(const CSegmentKey& segmentKey, std::vector<WBFL::Geometry::Point2d> profile) const;
    CSegmentKey GetExistingSegment(const CSegmentKey& segmentKey) const;
    const WBFL::GenericBridge::SuperstructureMember& GetMemberModel(const CGirderKey& girderKey) const;
    const WBFL::GenericBridge::GirderSegment& GetSegmentModel(const CSegmentKey& segmentKey) const;
@@ -1577,9 +1573,9 @@ private:
 
    Float64 GetHalfElevation(const pgsPointOfInterest& poi) const; // returns location of half height of composite girder
 
-   void GetAlignment(IAlignment** ppAlignment) const;
-   void GetProfile(IProfile** ppProfile) const;
-   void GetBarrierProperties(pgsTypes::TrafficBarrierOrientation orientation,IShapeProperties** props) const;
+   std::shared_ptr<const WBFL::COGO::Alignment> GetAlignment() const;
+   std::shared_ptr<const WBFL::COGO::Profile> GetProfile() const;
+   WBFL::Geometry::ShapeProperties GetBarrierProperties(pgsTypes::TrafficBarrierOrientation orientation) const;
 
    void InvalidateUserLoads();
    void ValidateUserLoads();
@@ -1614,7 +1610,7 @@ private:
    void ValidateDeckParameters() const;
    void InvalidateDeckParameters();
 
-   HRESULT GetSlabOverhangs(Float64 distance,Float64* pLeft,Float64* pRight) const;
+   std::pair<Float64,Float64> GetSlabOverhangs(Float64 Xb) const; // left, right
    Float64 ConvertSegmentToBridgeLineCoordinate(const CSegmentKey& segmentKey,Float64 Xs) const;
    Float64 GetGrossSlabDepth() const;
    Float64 GetCastDepth() const;
@@ -1658,10 +1654,10 @@ private:
    Float64 GetCutLocation(const pgsPointOfInterest& poi) const;
 
 
-   void GetSlabEdgePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const;
-   void GetSlabEdgePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const;
-   void GetCurbLinePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const;
-   void GetCurbLinePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const;
+   WBFL::Geometry::Point2d GetSlabEdgePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType) const;
+   WBFL::Geometry::Point3d GetSlabEdgePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType) const;
+   WBFL::Geometry::Point2d GetCurbLinePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType) const;
+   WBFL::Geometry::Point3d GetCurbLinePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType) const;
 
    std::shared_ptr<WBFL::Math::Function> CreateGirderProfile(const CSplicedGirderData* pGirder) const;
    std::shared_ptr<WBFL::Math::Function> CreateGirderBottomFlangeProfile(const CSplicedGirderData* pGirder) const;
@@ -1671,22 +1667,29 @@ private:
    Float64 ConvertSegmentDuctOffsetToDuctElevation(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, Float64 Xs, Float64 offset, pgsTypes::FaceType offsetType) const;
 
    Float64 ConvertDuctOffsetToDuctElevation(const CGirderKey& girderKey,const CSplicedGirderData* pGirder,Float64 Xg,Float64 offset,CDuctGeometry::OffsetType offsetType) const;
-   void CreateDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CLinearDuctGeometry& geometry,IPoint2dCollection** ppPoints) const;
-   void CreateDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CParabolicDuctGeometry& geometry,IPoint2dCollection** ppPoints) const;
-   void CreateDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const COffsetDuctGeometry& geometry,IPoint2dCollection** ppPoints) const;
+   std::vector<WBFL::Geometry::Point2d> CreateDuctCenterlinePoints(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CLinearDuctGeometry& geometry) const;
+   std::vector<WBFL::Geometry::Point2d> CreateDuctCenterlinePoints(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CParabolicDuctGeometry& geometry) const;
 
    std::unique_ptr<WBFL::Math::CompositeFunction> CreateDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CLinearDuctGeometry& geometry) const;
    std::unique_ptr<WBFL::Math::CompositeFunction> CreateDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CParabolicDuctGeometry& geometry) const;
 
    SegmentIndexType GetSegmentIndex(const CSplicedGirderData* pGirder,Float64 Xb) const;
-   SegmentIndexType GetSegmentIndex(const CGirderKey& girderKey,ILine2d* pLine,IPoint2d** ppIntersection) const;
+   std::pair<SegmentIndexType,WBFL::Geometry::Point2d> GetSegmentIndex(const CGirderKey& girderKey,const WBFL::Geometry::Line2d& line) const;
 
    SpanIndexType GetSpanIndex(Float64 Xb) const;
    const WBFL::GenericBridge::Pier& GetPierModel(PierIndexType pierIdx) const;
-   void GetGirderLine(const CSegmentKey& segmentKey,IGirderLine** ppGirderLine) const;
-   void GetPierLine(PierIndexType pierIdx,IPierLine** ppPierLine) const;
-   void GetTemporarySupportLine(SupportIndexType tsIdx,IPierLine** ppPierLine) const;
-   void GetSupports(const CSegmentKey& segmentKey, IPierLine** ppStartLine, IPierLine** ppEndLine) const;
+   std::shared_ptr<const WBFL::COGO::GirderLine> GetGirderLine(const CSegmentKey& segmentKey) const;
+   std::shared_ptr<const WBFL::COGO::PierLine> GetPierLine(PierIndexType pierIdx) const;
+
+   // Moves points from the local coordinate system of the bridge model to the coordinate system that a caller asks for
+   WBFL::Geometry::Point2d ToPlanCoordinates(WBFL::Geometry::Point2d localPoint, pgsTypes::PlanCoordinateType pcType) const;
+   std::vector<WBFL::Geometry::Point2d> ToPlanCoordinates(std::vector<WBFL::Geometry::Point2d> localPoints, pgsTypes::PlanCoordinateType pcType) const;
+
+   // The shape is made once for each cut, and kept in the container
+   std::shared_ptr<WBFL::Geometry::Shape> GetTrafficBarrierShape(WBFL::GenericBridge::BridgeSide side, Float64 station, const std::optional<WBFL::COGO::Direction>& direction, ShapeContainer& shapes) const;
+
+   std::shared_ptr<const WBFL::COGO::PierLine> GetTemporarySupportLine(SupportIndexType tsIdx) const;
+   std::pair<std::shared_ptr<const WBFL::COGO::PierLine>,std::shared_ptr<const WBFL::COGO::PierLine>> GetSupports(const CSegmentKey& segmentKey) const;
 
    const GirderLibraryEntry* GetGirderLibraryEntry(const CGirderKey& girderKey) const;
    GroupIndexType GetGirderGroupAtPier(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace) const;
@@ -1700,8 +1703,8 @@ private:
 
    Float64 GetSuperstructureDepth(PierIndexType pierIdx) const;
 
-   bool GirderLineIntersect(const CGirderKey& girderKey,ILine2d* pLine,SegmentIndexType segIdxHint,SegmentIndexType* pSegIdx,Float64* pXs) const;
-   bool SegmentLineIntersect(const CSegmentKey& segmentKey,ILine2d* pLine,Float64* pXs) const;
+   bool GirderLineIntersect(const CGirderKey& girderKey,const WBFL::Geometry::Line2d& pLine,SegmentIndexType segIdxHint,SegmentIndexType* pSegIdx,Float64* pXs) const;
+   bool SegmentLineIntersect(const CSegmentKey& segmentKey,const WBFL::Geometry::Line2d& pLine,Float64* pXs) const;
 
    Float64 ComputePierDiaphragmHeight(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace) const;
    Float64 ComputePierDiaphragmWidth(PierIndexType pierIdx,pgsTypes::PierFaceType pierFace) const;
@@ -1725,7 +1728,7 @@ private:
    std::vector<IntermediateDiaphragm> GetCastInPlaceDiaphragms(const CSpanKey& spanKey, bool bLocationOnly) const;
    Float64 GetHalfElevation(Float64 gdrHeight, Float64 deckThickness) const;
 
-   void GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstart, PierIndexType endPierIdx, Float64 Xend, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, const CCastDeckActivity* pActivity, IPoint2dCollection** points) const;
+   std::vector<WBFL::Geometry::Point2d> GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstart, PierIndexType endPierIdx, Float64 Xend, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, const CCastDeckActivity* pActivity) const;
 
    // Gets the segment lifting loop locations, taking into account bad input. Returns Left and Right locations
    std::pair<Float64, Float64> GetSegmentLiftingLoopLocations(const CSegmentKey& segmentKey) const;

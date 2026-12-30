@@ -34,8 +34,6 @@
 #include <Plugins\PGSuperIEPlugin.h>
 #include "PGSuperCatCom.h"
 #include <BridgeLinkCATID.h>
-#include <WBFLCogo.h>
-#include <WBFLCogo_i.c>
 #include <EAF/EAFProgress.h>
 
 #include "KDOTDataExporter.h"

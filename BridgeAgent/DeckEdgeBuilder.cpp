@@ -34,12 +34,10 @@ CDeckEdgeBuilder::~CDeckEdgeBuilder()
 {
 }
 
-void CDeckEdgeBuilder::BuildDeckEdges(const CBridgeDescription2* pBridgeDesc,ICogoEngine* pCogoEngine,IAlignment* pAlignment,
-                                      IPath** ppLeftEdgePath,IPath** ppRightEdgePath)
+std::pair<std::shared_ptr<WBFL::COGO::Path>,std::shared_ptr<WBFL::COGO::Path>> CDeckEdgeBuilder::BuildDeckEdges(const CBridgeDescription2* pBridgeDesc,std::shared_ptr<const WBFL::COGO::Alignment> alignment)
 {
    m_pBridgeDesc = pBridgeDesc;
-   m_CogoEngine  = pCogoEngine;
-   m_Alignment   = pAlignment;
+   m_Alignment   = alignment;
 
    const CDeckDescription2* pDeck = m_pBridgeDesc->GetDeckDescription();
    m_DeckPoints = pDeck->DeckEdgePoints;
@@ -105,8 +103,8 @@ void CDeckEdgeBuilder::BuildDeckEdges(const CBridgeDescription2* pBridgeDesc,ICo
    m_LeftEdgeState  = -1;
    m_RightEdgeState = -1;
 
-   m_LeftPath.CoCreateInstance(CLSID_Path);
-   m_RightPath.CoCreateInstance(CLSID_Path);
+   m_LeftPath = WBFL::COGO::Path::Create();
+   m_RightPath = WBFL::COGO::Path::Create();
 
    m_nDeckPoints = m_DeckPoints.size();
    for ( m_DeckPointIdx = 0; m_DeckPointIdx < m_nDeckPoints; m_DeckPointIdx++ )
@@ -114,10 +112,7 @@ void CDeckEdgeBuilder::BuildDeckEdges(const CBridgeDescription2* pBridgeDesc,ICo
       NextDeckPoint();
    }
 
-   GetDeckEdges(ppLeftEdgePath,ppRightEdgePath);
-
-   m_LeftPath.Release();
-   m_RightPath.Release();
+   return { std::move(m_LeftPath), std::move(m_RightPath) };
 }
 
 void CDeckEdgeBuilder::NextDeckPoint()
@@ -127,8 +122,7 @@ void CDeckEdgeBuilder::NextDeckPoint()
    pgsTypes::DeckPointTransitionType rightTransition = deckPoint.RightTransitionType;
 
    // Locate the deck edge points in X-Y space
-   CComPtr<IDirection> alignmentNormal;
-   m_Alignment->GetNormal(CComVariant(deckPoint.Station),&alignmentNormal);
+   const auto alignmentNormal = m_Alignment->GetNormal(deckPoint.Station);
 
    Float64 left_offset;
    Float64 right_offset;
@@ -147,19 +141,18 @@ void CDeckEdgeBuilder::NextDeckPoint()
       right_offset = -deckPoint.RightEdge - alignment_offset;
    }
 
-   CComPtr<IPoint2d> left_point, right_point;
-   m_Alignment->LocatePoint(CComVariant(deckPoint.Station),omtAlongDirection, -left_offset, CComVariant(alignmentNormal),&left_point);
-   m_Alignment->LocatePoint(CComVariant(deckPoint.Station),omtAlongDirection, -right_offset,CComVariant(alignmentNormal),&right_point);
+   const auto left_point = m_Alignment->LocatePoint(deckPoint.Station,WBFL::COGO::OffsetType::AlongDirection,-left_offset,alignmentNormal);
+   const auto right_point = m_Alignment->LocatePoint(deckPoint.Station,WBFL::COGO::OffsetType::AlongDirection,-right_offset,alignmentNormal);
 
    if ( m_LeftEdgeState < 0 )
    {
       if ( deckPoint.LeftTransitionType == pgsTypes::dptLinear )
       {
-         m_LeftEdgeState = BeginLinearTransition(m_LeftPath,left_point, &m_LeftLinearTransitionStartPoint,deckPoint.LeftTransitionType);
+         m_LeftEdgeState = BeginLinearTransition(*m_LeftPath,left_point, &m_LeftLinearTransitionStartPoint,deckPoint.LeftTransitionType);
       }
       else if ( deckPoint.LeftTransitionType == pgsTypes::dptSpline )
       {
-         m_LeftEdgeState = BeginSpline(m_LeftPath,left_point,&m_LeftSpline,deckPoint.LeftTransitionType,true/*left*/);
+         m_LeftEdgeState = BeginSpline(*m_LeftPath,left_point,&m_LeftSpline,deckPoint.LeftTransitionType,true/*left*/);
       }
       else if ( deckPoint.LeftTransitionType == pgsTypes::dptParallel )
       {
@@ -170,17 +163,16 @@ void CDeckEdgeBuilder::NextDeckPoint()
    {
       // currently in linear transition state
       // end linear transition
-      m_LeftEdgeState = EndLinearTransition(m_LeftPath,left_point, m_LeftLinearTransitionStartPoint,deckPoint.LeftTransitionType);
-      m_LeftLinearTransitionStartPoint.Release();
+      m_LeftEdgeState = EndLinearTransition(*m_LeftPath,left_point, m_LeftLinearTransitionStartPoint,deckPoint.LeftTransitionType);
 
       // state change
       if ( m_LeftEdgeState == pgsTypes::dptLinear )
       {
-         m_LeftEdgeState = BeginLinearTransition(m_LeftPath,left_point, &m_LeftLinearTransitionStartPoint,deckPoint.LeftTransitionType);
+         m_LeftEdgeState = BeginLinearTransition(*m_LeftPath,left_point, &m_LeftLinearTransitionStartPoint,deckPoint.LeftTransitionType);
       }
       else if ( m_LeftEdgeState == pgsTypes::dptSpline )
       {
-         m_LeftEdgeState = BeginSpline(m_LeftPath,left_point,&m_LeftSpline,deckPoint.LeftTransitionType,true/*left*/);
+         m_LeftEdgeState = BeginSpline(*m_LeftPath,left_point,&m_LeftSpline,deckPoint.LeftTransitionType,true/*left*/);
       }
       else if ( m_LeftEdgeState == pgsTypes::dptParallel )
       {
@@ -193,13 +185,13 @@ void CDeckEdgeBuilder::NextDeckPoint()
       if ( deckPoint.LeftTransitionType != pgsTypes::dptSpline )
       {
          // end spline
-         m_LeftEdgeState = EndSpline(m_LeftPath,left_point,m_LeftSpline,deckPoint.LeftTransitionType,true/*left*/);
+         m_LeftEdgeState = EndSpline(*m_LeftPath,left_point,m_LeftSpline,deckPoint.LeftTransitionType,true/*left*/);
       }
 
       if ( m_LeftEdgeState == pgsTypes::dptLinear )
       {
          // moving into a linear transitions. 
-         m_LeftEdgeState = BeginLinearTransition(m_LeftPath, left_point, &m_LeftLinearTransitionStartPoint, deckPoint.LeftTransitionType);
+         m_LeftEdgeState = BeginLinearTransition(*m_LeftPath, left_point, &m_LeftLinearTransitionStartPoint, deckPoint.LeftTransitionType);
       }
       else if ( m_LeftEdgeState == pgsTypes::dptParallel )
       {
@@ -209,7 +201,7 @@ void CDeckEdgeBuilder::NextDeckPoint()
       else if ( m_LeftEdgeState == pgsTypes::dptSpline )
       {
          // still in a spline state, capture the spline point
-         m_LeftEdgeState = Spline(m_LeftPath,left_point,m_LeftSpline,deckPoint.LeftTransitionType);
+         m_LeftEdgeState = Spline(*m_LeftPath,left_point,m_LeftSpline,deckPoint.LeftTransitionType);
       }
    }
    else if ( m_LeftEdgeState == pgsTypes::dptParallel )
@@ -217,19 +209,19 @@ void CDeckEdgeBuilder::NextDeckPoint()
       // currently in parallel state
       if ( deckPoint.LeftTransitionType != pgsTypes::dptParallel )
       {
-         m_LeftEdgeState = EndParallel(m_LeftPath,m_LeftStartStation,deckPoint.Station,m_LeftOffset,deckPoint.LeftTransitionType);
+         m_LeftEdgeState = EndParallel(*m_LeftPath,m_LeftStartStation,deckPoint.Station,m_LeftOffset,deckPoint.LeftTransitionType);
       }
 
       if ( m_LeftEdgeState == pgsTypes::dptLinear )
       {
          // moving into a linear transitions. 
          // capture the point at the end of the parallel section
-         m_LeftEdgeState = BeginLinearTransition(m_LeftPath,left_point, &m_LeftLinearTransitionStartPoint,deckPoint.LeftTransitionType);
+         m_LeftEdgeState = BeginLinearTransition(*m_LeftPath,left_point, &m_LeftLinearTransitionStartPoint,deckPoint.LeftTransitionType);
       }
       else if ( m_LeftEdgeState == pgsTypes::dptSpline )
       {
          // beginning a spline state
-         m_LeftEdgeState = BeginSpline(m_LeftPath,left_point,&m_LeftSpline,deckPoint.LeftTransitionType,true/*left*/);
+         m_LeftEdgeState = BeginSpline(*m_LeftPath,left_point,&m_LeftSpline,deckPoint.LeftTransitionType,true/*left*/);
       }
       else if ( m_LeftEdgeState == pgsTypes::dptParallel )
       {
@@ -245,11 +237,11 @@ void CDeckEdgeBuilder::NextDeckPoint()
    {
       if ( deckPoint.RightTransitionType == pgsTypes::dptLinear )
       {
-         m_RightEdgeState = BeginLinearTransition(m_RightPath,right_point, &m_RightLinearTransitionStartPoint,deckPoint.RightTransitionType);
+         m_RightEdgeState = BeginLinearTransition(*m_RightPath,right_point, &m_RightLinearTransitionStartPoint,deckPoint.RightTransitionType);
       }
       else if ( deckPoint.RightTransitionType == pgsTypes::dptSpline )
       {
-         m_RightEdgeState = BeginSpline(m_RightPath,right_point,&m_RightSpline,deckPoint.RightTransitionType,false/*right*/);
+         m_RightEdgeState = BeginSpline(*m_RightPath,right_point,&m_RightSpline,deckPoint.RightTransitionType,false/*right*/);
       }
       else if ( deckPoint.RightTransitionType == pgsTypes::dptParallel )
       {
@@ -260,17 +252,16 @@ void CDeckEdgeBuilder::NextDeckPoint()
    {
       // currently in linear transition state
       // end linear transition
-      m_RightEdgeState = EndLinearTransition(m_RightPath,right_point, m_RightLinearTransitionStartPoint,deckPoint.RightTransitionType);
-      m_RightLinearTransitionStartPoint.Release();
+      m_RightEdgeState = EndLinearTransition(*m_RightPath,right_point, m_RightLinearTransitionStartPoint,deckPoint.RightTransitionType);
 
       // state change
       if ( m_RightEdgeState == pgsTypes::dptLinear )
       {
-         m_RightEdgeState = BeginLinearTransition(m_RightPath,right_point, &m_RightLinearTransitionStartPoint,deckPoint.RightTransitionType);
+         m_RightEdgeState = BeginLinearTransition(*m_RightPath,right_point, &m_RightLinearTransitionStartPoint,deckPoint.RightTransitionType);
       }
       else if ( m_RightEdgeState == pgsTypes::dptSpline )
       {
-         m_RightEdgeState = BeginSpline(m_RightPath,right_point,&m_RightSpline,deckPoint.RightTransitionType,false/*right*/);
+         m_RightEdgeState = BeginSpline(*m_RightPath,right_point,&m_RightSpline,deckPoint.RightTransitionType,false/*right*/);
       }
       else if ( m_RightEdgeState == pgsTypes::dptParallel )
       {
@@ -283,13 +274,13 @@ void CDeckEdgeBuilder::NextDeckPoint()
       if ( deckPoint.RightTransitionType != pgsTypes::dptSpline )
       {
          // end spline
-         m_RightEdgeState = EndSpline(m_RightPath,right_point,m_RightSpline,deckPoint.RightTransitionType,false/*right*/);
+         m_RightEdgeState = EndSpline(*m_RightPath,right_point,m_RightSpline,deckPoint.RightTransitionType,false/*right*/);
       }
 
       if ( m_RightEdgeState == pgsTypes::dptLinear )
       {
          // moving into a linear transitions. 
-         m_RightEdgeState = BeginLinearTransition(m_RightPath, right_point, &m_RightLinearTransitionStartPoint, deckPoint.RightTransitionType);
+         m_RightEdgeState = BeginLinearTransition(*m_RightPath, right_point, &m_RightLinearTransitionStartPoint, deckPoint.RightTransitionType);
       }
       else if ( m_RightEdgeState == pgsTypes::dptParallel )
       {
@@ -299,7 +290,7 @@ void CDeckEdgeBuilder::NextDeckPoint()
       else if ( m_RightEdgeState == pgsTypes::dptSpline )
       {
          // still in a spline state, capture the spline point
-         m_RightEdgeState = Spline(m_RightPath,right_point,m_RightSpline,deckPoint.RightTransitionType);
+         m_RightEdgeState = Spline(*m_RightPath,right_point,m_RightSpline,deckPoint.RightTransitionType);
       }
    }
    else if ( m_RightEdgeState == pgsTypes::dptParallel )
@@ -307,19 +298,19 @@ void CDeckEdgeBuilder::NextDeckPoint()
       // currently in parallel state
       if ( deckPoint.RightTransitionType != pgsTypes::dptParallel )
       {
-         m_RightEdgeState = EndParallel(m_RightPath,m_RightStartStation,deckPoint.Station,m_RightOffset,deckPoint.RightTransitionType);
+         m_RightEdgeState = EndParallel(*m_RightPath,m_RightStartStation,deckPoint.Station,m_RightOffset,deckPoint.RightTransitionType);
       }
 
       if ( m_RightEdgeState == pgsTypes::dptLinear )
       {
          // moving into a linear transitions. 
          // capture the point at the end of the parallel section
-         m_RightEdgeState = BeginLinearTransition(m_RightPath,right_point, &m_RightLinearTransitionStartPoint,deckPoint.RightTransitionType);
+         m_RightEdgeState = BeginLinearTransition(*m_RightPath,right_point, &m_RightLinearTransitionStartPoint,deckPoint.RightTransitionType);
       }
       else if ( m_RightEdgeState == pgsTypes::dptSpline )
       {
          // beginning a spline state
-         m_RightEdgeState = BeginSpline(m_RightPath,right_point,&m_RightSpline,deckPoint.RightTransitionType,false/*right*/);
+         m_RightEdgeState = BeginSpline(*m_RightPath,right_point,&m_RightSpline,deckPoint.RightTransitionType,false/*right*/);
       }
       else if ( m_RightEdgeState == pgsTypes::dptParallel )
       {
@@ -328,24 +319,13 @@ void CDeckEdgeBuilder::NextDeckPoint()
    }
 }
 
-void CDeckEdgeBuilder::GetDeckEdges(IPath** ppLeftEdgePath,IPath** ppRightEdgePath)
+int CDeckEdgeBuilder::BeginSpline(WBFL::COGO::Path& path,const WBFL::Geometry::Point2d& point,std::shared_ptr<WBFL::COGO::CubicSpline>* pSpline,pgsTypes::DeckPointTransitionType transition,bool bLeft)
 {
-   (*ppLeftEdgePath) = m_LeftPath;
-   (*ppLeftEdgePath)->AddRef();
+   ATLASSERT( *pSpline == nullptr );
 
-   (*ppRightEdgePath) = m_RightPath;
-   (*ppRightEdgePath)->AddRef();
-}
-
-int CDeckEdgeBuilder::BeginSpline(IPath* pPath,IPoint2d* pPoint,ICubicSpline** ppSpline,pgsTypes::DeckPointTransitionType transition,bool bLeft)
-{
-   ATLASSERT( *ppSpline == nullptr );
-
-   CComPtr<ICubicSpline> spline;
-   spline.CoCreateInstance(CLSID_CubicSpline);
-   (*ppSpline) = spline;
-   (*ppSpline)->AddRef();
-   spline->AddPointEx(pPoint);
+   auto spline = WBFL::COGO::CubicSpline::Create();
+   *pSpline = spline;
+   spline->AddPoint(point);
 
    const CDeckPoint& deckPoint = m_DeckPoints[m_DeckPointIdx];
    pgsTypes::DeckPointTransitionType prevTransition;
@@ -359,51 +339,45 @@ int CDeckEdgeBuilder::BeginSpline(IPath* pPath,IPoint2d* pPoint,ICubicSpline** p
       prevTransition = (bLeft ? prevDeckPoint.LeftTransitionType : prevDeckPoint.RightTransitionType);
    }
 
-   CComPtr<IDirection> tangent;
+   WBFL::COGO::Direction tangent;
    if ( m_DeckPointIdx == 0 || prevTransition == pgsTypes::dptParallel )
    {
       // the deck edge description starts with a curve so make the tangent parallel the alignment
-      m_Alignment->GetBearing(CComVariant(deckPoint.Station),&tangent);
+      tangent = m_Alignment->GetBearing(deckPoint.Station);
    }
    else
    {
       // get the tangent direction from the path element before the start of the spline
-      IndexType nPathElements;
-      pPath->get_Count(&nPathElements);
-      CComPtr<IPathElement> path_element;
-      pPath->get_Item(nPathElements-1,&path_element);
-
-      Float64 L;
-      path_element->GetLength(&L);
-      path_element->GetBearing(L, &tangent);
+      const auto& path_element = *path.GetPathElement(path.GetPathElementCount() - 1);
+      tangent = path_element.GetBearing(path_element.GetLength());
    }
-   (*ppSpline)->put_StartDirection(CComVariant(tangent));
+   spline->SetStartDirection(tangent);
 
    return transition;
 }
 
-int CDeckEdgeBuilder::Spline(IPath* pPath,IPoint2d* pPoint,ICubicSpline* pSpline,pgsTypes::DeckPointTransitionType transition)
+int CDeckEdgeBuilder::Spline(WBFL::COGO::Path& path,const WBFL::Geometry::Point2d& point,std::shared_ptr<WBFL::COGO::CubicSpline> spline,pgsTypes::DeckPointTransitionType transition)
 {
-   ATLASSERT(pSpline != nullptr );
-   pSpline->AddPointEx(pPoint);
+   ATLASSERT(spline != nullptr );
+   spline->AddPoint(point);
    return transition;
 }
 
-int CDeckEdgeBuilder::EndSpline(IPath* pPath,IPoint2d* pPoint,ICubicSpline* pSpline,pgsTypes::DeckPointTransitionType transition,bool bLeft)
+int CDeckEdgeBuilder::EndSpline(WBFL::COGO::Path& path,const WBFL::Geometry::Point2d& point,std::shared_ptr<WBFL::COGO::CubicSpline>& spline,pgsTypes::DeckPointTransitionType transition,bool bLeft)
 {
-   ATLASSERT(pSpline != nullptr );
+   ATLASSERT(spline != nullptr );
 
-   pSpline->AddPointEx(pPoint);
+   spline->AddPoint(point);
 
    CDeckPoint deckPoint = m_DeckPoints[m_DeckPointIdx];
 
-   CComPtr<IDirection> tangent;
+   WBFL::COGO::Direction tangent;
    // get the bearing at the end of the spline
    if ( m_DeckPointIdx == m_nDeckPoints-1 || transition == pgsTypes::dptParallel )
    {
       // this is the last point or the transition to next is parallel
       // make the curve tangent parallel the alignment
-      m_Alignment->GetBearing(CComVariant(deckPoint.Station),&tangent);
+      tangent = m_Alignment->GetBearing(deckPoint.Station);
    }
    else
    {
@@ -411,24 +385,18 @@ int CDeckEdgeBuilder::EndSpline(IPath* pPath,IPoint2d* pPoint,ICubicSpline* pSpl
       const CDeckPoint& nextDeckPoint = m_DeckPoints[m_DeckPointIdx+1];
 
       // Locate the deck edge points in X-Y space
-      CComPtr<IDirection> nextAlignmentNormal;
-      m_Alignment->GetNormal(CComVariant(nextDeckPoint.Station),&nextAlignmentNormal);
+      const auto nextAlignmentNormal = m_Alignment->GetNormal(nextDeckPoint.Station);
 
       // does alignment offset need to be considered if measured from alignment?
       Float64 offset = (bLeft ? nextDeckPoint.LeftEdge : -nextDeckPoint.RightEdge);
 
-      CComPtr<IPoint2d> next_point;
-      m_Alignment->LocatePoint(CComVariant(nextDeckPoint.Station), omtAlongDirection, -offset, CComVariant(nextAlignmentNormal),&next_point);
+      const auto next_point = m_Alignment->LocatePoint(nextDeckPoint.Station,WBFL::COGO::OffsetType::AlongDirection,-offset,nextAlignmentNormal);
 
-      CComQIPtr<IMeasure2> measure(m_CogoEngine);
-      measure->Direction(pPoint, next_point, &tangent);
+      tangent = WBFL::COGO::COGO::MeasureDirection(point, next_point);
    }
-   pSpline->put_EndDirection(CComVariant(tangent));
-
-   CComQIPtr<IPathElement> pe(pSpline);
-   pPath->Add(pe);
-
-   pSpline = nullptr;
+   spline->SetEndDirection(tangent);
+   path.AddPathElement(spline);
+   spline = nullptr; // the next spline is a new one
 
    return (m_DeckPointIdx == m_nDeckPoints - 1 ? -1 : transition);
 }
@@ -440,47 +408,26 @@ int CDeckEdgeBuilder::BeginParallel(Float64 station,Float64 offset,Float64* pSta
    return transition;
 }
 
-int CDeckEdgeBuilder::EndParallel(IPath* pPath,Float64 startStation,Float64 endStation,Float64 offset,pgsTypes::DeckPointTransitionType transition)
+int CDeckEdgeBuilder::EndParallel(WBFL::COGO::Path& path,Float64 startStation,Float64 endStation,Float64 offset,pgsTypes::DeckPointTransitionType transition)
 {
-   CComPtr<IPath> subPath;
-   m_Alignment->CreateSubPath(CComVariant(startStation),CComVariant(endStation),&subPath);
-
-   CComQIPtr<IPathElement> element(subPath);
-   CComPtr<IPath> edgeSubPath;
-   element->CreateOffsetPath(-offset,&edgeSubPath);
-
-   IndexType nPathElements;
-   edgeSubPath->get_Count(&nPathElements);
-   for ( IndexType i = 0; i < nPathElements; i++ )
+   const auto subPath = m_Alignment->CreateSubpath(startStation,endStation);
+   for (const auto& element : subPath->CreateOffsetPath(-offset))
    {
-      CComPtr<IPathElement> pe;
-      edgeSubPath->get_Item(i,&pe);
-
-      CComPtr<IPathElement> clone;
-      pe->Clone(&clone);
-      pPath->Add(clone);
+      path.AddPathElement(element->Clone());
    }
 
    return (m_DeckPointIdx == m_nDeckPoints - 1 ? -1 : transition);
 }
 
-int CDeckEdgeBuilder::BeginLinearTransition(IPath* pPath, IPoint2d* pPoint, IPoint2d** ppBeginPoint, pgsTypes::DeckPointTransitionType transition)
+int CDeckEdgeBuilder::BeginLinearTransition(WBFL::COGO::Path& path, const WBFL::Geometry::Point2d& point, WBFL::Geometry::Point2d* pBeginPoint, pgsTypes::DeckPointTransitionType transition)
 {
-   (*ppBeginPoint) = pPoint;
-   (*ppBeginPoint)->AddRef();
+   *pBeginPoint = point;
    return (m_DeckPointIdx == m_nDeckPoints - 1 ? -1 : transition);
 }
 
-int CDeckEdgeBuilder::EndLinearTransition(IPath* pPath,IPoint2d* pPoint,IPoint2d* pBeginPoint,pgsTypes::DeckPointTransitionType transition)
+int CDeckEdgeBuilder::EndLinearTransition(WBFL::COGO::Path& path,const WBFL::Geometry::Point2d& point,const WBFL::Geometry::Point2d& beginPoint,pgsTypes::DeckPointTransitionType transition)
 {
-   CHECK(pPath);
-   CHECK(pPoint);
-   CHECK(pBeginPoint);
-   CComPtr<IPathSegment> segment;
-   segment.CoCreateInstance(CLSID_PathSegment);
-   segment->ThroughPoints(pBeginPoint, pPoint);
-   CComQIPtr<IPathElement> pe(segment);
-   pPath->Add(pe);
+   path.AddPathElement(WBFL::COGO::PathSegment::Create(beginPoint, point));
    return (m_DeckPointIdx == m_nDeckPoints-1 ? -1 : transition);
 }
 

@@ -73,8 +73,6 @@ protected:
 	//}}AFX_MSG
    afx_msg void OnHelp();
 
-   CComPtr<IDirectionDisplayUnitFormatter> m_DirFormatter;
-   CComPtr<IAngleDisplayUnitFormatter> m_AngleFormatter;
 
    CHorizontalAlignmentGrid m_Grid;
 

@@ -66,8 +66,6 @@
 #include <EAF/EAFUIIntegration.h>
 #include <EAF/EAFDisplayUnits.h>
 
-#include <WBFLCogo.h>
-#include <WBFLCogo_i.c>
 
 
 using namespace WBFL::Reporter;

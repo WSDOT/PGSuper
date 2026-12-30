@@ -10078,7 +10078,7 @@ Float64 CAnalysisAgentImp::GetTopGirderElevation(const pgsPointOfInterest& poi,c
    return top_gdr_elev;
 }
 
-void CAnalysisAgentImp::GetTopGirderElevation(const pgsPointOfInterest& poi,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const
+void CAnalysisAgentImp::GetTopGirderElevation(const pgsPointOfInterest& poi,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const
 {
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -10088,7 +10088,7 @@ void CAnalysisAgentImp::GetTopGirderElevation(const pgsPointOfInterest& poi,IDir
    if (pgsTypes::hidACamber == haunchInputDepthType || pgsTypes::sdtNone == deckType)
    {
       // Elevation comp is very different when A dimension is input
-      GetTopGirderElevation4ADim(poi,pDirection,pLeft,pCenter,pRight);
+      GetTopGirderElevation4ADim(poi,direction,pLeft,pCenter,pRight);
    }
    else
    {
@@ -10096,18 +10096,18 @@ void CAnalysisAgentImp::GetTopGirderElevation(const pgsPointOfInterest& poi,IDir
       GET_IFACE(IIntervals,pIntervals);
       IntervalIndexType gceInterval = pIntervals->GetGeometryControlInterval();
 
-      GetTopGirderElevationEx4DirectHaunch(poi,gceInterval,pDirection,pLeft,pCenter,pRight);
+      GetTopGirderElevationEx4DirectHaunch(poi,gceInterval,direction,pLeft,pCenter,pRight);
    }
 }
 
-void CAnalysisAgentImp::GetTopGirderElevationEx(const pgsPointOfInterest& poi,IntervalIndexType interval,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const
+void CAnalysisAgentImp::GetTopGirderElevationEx(const pgsPointOfInterest& poi,IntervalIndexType interval,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const
 {
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    pgsTypes::HaunchInputDepthType haunchInputDepthType = pBridgeDesc->GetHaunchInputDepthType();
    if (pgsTypes::hidACamber != haunchInputDepthType)
    {
-      GetTopGirderElevationEx4DirectHaunch(poi,interval,pDirection,pLeft,pCenter,pRight);
+      GetTopGirderElevationEx4DirectHaunch(poi,interval,direction,pLeft,pCenter,pRight);
    }
    else
    {
@@ -10117,7 +10117,7 @@ void CAnalysisAgentImp::GetTopGirderElevationEx(const pgsPointOfInterest& poi,In
    }
 }
 
-void CAnalysisAgentImp::GetTopGirderElevationEx4DirectHaunch(const pgsPointOfInterest& poi,IntervalIndexType interval,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const
+void CAnalysisAgentImp::GetTopGirderElevationEx4DirectHaunch(const pgsPointOfInterest& poi,IntervalIndexType interval,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const
 {
    GET_IFACE(IGirder,pIGirder);
    GET_IFACE(IBridge,pBridge);
@@ -10137,9 +10137,8 @@ void CAnalysisAgentImp::GetTopGirderElevationEx4DirectHaunch(const pgsPointOfInt
    // Get elevation at CL girder
    *pCenter = GetTopCLGirderElevationEx4DirectHaunch(poi,interval);
 
-   CComPtr<IDirection> segmentNormal;
-   pBridge->GetSegmentNormal(segmentKey,&segmentNormal);
-   if (pDirection == nullptr || segmentNormal->IsEqual(pDirection) == S_OK)
+   auto segmentNormal = pBridge->GetSegmentNormal(segmentKey);
+   if (!direction || segmentNormal == *direction)
    {
       // cut line is normal to the girder
       *pLeft = *pCenter + lft_orient_eff;
@@ -10149,14 +10148,11 @@ void CAnalysisAgentImp::GetTopGirderElevationEx4DirectHaunch(const pgsPointOfInt
    {
       // we are measuring to the left/right edges along a skewed cut line
       // get the angle between the CL Girder and the cut line
-      CComPtr<IDirection> segmentNormal;
-      pBridge->GetSegmentNormal(segmentKey,&segmentNormal);
+      auto segmentNormal = pBridge->GetSegmentNormal(segmentKey);
 
-      CComPtr<IAngle> skewAngle;
-      pDirection->AngleBetween(segmentNormal,&skewAngle);
+      auto skewAngle = direction->AngleBetween(segmentNormal);
 
-      Float64 angle;
-      skewAngle->get_Value(&angle);
+      Float64 angle = skewAngle.GetValue();
       ATLASSERT(!IsEqual(angle,PI_OVER_2));
 
       // Get distance to edge points relative to the current poi
@@ -10239,7 +10235,7 @@ Float64 CAnalysisAgentImp::GetTopCLGirderElevationEx4DirectHaunch(const pgsPoint
    return deflElevation;
 }
 
-void CAnalysisAgentImp::GetTopGirderElevation4ADim(const pgsPointOfInterest& poi,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const
+void CAnalysisAgentImp::GetTopGirderElevation4ADim(const pgsPointOfInterest& poi,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const
 {
    GET_IFACE(IPointOfInterest,pPoi);
    GET_IFACE(IGirder,pGirder);
@@ -10274,10 +10270,9 @@ void CAnalysisAgentImp::GetTopGirderElevation4ADim(const pgsPointOfInterest& poi
 
    Float64 overlay = pBridge->GetOverlayDepth(gceInterval);
 
-   CComPtr<IDirection> segmentNormal;
-   pBridge->GetSegmentNormal(segmentKey,&segmentNormal);
+   auto segmentNormal = pBridge->GetSegmentNormal(segmentKey);
 
-   if (pDirection == nullptr || segmentNormal->IsEqual(pDirection) == S_OK)
+   if (!direction || segmentNormal == *direction)
    {
       // cut line is assumed to be normal to the girder
 
@@ -10321,29 +10316,23 @@ void CAnalysisAgentImp::GetTopGirderElevation4ADim(const pgsPointOfInterest& poi
       // we are measuring to the left/right edges along a skewed cut line
 
       // get the angle between the CL Girder and the cut line
-      CComPtr<IDirection> segmentNormal;
-      pBridge->GetSegmentNormal(segmentKey,&segmentNormal);
+      auto segmentNormal = pBridge->GetSegmentNormal(segmentKey);
 
-      CComPtr<IAngle> skewAngle;
-      pDirection->AngleBetween(segmentNormal,&skewAngle);
+      auto skewAngle = direction->AngleBetween(segmentNormal);
 
-      Float64 angle;
-      skewAngle->get_Value(&angle);
+      Float64 angle = skewAngle.GetValue();
 
       ATLASSERT(!IsEqual(angle,PI_OVER_2));
 
       // get (x,y) on the CL Girder
-      CComPtr<IPoint2d> point_on_cl_girder;
-      pBridge->GetPoint(poiCLBrg,pgsTypes::pcLocal,&point_on_cl_girder);
+      auto point_on_cl_girder = pBridge->GetPoint(poiCLBrg,pgsTypes::pcLocal);
 
       GET_IFACE(IGeometry,pGeom);
       // Locate the points where the cut line and the edges of the girder intersect
       // note: dividing the edge_offset by the cosine of the angle puts the measurement along the direction
-      CComPtr<IPoint2d> point_on_left_edge;
-      pGeom->ByDistDir(point_on_cl_girder,leftEdge / cos(angle),CComVariant(pDirection),0,&point_on_left_edge);
+      auto point_on_left_edge = pGeom->ByDistDir(point_on_cl_girder,leftEdge / cos(angle),*direction,0);
 
-      CComPtr<IPoint2d> point_on_right_edge;
-      pGeom->ByDistDir(point_on_cl_girder,-rightEdge / cos(angle),CComVariant(pDirection),0,&point_on_right_edge);
+      auto point_on_right_edge = pGeom->ByDistDir(point_on_cl_girder,-rightEdge / cos(angle),*direction,0);
 
       // compute the station and offset for the three points
       Float64 station[3],offset[3];
@@ -10537,7 +10526,7 @@ void CAnalysisAgentImp::ValidateElevationDeflectionAdjustment(const CSegmentKey&
 }
 
 
-void CAnalysisAgentImp::GetFinishedElevation(const pgsPointOfInterest& poi,IDirection* pDirection,Float64* pLeft,Float64* pCenter,Float64* pRight) const
+void CAnalysisAgentImp::GetFinishedElevation(const pgsPointOfInterest& poi,const std::optional<WBFL::COGO::Direction>& direction,Float64* pLeft,Float64* pCenter,Float64* pRight) const
 {
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -10546,7 +10535,7 @@ void CAnalysisAgentImp::GetFinishedElevation(const pgsPointOfInterest& poi,IDire
 
    if (pgsTypes::sdtNone == deckType)
    {
-      GetTopGirderElevation(poi,pDirection,pLeft,pCenter,pRight);
+      GetTopGirderElevation(poi,direction,pLeft,pCenter,pRight);
 
       GET_IFACE(IIntervals,pIntervals);
       GET_IFACE(IBridge,pBridge);
@@ -10580,7 +10569,7 @@ Float64 CAnalysisAgentImp::GetFinishedElevation(const pgsPointOfInterest& poi,In
 
       // Get elevations at top of girder
       Float64 lftGrdElev,ctrGrdElev,rgtGrdElev;
-      GetTopGirderElevationEx4DirectHaunch(poi,interval,nullptr,&lftGrdElev,&ctrGrdElev,&rgtGrdElev);
+      GetTopGirderElevationEx4DirectHaunch(poi,interval,std::nullopt,&lftGrdElev,&ctrGrdElev,&rgtGrdElev);
 
       // Detailed description in this call will get direct input
       GET_IFACE(IBridge,pBridge);

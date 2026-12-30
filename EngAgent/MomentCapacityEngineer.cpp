@@ -74,7 +74,6 @@
 #include <GeomModel/Primitives3d.h>
 #include <GeomModel/ShapeProperties.h>
 
-#include <WBFLGeometry/GeomHelpers.h>
 
 #include <algorithm>
 
@@ -94,13 +93,10 @@ namespace
 {
    /// @brief Adds a concrete shape to the section. The shape is modeled with a polygon, which is the fastest shape to slice
    /// @param initialStrain Initial strain plane, or nullptr if there isn't an initial strain
-   void AddConcreteShape(GeneralSection& section, LPCTSTR strName, IShape* pShape, std::shared_ptr<const StressStrainModel> fgMaterial, std::shared_ptr<const StressStrainModel> bgMaterial, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain, bool bPrimaryShape = false)
+   void AddConcreteShape(GeneralSection& section, LPCTSTR strName, const WBFL::Geometry::Shape& source, std::shared_ptr<const StressStrainModel> fgMaterial, std::shared_ptr<const StressStrainModel> bgMaterial, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain, bool bPrimaryShape = false)
    {
-      CComPtr<IPoint2dCollection> points;
-      pShape->get_PolyPoints(&points);
-
       auto shape = std::make_shared<WBFL::Geometry::Polygon>();
-      shape->AddPoints(geomUtil::CreatePointCollection(points));
+      shape->AddPoints(source.GetPolyPoints());
 
       if (initialStrain == nullptr) initialStrain = std::make_shared<WBFL::Geometry::Plane3d>(0.0); // every shape has a strain plane so users of the section don't need to deal with a missing one
 
@@ -2336,9 +2332,9 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
 
    // beam shape
    GET_IFACE2(GetBroker(), IShapes, pShapes);
-   CComPtr<IShape> shapeBeam;
+   std::shared_ptr<WBFL::Geometry::Shape> shapeBeam;
    IndexType gdrIndex, deckIndex;
-   pShapes->GetSegmentSectionShape(intervalIdx, poi, false, pgsTypes::scGirder, &shapeBeam, &gdrIndex, &deckIndex);
+   shapeBeam = pShapes->GetSegmentSectionShape(intervalIdx, poi, false, pgsTypes::scGirder, &gdrIndex, &deckIndex);
    if (shapeBeam == nullptr)
    {
       // if the poi is at a location where concrete doesn't exist in the current interval, there isn't a shape to be analyzed
@@ -2390,19 +2386,13 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
 
    auto girder_initial_strain = GetGirderInitialStrain(intervalIdx, poi, bPositiveMoment, pConfig);
 
-   ModelShape(*section, shapeBeam, ssGirder, girder_initial_strain, false);
+   ModelShape(*section, *shapeBeam, ssGirder, girder_initial_strain, false);
 
    // so far there is no deck in the model.... 
    // if this is for positive moment the compression point is top center, otherwise bottom center
-   auto locate = [](IXYPosition* pPosition, LocatorPointType lp)
-   {
-      CComPtr<IPoint2d> pnt;
-      pPosition->get_LocatorPoint(lp, &pnt);
-      return geomUtil::GetPoint(pnt);
-   };
-   CComQIPtr<IXYPosition> posBeam(shapeBeam);
-   problem.CompressionPoint = locate(posBeam, bPositiveMoment ? lpTopCenter : lpBottomCenter);
-   WBFL::Geometry::Point2d pntTension = locate(posBeam, bPositiveMoment ? lpBottomCenter : lpTopCenter); // location of the extreme tension face
+   using LocatorPoint = WBFL::Geometry::Shape::LocatorPoint;
+   problem.CompressionPoint = shapeBeam->GetLocatorPoint(bPositiveMoment ? LocatorPoint::TopCenter : LocatorPoint::BottomCenter);
+   WBFL::Geometry::Point2d pntTension = shapeBeam->GetLocatorPoint(bPositiveMoment ? LocatorPoint::BottomCenter : LocatorPoint::TopCenter); // location of the extreme tension face
 
    // Adds reinforcement to the section and keeps track of the layer that is furthest from the compression face
    Float64 dt = 0; // depth from compression face to extreme layer of tensile reinforcement
@@ -2458,14 +2448,14 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
             Float64 aps = pStrand->GetNominalArea();
             Float64 dps = pStrand->GetNominalDiameter();
          
-            CComPtr<IPoint2dCollection> points; // strand points are in Girder Section Coordinates
+            std::vector<WBFL::Geometry::Point2d> points; // strand points are in Girder Section Coordinates
             if ( pConfig )
             {
-               pStrandGeom->GetStrandPositionsEx(poi, pConfig->PrestressConfig, strandType, &points);
+               points = pStrandGeom->GetStrandPositionsEx(poi, pConfig->PrestressConfig, strandType);
             }
             else
             {
-               pStrandGeom->GetStrandPositions(poi, strandType, &points);
+               points = pStrandGeom->GetStrandPositions(poi, strandType);
             }
 
             for (StrandIndexType strandIdx = 0; strandIdx < nStrands; strandIdx++)
@@ -2481,9 +2471,8 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
                if ((bIsDebonded && transfer_length_factor < 0.5) || (IsZero(transfer_length_factor) && !bIsExtendedStrand)) continue;
 
                // get one strand from the row and get it's Y value (all strands in the row are at the same elevation)
-               CComPtr<IPoint2d> point;
-               points->get_Item(strandIdx, &point);
-               WBFL::Geometry::Point2d location = geomUtil::GetPoint(point);
+               auto point = points[strandIdx];
+               WBFL::Geometry::Point2d location = point;
 
                // this Y value is measured from the top of the precast section
                // if there isn't a deck and we are using a sacrificial wearing surface
@@ -2517,14 +2506,13 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
       {
          if (pSegmentTendonGeometry->IsOnDuct(poi))
          {
-            CComPtr<IPoint2d> point;
-            pSegmentTendonGeometry->GetSegmentDuctPoint(poi, ductIdx, &point);
+            auto point = pSegmentTendonGeometry->GetSegmentDuctPoint(poi, ductIdx).value(); // the location is on the duct
 
             Float64 area = pSegmentTendonGeometry->GetSegmentTendonArea(segmentKey, intervalIdx, ductIdx);
 
             CString strName;
             strName.Format(_T("Segment Tendon %d"), LABEL_DUCT(ductIdx));
-            add_reinforcement(strName, area, geomUtil::GetPoint(point), ssSegmentTendon, ssGirder, ept_initial_segment[ductIdx]);
+            add_reinforcement(strName, area, point, ssSegmentTendon, ssGirder, ept_initial_segment[ductIdx]);
          }
       }
    }
@@ -2540,14 +2528,13 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
       {
          if (pGirderTendonGeometry->IsOnDuct(poi, ductIdx))
          {
-            CComPtr<IPoint2d> point;
-            pGirderTendonGeometry->GetGirderDuctPoint(poi, ductIdx, &point);
+            auto point = pGirderTendonGeometry->GetGirderDuctPoint(poi, ductIdx).value(); // the location is on the duct
 
             Float64 area = pGirderTendonGeometry->GetGirderTendonArea(segmentKey, intervalIdx, ductIdx);
 
             CString strName;
             strName.Format(_T("Girder Tendon %d"), LABEL_DUCT(ductIdx));
-            add_reinforcement(strName, area, geomUtil::GetPoint(point), ssGirderTendon, ssGirder, ept_initial_girder[ductIdx]);
+            add_reinforcement(strName, area, point, ssGirderTendon, ssGirder, ept_initial_girder[ductIdx]);
          }
       }
    }
@@ -2612,17 +2599,16 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
    {
       auto ssLongitudinalJoints = CreateLongitudinalJointMaterial(intervalIdx);
 
-      CComPtr<IShape> leftJointShape, rightJointShape;
-      pShapes->GetJointShapes(intervalIdx, poi, false, pgsTypes::scGirder, &leftJointShape, &rightJointShape);
+      auto [leftJointShape, rightJointShape] = pShapes->GetJointShapes(intervalIdx, poi, false, pgsTypes::scGirder);
 
       if (leftJointShape)
       {
-         AddConcreteShape(*section, _T("Left Long. Joint"), leftJointShape, ssLongitudinalJoints, nullptr, nullptr/*initial strain needed here*/);
+         AddConcreteShape(*section, _T("Left Long. Joint"), *leftJointShape, ssLongitudinalJoints, nullptr, nullptr/*initial strain needed here*/);
       }
 
       if (rightJointShape)
       {
-         AddConcreteShape(*section, _T("Right Long. Joint"), rightJointShape, ssLongitudinalJoints, nullptr, nullptr/*initial strain needed here*/);
+         AddConcreteShape(*section, _T("Right Long. Joint"), *rightJointShape, ssLongitudinalJoints, nullptr, nullptr/*initial strain needed here*/);
       }
 
       if (leftJointShape || rightJointShape)
@@ -2689,16 +2675,14 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
 
       // Get slab shape in girder coordinates
       GET_IFACE2_NOCHECK(GetBroker(), IGirder, pGirder);
-      CComPtr<IShape> shapeDeck;
-      pShapes->GetSlabAnalysisShape(intervalIdx, poi, problem.HaunchDepth, pBridge->IsAsymmetricGirder(segmentKey) && IsZero(pGirder->GetOrientation(segmentKey)), &shapeDeck);
+      auto shapeDeck = pShapes->GetSlabAnalysisShape(intervalIdx, poi, problem.HaunchDepth, pBridge->IsAsymmetricGirder(segmentKey) && IsZero(pGirder->GetOrientation(segmentKey)));
 
       auto deck_initial_strain = GetDeckInitialStrain(intervalIdx, poi, Dslab, problem.HaunchDepth, bPositiveMoment);
 
-      CComQIPtr<IXYPosition> posDeck(shapeDeck);
       // if this is positive moment and we have a deck, the extreme compression point is top center
       if (bPositiveMoment)
       {
-         problem.CompressionPoint = locate(posDeck, lpTopCenter);
+         problem.CompressionPoint = shapeDeck->GetLocatorPoint(LocatorPoint::TopCenter);
 
          // for positive moments, the deck is on top of the girder so
          // the deck is furthest from the neutral axis and it's compression strain limit
@@ -2707,10 +2691,10 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
       }
       else
       {
-         pntTension = locate(posDeck, lpTopCenter);
+         pntTension = shapeDeck->GetLocatorPoint(LocatorPoint::TopCenter);
       }
 
-      AddConcreteShape(*section, _T("Deck"), shapeDeck, ssSlab, nullptr, deck_initial_strain);
+      AddConcreteShape(*section, _T("Deck"), *shapeDeck, ssSlab, nullptr, deck_initial_strain);
       problem.DeckShapeIndex = section->GetShapeCount() - 1;
 
       // deck rebar if this is for negative moment
@@ -2740,7 +2724,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
             
             // the center of the rebar is below the top of the deck rectangle by the cover amount.
             // center it horizontally
-            WBFL::Geometry::Point2d pntBar = locate(posDeck, lpTopCenter);
+            WBFL::Geometry::Point2d pntBar = shapeDeck->GetLocatorPoint(LocatorPoint::TopCenter);
             pntBar.Offset(0, -coverTop);
             add_reinforcement(_T("Top Mat Deck Rebar"), AsTop, pntBar, ssSlabRebar, ssSlab, 0.0);
          }
@@ -2752,7 +2736,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
 
             // the center of the rebar is above the bottom of the deck rectangle by the cover amount.
             // center it horizontally
-            WBFL::Geometry::Point2d pntBar = locate(posDeck, lpTopCenter);
+            WBFL::Geometry::Point2d pntBar = shapeDeck->GetLocatorPoint(LocatorPoint::TopCenter);
             pntBar.Offset(0, -Dslab + coverBottom);
             add_reinforcement(_T("Bottom Mat Deck Rebar"), AsBottom, pntBar, ssSlabRebar, ssSlab, 0.0);
          }
@@ -3105,21 +3089,11 @@ bool pgsMomentCapacityEngineer::IsDiaphragmConfined(const pgsPointOfInterest& po
    // the diaphragm concrete. If the girders on either side of the pier
    // have different bottom widths, we'll base the 5% on the lessor bottom width
 
-   CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-   pGirder->GetSegmentEndPoints(backSegmentKey, pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
-   CComPtr<IPoint2d> pntA(pntPier2);
+   const auto pntA = pGirder->GetSegmentEndPoints(backSegmentKey, pgsTypes::pcLocal).Pier2;
 
-   pntPier1.Release();
-   pntEnd1.Release();
-   pntBrg1.Release();
-   pntBrg2.Release();
-   pntEnd2.Release();
-   pntPier2.Release();
-   pGirder->GetSegmentEndPoints(aheadSegmentKey, pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
-   CComPtr<IPoint2d> pntB(pntPier1);
+   const auto pntB = pGirder->GetSegmentEndPoints(aheadSegmentKey, pgsTypes::pcLocal).Pier1;
 
-   Float64 dist;
-   pntA->DistanceEx(pntB, &dist);
+   Float64 dist = pntA.Distance(pntB);
 
    PoiList vPoi;
    pPoi->GetPointsOfInterest(backSegmentKey, POI_END_FACE, &vPoi);
@@ -3241,26 +3215,14 @@ bool pgsMomentCapacityEngineer::pgsBondTool::IsDebonded(StrandIndexType strandId
 }
 
 
-void pgsMomentCapacityEngineer::ModelShape(GeneralSection& section, IShape* pShape, std::shared_ptr<const StressStrainModel> material, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain, bool bIsVoid) const
+void pgsMomentCapacityEngineer::ModelShape(GeneralSection& section, const WBFL::Geometry::Shape& shape, std::shared_ptr<const StressStrainModel> material, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain, bool bIsVoid) const
 {
-   CComQIPtr<ICompositeShape> compShape(pShape);
-   if (compShape)
+   if (const auto* compShape = dynamic_cast<const WBFL::Geometry::CompositeShape*>(&shape))
    {
-      IndexType shapeCount;
-      compShape->get_Count(&shapeCount);
-
+      const IndexType shapeCount = compShape->GetShapeCount();
       for (IndexType idx = 0; idx < shapeCount; idx++)
       {
-         CComPtr<ICompositeShapeItem> csItem;
-         compShape->get_Item(idx, &csItem);
-
-         CComPtr<IShape> shape;
-         csItem->get_Shape(&shape);
-
-         VARIANT_BOOL bVoid;
-         csItem->get_Void(&bVoid);
-
-         ModelShape(section, shape, material, initialStrain, bVoid == VARIANT_TRUE);
+         ModelShape(section, *compShape->GetShape(idx), material, initialStrain, compShape->GetShapeType(idx) == WBFL::Geometry::CompositeShape::ShapeType::Void);
       } // next shape
    }
    else
@@ -3269,11 +3231,11 @@ void pgsMomentCapacityEngineer::ModelShape(GeneralSection& section, IShape* pSha
       if (bIsVoid)
       {
          // void shape... use only a background material (backgrounds are subtracted)
-         AddConcreteShape(section, _T("Void"), pShape, nullptr, material, initialStrain);
+         AddConcreteShape(section, _T("Void"), shape, nullptr, material, initialStrain);
       }
       else
       {
-         AddConcreteShape(section, _T("Girder"), pShape, material, nullptr, initialStrain, true);
+         AddConcreteShape(section, _T("Girder"), shape, material, nullptr, initialStrain, true);
       }
    }
 }

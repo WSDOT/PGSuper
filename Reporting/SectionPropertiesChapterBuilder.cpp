@@ -37,7 +37,6 @@
 #include <Graphing/GraphXY.h>
 #include <atlimage.h>
 #include <Reporter\PngImage.h>
-#include <WBFLGeometry/GeomHelpers.h>
 
 using namespace WBFL::Reporter;
 
@@ -392,149 +391,70 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
 
    GET_IFACE2(pBroker, IShapes, pShapes);
 
-   CComPtr<IShape> shape;
-   pShapes->GetSegmentShape(intervalIdx, poi, false, pgsTypes::scGirder, &shape);
+   auto shape = pShapes->GetSegmentShape(intervalIdx, poi, false, pgsTypes::scGirder);
 
-   std::vector<CComPtr<IPoint2dCollection>> vGrossGirderShapePoints;
-   CComPtr<IPoint2dCollection> GrossGirderShapePoints;
-   vGrossGirderShapePoints.emplace_back(GrossGirderShapePoints);
-
-   CComPtr<IPoint2dCollection> deckShapePoints;
-   CComPtr<IPoint2dCollection> vStraightStrandPositions;
-   CComPtr<IPoint2dCollection> vHarpedStrandPositions;
-   CComPtr<IPoint2dCollection> vTempStrandPositions;
+   std::vector<std::vector<WBFL::Geometry::Point2d>> vGrossGirderShapePoints; // the girder, then its voids
+   std::vector<WBFL::Geometry::Point2d> deckShapePoints;
+   std::vector<WBFL::Geometry::Point2d> vStraightStrandPositions;
+   std::vector<WBFL::Geometry::Point2d> vHarpedStrandPositions;
+   std::vector<WBFL::Geometry::Point2d> vTempStrandPositions;
    std::vector<SteelProps> vSteelProperties;
 
-   CComQIPtr<ICompositeShape> compShape(shape);
-
-   CComPtr<IShape> pGrossGirderShape;
-   CComPtr<IShape> pDeckShape;
-
-   CComPtr<IShapeProperties> vShapeProps;
-   std::vector<CComPtr<IShapeProperties>> voidShapeProperties;
+   std::shared_ptr<const WBFL::Geometry::Shape> pGrossGirderShape = shape;
+   std::shared_ptr<const WBFL::Geometry::Shape> pDeckShape;
+   std::vector<WBFL::Geometry::ShapeProperties> voidShapeProperties;
 
    GET_IFACE2(pBroker, ISectionProperties, pSectProp);
 
    bool bNetProps = false;
 
-   if (compShape)
+   // The first shape of a composite section is the girder. The other ones are the deck and the holes of the strands and ducts.
+   if (const auto compShape = std::dynamic_pointer_cast<const WBFL::Geometry::CompositeShape>(shape))
    {
-       IndexType nShapes;
-       compShape->get_Count(&nShapes);
+       pGrossGirderShape = compShape->GetShape(0);
 
-       CComPtr<ICompositeShapeItem> item;
-       compShape->get_Item(0, &item);
-       item->get_Shape(&pGrossGirderShape);
-
-       shape->get_PolyPoints(&vGrossGirderShapePoints[0]);
-
-       CComQIPtr<ICompositeShape> voidedShape(pGrossGirderShape);
-
-       if (voidedShape)
+       const IndexType nShapes = compShape->GetShapeCount();
+       for (IndexType i = 1; i < nShapes; i++)
        {
-           IndexType nVoidShapes;
-           voidedShape->get_Count(&nVoidShapes);
-
-           for (IndexType i = 1; i < nVoidShapes; i++)
+           const auto sShape = compShape->GetShape(i);
+           const auto secondaryShapePoints = sShape->GetPolyPoints();
+           if (secondaryShapePoints.size() == 4) // must be a deck shape
            {
-               CComPtr<IPoint2dCollection> pi;
-               vGrossGirderShapePoints.emplace_back(pi);
-
-               CComPtr<ICompositeShapeItem> voidItem;
-               voidedShape->get_Item(i, &voidItem);
-
-               CComPtr<IShape> s;
-               voidItem->get_Shape(&s);
-
-               s->get_PolyPoints(&vGrossGirderShapePoints[i]);
-
-               vShapeProps.Release();
-               s->get_ShapeProperties(&vShapeProps);
-
-               voidShapeProperties.emplace_back(vShapeProps);
-
+               deckShapePoints = secondaryShapePoints;
+               pDeckShape = sShape;
            }
-       }
-
-       if (nShapes > 1)
-       {
-		   for (IndexType i = 1; i < nShapes; i++)
+           else if (secondaryShapePoints.size() == 1)
            {
-               item.Release();
-               compShape->get_Item(i, &item);
-               CComPtr<IShape> sShape;
-               item->get_Shape(&sShape);
-               CComPtr<IPoint2dCollection> secondaryShapePoints;
-               sShape->get_PolyPoints(&secondaryShapePoints);
-               IndexType nPtCount = 0;
-               secondaryShapePoints->get_Count(&nPtCount);
-               if (nPtCount == 4) // must be a deck shape
-               {
-				   deckShapePoints = secondaryShapePoints;
-				   pDeckShape = sShape;
-               }
-               else if (nPtCount == 1)
-               {
-                   bNetProps = true;
-               }
-           }
-       }
-   }
-   else
-   {
-       shape->get_PolyPoints(&vGrossGirderShapePoints[0]);
-
-       CComQIPtr<ICompositeShape> voidedShape(pGrossGirderShape);
-
-       if (voidedShape)
-       {
-           IndexType nVoidShapes;
-           voidedShape->get_Count(&nVoidShapes);
-
-           for (IndexType i = 0; i < nVoidShapes; i++)
-           {
-               CComPtr<ICompositeShapeItem> voidItem;
-               voidedShape->get_Item(i, &voidItem);
-
-               CComPtr<IShape> s;
-               voidItem->get_Shape(&s);
-
-               s->get_PolyPoints(&vGrossGirderShapePoints[i + 1]);
-
+               bNetProps = true;
            }
        }
    }
 
-   CComPtr<IShape> leftJointShape, rightJointShape;
-   pShapes->GetJointShapes(intervalIdx, poi, false, pgsTypes::scGirder, &leftJointShape, &rightJointShape);
+   vGrossGirderShapePoints.emplace_back(shape->GetPolyPoints());
+
+   // A girder with voids is a composite shape too: the first shape is the solid girder and the other ones are the voids
+   if (const auto voidedShape = std::dynamic_pointer_cast<const WBFL::Geometry::CompositeShape>(pGrossGirderShape))
+   {
+       const IndexType nVoidShapes = voidedShape->GetShapeCount();
+       for (IndexType i = 1; i < nVoidShapes; i++)
+       {
+           const auto voidShape = voidedShape->GetShape(i);
+           vGrossGirderShapePoints.emplace_back(voidShape->GetPolyPoints());
+           voidShapeProperties.emplace_back(voidShape->GetProperties());
+       }
+   }
+
+   auto [leftJointShape, rightJointShape] = pShapes->GetJointShapes(intervalIdx, poi, false, pgsTypes::scGirder);
    if (leftJointShape)
    {
-       CComPtr<IPoint2dCollection> points;
-       leftJointShape->get_PolyPoints(&points);
-
-       CComPtr<IEnumPoint2d> enumPoints;
-       points->get__Enum(&enumPoints);
-       CComPtr<IPoint2d> point;
-       while (enumPoints->Next(1, &point, nullptr) != S_FALSE)
-       {
-           deckShapePoints->Add(point);
-           point.Release();
-       }
+       const auto points = leftJointShape->GetPolyPoints();
+       deckShapePoints.insert(deckShapePoints.end(), points.begin(), points.end());
    }
 
    if (rightJointShape)
    {
-       CComPtr<IPoint2dCollection> points;
-       rightJointShape->get_PolyPoints(&points);
-
-       CComPtr<IEnumPoint2d> enumPoints;
-       points->get__Enum(&enumPoints);
-       CComPtr<IPoint2d> point;
-       while (enumPoints->Next(1, &point, nullptr) != S_FALSE)
-       {
-           deckShapePoints->Add(point);
-           point.Release();
-       }
+       const auto points = rightJointShape->GetPolyPoints();
+       deckShapePoints.insert(deckShapePoints.end(), points.begin(), points.end());
    }
 
 
@@ -574,45 +494,19 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
    vGrossGirderShapeXYPoints.resize(vGrossGirderShapePoints.size());
    std::vector<std::pair<Float64, Float64>> secondaryPoints;
 
-   IndexType nPoints;
+   const auto clean_up = [](Float64 value) {return IsZero(value) ? 0 : value;}; // no "-0.000" in the tables
 
    for (IndexType j = 0; j < vGrossGirderShapePoints.size(); j++)
    {
-       if (vGrossGirderShapePoints[j])
+       for (const auto& point : vGrossGirderShapePoints[j])
        {
-           vGrossGirderShapePoints[j]->get_Count(&nPoints);
-           for (IndexType i = 0; i < nPoints; i++)
-           {
-               CComPtr<IPoint2d> pnt;
-               vGrossGirderShapePoints[j]->get_Item(i, &pnt);
-               Float64 x, y;
-               pnt->Location(&x, &y);
-
-               x = IsZero(x) ? 0 : x;
-               y = IsZero(y) ? 0 : y;
-
-               vGrossGirderShapeXYPoints[j].emplace_back(x, y);
-
-           }
+           vGrossGirderShapeXYPoints[j].emplace_back(clean_up(point.X()), clean_up(point.Y()));
        }
    }
 
-   if (deckShapePoints)
+   for (const auto& point : deckShapePoints)
    {
-       deckShapePoints->get_Count(&nPoints);
-       for (IndexType i = 0; i < nPoints; i++)
-       {
-           CComPtr<IPoint2d> pnt;
-           deckShapePoints->get_Item(i, &pnt);
-           Float64 x, y;
-           pnt->Location(&x, &y);
-
-           x = IsZero(x) ? 0 : x;
-           y = IsZero(y) ? 0 : y;
-
-           secondaryPoints.emplace_back(x, y);
-
-       }
+       secondaryPoints.emplace_back(clean_up(point.X()), clean_up(point.Y()));
    }
 
    CEAFApp* pApp = EAFGetApp();
@@ -626,8 +520,7 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
    Table* pNonCompositeLayoutTable = StyleManager::CreateLayoutTable(2);
    Table* pPrimaryPointsTable = StyleManager::CreateDefaultTable(2);
    (*pNonCompositeLayoutTable)(0, 0) << pPrimaryPointsTable;
-   CComPtr<IShapeProperties> pShapeProps;
-   pGrossGirderShape->get_ShapeProperties(&pShapeProps);
+   auto pShapeProps = pGrossGirderShape->GetProperties();
    modE.SetValue(EcGdr);
    (*pNonCompositeLayoutTable)(0, 0) << Sub2(_T("E"), _T("c")) << _T(" = ") << modE << rptNewLine;
    (*pNonCompositeLayoutTable)(0, 0) << Bold(_T("Gross")) << rptNewLine;
@@ -659,8 +552,7 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
 	   modE.SetValue(EcDeck);
        (*pCompositeLayoutTable)(0, 0) << Sub2(_T("E"), _T("c")) << _T(" = ") << modE << rptNewLine;
 
-       CComPtr<IShapeProperties> cShapeProps;
-       pDeckShape->get_ShapeProperties(&cShapeProps);
+       auto cShapeProps = pDeckShape->GetProperties();
        (*pCompositeLayoutTable)(0, 0) << Bold(_T("Gross")) << rptNewLine;
        WriteSectionProperties((*pCompositeLayoutTable)(0, 0), cShapeProps);
        if (bNetProps)
@@ -679,9 +571,9 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
        GET_IFACE2(pBroker, IGirderTendonGeometry, pTendonGeom);
        DuctIndexType nDucts = pTendonGeom->GetDuctCount(segmentKey);
        GET_IFACE2(pBroker, IStrandGeometry, pStrandGeom);
-       pStrandGeom->GetStrandPositions(poi, pgsTypes::StrandType::Straight, &vStraightStrandPositions);
-       pStrandGeom->GetStrandPositions(poi, pgsTypes::StrandType::Harped, &vHarpedStrandPositions);
-       pStrandGeom->GetStrandPositions(poi, pgsTypes::StrandType::Temporary, &vTempStrandPositions);
+       vStraightStrandPositions = pStrandGeom->GetStrandPositions(poi, pgsTypes::StrandType::Straight);
+       vHarpedStrandPositions = pStrandGeom->GetStrandPositions(poi, pgsTypes::StrandType::Harped);
+       vTempStrandPositions = pStrandGeom->GetStrandPositions(poi, pgsTypes::StrandType::Temporary);
        StrandIndexType Ns = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::StrandType::Straight);
        StrandIndexType Nh = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::StrandType::Harped);
        StrandIndexType Nt = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::StrandType::Temporary);
@@ -710,9 +602,8 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
 
            for (StrandIndexType strandIdx = 0; strandIdx < Ns; strandIdx++)
            {
-               CComPtr<IPoint2d> strandPoint;
-               vStraightStrandPositions->get_Item(strandIdx, &strandPoint);
-               strandPoint->Location(&x, &y);
+               auto strandPoint = vStraightStrandPositions[strandIdx];
+               std::tie(x,y) = strandPoint.GetLocation();
                (*pStraightStrandPropertiesTable)(row + strandIdx, 0) << strandIdx + 1;
                (*pStraightStrandPropertiesTable)(row + strandIdx, 1) << length.SetValue(x);
                (*pStraightStrandPropertiesTable)(row + strandIdx, 2) << length.SetValue(y);
@@ -742,9 +633,8 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
 
            for (StrandIndexType strandIdx = 0; strandIdx < Nh; strandIdx++)
            {
-               CComPtr<IPoint2d> strandPoint;
-               vHarpedStrandPositions->get_Item(strandIdx, &strandPoint);
-               strandPoint->Location(&x, &y);
+               auto strandPoint = vHarpedStrandPositions[strandIdx];
+               std::tie(x,y) = strandPoint.GetLocation();
                (*pHarpedStrandPropertiesTable)(row + strandIdx, 0) << strandIdx + 1;
                (*pHarpedStrandPropertiesTable)(row + strandIdx, 1) << length.SetValue(x);
                (*pHarpedStrandPropertiesTable)(row + strandIdx, 2) << length.SetValue(y);
@@ -774,9 +664,8 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
 
            for (StrandIndexType strandIdx = 0; strandIdx < Nt; strandIdx++)
            {
-               CComPtr<IPoint2d> strandPoint;
-               vTempStrandPositions->get_Item(strandIdx, &strandPoint);
-               strandPoint->Location(&x, &y);
+               auto strandPoint = vTempStrandPositions[strandIdx];
+               std::tie(x,y) = strandPoint.GetLocation();
                (*pTemporaryStrandPropertiesTable)(row + strandIdx, 0) << strandIdx + 1;
                (*pTemporaryStrandPropertiesTable)(row + strandIdx, 1) << length.SetValue(x);
                (*pTemporaryStrandPropertiesTable)(row + strandIdx, 2) << length.SetValue(y);
@@ -883,10 +772,9 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
 
            for (DuctIndexType ductIdx = 0; ductIdx < nDucts; ductIdx++)
            {
-               CComPtr<IPoint2d> point;
-               pTendonGeom->GetGirderDuctPoint(poi, ductIdx, &point);
-               point->get_X(&x);
-               point->get_Y(&y);
+               auto point = pTendonGeom->GetGirderDuctPoint(poi, ductIdx).value(); // the location is on the duct
+               x = point.X();
+               y = point.Y();
                Float64 as = pTendonGeom->GetGirderTendonArea(segmentKey, intervalIdx, ductIdx);
 
                vSteelProperties.emplace_back(Tendon, x, y);
@@ -910,10 +798,9 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
 
            for (DuctIndexType ductIdx = 0; ductIdx < nDucts; ductIdx++)
            {
-               CComPtr<IPoint2d> point;
-               pTendonGeom->GetGirderDuctPoint(poi, ductIdx, &point);
-               point->get_X(&x);
-               point->get_Y(&y);
+               auto point = pTendonGeom->GetGirderDuctPoint(poi, ductIdx).value(); // the location is on the duct
+               x = point.X();
+               y = point.Y();
                Float64 a = pTendonGeom->GetInsideDuctArea(segmentKey, ductIdx);
 
                vSteelProperties.emplace_back(Duct, x, y);
@@ -969,20 +856,8 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
                voidStr.Format(_T("Int. Void %d"), i - 2);
            }
 
-           CComPtr<IPoint2d> pntCG;
-           voidShapeProperties[col]->get_Centroid(&pntCG);
-
-           Float64 xcg, ycg;
-           pntCG->Location(&xcg, &ycg);
-
-           Float64 Area;
-           voidShapeProperties[col]->get_Area(&Area);
-           Float64 Ixx;
-           voidShapeProperties[col]->get_Ixx(&Ixx);
-           Float64 Iyy;
-           voidShapeProperties[col]->get_Iyy(&Iyy);
-           Float64 Ixy;
-           voidShapeProperties[col]->get_Ixy(&Ixy);
+           const auto& voidProps = voidShapeProperties[col];
+           const auto [xcg,ycg] = voidProps.GetCentroid().GetLocation();
 
            INIT_UV_PROTOTYPE(Length2UnitValue, area, pDispUnits->Area, false);
            INIT_UV_PROTOTYPE(Length4UnitValue, momentOfInertia, pDispUnits->MomentOfInertia, false);
@@ -990,14 +865,12 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
            row = pVoidPropertiesTable->GetNumberOfHeaderRows();
            IndexType c = 0;
            (*pVoidPropertiesTable)(row + col, c++) << Bold(voidStr);
+           (*pVoidPropertiesTable)(row + col, c++) << area.SetValue(voidProps.GetArea());
            (*pVoidPropertiesTable)(row + col, c++) << length.SetValue(xcg);
            (*pVoidPropertiesTable)(row + col, c++) << length.SetValue(ycg);
-           (*pVoidPropertiesTable)(row + col, c++) << area.SetValue(Area);
-           (*pVoidPropertiesTable)(row + col, c++) << momentOfInertia.SetValue(Ixx);
-           (*pVoidPropertiesTable)(row + col, c++) << momentOfInertia.SetValue(Iyy);
-           (*pVoidPropertiesTable)(row + col, c++) << momentOfInertia.SetValue(Ixy);
-
-
+           (*pVoidPropertiesTable)(row + col, c++) << momentOfInertia.SetValue(voidProps.GetIxx());
+           (*pVoidPropertiesTable)(row + col, c++) << momentOfInertia.SetValue(voidProps.GetIyy());
+           (*pVoidPropertiesTable)(row + col, c++) << momentOfInertia.SetValue(voidProps.GetIxy());
        }
        else
        {
@@ -1125,10 +998,8 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
    *pPara << rptNewPage;
 
 
-   CComPtr<IPoint2d> sectCG;
-   pSectProp->GetCentroid(intervalIdx, poi, &sectCG);
-   Float64 xcg, ycg;
-   sectCG->Location(&xcg, &ycg);
+   auto sectCG = pSectProp->GetCentroid(intervalIdx, poi);
+   auto [xcg,ycg] = sectCG.GetLocation();
    const std::pair<Float64, Float64> cg_pair = { xcg, ycg };
 
    if (auto image = CreateImage(vGrossGirderShapeXYPoints, secondaryPoints, vSteelProperties, cg_pair))
@@ -1144,22 +1015,6 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
    //}
 
    return pChapter;
-}
-
-void CSectionPropertiesChapterBuilder::WriteSectionProperties(Paragraph& para, CComPtr<IShapeProperties>& shapeProps) const
-{
-    Float64 area, Ixx, Iyy, Ixy, xLeft, yBottom, xRight, yTop;
-    shapeProps->get_Area(&area);
-    shapeProps->get_Ixx(&Ixx);
-    shapeProps->get_Iyy(&Iyy);
-    shapeProps->get_Ixy(&Ixy);
-    shapeProps->get_Xleft(&xLeft);
-    shapeProps->get_Ybottom(&yBottom);
-    shapeProps->get_Xright(&xRight);
-    shapeProps->get_Ytop(&yTop);
-    CComPtr<IPoint2d> centroid;
-    shapeProps->get_Centroid(&centroid);
-    WriteSectionProperties(para, WBFL::Geometry::ShapeProperties(area, geomUtil::GetPoint(centroid), Ixx, Iyy, Ixy, xLeft, yBottom, xRight, yTop));
 }
 
 void CSectionPropertiesChapterBuilder::WriteSectionProperties(Paragraph& para, const WBFL::Geometry::ShapeProperties& shapeProps) const

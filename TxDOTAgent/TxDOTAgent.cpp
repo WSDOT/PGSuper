@@ -26,7 +26,6 @@
 #include "stdafx.h"
 #include "resource.h"
 
-#include <WBFLGeometry.h>
 
 #include <initguid.h>
 #include "CLSID.h"
@@ -35,8 +34,6 @@
 
 
 #include <WBFLTools_i.c>
-#include <WBFLGeometry_i.c>
-#include <WBFLCogo_i.c>
 #include "dllmain.h"
 
 #include <EAF\PluginApp.h>

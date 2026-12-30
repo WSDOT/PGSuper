@@ -395,12 +395,7 @@ void CCrownSlopeGrid::SetRowData(ROWCOL nRow, const RoadwaySectionTemplate& data
    ROWCOL col = 0;
    SetValueRange(CGXRange(nRow,col++),nRow-1); // row num
 
-   CComPtr<IStation> objStation;
-   objStation.CoCreateInstance(CLSID_Station);
-   objStation->put_Value(station);
-   CComBSTR bstrStation;
-   objStation->AsString(unit_mode,VARIANT_FALSE,&bstrStation);
-   SetValueRange(CGXRange(nRow,col++),CString(bstrStation));
+   SetValueRange(CGXRange(nRow,col++),WBFL::COGO::Station(station).AsString(pDisplayUnits->GetStationFormat()).c_str());
 
    m_SlopeCols.insert(col);
    SetValueRange(CGXRange(nRow,col++),data.LeftSlope);

@@ -18,6 +18,12 @@
     <ClCompile Include="BridgeRulesTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="RoadwayModelBuilderTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\BridgeAgent\RoadwayModelBuilder.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\PgsExt\Catalog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

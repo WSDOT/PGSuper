@@ -50,7 +50,6 @@
 #include <LRFD/RebarPool.h>
 #include <PGSuperTypes.h>
 #include <System/Checks.h>
-#include <WBFLGeometry/GeomHelpers.h>
 
 namespace Native = WBFL::GenericBridge; // the classes of the COM library have the same names
 
@@ -423,9 +422,7 @@ std::shared_ptr<const Native::RailingSystem> CBridgeModelBuilder::CreateRailingS
 
 Native::Barrier CBridgeModelBuilder::CreateBarrier(const TrafficBarrierEntry& entry, pgsTypes::TrafficBarrierOrientation side) const
 {
-   CComPtr<IPolyShape> polyShape;
-   entry.CreatePolyShape(side, &polyShape);
-   const auto shape = geomUtil::GetNativeShape(CComQIPtr<IShape>(polyShape));
+   const auto shape = entry.CreatePolyShape(side);
 
    // the toes are the corners of the bottom of the barrier, which is a very thin slice at Y = 0
    const auto box = shape->GetBoundingBox();

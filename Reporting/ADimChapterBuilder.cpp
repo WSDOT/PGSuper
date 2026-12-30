@@ -576,8 +576,7 @@ void CADimChapterBuilder::BuildDirectHaunchElevationContent(Chapter* pChapter,co
 
                   // get parameters for design elevation
                   // CL Girder location
-                  CComPtr<IPoint2d> point_on_cl_girder;
-                  pBridge->GetPoint(poi,pgsTypes::pcLocal,&point_on_cl_girder);
+                  auto point_on_cl_girder = pBridge->GetPoint(poi,pgsTypes::pcLocal);
 
                   Float64 station,offset;
                   pAlignment->GetStationAndOffset(pgsTypes::pcLocal,point_on_cl_girder,&station,&offset);
@@ -618,7 +617,7 @@ void CADimChapterBuilder::BuildDirectHaunchElevationContent(Chapter* pChapter,co
                   (*pTable)(row++,col) << pColor << dimH.SetValue(finished_elevation - design_elevation) << color(Black);
 
                   Float64 topGdrLeft,topGirderCl,topGirderRght;
-                  pDeformedGirderGeometry->GetTopGirderElevationEx(poi,interval,nullptr,&topGdrLeft,&topGirderCl,&topGirderRght);
+                  pDeformedGirderGeometry->GetTopGirderElevationEx(poi,interval,std::nullopt,&topGdrLeft,&topGirderCl,&topGirderRght);
 
                   (*pTable)(row++,col) << dist.SetValue(topGirderCl);
 

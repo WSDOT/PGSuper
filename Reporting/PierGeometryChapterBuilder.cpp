@@ -32,7 +32,6 @@
 
 #include <PsgLib\BridgeDescription2.h>
 
-#include <WBFLCogo.h>
 
 using namespace WBFL::Reporter;
 
@@ -78,13 +77,7 @@ void pier_geometry(std::shared_ptr<WBFL::EAF::Broker>pBroker,Chapter* pChapter,s
 
    INIT_UV_PROTOTYPE( LengthUnitValue, offset, pDisplayUnits->GetAlignmentLengthUnit(), false );
 
-   CComPtr<IAngleDisplayUnitFormatter> angle_formatter;
-   angle_formatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
-   angle_formatter->put_Signed(VARIANT_FALSE);
 
-   CComPtr<IDirectionDisplayUnitFormatter> direction_formatter;
-   direction_formatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
-   direction_formatter->put_BearingFormat(VARIANT_TRUE);
 
    Paragraph* pPara = new Paragraph( StyleManager::GetHeadingStyle() );
    *pChapter << pPara;
@@ -141,37 +134,32 @@ void pier_geometry(std::shared_ptr<WBFL::EAF::Broker>pBroker,Chapter* pChapter,s
 
       Float64 station = pPier->GetStation();
 
-      CComPtr<IDirection> bearing;
-      CComPtr<IAngle> skew;
+      WBFL::COGO::Direction bearing;
+      WBFL::COGO::Angle skew;
 
-      pBridge->GetPierDirection( pierIdx, &bearing );
-      pBridge->GetPierSkew( pierIdx, &skew );
+      bearing = pBridge->GetPierDirection(pierIdx);
+      skew = pBridge->GetPierSkew(pierIdx);
 
-      Float64 skew_value;
-      skew->get_Value(&skew_value);
+      Float64 skew_value = skew.GetValue();
 
-      CComBSTR bstrAngle;
-      angle_formatter->Format(skew_value,CComBSTR("°,\',\""),&bstrAngle);
+      const std::_tstring strAngle = WBFL::COGO::Angle(skew_value).AsString(_T("&deg;,\',\""));
 
-      Float64 bearing_value;
-      bearing->get_Value(&bearing_value);
+      Float64 bearing_value = bearing.GetValue();
 
-      CComBSTR bstrBearing;
-      direction_formatter->Format(bearing_value,CComBSTR("&deg;,\',\""),&bstrBearing);
+      const std::_tstring strBearing = WBFL::COGO::Direction(bearing_value).AsString(_T("&deg;,\',\""));
 
       (*pTable)(row,col++) << LABEL_PIER_EX(pPier->IsAbutment(), pierIdx);
 
       (*pTable)(row,col++) << WBFL::Reporter::Station(station, &pDisplayUnits->GetStationFormat() );
-      (*pTable)(row,col++) << RPT_BEARING(OLE2T(bstrBearing));
-      (*pTable)(row,col++) << RPT_ANGLE(OLE2T(bstrAngle));
+      (*pTable)(row,col++) << RPT_BEARING(strBearing);
+      (*pTable)(row,col++) << RPT_ANGLE(strAngle);
 
-      CComPtr<IPoint2d> pntLeft,pntAlignment,pntBridge,pntRight;
-      pBridge->GetPierPoints(pierIdx,pgsTypes::pcGlobal,&pntLeft,&pntAlignment,&pntBridge,&pntRight);
+      auto [pntLeft, pntAlignment, pntBridge, pntRight] = pBridge->GetPierPoints(pierIdx,pgsTypes::pcGlobal);
 
       offset.ShowUnitTag(false);
       Float64 x,y;
-      pntAlignment->get_X(&x);
-      pntAlignment->get_Y(&y);
+      x = pntAlignment.X();
+      y = pntAlignment.Y();
       (*pTable)(row,col++) << offset.SetValue(x);
       (*pTable)(row,col++) << offset.SetValue(y);
       (*pTable)(row,col++) << offset.SetValue( pAlignment->GetElevation(station,0.0) );

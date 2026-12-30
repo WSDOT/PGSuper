@@ -40,7 +40,6 @@
 #include <MfcTools\Text.h>
 #include <IFace\Intervals.h>
 
-#include <WBFLGeometry/GeomHelpers.h>
 #include <System\Flags.h>
 
 
@@ -226,10 +225,9 @@ void CTogaGirderModelSectionView::BuildSectionDisplayObjects(CTxDOTOptionalDesig
    GET_IFACE2(pBroker,IIntervals,pIntervals);
    IntervalIndexType releaseIntervalIdx = pIntervals->GetPrestressReleaseInterval(segmentKey);
 
-   CComPtr<IShape> shape;
-   pShapes->GetSegmentShape(releaseIntervalIdx,poi,false,pgsTypes::scGirder,&shape);
+   auto shape = pShapes->GetSegmentShape(releaseIntervalIdx,poi,false,pgsTypes::scGirder);
 
-   strategy->SetShape(geomUtil::ConvertShape(shape));
+   strategy->SetShape(shape);
    strategy->SetSolidLineColor(SEGMENT_BORDER_COLOR);
    strategy->SetSolidFillColor(SEGMENT_FILL_COLOR);
    strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -237,41 +235,37 @@ void CTogaGirderModelSectionView::BuildSectionDisplayObjects(CTxDOTOptionalDesig
    strategy->Fill(true);
 
    // Set up sockets so dimension lines can plug into the girder shape
-   CComPtr<IRect2d> box;
-   shape->get_BoundingBox(&box);
-   CComPtr<IPoint2d> pntTC, pntBC; // top and bottom center
+   auto box = shape->GetBoundingBox();
+   WBFL::Geometry::Point2d pntTC, pntBC; // top and bottom center
 
    auto connectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doPnt);
 
    // sockets for top flange dimension line
-   box->get_TopCenter(&pntTC);
-   pntTC->Offset(-top_width/2,0);
-   auto socketTFL = connectable->AddSocket(SOCKET_TFL,geomUtil::GetPoint(pntTC));
-   pntTC->Offset(top_width,0);
-   auto socketTFR = connectable->AddSocket(SOCKET_TFR,geomUtil::GetPoint(pntTC));
+   pntTC = box.TopCenter();
+   pntTC.Offset(-top_width/2,0);
+   auto socketTFL = connectable->AddSocket(SOCKET_TFL,pntTC);
+   pntTC.Offset(top_width,0);
+   auto socketTFR = connectable->AddSocket(SOCKET_TFR,pntTC);
 
    // sockets for bottom flange dimension line
-   box->get_BottomCenter(&pntBC);
-   pntBC->Offset(-bottom_width/2,0);
-   auto socketBFL = connectable->AddSocket(SOCKET_BFL,geomUtil::GetPoint(pntBC));
-   pntBC->Offset(bottom_width,0);
-   auto socketBFR = connectable->AddSocket(SOCKET_BFR,geomUtil::GetPoint(pntBC));
+   pntBC = box.BottomCenter();
+   pntBC.Offset(-bottom_width/2,0);
+   auto socketBFL = connectable->AddSocket(SOCKET_BFL,pntBC);
+   pntBC.Offset(bottom_width,0);
+   auto socketBFR = connectable->AddSocket(SOCKET_BFR,pntBC);
 
    // sockets for height dimension line
-   pntTC.Release();
-   pntBC.Release();
-   box->get_TopCenter(&pntTC);
-   box->get_BottomCenter(&pntBC);
+   pntTC = box.TopCenter();
+   pntBC = box.BottomCenter();
    Float64 dx = -Max(top_width,bottom_width)/2.0;
-   pntTC->Offset(dx,0);
-   pntBC->Offset(dx,0);
-   auto socketHT = connectable->AddSocket(SOCKET_HT, geomUtil::GetPoint(pntTC));
-   auto socketHB = connectable->AddSocket(SOCKET_HB, geomUtil::GetPoint(pntBC));
+   pntTC.Offset(dx,0);
+   pntBC.Offset(dx,0);
+   auto socketHT = connectable->AddSocket(SOCKET_HT, pntTC);
+   auto socketHB = connectable->AddSocket(SOCKET_HB, pntBC);
 
    // sockets for center of prestressing
-   pntBC.Release();
-   box->get_BottomCenter(&pntBC);
-   auto socketBC = connectable->AddSocket(SOCKET_BC,geomUtil::GetPoint(pntBC));
+   pntBC = box.BottomCenter();
+   auto socketBC = connectable->AddSocket(SOCKET_BC,pntBC);
 
    pDL->AddDisplayObject(doPnt);
 }
@@ -302,18 +296,15 @@ void CTogaGirderModelSectionView::BuildStrandDisplayObjects(CTxDOTOptionalDesign
    ATLASSERT(pStraightDL);
    pStraightDL->Clear();
 
-   CComPtr<IPoint2dCollection> points;
-   pStrandGeom->GetStrandPositions(poi, pgsTypes::Straight,&points);
-   IndexType nStrandPoints;
-   points->get_Count(&nStrandPoints);
+   auto points = pStrandGeom->GetStrandPositions(poi, pgsTypes::Straight);
+   IndexType nStrandPoints = points.size();
    IndexType strandPointIdx;
    for ( strandPointIdx = 0; strandPointIdx < nStrandPoints; strandPointIdx++ )
    {
-      CComPtr<IPoint2d> p;
-      points->get_Item(strandPointIdx,&p);
+      auto p = points[strandPointIdx];
 
       auto doPnt = WBFL::DManip::PointDisplayObject::Create(strandPointIdx);
-      doPnt->SetPosition(geomUtil::GetPoint(p),false,false);
+      doPnt->SetPosition(p,false,false);
 
       if ( pStrandGeom->IsStrandDebonded(poi,strandPointIdx,pgsTypes::Straight) )
          doPnt->SetDrawingStrategy(debond_strategy);
@@ -333,16 +324,14 @@ void CTogaGirderModelSectionView::BuildStrandDisplayObjects(CTxDOTOptionalDesign
    pStrand = pMaterial->GetStrandMaterial(segmentKey,pgsTypes::Harped);
    diameter = pStrand->GetNominalDiameter();
 
-   points.Release();
-   pStrandGeom->GetStrandPositions(poi, pgsTypes::Harped,&points);
-   points->get_Count(&nStrandPoints);
+   points = pStrandGeom->GetStrandPositions(poi, pgsTypes::Harped);
+   nStrandPoints = points.size();
    for ( strandPointIdx = 0; strandPointIdx < nStrandPoints; strandPointIdx++ )
    {
-      CComPtr<IPoint2d> p;
-      points->get_Item(strandPointIdx,&p);
+      auto p = points[strandPointIdx];
 
       auto doPnt = WBFL::DManip::PointDisplayObject::Create(strandPointIdx);
-      doPnt->SetPosition(geomUtil::GetPoint(p), false, false);
+      doPnt->SetPosition(p, false, false);
       doPnt->SetDrawingStrategy(strategy);
 
       pHarpedDL->AddDisplayObject(doPnt);
@@ -356,16 +345,14 @@ void CTogaGirderModelSectionView::BuildStrandDisplayObjects(CTxDOTOptionalDesign
    pStrand  = pMaterial->GetStrandMaterial(segmentKey,pgsTypes::Temporary);
    diameter = pStrand->GetNominalDiameter();
 
-   points.Release();
-   pStrandGeom->GetStrandPositions(poi, pgsTypes::Temporary,&points);
-   points->get_Count(&nStrandPoints);
+   points = pStrandGeom->GetStrandPositions(poi, pgsTypes::Temporary);
+   nStrandPoints = points.size();
    for ( strandPointIdx = 0; strandPointIdx < nStrandPoints; strandPointIdx++ )
    {
-      CComPtr<IPoint2d> p;
-      points->get_Item(strandPointIdx,&p);
+      auto p = points[strandPointIdx];
 
       auto doPnt = WBFL::DManip::PointDisplayObject::Create(strandPointIdx);
-      doPnt->SetPosition(geomUtil::GetPoint(p), false, false);
+      doPnt->SetPosition(p, false, false);
       doPnt->SetDrawingStrategy(strategy);
 
       pTempDL->AddDisplayObject(doPnt);

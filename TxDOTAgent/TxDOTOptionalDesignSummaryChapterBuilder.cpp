@@ -49,7 +49,6 @@
 #include <psgLib/SpecLibraryEntry.h>
 #include <psgLib/PrestressedElementCriteria.h>
 
-#include <WBFLCogo.h>
 
 using namespace WBFL::Reporter;
 

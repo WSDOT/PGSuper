@@ -23,6 +23,7 @@
 #ifndef INCLUDED_DECKEDGEBUILDER_H_
 #define INCLUDED_DECKEDGEBUILDER_H_
 
+#include <CoordGeom/CoordGeom.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\DeckPoint.h>
 
@@ -31,41 +32,40 @@ class CDeckEdgeBuilder
 public:
    CDeckEdgeBuilder();
    ~CDeckEdgeBuilder();
-   void BuildDeckEdges(const CBridgeDescription2* pBridgeDesc,ICogoEngine* pCogoEngine,IAlignment* pAlignment,IPath** ppLeftEdgePath,IPath** ppRightEdgePath);
+   
+   /// @brief Creates the paths of the left and right edge of deck
+   std::pair<std::shared_ptr<WBFL::COGO::Path>,std::shared_ptr<WBFL::COGO::Path>> BuildDeckEdges(const CBridgeDescription2* pBridgeDesc,std::shared_ptr<const WBFL::COGO::Alignment> alignment);
 
 private:
    const CBridgeDescription2* m_pBridgeDesc;
    int m_LeftEdgeState;
    int m_RightEdgeState;
-   CComPtr<ICogoEngine> m_CogoEngine;
-   CComPtr<IAlignment> m_Alignment;
+   std::shared_ptr<const WBFL::COGO::Alignment> m_Alignment;
    std::vector<CDeckPoint> m_DeckPoints;
    IndexType m_DeckPointIdx;
    IndexType m_nDeckPoints;
 
-   CComPtr<IPoint2d> m_LeftLinearTransitionStartPoint;
-   CComPtr<IPoint2d> m_RightLinearTransitionStartPoint;
+   WBFL::Geometry::Point2d m_LeftLinearTransitionStartPoint;
+   WBFL::Geometry::Point2d m_RightLinearTransitionStartPoint;
 
-   CComPtr<IPath> m_LeftPath, m_RightPath;
-   CComPtr<ICubicSpline> m_LeftSpline, m_RightSpline;
-   CComPtr<IPath> m_LeftSubPath, m_RightSubPath;
+   std::shared_ptr<WBFL::COGO::Path> m_LeftPath, m_RightPath;
+   std::shared_ptr<WBFL::COGO::CubicSpline> m_LeftSpline, m_RightSpline;
 
    // data for building the parallel sub-path
    Float64 m_LeftStartStation, m_RightStartStation;
    Float64 m_LeftOffset, m_RightOffset;
 
    void NextDeckPoint();
-   void GetDeckEdges(IPath** ppLeftEdgePath,IPath** ppRightEdgePath);
    
-   int BeginSpline(IPath* pPath,IPoint2d* pPoint,ICubicSpline** ppSpline,pgsTypes::DeckPointTransitionType transition,bool bLeft);
-   int Spline(IPath* pPath,IPoint2d* pPoint,ICubicSpline* pSpline,pgsTypes::DeckPointTransitionType transition);
-   int EndSpline(IPath* pPath,IPoint2d* pPoint,ICubicSpline* pSpline,pgsTypes::DeckPointTransitionType transition,bool bLeft);
+   int BeginSpline(WBFL::COGO::Path& path,const WBFL::Geometry::Point2d& point,std::shared_ptr<WBFL::COGO::CubicSpline>* pSpline,pgsTypes::DeckPointTransitionType transition,bool bLeft);
+   int Spline(WBFL::COGO::Path& path,const WBFL::Geometry::Point2d& point,std::shared_ptr<WBFL::COGO::CubicSpline> spline,pgsTypes::DeckPointTransitionType transition);
+   int EndSpline(WBFL::COGO::Path& path,const WBFL::Geometry::Point2d& point,std::shared_ptr<WBFL::COGO::CubicSpline>& spline,pgsTypes::DeckPointTransitionType transition,bool bLeft);
 
    int BeginParallel(Float64 station,Float64 offset,Float64* pStartStation,Float64* pOffset,pgsTypes::DeckPointTransitionType transition);
-   int EndParallel(IPath* pPath,Float64 startStation,Float64 endStation,Float64 offset,pgsTypes::DeckPointTransitionType transition);
+   int EndParallel(WBFL::COGO::Path& path,Float64 startStation,Float64 endStation,Float64 offset,pgsTypes::DeckPointTransitionType transition);
 
-   int BeginLinearTransition(IPath* pPath, IPoint2d* pPoint, IPoint2d** ppBeginPoint,pgsTypes::DeckPointTransitionType transition);
-   int EndLinearTransition(IPath* pPath,IPoint2d* pPoint,IPoint2d* pBeginPoint,pgsTypes::DeckPointTransitionType transition);
+   int BeginLinearTransition(WBFL::COGO::Path& path, const WBFL::Geometry::Point2d& point, WBFL::Geometry::Point2d* pBeginPoint,pgsTypes::DeckPointTransitionType transition);
+   int EndLinearTransition(WBFL::COGO::Path& path,const WBFL::Geometry::Point2d& point,const WBFL::Geometry::Point2d& beginPoint,pgsTypes::DeckPointTransitionType transition);
 
    Float64 GetAlignmentOffset(Float64 station);
 };

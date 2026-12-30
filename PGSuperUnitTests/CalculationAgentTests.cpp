@@ -647,6 +647,30 @@ namespace PGSuperUnitTests
          Assert::IsFalse(pBridge->GetSpan(last + 1).has_value());
       }
 
+      // The kern is measured to the top of the girder, unless tendons are stressed after the deck is composite
+      TEST_METHOD(LowerKern_IsForTheTopOfTheGirderUnlessTheDeckIsPrestressed)
+      {
+         for (const bool isDeckPrestressed : { false, true })
+         {
+            ProjectSession session(ProjectSession::GetModelFolder() / (isDeckPrestressed ? L"SplicedGirder.spl" : L"SimpleSpan.pgs"));
+            GET_IFACE2(session.GetBroker(), IPrecompressedTensileZone, pZone);
+            GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+            GET_IFACE2(session.GetBroker(), ISectionProperties, pSection);
+            Assert::AreEqual(isDeckPrestressed, pZone->IsDeckPrecompressed(Segment));
+
+            const auto poi = std::get<1>(GetStartMiddleAndEnd(session, POI_ERECTED_SEGMENT));
+            const auto type = pgsTypes::sptGross;
+            const auto last = pIntervals->GetIntervalCount() - 1;
+            const Float64 Y = pSection->GetY(type, last, poi, isDeckPrestressed ? pgsTypes::TopDeck : pgsTypes::TopGirder);
+            Assert::AreNotEqual(pSection->GetY(type, last, poi, pgsTypes::TopDeck), pSection->GetY(type, last, poi, pgsTypes::TopGirder));
+            Assert::AreEqual(pSection->GetIxx(type, last, poi) / (pSection->GetAg(type, last, poi) * fabs(Y)), pSection->GetKb(type, last, poi), 1.0e-9);
+
+            // without the deck, it is always the top of the girder
+            const auto release = pIntervals->GetPrestressReleaseInterval(Segment);
+            Assert::AreEqual(fabs(pSection->GetS(type, release, poi, pgsTypes::TopGirder)) / pSection->GetAg(type, release, poi), pSection->GetKb(type, release, poi), 1.0e-9);
+         }
+      }
+
       TEST_METHOD(APointOfInterest_IsFoundByItsStation)
       {
          ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
@@ -656,15 +680,15 @@ namespace PGSuperUnitTests
          Float64 station, offset;
          pBridge->GetStationAndOffset(middle, &station, &offset);
 
-         const auto onSegment = pPoi->GetPointOfInterest(Segment, station, nullptr);
+         const auto onSegment = pPoi->GetPointOfInterest(Segment, station, std::nullopt);
          Assert::IsTrue(onSegment.has_value());
          Assert::AreEqual(middle.GetDistFromStart(), onSegment->GetDistFromStart(), 0.001);
-         const auto onGirder = pPoi->GetPointOfInterest(CGirderKey(Segment), station, nullptr, false);
+         const auto onGirder = pPoi->GetPointOfInterest(CGirderKey(Segment), station, std::nullopt, false);
          Assert::IsTrue(onGirder && onGirder->GetSegmentKey().IsEqual(Segment));
 
          const Float64 beyond = pBridge->GetPierStation(1) + 10;
-         Assert::IsFalse(pPoi->GetPointOfInterest(Segment, beyond, nullptr).has_value());
-         Assert::IsFalse(pPoi->GetPointOfInterest(CGirderKey(Segment), beyond, nullptr, false).has_value());
+         Assert::IsFalse(pPoi->GetPointOfInterest(Segment, beyond, std::nullopt).has_value());
+         Assert::IsFalse(pPoi->GetPointOfInterest(CGirderKey(Segment), beyond, std::nullopt, false).has_value());
       }
 
       TEST_METHOD(AClosureJoint_IsFoundByAPointOfInterest)

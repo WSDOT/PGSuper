@@ -43,15 +43,6 @@ CHorizontalAlignmentPage::CHorizontalAlignmentPage() : CPropertyPage(CHorizontal
 	//{{AFX_DATA_INIT(CHorizontalAlignmentPage)
 		// NOTE: the ClassWizard will add member initialization here
 	//}}AFX_DATA_INIT
-
-   m_DirFormatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
-   m_DirFormatter->put_CondensedFormat(VARIANT_TRUE);
-   m_DirFormatter->put_BearingFormat(VARIANT_TRUE);
-
-
-   m_AngleFormatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
-   m_AngleFormatter->put_CondensedFormat(VARIANT_TRUE);
-   m_AngleFormatter->put_Signed(VARIANT_FALSE);
 }
 
 CHorizontalAlignmentPage::~CHorizontalAlignmentPage()
@@ -73,15 +64,14 @@ void CHorizontalAlignmentPage::DoDataExchange(CDataExchange* pDX)
 
    GET_IFACE2(GetBroker(), IEAFDisplayUnits, pDisplayUnits);
 
-   CComPtr<IDirection> direction;
-   direction.CoCreateInstance(CLSID_Direction);
+   WBFL::COGO::Direction direction;
 
    DDX_String(pDX, IDC_NAME, m_AlignmentData.Name);
 
    if ( pDX->m_bSaveAndValidate )
    {
-      DDX_Direction(pDX,IDC_DIRECTION,direction,m_DirFormatter);
-      direction->get_Value(&m_AlignmentData.Direction);
+      DDX_Direction(pDX,IDC_DIRECTION,direction);
+      m_AlignmentData.Direction = direction.GetValue();
 
       m_Grid.SortCurves();
       if ( !m_Grid.GetCurveData(m_AlignmentData.CompoundCurves) )
@@ -131,8 +121,8 @@ void CHorizontalAlignmentPage::DoDataExchange(CDataExchange* pDX)
    }
    else
    {
-      direction->put_Value(m_AlignmentData.Direction);
-      DDX_Direction(pDX,IDC_DIRECTION,direction,m_DirFormatter);
+      direction.SetValue(m_AlignmentData.Direction);
+      DDX_Direction(pDX,IDC_DIRECTION,direction);
       m_Grid.SetCurveData(m_AlignmentData.CompoundCurves);
    }
 

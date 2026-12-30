@@ -53,7 +53,6 @@ private:
        IntervalIndexType intervalIdx,
        std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const;
 
-   void WriteSectionProperties(WBFL::Reporter::Paragraph& para, CComPtr<IShapeProperties>& shapeProps) const;
    void WriteSectionProperties(WBFL::Reporter::Paragraph& para, const WBFL::Geometry::ShapeProperties& shapeProps) const;
 
    typedef enum SteelPropType { Straight, Harped, Temporary, Rebar, DeckRebar, Tendon, Duct } SteelPropType;

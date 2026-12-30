@@ -51,9 +51,7 @@ protected:
 	DECLARE_MESSAGE_MAP()
    IPrecastSegmentDataSource* m_pSource;
 
-   void CreateSegmentShape(const CSegmentKey& segmentKey,IShape** ppShape,IPoint2dCollection** ppPoints);
-   void DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IShape* pShape);
-   void DrawBottomFlange(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IPoint2dCollection* pPoints);
+   std::pair<std::shared_ptr<WBFL::Geometry::Shape>,std::vector<WBFL::Geometry::Point2d>> CreateSegmentShape(const CSegmentKey& segmentKey);
 public:
    afx_msg BOOL OnEraseBkgnd(CDC* pDC);
 };

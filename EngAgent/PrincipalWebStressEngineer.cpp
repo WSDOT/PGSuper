@@ -522,12 +522,10 @@ PRINCIPALSTRESSINWEBDETAILS pgsPrincipalWebStressEngineer::ComputePrincipalStres
       {
          Float64 OD = pSegmentTendonGeometry->GetOutsideDiameter(segmentKey, ductIdx);
 
-         CComPtr<IPoint2d> pntDuct;
-         pSegmentTendonGeometry->GetSegmentDuctPoint(poi, ductIdx, &pntDuct);
+         auto pntDuct = pSegmentTendonGeometry->GetSegmentDuctPoint(poi, ductIdx);
          if (pntDuct)
          {
-            Float64 Yduct;
-            pntDuct->get_Y(&Yduct);
+            Float64 Yduct = pntDuct->Y();
 
             Float64 ductDiameterFactor = principal_tension_stress_criteria.TendonNearnessFactor;
             if (::InRange(Yduct - ductDiameterFactor*OD, YwebSection, Yduct + ductDiameterFactor*OD))
@@ -547,12 +545,10 @@ PRINCIPALSTRESSINWEBDETAILS pgsPrincipalWebStressEngineer::ComputePrincipalStres
          Float64 girder_duct_deduction_factor = pDuctLimits->GetGirderDuctDeductionFactor(segmentKey, ductIdx, intervalIdx);
          Float64 OD = pGirderTendonGeometry->GetOutsideDiameter(segmentKey, ductIdx);
 
-         CComPtr<IPoint2d> pntDuct;
-         pGirderTendonGeometry->GetGirderDuctPoint(poi, ductIdx, &pntDuct);
+         auto pntDuct = pGirderTendonGeometry->GetGirderDuctPoint(poi, ductIdx);
          if (pntDuct)
          {
-            Float64 Yduct;
-            pntDuct->get_Y(&Yduct);
+            Float64 Yduct = pntDuct->Y();
 
             Float64 ductDiameterFactor = principal_tension_stress_criteria.TendonNearnessFactor;
             if (::InRange(Yduct - ductDiameterFactor*OD, YwebSection, Yduct + ductDiameterFactor*OD))

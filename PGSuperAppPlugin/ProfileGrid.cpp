@@ -221,12 +221,7 @@ void CProfileGrid::SetRowData(ROWCOL nRow,VertCurveData& data)
    GET_IFACE2(pParent->GetBroker(),IEAFDisplayUnits,pDisplayUnits);
    UnitModeType unit_mode = (UnitModeType)(pDisplayUnits->GetUnitMode());
 
-   CComPtr<IStation> objStation;
-   objStation.CoCreateInstance(CLSID_Station);
-   objStation->put_Value(data.PVIStation);
-   CComBSTR bstrStation;
-   objStation->AsString(unit_mode,VARIANT_FALSE,&bstrStation);
-   SetValueRange(CGXRange(nRow,1),CString(bstrStation));
+   SetValueRange(CGXRange(nRow,1),WBFL::COGO::Station(data.PVIStation).AsString(pDisplayUnits->GetStationFormat()).c_str());
 
    Float64 grade = data.ExitGrade*100;
    SetValueRange(CGXRange(nRow,2), grade);

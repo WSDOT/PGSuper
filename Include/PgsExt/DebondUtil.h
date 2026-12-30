@@ -129,24 +129,21 @@ inline void TxDOTDebondTool::Compute()
    StrandIndexType nss = m_pStrandGeometry.lock()->GetStrandCount(m_SegmentKey, pgsTypes::Straight);
 
    pgsPointOfInterest poi(m_SegmentKey, m_GirderLength/2.0);
-   CComPtr<IPoint2dCollection> coords;
-   m_pStrandGeometry.lock()->GetStrandPositions(poi, pgsTypes::Straight, &coords);
+   auto coords = m_pStrandGeometry.lock()->GetStrandPositions(poi, pgsTypes::Straight);
 
    // We also want to see if there is a common debond increment, and if by chance, it is 3 feet
    FloatSet section_spacings;
 
-   IndexType size;
-   coords->get_Count(&size);
+   IndexType size = coords.size();
    ATLASSERT(nss==size);
    // loop over all strands and put debond strands in rows and sections
    for (IndexType idx = 0; idx < size; idx++)
    {
       // get elevation of strand
-      CComPtr<IPoint2d> point;
-      coords->get_Item(idx,&point);
+      auto point = coords[idx];
       Float64 curr_x, curr_y;
-      point->get_X(&curr_x);
-      point->get_Y(&curr_y);
+      curr_x = point.X();
+      curr_y = point.Y();
    
       // create or find row with current strand elevation
       RowData bogus_row;
@@ -202,15 +199,12 @@ inline void TxDOTDebondTool::Compute()
    }
 
    // Next add any adjustable strands at same row elevations to running total
-   CComPtr<IPoint2dCollection> hcoords;
-   m_pStrandGeometry.lock()->GetStrandPositions(poi, pgsTypes::Harped, &hcoords);
-   hcoords->get_Count(&size);
+   auto hcoords = m_pStrandGeometry.lock()->GetStrandPositions(poi, pgsTypes::Harped);
+   size = hcoords.size();
    for (IndexType idx = 0; idx < size; idx++)
    {
-      CComPtr<IPoint2d> point;
-      hcoords->get_Item(idx,&point);
-      Float64 curr_y;
-      point->get_Y(&curr_y);
+      auto point = hcoords[idx];
+      Float64 curr_y = point.Y();
    
       // Find any rows with current strand elevation and add to total
       RowData bogus_row;

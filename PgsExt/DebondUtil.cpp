@@ -150,8 +150,7 @@ StrandRowUtil::StrandRowSet StrandRowUtil::GetStrandRowSet(std::shared_ptr<WBFL:
    StrandRowSet strandrows;
 
    // Straight
-   CComPtr<IPoint2dCollection> ss_points;
-   pStrandGeometry->GetStrandPositions(midPoi, pgsTypes::Straight, &ss_points);
+   auto ss_points = pStrandGeometry->GetStrandPositions(midPoi, pgsTypes::Straight);
 
    const CSegmentKey& segmentKey = midPoi.GetSegmentKey();
 
@@ -162,10 +161,8 @@ StrandRowUtil::StrandRowSet StrandRowUtil::GetStrandRowSet(std::shared_ptr<WBFL:
       for (std::vector<StrandIndexType>::iterator sit=sstrands.begin(); sit!=sstrands.end(); sit++)
       {
          StrandIndexType idx = *sit;
-         CComPtr<IPoint2d> point;
-         ss_points->get_Item(idx,&point);
-         Float64 Y;
-         point->get_Y(&Y);
+         auto point = ss_points[idx];
+         Float64 Y = point.Y();
 
          StrandRow srow(Y + hg); // from bottom of girder
          StrandRowIter srit = strandrows.find(srow);
@@ -182,8 +179,7 @@ StrandRowUtil::StrandRowSet StrandRowUtil::GetStrandRowSet(std::shared_ptr<WBFL:
    }
 
    // Harped
-   CComPtr<IPoint2dCollection> hs_points;
-   pStrandGeometry->GetStrandPositions(midPoi, pgsTypes::Harped, &hs_points);
+   auto hs_points = pStrandGeometry->GetStrandPositions(midPoi, pgsTypes::Harped);
 
    nrows = pStrandGeometry->GetNumRowsWithStrand(midPoi,pgsTypes::Harped);
    for (RowIndexType rowIdx=0; rowIdx!=nrows; rowIdx++)
@@ -192,10 +188,8 @@ StrandRowUtil::StrandRowSet StrandRowUtil::GetStrandRowSet(std::shared_ptr<WBFL:
       for (std::vector<StrandIndexType>::iterator sit=hstrands.begin(); sit!=hstrands.end(); sit++)
       {
          StrandIndexType idx = *sit;
-         CComPtr<IPoint2d> point;
-         hs_points->get_Item(idx,&point);
-         Float64 Y;
-         point->get_Y(&Y);
+         auto point = hs_points[idx];
+         Float64 Y = point.Y();
 
          StrandRow srow(Y + hg); // from bottom of girder
          StrandRowIter srit = strandrows.find(srow);
@@ -242,18 +236,15 @@ StrandRowUtil::StrandRowSet StrandRowUtil::GetFullyPopulatedStrandRowSet(std::sh
    StrandRowUtil::StrandRowSet strandrows;
 
    // Straight
-   CComPtr<IPoint2dCollection> ss_points;
-   pStrandGeometry->GetStrandPositionsEx(midPoi, rpsconfig, pgsTypes::Straight, &ss_points);
+   auto ss_points = pStrandGeometry->GetStrandPositionsEx(midPoi, rpsconfig, pgsTypes::Straight);
 
    StrandIndexType nss;
-   ss_points->get_Count(&nss);
+   nss = ss_points.size();
 
    for (StrandIndexType iss=0; iss<nss; iss++)
    {
-      CComPtr<IPoint2d> point;
-      ss_points->get_Item(iss,&point);
-      Float64 Y;
-      point->get_Y(&Y);
+      auto point = ss_points[iss];
+      Float64 Y = point.Y();
 
       StrandRowUtil::StrandRow srow(Y + hg); // from bottom of girder
       StrandRowUtil::StrandRowIter srit = strandrows.find(srow);
@@ -269,18 +260,15 @@ StrandRowUtil::StrandRowSet StrandRowUtil::GetFullyPopulatedStrandRowSet(std::sh
    }
 
    // Harped
-   CComPtr<IPoint2dCollection> hs_points;
-   pStrandGeometry->GetStrandPositionsEx(midPoi, rpsconfig, pgsTypes::Harped, &hs_points);
+   auto hs_points = pStrandGeometry->GetStrandPositionsEx(midPoi, rpsconfig, pgsTypes::Harped);
 
    StrandIndexType nhs;
-   hs_points->get_Count(&nhs);
+   nhs = hs_points.size();
 
    for (StrandIndexType ihs=0; ihs<nhs; ihs++)
    {
-      CComPtr<IPoint2d> point;
-      hs_points->get_Item(ihs,&point);
-      Float64 Y;
-      point->get_Y(&Y);
+      auto point = hs_points[ihs];
+      Float64 Y = point.Y();
 
       StrandRowUtil::StrandRow srow(Y + hg); // from bottom of girder
       StrandRowUtil::StrandRowIter srit = strandrows.find(srow);

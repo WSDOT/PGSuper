@@ -115,12 +115,11 @@ void pgsHorizTieForceEng::Check(const CGirderKey& girderKey, pgsGirderArtifact* 
          const CBearingData2* pbd = pIBridgeDesc->GetBearingData(reactionLocation.PierIdx, (reactionLocation.Face == rftBack ? pgsTypes::Back : pgsTypes::Ahead), reactionLocation.poi.GetSegmentKey().girderIndex);
          Float64 bb = (pbd->Width <= bw? pbd->Width : bw);
 
-         std::vector<CComPtr<IRect2d>> rects = pStrandGeometry->GetWebWidthProjections(reactionLocation.poi);
+         std::vector<WBFL::Geometry::Rect2d> rects = pStrandGeometry->GetWebWidthProjections(reactionLocation.poi);
          ASSERT(rects.size() == 1);
 
-         Float64 x_left, x_right;
-         rects[0]->get_Left(&x_left);
-         rects[0]->get_Right(&x_right);
+         const Float64 x_left = rects[0].Left();
+         const Float64 x_right = rects[0].Right();
 
          StrandIndexType nLeft = 0;
          StrandIndexType nRight = 0;
@@ -141,10 +140,8 @@ void pgsHorizTieForceEng::Check(const CGirderKey& girderKey, pgsGirderArtifact* 
             }
             else
             {
-               CComPtr<IPoint2d> p;
-               pStrandGeometry->GetStrandPosition(reactionLocation.poi, strandIdx, pgsTypes::Straight, &p);
-               Float64 x, y;
-               p->Location(&x, &y);
+               auto p = pStrandGeometry->GetStrandPosition(reactionLocation.poi, strandIdx, pgsTypes::Straight);
+               auto [x,y] = p.GetLocation();
 
                y += Hg; // y is in girder coordinates, we want y measured up from bottom of girder. Add girder height
                ASSERT(0.0 <= y); // y should always be a positive value

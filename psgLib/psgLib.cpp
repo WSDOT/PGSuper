@@ -40,8 +40,6 @@
 #include <format>
 #include <functional>
 
-#include <WBFLCOGO_i.c>
-#include <WBFLGeometry_i.c>
 #include <WBFLTools_i.c>
 #include <Plugins\Beams.h>
 

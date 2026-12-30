@@ -1153,20 +1153,16 @@ void pgsLoadRater::CheckReinforcementYielding(const pgsPointOfInterest& poi, boo
       for (int j = 0; j < 2; j++)
       {
          pgsTypes::StrandType strandType = (pgsTypes::StrandType)j;
-         CComPtr<IPoint2dCollection> strandPoints;
-         ratingParams.pStrandGeometry.lock()->GetStrandPositions(poi, strandType, &strandPoints);
-         IndexType nStrands;
-         strandPoints->get_Count(&nStrands);
+         auto strandPoints = ratingParams.pStrandGeometry.lock()->GetStrandPositions(poi, strandType);
+         IndexType nStrands = strandPoints.size();
          if (0 < nStrands)
          {
             bStrands = true;
          }
          for (IndexType strandIdx = 0; strandIdx < nStrands; strandIdx++)
          {
-            CComPtr<IPoint2d> pnt;
-            strandPoints->get_Item(strandIdx, &pnt);
-            Float64 y;
-            pnt->get_Y(&y);
+            auto pnt = strandPoints[strandIdx];
+            Float64 y = pnt.Y();
             ATLASSERT(y < 0);
             if (bPositiveMoment)
             {
@@ -1204,10 +1200,8 @@ void pgsLoadRater::CheckReinforcementYielding(const pgsPointOfInterest& poi, boo
       {
          if (ratingParams.pSegmentTendonGeometry.lock()->IsOnDuct(poi))
          {
-            CComPtr<IPoint2d> pnt;
-            ratingParams.pSegmentTendonGeometry.lock()->GetSegmentDuctPoint(poi, theDuctIdx, &pnt);
-            Float64 y;
-            pnt->get_Y(&y);
+            auto pnt = ratingParams.pSegmentTendonGeometry.lock()->GetSegmentDuctPoint(poi, theDuctIdx).value();
+            Float64 y = pnt.Y();
             ATLASSERT(y < 0);
             if (bPositiveMoment)
             {
@@ -1255,10 +1249,8 @@ void pgsLoadRater::CheckReinforcementYielding(const pgsPointOfInterest& poi, boo
       {
          if (ratingParams.pGirderTendonGeometry.lock()->IsOnDuct(poi, theDuctIdx))
          {
-            CComPtr<IPoint2d> pnt;
-            ratingParams.pGirderTendonGeometry.lock()->GetGirderDuctPoint(poi, theDuctIdx, &pnt);
-            Float64 y;
-            pnt->get_Y(&y);
+            auto pnt = ratingParams.pGirderTendonGeometry.lock()->GetGirderDuctPoint(poi, theDuctIdx).value();
+            Float64 y = pnt.Y();
             ATLASSERT(y < 0);
             if (bPositiveMoment)
             {

@@ -35,7 +35,7 @@
 #include <Units\Convert.h>
 #include <StdIo.h>
 #include <StrData.cpp>
-#include <WBFLCogo.h>
+#include <CoordGeom/CoordGeom.h>
 
 #include <IFace\Project.h>
 

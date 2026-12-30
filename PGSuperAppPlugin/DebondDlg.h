@@ -68,7 +68,7 @@ public:
 
 // Implementation
 protected:
-   CComPtr<IIndexArray> m_Debondables;
+   std::vector<bool> m_Debondables;
    Float64         m_Radius;
 
    UINT m_nHelpID;
@@ -77,7 +77,6 @@ protected:
 
    StrandIndexType GetStrandCount();
    StrandIndexType GetNumPermanentStrands();
-   void DrawShape(CDC* pDC,IShape* shape, WBFL::Graphing::PointMapper& mapper);
    void DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& mapper,Float64 Xadjustment);
 
 

@@ -234,8 +234,7 @@ void CUserDefinedPierLayoutDlg::DoDataExchange(CDataExchange* pDX)
         try
         {
             GET_IFACE2(pBroker, IBridge, pBridge);
-            CComPtr<IPoint2dCollection> profile;
-            pBridge->GetBottomXBeamProfile(candidate,&profile);
+            pBridge->GetBottomXBeamProfile(candidate); // throws if the shape can't be modeled
         }
         catch (const WBFL::EAF::XUnwind& e)
         {

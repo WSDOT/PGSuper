@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+#include <CoordGeom/BridgeFramingGeometry.h>
 #include <EAF/Broker.h>
 #include <PsgLib\BridgeDescription2.h>
 
@@ -56,47 +57,43 @@ class CBridgeGeometryModelBuilder
 {
 public:
    CBridgeGeometryModelBuilder();
-   bool BuildBridgeGeometryModel(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,ICogoModel* pCogoModel,IAlignment* pAlignment,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
-
-   static IDType AlignmentID;
-   static IDType ProfileID;
-   static IDType SurfaceID;
+   bool BuildBridgeGeometryModel(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,std::shared_ptr<const WBFL::COGO::Alignment> alignment,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry, GirderOrientationCollection& coll);
 
 protected:
-   bool LayoutPiers(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry);
-   bool LayoutTemporarySupports(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry);
-   bool LayoutGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
-   bool LayoutUniformGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
-   bool LayoutGeneralGirderLines(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& coll);
-   bool LayoutDiaphragmLines(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry);
+   bool LayoutPiers(const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry);
+   bool LayoutTemporarySupports(const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry);
+   bool LayoutGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry, GirderOrientationCollection& coll);
+   bool LayoutUniformGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry, GirderOrientationCollection& coll);
+   bool LayoutGeneralGirderLines(const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry, GirderOrientationCollection& coll);
+   bool LayoutDiaphragmLines(const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry);
 
    // Resolves segment spacing from however it is input into an array of distances measured from the
    // alignment to the girder line, measured along the support direction.
-   void ResolveSegmentSpacing(IBridgeGeometry* pBridgeGeometry, Float64 alignmentOffset,const CPrecastSegmentData* pSegment,IPoint2dCollection** ppStartPoints,IPoint2dCollection** ppEndPoints);
-   Float64 ComputeGirderOrientation(pgsTypes::GirderOrientationType orientType, const CSplicedGirderData* pGirder, IBridgeGeometry* pBridgeGeometry, IPoint2d* pStartPoint, IPoint2d* pEndPoint);
+   void ResolveSegmentSpacing(WBFL::COGO::BridgeFramingGeometry& bridgeGeometry, Float64 alignmentOffset,const CPrecastSegmentData* pSegment,std::vector<WBFL::Geometry::Point2d>* pStartPoints,std::vector<WBFL::Geometry::Point2d>* pEndPoints);
+   Float64 ComputeGirderOrientation(pgsTypes::GirderOrientationType orientType, const CSplicedGirderData* pGirder, WBFL::COGO::BridgeFramingGeometry& bridgeGeometry, const WBFL::Geometry::Point2d& startPoint, const WBFL::Geometry::Point2d& endPoint);
 
-   Float64 GetSkewAngle(IAlignment* pAlignment,Float64 measureStation,IDirection* pMeasureDirection);
-   Float64 GetLeftGirderOffset(IAlignment* pAlignment, Float64 alignmentOffset, Float64 measureStation, IDirection* pMeasureDirection, const CGirderSpacing2* pSpacing);
-   void GetSpacingDataAtPier(IBridgeGeometry* pBridgeGeometry,Float64 alignmentOffset,const CPierData2* pPier,pgsTypes::PierFaceType pierFace,Float64* pMeasureStation,IDirection** ppMeasureDirection,IDirection** ppSupportDirection,const CGirderSpacing2** ppSpacing);
-   void GetSpacingDataAtTempSupport(IBridgeGeometry* pBridgeGeometry,Float64 alignmentOffset,const CTemporarySupportData* pTS,Float64* pMeasureStation,IDirection** ppMeasureDirection,IDirection** ppSupportDirection,const CGirderSpacing2** ppSpacing);
+   Float64 GetSkewAngle(const WBFL::COGO::Alignment& alignment,Float64 measureStation,const WBFL::COGO::Direction& measureDirection);
+   Float64 GetLeftGirderOffset(const WBFL::COGO::Alignment& alignment, Float64 alignmentOffset, Float64 measureStation, const WBFL::COGO::Direction& measureDirection, const CGirderSpacing2* pSpacing);
+   void GetSpacingDataAtPier(WBFL::COGO::BridgeFramingGeometry& bridgeGeometry,Float64 alignmentOffset,const CPierData2* pPier,pgsTypes::PierFaceType pierFace,Float64* pMeasureStation,WBFL::COGO::Direction* pMeasureDirection,WBFL::COGO::Direction* pSupportDirection,const CGirderSpacing2** ppSpacing);
+   void GetSpacingDataAtTempSupport(WBFL::COGO::BridgeFramingGeometry& bridgeGeometry,Float64 alignmentOffset,const CTemporarySupportData* pTS,Float64* pMeasureStation,WBFL::COGO::Direction* pMeasureDirection,WBFL::COGO::Direction* pSupportDirection,const CGirderSpacing2** ppSpacing);
 
-   void ResolveSegmentSpacing(IBridgeGeometry* pBridgeGeometry,
+   void ResolveSegmentSpacing(WBFL::COGO::BridgeFramingGeometry& bridgeGeometry,
                               Float64 alignmentOffset,
                               Float64 startMeasureStation,
-                              IDirection* pStartMeasureDirection,
-                              IDirection* pStartSupportDirection,
+                              const WBFL::COGO::Direction& startMeasureDirection,
+                              const WBFL::COGO::Direction& startSupportDirection,
                               const CGirderSpacing2* pStartSpacing,
                               Float64 endMeasureStation,
-                              IDirection* pEndMeasureDirection,
-                              IDirection* pEndSupportDirection,
+                              const WBFL::COGO::Direction& endMeasureDirection,
+                              const WBFL::COGO::Direction& endSupportDirection,
                               const CGirderSpacing2* pEndSpacing,
-                              IPoint2dCollection** ppStartPoints,
-                              IPoint2dCollection** ppEndPoints);
+                              std::vector<WBFL::Geometry::Point2d>* pStartPoints,
+                              std::vector<WBFL::Geometry::Point2d>* pEndPoints);
 
    void GetPierID(const CPrecastSegmentData* pSegment,PierIDType* pStartID,PierIDType* pEndID);
-   void GetPierDirection(IAlignment* pAlignment,const CPierData2* pPier,IAngle** ppSkew,IDirection** ppDirection);
-   void GetTempSupportDirection(IAlignment* pAlignment,const CTemporarySupportData* pTS,IAngle** ppSkew,IDirection** ppDirection);
-   void GetSkewAndDirection(IAlignment* pAlignment,Float64 station,LPCTSTR strOrientation,IAngle** ppSkew,IDirection** ppDirection);
+   std::pair<WBFL::COGO::Angle,WBFL::COGO::Direction> GetPierDirection(const WBFL::COGO::Alignment& alignment,const CPierData2* pPier);
+   std::pair<WBFL::COGO::Angle,WBFL::COGO::Direction> GetTempSupportDirection(const WBFL::COGO::Alignment& alignment,const CTemporarySupportData* pTS);
+   std::pair<WBFL::COGO::Angle,WBFL::COGO::Direction> GetSkewAndDirection(const WBFL::COGO::Alignment& alignment,Float64 station,LPCTSTR strOrientation);
 
    const CGirderGroupData* GetGirderGroup(const CGirderSpacing2* pSpacing);
    void GetGirderWidth(const CSplicedGirderData* pGirder,pgsTypes::MemberEndType endType,Float64* pLeft,Float64* pRight);

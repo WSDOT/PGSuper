@@ -73,8 +73,8 @@ public:
    void CustomInit();
    void ResetGrid();
 
-   void UploadData(CDataExchange* pDX, IPoint2dCollection* points);
-   void DownloadData(CDataExchange* pDX, IPoint2dCollection* points);
+   void UploadData(CDataExchange* pDX, const std::vector<WBFL::Geometry::Point2d>& points);
+   std::vector<WBFL::Geometry::Point2d> DownloadData(CDataExchange* pDX);
 
    // add and remove rows
    void RemoveRows();

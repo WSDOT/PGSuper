@@ -2479,24 +2479,24 @@ void CGirderDescPrestressPage::OnStrandInputTypeChanged()
                   CStrandRow strandRow;
                   strandRow.m_StrandType = strandType;
 
-                  CComPtr<IPoint2d> pntStart1, pntStart2;
-                  pStrandGeometry->GetStrandPositionEx(startPoi,strIdx1,strandType,config,&pntStart1);
-                  pStrandGeometry->GetStrandPositionEx(startPoi,strIdx2,strandType,config,&pntStart2);
+                  WBFL::Geometry::Point2d pntStart1, pntStart2;
+                  pntStart1 = pStrandGeometry->GetStrandPositionEx(startPoi,strIdx1,strandType,config);
+                  pntStart2 = pStrandGeometry->GetStrandPositionEx(startPoi,strIdx2,strandType,config);
 
-                  CComPtr<IPoint2d> pntEnd1, pntEnd2;
-                  pStrandGeometry->GetStrandPositionEx(endPoi,strIdx1,strandType,config,&pntEnd1);
-                  pStrandGeometry->GetStrandPositionEx(endPoi,strIdx2,strandType,config,&pntEnd2);
+                  WBFL::Geometry::Point2d pntEnd1, pntEnd2;
+                  pntEnd1 = pStrandGeometry->GetStrandPositionEx(endPoi,strIdx1,strandType,config);
+                  pntEnd2 = pStrandGeometry->GetStrandPositionEx(endPoi,strIdx2,strandType,config);
 
                   Float64 sx1,sy1, sx2,sy2;
-                  pntStart1->Location(&sx1,&sy1);
-                  pntStart2->Location(&sx2,&sy2);
+                  std::tie(sx1,sy1) = pntStart1.GetLocation();
+                  std::tie(sx2,sy2) = pntStart2.GetLocation();
                   ATLASSERT(::IsEqual(-sx1,sx2));
                   ATLASSERT(::IsEqual(sy1,sy2));
                   Float64 innerSpacing = sx2 - sx1;
 
                   Float64 ex1,ey1, ex2,ey2;
-                  pntEnd1->Location(&ex1,&ey1);
-                  pntEnd2->Location(&ex2,&ey2);
+                  std::tie(ex1,ey1) = pntEnd1.GetLocation();
+                  std::tie(ex2,ey2) = pntEnd2.GetLocation();
                   ATLASSERT(::IsEqual(-ex1,ex2));
                   ATLASSERT(::IsEqual(innerSpacing,(ex2-ex1)));
                   ATLASSERT(::IsEqual(ey2,ey1));
@@ -2543,16 +2543,13 @@ void CGirderDescPrestressPage::OnStrandInputTypeChanged()
                      const pgsPointOfInterest& leftHPPoi(vPoi.front());
                      const pgsPointOfInterest& rightHPPoi(vPoi.back());
 
-                     CComPtr<IPoint2d> pntLeftHP1;
-                     pStrandGeometry->GetStrandPositionEx(leftHPPoi,strIdx1,strandType,config,&pntLeftHP1);
-                     Float64 y;
-                     pntLeftHP1->get_Y(&y);
+                     auto pntLeftHP1 = pStrandGeometry->GetStrandPositionEx(leftHPPoi,strIdx1,strandType,config);
+                     Float64 y = pntLeftHP1.Y();
                      strandRow.m_Y[ZoneBreakType::LeftBreak] = -y;
                      strandRow.m_Face[ZoneBreakType::LeftBreak] = pgsTypes::TopFace;
 
-                     CComPtr<IPoint2d> pntRightHP1;
-                     pStrandGeometry->GetStrandPositionEx(rightHPPoi,strIdx1,strandType,config,&pntRightHP1);
-                     pntRightHP1->get_Y(&y);
+                     auto pntRightHP1 = pStrandGeometry->GetStrandPositionEx(rightHPPoi,strIdx1,strandType,config);
+                     y = pntRightHP1.Y();
                      strandRow.m_Y[ZoneBreakType::RightBreak] = -y;
                      strandRow.m_Face[ZoneBreakType::RightBreak] = pgsTypes::TopFace;
                   }

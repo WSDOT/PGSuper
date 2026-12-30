@@ -38,7 +38,6 @@ public:
 protected:
 	DECLARE_MESSAGE_MAP()
 
-   void Draw(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IShape* pShape,BOOL bPolygon);
 public:
    afx_msg BOOL OnEraseBkgnd(CDC* pDC);
 };

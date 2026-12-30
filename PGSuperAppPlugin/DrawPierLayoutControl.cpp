@@ -34,7 +34,6 @@
 
 #include "XBeamSectionCut.h"
 
-#include <WBFLGeometry/GeomHelpers.h>
 
 #include <EAF\EAFDisplayUnits.h>
 
@@ -189,10 +188,8 @@ void CDrawPierLayoutControl::UpdateRoadwayDisplayObjects()
 
     GET_IFACE2(pBroker, IBridge, pBridge);
 
-    CComPtr<IAngle> angle;
-	pBridge->GetPierSkew(pierIdx, &angle);
-    Float64 skew;
-	angle->get_Value(&skew);
+    auto angle = pBridge->GetPierSkew(pierIdx);
+    Float64 skew = angle.GetValue();
 
     Float64 cos_skew = cos(skew);
 
@@ -248,8 +245,7 @@ void CDrawPierLayoutControl::UpdateRoadwayDisplayObjects()
 
     GET_IFACE2(pBroker, IShapes, pShapes);
 
-    CComPtr<IDirection> pierDirection;
-    pBridge->GetPierDirection(pierIdx, &pierDirection);
+    auto pierDirection = pBridge->GetPierDirection(pierIdx);
 
     GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
     const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -260,12 +256,11 @@ void CDrawPierLayoutControl::UpdateRoadwayDisplayObjects()
     {
         auto dispObj = WBFL::DManip::PointDisplayObject::Create(m_DisplayObjectID++);
 
-        CComPtr<IShape> shape;
-        pShapes->GetSlabShape(pierStation, pierDirection, true/*include haunch*/, &shape);
+        auto shape = pShapes->GetSlabShape(pierStation, pierDirection, true/*include haunch*/);
 
         auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
 
-        strategy->SetShape(geomUtil::ConvertShape(shape));
+        strategy->SetShape(shape);
         strategy->SetSolidLineColor(IsStructuralDeck(deckType) ? DECK_BORDER_COLOR : NONSTRUCTURAL_DECK_BORDER_COLOR);
         strategy->SetSolidFillColor(IsStructuralDeck(deckType) ? DECK_FILL_COLOR : NONSTRUCTURAL_DECK_FILL_COLOR);
         strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -275,7 +270,7 @@ void CDrawPierLayoutControl::UpdateRoadwayDisplayObjects()
         dispObj->SetDrawingStrategy(strategy);
 
         auto gravity_well = WBFL::DManip::ShapeGravityWellStrategy::Create();
-        gravity_well->SetShape(geomUtil::ConvertShape(shape));
+        gravity_well->SetShape(shape);
 
         dispObj->SetGravityWellStrategy(gravity_well);
 
@@ -290,13 +285,12 @@ void CDrawPierLayoutControl::UpdateRoadwayDisplayObjects()
         Float64 left_curb_offset = pBridge->GetLeftCurbOffset(pierIdx);
         Float64 right_curb_offset = pBridge->GetRightCurbOffset(pierIdx);
 
-        CComPtr<IShape> left_shape;
-        pShapes->GetLeftTrafficBarrierShape(pierStation, pierDirection, &left_shape);
+        auto left_shape = pShapes->GetLeftTrafficBarrierShape(pierStation, pierDirection);
 
         if (left_shape)
         {
             auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
-            strategy->SetShape(geomUtil::ConvertShape(left_shape));
+            strategy->SetShape(left_shape);
             strategy->SetSolidLineColor(BARRIER_BORDER_COLOR);
             strategy->SetSolidFillColor(BARRIER_FILL_COLOR);
             strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -312,13 +306,12 @@ void CDrawPierLayoutControl::UpdateRoadwayDisplayObjects()
         // Right Hand Barrier
         auto right_dispObj = WBFL::DManip::PointDisplayObject::Create();
 
-        CComPtr<IShape> right_shape;
-        pShapes->GetRightTrafficBarrierShape(pierStation, pierDirection, &right_shape);
+        auto right_shape = pShapes->GetRightTrafficBarrierShape(pierStation, pierDirection);
 
         if (right_shape)
         {
             auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
-            strategy->SetShape(geomUtil::ConvertShape(right_shape));
+            strategy->SetShape(right_shape);
             strategy->SetSolidLineColor(BARRIER_BORDER_COLOR);
             strategy->SetSolidFillColor(BARRIER_FILL_COLOR);
             strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -359,11 +352,10 @@ void CDrawPierLayoutControl::UpdateXBeamDisplayObjects()
         doUpperXBeam->SetPosition(point, false, false);
         doUpperXBeam->SetSelectionType(g_selectionType);
 
-        CComPtr<IShape> upperXBeamShape;
-        pBridge->GetXBeamProfile(*pPier, pgsTypes::Stage::Stage2, &upperXBeamShape);
+        auto upperXBeamShape = pBridge->GetXBeamProfile(*pPier, pgsTypes::Stage::Stage2);
 
         auto upperXBeamDrawStrategy = WBFL::DManip::ShapeDrawStrategy::Create();
-        upperXBeamDrawStrategy->SetShape(geomUtil::ConvertShape(upperXBeamShape));
+        upperXBeamDrawStrategy->SetShape(upperXBeamShape);
         upperXBeamDrawStrategy->SetSolidLineColor(XBEAM_LINE_COLOR);
         upperXBeamDrawStrategy->SetSolidFillColor(XBEAM_FILL_COLOR);
         upperXBeamDrawStrategy->Fill(true);
@@ -371,7 +363,7 @@ void CDrawPierLayoutControl::UpdateXBeamDisplayObjects()
         doUpperXBeam->SetDrawingStrategy(upperXBeamDrawStrategy);
 
         auto upper_xbeam_gravity_well = WBFL::DManip::ShapeGravityWellStrategy::Create();
-        upper_xbeam_gravity_well->SetShape(geomUtil::ConvertShape(upperXBeamShape));
+        upper_xbeam_gravity_well->SetShape(upperXBeamShape);
         doUpperXBeam->SetGravityWellStrategy(upper_xbeam_gravity_well);
 
         displayList->AddDisplayObject(doUpperXBeam);
@@ -382,11 +374,10 @@ void CDrawPierLayoutControl::UpdateXBeamDisplayObjects()
     doLowerXBeam->SetPosition(point, false, false);
     doLowerXBeam->SetSelectionType(g_selectionType);
 
-    CComPtr<IShape> pLowerXBeamShape;
-    pBridge->GetXBeamProfile(*pPier, pgsTypes::Stage::Stage1, &pLowerXBeamShape);
+    auto pLowerXBeamShape = pBridge->GetXBeamProfile(*pPier, pgsTypes::Stage::Stage1);
 
     auto lowerXBeamDrawStrategy = WBFL::DManip::ShapeDrawStrategy::Create();
-    lowerXBeamDrawStrategy->SetShape(geomUtil::ConvertShape(pLowerXBeamShape));
+    lowerXBeamDrawStrategy->SetShape(pLowerXBeamShape);
     lowerXBeamDrawStrategy->SetSolidLineColor(XBEAM_LINE_COLOR);
     lowerXBeamDrawStrategy->SetSolidFillColor(XBEAM_FILL_COLOR);
     lowerXBeamDrawStrategy->Fill(true);
@@ -394,7 +385,7 @@ void CDrawPierLayoutControl::UpdateXBeamDisplayObjects()
     doLowerXBeam->SetDrawingStrategy(lowerXBeamDrawStrategy);
 
     auto lower_xbeam_gravity_well = WBFL::DManip::ShapeGravityWellStrategy::Create();
-    lower_xbeam_gravity_well->SetShape(geomUtil::ConvertShape(pLowerXBeamShape));
+    lower_xbeam_gravity_well->SetShape(pLowerXBeamShape);
     doLowerXBeam->SetGravityWellStrategy(lower_xbeam_gravity_well);
 
     displayList->AddDisplayObject(doLowerXBeam);
@@ -409,13 +400,11 @@ void CDrawPierLayoutControl::UpdateXBeamDisplayObjects()
     doXBeamSection->SetPosition(point, false, false);
     doXBeamSection->SetSelectionType(g_selectionType);
 
-    CComPtr<IShape> xbeamShape;
-    pBridge->GetXBeamShape(*pPier, pgsTypes::Stage2, XxbCut, &xbeamShape);
-    CComQIPtr<IXYPosition> position(xbeamShape);
-    position->Offset(EndOffset + Lxb, 0);
+    auto xbeamShape = pBridge->GetXBeamShape(*pPier, pgsTypes::Stage2, XxbCut);
+    xbeamShape->Offset(EndOffset + Lxb, 0);
 
     auto xbeamDrawStrategy = WBFL::DManip::ShapeDrawStrategy::Create();
-    xbeamDrawStrategy->SetShape(geomUtil::ConvertShape(xbeamShape));
+    xbeamDrawStrategy->SetShape(xbeamShape);
     xbeamDrawStrategy->SetSolidLineColor(XBEAM_LINE_COLOR);
     xbeamDrawStrategy->SetSolidFillColor(XBEAM_FILL_COLOR);
     xbeamDrawStrategy->Fill(true);
@@ -423,7 +412,7 @@ void CDrawPierLayoutControl::UpdateXBeamDisplayObjects()
     doXBeamSection->SetDrawingStrategy(xbeamDrawStrategy);
 
     auto xbeam_section_gravity_well = WBFL::DManip::ShapeGravityWellStrategy::Create();
-    xbeam_section_gravity_well->SetShape(geomUtil::ConvertShape(xbeamShape));
+    xbeam_section_gravity_well->SetShape(xbeamShape);
     doXBeamSection->SetGravityWellStrategy(xbeam_section_gravity_well);
 
     displayList->AddDisplayObject(doXBeamSection);
@@ -439,7 +428,7 @@ void CDrawPierLayoutControl::UpdateColumnDisplayObjects()
    // We will use it to make the top of the column match the bottom of the
    // cross beam.
     WBFL::Math::PiecewiseFunction fn;
-    CComPtr<IPoint2dCollection> points;
+    std::vector<WBFL::Geometry::Point2d> points;
     GET_IFACE2(pBroker, IBridge, pBridge);
     const CPierData2* pPier = m_pSource->GetPierData();
 
@@ -448,17 +437,12 @@ void CDrawPierLayoutControl::UpdateColumnDisplayObjects()
     pPier->GetXBeamDimensions(pgsTypes::stLeft, &H1L, &H2L, &X2L, &X1L);
     pPier->GetXBeamDimensions(pgsTypes::stRight, &H1R, &H2R, &X2R, &X1R);
 
-    pBridge->GetBottomXBeamProfile(*pPier, &points);
+    points = pBridge->GetBottomXBeamProfile(*pPier);
 
-    CComPtr<IEnumPoint2d> enumPoints;
-    points->get__Enum(&enumPoints);
-    CComPtr<IPoint2d> pnt;
-    while (enumPoints->Next(1, &pnt, nullptr) != S_FALSE)
+    for (const auto& pnt : points)
     {
-        Float64 x, y;
-        pnt->Location(&x, &y);
+        auto [x,y] = pnt.GetLocation();
         fn.AddPoint(x, y);
-        pnt.Release();
     }
 
     IndexType nColumns = pPier->GetColumnCount();
@@ -579,64 +563,51 @@ void CDrawPierLayoutControl::UpdateDimensionsDisplayObjects()
     Float64 Dd, Hu;
     pBridge->GetUpperXBeamDimensions(*pPier, &Hu, &Dd);
 
-    CComPtr<IPoint2dCollection> topUpperXBeamProfile, topLowerXBeamProfile, bottomXBeamProfile;
-    pBridge->GetUpperXBeamProfile(*pPier, &topUpperXBeamProfile);
-    pBridge->GetLowerXBeamProfile(*pPier, &topLowerXBeamProfile);
-    pBridge->GetBottomXBeamProfile(*pPier, &bottomXBeamProfile);
+    std::vector<WBFL::Geometry::Point2d> topUpperXBeamProfile, topLowerXBeamProfile, bottomXBeamProfile;
+    topUpperXBeamProfile = pBridge->GetUpperXBeamProfile(*pPier);
+    topLowerXBeamProfile = pBridge->GetLowerXBeamProfile(*pPier);
+    bottomXBeamProfile = pBridge->GetBottomXBeamProfile(*pPier);
 
     // Upper Cross Beam - Top Left
-    CComPtr<IPoint2d> pnt;
-    topUpperXBeamProfile->get_Item(0, &pnt);
-    WBFL::Geometry::Point2d uxbTL(geomUtil::GetPoint(pnt));
+    auto pnt = topUpperXBeamProfile[0];
+    WBFL::Geometry::Point2d uxbTL(pnt);
 
     // we want all vertical dimensions on the left side to be at this x-location
-    Float64 Xl;
-    pnt->get_X(&Xl);
+    Float64 Xl = pnt.X();
 
     // Upper Cross Beam - Bottom Left (Lower Cross Beam - Top Left)
-    pnt.Release();
-    topLowerXBeamProfile->get_Item(0, &pnt);
-    Float64 ublc;
-    pnt->get_X(&ublc);
-    WBFL::Geometry::Point2d uxbBL(geomUtil::GetPoint(pnt));
-    WBFL::Geometry::Point2d origin(geomUtil::GetPoint(pnt));
+    pnt = topLowerXBeamProfile[0];
+    Float64 ublc = pnt.X();
+    WBFL::Geometry::Point2d uxbBL(pnt);
+    WBFL::Geometry::Point2d origin(pnt);
     uxbBL.X() = Xl;
 
     // Lower Cross Beam - Bottom Left
-    pnt.Release();
-    bottomXBeamProfile->get_Item(0, &pnt);
-    Float64 lblc;
-    pnt->get_X(&lblc);
-    WBFL::Geometry::Point2d lxbBL(geomUtil::GetPoint(pnt));
+    pnt = bottomXBeamProfile[0];
+    Float64 lblc = pnt.X();
+    WBFL::Geometry::Point2d lxbBL(pnt);
     lxbBL.X() = Xl;
 
     // Upper Cross Beam - Top Right
-    pnt.Release();
-    IndexType nPoints;
-    topUpperXBeamProfile->get_Count(&nPoints);
-    topUpperXBeamProfile->get_Item(nPoints - 1, &pnt);
-    WBFL::Geometry::Point2d uxbTR(geomUtil::GetPoint(pnt));
+    IndexType nPoints = topUpperXBeamProfile.size();
+    pnt = topUpperXBeamProfile[nPoints - 1];
+    WBFL::Geometry::Point2d uxbTR(pnt);
 
     // we want all vertical dimensions on the right side to be at this x-location
-    Float64 Xr;
-    pnt->get_X(&Xr);
+    Float64 Xr = pnt.X();
 
     // Upper Cross Beam - Bottom Right (Lower Cross Beam - Top Right)
-    pnt.Release();
-    topLowerXBeamProfile->get_Count(&nPoints);
-    topLowerXBeamProfile->get_Item(nPoints - 1, &pnt);
-    Float64 ubrc;
-    pnt->get_X(&ubrc);
-    WBFL::Geometry::Point2d uxbBR(geomUtil::GetPoint(pnt));
+    nPoints = topLowerXBeamProfile.size();
+    pnt = topLowerXBeamProfile[nPoints - 1];
+    Float64 ubrc = pnt.X();
+    WBFL::Geometry::Point2d uxbBR(pnt);
     uxbBR.X() = Xr;
 
     // Lower Cross Beam - Bottom Right
-    pnt.Release();
-    bottomXBeamProfile->get_Count(&nPoints);
-    bottomXBeamProfile->get_Item(nPoints - 1, &pnt);
-    Float64 lbrc;
-    pnt->get_X(&lbrc);
-    WBFL::Geometry::Point2d lxbBR(geomUtil::GetPoint(pnt));
+    nPoints = bottomXBeamProfile.size();
+    pnt = bottomXBeamProfile[nPoints - 1];
+    Float64 lbrc = pnt.X();
+    WBFL::Geometry::Point2d lxbBR(pnt);
     lxbBR.X() = Xr;
 
     // Height of upper cross beam
@@ -676,16 +647,14 @@ void CDrawPierLayoutControl::UpdateDimensionsDisplayObjects()
         BuildDimensionLine(displayList, lxbBR, lxbBRC); // H2R Dimension
 
         // Lower cross beam bottom taper, horizontal dimensions
-        pnt.Release();
-        topLowerXBeamProfile->get_Item(0, &pnt);
+        pnt = topLowerXBeamProfile[0];
         WBFL::Geometry::Point2d lxbBL1, lxbBR1;
-        lxbBL1.Move(geomUtil::GetPoint(pnt));
+        lxbBL1.Move(pnt);
         lxbBL1.Offset(0, -H1L - H2L);
 
-        pnt.Release();
-        topLowerXBeamProfile->get_Count(&nPoints);
-        topLowerXBeamProfile->get_Item(nPoints - 1, &pnt);
-        lxbBR1.Move(geomUtil::GetPoint(pnt));
+        nPoints = topLowerXBeamProfile.size();
+        pnt = topLowerXBeamProfile[nPoints - 1];
+        lxbBR1.Move(pnt);
         lxbBR1.Offset(0, -H1R - H2R);
 
         WBFL::Geometry::Point2d lxbBL2, lxbBR2;
@@ -720,48 +689,40 @@ void CDrawPierLayoutControl::UpdateDimensionsDisplayObjects()
             Float64 XpCol =
                 pBridge->ConvertCrossBeamToPierCoordinate(*pPier, X1);
 
-            CComPtr<IShape> shape1;
-            pBridge->GetXBeamShape(
-                *pPier,
+            auto shape1 = pBridge->GetXBeamShape(*pPier,
                 pgsTypes::Stage1,
-                Xmid,
-                &shape1);
+                Xmid);
 
-            CComQIPtr<IXYPosition> position1(shape1);
 
-            CComPtr<IShape> shape2;
-            pBridge->GetXBeamShape(
-                *pPier,
+            auto shape2 = pBridge->GetXBeamShape(*pPier,
                 pgsTypes::Stage1,
-                X1,
-                &shape2);
+                X1);
 
-            CComQIPtr<IXYPosition> position2(shape2);
 
-            CComPtr<IPoint2d> pntTop1;
-            CComPtr<IPoint2d> pntBot1;
+            WBFL::Geometry::Point2d pntTop1;
+            WBFL::Geometry::Point2d pntBot1;
 
-            position1->get_LocatorPoint(lpTopCenter, &pntTop1);
-            position1->get_LocatorPoint(lpBottomCenter, &pntBot1);
+            pntTop1 = shape1->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter);
+            pntBot1 = shape1->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomCenter);
 
             Float64 Ytop1, Ybot1;
-            pntTop1->get_Y(&Ytop1);
-            pntBot1->get_Y(&Ybot1);
+            Ytop1 = pntTop1.Y();
+            Ybot1 = pntBot1.Y();
 
             WBFL::Geometry::Point2d top1(XpMid, Ytop1);
             WBFL::Geometry::Point2d bottom1(XpMid, Ybot1);
 
             BuildDimensionLine(displayList, top1, bottom1);
 
-            CComPtr<IPoint2d> pntTop2;
-            CComPtr<IPoint2d> pntBot2;
+            WBFL::Geometry::Point2d pntTop2;
+            WBFL::Geometry::Point2d pntBot2;
 
-            position2->get_LocatorPoint(lpTopCenter, &pntTop2);
-            position2->get_LocatorPoint(lpBottomCenter, &pntBot2);
+            pntTop2 = shape2->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter);
+            pntBot2 = shape2->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomCenter);
 
             Float64 Ytop2, Ybot2;
-            pntTop2->get_Y(&Ytop2);
-            pntBot2->get_Y(&Ybot2);
+            Ytop2 = pntTop2.Y();
+            Ybot2 = pntBot2.Y();
 
             WBFL::Geometry::Point2d top2(XpCol, Ytop2);
             WBFL::Geometry::Point2d bottom2(XpCol, Ybot2);
@@ -775,24 +736,20 @@ void CDrawPierLayoutControl::UpdateDimensionsDisplayObjects()
         Float64 XpLast =
             pBridge->ConvertCrossBeamToPierCoordinate(*pPier, Xlast);
 
-        CComPtr<IShape> shapeLast;
-        pBridge->GetXBeamShape(
-            *pPier,
+        auto shapeLast = pBridge->GetXBeamShape(*pPier,
             pgsTypes::Stage1,
-            Xlast,
-            &shapeLast);
+            Xlast);
 
-        CComQIPtr<IXYPosition> positionLast(shapeLast);
 
-        CComPtr<IPoint2d> pntTopLast;
-        CComPtr<IPoint2d> pntBotLast;
+        WBFL::Geometry::Point2d pntTopLast;
+        WBFL::Geometry::Point2d pntBotLast;
 
-        positionLast->get_LocatorPoint(lpTopCenter, &pntTopLast);
-        positionLast->get_LocatorPoint(lpBottomCenter, &pntBotLast);
+        pntTopLast = shapeLast->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter);
+        pntBotLast = shapeLast->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomCenter);
 
         Float64 YtopLast, YbotLast;
-        pntTopLast->get_Y(&YtopLast);
-        pntBotLast->get_Y(&YbotLast);
+        YtopLast = pntTopLast.Y();
+        YbotLast = pntBotLast.Y();
 
         WBFL::Geometry::Point2d topLast(XpLast, YtopLast);
         WBFL::Geometry::Point2d bottomLast(XpLast, YbotLast);
@@ -835,21 +792,14 @@ void CDrawPierLayoutControl::UpdateDimensionsDisplayObjects()
             // Obtain the bottom surface elevations at the chord endpoints.
             auto GetBottomY = [&](Float64 Xxb) -> Float64
                 {
-                    CComPtr<IShape> shape;
-
-                    pBridge->GetXBeamShape(
-                        *pPier,
+                    auto shape = pBridge->GetXBeamShape(*pPier,
                         pgsTypes::Stage1,
-                        Xxb,
-                        &shape);
+                        Xxb);
 
-                    CComQIPtr<IXYPosition> position(shape);
 
-                    CComPtr<IPoint2d> pntBot;
-                    position->get_LocatorPoint(lpBottomCenter, &pntBot);
+                    auto pntBot = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomCenter);
 
-                    Float64 Y;
-                    pntBot->get_Y(&Y);
+                    Float64 Y = pntBot.Y();
 
                     return Y;
                 };
@@ -895,16 +845,11 @@ void CDrawPierLayoutControl::UpdateDimensionsDisplayObjects()
         // Function representing the top of the lower cross beam
         WBFL::Math::PiecewiseFunction fnTop;
 
-        CComPtr<IEnumPoint2d> enumPoints;
-        topLowerXBeamProfile->get__Enum(&enumPoints);
 
-        CComPtr<IPoint2d> pntTop;
-        while (enumPoints->Next(1, &pntTop, nullptr) != S_FALSE)
+        for (const auto& pntTop : topLowerXBeamProfile)
         {
-            Float64 x, y;
-            pntTop->Location(&x, &y);
+            auto [x,y] = pntTop.GetLocation();
             fnTop.AddPoint(x, y);
-            pntTop.Release();
         }
 
         Float64 origX = pBridge->ConvertCrossBeamToPierCoordinate(*pPier, 0.0);
@@ -1063,43 +1008,32 @@ void CDrawPierLayoutControl::UpdateDimensionsDisplayObjects()
     if (pBridge->GetPierType(*pPier) != pgsTypes::pctExpansion)
     {
         // Upper Cross Beam (End View)
-        CComPtr<IShape> upperXBeamShape;
-		pBridge->GetUpperXBeamShape(*pPier, Lxb / 2.0, &upperXBeamShape);
+        auto upperXBeamShape = pBridge->GetUpperXBeamShape(*pPier, Lxb / 2.0);
 
-        CComQIPtr<ICompositeShape> composite(upperXBeamShape);
-        CComPtr<IShape> shape;
-        if (composite)
+        // If the lower cross beam is part of the shape, the upper cross beam is the second one
+        std::shared_ptr<const WBFL::Geometry::Shape> shape = upperXBeamShape;
+        if (const auto composite = std::dynamic_pointer_cast<const WBFL::Geometry::CompositeShape>(shape))
         {
-            CComPtr<ICompositeShapeItem> upperShapeItem;
-            composite->get_Item(1, &upperShapeItem);
-
-            upperShapeItem->get_Shape(&shape);
-        }
-        else
-        {
-            shape = upperXBeamShape;
+            shape = composite->GetShape(1);
         }
 
-        CComQIPtr<IXYPosition> position(shape);
-        CComPtr<IPoint2d> pnt_left, pnt_right;
-        position->get_LocatorPoint(lpTopLeft, &pnt_left);
-        position->get_LocatorPoint(lpTopRight, &pnt_right);
-        pnt_left->Offset(EndOffset + Lxb, 0);
-        pnt_right->Offset(EndOffset + Lxb, 0);
-        BuildDimensionLine(displayList, geomUtil::GetPoint(pnt_left), geomUtil::GetPoint(pnt_right));
+        WBFL::Geometry::Point2d pnt_left, pnt_right;
+        pnt_left = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopLeft);
+        pnt_right = shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopRight);
+        pnt_left.Offset(EndOffset + Lxb, 0);
+        pnt_right.Offset(EndOffset + Lxb, 0);
+        BuildDimensionLine(displayList, pnt_left, pnt_right);
     }
 
     // Lower Cross Beam (End View)
-    CComPtr<IShape> lowerXBeamShape;
-    pBridge->GetLowerXBeamShape(*pPier, Lxb / 2.0, &lowerXBeamShape);
+    auto lowerXBeamShape = pBridge->GetLowerXBeamShape(*pPier, Lxb / 2.0);
 
-    CComQIPtr<IXYPosition> position(lowerXBeamShape);
-    CComPtr<IPoint2d> pnt_left, pnt_right;
-    position->get_LocatorPoint(lpBottomLeft, &pnt_left);
-    position->get_LocatorPoint(lpBottomRight, &pnt_right);
-    pnt_left->Offset(EndOffset + Lxb, 0);
-    pnt_right->Offset(EndOffset + Lxb, 0);
-    BuildDimensionLine(displayList, geomUtil::GetPoint(pnt_right), geomUtil::GetPoint(pnt_left));
+    WBFL::Geometry::Point2d pnt_left, pnt_right;
+    pnt_left = lowerXBeamShape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomLeft);
+    pnt_right = lowerXBeamShape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomRight);
+    pnt_left.Offset(EndOffset + Lxb, 0);
+    pnt_right.Offset(EndOffset + Lxb, 0);
+    BuildDimensionLine(displayList, pnt_right, pnt_left);
 
     // Curb-to-curb width
 

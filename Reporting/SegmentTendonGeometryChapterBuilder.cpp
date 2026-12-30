@@ -128,10 +128,9 @@ Chapter* CSegmentTendonGeometryChapterBuilder::Build(const std::shared_ptr<const
                {
                   ductOffset = pTendonGeom->GetSegmentDuctOffset(stressTendonIntervalIdx, poi, ductIdx);
 
-                  CComPtr<IVector3d> slope;
-                  pTendonGeom->GetSegmentTendonSlope(poi, ductIdx, &slope);
-                  slope->get_X(&slopeX);
-                  slope->get_Y(&slopeY);
+                  auto slope = pTendonGeom->GetSegmentTendonSlope(poi, ductIdx);
+                  slopeX = slope.X();
+                  slopeY = slope.Y();
 
                   tendon_ecc = pTendonGeom->GetSegmentTendonEccentricity(stressTendonIntervalIdx, poi, ductIdx);
 

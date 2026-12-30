@@ -11879,21 +11879,16 @@ void CGirderModelManager::ApplyDiaphragmLoadsAtPiers(ILBAMModel* pModel, pgsType
             }
 
             // get location where CL-Segment intersects CL-Pier (could be betweens ends of segment or after end of segment)
-            CComPtr<IPoint2d> pntSegPierIntersection;
-            bool bIntersect = pBridge->GetSegmentPierIntersection(segmentKey, pierIdx,pgsTypes::pcLocal,&pntSegPierIntersection);
-            ATLASSERT(bIntersect == true);
+            const auto pntSegPierIntersection = pBridge->GetSegmentPierIntersection(segmentKey, pierIdx,pgsTypes::pcLocal);
+            if (!pntSegPierIntersection)
+            {
+               PGS_THROW_UNWIND(ModelHasErrors, _T("A pier doesn't cross a segment"), { {_T("pier"), LABEL_PIER(pierIdx)}, {_T("segment"), SEGMENT_LABEL(segmentKey)} });
+            }
 
             // get the distance from the the start face of the segment to the intersection point
             // with the CL pier.
             GET_IFACE2(GetBroker(),IGirder, pGdr);
-            CComPtr<IPoint2d> pntSupport[2],pntEnd[2],pntBrg[2];
-            pGdr->GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,
-                                      &pntSupport[pgsTypes::metStart],&pntEnd[pgsTypes::metStart],&pntBrg[pgsTypes::Start],
-                                      &pntBrg[pgsTypes::metEnd],      &pntEnd[pgsTypes::metEnd],  &pntSupport[pgsTypes::metEnd]);
-
-
-            Float64 dist_along_segment;
-            pntEnd[pgsTypes::metStart]->DistanceEx(pntSegPierIntersection,&dist_along_segment);
+            const Float64 dist_along_segment = pGdr->GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal).End1.Distance(*pntSegPierIntersection);
 
             pgsPointOfInterest poi = pPoi->GetPierPointOfInterest(girderKey, pierIdx);
 
@@ -13167,10 +13162,8 @@ void CGirderModelManager::ApplyLLDF_PinPin(const CSpanKey& spanKey,IDblArray* cf
             // that means one corner is acute and the other is a right angle
             // the "spanning" effect of shear still applies. The shortest span
             // is from the obtuse corner to the right angle corner
-            CComPtr<IAngle> objSkewAngle;
-            pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex,&objSkewAngle);
-            Float64 skewAngle;
-            objSkewAngle->get_Value(&skewAngle);
+            auto objSkewAngle = pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex);
+            Float64 skewAngle = objSkewAngle.GetValue();
 
             if ( IsZero(skewAngle) )
             {
@@ -13188,9 +13181,8 @@ void CGirderModelManager::ApplyLLDF_PinPin(const CSpanKey& spanKey,IDblArray* cf
             }
             else
             {
-               objSkewAngle.Release();
-               pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1),&objSkewAngle);
-               objSkewAngle->get_Value(&skewAngle);
+               objSkewAngle = pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1));
+               skewAngle = objSkewAngle.GetValue();
                ATLASSERT( IsZero(skewAngle) ); // if both piers have a skew angle of 0, the skew correction should be 1.0 and we should be here
 
                gVStart = gV/skewFactor;
@@ -13367,10 +13359,8 @@ void CGirderModelManager::ApplyLLDF_PinFix(const CSpanKey& spanKey,IDblArray* cf
             // that means one corner is acute and the other is a right angle
             // the "spanning" effect of shear still applies. The shortest span
             // is from the obtuse corner to the right angle corner
-            CComPtr<IAngle> objSkewAngle;
-            pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex,&objSkewAngle);
-            Float64 skewAngle;
-            objSkewAngle->get_Value(&skewAngle);
+            auto objSkewAngle = pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex);
+            Float64 skewAngle = objSkewAngle.GetValue();
 
             if ( IsZero(skewAngle) )
             {
@@ -13388,9 +13378,8 @@ void CGirderModelManager::ApplyLLDF_PinFix(const CSpanKey& spanKey,IDblArray* cf
             }
             else
             {
-               objSkewAngle.Release();
-               pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1),&objSkewAngle);
-               objSkewAngle->get_Value(&skewAngle);
+               objSkewAngle = pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1));
+               skewAngle = objSkewAngle.GetValue();
                ATLASSERT( IsZero(skewAngle) ); // if both piers have a skew angle of 0, the skew correction should be 1.0 and we should be here
 
                gVStart = gV/skewFactor;
@@ -13620,10 +13609,8 @@ void CGirderModelManager::ApplyLLDF_FixPin(const CSpanKey& spanKey,IDblArray* cf
             // that means one corner is acute and the other is a right angle
             // the "spanning" effect of shear still applies. The shortest span
             // is from the obtuse corner to the right angle corner
-            CComPtr<IAngle> objSkewAngle;
-            pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex,&objSkewAngle);
-            Float64 skewAngle;
-            objSkewAngle->get_Value(&skewAngle);
+            auto objSkewAngle = pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex);
+            Float64 skewAngle = objSkewAngle.GetValue();
 
             if ( IsZero(skewAngle) )
             {
@@ -13641,9 +13628,8 @@ void CGirderModelManager::ApplyLLDF_FixPin(const CSpanKey& spanKey,IDblArray* cf
             }
             else
             {
-               objSkewAngle.Release();
-               pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1),&objSkewAngle);
-               objSkewAngle->get_Value(&skewAngle);
+               objSkewAngle = pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1));
+               skewAngle = objSkewAngle.GetValue();
                ATLASSERT( IsZero(skewAngle) ); // if both piers have a skew angle of 0, the skew correction should be 1.0 and we should be here
 
                gVStart = gV/skewFactor;
@@ -13828,10 +13814,8 @@ void CGirderModelManager::ApplyLLDF_FixFix(const CSpanKey& spanKey,IDblArray* cf
                // that means one corner is acute and the other is a right angle
                // the "spanning" effect of shear still applies. The shortest span
                // is from the obtuse corner to the right angle corner
-               CComPtr<IAngle> objSkewAngle;
-               pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex,&objSkewAngle);
-               Float64 skewAngle;
-               objSkewAngle->get_Value(&skewAngle);
+               auto objSkewAngle = pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex);
+               Float64 skewAngle = objSkewAngle.GetValue();
 
                if ( IsZero(skewAngle) )
                {
@@ -13849,9 +13833,8 @@ void CGirderModelManager::ApplyLLDF_FixFix(const CSpanKey& spanKey,IDblArray* cf
                }
                else
                {
-                  objSkewAngle.Release();
-                  pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1),&objSkewAngle);
-                  objSkewAngle->get_Value(&skewAngle);
+                  objSkewAngle = pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1));
+                  skewAngle = objSkewAngle.GetValue();
                   ATLASSERT( IsZero(skewAngle) ); // if both piers have a skew angle of 0, the skew correction should be 1.0 and we should be here
 
                   gVStart = gV/skewFactor;
@@ -13996,10 +13979,8 @@ void CGirderModelManager::ApplyLLDF_FixFix(const CSpanKey& spanKey,IDblArray* cf
                // that means one corner is acute and the other is a right angle
                // the "spanning" effect of shear still applies. The shortest span
                // is from the obtuse corner to the right angle corner
-               CComPtr<IAngle> objSkewAngle;
-               pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex,&objSkewAngle);
-               Float64 skewAngle;
-               objSkewAngle->get_Value(&skewAngle);
+               auto objSkewAngle = pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex);
+               Float64 skewAngle = objSkewAngle.GetValue();
 
                if ( IsZero(skewAngle) )
                {
@@ -14017,9 +13998,8 @@ void CGirderModelManager::ApplyLLDF_FixFix(const CSpanKey& spanKey,IDblArray* cf
                }
                else
                {
-                  objSkewAngle.Release();
-                  pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1),&objSkewAngle);
-                  objSkewAngle->get_Value(&skewAngle);
+                  objSkewAngle = pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1));
+                  skewAngle = objSkewAngle.GetValue();
                   ATLASSERT( IsZero(skewAngle) ); // if both piers have a skew angle of 0, the skew correction should be 1.0 and we should be here
 
                   gVStart = gV/skewFactor;
@@ -14208,10 +14188,8 @@ void CGirderModelManager::ApplyLLDF_FixFix(const CSpanKey& spanKey,IDblArray* cf
                // that means one corner is acute and the other is a right angle
                // the "spanning" effect of shear still applies. The shortest span
                // is from the obtuse corner to the right angle corner
-               CComPtr<IAngle> objSkewAngle;
-               pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex,&objSkewAngle);
-               Float64 skewAngle;
-               objSkewAngle->get_Value(&skewAngle);
+               auto objSkewAngle = pBridge->GetPierSkew((PierIndexType)spanKey.spanIndex);
+               Float64 skewAngle = objSkewAngle.GetValue();
 
                if ( IsZero(skewAngle) )
                {
@@ -14229,9 +14207,8 @@ void CGirderModelManager::ApplyLLDF_FixFix(const CSpanKey& spanKey,IDblArray* cf
                }
                else
                {
-                  objSkewAngle.Release();
-                  pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1),&objSkewAngle);
-                  objSkewAngle->get_Value(&skewAngle);
+                  objSkewAngle = pBridge->GetPierSkew((PierIndexType)(spanKey.spanIndex+1));
+                  skewAngle = objSkewAngle.GetValue();
                   ATLASSERT( IsZero(skewAngle) ); // if both piers have a skew angle of 0, the skew correction should be 1.0 and we should be here
 
                   gVStart = gV/skewFactor;
@@ -14774,10 +14751,8 @@ void CGirderModelManager::GetPierDiaphragmLoads( PierIndexType pierIdx, GirderIn
 
    // get skew angle so tributary width can be adjusted for pier skew
    // (diaphragm length is longer on skewed piers)
-   CComPtr<IAngle> objSkew;
-   pBridge->GetPierSkew(pierIdx,&objSkew);
-   Float64 skew;
-   objSkew->get_Value(&skew);
+   auto objSkew = pBridge->GetPierSkew(pierIdx);
+   Float64 skew = objSkew.GetValue();
 
    // get the tributary width
    // Assume the end diaphragm reaction per girder based on the tributary slab width.
@@ -16314,20 +16289,17 @@ void CGirderModelManager::GetMainSpanLongitudinalJointLoad(const CSegmentKey& se
    pgsPointOfInterest prevPoi(*iter);
    GET_IFACE2(GetBroker(),IShapes, pShapes);
    Float64 prevLeftJointArea(0), prevRightJointArea(0);
-   CComPtr<IShape> leftShape, rightShape;
-   pShapes->GetJointShapes(compositeLongitudinalJointIntervalIdx, prevPoi, false, pgsTypes::scBridge, &leftShape, &rightShape);
+   auto [leftShape, rightShape] = pShapes->GetJointShapes(compositeLongitudinalJointIntervalIdx, prevPoi, false, pgsTypes::scBridge);
    if (leftShape)
    {
-      CComPtr<IShapeProperties> properties;
-      leftShape->get_ShapeProperties(&properties);
-      properties->get_Area(&prevLeftJointArea);
+      auto properties = leftShape->GetProperties();
+      prevLeftJointArea = properties.GetArea();
    }
 
    if (rightShape)
    {
-      CComPtr<IShapeProperties> properties;
-      rightShape->get_ShapeProperties(&properties);
-      properties->get_Area(&prevRightJointArea);
+      auto properties = rightShape->GetProperties();
+      prevRightJointArea = properties.GetArea();
    }
 
    // work through the rest of the POI, creating linear load segments
@@ -16335,25 +16307,21 @@ void CGirderModelManager::GetMainSpanLongitudinalJointLoad(const CSegmentKey& se
    auto end = vPoi.end();
    for (; iter != end; iter++)
    {
-      leftShape.Release();
-      rightShape.Release();
 
       pgsPointOfInterest poi(*iter);
-      pShapes->GetJointShapes(compositeLongitudinalJointIntervalIdx, poi, false, pgsTypes::scBridge, &leftShape, &rightShape);
+      auto [leftShape, rightShape] = pShapes->GetJointShapes(compositeLongitudinalJointIntervalIdx, poi, false, pgsTypes::scBridge);
 
       Float64 leftJointArea(0.0), rightJointArea(0.0);
       if (leftShape)
       {
-         CComPtr<IShapeProperties> properties;
-         leftShape->get_ShapeProperties(&properties);
-         properties->get_Area(&leftJointArea);
+         auto properties = leftShape->GetProperties();
+         leftJointArea = properties.GetArea();
       }
 
       if (rightShape)
       {
-         CComPtr<IShapeProperties> properties;
-         rightShape->get_ShapeProperties(&properties);
-         properties->get_Area(&rightJointArea);
+         auto properties = rightShape->GetProperties();
+         rightJointArea = properties.GetArea();
       }
 
       Float64 Xstart = prevPoi.GetDistFromStart();

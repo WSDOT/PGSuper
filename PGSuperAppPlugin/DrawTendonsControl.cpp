@@ -27,6 +27,7 @@
 #include "PGSuperPluginApp.h"
 #include "PGSuperColors.h"
 #include "DrawTendonsControl.h"
+#include "DrawPoints.h"
 
 #include <IFace/Tools.h>
 #include <IFace\Alignment.h>
@@ -169,31 +170,29 @@ void CDrawTendonsControl::OnPaint()
 
    SegmentIndexType nSegments = m_pGirder->GetSegmentCount();
 
-   std::vector<CComPtr<IShape>> segmentShapes;
-   CComPtr<IRect2d> bounding_box;
+   std::vector<std::shared_ptr<WBFL::Geometry::Shape>> segmentShapes;
+   WBFL::Geometry::Rect2d bounding_box;
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
    {
       CSegmentKey segmentKey(m_GirderKey,segIdx);
 
-      CComPtr<IShape> shape;
-      pIGirder->GetSegmentProfile( segmentKey, m_pGirder, true, &shape);
+      auto shape = pIGirder->GetSegmentProfile(segmentKey, m_pGirder, true);
 
       if ( segIdx == 0 )
       {
-         shape->get_BoundingBox(&bounding_box);
+         bounding_box = shape->GetBoundingBox();
       }
       else
       {
-         CComPtr<IRect2d> bbox;
-         shape->get_BoundingBox(&bbox);
-         bounding_box->Union(bbox);
+         auto bbox = shape->GetBoundingBox();
+         bounding_box.Union(bbox);
       }
 
       segmentShapes.push_back(shape);
    }
 
    // Create a poly line for each tendon. 
-   std::vector<std::pair<CComPtr<IPoint2dCollection>,bool>> ducts;
+   std::vector<std::pair<std::vector<WBFL::Geometry::Point2d>,bool>> ducts;
    GET_IFACE2_NOCHECK(pBroker,IGirderTendonGeometry,pTendonGeometry); // only used if there are ducts/tendons
    GET_IFACE2_NOCHECK(pBroker,IPointOfInterest,pIPoi); // only used if there are ducts/tendons
    DuctIndexType nDucts = m_pPTData->GetDuctCount();
@@ -201,20 +200,12 @@ void CDrawTendonsControl::OnPaint()
    DuctIndexType endDuctIdx = (m_bDrawAllDucts || m_DuctIdx == ALL_DUCTS ? nDucts : startDuctIdx + 1);
    for (DuctIndexType ductIdx = startDuctIdx; ductIdx < endDuctIdx; ductIdx++)
    {
-      CComPtr<IPoint2dCollection> ductPoints;
       const CDuctData* pDuct = m_pPTData->GetDuct(ductIdx);
-      pTendonGeometry->GetDuctCenterline(m_GirderKey,m_pGirder,pDuct,&ductPoints);
+      auto ductPoints = pTendonGeometry->GetDuctCenterline(m_GirderKey,m_pGirder,pDuct);
 
-      IndexType nPoints;
-      ductPoints->get_Count(&nPoints);
-      for ( IndexType pntIdx = 0; pntIdx < nPoints; pntIdx++ )
+      for (auto& point : ductPoints)
       {
-         CComPtr<IPoint2d> pnt;
-         ductPoints->get_Item(pntIdx,&pnt);
-         Float64 X;
-         pnt->get_X(&X);
-         X = pIPoi->ConvertGirderCoordinateToGirderPathCoordinate(m_GirderKey,X);
-         pnt->put_X(X);
+         point.X() = pIPoi->ConvertGirderCoordinateToGirderPathCoordinate(m_GirderKey,point.X());
       }
 
       ducts.push_back(std::make_pair(ductPoints,m_DuctIdx == ALL_DUCTS || m_DuctIdx == ductIdx));
@@ -228,10 +219,10 @@ void CDrawTendonsControl::OnPaint()
    // Set up coordinate mapping
    //
    Float64 left,right,top,bottom;
-   bounding_box->get_Left(&left);
-   bounding_box->get_Right(&right);
-   bounding_box->get_Top(&top);
-   bounding_box->get_Bottom(&bottom);
+   left = bounding_box.Left();
+   right = bounding_box.Right();
+   top = bounding_box.Top();
+   bottom = bounding_box.Bottom();
 
    WBFL::Graphing::Rect box(left,bottom,right,top);
    WBFL::Graphing::Size size = box.Size();
@@ -261,16 +252,13 @@ void CDrawTendonsControl::OnPaint()
    SegmentIndexType segIdx = 0;
    for(auto& shape : segmentShapes)
    {
-      DrawShape(&dc,mapper,shape);
+      PGS::Drawing::DrawPolygon(&dc,mapper,shape->GetPolyPoints());
 
-      CComPtr<IShapeProperties> props;
-      shape->get_ShapeProperties(&props);
+      auto props = shape->GetProperties();
 
-      CComPtr<IPoint2d> cg;
-      props->get_Centroid(&cg);
+      auto cg = props.GetCentroid();
 
-      WBFL::Graphing::Point pnt;
-      cg->Location(&pnt.X(), &pnt.Y());
+      WBFL::Graphing::Point pnt(cg.X(), cg.Y());
 
       long dx,dy;
       mapper.WPtoDP(pnt,&dx,&dy);
@@ -284,11 +272,9 @@ void CDrawTendonsControl::OnPaint()
    CPen ghostTendonColor(PS_SOLID, 1, GIRDER_DUCT_LINE_COLOR2);
    for(const auto& ductPoints : ducts)
    {
-      CComPtr<IPoint2dCollection> points = ductPoints.first;
-
       dc.SelectObject(ductPoints.second == true ? &tendonColor : &ghostTendonColor);
 
-      Draw(&dc,mapper,points,FALSE);
+      PGS::Drawing::DrawPolyline(&dc,mapper,ductPoints.first);
    }
 
    // Clean up
@@ -297,45 +283,3 @@ void CDrawTendonsControl::OnPaint()
    dc.SelectObject(pOldFont);
 }
 
-void CDrawTendonsControl::DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IShape* pShape)
-{
-   CComPtr<IPoint2dCollection> polypoints;
-   pShape->get_PolyPoints(&polypoints);
-
-   Draw(pDC,mapper,polypoints,TRUE);
-}
-
-void CDrawTendonsControl::Draw(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IPoint2dCollection* pPolyPoints,BOOL bPolygon)
-{
-   IndexType nPoints;
-   pPolyPoints->get_Count(&nPoints);
-
-   IPoint2d** points = new IPoint2d*[nPoints];
-
-   CComPtr<IEnumPoint2d> enum_points;
-   pPolyPoints->get__Enum(&enum_points);
-
-   ULONG nFetched;
-   enum_points->Next((ULONG)nPoints,points,&nFetched);
-   ATLASSERT(nFetched == nPoints);
-
-   CPoint* dev_points = new CPoint[nPoints];
-   for ( IndexType i = 0; i < nPoints; i++ )
-   {
-      LONG dx,dy;
-      WBFL::Graphing::Point point;
-      points[i]->Location(&point.X(), &point.Y());
-      mapper.WPtoDP(point,&dx,&dy);
-      dev_points[i] = CPoint(dx,dy);
-
-      points[i]->Release();
-   }
-
-   if ( bPolygon )
-      pDC->Polygon(dev_points,(int)nPoints);
-   else
-      pDC->Polyline(dev_points,(int)nPoints);
-
-   delete[] points;
-   delete[] dev_points;
-}

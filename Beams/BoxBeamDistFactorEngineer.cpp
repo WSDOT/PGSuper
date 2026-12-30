@@ -34,7 +34,6 @@
 #include <IFace\DistributionFactors.h>
 #include <EAF/EAFStatusCenter.h>
 #include <IFace\Intervals.h>
-#include <WBFLCogo.h>
 #include <LRFD\LldfTypeG.h>
 #include <Beams\Helper.h>
 

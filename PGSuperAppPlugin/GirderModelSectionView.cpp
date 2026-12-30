@@ -44,7 +44,6 @@
 #include <IFace\EditByUI.h>
 #include <IFace/PointOfInterest.h>
 
-#include <WBFLGeometry/GeomHelpers.h>
 
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\DeckDescription2.h>
@@ -440,9 +439,8 @@ void CGirderModelSectionView::BuildSectionDisplayObjects(CPGSDocBase* pDoc,std::
    // Get the shape in Girder Section Coordinates so that it is in the same coordinate system
    // as the items internal to the section (strand, rebar, etc.) (0,0 is at top center of girder)
    IndexType girderShapeIdx, slabShapeIdx;
-   CComPtr<IShape> shape;
-   pShapes->GetSegmentShape(intervalIdx, poi,false/*don't orient... shape is always plumb*/,pgsTypes::scGirder,&shape, &girderShapeIdx, &slabShapeIdx);
-   strategy->SetShape(geomUtil::ConvertShape(shape));
+   auto shape = pShapes->GetSegmentShape(intervalIdx, poi,false/*don't orient... shape is always plumb*/,pgsTypes::scGirder, &girderShapeIdx, &slabShapeIdx);
+   strategy->SetShape(shape);
    strategy->SetSolidLineColor(SEGMENT_BORDER_COLOR);
    strategy->SetSolidFillColor(segmentKey.girderIndex == m_pFrame->GetSelection().girderIndex ? SEGMENT_FILL_COLOR : SEGMENT_FILL_GHOST_COLOR);
    strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -450,15 +448,12 @@ void CGirderModelSectionView::BuildSectionDisplayObjects(CPGSDocBase* pDoc,std::
    strategy->Fill(true);
 
    // Set up sockets so dimension lines can plug into the girder shape
-   CComQIPtr<ICompositeShape> composite(shape);
-   CComPtr<ICompositeShapeItem> girderShapeItem;
-   composite->get_Item(girderShapeIdx, &girderShapeItem);
-   CComPtr<IShape> girderShape;
-   girderShapeItem->get_Shape(&girderShape);
+   const auto composite = std::dynamic_pointer_cast<const WBFL::Geometry::CompositeShape>(shape);
+   PRECONDITIONX(composite != nullptr, _T("The shape of a segment in a section view must be a composite shape"));
+   const auto girderShape = composite->GetShape(girderShapeIdx);
 
    // Girder is drawn in girder coordinates. Origin is at the top CL of this bounding box:
-   CComPtr<IRect2d> boxGirder;
-   girderShape->get_BoundingBox(&boxGirder);
+   auto boxGirder = girderShape->GetBoundingBox();
 
    GET_IFACE2(pBroker, IGirder, pGirder);
    const auto section = pGirder->GetGirderSection(poi); // in girder section coordinates, too
@@ -469,10 +464,8 @@ void CGirderModelSectionView::BuildSectionDisplayObjects(CPGSDocBase* pDoc,std::
 
    // BIG ASSUMPTION: The nominal centerline is located at the maximum of the top/bottom left width of the girder from the left side of the bounding box.
    // This assumes that the widest part of the girder is at the top or bottom of the section.
-   CComPtr<IPoint2d> pntBL;
-   boxGirder->get_BottomLeft(&pntBL);
-   Float64 xBL;
-   pntBL->get_X(&xBL);
+   auto pntBL = boxGirder.BottomLeft();
+   Float64 xBL = pntBL.X();
    Float64 xNCL = xBL + Max(twLeft, bwLeft);
 
 
@@ -501,47 +494,38 @@ void CGirderModelSectionView::BuildSectionDisplayObjects(CPGSDocBase* pDoc,std::
       }
       else
       {
-         CComPtr<ICompositeShapeItem> slabShapeItem;
-         composite->get_Item(slabShapeIdx, &slabShapeItem);
-         CComPtr<IShape> slabShape;
-         slabShapeItem->get_Shape(&slabShape);
-         CComPtr<IRect2d> boxSlab;
-         slabShape->get_BoundingBox(&boxSlab);
+         const auto boxSlab = composite->GetShape(slabShapeIdx)->GetBoundingBox();
 
-         boxSlab->get_Left(&txLeft);
-         boxSlab->get_Right(&txRight);
+         txLeft = boxSlab.Left();
+         txRight = boxSlab.Right();
 
-         boxSlab->get_Top(&tyCL);
+         tyCL = boxSlab.Top();
       }
    }
 
 
-   CComPtr<IPoint2d> pntNCL; // nominal centerline top
-   //boxGirder->get_TopCenter(&pntNCL);
-   //pntNCL->put_X(xNCL); // now at the nominal centerline girder
-   //pntNCL->put_Y(tyCL);
+   WBFL::Geometry::Point2d pntNCL; // nominal centerline top
+   //pntNCL = boxGirder.TopCenter();
+   //pntNCL.X() = xNCL; // now at the nominal centerline girder
+   //pntNCL.Y() = tyCL;
 
    // sockets for top flange dimension lines
    auto connectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doPnt);
 
    auto socketTC = connectable->AddSocket(SOCKET_TC, {xNCL,tyCL});
 
-   //CComPtr<IPoint2d> pntTL;
-   //pntTL.CoCreateInstance(CLSID_Point2d);
-   //pntTL->Move(txLeft, tyCL);
+   //WBFL::Geometry::Point2d pntTL;
+   //   //pntTL.Move(txLeft, tyCL);
    auto socketTL = connectable->AddSocket(SOCKET_TL,{txLeft,tyCL});
 
-   //CComPtr<IPoint2d> pntTR;
-   //pntTR.CoCreateInstance(CLSID_Point2d);
-   //pntTR->Move(txRight, tyCL);
+   //WBFL::Geometry::Point2d pntTR;
+   //   //pntTR.Move(txRight, tyCL);
    auto socketTR = connectable->AddSocket(SOCKET_TR,{txRight,tyCL});
 
    // sockets for bottom flange dimension line
-   pntNCL.Release();
-   boxGirder->get_BottomCenter(&pntNCL);
-   pntNCL->put_X(xNCL);
-   Float64 byCL;
-   pntNCL->get_Y(&byCL);
+   pntNCL = boxGirder.BottomCenter();
+   pntNCL.X() = xNCL;
+   Float64 byCL = pntNCL.Y();
    auto socketBC = connectable->AddSocket(SOCKET_BC, {xNCL,byCL});
 
    const FlangeIndexType nBottomFlanges = section->GetBottomFlangeCount();
@@ -554,44 +538,38 @@ void CGirderModelSectionView::BuildSectionDisplayObjects(CPGSDocBase* pDoc,std::
    {
       Float64 x = section->GetBottomFlangeLocation(0);
       Float64 wx = section->GetBottomFlangeWidth(0);
-      //CComPtr<IPoint2d> pntBL;
-      //pntBL.CoCreateInstance(CLSID_Point2d);
-      //pntBL->Move(x - 0.5*(bwLeft - bwRight + wx), -Hg);
+      //WBFL::Geometry::Point2d pntBL;
+      //      //pntBL.Move(x - 0.5*(bwLeft - bwRight + wx), -Hg);
       socketBL = connectable->AddSocket(SOCKET_BL, { x - 0.5 * (bwLeft - bwRight + wx), -Hg });
 
       x = section->GetBottomFlangeLocation(nBottomFlanges - 1);
       wx = section->GetBottomFlangeWidth(nBottomFlanges - 1);
-      //CComPtr<IPoint2d> pntBR;
-      //pntBR.CoCreateInstance(CLSID_Point2d);
-      //pntBR->Move(x - 0.5*(bwLeft - bwRight - wx), -Hg);
+      //WBFL::Geometry::Point2d pntBR;
+      //      //pntBR.Move(x - 0.5*(bwLeft - bwRight - wx), -Hg);
       socketBR = connectable->AddSocket(SOCKET_BR, { x - 0.5 * (bwLeft - bwRight - wx), -Hg });
    }
    else if (0 < nWebs)
    {
       Float64 x = section->GetWebLocation(0);
       Float64 wx = section->GetWebThickness(0);
-      //CComPtr<IPoint2d> pntBL;
-      //pntBL.CoCreateInstance(CLSID_Point2d);
-      //pntBL->Move(x - 0.5*(bwLeft - bwRight + wx), -Hg);
+      //WBFL::Geometry::Point2d pntBL;
+      //      //pntBL.Move(x - 0.5*(bwLeft - bwRight + wx), -Hg);
       socketBL = connectable->AddSocket(SOCKET_BL, { x - 0.5 * (bwLeft - bwRight + wx), -Hg });
 
       x = section->GetWebLocation(nWebs-1);
       wx = section->GetWebThickness(nWebs - 1);
-      //CComPtr<IPoint2d> pntBR;
-      //pntBR.CoCreateInstance(CLSID_Point2d);
-      //pntBR->Move(x - 0.5*(bwLeft - bwRight - wx), -Hg);
+      //WBFL::Geometry::Point2d pntBR;
+      //      //pntBR.Move(x - 0.5*(bwLeft - bwRight - wx), -Hg);
       socketBR = connectable->AddSocket(SOCKET_BR, { x - 0.5 * (bwLeft - bwRight - wx), -Hg });
    }
    else
    {
-      CComPtr<IPoint2d> pntBC;
-      boxGirder->get_BottomCenter(&pntBC);
-      pntBC->Offset(-bottom_width / 2, 0.0);
-      Float64 x, y;
-      pntBC->Location(&x, &y);
+      auto pntBC = boxGirder.BottomCenter();
+      pntBC.Offset(-bottom_width / 2, 0.0);
+      auto [x,y] = pntBC.GetLocation();
       socketBL = connectable->AddSocket(SOCKET_BL, {x,y});
-      pntBC->Offset(bottom_width, 0.0);
-      pntBC->Location(&x, &y);
+      pntBC.Offset(bottom_width, 0.0);
+      std::tie(x,y) = pntBC.GetLocation();
       socketBR = connectable->AddSocket(SOCKET_BR, {x,y});
    }
 
@@ -651,8 +629,7 @@ void CGirderModelSectionView::BuildLongitudinalJointDisplayObject(CPGSDocBase* p
 
    // Get the shape in Girder Section Coordinates so that it is in the same coordinate system
    // as the items internal to the section (strand, rebar, etc.) (0,0 is at top center of girder)
-   CComPtr<IShape> leftJointShape, rightJointShape;
-   pShapes->GetJointShapes(intervalIdx, poi, false/*don't orient... shape is always plumb*/, pgsTypes::scGirder, &leftJointShape, &rightJointShape);
+   auto [leftJointShape, rightJointShape] = pShapes->GetJointShapes(intervalIdx, poi, false/*don't orient... shape is always plumb*/, pgsTypes::scGirder);
 
    if (leftJointShape == nullptr && rightJointShape == nullptr)
    {
@@ -661,57 +638,54 @@ void CGirderModelSectionView::BuildLongitudinalJointDisplayObject(CPGSDocBase* p
       return;
    }
 
-   CComPtr<ICompositeShape> compShape;
-   compShape.CoCreateInstance(CLSID_CompositeShape);
+   auto compShape = std::make_shared<WBFL::Geometry::CompositeShape>();
    if (leftJointShape)
    {
-      compShape->AddShape(leftJointShape, VARIANT_FALSE);
+      compShape->AddShape(leftJointShape);
    }
 
    if (rightJointShape)
    {
-      compShape->AddShape(rightJointShape, VARIANT_FALSE);
+      compShape->AddShape(rightJointShape);
    }
 
-   CComQIPtr<IShape> shape(compShape);
+   std::shared_ptr<WBFL::Geometry::Shape> shape(compShape);
 
-   strategy->SetShape(geomUtil::ConvertShape(shape));
+   strategy->SetShape(shape);
    strategy->SetSolidLineColor(JOINT_BORDER_COLOR);
    strategy->SetSolidFillColor(segmentKey.girderIndex == m_pFrame->GetSelection().girderIndex ? JOINT_FILL_COLOR : SEGMENT_FILL_GHOST_COLOR);
    strategy->Fill(true);
 
    // Set up sockets so dimension lines can plug into the joint shapes
-   CComPtr<IRect2d> boxLeftJoint, boxRightJoint;
+   WBFL::Geometry::Rect2d boxLeftJoint, boxRightJoint;
    if (leftJointShape)
    {
-      leftJointShape->get_BoundingBox(&boxLeftJoint);
+      boxLeftJoint = leftJointShape->GetBoundingBox();
    }
 
    if (rightJointShape)
    {
-      rightJointShape->get_BoundingBox(&boxRightJoint);
+      boxRightJoint = rightJointShape->GetBoundingBox();
    }
 
    auto connectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doPnt);
 
    // sockets for top flange dimension lines
-   CComPtr<IPoint2d> pntTL, pntTR;
+   WBFL::Geometry::Point2d pntTL, pntTR;
    if (leftJointShape)
    {
-      boxLeftJoint->get_TopLeft(&pntTL);
-      Float64 x, y;
-      pntTL->Location(&x, &y);
-      pntTL->Move(x, 0);
-      connectable->AddSocket(SOCKET_TLJ, geomUtil::GetPoint(pntTL));
+      pntTL = boxLeftJoint.TopLeft();
+      auto [x,y] = pntTL.GetLocation();
+      pntTL.Move(x, 0);
+      connectable->AddSocket(SOCKET_TLJ, pntTL);
    }
 
    if (rightJointShape)
    {
-      boxRightJoint->get_TopRight(&pntTR);
-      Float64 x, y;
-      pntTR->Location(&x, &y);
-      pntTR->Move(x, 0);
-      connectable->AddSocket(SOCKET_TRJ, geomUtil::GetPoint(pntTR));
+      pntTR = boxRightJoint.TopRight();
+      auto [x,y] = pntTR.GetLocation();
+      pntTR.Move(x, 0);
+      connectable->AddSocket(SOCKET_TRJ, pntTR);
    }
 
    pDL->AddDisplayObject(doPnt);
@@ -743,18 +717,15 @@ void CGirderModelSectionView::BuildStrandDisplayObjects(CPGSDocBase* pDoc,std::s
    ATLASSERT(pStraightDL);
    pStraightDL->Clear();
 
-   CComPtr<IPoint2dCollection> points;
-   pStrandGeom->GetStrandPositions(poi, pgsTypes::Straight,&points);
-   IndexType nStrandPoints;
-   points->get_Count(&nStrandPoints);
+   auto points = pStrandGeom->GetStrandPositions(poi, pgsTypes::Straight);
+   IndexType nStrandPoints = points.size();
    IndexType strandPointIdx;
    for ( strandPointIdx = 0; strandPointIdx < nStrandPoints; strandPointIdx++ )
    {
-      CComPtr<IPoint2d> p;
-      points->get_Item(strandPointIdx,&p);
+      auto p = points[strandPointIdx];
 
       auto doPnt = WBFL::DManip::PointDisplayObject::Create();
-      doPnt->SetPosition(geomUtil::GetPoint(p),false,false);
+      doPnt->SetPosition(p,false,false);
       doPnt->SetID(strandPointIdx);
 
       if ( pStrandGeom->IsStrandDebonded(poi,strandPointIdx,pgsTypes::Straight) )
@@ -779,16 +750,14 @@ void CGirderModelSectionView::BuildStrandDisplayObjects(CPGSDocBase* pDoc,std::s
    pStrand = pMaterial->GetStrandMaterial(segmentKey,pgsTypes::Harped);
    diameter = pStrand->GetNominalDiameter();
 
-   points.Release();
-   pStrandGeom->GetStrandPositions(poi, pgsTypes::Harped,&points);
-   points->get_Count(&nStrandPoints);
+   points = pStrandGeom->GetStrandPositions(poi, pgsTypes::Harped);
+   nStrandPoints = points.size();
    for ( strandPointIdx = 0; strandPointIdx < nStrandPoints; strandPointIdx++ )
    {
-      CComPtr<IPoint2d> p;
-      points->get_Item(strandPointIdx,&p);
+      auto p = points[strandPointIdx];
 
       auto doPnt = WBFL::DManip::PointDisplayObject::Create();
-      doPnt->SetPosition(geomUtil::GetPoint(p),false,false);
+      doPnt->SetPosition(p,false,false);
       doPnt->SetID(strandPointIdx);
       doPnt->SetDrawingStrategy(strategy);
 
@@ -810,16 +779,14 @@ void CGirderModelSectionView::BuildStrandDisplayObjects(CPGSDocBase* pDoc,std::s
       pStrand = pMaterial->GetStrandMaterial(segmentKey,pgsTypes::Temporary);
       diameter = pStrand->GetNominalDiameter();
 
-      points.Release();
-      pStrandGeom->GetStrandPositions(poi, pgsTypes::Temporary,&points);
-      points->get_Count(&nStrandPoints);
+      points = pStrandGeom->GetStrandPositions(poi, pgsTypes::Temporary);
+      nStrandPoints = points.size();
       for ( strandPointIdx = 0; strandPointIdx < nStrandPoints; strandPointIdx++ )
       {
-         CComPtr<IPoint2d> p;
-         points->get_Item(strandPointIdx,&p);
+         auto p = points[strandPointIdx];
 
          auto doPnt = WBFL::DManip::PointDisplayObject::Create();
-         doPnt->SetPosition(geomUtil::GetPoint(p),false,false);
+         doPnt->SetPosition(p,false,false);
          doPnt->SetID(strandPointIdx);
          doPnt->SetDrawingStrategy(strategy);
 
@@ -886,12 +853,11 @@ void CGirderModelSectionView::BuildDuctDisplayObjects(CPGSDocBase* pDoc,std::sha
    for (DuctIndexType ductIdx = 0; ductIdx < nDucts; ductIdx++)
    {
       IntervalIndexType ptIntervalIdx = pIntervals->GetStressSegmentTendonInterval(segmentKey);
-      CComPtr<IPoint2d> pntDuct;
-      pSegmentTendonGeometry->GetSegmentDuctPoint(poi, ductIdx, &pntDuct);
+      auto pntDuct = pSegmentTendonGeometry->GetSegmentDuctPoint(poi, ductIdx);
       Float64 diameter = pSegmentTendonGeometry->GetOutsideDiameter(segmentKey, ductIdx);
       StrandIndexType nStrands = pSegmentTendonGeometry->GetTendonStrandCount(segmentKey, ductIdx);
 
-      auto doDuct = GetDuctDisplayObject(intervalIdx, ptIntervalIdx, geomUtil::GetPoint(pntDuct), diameter, nStrands, SEGMENT_TENDON_FILL_COLOR, SEGMENT_TENDON_BORDER_COLOR);
+      auto doDuct = GetDuctDisplayObject(intervalIdx, ptIntervalIdx, pntDuct.value()/*the location is on the duct*/, diameter, nStrands, SEGMENT_TENDON_FILL_COLOR, SEGMENT_TENDON_BORDER_COLOR);
 
       pDisplayList->AddDisplayObject(doDuct);
    }
@@ -906,14 +872,13 @@ void CGirderModelSectionView::BuildDuctDisplayObjects(CPGSDocBase* pDoc,std::sha
       }
 
       IntervalIndexType ptIntervalIdx = pIntervals->GetStressGirderTendonInterval(girderKey, ductIdx);
-      CComPtr<IPoint2d> pntDuct;
-      pTendonGeom->GetGirderDuctPoint(girderKey, Xg, ductIdx, &pntDuct);
+      auto pntDuct = pTendonGeom->GetGirderDuctPoint(girderKey, Xg, ductIdx);
 
       Float64 diameter = pTendonGeom->GetOutsideDiameter(girderKey, ductIdx);
 
       StrandIndexType nStrands = pTendonGeom->GetTendonStrandCount(girderKey, ductIdx);
 
-      auto doDuct = GetDuctDisplayObject(intervalIdx, ptIntervalIdx, geomUtil::GetPoint(pntDuct), diameter, nStrands, GIRDER_TENDON_FILL_COLOR, GIRDER_TENDON_BORDER_COLOR);
+      auto doDuct = GetDuctDisplayObject(intervalIdx, ptIntervalIdx, pntDuct.value()/*the location is on the duct*/, diameter, nStrands, GIRDER_TENDON_FILL_COLOR, GIRDER_TENDON_BORDER_COLOR);
 
       pDisplayList->AddDisplayObject(doDuct);
    }
@@ -1052,11 +1017,10 @@ void CGirderModelSectionView::BuildCGDisplayObjects(CPGSDocBase* pDoc, std::shar
    // with Y=0 at the top of the non-composite girder. To get the elevation of the CG
    // go down Hg and then up Yb, or with the sign convention Yb-Hg
 
-   CComPtr<IPoint2d> point;
-   pSectProp->GetCentroid(intervalIdx, poi, &point);
+   auto point = pSectProp->GetCentroid(intervalIdx, poi);
 
    auto doPnt = WBFL::DManip::PointDisplayObject::Create(1);
-   doPnt->SetPosition(geomUtil::GetPoint(point), false, false);
+   doPnt->SetPosition(point, false, false);
 
    auto strategy = WBFL::DManip::TargetDrawStrategy::Create();
    CRect rc;
@@ -1069,10 +1033,9 @@ void CGirderModelSectionView::BuildCGDisplayObjects(CPGSDocBase* pDoc, std::shar
 
    // setup socket for dimension line
    auto connectable = std::dynamic_pointer_cast<WBFL::DManip::iConnectable>(doPnt);
-   connectable->AddSocket(SOCKET_CG, geomUtil::GetPoint(point));
+   connectable->AddSocket(SOCKET_CG, point);
 
-   Float64 cgx, cgy;
-   point->Location(&cgx, &cgy);
+   auto [cgx,cgy] = point.GetLocation();
 
    connectable->AddSocket(SOCKET_CGX_TOP, { cgx,0 });
    connectable->AddSocket(SOCKET_CGX_BOTTOM, { cgx, Yb - Hg });
@@ -1080,12 +1043,12 @@ void CGirderModelSectionView::BuildCGDisplayObjects(CPGSDocBase* pDoc, std::shar
    // we don't know where the top/bottom of the dimensions are going to be
    // but we will create the sockets for them now. We will move these sockets
    // when we make the dimensions lines
-   connectable->AddSocket(SOCKET_CG_TOP, geomUtil::GetPoint(point));
-   connectable->AddSocket(SOCKET_CG_BOTTOM, geomUtil::GetPoint(point));
-   connectable->AddSocket(SOCKET_CGX_TOP_LEFT, geomUtil::GetPoint(point));
-   connectable->AddSocket(SOCKET_CGX_TOP_RIGHT, geomUtil::GetPoint(point));
-   connectable->AddSocket(SOCKET_CGX_BOTTOM_LEFT, geomUtil::GetPoint(point));
-   connectable->AddSocket(SOCKET_CGX_BOTTOM_RIGHT, geomUtil::GetPoint(point));
+   connectable->AddSocket(SOCKET_CG_TOP, point);
+   connectable->AddSocket(SOCKET_CG_BOTTOM, point);
+   connectable->AddSocket(SOCKET_CGX_TOP_LEFT, point);
+   connectable->AddSocket(SOCKET_CGX_TOP_RIGHT, point);
+   connectable->AddSocket(SOCKET_CGX_BOTTOM_LEFT, point);
+   connectable->AddSocket(SOCKET_CGX_BOTTOM_RIGHT, point);
 
    pDL->AddDisplayObject(doPnt);
 }

@@ -33,7 +33,6 @@
 #include "CLSID.h"
 
 
-#include <WBFLCogo_i.c>
 
 #include <EAF/EAFGraphManager.h>
 #include <EAF/EAFStatusCenter.h>

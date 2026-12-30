@@ -13,6 +13,9 @@
     <ClCompile Include="BridgeGeometryModelBuilder.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="RoadwayModelBuilder.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="BridgeHelpers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -112,6 +115,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="BridgeGeometryModelBuilder.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="RoadwayModelBuilder.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="BridgeHelpers.h">

@@ -33,6 +33,8 @@
 
 #include "StdAfx.h"
 #include "AnalysisAgent.h"
+#include <PsgLib/PGSExceptions.h>
+#include <PsgLib/GirderLabel.h>
 #include <IFace\Project.h>
 #include <IFace\Bridge.h>
 #include "BarrierSidewalkLoadDistributionTool.h"
@@ -96,11 +98,6 @@ m_GroupIdx(INVALID_INDEX),
 m_SegmentIdx(INVALID_INDEX),
 m_DidCompute(false)
 {
-   m_GeomUtil.CoCreateInstance(CLSID_GeomUtil);
-
-   m_RefLine.CoCreateInstance(CLSID_Line2d);
-   m_LeftSlabEdgeLine.CoCreateInstance(CLSID_Line2d);
-   m_RightSlabEdgeLine.CoCreateInstance(CLSID_Line2d);
 }
 
 void pgsBarrierSidewalkLoadDistributionTool::Initialize(GroupIndexType grpIdx, SegmentIndexType segIdx,pgsTypes::TrafficBarrierDistribution distType, GirderIndexType nMaxDistributed)
@@ -319,20 +316,19 @@ void pgsBarrierSidewalkLoadDistributionTool::DistributeBSWLoadToNNearest(pgsType
    m_SegmentLoadFractionData.m_GMSWsAppliedTo[barrswType] = m_nMaxDistributed;
 
    // Compute intersection with line tangent to deck along sidewalk or barrier and mid-span reference line
-   CComPtr<ILine2d> barswLine;
+   WBFL::Geometry::Line2d barswLine;
    if (orientation == pgsTypes::tboLeft)
    {
-      m_LeftSlabEdgeLine->Clone(&barswLine);
-      barswLine->Offset(-bSwOffset);
+      barswLine = m_LeftSlabEdgeLine;
+      barswLine.Offset(-bSwOffset);
    }
    else
    {
-      m_RightSlabEdgeLine->Clone(&barswLine);
-      barswLine->Offset(bSwOffset);
+      barswLine = m_RightSlabEdgeLine;
+      barswLine.Offset(bSwOffset);
    }
 
-   CComPtr<IPoint2d> barswIntersect;
-   m_GeomUtil->LineLineIntersect(m_RefLine, barswLine, &barswIntersect);
+   const auto barswIntersect = IntersectReferenceLine(barswLine);
 
    // Compute distances between barrer/sidewalk and all GMSW intersections
    std::vector<SwBDist> distances;
@@ -340,8 +336,7 @@ void pgsBarrierSidewalkLoadDistributionTool::DistributeBSWLoadToNNearest(pgsType
 
    for (const auto& sectionPoint : m_GMSWInterSectionPoints)
    {
-      Float64 dist;
-      barswIntersect->DistanceEx(sectionPoint.m_IntersectionPoint, &dist);
+      const Float64 dist = barswIntersect.Distance(sectionPoint.m_IntersectionPoint);
       distances.emplace_back(sectionPoint.m_Gdr, dist);
    }
 
@@ -367,17 +362,17 @@ bool pgsBarrierSidewalkLoadDistributionTool::DistributeSidewalkLoadUnderSw(pgsTy
 {
    // Create a line tangent to the interior edge of the sidewalk
    Float64 sign;
-   CComPtr<ILine2d> swLine;
+   WBFL::Geometry::Line2d swLine;
    if (orientation == pgsTypes::tboLeft)
    {
-      m_LeftSlabEdgeLine->Clone(&swLine);
-      swLine->Offset(-intEdgeOffset);
+      swLine = m_LeftSlabEdgeLine;
+      swLine.Offset(-intEdgeOffset);
       sign = -1.0;
    }
    else
    {
-      m_RightSlabEdgeLine->Clone(&swLine);
-      swLine->Offset(-intEdgeOffset);
+      swLine = m_RightSlabEdgeLine;
+      swLine.Offset(-intEdgeOffset);
       sign = 1.0;
    }
 
@@ -388,8 +383,7 @@ bool pgsBarrierSidewalkLoadDistributionTool::DistributeSidewalkLoadUnderSw(pgsTy
 
    for ( const auto& sectionPoint : m_GMSWInterSectionPoints)
    {
-      Float64 offset;
-      m_GeomUtil->ShortestOffsetToPoint(swLine, sectionPoint.m_IntersectionPoint, &offset);
+      Float64 offset = WBFL::Geometry::GeometricOperations::ShortestOffsetToPoint(swLine, sectionPoint.m_IntersectionPoint);
 
       offset *= sign; // compensate for left or right sidewalk
 
@@ -448,71 +442,67 @@ void pgsBarrierSidewalkLoadDistributionTool::BuildGeometryModel()
 
    Float64 midStation = (startStation + endStation)/2.0;
 
-   CComPtr<IDirection> startDirection, endDirection; 
+   WBFL::COGO::Direction startDirection, endDirection; 
    if ( pStartPier )
    {
-      bridge->GetPierDirection(pStartPier->GetIndex(),&startDirection);
+      startDirection = bridge->GetPierDirection(pStartPier->GetIndex());
    }
    else
    {
-      bridge->GetTemporarySupportDirection(pStartTS->GetIndex(),&startDirection);
+      startDirection = bridge->GetTemporarySupportDirection(pStartTS->GetIndex());
    }
 
    if ( pEndPier )
    {
-      bridge->GetPierDirection(pEndPier->GetIndex(),&endDirection);
+      endDirection = bridge->GetPierDirection(pEndPier->GetIndex());
    }
    else
    {
-      bridge->GetTemporarySupportDirection(pEndTS->GetIndex(),&endDirection);
+      endDirection = bridge->GetTemporarySupportDirection(pEndTS->GetIndex());
    }
 
 
    Float64 startDirVal, endDirVal;
-   startDirection->get_Value(&startDirVal);
-   endDirection->get_Value(&endDirVal);
+   startDirVal = startDirection.GetValue();
+   endDirVal = endDirection.GetValue();
 
    Float64 midDirVal = (startDirVal + endDirVal)/2.0;
 
-   CComPtr<IDirection> midDirection;
-   midDirection.CoCreateInstance(CLSID_Direction);
-   midDirection->put_Value(midDirVal);
+   WBFL::COGO::Direction midDirection;
+   midDirection.SetValue(midDirVal);
 
-   CComPtr<IPoint2d> leftSlabEdgePoint, rightSlabEdgePoint;
-   bridge->GetLeftSlabEdgePoint( midStation, midDirection, pgsTypes::pcLocal, &leftSlabEdgePoint);
-   bridge->GetRightSlabEdgePoint(midStation, midDirection, pgsTypes::pcLocal, &rightSlabEdgePoint);
+   WBFL::Geometry::Point2d leftSlabEdgePoint, rightSlabEdgePoint;
+   leftSlabEdgePoint = bridge->GetLeftSlabEdgePoint(midStation, midDirection, pgsTypes::pcLocal);
+   rightSlabEdgePoint = bridge->GetRightSlabEdgePoint(midStation, midDirection, pgsTypes::pcLocal);
 
-   m_RefLine->ThroughPoints(rightSlabEdgePoint, leftSlabEdgePoint);
+   m_RefLine.ThroughPoints(rightSlabEdgePoint, leftSlabEdgePoint);
 
    // Create tangent lines to deck by creating points slightly further along deck
    Float64 nextStation = midStation + WBFL::Units::ConvertToSysUnits(1.0,WBFL::Units::Measure::Feet);
 
-   CComPtr<IPoint2d> leftSlabEdgePoint1, rightSlabEdgePoint1;
-   bridge->GetLeftSlabEdgePoint( nextStation, midDirection, pgsTypes::pcLocal, &leftSlabEdgePoint1);
-   bridge->GetRightSlabEdgePoint(nextStation, midDirection, pgsTypes::pcLocal, &rightSlabEdgePoint1);
+   WBFL::Geometry::Point2d leftSlabEdgePoint1, rightSlabEdgePoint1;
+   leftSlabEdgePoint1 = bridge->GetLeftSlabEdgePoint(nextStation, midDirection, pgsTypes::pcLocal);
+   rightSlabEdgePoint1 = bridge->GetRightSlabEdgePoint(nextStation, midDirection, pgsTypes::pcLocal);
 
-   m_LeftSlabEdgeLine->ThroughPoints( leftSlabEdgePoint,  leftSlabEdgePoint1);
-   m_RightSlabEdgeLine->ThroughPoints(rightSlabEdgePoint, rightSlabEdgePoint1);
+   m_LeftSlabEdgeLine.ThroughPoints( leftSlabEdgePoint,  leftSlabEdgePoint1);
+   m_RightSlabEdgeLine.ThroughPoints(rightSlabEdgePoint, rightSlabEdgePoint1);
 
    // Next store intersection points between mid-span reference line and
    // all GMSSW's across span
-   CComPtr<ILine2d> constrLine; // a reusable construction line
-   constrLine.CoCreateInstance(CLSID_Line2d);
+   WBFL::Geometry::Line2d constrLine; // a reusable construction line
 
    GirderIndexType nGirders = bridge->GetGirderCount(m_GroupIdx);
    for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
    {
       CSegmentKey segmentKey(m_GroupIdx,gdrIdx,m_SegmentIdx);
       // Create line along girder CL
-      CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-      girder->GetSegmentEndPoints(segmentKey, pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
+      auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = girder->GetSegmentEndPoints(segmentKey, pgsTypes::pcLocal);
 
-      constrLine->ThroughPoints(pntPier1, pntPier2);
+      constrLine.ThroughPoints(pntPier1, pntPier2);
 
       if ( m_DistType == pgsTypes::tbdGirder )
       {
-         CComPtr<IPoint2d> inters;
-         m_GeomUtil->LineLineIntersect(m_RefLine, constrLine, &inters);
+         const auto inters = IntersectReferenceLine(constrLine);
 
          m_GMSWInterSectionPoints.emplace_back( gdrIdx, 0, inters );
       }
@@ -530,13 +520,12 @@ void pgsBarrierSidewalkLoadDistributionTool::BuildGeometryModel()
             {
                Float64 offset = -1.0 * girder->GetMatingSurfaceLocation(mid_poi, msIdx);
 
-               constrLine->Offset(offset); // move from cl of gider to ms location
+               constrLine.Offset(offset); // move from cl of gider to ms location
 
-               CComPtr<IPoint2d> inters;
-               m_GeomUtil->LineLineIntersect(m_RefLine, constrLine, &inters);
+               const auto inters = IntersectReferenceLine(constrLine);
                m_GMSWInterSectionPoints.emplace_back( gdrIdx, 0, inters );
 
-               constrLine->Offset(-offset); // move back to original location
+               constrLine.Offset(-offset); // move back to original location
             }
          }
          else if ( m_DistType == pgsTypes::tbdWebs )
@@ -547,15 +536,25 @@ void pgsBarrierSidewalkLoadDistributionTool::BuildGeometryModel()
             {
                Float64 offset = -1.0 * girder->GetWebLocation(mid_poi, webIdx);
 
-               constrLine->Offset(offset); // move from cl of gider to ms location
+               constrLine.Offset(offset); // move from cl of gider to ms location
 
-               CComPtr<IPoint2d> inters;
-               m_GeomUtil->LineLineIntersect(m_RefLine, constrLine, &inters);
+               const auto inters = IntersectReferenceLine(constrLine);
                m_GMSWInterSectionPoints.emplace_back( gdrIdx, 0, inters );
 
-               constrLine->Offset(-offset); // move back to original location
+               constrLine.Offset(-offset); // move back to original location
             }
          }
       }
    }
+}
+
+WBFL::Geometry::Point2d pgsBarrierSidewalkLoadDistributionTool::IntersectReferenceLine(const WBFL::Geometry::Line2d& line) const
+{
+   WBFL::Geometry::Point2d point;
+   if (WBFL::Geometry::GeometricOperations::Intersect(m_RefLine, line, &point) != 1)
+   {
+      // a girder or an edge of the deck runs along the line between the edges of the deck
+      PGS_THROW_UNWIND(ModelHasErrors, _T("A girder or an edge of the deck doesn't cross the middle of the span"), { {_T("segment"), SEGMENT_LABEL(CSegmentKey(m_GroupIdx, 0, m_SegmentIdx))} });
+   }
+   return point;
 }

@@ -39,7 +39,6 @@
 #include <EAF\EAFDisplayUnits.h>
 #include <IFace/PointOfInterest.h>
 
-#include <WBFLGeometry/GeomHelpers.h>
 
 #include <algorithm>
 #include <System\Flags.h>
@@ -217,9 +216,9 @@ void CAlignmentProfileView::BuildProfileDisplayObjects()
    Float64 n = 10;
    Float64 start_station, start_elevation, start_grade;
    Float64 end_station, end_elevation, end_grade;
-   CComPtr<IPoint2d> pntStart, pntEnd;
-   pRoadway->GetStartPoint(n,&start_station,&start_elevation,&start_grade,&pntStart);
-   pRoadway->GetEndPoint(  n,&end_station,  &end_elevation,  &end_grade,  &pntEnd);
+   WBFL::Geometry::Point2d pntStart, pntEnd;
+   pntStart = pRoadway->GetStartPoint(n,&start_station,&start_elevation,&start_grade);
+   pntEnd = pRoadway->GetEndPoint(n,&end_station,  &end_elevation,  &end_grade);
 
    // The profile is represented on the screen by a poly line object
    auto doProfile = WBFL::DManip::PolyLineDisplayObject::Create();
@@ -283,16 +282,15 @@ void CAlignmentProfileView::BuildProfileDisplayObjects()
       Float64 offset = pRoadway->GetAlignmentOffset(pglIdx, station);
 
       Float64 y = pRoadway->GetElevation(station,offset);
-      CComPtr<IPoint2d> pnt;
-      pnt.CoCreateInstance(CLSID_Point2d);
-      pnt->Move(station,y);
-      doProfile->AddPoint(geomUtil::GetPoint(pnt));
+      WBFL::Geometry::Point2d pnt;
+      pnt.Move(station,y);
+      doProfile->AddPoint(pnt);
 
       if (IsEqual(station, vStations.front()))
       {
          Float64 grade = pRoadway->GetProfileGrade(station);
          auto doText = WBFL::DManip::TextBlock::Create();
-         doText->SetPosition(geomUtil::GetPoint(pnt));
+         doText->SetPosition(pnt);
          doText->SetText(_T("PGL"));
          doText->SetTextAlign(TA_BOTTOM | TA_LEFT);
          doText->SetBkMode(TRANSPARENT);
@@ -303,16 +301,12 @@ void CAlignmentProfileView::BuildProfileDisplayObjects()
       }
 
       y = pRoadway->GetElevation(station,leftOffset);
-      pnt.Release();
-      pnt.CoCreateInstance(CLSID_Point2d);
-      pnt->Move(station,y);
-      doLeftCurb->AddPoint(geomUtil::GetPoint(pnt));
+      pnt.Move(station,y);
+      doLeftCurb->AddPoint(pnt);
 
       y = pRoadway->GetElevation(station,rightOffset);
-      pnt.Release();
-      pnt.CoCreateInstance(CLSID_Point2d);
-      pnt->Move(station,y);
-      doRightCurb->AddPoint(geomUtil::GetPoint(pnt));
+      pnt.Move(station,y);
+      doRightCurb->AddPoint(pnt);
    }
 
    display_list->AddDisplayObject(doProfile);
@@ -363,8 +357,7 @@ void CAlignmentProfileView::BuildBridgeDisplayObjects()
       {
          CSegmentKey segmentKey(girderKey,segIdx);
 
-         CComPtr<IShape> segmentShape;
-         pIGirder->GetSegmentProfile( segmentKey, false/*dont include closures*/, &segmentShape);
+         auto segmentShape = pIGirder->GetSegmentProfile(segmentKey, false/*dont include closures*/);
 
          PoiList vPoi;
          pPoi->GetPointsOfInterest(segmentKey, POI_START_FACE, &vPoi); // don't use 0L at release... the support points may not be at the ends of the segment
@@ -373,8 +366,7 @@ void CAlignmentProfileView::BuildBridgeDisplayObjects()
 
          Float64 elev = pIGirder->GetTopGirderChordElevation(startPoi);
 
-         CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-         pIGirder->GetSegmentEndPoints(segmentKey,pgsTypes::pcGlobal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
+         auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = pIGirder->GetSegmentEndPoints(segmentKey,pgsTypes::pcGlobal);
 
          Float64 slope = pBridge->GetSegmentSlope(segmentKey);
          Float64 angle = atan(slope);
@@ -388,21 +380,18 @@ void CAlignmentProfileView::BuildBridgeDisplayObjects()
          ATLASSERT(IsEqual(station, _station) && IsEqual(offset, _offset));
 #endif
 
-         CComQIPtr<IXYPosition> position(segmentShape);
-         CComPtr<IPoint2d> pntTopLeft;
-         position->get_LocatorPoint(lpTopLeft,&pntTopLeft);
-         position->RotateEx(pntTopLeft,angle);
+         auto pntTopLeft = segmentShape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopLeft);
+         segmentShape->Rotate(pntTopLeft,angle);
 
-         Float64 x,y;
-         pntTopLeft->Location(&x,&y);
+         auto [x,y] = pntTopLeft.GetLocation();
 
-         position->Offset(station-x,elev-y);
+         segmentShape->Offset(station-x,elev-y);
 
 
          auto doSegment = WBFL::DManip::PointDisplayObject::Create();
 
          auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
-         strategy->SetShape(geomUtil::ConvertShape(segmentShape));
+         strategy->SetShape(segmentShape);
          strategy->SetSolidLineColor(SEGMENT_BORDER_COLOR);
          strategy->SetSolidFillColor(SEGMENT_FILL_COLOR);
          strategy->Fill(true);
@@ -438,9 +427,9 @@ void CAlignmentProfileView::BuildLabelDisplayObjects()
    Float64 n = 10;
    Float64 start_station, start_elevation, start_grade;
    Float64 end_station, end_elevation, end_grade;
-   CComPtr<IPoint2d> pntStart, pntEnd;
-   pRoadway->GetStartPoint(n, &start_station, &start_elevation, &start_grade, &pntStart);
-   pRoadway->GetEndPoint(n, &end_station, &end_elevation, &end_grade, &pntEnd);
+   WBFL::Geometry::Point2d pntStart, pntEnd;
+   pntStart = pRoadway->GetStartPoint(n, &start_station, &start_elevation, &start_grade);
+   pntEnd = pRoadway->GetEndPoint(n, &end_station, &end_elevation, &end_grade);
    CreateStationLabel(label_display_list, start_station);
    CreateStationLabel(label_display_list, end_station);
 
@@ -458,79 +447,41 @@ void CAlignmentProfileView::BuildLabelDisplayObjects()
    IndexType nVC = pRoadway->GetVertCurveCount();
    for ( IndexType vcIdx = 0; vcIdx < nVC; vcIdx++ )
    {
-      CComPtr<IVerticalCurve> vc;
-      pRoadway->GetVertCurve(vcIdx,&vc);
+      auto vc = pRoadway->GetVertCurve(vcIdx);
 
-      Float64 L;
-      CComQIPtr<IProfileElement> element(vc);
-      element->GetLength(&L);
-      if ( IsZero(L) )
+      auto create_label = [this,&label_display_list](const WBFL::COGO::ProfilePoint& point, LPCTSTR strLabel)
       {
-         CComPtr<IProfilePoint> pntPVI;
-         vc->get_PVI(&pntPVI);
-         CComPtr<IStation> objStation;
-         pntPVI->get_Station(&objStation);
-         Float64 station;
-         objStation->get_Value(&station);
+         CreateStationLabel(label_display_list, point.GetStation().GetValue(), point.GetElevation(), strLabel);
+      };
 
-         Float64 elevation;
-         pntPVI->get_Elevation(&elevation);
-
-         CreateStationLabel(label_display_list,station,elevation,_T("PVI"));
+      if ( IsZero(vc->GetLength()) )
+      {
+         create_label(vc->GetPVI(), _T("PVI"));
       }
       else
       {
-         CComPtr<IProfilePoint> pntBVC;
-         vc->get_BVC(&pntBVC);
-         CComPtr<IStation> objStation;
-         pntBVC->get_Station(&objStation);
-         Float64 bvc_station;
-         objStation->get_Value(&bvc_station);
-         Float64 elevation;
-         pntBVC->get_Elevation(&elevation);
-         CreateStationLabel(label_display_list, bvc_station,elevation,_T("BVC"));
+         const auto bvc = vc->GetBVC();
+         const auto evc = vc->GetEVC();
+         create_label(bvc, _T("BVC"));
+         create_label(evc, _T("EVC"));
 
-         //CComPtr<IProfilePoint> pntPVI;
-         //vc->get_PVI(&pntPVI);
-         //objStation.Release();
-         //pntPVI->get_Station(&objStation);
-         //objStation->get_Value(&station);
-         //pntPVI->get_Elevation(&elevation);
-
-         //CreateStationLabel(label_display_list,station,elevation,_T("PVI"));
-
-         CComPtr<IProfilePoint> pntEVC;
-         vc->get_EVC(&pntEVC);
-         objStation.Release();
-         pntEVC->get_Station(&objStation);
-         Float64 evc_station;
-         objStation->get_Value(&evc_station);
-         pntEVC->get_Elevation(&elevation);
-
-         CreateStationLabel(label_display_list, evc_station,elevation,_T("EVC"));
-
-         CComPtr<IProfilePoint> low_point;
-         vc->get_LowPoint(&low_point);
-         objStation.Release();
-         low_point->get_Station(&objStation);
-         Float64 low_point_station;
-         objStation->get_Value(&low_point_station);
-         low_point->get_Elevation(&elevation);
-         if (!IsEqual(bvc_station, low_point_station) && !IsEqual(low_point_station, evc_station))
+         // The low and high points are only labeled if they aren't at an end of the curve
+         auto is_inside_curve = [bvc_station = bvc.GetStation().GetValue(), evc_station = evc.GetStation().GetValue()](const WBFL::COGO::ProfilePoint& point)
          {
-            CreateStationLabel(label_display_list, low_point_station, elevation, _T("LP"));
+            const Float64 station = point.GetStation().GetValue();
+            return !IsEqual(bvc_station, station) && !IsEqual(station, evc_station);
+         };
+
+         const auto low_point = vc->GetLowPoint();
+         if (is_inside_curve(low_point))
+         {
+            create_label(low_point, _T("LP"));
          }
 
-         CComPtr<IProfilePoint> high_point;
-         vc->get_HighPoint(&high_point);
-         objStation.Release();
-         high_point->get_Station(&objStation);
-         Float64 high_point_station;
-         objStation->get_Value(&high_point_station);
-         high_point->get_Elevation(&elevation);
-         if (!IsEqual(bvc_station, high_point_station) && !IsEqual(high_point_station, evc_station))
+         const auto high_point = vc->GetHighPoint();
+         if (is_inside_curve(high_point))
          {
-            CreateStationLabel(label_display_list, high_point_station, elevation, _T("HP"));
+            create_label(high_point, _T("HP"));
          }
       }
    }

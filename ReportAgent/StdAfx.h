@@ -31,8 +31,6 @@
 #include <PGSuperAll.h>
 
 #include <WBFLTools.h>
-#include <WBFLGeometry.h>
-#include <WBFLCogo.h>
 
 
 #include <Reporter\Reporter.h>

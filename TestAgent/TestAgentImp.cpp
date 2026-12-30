@@ -810,31 +810,29 @@ bool CTestAgentImp::RunGeometryTest(std::_tofstream& resultsFile, std::_tofstrea
    std::_tstring bridgeId = GetBridgeID();
 
 
-   CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-   pGirder->GetSegmentEndPoints(segmentKey,pgsTypes::pcGlobal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
+   auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = pGirder->GetSegmentEndPoints(segmentKey,pgsTypes::pcGlobal);
 
-   Float64 x,y;
-   pntPier1->Location(&x,&y);
+   auto [x,y] = pntPier1.GetLocation();
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88000, ")<<_T("-1")<<_T(", ")<< QUIET(x) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88001, ")<<_T("-1")<<_T(", ")<< QUIET(y) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
 
-   pntEnd1->Location(&x,&y);
+   std::tie(x,y) = pntEnd1.GetLocation();
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88002, ")<<_T("-1")<<_T(", ")<< QUIET(x) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88003, ")<<_T("-1")<<_T(", ")<< QUIET(y) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
 
-   pntBrg1->Location(&x,&y);
+   std::tie(x,y) = pntBrg1.GetLocation();
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88004, ")<<_T("-1")<<_T(", ")<< QUIET(x) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88005, ")<<_T("-1")<<_T(", ")<< QUIET(y) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
 
-   pntBrg2->Location(&x,&y);
+   std::tie(x,y) = pntBrg2.GetLocation();
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88006, ")<<_T("-1")<<_T(", ")<< QUIET(x) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88007, ")<<_T("-1")<<_T(", ")<< QUIET(y) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
 
-   pntEnd2->Location(&x,&y);
+   std::tie(x,y) = pntEnd2.GetLocation();
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88008, ")<<_T("-1")<<_T(", ")<< QUIET(x) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88009, ")<<_T("-1")<<_T(", ")<< QUIET(y) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
 
-   pntPier2->Location(&x,&y);
+   std::tie(x,y) = pntPier2.GetLocation();
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88010, ")<<_T("-1")<<_T(", ")<< QUIET(x) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
    resultsFile<<bridgeId<<_T(", ")<<pid<<_T(", 88011, ")<<_T("-1")<<_T(", ")<< QUIET(y) <<_T(", 55, ")<< SEGMENT(segmentKey) <<std::endl;
 
@@ -2599,17 +2597,13 @@ bool CTestAgentImp::RunWsdotGirderScheduleTest(std::_tofstream& resultsFile, std
    pPointOfInterest->ConvertPoiToSpanPoint(pmid,&spanKey,&Xspan);
 
    GET_IFACE(IBridge, pBridge );
-   CComPtr<IAngle> as1;
-   pBridge->GetPierSkew(spanKey.spanIndex,&as1);
-   Float64 s1;
-   as1->get_Value(&s1);
+   auto as1 = pBridge->GetPierSkew(spanKey.spanIndex);
+   Float64 s1 = as1.GetValue();
    Float64 t1 = s1 + M_PI/2.0;
    resultsFile<<bridgeId<<", "<<pid<<", 123001, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(t1 , WBFL::Units::Measure::Degree)) <<", 101, "<<SEGMENT(segmentKey)<<std::endl;
 
-   CComPtr<IAngle> as2;
-   pBridge->GetPierSkew(spanKey.spanIndex+1,&as2);
-   Float64 s2;
-   as2->get_Value(&s2);
+   auto as2 = pBridge->GetPierSkew(spanKey.spanIndex+1);
+   Float64 s2 = as2.GetValue();
    Float64 t2 = s2 + M_PI/2.0;
 
    resultsFile<<bridgeId<<", "<<pid<<", 123002, "<<loc<<", "<< QUIET(WBFL::Units::ConvertFromSysUnits(t2 , WBFL::Units::Measure::Degree)) <<", 101, "<<SEGMENT(segmentKey)<<std::endl;
@@ -3055,8 +3049,7 @@ bool CTestAgentImp::RunAlignmentTest(std::_tofstream& resultsFile)
       if (!IsZero(hcData.Radius))
       {
          resultsFile << _T("Curve ") << hcIdx << std::endl;
-         CComPtr<ICompoundCurve> hc;
-         pRoadway->GetCurve(hcIdx, pgsTypes::pcGlobal, &hc);
+         auto hc = pRoadway->GetCurve(hcIdx, pgsTypes::pcGlobal);
          HCURVESTATIONS stations = pRoadway->GetCurveStations(hcIdx);
          resultsFile << _T("TS : ") << stations.TSStation << std::endl;
          resultsFile << _T("SPI1 : ") << stations.SPI1Station << std::endl;
@@ -3066,112 +3059,86 @@ bool CTestAgentImp::RunAlignmentTest(std::_tofstream& resultsFile)
          resultsFile << _T("SPI2 : ") << stations.SPI2Station << std::endl;
          resultsFile << _T("ST : ") << stations.STStation << std::endl;
 
-         CComPtr<IDirection> dirTangent;
-         hc->get_BkTangentBrg(&dirTangent);
-         Float64 value;
-         dirTangent->get_Value(&value);
+         Float64 value = hc->GetBackTangentBearing().GetValue();
          resultsFile << _T("Back Tangent Direction : ") << value << std::endl;
 
-         hc->get_BkTangentLength(&value);
+         value = hc->GetBackTangentLength();
          resultsFile << _T("Back Tangent Length : ") << value << std::endl;
 
-         dirTangent.Release();
-         hc->get_FwdTangentBrg(&dirTangent);
-         dirTangent->get_Value(&value);
+         value = hc->GetForwardTangentBearing().GetValue();
          resultsFile << _T("Forward Tangent Direction : ") << value << std::endl;
 
-         hc->get_FwdTangentLength(&value);
+         value = hc->GetForwardTangentLength();
          resultsFile << _T("Foward Tangent Length : ") << value << std::endl;
 
-         CComPtr<IAngle> angle;
-         SpiralType spiralType = spEntry;
+         auto spiralType = WBFL::COGO::CompoundCurve::SpiralLocation::Entry;
          resultsFile << _T("Entry Spiral") << std::endl;
-         hc->get_SpiralLength(spiralType, &value);
+         value = hc->GetSpiralLength(spiralType);
          resultsFile << _T("Length : ") << value << std::endl;
-         angle.Release();
-         hc->get_SpiralAngle(spiralType, &angle);
-         angle->get_Value(&value);
+         value = hc->GetSpiralAngle(spiralType).GetValue();
          resultsFile << _T("Angle : ") << value << std::endl;
-         angle.Release();
-         hc->get_DE(spiralType, &angle);
-         angle->get_Value(&value);
+         value = hc->GetDE(spiralType).GetValue();
          resultsFile << _T("DE : ") << value << std::endl;
-         angle.Release();
-         hc->get_DF(spiralType, &angle);
-         angle->get_Value(&value);
+         value = hc->GetDF(spiralType).GetValue();
          resultsFile << _T("DF : ") << value << std::endl;
-         angle.Release();
-         hc->get_DH(spiralType, &angle);
-         angle->get_Value(&value);
+         value = hc->GetDH(spiralType).GetValue();
          resultsFile << _T("DH : ") << value << std::endl;
-         hc->get_LongTangent(spiralType, &value);
+         value = hc->GetLongTangent(spiralType);
          resultsFile << _T("LT : ") << value << std::endl;
-         hc->get_ShortTangent(spiralType, &value);
+         value = hc->GetShortTangent(spiralType);
          resultsFile << _T("ST : ") << value << std::endl;
-         hc->get_SpiralChord(spiralType, &value);
+         value = hc->GetSpiralChord(spiralType);
          resultsFile << _T("Chord : ") << value << std::endl;
-         hc->get_X(spiralType, &value);
+         value = hc->GetX(spiralType);
          resultsFile << _T("X : ") << value << std::endl;
-         hc->get_Y(spiralType, &value);
+         value = hc->GetY(spiralType);
          resultsFile << _T("Y : ") << value << std::endl;
-         hc->get_Q(spiralType, &value);
+         value = hc->GetQ(spiralType);
          resultsFile << _T("Q : ") << value << std::endl;
-         hc->get_T(spiralType, &value);
+         value = hc->GetT(spiralType);
          resultsFile << _T("T : ") << value << std::endl;
 
          resultsFile << _T("Circular Curve") << std::endl;
-         angle.Release();
-         hc->get_CircularCurveAngle(&angle);
-         angle->get_Value(&value);
-         CurveDirectionType direction;
-         hc->get_Direction(&direction);
-         value *= (direction == cdRight ? -1 : 1);
+         value = hc->GetCircularCurveAngle().GetValue();
+         value *= (hc->GetCurveDirection() == WBFL::COGO::CurveDirection::Right ? -1 : 1);
          resultsFile << _T("Delta : ") << value << std::endl;
-         hc->get_Tangent(&value);
+         value = hc->GetTangent();
          resultsFile << _T("T : ") << value << std::endl;
-         hc->get_CurveLength(&value);
+         value = hc->GetCurveLength();
          resultsFile << _T("L : ") << value << std::endl;
-         hc->get_External(&value);
+         value = hc->GetExternal();
          resultsFile << _T("E : ") << value << std::endl;
-         hc->get_Chord(&value);
+         value = hc->GetChord();
          resultsFile << _T("LC : ") << value << std::endl;
-         hc->get_MidOrdinate(&value);
+         value = hc->GetMidOrdinate();
          resultsFile << _T("MO : ") << value << std::endl;
 
 
-         spiralType = spExit;
+         spiralType = WBFL::COGO::CompoundCurve::SpiralLocation::Exit;
          resultsFile << _T("Exit Spiral") << std::endl;
-         hc->get_SpiralLength(spiralType, &value);
+         value = hc->GetSpiralLength(spiralType);
          resultsFile << _T("Length : ") << value << std::endl;
-         angle.Release();
-         hc->get_SpiralAngle(spiralType, &angle);
-         angle->get_Value(&value);
+         value = hc->GetSpiralAngle(spiralType).GetValue();
          resultsFile << _T("Angle : ") << value << std::endl;
-         angle.Release();
-         hc->get_DE(spiralType, &angle);
-         angle->get_Value(&value);
+         value = hc->GetDE(spiralType).GetValue();
          resultsFile << _T("DE : ") << value << std::endl;
-         angle.Release();
-         hc->get_DF(spiralType, &angle);
-         angle->get_Value(&value);
+         value = hc->GetDF(spiralType).GetValue();
          resultsFile << _T("DF : ") << value << std::endl;
-         angle.Release();
-         hc->get_DH(spiralType, &angle);
-         angle->get_Value(&value);
+         value = hc->GetDH(spiralType).GetValue();
          resultsFile << _T("DH : ") << value << std::endl;
-         hc->get_LongTangent(spiralType, &value);
+         value = hc->GetLongTangent(spiralType);
          resultsFile << _T("LT : ") << value << std::endl;
-         hc->get_ShortTangent(spiralType, &value);
+         value = hc->GetShortTangent(spiralType);
          resultsFile << _T("ST : ") << value << std::endl;
-         hc->get_SpiralChord(spiralType, &value);
+         value = hc->GetSpiralChord(spiralType);
          resultsFile << _T("Chord : ") << value << std::endl;
-         hc->get_X(spiralType, &value);
+         value = hc->GetX(spiralType);
          resultsFile << _T("X : ") << value << std::endl;
-         hc->get_Y(spiralType, &value);
+         value = hc->GetY(spiralType);
          resultsFile << _T("Y : ") << value << std::endl;
-         hc->get_Q(spiralType, &value);
+         value = hc->GetQ(spiralType);
          resultsFile << _T("Q : ") << value << std::endl;
-         hc->get_T(spiralType, &value);
+         value = hc->GetT(spiralType);
          resultsFile << _T("T : ") << value << std::endl;
 
          hcIdx++;
@@ -3191,64 +3158,20 @@ bool CTestAgentImp::RunAlignmentTest(std::_tofstream& resultsFile)
       if (!IsZero(vcd.L1))
       {
          resultsFile << _T("Vert Curve ") << vcIdx << std::endl;
-         CComPtr<IVerticalCurve> vc;
-         pRoadway->GetVertCurve(vcIdx, &vc);
+         auto vc = pRoadway->GetVertCurve(vcIdx);
 
-         Float64 sta, elev;
-         CComPtr<IStation> station;
-         CComPtr<IProfilePoint> point;
+         auto write_point = [&resultsFile](LPCTSTR strLabel, const WBFL::COGO::ProfilePoint& point)
+         {
+            resultsFile << strLabel << _T(" Sta: ") << point.GetStation().GetValue() << _T(", Elev : ") << point.GetElevation() << std::endl;
+         };
 
-         station.Release();
-         point.Release();
-         vc->get_BVC(&point);
-         point->get_Station(&station);
-         station->get_Value(&sta);
-         point->get_Elevation(&elev);
-         resultsFile << _T("BVC Sta: ") << sta << _T(", Elev : ") << elev << std::endl;
-
-         station.Release();
-         point.Release();
-         vc->get_PVI(&point);
-         point->get_Station(&station);
-         station->get_Value(&sta);
-         point->get_Elevation(&elev);
-         resultsFile << _T("PVI Sta: ") << sta << _T(", Elev : ") << elev << std::endl;
-
-         station.Release();
-         point.Release();
-         vc->get_EVC(&point);
-         point->get_Station(&station);
-         station->get_Value(&sta);
-         point->get_Elevation(&elev);
-         resultsFile << _T("EVC Sta: ") << sta << _T(", Elev : ") << elev << std::endl;
-
-         station.Release();
-         point.Release();
-         vc->get_HighPoint(&point);
-         point->get_Station(&station);
-         station->get_Value(&sta);
-         point->get_Elevation(&elev);
-         resultsFile << _T("High Point Sta: ") << sta << _T(", Elev : ") << elev << std::endl;
-
-         station.Release();
-         point.Release();
-         vc->get_LowPoint(&point);
-         point->get_Station(&station);
-         station->get_Value(&sta);
-         point->get_Elevation(&elev);
-         resultsFile << _T("Low Point Sta: ") << sta << _T(", Elev : ") << elev << std::endl;
-
-         Float64 g1, g2;
-         vc->get_EntryGrade(&g1);
-         vc->get_ExitGrade(&g2);
-         resultsFile << _T("Grades g1 : ") << g1 << _T(", g2 : ") << g2 << std::endl;
-
-         Float64 L1, L2, Length;
-         vc->get_L1(&L1);
-         vc->get_L2(&L2);
-         CComQIPtr<IProfileElement> element(vc);
-         element->GetLength(&Length);
-         resultsFile << _T("Lengths L1 : ") << L1 << _T(", L2 : ") << L2 << _T(", L: ") << Length << std::endl;
+         write_point(_T("BVC"), vc->GetBVC());
+         write_point(_T("PVI"), vc->GetPVI());
+         write_point(_T("EVC"), vc->GetEVC());
+         write_point(_T("High Point"), vc->GetHighPoint());
+         write_point(_T("Low Point"), vc->GetLowPoint());
+         resultsFile << _T("Grades g1 : ") << vc->GetEntryGrade() << _T(", g2 : ") << vc->GetExitGrade() << std::endl;
+         resultsFile << _T("Lengths L1 : ") << vc->GetL1() << _T(", L2 : ") << vc->GetL2() << _T(", L: ") << vc->GetLength() << std::endl;
 
 
          vcIdx++;

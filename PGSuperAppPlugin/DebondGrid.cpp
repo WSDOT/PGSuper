@@ -326,11 +326,9 @@ void CGirderDescDebondGrid::FillGrid(const CPrecastSegmentData& segment)
       }
    }
 
-   CComPtr<IIndexArray> debondables;
-   pStrandGeom->ListDebondableStrands(pParent->GetGirderName(), straightStrandFill,pgsTypes::Straight, &debondables); 
+   const auto debondables = pStrandGeom->ListDebondableStrands(pParent->GetGirderName(), straightStrandFill,pgsTypes::Straight); 
 
-   CComPtr<IIndexArray> strandids;
-   pStrandGeom->ComputePermanentStrandIndices(pParent->GetGirderName(),config,pgsTypes::Straight,&strandids);
+   const auto strandids = pStrandGeom->ComputePermanentStrandIndices(pParent->GetGirderName(),config,pgsTypes::Straight);
 
    StrandIndexType nStrands = segment.Strands.GetStrandCount(pgsTypes::Straight);
 
@@ -349,8 +347,7 @@ void CGirderDescDebondGrid::FillGrid(const CPrecastSegmentData& segment)
          // put the strand number in the first column
          CDebondGridData userData(gridIdx,strandIdx1,strandIdx2);
 
-         StrandIndexType permIdx1;
-         strandids->get_Item(strandIdx1, &permIdx1); // Get permanent strand index from library
+         const StrandIndexType permIdx1 = strandids[strandIdx1]; // Get permanent strand index from library
          ATLASSERT(permIdx1 != INVALID_INDEX);
 
          CString str;
@@ -360,8 +357,7 @@ void CGirderDescDebondGrid::FillGrid(const CPrecastSegmentData& segment)
          }
          else
          {
-            StrandIndexType permIdx2;
-            strandids->get_Item(strandIdx2, &permIdx2);
+            const StrandIndexType permIdx2 = strandids[strandIdx2];
             ATLASSERT(permIdx2 != INVALID_INDEX);
 
             str.Format(_T("%d-%d"),permIdx1+1,permIdx2+1);
@@ -370,9 +366,7 @@ void CGirderDescDebondGrid::FillGrid(const CPrecastSegmentData& segment)
          SetStyleRange(CGXRange(row,0),CGXStyle().SetValue(str).SetUserAttribute(0,userData));
 
          // disable debond cells for rows where the strands cannot be debonded
-         StrandIndexType is_debondable = 0;
-         debondables->get_Item(strandIdx1,&is_debondable);
-         if ( is_debondable )
+         if ( debondables[strandIdx1] )
          {
             SetStyleRange(CGXRange(row,DEBOND_CHECK_COL),CGXStyle()
                .SetControl(GX_IDS_CTRL_CHECKBOX3D)

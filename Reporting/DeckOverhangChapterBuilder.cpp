@@ -32,7 +32,6 @@
 
 #include <PgsExt\ReportPointOfInterest.h>
 
-#include <WBFLCogo.h>
 
 using namespace WBFL::Reporter;
 
@@ -195,7 +194,8 @@ void deck_overhangs(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
          {
             pgsTypes::DeckOverhangMeasurementType measure = (j == 0 ? pgsTypes::domtNormalToAlignment : pgsTypes::domtNormalToGirder);
 
-            DeckOverhangDetails minDetails, maxDetails, midDetails;
+            DeckOverhangDetails minDetails, maxDetails;
+            std::optional<DeckOverhangDetails> midDetails;
             bool bFirst = true;
             for ( const pgsPointOfInterest& poi : vPoi )
             {
@@ -221,10 +221,10 @@ void deck_overhangs(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<I
 
             // when the overhang is constant the controlling location is arbitrary,
             // so report it at mid-span
-            if ( midDetails.pntDeckEdge && maxDetails.Overhang - minDetails.Overhang < g_OverhangTolerance )
+            if ( midDetails && maxDetails.Overhang - minDetails.Overhang < g_OverhangTolerance )
             {
-               minDetails = midDetails;
-               maxDetails = midDetails;
+               minDetails = *midDetails;
+               maxDetails = *midDetails;
             }
 
             col = 2;

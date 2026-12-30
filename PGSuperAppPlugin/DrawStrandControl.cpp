@@ -27,6 +27,7 @@
 #include "PGSuperPluginApp.h"
 #include "PGSuperColors.h"
 #include "DrawStrandControl.h"
+#include "DrawPoints.h"
 
 
 #include <PsgLib\SplicedGirderData.h>
@@ -69,8 +70,8 @@ END_MESSAGE_MAP()
 // CDrawStrandControl message handlers
 void CDrawStrandControl::CustomInit(const CPrecastSegmentData* pSegment,const CStrandData* pStrands, const CSegmentPTData* pTendons)
 {
-   m_Profile.Release();
-   m_BottomFlangeProfile.Release();
+   m_Profile.reset();
+   m_BottomFlangeProfile.clear();
 
    m_pSegment = pSegment;
    m_pStrands = pStrands;
@@ -151,7 +152,7 @@ void CDrawStrandControl::CustomInit(const CPrecastSegmentData* pSegment,const CS
    }
 
    // Create the profiles
-   CreateSegmentProfiles(&m_Profile,&m_BottomFlangeProfile);
+   std::tie(m_Profile, m_BottomFlangeProfile) = CreateSegmentProfiles();
 
    // capture segment length for use later
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -209,13 +210,12 @@ void CDrawStrandControl::OnPaint()
       box[end].Set(bounding_box.Left(), bounding_box.Bottom(), bounding_box.Right(), bounding_box.Top());
    }
 
-   CComPtr<IRect2d> bounding_box;
-   m_Profile->get_BoundingBox(&bounding_box);
+   const auto bounding_box = m_Profile->GetBoundingBox();
    Float64 left, right, top, bottom;
-   bounding_box->get_Left(&left);
-   bounding_box->get_Right(&right);
-   bounding_box->get_Top(&top);
-   bounding_box->get_Bottom(&bottom);
+   left = bounding_box.Left();
+   right = bounding_box.Right();
+   top = bounding_box.Top();
+   bottom = bounding_box.Bottom();
 
    WBFL::Graphing::Rect profileBox;
    profileBox.Set(left, bottom, right, top);
@@ -247,15 +247,15 @@ void CDrawStrandControl::OnPaint()
 
    bool bDoesProfileCurveUpwards = (0 < (precamber + thickening) ? true : false);
 
-   Float64 wy = Max(box[etStart].Height(), box[etEnd].Height(), profileBox.Height());
+   Float64 wy = Max(box[pgsTypes::metStart].Height(), box[pgsTypes::metEnd].Height(), profileBox.Height());
    Float64 woy;
    if (bDoesProfileCurveUpwards)
    {
-      woy = Max(box[etStart].Bottom(), box[etEnd].Bottom(), profileBox.Bottom());
+      woy = Max(box[pgsTypes::metStart].Bottom(), box[pgsTypes::metEnd].Bottom(), profileBox.Bottom());
    }
    else
    {
-      woy = Min(box[etStart].Top(), box[etEnd].Top(), profileBox.Top());
+      woy = Min(box[pgsTypes::metStart].Top(), box[pgsTypes::metEnd].Top(), profileBox.Top());
    }
 
    WBFL::Graphing::PointMapper leftMapper;
@@ -317,8 +317,8 @@ void CDrawStrandControl::OnPaint()
 
    const SectionDrawingTools tools{ nullptr, nullptr, nullptr, &void_brush };
    DrawSection(&dc, leftMapper, m_Section[pgsTypes::metStart]->GetShape(), tools);
-   DrawShape(&dc,centerMapper,m_Profile);
-   Draw(&dc,centerMapper,m_BottomFlangeProfile,FALSE);
+   PGS::Drawing::DrawPolygon(&dc,centerMapper,m_Profile->GetPolyPoints());
+   PGS::Drawing::DrawPolyline(&dc,centerMapper,m_BottomFlangeProfile);
    DrawSection(&dc, rightMapper, m_Section[pgsTypes::metEnd]->GetShape(), tools);
 
    DrawStrands(&dc, leftMapper, centerMapper, rightMapper);
@@ -329,7 +329,7 @@ void CDrawStrandControl::OnPaint()
    dc.SelectObject(pOldBrush);
 }
 
-void CDrawStrandControl::CreateSegmentProfiles(IShape** ppShape,IPoint2dCollection** ppPoints)
+std::pair<std::shared_ptr<WBFL::Geometry::Shape>,std::vector<WBFL::Geometry::Point2d>> CDrawStrandControl::CreateSegmentProfiles()
 {
    const CSplicedGirderData* pSplicedGirder = m_pSegment->GetGirder();
    CSegmentKey segmentKey(m_pSegment->GetSegmentKey());
@@ -337,55 +337,8 @@ void CDrawStrandControl::CreateSegmentProfiles(IShape** ppShape,IPoint2dCollecti
    
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IGirder,pGirder);
-   pGirder->GetSegmentProfile(segmentKey,pSplicedGirder,false/*don't include closure joint*/,ppShape);
-   pGirder->GetSegmentBottomFlangeProfile(segmentKey,pSplicedGirder,false/*don't include closure joint*/,ppPoints);
-}
-
-void CDrawStrandControl::DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IShape* pShape)
-{
-   CComPtr<IPoint2dCollection> polypoints;
-   pShape->get_PolyPoints(&polypoints);
-
-   Draw(pDC,mapper,polypoints,TRUE);
-}
-
-void CDrawStrandControl::Draw(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IPoint2dCollection* pPolyPoints,BOOL bPolygon)
-{
-   IndexType nPoints;
-   pPolyPoints->get_Count(&nPoints);
-
-   IPoint2d** points = new IPoint2d*[nPoints];
-
-   CComPtr<IEnumPoint2d> enum_points;
-   pPolyPoints->get__Enum(&enum_points);
-
-   ULONG nFetched;
-   enum_points->Next((ULONG)nPoints,points,&nFetched);
-   ATLASSERT(nFetched == nPoints);
-
-   CPoint* dev_points = new CPoint[nPoints];
-   for ( IndexType i = 0; i < nPoints; i++ )
-   {
-      LONG dx,dy;
-      WBFL::Graphing::Point point;
-      points[i]->Location(&point.X(), &point.Y());
-      mapper.WPtoDP(point,&dx,&dy);
-      dev_points[i] = CPoint(dx,dy);
-
-      points[i]->Release();
-   }
-
-   if ( bPolygon )
-   {
-      pDC->Polygon(dev_points,(int)nPoints);
-   }
-   else
-   {
-      pDC->Polyline(dev_points,(int)nPoints);
-   }
-
-   delete[] points;
-   delete[] dev_points;
+   return { pGirder->GetSegmentProfile(segmentKey,pSplicedGirder,false/*don't include closure joint*/),
+            pGirder->GetSegmentBottomFlangeProfile(segmentKey,pSplicedGirder,false/*don't include closure joint*/) };
 }
 
 void CDrawStrandControl::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& leftMapper, WBFL::Graphing::PointMapper& centerMapper, WBFL::Graphing::PointMapper& rightMapper)
@@ -571,22 +524,16 @@ void CDrawStrandControl::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& left
             pDC->SelectObject(&strandBrush);
          }
 
-         CComPtr<IPoint2dCollection> profile; // profile points in Girder Path Coordinates
-         pStrandGeom->GetStrandProfile(m_pSegment, m_pStrands, strandRow.m_StrandType, strandIdx[strandRow.m_StrandType], &profile);
+         const auto profile = pStrandGeom->GetStrandProfile(m_pSegment, m_pStrands, strandRow.m_StrandType, strandIdx[strandRow.m_StrandType]); // profile points in Girder Path Coordinates
          strandIdx[strandRow.m_StrandType] += nStrandsPerGridPoint;
          // The number of strands and the strand spacing dimensions can be inconsistent
          // so we have to protected against having and index that is beyond the array bounds
          strandIdx[strandRow.m_StrandType] = Min(nStrandsDefined[strandRow.m_StrandType]-1, strandIdx[strandRow.m_StrandType]);
 
-         CComPtr<IPoint2d> pnt;
-         IndexType nPoints;
-         profile->get_Count(&nPoints);
+         IndexType nPoints = profile.size();
          for (IndexType idx = 0; idx < nPoints; idx++)
          {
-            pnt.Release();
-            profile->get_Item(idx, &pnt);
-            Float64 z, y;
-            pnt->Location(&z, &y);
+            auto [z,y] = profile[idx].GetLocation();
 
             centerMapper.WPtoDP(z, y, &dx, &dy);
             if (idx == 0)
@@ -654,12 +601,11 @@ void CDrawStrandControl::DrawTendons(CDC* pDC, WBFL::Graphing::PointMapper& left
 
          for (WebIndexType webIdx = 0; webIdx < nWebs; webIdx++)
          {
-            CComPtr<IPoint3d> pnt;
-            pSegmentTendonGeometry->GetSegmentDuctPoint(vPoi[i], m_pSegment, pDuct, &pnt);
+            auto pnt = pSegmentTendonGeometry->GetSegmentDuctPoint3d(vPoi[i], m_pSegment, pDuct);
 
             Float64 X, Y;
-            pnt->get_X(&X);
-            pnt->get_Y(&Y);
+            X = pnt.X();
+            Y = pnt.Y();
 
             if (webIdx != 0)
             {
@@ -683,18 +629,12 @@ void CDrawStrandControl::DrawTendons(CDC* pDC, WBFL::Graphing::PointMapper& left
       // Draw in the segment profile
       //
 
-      CComPtr<IPoint2dCollection> profile; // profile points in Girder Path Coordinates
-      pSegmentTendonGeometry->GetDuctCenterline(m_pSegment->GetSegmentKey(), m_pSegment, pDuct, &profile);
+      const auto profile = pSegmentTendonGeometry->GetDuctCenterline(m_pSegment->GetSegmentKey(), m_pSegment, pDuct); // profile points in Girder Path Coordinates
 
-      CComPtr<IPoint2d> pnt;
-      IndexType nPoints;
-      profile->get_Count(&nPoints);
+      IndexType nPoints = profile.size();
       for (IndexType idx = 0; idx < nPoints; idx++)
       {
-         pnt.Release();
-         profile->get_Item(idx, &pnt);
-         Float64 z, y;
-         pnt->Location(&z, &y);
+         auto [z,y] = profile[idx].GetLocation();
 
          centerMapper.WPtoDP(z, y, &dx, &dy);
          if (idx == 0)

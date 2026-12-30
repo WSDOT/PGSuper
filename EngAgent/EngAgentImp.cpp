@@ -2050,12 +2050,11 @@ Float64 CEngAgentImp::GetGirderTendonVerticalForce(const pgsPointOfInterest& poi
       {
          Float64 Fpt = GetGirderTendonForce(poi, intervalIdx, intervalTime, tendonIdx, true, true, pgsTypes::StrengthI, INVALID_INDEX);
 
-         CComPtr<IVector3d> slope;
-         pTendonGeom->GetGirderTendonSlope(poi, tendonIdx, &slope);
+         auto slope = pTendonGeom->GetGirderTendonSlope(poi, tendonIdx);
 
          Float64 Y, Z;
-         slope->get_Y(&Y);
-         slope->get_Z(&Z);
+         Y = slope.Y();
+         Z = slope.Z();
 
          Vp += Fpt*Y / sqrt(Y*Y + Z*Z);
       }
@@ -2090,12 +2089,11 @@ Float64 CEngAgentImp::GetSegmentTendonVerticalForce(const pgsPointOfInterest& po
       {
          Float64 Fpt = GetSegmentTendonForce(poi, intervalIdx, intervalTime, tendonIdx, true, true, pgsTypes::StrengthI, INVALID_INDEX);
 
-         CComPtr<IVector3d> slope;
-         pTendonGeom->GetSegmentTendonSlope(poi, tendonIdx, &slope);
+         auto slope = pTendonGeom->GetSegmentTendonSlope(poi, tendonIdx);
 
          Float64 Y, Z;
-         slope->get_Y(&Y);
-         slope->get_Z(&Z);
+         Y = slope.Y();
+         Z = slope.Z();
 
          Vp += Fpt*Y / sqrt(Y*Y + Z*Z);
       }
@@ -2171,15 +2169,13 @@ Int32 CEngAgentImp::CheckCurvatureRequirements(const pgsPointOfInterest& poi) co
 
    GET_IFACE(IRoadway,pAlignment);
 
-   CComPtr<IDirection> start_brg, end_brg;
-   pAlignment->GetBearing(start_station,&start_brg);
-   pAlignment->GetBearing(end_station,  &end_brg);
+   WBFL::COGO::Direction start_brg, end_brg;
+   start_brg = pAlignment->GetBearing(start_station);
+   end_brg = pAlignment->GetBearing(end_station);
 
-   CComPtr<IAngle> subtended_angle;
-   end_brg->AngleBetween(start_brg,&subtended_angle);
+   auto subtended_angle = end_brg.AngleBetween(start_brg);
 
-   Float64 delta;
-   subtended_angle->get_Value(&delta);
+   Float64 delta = subtended_angle.GetValue();
    delta = ToDegrees(fabs(delta));
 
    if ( 180 < delta )
@@ -2376,10 +2372,8 @@ Int32 CEngAgentImp::CheckParallelGirderRequirements(const pgsPointOfInterest& po
    {
       // direction is measured 0 to 2pi, we want it measured between 0 and +/- pi.
       // if angle is greater than pi, convert it to 2pi - angle
-      CComPtr<IDirection> objDirection;
-      pBridge->GetSegmentBearing(CSegmentKey(segmentKey.groupIndex,0,segIdx),&objDirection);
-      Float64 dir_of_prev_girder;
-      objDirection->get_Value(&dir_of_prev_girder);
+      auto objDirection = pBridge->GetSegmentBearing(CSegmentKey(segmentKey.groupIndex,0,segIdx));
+      Float64 dir_of_prev_girder = objDirection.GetValue();
 
       if ( M_PI < dir_of_prev_girder )
       {
@@ -2389,10 +2383,8 @@ Int32 CEngAgentImp::CheckParallelGirderRequirements(const pgsPointOfInterest& po
       Float64 maxAngularDifference = -DBL_MAX;
       for ( GirderIndexType gdrIdx = 1; gdrIdx < nGirders; gdrIdx++ )
       {
-         objDirection.Release();
-         pBridge->GetSegmentBearing(CSegmentKey(segmentKey.groupIndex,gdrIdx,segIdx),&objDirection);
-         Float64 dir_of_this_girder;
-         objDirection->get_Value(&dir_of_this_girder);
+         objDirection = pBridge->GetSegmentBearing(CSegmentKey(segmentKey.groupIndex,gdrIdx,segIdx));
+         Float64 dir_of_this_girder = objDirection.GetValue();
 
          if ( M_PI < dir_of_this_girder )
          {

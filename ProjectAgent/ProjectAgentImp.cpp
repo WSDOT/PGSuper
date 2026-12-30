@@ -458,9 +458,6 @@ CProjectAgentImp::CProjectAgentImp()
 
    m_BridgeStabilityStatusItemID = INVALID_ID;
 
-   m_objAngle.CoCreateInstance(CLSID_Angle);
-   m_objDirection.CoCreateInstance(CLSID_Direction);
-
    m_LoadManager.SetTimelineManager(m_BridgeDescription.GetTimelineManager());
 
    m_bUpdateUserDefinedLoads = false;
@@ -12872,7 +12869,7 @@ UINT CProjectAgentImp::Orientation(LPCTSTR lpszOrientation)
 
    if (strOrientation.IsEmpty())
    {
-      VALIDATE_INVALID;
+      return VALIDATE_INVALID;
    }
 
    if ( strOrientation == _T("NORMAL") || (strOrientation.GetLength() == 1 && strOrientation[0] == 'N') )
@@ -12880,28 +12877,30 @@ UINT CProjectAgentImp::Orientation(LPCTSTR lpszOrientation)
       return VALIDATE_SUCCESS;
    }
 
-   HRESULT hr_angle = m_objAngle->FromString(CComBSTR(strOrientation));
-   if ( SUCCEEDED(hr_angle) )
+   // The text is either a skew angle or a direction. FromString throws if the text can't be read.
+   const std::_tstring orientation(strOrientation);
+   try
    {
-      Float64 value;
-      m_objAngle->get_Value(&value);
-      if ( value < -MAX_SKEW_ANGLE || MAX_SKEW_ANGLE < value )
-      {
-         return VALIDATE_SKEW_ANGLE;
-      }
-      else
-      {
-         return VALIDATE_SUCCESS;
-      }
+      WBFL::COGO::Angle angle;
+      angle.FromString(orientation);
+      const Float64 value = angle.GetValue();
+      return (value < -MAX_SKEW_ANGLE || MAX_SKEW_ANGLE < value) ? VALIDATE_SKEW_ANGLE : VALIDATE_SUCCESS;
+   }
+   catch (const WBFL::COGO::XCoordGeom&)
+   {
+      // not an angle, it can still be a direction
    }
 
-   HRESULT hr_direction = m_objDirection->FromString(CComBSTR( strOrientation ));
-   if ( SUCCEEDED(hr_direction) )
+   try
    {
+      WBFL::COGO::Direction direction;
+      direction.FromString(orientation);
       return VALIDATE_SUCCESS;
    }
-
-   return VALIDATE_INVALID;
+   catch (const WBFL::COGO::XCoordGeom&)
+   {
+      return VALIDATE_INVALID;
+   }
 }
 
 

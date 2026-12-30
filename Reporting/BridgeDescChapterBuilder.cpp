@@ -51,7 +51,6 @@
 #include <Materials/Materials.h>
 #include <LRFD\LRFD.h>
 
-#include <WBFLCogo.h>
 
 using namespace WBFL::Reporter;
 
@@ -212,12 +211,7 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
 
    INIT_UV_PROTOTYPE(LengthUnitValue, length, pDisplayUnits->GetAlignmentLengthUnit(), false);
 
-   CComPtr<IDirectionDisplayUnitFormatter> direction_formatter;
-   direction_formatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
-   direction_formatter->put_BearingFormat(VARIANT_TRUE);
 
-   CComPtr<IAngleDisplayUnitFormatter> angle_formatter;
-   angle_formatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
 
    pPara = new Paragraph(StyleManager::GetHeadingStyle());
    *pChapter << pPara;
@@ -230,9 +224,8 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
 
    *pPara << _T("Name: ") << alignment.Name << rptNewLine;
 
-   CComBSTR bstrBearing;
-   direction_formatter->Format(alignment.Direction, CComBSTR("&deg;,\',\""), &bstrBearing);
-   *pPara << _T("Direction: ") << RPT_BEARING(OLE2T(bstrBearing)) << rptNewLine;
+   const std::_tstring strBearing = WBFL::COGO::Direction(alignment.Direction).AsString(_T("&deg;,\',\""));
+   *pPara << _T("Direction: ") << RPT_BEARING(strBearing) << rptNewLine;
 
    *pPara << _T("Ref. Point: ") << WBFL::Reporter::Station(alignment.RefStation, &pDisplayUnits->GetStationFormat())
       << _T(" ")
@@ -431,48 +424,46 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
 
       (*pTable)(row++, col) << _T("Curve ") << col;
 
-      CComPtr<ICompoundCurve> hc;
+      std::shared_ptr<const WBFL::COGO::CompoundCurve> hc;
 
-      CComPtr<IDirection> bkTangent;
-      CComPtr<IDirection> fwdTangent;
+      WBFL::COGO::Direction bkTangent;
+      WBFL::COGO::Direction fwdTangent;
       if (IsZero(hc_data.Radius))
       {
-         pRoadway->GetBearing(hc_data.PIStation - WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Feet), &bkTangent);
-         pRoadway->GetBearing(hc_data.PIStation + WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Feet), &fwdTangent);
+         bkTangent = pRoadway->GetBearing(hc_data.PIStation - WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Feet));
+         fwdTangent = pRoadway->GetBearing(hc_data.PIStation + WBFL::Units::ConvertToSysUnits(1.0, WBFL::Units::Measure::Feet));
       }
       else
       {
-         pRoadway->GetCurve(hcIdx, pgsTypes::pcGlobal, &hc);
-         hc->get_BkTangentBrg(&bkTangent);
-         hc->get_FwdTangentBrg(&fwdTangent);
+         hc = pRoadway->GetCurve(hcIdx, pgsTypes::pcGlobal);
+         bkTangent = hc->GetBackTangentBearing();
+         fwdTangent = hc->GetForwardTangentBearing();
       }
 
-      Float64 bk_tangent_value;
-      bkTangent->get_Value(&bk_tangent_value);
+      Float64 bk_tangent_value = bkTangent.GetValue();
 
-      CComBSTR bstrBkTangent;
-      direction_formatter->Format(bk_tangent_value, CComBSTR("&deg;,\',\""), &bstrBkTangent);
-      (*pTable)(row++, col) << RPT_BEARING(OLE2T(bstrBkTangent));
+      const std::_tstring strBkTangent = WBFL::COGO::Direction(bk_tangent_value).AsString(_T("&deg;,\',\""));
+      (*pTable)(row++, col) << RPT_BEARING(strBkTangent);
 
       if (bHasEntrySpirals || bHasExitSpirals)
       {
-         Float64 back_tangent_length;
-         hc->get_BkTangentLength(&back_tangent_length);
-         (*pTable)(row++, col) << length.SetValue(back_tangent_length);
+         if (hc)
+            (*pTable)(row++, col) << length.SetValue(hc->GetBackTangentLength());
+         else
+            (*pTable)(row++, col) << _T("-"); // a change of direction without a curve
       }
 
-      Float64 fwd_tangent_value;
-      fwdTangent->get_Value(&fwd_tangent_value);
+      Float64 fwd_tangent_value = fwdTangent.GetValue();
 
-      CComBSTR bstrFwdTangent;
-      direction_formatter->Format(fwd_tangent_value, CComBSTR("&deg;,\',\""), &bstrFwdTangent);
-      (*pTable)(row++, col) << RPT_BEARING(OLE2T(bstrFwdTangent));
+      const std::_tstring strFwdTangent = WBFL::COGO::Direction(fwd_tangent_value).AsString(_T("&deg;,\',\""));
+      (*pTable)(row++, col) << RPT_BEARING(strFwdTangent);
 
       if (bHasEntrySpirals || bHasExitSpirals)
       {
-         Float64 fwd_tangent_length;
-         hc->get_FwdTangentLength(&fwd_tangent_length);
-         (*pTable)(row++, col) << length.SetValue(fwd_tangent_length);
+         if (hc)
+            (*pTable)(row++, col) << length.SetValue(hc->GetForwardTangentLength());
+         else
+            (*pTable)(row++, col) << _T("-"); // a change of direction without a curve
       }
 
       // Curve stations
@@ -577,24 +568,21 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
          }
       }
 
-      CComPtr<IAngle> delta;
+      WBFL::COGO::Angle delta;
       Float64 delta_value;
-      CComBSTR bstrDelta;
+      std::_tstring strDelta;
 
 
       if (bHasEntrySpirals || bHasExitSpirals)
       {
-         delta.Release();
-         hc->get_CurveAngle(&delta);
-         delta->get_Value(&delta_value);
+         delta = hc->GetCurveAngle();
+         delta_value = delta.GetValue();
 
-         CurveDirectionType direction;
-         hc->get_Direction(&direction);
-         delta_value *= (direction == cdRight ? -1 : 1);
+         const auto direction = hc->GetCurveDirection();
+         delta_value *= (direction == WBFL::COGO::CurveDirection::Right ? -1 : 1);
 
-         angle_formatter->put_Signed(VARIANT_FALSE);
-         angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDelta);
-         (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDelta));
+         strDelta = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""));
+         (*pTable)(row++, col) << RPT_ANGLE(strDelta);
       }
 
       if (bHasEntrySpirals)
@@ -619,51 +607,39 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
          else
          {
             (*pTable)(row++, col) << length.SetValue(hc_data.EntrySpiral);
-            delta.Release();
-            SpiralType spiralType = spEntry;
-            hc->get_SpiralAngle(spiralType, &delta);
-            delta->get_Value(&delta_value);
-            angle_formatter->put_Signed(VARIANT_FALSE);
-            angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDelta);
-            (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDelta));
+            const auto spiralType = WBFL::COGO::CompoundCurve::SpiralLocation::Entry;
+            delta = hc->GetSpiralAngle(spiralType);
+            delta_value = delta.GetValue();
+            strDelta = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""));
+            (*pTable)(row++, col) << RPT_ANGLE(strDelta);
 
-            delta.Release();
-            hc->get_DE(spiralType, &delta);
-            delta->get_Value(&delta_value);
-            angle_formatter->put_Signed(VARIANT_TRUE);
-            angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDelta);
-            (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDelta));
+            delta = hc->GetDE(spiralType);
+            delta_value = delta.GetValue();
+            strDelta = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""), true);
+            (*pTable)(row++, col) << RPT_ANGLE(strDelta);
 
-            delta.Release();
-            hc->get_DF(spiralType, &delta);
-            delta->get_Value(&delta_value);
-            angle_formatter->put_Signed(VARIANT_TRUE);
-            angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDelta);
-            (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDelta));
+            delta = hc->GetDF(spiralType);
+            delta_value = delta.GetValue();
+            strDelta = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""), true);
+            (*pTable)(row++, col) << RPT_ANGLE(strDelta);
 
-            delta.Release();
-            hc->get_DH(spiralType, &delta);
-            delta->get_Value(&delta_value);
-            angle_formatter->put_Signed(VARIANT_TRUE);
-            angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDelta);
-            (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDelta));
+            delta = hc->GetDH(spiralType);
+            delta_value = delta.GetValue();
+            strDelta = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""), true);
+            (*pTable)(row++, col) << RPT_ANGLE(strDelta);
 
-            Float64 longTangent, shortTangent;
-            hc->get_LongTangent(spiralType, &longTangent);
-            hc->get_ShortTangent(spiralType, &shortTangent);
+            const Float64 longTangent = hc->GetLongTangent(spiralType);
+            const Float64 shortTangent = hc->GetShortTangent(spiralType);
             (*pTable)(row++, col) << length.SetValue(longTangent);
             (*pTable)(row++, col) << length.SetValue(shortTangent);
-            Float64 long_chord;
-            hc->get_SpiralChord(spiralType, &long_chord);
+            const Float64 long_chord = hc->GetSpiralChord(spiralType);
             (*pTable)(row++, col) << length.SetValue(long_chord);
-            Float64 X, Y;
-            hc->get_X(spiralType, &X);
-            hc->get_Y(spiralType, &Y);
+            const Float64 X = hc->GetX(spiralType);
+            const Float64 Y = hc->GetY(spiralType);
             (*pTable)(row++, col) << length.SetValue(X);
             (*pTable)(row++, col) << length.SetValue(Y);
-            Float64 Q, T;
-            hc->get_Q(spiralType, &Q);
-            hc->get_T(spiralType, &T);
+            const Float64 Q = hc->GetQ(spiralType);
+            const Float64 T = hc->GetT(spiralType);
             (*pTable)(row++, col) << length.SetValue(Q);
             (*pTable)(row++, col) << length.SetValue(T);
          }
@@ -691,42 +667,31 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
          }
          else
          {
-            delta.Release();
-            hc->get_CircularCurveAngle(&delta);
-            delta->get_Value(&delta_value);
+            delta = hc->GetCircularCurveAngle();
+            delta_value = delta.GetValue();
 
-            CurveDirectionType direction;
-            hc->get_Direction(&direction);
+            const auto direction = hc->GetCurveDirection();
 
-            delta_value *= (direction == cdRight ? -1 : 1);
-            bstrDelta.Empty();
-            angle_formatter->put_Signed(VARIANT_FALSE);
-            angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDelta);
+            delta_value *= (direction == WBFL::COGO::CurveDirection::Right ? -1 : 1);
+            strDelta = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""));
 
-            CComBSTR bstrDC;
-            delta.Release();
-            hc->get_DegreeCurvature(WBFL::Units::ConvertToSysUnits(100.0, WBFL::Units::Measure::Feet), dcHighway, &delta);
-            delta->get_Value(&delta_value);
-            angle_formatter->put_Signed(VARIANT_TRUE);
-            angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDC);
+            std::_tstring strDC;
+            delta = hc->GetDegreeOfCurvature(WBFL::Units::ConvertToSysUnits(100.0, WBFL::Units::Measure::Feet), WBFL::COGO::DegreeCurvature::Highway);
+            delta_value = delta.GetValue();
+            strDC = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""), true);
 
-            Float64 tangent;
-            hc->get_Tangent(&tangent);
+            const Float64 tangent = hc->GetTangent();
 
-            Float64 curve_length;
-            hc->get_CurveLength(&curve_length);
+            const Float64 curve_length = hc->GetCurveLength();
 
-            Float64 external;
-            hc->get_External(&external);
+            const Float64 external = hc->GetExternal();
 
-            Float64 chord;
-            hc->get_Chord(&chord);
+            const Float64 chord = hc->GetChord();
 
-            Float64 mid_ordinate;
-            hc->get_MidOrdinate(&mid_ordinate);
+            const Float64 mid_ordinate = hc->GetMidOrdinate();
 
-            (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDelta));
-            (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDC));
+            (*pTable)(row++, col) << RPT_ANGLE(strDelta);
+            (*pTable)(row++, col) << RPT_ANGLE(strDC);
             (*pTable)(row++, col) << length.SetValue(hc_data.Radius);
             (*pTable)(row++, col) << length.SetValue(tangent);
             (*pTable)(row++, col) << length.SetValue(curve_length);
@@ -759,54 +724,42 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
          else
          {
             (*pTable)(row++, col) << length.SetValue(hc_data.ExitSpiral);
-            delta.Release();
-            SpiralType spiralType = spExit;
-            hc->get_SpiralAngle(spiralType, &delta);
-            delta->get_Value(&delta_value);
-            angle_formatter->put_Signed(VARIANT_FALSE);
-            angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDelta);
-            (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDelta));
+            const auto spiralType = WBFL::COGO::CompoundCurve::SpiralLocation::Exit;
+            delta = hc->GetSpiralAngle(spiralType);
+            delta_value = delta.GetValue();
+            strDelta = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""));
+            (*pTable)(row++, col) << RPT_ANGLE(strDelta);
 
-            delta.Release();
-            hc->get_DE(spiralType, &delta);
-            delta->get_Value(&delta_value);
-            angle_formatter->put_Signed(VARIANT_TRUE);
-            angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDelta);
-            (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDelta));
+            delta = hc->GetDE(spiralType);
+            delta_value = delta.GetValue();
+            strDelta = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""), true);
+            (*pTable)(row++, col) << RPT_ANGLE(strDelta);
 
-            delta.Release();
-            hc->get_DF(spiralType, &delta);
-            delta->get_Value(&delta_value);
-            angle_formatter->put_Signed(VARIANT_TRUE);
-            angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDelta);
-            (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDelta));
+            delta = hc->GetDF(spiralType);
+            delta_value = delta.GetValue();
+            strDelta = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""), true);
+            (*pTable)(row++, col) << RPT_ANGLE(strDelta);
 
-            delta.Release();
-            hc->get_DH(spiralType, &delta);
-            delta->get_Value(&delta_value);
-            angle_formatter->put_Signed(VARIANT_TRUE);
-            angle_formatter->Format(delta_value, CComBSTR("°,\',\""), &bstrDelta);
-            (*pTable)(row++, col) << RPT_ANGLE(OLE2T(bstrDelta));
+            delta = hc->GetDH(spiralType);
+            delta_value = delta.GetValue();
+            strDelta = WBFL::COGO::Angle(delta_value).AsString(_T("&deg;,\',\""), true);
+            (*pTable)(row++, col) << RPT_ANGLE(strDelta);
 
-            Float64 longTangent, shortTangent;
-            hc->get_LongTangent(spiralType, &longTangent);
-            hc->get_ShortTangent(spiralType, &shortTangent);
+            const Float64 longTangent = hc->GetLongTangent(spiralType);
+            const Float64 shortTangent = hc->GetShortTangent(spiralType);
             (*pTable)(row++, col) << length.SetValue(longTangent);
             (*pTable)(row++, col) << length.SetValue(shortTangent);
 
-            Float64 long_chord;
-            hc->get_SpiralChord(spiralType, &long_chord);
+            const Float64 long_chord = hc->GetSpiralChord(spiralType);
             (*pTable)(row++, col) << length.SetValue(long_chord);
 
-            Float64 X, Y;
-            hc->get_X(spiralType, &X);
-            hc->get_Y(spiralType, &Y);
+            const Float64 X = hc->GetX(spiralType);
+            const Float64 Y = hc->GetY(spiralType);
             (*pTable)(row++, col) << length.SetValue(X);
             (*pTable)(row++, col) << length.SetValue(Y);
 
-            Float64 Q, T;
-            hc->get_Q(spiralType, &Q);
-            hc->get_T(spiralType, &T);
+            const Float64 Q = hc->GetQ(spiralType);
+            const Float64 T = hc->GetT(spiralType);
             (*pTable)(row++, col) << length.SetValue(Q);
             (*pTable)(row++, col) << length.SetValue(T);
          }
@@ -814,13 +767,14 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
 
       // Key Points
       row++; // heading row
-      CComPtr<IPoint2d> pnt;
+      WBFL::Geometry::Point2d pnt;
       Float64 x, y;
 
       if (IsZero(hc_data.Radius))
       {
          if (bHasEntrySpirals)
          {
+            (*pTable)(row++, col) << _T("-");
             (*pTable)(row++, col) << _T("-");
             (*pTable)(row++, col) << _T("-");
          }
@@ -843,8 +797,8 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
 
             if (bHasCircularCurves)
             {
-               hc->get_TS(&pnt);
-               pnt->Location(&x, &y);
+               pnt = hc->GetTS();
+               std::tie(x,y) = pnt.GetLocation();
                (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
             }
          }
@@ -852,19 +806,16 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
          {
             if (bHasEntrySpirals)
             {
-               pnt.Release();
-               hc->get_TS(&pnt);
-               pnt->Location(&x, &y);
+               pnt = hc->GetTS();
+               std::tie(x,y) = pnt.GetLocation();
                (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
 
-               pnt.Release();
-               hc->get_SPI(spEntry, &pnt);
-               pnt->Location(&x, &y);
+               pnt = hc->GetSPI(WBFL::COGO::CompoundCurve::SpiralLocation::Entry);
+               std::tie(x,y) = pnt.GetLocation();
                (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
 
-               pnt.Release();
-               hc->get_SC(&pnt);
-               pnt->Location(&x, &y);
+               pnt = hc->GetSC();
+               std::tie(x,y) = pnt.GetLocation();
                (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
             }
 
@@ -877,9 +828,8 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
 
       if (!IsZero(hc_data.Radius))
       {
-         pnt.Release();
-         hc->get_PI(&pnt);
-         pnt->Location(&x, &y);
+         pnt = hc->GetPI();
+         std::tie(x,y) = pnt.GetLocation();
          (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
       }
 
@@ -904,9 +854,8 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
          {
             if (bHasCircularCurves)
             {
-               pnt.Release();
-               hc->get_ST(&pnt);
-               pnt->Location(&x, &y);
+               pnt = hc->GetST();
+               std::tie(x,y) = pnt.GetLocation();
                (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
             }
 
@@ -926,19 +875,16 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
 
             if (bHasExitSpirals)
             {
-               pnt.Release();
-               hc->get_CS(&pnt);
-               pnt->Location(&x, &y);
+               pnt = hc->GetCS();
+               std::tie(x,y) = pnt.GetLocation();
                (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
 
-               pnt.Release();
-               hc->get_SPI(spExit, &pnt);
-               pnt->Location(&x, &y);
+               pnt = hc->GetSPI(WBFL::COGO::CompoundCurve::SpiralLocation::Exit);
+               std::tie(x,y) = pnt.GetLocation();
                (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
 
-               pnt.Release();
-               hc->get_ST(&pnt);
-               pnt->Location(&x, &y);
+               pnt = hc->GetST();
+               std::tie(x,y) = pnt.GetLocation();
                (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
             }
          }
@@ -952,9 +898,8 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
          }
          else
          {
-            pnt.Release();
-            hc->get_CCC(&pnt);
-            pnt->Location(&x, &y);
+            pnt = hc->GetCCC();
+            std::tie(x,y) = pnt.GetLocation();
             (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
          }
       }
@@ -967,9 +912,8 @@ void write_alignment_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared
          }
          else
          {
-            pnt.Release();
-            hc->get_CC(&pnt);
-            pnt->Location(&x, &y);
+            pnt = hc->GetCC();
+            std::tie(x,y) = pnt.GetLocation();
             (*pTable)(row, col) << length.SetValue(x) << _T(", "); (*pTable)(row++, col) << length.SetValue(y);
          }
       }
@@ -1087,80 +1031,56 @@ void write_profile_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_p
       }
       else
       {
-         CComPtr<IVerticalCurve> vc;
-         pRoadway->GetVertCurve(col-1,&vc);
+         auto vc = pRoadway->GetVertCurve(col-1);
 
-         CComPtr<IProfilePoint> bvc;
-         vc->get_BVC(&bvc);
+         const WBFL::COGO::ProfilePoint bvc = vc->GetBVC();
 
-         CComPtr<IStation> bvc_station;
-         bvc->get_Station(&bvc_station);
+         const WBFL::COGO::Station bvc_station = bvc.GetStation();
 
-         Float64 bvc_station_value;
-         bvc_station->get_Value(&bvc_station_value);
+         Float64 bvc_station_value = bvc_station.GetValue();
 
-         Float64 bvc_elevation;
-         bvc->get_Elevation(&bvc_elevation);
+         const Float64 bvc_elevation = bvc.GetElevation();
 
 
-         CComPtr<IProfilePoint> pvi;
-         vc->get_PVI(&pvi);
+         const WBFL::COGO::ProfilePoint pvi = vc->GetPVI();
 
-         CComPtr<IStation> pvi_station;
-         pvi->get_Station(&pvi_station);
+         const WBFL::COGO::Station pvi_station = pvi.GetStation();
 
-         Float64 pvi_station_value;
-         pvi_station->get_Value(&pvi_station_value);
+         Float64 pvi_station_value = pvi_station.GetValue();
 
-         Float64 pvi_elevation;
-         pvi->get_Elevation(&pvi_elevation);
+         const Float64 pvi_elevation = pvi.GetElevation();
 
 
-         CComPtr<IProfilePoint> evc;
-         vc->get_EVC(&evc);
+         const WBFL::COGO::ProfilePoint evc = vc->GetEVC();
 
-         CComPtr<IStation> evc_station;
-         evc->get_Station(&evc_station);
+         const WBFL::COGO::Station evc_station = evc.GetStation();
 
-         Float64 evc_station_value;
-         evc_station->get_Value(&evc_station_value);
+         Float64 evc_station_value = evc_station.GetValue();
 
-         Float64 evc_elevation;
-         evc->get_Elevation(&evc_elevation);
+         const Float64 evc_elevation = evc.GetElevation();
 
-         Float64 g1,g2;
-         vc->get_EntryGrade(&g1);
-         vc->get_ExitGrade(&g2);
+         const Float64 g1 = vc->GetEntryGrade();
+         const Float64 g2 = vc->GetExitGrade();
 
-         Float64 L1,L2, Length;
-         vc->get_L1(&L1);
-         vc->get_L2(&L2);
-         CComQIPtr<IProfileElement> element(vc);
-         element->GetLength(&Length);
+         const Float64 L1 = vc->GetL1();
+         const Float64 L2 = vc->GetL2();
+         const Float64 Length = vc->GetLength();
 
-         CComPtr<IProfilePoint> high;
-         vc->get_HighPoint(&high);
+         const WBFL::COGO::ProfilePoint high = vc->GetHighPoint();
 
-         CComPtr<IStation> high_station;
-         high->get_Station(&high_station);
+         const WBFL::COGO::Station high_station = high.GetStation();
 
-         Float64 high_station_value;
-         high_station->get_Value(&high_station_value);
+         Float64 high_station_value = high_station.GetValue();
 
-         Float64 high_elevation;
-         high->get_Elevation(&high_elevation);
+         const Float64 high_elevation = high.GetElevation();
 
-         CComPtr<IProfilePoint> low;
-         vc->get_LowPoint(&low);
+         const WBFL::COGO::ProfilePoint low = vc->GetLowPoint();
 
-         CComPtr<IStation> low_station;
-         low->get_Station(&low_station);
+         const WBFL::COGO::Station low_station = low.GetStation();
 
-         Float64 low_station_value;
-         low_station->get_Value(&low_station_value);
+         Float64 low_station_value = low_station.GetValue();
 
-         Float64 low_elevation;
-         low->get_Elevation(&low_elevation);
+         const Float64 low_elevation = low.GetElevation();
 
          (*pTable)(row++,col) << WBFL::Reporter::Station(bvc_station_value, &pDisplayUnits->GetStationFormat());
          (*pTable)(row++,col) << length.SetValue(bvc_elevation);
@@ -2120,13 +2040,7 @@ void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
 
    INIT_UV_PROTOTYPE( LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
 
-   CComPtr<IAngleDisplayUnitFormatter> angle_formatter;
-   angle_formatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
-   angle_formatter->put_Signed(VARIANT_FALSE);
 
-   CComPtr<IDirectionDisplayUnitFormatter> direction_formatter;
-   direction_formatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
-   direction_formatter->put_BearingFormat(VARIANT_TRUE);
 
    Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
@@ -2228,23 +2142,19 @@ void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
    {
       PierIndexType pierIdx = pPier->GetIndex();
 
-      CComPtr<IDirection> bearing;
-      CComPtr<IAngle> skew;
+      WBFL::COGO::Direction bearing;
+      WBFL::COGO::Angle skew;
 
-      pBridge->GetPierDirection( pierIdx, &bearing );
-      pBridge->GetPierSkew( pierIdx, &skew );
+      bearing = pBridge->GetPierDirection(pierIdx);
+      skew = pBridge->GetPierSkew(pierIdx);
 
-      Float64 skew_value;
-      skew->get_Value(&skew_value);
+      Float64 skew_value = skew.GetValue();
 
-      CComBSTR bstrAngle;
-      angle_formatter->Format(skew_value,CComBSTR("°,\',\""),&bstrAngle);
+      const std::_tstring strAngle = WBFL::COGO::Angle(skew_value).AsString(_T("&deg;,\',\""));
 
-      Float64 bearing_value;
-      bearing->get_Value(&bearing_value);
+      Float64 bearing_value = bearing.GetValue();
 
-      CComBSTR bstrBearing;
-      direction_formatter->Format(bearing_value,CComBSTR("&deg;,\',\""),&bstrBearing);
+      const std::_tstring strBearing = WBFL::COGO::Direction(bearing_value).AsString(_T("&deg;,\',\""));
 
       bool bAbutment = pPier->IsAbutment();
       (*pLayoutTable)(row1,0)     <<  LABEL_PIER_EX(bAbutment,pierIdx);
@@ -2252,8 +2162,8 @@ void write_pier_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<
       (*pConnectionTable)(row3,0) <<  LABEL_PIER_EX(bAbutment, pierIdx);
 
       (*pLayoutTable)(row1,1) << WBFL::Reporter::Station(pPier->GetStation(), &pDisplayUnits->GetStationFormat() );
-      (*pLayoutTable)(row1,2) << RPT_BEARING(OLE2T(bstrBearing));
-      (*pLayoutTable)(row1,3) << RPT_ANGLE(OLE2T(bstrAngle));
+      (*pLayoutTable)(row1,2) << RPT_BEARING(strBearing);
+      (*pLayoutTable)(row1,3) << RPT_ANGLE(strAngle);
 
       if ( pPier->IsInteriorPier() )
       {
@@ -2560,13 +2470,7 @@ void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
    INIT_UV_PROTOTYPE( LengthUnitValue, cmpdim, pDisplayUnits->GetComponentDimUnit(), false );
    INIT_UV_PROTOTYPE( LengthUnitValue, offset, pDisplayUnits->GetAlignmentLengthUnit(), true );
 
-   CComPtr<IAngleDisplayUnitFormatter> angle_formatter;
-   angle_formatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
-   angle_formatter->put_Signed(VARIANT_FALSE);
 
-   CComPtr<IDirectionDisplayUnitFormatter> direction_formatter;
-   direction_formatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
-   direction_formatter->put_BearingFormat(VARIANT_TRUE);
 
    Paragraph* pPara = new Paragraph;
    *pChapter << pPara;
@@ -2629,29 +2533,25 @@ void write_ts_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::shared_ptr<IE
       const CTemporarySupportData* pTS = pBridgeDesc->GetTemporarySupport(tsIdx);
       SupportIDType tsID = pTS->GetID();
 
-      CComPtr<IDirection> bearing;
-      CComPtr<IAngle> skew;
+      WBFL::COGO::Direction bearing;
+      WBFL::COGO::Angle skew;
 
-      pTemporarySupport->GetDirection( tsIdx, &bearing );
-      pTemporarySupport->GetSkew( tsIdx, &skew );
+      bearing = pTemporarySupport->GetDirection(tsIdx);
+      skew = pTemporarySupport->GetSkew(tsIdx);
       
-      Float64 skew_value;
-      skew->get_Value(&skew_value);
+      Float64 skew_value = skew.GetValue();
 
-      CComBSTR bstrAngle;
-      angle_formatter->Format(skew_value,CComBSTR("°,\',\""),&bstrAngle);
+      const std::_tstring strAngle = WBFL::COGO::Angle(skew_value).AsString(_T("&deg;,\',\""));
 
-      Float64 bearing_value;
-      bearing->get_Value(&bearing_value);
+      Float64 bearing_value = bearing.GetValue();
 
-      CComBSTR bstrBearing;
-      direction_formatter->Format(bearing_value,CComBSTR("&deg;,\',\""),&bstrBearing);
+      const std::_tstring strBearing = WBFL::COGO::Direction(bearing_value).AsString(_T("&deg;,\',\""));
 
       (*pLayoutTable)(layout_row, layout_col++) << _T("TS ") << LABEL_TEMPORARY_SUPPORT(tsIdx);
 
       (*pLayoutTable)(layout_row, layout_col++) << WBFL::Reporter::Station(pTS->GetStation(), &pDisplayUnits->GetStationFormat() );
-      (*pLayoutTable)(layout_row, layout_col++) << RPT_BEARING(OLE2T(bstrBearing));
-      (*pLayoutTable)(layout_row, layout_col++) << RPT_ANGLE(OLE2T(bstrAngle));
+      (*pLayoutTable)(layout_row, layout_col++) << RPT_BEARING(strBearing);
+      (*pLayoutTable)(layout_row, layout_col++) << RPT_ANGLE(strAngle);
       (*pLayoutTable)(layout_row, layout_col++) << CTemporarySupportData::AsString(pTS->GetSupportType());
 
       EventIndexType erectionEventIdx, removalEventIdx;

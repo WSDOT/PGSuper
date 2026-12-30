@@ -52,7 +52,7 @@ class CTrafficBarrierViewDialog : public CDialog
 {
 // Construction
 public:
-   CTrafficBarrierViewDialog(IShape* pShape, CWnd* pParent = nullptr);   // standard constructor
+   CTrafficBarrierViewDialog(std::shared_ptr<const WBFL::Geometry::Shape> shape, CWnd* pParent = nullptr);   // standard constructor
 
 // Dialog Data
 	//{{AFX_DATA(CTrafficBarrierViewDialog)
@@ -70,10 +70,9 @@ public:
 
 // Implementation
 protected:
-   CComPtr<IShape> m_pShape;
+   std::shared_ptr<const WBFL::Geometry::Shape> m_Shape;
 
    void DrawShape(CDC* pDC,WBFL::Graphing::PointMapper& Mapper);
-   void DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& Mapper,IShape* pShape);
 
 	// Generated message map functions
 	//{{AFX_MSG(CTrafficBarrierViewDialog)

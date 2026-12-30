@@ -30,7 +30,7 @@
 #include <Units\Convert.h>
 #include <StdIo.h>
 #include <StrData.cpp>
-#include <WBFLCogo.h>
+#include <CoordGeom/CoordGeom.h>
 
 #include <IFace\Project.h>
 
@@ -266,9 +266,6 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
       m_ConnectionType  = pgsTypes::bctHinge;
 
       // Convert old input into a bearing string
-      CComPtr<IDirectionDisplayUnitFormatter> dirFormatter;
-      CComPtr<IAngleDisplayUnitFormatter> angleFormatter;
-      CComBSTR bstrOrientation;
       switch(Orientation)
       {
       case Normal:
@@ -276,21 +273,11 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
          break;
 
       case Skew:
-         angleFormatter.CoCreateInstance(CLSID_AngleDisplayUnitFormatter);
-         angleFormatter->put_CondensedFormat(VARIANT_TRUE);
-         angleFormatter->put_Signed(VARIANT_FALSE);
-
-         angleFormatter->Format(Angle,nullptr,&bstrOrientation);
-         m_strOrientation = OLE2T(bstrOrientation);
+         m_strOrientation = WBFL::COGO::Angle(Angle).AsString(_T(",,"), false/*L or R, not signed*/, true/*condensed*/).c_str();
          break;
       
       case Bearing:
-         dirFormatter.CoCreateInstance(CLSID_DirectionDisplayUnitFormatter);
-         dirFormatter->put_CondensedFormat(VARIANT_TRUE);
-         dirFormatter->put_BearingFormat(VARIANT_TRUE);
-
-         dirFormatter->Format(Angle,nullptr,&bstrOrientation);
-         m_strOrientation = OLE2T(bstrOrientation);
+         m_strOrientation = WBFL::COGO::Direction(Angle).AsString(_T(",,"), true/*bearing*/, false, true/*condensed*/).c_str();
          break;
 
       default:

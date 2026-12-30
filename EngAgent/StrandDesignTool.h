@@ -777,7 +777,7 @@ private:
       MinTotalStrandsRequired(0),m_DebondedStrandsCg(-Float64_Max)
       {;}
 
-      void Init(Float64 Hg,IPoint2dCollection* strandLocations);
+      void Init(Float64 Hg,const std::vector<WBFL::Geometry::Point2d>& strandLocations);
       // Stress relief from debonding at this level
       Float64 ComputeReliefStress(Float64 pePerStrandFullyBonded, Float64 pePerStrandDebonded, StrandIndexType nperm, StrandIndexType ntemp, Float64 cgtot, Float64 Hg, 
                                   Float64 Yb, Float64 eccX, Float64 Ca, Float64 Cmx, Float64 Cmy, DESIGN_SHARED_LOGFILE DESIGN_LOGFILE) const;

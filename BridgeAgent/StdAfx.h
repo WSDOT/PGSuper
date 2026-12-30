@@ -38,8 +38,6 @@ extern CComModule _Module;
 
 
 #include <WBFLTools.h>
-#include <WBFLGeometry.h>
-#include <WBFLCogo.h>
 
 
 #include <Materials/Materials.h>

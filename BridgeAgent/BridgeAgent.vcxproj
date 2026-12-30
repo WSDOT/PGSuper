@@ -196,6 +196,7 @@
     <ClCompile Include="BridgeAgent.cpp" />
     <ClCompile Include="BridgeAgentImp.cpp" />
     <ClCompile Include="BridgeGeometryModelBuilder.cpp" />
+    <ClCompile Include="RoadwayModelBuilder.cpp" />
     <ClCompile Include="BridgeHelpers.cpp" />
     <ClCompile Include="BridgeModelBuilder.cpp" />
     <ClCompile Include="DeckCastingRegions.cpp" />
@@ -241,6 +242,7 @@
     <ClInclude Include="BridgeAgent.h" />
     <ClInclude Include="BridgeAgentImp.h" />
     <ClInclude Include="BridgeGeometryModelBuilder.h" />
+    <ClInclude Include="RoadwayModelBuilder.h" />
     <ClInclude Include="BridgeHelpers.h" />
     <ClInclude Include="BridgeModelBuilder.h" />
     <ClInclude Include="DeckCastingRegions.h" />

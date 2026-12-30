@@ -42,6 +42,8 @@
 #include <psgLib/LimitsCriteria.h>
 #include <psgLib\SpecLibraryEntry.h>
 #include <Plugins\BeamFamilyCLSID.h>
+#include <System\Checks.h>
+#include <optional>
 
 #include <algorithm>
 #include <sstream>
@@ -63,7 +65,7 @@ namespace
       IntervalIndexType finalIntervalIdx;
       pgsPointOfInterest poiStart;
       pgsPointOfInterest poiMidSpan;
-      pgsPointOfInterest poiHarp;
+      std::optional<pgsPointOfInterest> poiHarp; // the first harping point. Girders that can't have harped strands don't have one
 
       bool IsSlab() const { return familyCLSID == CLSID_SlabBeamFamily; }
    };
@@ -95,7 +97,7 @@ namespace
 
       segment.poiStart = pgsPointOfInterest(segment.segmentKey, 0.0);
       segment.poiMidSpan = midSpan.front().get();
-      segment.poiHarp = harpingPoints.empty() ? segment.poiMidSpan : harpingPoints.front().get(); // girders without harped strands might not have harping points
+      if (!harpingPoints.empty()) segment.poiHarp = harpingPoints.front().get();
       return segment;
    }
 
@@ -138,9 +140,8 @@ namespace
 
       for (auto end : ENDS)
       {
-         CComPtr<IAngle> angle;
-         pBridge->GetSegmentSkewAngle(segment.segmentKey, end, &angle);
-         angle->get_Value(&data.skewAngle[end]);
+         auto angle = pBridge->GetSegmentSkewAngle(segment.segmentKey, end);
+         data.skewAngle[end] = angle.GetValue();
 
          if (segment.IsSlab())
             continue;
@@ -248,7 +249,11 @@ namespace
          // measure Fcl at the harp point - when there is precamber, the harp strand eccentricity varies
          // between the harp points. The input for harped strand eccentricty and the Fcl on the WSDOT
          // drawings is at the harp point
-         data.Fcl = pSectProp->GetY(segment.releaseIntervalIdx, segment.poiHarp, pgsTypes::BottomGirder) - eccentricity(segment.poiHarp, pgsTypes::Harped);
+         //
+         // Harped strands always have a harping point (WSDOT, 2026-12-30). Another location must not be used instead, it would give a wrong Fcl.
+         // Fcl and Fo are N/A if there aren't any harped strands.
+         PRECONDITIONX(segment.poiHarp.has_value(), _T("The girder has harped strands, but no harping point"));
+         data.Fcl = pSectProp->GetY(segment.releaseIntervalIdx, *segment.poiHarp, pgsTypes::BottomGirder) - eccentricity(*segment.poiHarp, pgsTypes::Harped);
          data.Fo = pSectProp->GetY(segment.releaseIntervalIdx, segment.poiStart, pgsTypes::TopGirder) + eccentricity(segment.poiStart, pgsTypes::Harped);
       }
    }

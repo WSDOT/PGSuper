@@ -268,19 +268,15 @@ static Float64 GetSectionGirderOrientationEffect(const pgsPointOfInterest& poi, 
          pivot_crown = ya - (ya_left+ya_right)/2;
       }
 
-      CComPtr<IPoint2dCollection> matingSurfaceProfile;
-      bool bHasMSProfile = (pGdr->GetMatingSurfaceProfile(poi, 0, true, &matingSurfaceProfile) == false || matingSurfaceProfile == nullptr) ? false : true;
-      if (bHasMSProfile)
+      if (const auto matingSurfaceProfile = pGdr->GetMatingSurfaceProfile(poi, 0, true))
       {
-         IndexType nPoints;
-         matingSurfaceProfile->get_Count(&nPoints);
+         IndexType nPoints = matingSurfaceProfile->size();
          if (nPoints == 3)
          {
             // the top surface has a crown point in it (this is probably a deck bulb tee girder)
-            CComPtr<IPoint2d> pnt1, pnt2, pnt3;
-            matingSurfaceProfile->get_Item(0, &pnt1);
-            matingSurfaceProfile->get_Item(1, &pnt2);
-            matingSurfaceProfile->get_Item(2, &pnt3);
+            const auto& pnt1 = (*matingSurfaceProfile)[0];
+            const auto& pnt2 = (*matingSurfaceProfile)[1];
+            const auto& pnt3 = (*matingSurfaceProfile)[2];
 
             // this is kind of a hack and doesn't work perfectly, but will cover the common case of the
             // roadway cross section crown point on the CL of the girder
@@ -289,14 +285,11 @@ static Float64 GetSectionGirderOrientationEffect(const pgsPointOfInterest& poi, 
             // horizontal distance between the mating surface points, and the vertical elevation changes
             // are also the same, the mating surface has a profile that is parallel to the roadway surface
             // so pivot_crown should be zero
-            Float64 x1, y1;
-            pnt1->Location(&x1, &y1);
+            auto [x1,y1] = pnt1.GetLocation();
 
-            Float64 x2, y2;
-            pnt2->Location(&x2, &y2);
+            auto [x2,y2] = pnt2.GetLocation();
 
-            Float64 x3, y3;
-            pnt3->Location(&x3, &y3);
+            auto [x3,y3] = pnt3.GetLocation();
 
             Float64 dxl1 = x2 - x1;
             Float64 dyl1 = y2 - y1;
@@ -5486,7 +5479,7 @@ void pgsDesigner2::CheckConstructability(const CGirderKey& girderKey,pgsConstruc
                Float64 elev = pAlignment->GetElevation(station,offset);
 
                std::array<Float64,3> finished_elevation;
-               pDeformedGirderGeometry->GetFinishedElevation(poi,nullptr,&finished_elevation[Left],&finished_elevation[Center],&finished_elevation[Right]);
+               pDeformedGirderGeometry->GetFinishedElevation(poi,std::nullopt,&finished_elevation[Left],&finished_elevation[Center],&finished_elevation[Right]);
 
                Float64 diff = fabs(finished_elevation[Center] - elev);
 
@@ -5852,10 +5845,10 @@ void pgsDesigner2::CheckDebonding(const CSegmentKey& segmentKey, pgsDebondArtifa
 
    GET_IFACE2(GetBroker(),ISegmentData, pSegmentData);
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
-   CComPtr<IIndexArray> arrayPermStrandIndex;
+   std::vector<StrandIndexType> permStrandIndices; // empty if the strands aren't defined with a grid
    if (IsGridBasedStrandModel(pStrands->GetStrandDefinitionType()))
    {
-      pStrandGeometry->ComputePermanentStrandIndices(segmentKey, strand_type, &arrayPermStrandIndex);
+      permStrandIndices = pStrandGeometry->ComputePermanentStrandIndices(segmentKey, strand_type);
    }
 
    GET_IFACE2(GetBroker(),IBridge, pBridge);
@@ -6135,10 +6128,8 @@ void pgsDesigner2::CheckDebonding(const CSegmentKey& segmentKey, pgsDebondArtifa
                std::vector<StrandIndexType> vStrandsPrevRow = pStrandGeometry->GetStrandsInRow(poi[endType], prevRowIdx, pgsTypes::Straight);
                for (auto strandIdx : vStrandsPrevRow)
                {
-                  CComPtr<IPoint2d> pnt;
-                  pStrandGeometry->GetStrandPosition(poi[endType], strandIdx, pgsTypes::Straight, &pnt);
-                  Float64 x;
-                  pnt->get_X(&x);
+                  auto pnt = pStrandGeometry->GetStrandPosition(poi[endType], strandIdx, pgsTypes::Straight);
+                  Float64 x = pnt.X();
                   bool bIsDebonded = pStrandGeometry->IsStrandDebonded(poi[endType], strandIdx, pgsTypes::Straight);
                   debondRecords.emplace(x, std::make_tuple(strandIdx, bIsDebonded ? debonded : bonded, INVALID_INDEX, none));
                }
@@ -6147,10 +6138,8 @@ void pgsDesigner2::CheckDebonding(const CSegmentKey& segmentKey, pgsDebondArtifa
                std::vector<StrandIndexType> vStrandsThisRow = pStrandGeometry->GetStrandsInRow(poi[endType], thisRowIdx, pgsTypes::Straight);
                for (auto strandIdx : vStrandsThisRow)
                {
-                  CComPtr<IPoint2d> pnt;
-                  pStrandGeometry->GetStrandPosition(poi[endType], strandIdx, pgsTypes::Straight, &pnt);
-                  Float64 x;
-                  pnt->get_X(&x);
+                  auto pnt = pStrandGeometry->GetStrandPosition(poi[endType], strandIdx, pgsTypes::Straight);
+                  Float64 x = pnt.X();
                   bool bIsDebonded = pStrandGeometry->IsStrandDebonded(poi[endType], strandIdx, pgsTypes::Straight);
 
                   auto found = debondRecords.find(x);
@@ -6179,10 +6168,10 @@ void pgsDesigner2::CheckDebonding(const CSegmentKey& segmentKey, pgsDebondArtifa
                   {
                      // adjacent rows are being compared for vertical adjacency and the strands in both rows are debonded
                      StrandIndexType permStrandIdx1(std::get<0>(prevItem.second)), permStrandIdx2(std::get<2>(prevItem.second));
-                     if (arrayPermStrandIndex)
+                     if (!permStrandIndices.empty())
                      {
-                        arrayPermStrandIndex->get_Item(std::get<0>(prevItem.second), &permStrandIdx1);
-                        arrayPermStrandIndex->get_Item(std::get<2>(prevItem.second), &permStrandIdx2);
+                        permStrandIdx1 = permStrandIndices[std::get<0>(prevItem.second)];
+                        permStrandIdx2 = permStrandIndices[std::get<2>(prevItem.second)];
                      }
                      pArtifact->AddAdjacentDebondedStrands(endType, permStrandIdx1, permStrandIdx2);
                   }
@@ -6191,10 +6180,10 @@ void pgsDesigner2::CheckDebonding(const CSegmentKey& segmentKey, pgsDebondArtifa
                   {
                      // adjacent strands horizontally are debonded
                      StrandIndexType permStrandIdx1(std::get<0>(prevItem.second)), permStrandIdx2(std::get<0>(thisItem.second));
-                     if (arrayPermStrandIndex)
+                     if (!permStrandIndices.empty())
                      {
-                        arrayPermStrandIndex->get_Item(std::get<0>(prevItem.second), &permStrandIdx1);
-                        arrayPermStrandIndex->get_Item(std::get<0>(thisItem.second), &permStrandIdx2);
+                        permStrandIdx1 = permStrandIndices[std::get<0>(prevItem.second)];
+                        permStrandIdx2 = permStrandIndices[std::get<0>(thisItem.second)];
                      }
                      pArtifact->AddAdjacentDebondedStrands(endType, permStrandIdx1, permStrandIdx2);
                   }
@@ -6216,12 +6205,12 @@ void pgsDesigner2::CheckDebonding(const CSegmentKey& segmentKey, pgsDebondArtifa
                std::vector<StrandIndexType> vStrandsThisRow = pStrandGeometry->GetStrandsInRow(poi[endType], rowIdx, pgsTypes::Straight);
 
                // sort the indexes based on the x-position of the strand, sorting left to right (need to compare adjacent strands, not adjacent strand indices)
-               std::sort(std::begin(vStrandsThisRow), std::end(vStrandsThisRow), [poi, endType, pStrandGeometry](auto strandIdx1, auto strandIdx2) {CComPtr<IPoint2d> pnt1, pnt2;
-               pStrandGeometry->GetStrandPosition(poi[endType], strandIdx1, pgsTypes::Straight, &pnt1);
-               pStrandGeometry->GetStrandPosition(poi[endType], strandIdx2, pgsTypes::Straight, &pnt2);
+               std::sort(std::begin(vStrandsThisRow), std::end(vStrandsThisRow), [poi, endType, pStrandGeometry](auto strandIdx1, auto strandIdx2) {WBFL::Geometry::Point2d pnt1, pnt2;
+               pnt1 = pStrandGeometry->GetStrandPosition(poi[endType], strandIdx1, pgsTypes::Straight);
+               pnt2 = pStrandGeometry->GetStrandPosition(poi[endType], strandIdx2, pgsTypes::Straight);
                Float64 x1, x2;
-               pnt1->get_X(&x1);
-               pnt2->get_X(&x2);
+               x1 = pnt1.X();
+               x2 = pnt2.X();
                return x1 < x2; }
                );
 
@@ -6234,10 +6223,8 @@ void pgsDesigner2::CheckDebonding(const CSegmentKey& segmentKey, pgsDebondArtifa
                for (auto strandIdx : vStrandsThisRow)
                {
 #if defined _DEBUG
-                  CComPtr<IPoint2d> pnt;
-                  pStrandGeometry->GetStrandPosition(poi[endType], strandIdx, pgsTypes::Straight, &pnt);
-                  Float64 x;
-                  pnt->get_X(&x);
+                  auto pnt = pStrandGeometry->GetStrandPosition(poi[endType], strandIdx, pgsTypes::Straight);
+                  Float64 x = pnt.X();
                   ATLASSERT(X < x); // make sure strands are ordered left to right
                   X = x;
 #endif
@@ -6246,10 +6233,10 @@ void pgsDesigner2::CheckDebonding(const CSegmentKey& segmentKey, pgsDebondArtifa
                   if (bIsDebonded && bWasPreviousStrandDebonded)
                   {
                      StrandIndexType permStrandIdx1(prevStrandIdx), permStrandIdx2(strandIdx);
-                     if (arrayPermStrandIndex)
+                     if (!permStrandIndices.empty())
                      {
-                        arrayPermStrandIndex->get_Item(prevStrandIdx, &permStrandIdx1);
-                        arrayPermStrandIndex->get_Item(strandIdx, &permStrandIdx2);
+                        permStrandIdx1 = permStrandIndices[prevStrandIdx];
+                        permStrandIdx2 = permStrandIndices[strandIdx];
                      }
                      pArtifact->AddAdjacentDebondedStrands(endType, permStrandIdx1, permStrandIdx2);
                   }
@@ -6278,13 +6265,12 @@ void pgsDesigner2::CheckDebonding(const CSegmentKey& segmentKey, pgsDebondArtifa
       Float64 d_strand = pStrand->GetNominalDiameter();
       Float64 r_strand = 0.5*d_strand;
 
-      CComPtr<IRect2d> strandRect;
-      strandRect.CoCreateInstance(CLSID_Rect2d);
+      WBFL::Geometry::Rect2d strandRect;
       for (int i = 0; i < 2; i++)
       {
          pgsTypes::MemberEndType endType = (pgsTypes::MemberEndType)i;
          Float64 fra, ratio;
-         std::vector<CComPtr<IRect2d>> vRegions = pStrandGeometry->GetWebWidthProjectionsForDebonding(segmentKey, endType, &fra, &ratio);
+         std::vector<WBFL::Geometry::Rect2d> vRegions = pStrandGeometry->GetWebWidthProjectionsForDebonding(segmentKey, endType, &fra, &ratio);
          if (pArtifact->GetSection() == pgsDebondArtifact::I)
          {
             // only applicable to Requirement I cross sections
@@ -6306,28 +6292,24 @@ void pgsDesigner2::CheckDebonding(const CSegmentKey& segmentKey, pgsDebondArtifa
                   if (pStrandGeometry->IsStrandDebonded(poi[endType], strandIdx, pgsTypes::Straight))
                   {
                      // strand is debonded... get its location
-                     CComPtr<IPoint2d> pnt;
-                     pStrandGeometry->GetStrandPosition(poi[endType], strandIdx, pgsTypes::Straight, &pnt);
+                     auto pnt = pStrandGeometry->GetStrandPosition(poi[endType], strandIdx, pgsTypes::Straight);
 
-                     Float64 x, y;
-                     pnt->Location(&x, &y);
+                     auto [x,y] = pnt.GetLocation();
 
                      // the entire strand must be contained within the region... set the strand rectangle so cover
                      // the strand (this is the strand's bounding box)
-                     strandRect->SetBounds(x - r_strand, x + r_strand, y - r_strand, y + r_strand);
+                     strandRect.Set(x - r_strand, y - r_strand, x + r_strand, y + r_strand);
 
                      // check if the strand is within on of the regions
-                     for (auto rect : vRegions)
+                     for (const auto& rect : vRegions)
                      {
-                        VARIANT_BOOL vbResult;
-                        rect->ContainsRect(strandRect, &vbResult);
-                        if (vbResult == VARIANT_TRUE)
+                        if (rect.Contains(strandRect))
                         {
                            // a debonded strand is in the web width projection region, record it
                            StrandIndexType permStrandIdx(strandIdx);
-                           if (arrayPermStrandIndex)
+                           if (!permStrandIndices.empty())
                            {
-                              arrayPermStrandIndex->get_Item(strandIdx,&permStrandIdx);
+                              permStrandIdx = permStrandIndices[strandIdx];
                            }
                            pArtifact->AddDebondedStrandInWebWidthProjection(endType, permStrandIdx);
                            break; // no need to check other regions, break out of the loop
@@ -6473,10 +6455,8 @@ void pgsDesigner2::CheckReinforcementFatigue(const CSegmentKey& segmentKey, pgsR
          StrandIndexType nStrands = pStrandGeom->GetStrandCount(segmentKey, strandType);
          for (StrandIndexType strandIdx = 0; strandIdx < nStrands; strandIdx++)
          {
-            CComPtr<IPoint2d> pnt;
-            pStrandGeom->GetStrandPosition(poi, strandIdx, strandType, &pnt);
-            Float64 y;
-            pnt->get_Y(&y);
+            auto pnt = pStrandGeom->GetStrandPosition(poi, strandIdx, strandType);
+            Float64 y = pnt.Y();
             ATLASSERT(y <= 0.0); // Y value should be negative in girder section coordinates (Y = 0 at top of girder)
             yps = Min(y, yps);
          }
@@ -6806,8 +6786,7 @@ void pgsDesigner2::DesignEndZoneDebonding(bool firstPass, const arDesignOptions&
          if (options.doDesignLifting && m_StrandDesignTool->IsDesignDebonding())
          {
             DLOG(_T("Secondary Lifting Design after Shipping."));
-            std::vector<DebondLevelType> debond_demand_lifting;
-            debond_demand_lifting = DesignForLiftingDebonding(false,pProgress);
+            auto debond_demand_lifting = DesignForLiftingDebonding(false,pProgress);
 
             // Only layout debonding if first pass through lifting design could not
             if (m_DesignerOutcome.GetOutcome(pgsDesignCodes::LiftingRedesignAfterShipping) && !debond_demand_lifting.empty())
@@ -7732,8 +7711,7 @@ void pgsDesigner2::DesignSlabOffset(std::shared_ptr<IEAFProgress> pProgress) con
 
       if ( IsZero( AoldStart - Anew, tolerance ) && IsZero( AoldEnd - Anew, tolerance ))
       {
-         Float64 a;
-         a = RoundSlabOffsetValue(pSpec, Max(AoldStart, AoldEnd, Anew) );
+         Float64 a = RoundSlabOffsetValue(pSpec, Max(AoldStart, AoldEnd, Anew) );
          m_StrandDesignTool->SetSlabOffset( pgsTypes::metStart, a );
          m_StrandDesignTool->SetSlabOffset( pgsTypes::metEnd,   a );
          DLOG(_T("A-dim camber converged."));
@@ -8767,8 +8745,7 @@ std::vector<DebondLevelType> pgsDesigner2::DesignEndZoneReleaseDebonding(std::sh
    // compute debond levels at each section from demand
    GET_IFACE2(GetBroker(),IStrandGeometry, pStrandGeom);
    auto cg = pStrandGeom->GetStrandCG(releaseIntervalIdx, midPOI, true, &config);
-   std::vector<DebondLevelType> debond_levels;
-   debond_levels = m_StrandDesignTool->ComputeDebondsForDemand(stress_demands, config, cg.Y(), releaseIntervalIdx, allowable_tension, allowable_compression);
+   auto debond_levels = m_StrandDesignTool->ComputeDebondsForDemand(stress_demands, config, cg.Y(), releaseIntervalIdx, allowable_tension, allowable_compression);
 
    if (  debond_levels.empty() && bAbortOnFail )
    {

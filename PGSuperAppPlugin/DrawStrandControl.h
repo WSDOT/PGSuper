@@ -58,12 +58,10 @@ protected:
    std::array<Float64,2> m_Xoffset; // horizontal offset needed for asymmetric girder sections
 
    std::array<std::unique_ptr<WBFL::GenericBridge::GirderSection>,2> m_Section; // section at start and end of segment, nullptr if the segment can't be modeled with the input (use pgsTypes::MemberEndType to access array)
-   CComPtr<IShape> m_Profile; // profile of segment
-   CComPtr<IPoint2dCollection> m_BottomFlangeProfile; // top of bottom flange line
+   std::shared_ptr<WBFL::Geometry::Shape> m_Profile; // profile of segment
+   std::vector<WBFL::Geometry::Point2d> m_BottomFlangeProfile; // top of bottom flange line
 
-   void CreateSegmentProfiles(IShape** ppShape,IPoint2dCollection** ppPoints);
-   void DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IShape* pShape);
-   void Draw(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IPoint2dCollection* pPolyPoints,BOOL bPolygon);
+   std::pair<std::shared_ptr<WBFL::Geometry::Shape>,std::vector<WBFL::Geometry::Point2d>> CreateSegmentProfiles();
    void DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& leftMapper, WBFL::Graphing::PointMapper& centerMapper, WBFL::Graphing::PointMapper& rightMapper);
    void DrawTendons(CDC* pDC, WBFL::Graphing::PointMapper& leftMapper, WBFL::Graphing::PointMapper& centerMapper, WBFL::Graphing::PointMapper& rightMapper);
 };

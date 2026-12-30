@@ -24,11 +24,10 @@
 #include "stdafx.h"
 #include <System\Logger.h>
 #include "BridgeAgent.h"
+#include "RoadwayModelBuilder.h"
 #include "BridgeAgentImp.h"
 #include "PierBuilder.h"
 #include "BondedReinforcementProvider.h"
-#include <WBFLCogo/CogoHelpers.h>
-#include <WBFLGeometry/GeomHelpers.h>
 #include "BridgeHelpers.h"
 #include <PointDefinedArc.h>
 #include <PsgLib\PGSExceptions.h>
@@ -357,41 +356,26 @@ inline Float64 SinSlope(Float64 slope)
 /////////////////////////////////////////////////////////////////////////////
 // CBridgeAgentImp
 
-// A COM point, for the interfaces that still use them
-static void CreatePoint(const WBFL::Geometry::Point2d& point, IPoint2d** ppPoint)
+// The point where a line crosses a path or an alignment. The first and last elements are projected.
+// It throws if they don't cross, because there isn't a point to continue with.
+template <class T>
+static WBFL::Geometry::Point2d GetIntersection(const T& path, const WBFL::Geometry::Line2d& line, const WBFL::Geometry::Point2d& nearest)
 {
-   CComPtr<IPoint2d> newPoint;
-   newPoint.CoCreateInstance(CLSID_Point2d);
-   newPoint->Move(point.X(), point.Y());
-   newPoint.CopyTo(ppPoint);
+   const auto [found, point] = path.Intersect(line, nearest, true, true);
+   if (!found) PGS_THROW_UNWIND(ModelHasErrors, _T("Lines of the framing plan that must cross each other don't cross. Check the alignment, and the station, orientation, and girder spacing at the piers and temporary supports."));
+   return point;
 }
 
-static void CreateVector(const WBFL::Geometry::Vector3d& vector, IVector3d** ppVector)
+WBFL::Geometry::Point2d CBridgeAgentImp::ToPlanCoordinates(WBFL::Geometry::Point2d localPoint, pgsTypes::PlanCoordinateType pcType) const
 {
-   CComPtr<IVector3d> v;
-   v.CoCreateInstance(CLSID_Vector3d);
-   v->put_X(vector.X());
-   v->put_Y(vector.Y());
-   v->put_Z(vector.Z());
-   v.CopyTo(ppVector);
+   if (pcType == pgsTypes::pcGlobal) localPoint.Offset(m_DeltaX, m_DeltaY);
+   return localPoint;
 }
 
-static std::optional<WBFL::COGO::Direction> GetCutDirection(IDirection* pDirection)
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::ToPlanCoordinates(std::vector<WBFL::Geometry::Point2d> localPoints, pgsTypes::PlanCoordinateType pcType) const
 {
-   return pDirection ? std::make_optional(cogoUtil::GetInnerDirection(pDirection)) : std::nullopt;
-}
-
-static void CreatePoints(const std::vector<WBFL::Geometry::Point2d>& points, IPoint2dCollection** ppPoints)
-{
-   CComPtr<IPoint2dCollection> newPoints;
-   newPoints.CoCreateInstance(CLSID_Point2dCollection);
-   for (const auto& point : points)
-   {
-      CComPtr<IPoint2d> newPoint;
-      CreatePoint(point, &newPoint);
-      newPoints->Add(newPoint);
-   }
-   newPoints.CopyTo(ppPoints);
+   for (auto& point : localPoints) point = ToPlanCoordinates(point, pcType);
+   return localPoints;
 }
 
 void CBridgeAgentImp::InvalidateSectionProperties(pgsTypes::SectionPropertyType sectPropType)
@@ -452,8 +436,8 @@ void CBridgeAgentImp::Invalidate( Uint16 level )
 
 void CBridgeAgentImp::DiscardModel()
 {
-   m_CogoModel.Release();
-   m_BridgeGeometry.Release();
+   m_CogoModel.reset();
+   m_BridgeGeometry.reset();
    m_Strands.Clear();
    m_pSectionCalculator.reset();
    m_pFlangeWidthCalculator.reset();
@@ -1414,690 +1398,22 @@ void CBridgeAgentImp::ValidateMomentLoads()
    }
 }
 
-std::pair<Float64,Float64> CBridgeAgentImp::ComputeReasonableSurfaceStationRange(const CBridgeDescription2* pBridgeDesc, const AlignmentData2& alignmentData, IAlignment* pAlignment)
-{
-   // Want a reasonable start and end station where we can put our model and retain some numerical accuracy
-   Float64 bridge_length = pBridgeDesc->GetLength();
-   const CPierData2* pPier = pBridgeDesc->GetPier(0);
-   Float64 startStation = pPier->GetStation();
-   startStation -= bridge_length;
-
-   // end station
-   pPier = pBridgeDesc->GetPier(pBridgeDesc->GetPierCount() - 1);
-   Float64 endStation = pPier->GetStation();
-   endStation += bridge_length;
-
-   IndexType nPathElements;
-   pAlignment->get_Count(&nPathElements);
-   if (0 < nPathElements)
-   {
-      CComPtr<IPathElement> element;
-      pAlignment->get_Item(0, &element);
-      CComPtr<IPoint2d> pntStart;
-      element->GetStartPoint(&pntStart);
-      CComPtr<IStation> objStation;
-      Float64 offset;
-      pAlignment->StationAndOffset(pntStart, &objStation, &offset);
-
-      Float64 station;
-      pAlignment->ConvertToNormalizedStation(CComVariant(objStation), &station);
-      startStation = Min(startStation, station);
-
-      element.Release();
-      objStation.Release();
-      pAlignment->get_Item(nPathElements - 1, &element);
-      CComPtr<IPoint2d> pntEnd;
-      element->GetEndPoint(&pntEnd);
-      pAlignment->StationAndOffset(pntEnd, &objStation, &offset);
-      pAlignment->ConvertToNormalizedStation(CComVariant(objStation), &station);
-      endStation = Max(endStation, station);
-   }
-
-   CComPtr<IProfile> pProfile;
-   if (SUCCEEDED(pAlignment->GetProfile(CBridgeGeometryModelBuilder::ProfileID, &pProfile)))
-   {
-      IndexType nProfileElements;
-      pProfile->get_ProfileElementCount(&nProfileElements);
-      if (0 < nProfileElements)
-      {
-         // get start station of first profile element
-         CComPtr<IProfileElement> element;
-         pProfile->get_Item(0, &element);
-         CComPtr<IProfilePoint> pntStart;
-         element->GetStartPoint(&pntStart);
-         CComPtr<IStation> objStation;
-         pntStart->get_Station(&objStation);
-         Float64 station;
-         pAlignment->ConvertToNormalizedStation(CComVariant(objStation), &station);
-         startStation = Min(startStation, station);
-
-         // get end station of last profile element
-         element.Release();
-         objStation.Release();
-         pProfile->get_Item(nProfileElements - 1, &element);
-         CComPtr<IProfilePoint> pntEnd;
-         element->GetEndPoint(&pntEnd);
-         pntEnd->get_Station(&objStation);
-         pAlignment->ConvertToNormalizedStation(CComVariant(objStation), &station);
-         endStation = Max(endStation, station);
-      }
-   }
-
-   if (!IsZero(alignmentData.RefStation) || !IsZero(alignmentData.xRefPoint) || !IsZero(alignmentData.yRefPoint))
-   {
-      // we'll ignore the ref point at 0+00 (N 0, E 0)
-      // this is the default and it probably means the user didn't input the values
-      startStation = Min(startStation, alignmentData.RefStation);
-      endStation   = Max(endStation, alignmentData.RefStation);
-   }
-
-   //if (profileData.VertCurves.size() == 0)
-   //{
-   //   Float64 L = 100;
-   //   startStation = Min(startStation, profileData.Station + L);
-   //   endStation   = Max(endStation, profileData.Station + L);
-   //}
-
-   return std::make_pair(startStation, endStation);
-}
-
-
 bool CBridgeAgentImp::BuildCogoModel()
 {
-#pragma Reminder("TODO - Break this into 3 methods for clarity, BuildAlignment,BuildProfile,BuildSurface")
    ATLASSERT(m_CogoModel == nullptr);
-   m_CogoModel.Release();
-   m_CogoModel.CoCreateInstance(CLSID_CogoModel);
 
-   GET_IFACE( IRoadwayData, pIAlignment );
-   if ( pIAlignment == nullptr )
-   {
-      return false;
-   }
-
-   const AlignmentData2& alignment_data   = pIAlignment->GetAlignmentData2();
-   const ProfileData2&   profile_data     = pIAlignment->GetProfileData2();
-   const RoadwaySectionData& section_data = pIAlignment->GetRoadwaySectionData();
-
-
-   m_CogoModel->StoreAlignment(CBridgeGeometryModelBuilder::AlignmentID); // create the main alignment in the cogo model
-   m_CogoModel->StoreProfile(CBridgeGeometryModelBuilder::ProfileID);
-   m_CogoModel->AttachProfileToAlignment(CBridgeGeometryModelBuilder::ProfileID, CBridgeGeometryModelBuilder::AlignmentID);
-
-   // Setup the alignment
-   if ( alignment_data.CompoundCurves.size() == 0 )
-   {
-      // straight alignment
-      IDType id1 = 20000;
-      IDType id2 = 20001;
-      m_CogoModel->StorePoint(id1,0,0); // start at point 0,0
-
-      CComQIPtr<ILocate> locate(m_CogoModel);
-      locate->ByDistDir(id2,id1,100.00,CComVariant(alignment_data.Direction),0.00);
-
-      m_CogoModel->StorePathSegment(0, id1, id2);
-      m_CogoModel->AddPathElementToAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID, petPathSegment, 0);
-      m_CogoModel->SetAlignmentReferenceStation(CBridgeGeometryModelBuilder::AlignmentID,CComVariant(0.00));
-   }
-   else
-   {
-      // there are horizontal curves
-      CComQIPtr<ILocate2> locate(m_CogoEngine);
-      CComQIPtr<IIntersect2> intersect(m_CogoEngine);
-
-      // start the alignment at coordinate (0,0)... 
-      CComPtr<IPoint2d> pbt; // point on back tangent
-      pbt.CoCreateInstance(CLSID_Point2d);
-      pbt->Move(0,0);
-
-
-
-      Float64 back_tangent = alignment_data.Direction;
-
-      Float64 prev_curve_ST_station; // station of the Spiral-to-Tangent point of the previous curve
-                                    // station of the last point on the curve and will be
-                                    // compared with the station at the start of the next curve
-                                    // to confirm the next curve doesn't start before the previous one ends
-
-
-      // The station at this first point is the PI station of the first curve less 1.5*Tangent.
-      // This is somewhat arbitrary but will ensure that we are starting on the back tangent
-      const auto& first_curve_data = *(alignment_data.CompoundCurves.begin());
-
-      if ( IsZero(first_curve_data.Radius) )
-      {
-         prev_curve_ST_station = first_curve_data.PIStation - 100;
-      }
-      else
-      {
-         ATLASSERT(MIN_CURVE_RADIUS <= first_curve_data.Radius);
-         Float64 delta;
-         if (first_curve_data.bFwdTangent)
-         {
-            delta = first_curve_data.FwdTangent - back_tangent;
-            while (delta < 0)
-            {
-               delta += PI_OVER_2;
-            }
-
-            while (M_PI <= delta)
-            {
-               delta -= M_PI;
-            }
-
-            ATLASSERT(0 <= delta && delta < M_PI);
-         }
-         else
-         {
-            delta = first_curve_data.FwdTangent;
-         }
-         Float64 T = first_curve_data.Radius*tan(fabs(delta)/ 2);
-         ATLASSERT(0 <= T);
-         prev_curve_ST_station = first_curve_data.PIStation - 1.5*T;
-      }
-
-      IDType curveID = 1;
-      IDType pointID = 0;
-      IndexType curveIdx = 0;
-      IndexType realCurveIdx = 0;
-
-      auto begin = std::cbegin(alignment_data.CompoundCurves);
-      auto iter = begin;
-      auto end = std::cend(alignment_data.CompoundCurves);
-      for ( ; iter != end; iter++, curveID++, curveIdx++ )
-      {
-         const auto& curve_data = *iter;
-
-         Float64 pi_station = curve_data.PIStation;
-
-         Float64 T = 0;
-         if ( IsZero(curve_data.Radius) )
-         {
-            // this is just a PI point (no curve)
-            // create a line
-            if ( iter == begin )
-            {
-               // if first curve, add a point on the back tangent
-               m_CogoModel->StorePointEx(pointID, pbt);
-               m_CogoModel->AddPathElementToAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID, petPoint, pointID);
-               pointID++;
-            }
-
-            // locate the PI
-            CComPtr<IPoint2d> pi;
-            Float64 distance = pi_station - prev_curve_ST_station; // if zero, then the pi is at the end of the previous curve... skip it
-            Float64 tolerance = WBFL::Units::ConvertToSysUnits(0.009, WBFL::Units::Measure::Feet); // input accuracy is 0.01 ft
-            if (!IsZero(distance,tolerance))
-            {
-               locate->ByDistDir(pbt, distance, CComVariant(back_tangent), 0.00, &pi);
-               
-               if (pi->SameLocation(pbt) == S_FALSE )
-               {
-                  // add the PI
-                  m_CogoModel->StorePointEx(pointID, pi);
-                  m_CogoModel->AddPathElementToAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID, petPoint, pointID);
-                  pointID++;
-               }
-            }
-
-            Float64 fwd_tangent = curve_data.FwdTangent;
-            if ( !curve_data.bFwdTangent )
-            {
-               // FwdTangent data member is the curve delta
-               // compute the forward tangent direction by adding delta to the back tangent
-               fwd_tangent += back_tangent;
-            }
-
-            if ( iter == std::prev(end) )
-            {
-               // this is the last point so add one more to model the last line segment
-               CComQIPtr<ILocate2> locate(m_CogoEngine);
-               CComPtr<IPoint2d> pnt;
-               locate->ByDistDir(pi,100.00,CComVariant(fwd_tangent),0.00,&pnt);
-               m_CogoModel->StorePointEx(pointID,pnt);
-               m_CogoModel->AddPathElementToAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID, petPoint, pointID);
-               pointID++;
-            }
-
-            pbt = pi;
-            back_tangent = fwd_tangent;
-            prev_curve_ST_station = pi_station;
-         }
-         else
-         {
-            // a real curve
-            ATLASSERT(MIN_CURVE_RADIUS <= curve_data.Radius);
-
-            // locate the PI
-            CComPtr<IPoint2d> pi;
-            locate->ByDistDir(pbt, pi_station - prev_curve_ST_station, CComVariant( back_tangent ),0.00,&pi);
-
-            Float64 fwd_tangent = curve_data.FwdTangent;
-            if ( !curve_data.bFwdTangent )
-            {
-               // FwdTangent data member is the curve delta
-               // compute the forward tangent direction by adding delta to the back tangent
-               fwd_tangent += back_tangent;
-            }
-
-            // locate a point on the forward tangent.... at which distance? it doesn't matter... use
-            // the curve radius for simplicity
-            CComPtr<IPoint2d> pft; // point on forward tangent
-            locate->ByDistDir(pi, curve_data.Radius, CComVariant( fwd_tangent ), 0.00, &pft );
-
-            if ( IsZero(fabs(back_tangent - fwd_tangent)) || IsEqual(fabs(back_tangent - fwd_tangent),M_PI) )
-            {
-               std::_tostringstream os;
-               os << _T("The central angle of horizontal curve ") << curveID << _T(" is 0 or 180 degrees. Horizontal curve was modeled as a single point at the PI location.");
-               std::_tstring strMsg = os.str();
-               GET_IFACE(IEAFStatusCenter,pStatusCenter);
-               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Alignment.HorizontalCurveAngle"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT)));
-               
-               m_CogoModel->StorePointEx(pointID, pi);
-               m_CogoModel->AddPathElementToAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID, petPoint, pointID);
-               pointID++;
-
-               back_tangent = fwd_tangent;
-               prev_curve_ST_station = pi_station;
-
-               if ( curveIdx == 0 )
-               {
-                  // this is the first curve so set the reference station at the PI
-                  m_CogoModel->SetAlignmentReferenceStation(CBridgeGeometryModelBuilder::AlignmentID,CComVariant(pi_station));
-               }
-
-               continue; // GO TO NEXT HORIZONTAL CURVE
-
-               //strMsg += std::_tstring(_T("\nSee Status Center for Details"));
-               //THROW_UNWIND(strMsg.c_str(),-1);
-            }
-
-            IDType pbtID = pointID++;
-            IDType piID = pointID++;
-            IDType pftID = pointID++;
-            m_CogoModel->StorePointEx(pbtID, pbt);
-            m_CogoModel->StorePointEx(piID, pi);
-            m_CogoModel->StorePointEx(pftID, pft);
-            m_CogoModel->StoreCompoundCurve(curveID, pbtID, piID, pftID, curve_data.Radius, curve_data.EntrySpiral, TransitionCurveType::Clothoid, curve_data.ExitSpiral, TransitionCurveType::Clothoid);
-            m_CogoModel->AddPathElementToAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID, petCompoundCurve, curveID);
-            m_CompoundCurveKeys.insert(std::make_pair(realCurveIdx++,std::make_pair(curveIdx,curveID)));
-
-            // Make sure this curve and the previous curve don't overlap
-            CComPtr<ICompoundCurve> hc;
-            m_CogoModel->CreateCompoundCurveByID(curveID, &hc);
-            hc->get_BkTangentLength(&T);
-            if ( 0 < curveIdx )
-            {
-               // tangent to spiral station
-               Float64 TS_station = pi_station - T;
-
-               if ( TS_station < prev_curve_ST_station )
-               {
-                  // this curve starts before the previous curve ends
-                  if ( IsEqual(TS_station,prev_curve_ST_station, WBFL::Units::ConvertToSysUnits(0.01,WBFL::Units::Measure::Feet) ) )
-                  {
-                     // these 2 stations are within a 0.01 ft of each other... tweak this curve so it
-                     // starts where the previous curve ends
-                     CComPtr<ICompoundCurve> prev_curve, this_curve;
-                     m_CogoModel->CreateCompoundCurveByIndex(curveIdx - 1, &prev_curve);
-
-                     CComPtr<IPoint2d> pntST;
-                     prev_curve->get_ST(&pntST);
-
-                     CComPtr<IPoint2d> pntTS;
-                     hc->get_TS(&pntTS);
-
-                     Float64 stX,stY,tsX,tsY;
-                     pntST->Location(&stX,&stY);
-                     pntTS->Location(&tsX,&tsY);
-
-                     CComQIPtr<IPathElement> element(hc);
-                     element->Offset(stX - tsX, stY - tsY);
-         
-#if defined _DEBUG
-                     pntTS.Release();
-                     hc->get_TS(&pntTS);
-                     pntTS->Location(&tsX,&tsY);
-                     ATLASSERT(IsEqual(tsX,stX) && IsEqual(tsY,stY));
-#endif
-                     std::_tostringstream os;
-                     os << _T("Horizontal curve ") << (curveIdx+1) << _T(" begins before curve ") << (curveIdx) << _T(" ends. Curve ") << (curveIdx+1) << _T(" has been adjusted.");
-                     std::_tstring strMsg = os.str();
-                     
-                     GET_IFACE(IEAFStatusCenter,pStatusCenter);
-                     pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Alignment.HorizontalCurveAdjusted"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT)));
-
-                     strMsg += std::_tstring(_T("\nSee Status Center for Details"));
-                  }
-                  else
-                  {
-                     std::_tostringstream os;
-                     os << _T("Horizontal curve ") << (curveIdx+1) << _T(" begins before curve ") << (curveIdx) << _T(" ends. Correct the curve data before proceeding");
-                     std::_tstring strMsg = os.str();
-                     
-                     GET_IFACE(IEAFStatusCenter,pStatusCenter);
-                     pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Alignment.HorizontalCurveOverlap"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT)));
-
-                     strMsg += std::_tstring(_T("\nSee Status Center for Details"));
-                  }
-               }
-            }
-
-            // determine the station of the ST point because this point will serve
-            // as the next point on back tangent
-            Float64 L;
-            HRESULT hr = hc->get_TotalLength(&L);
-            if ( FAILED(hr) )
-            {
-               std::_tostringstream os;
-               os << _T("An error occurred while modeling horizontal curve ") << curveID << _T(".");
-               os << std::endl;
-               os << _T("The horizontal curve was ignored.");
-
-               std::_tstring strMsg = os.str();
-               GET_IFACE(IEAFStatusCenter,pStatusCenter);
-               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Alignment.HorizontalCurveIgnored"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT)));
-
-               continue;
-            }
-
-            back_tangent = fwd_tangent;
-            pbt.Release();
-            hc->get_ST(&pbt);
-            prev_curve_ST_station = pi_station - T + L;
-         }
-
-         if ( curveIdx == 0 )
-         {
-            // this is the first curve so set the reference station at the TS 
-            if ( IsZero(curve_data.Radius) )
-            {
-               m_CogoModel->SetAlignmentReferenceStation(CBridgeGeometryModelBuilder::AlignmentID, CComVariant(pi_station - 100) );
-            }
-            else
-            {
-               m_CogoModel->SetAlignmentReferenceStation( CBridgeGeometryModelBuilder::AlignmentID, CComVariant(pi_station - T) );
-            }
-         }
-      }
-   }
-
-
-   // Setup the profile
-   if ( profile_data.VertCurves.size() == 0 )
-   {
-      CComPtr<IProfilePoint> ppStart, ppEnd;
-      ppStart.CoCreateInstance(CLSID_ProfilePoint);
-      ppEnd.CoCreateInstance(CLSID_ProfilePoint);
-
-      ppStart->put_Station(CComVariant(profile_data.Station));
-      ppStart->put_Elevation(profile_data.Elevation);
-
-      Float64 L = 100;
-      ppEnd->put_Station(CComVariant(profile_data.Station + L));
-      ppEnd->put_Elevation( profile_data.Elevation + profile_data.Grade*L );
-
-      IDType id1 = 20000;
-      IDType id2 = 20001;
-      m_CogoModel->StoreProfilePointEx(id1, ppStart);
-      m_CogoModel->StoreProfilePointEx(id2, ppEnd);
-      m_CogoModel->StoreProfileSegment(0, id1, id2);
-      m_CogoModel->AddProfileElementByID(CBridgeGeometryModelBuilder::ProfileID, ProfileElementType::peProfileSegment, 0);
-   }
-   else
-   {
-      // there are vertical curves
-      Float64 pbg_station   = profile_data.Station;
-      Float64 pbg_elevation = profile_data.Elevation;
-      Float64 entry_grade   = profile_data.Grade;
-
-      Float64 prev_EVC = pbg_station;
-      
-      IDType curveID = 1;
-      IDType pointID = 0;
-      IndexType curveIdx = 0;
-      IndexType realCurveIdx = 0;
-
-      auto iter = std::cbegin(profile_data.VertCurves);
-      auto end = std::cend(profile_data.VertCurves);
-      for ( ; iter != end; iter++, curveIdx++ , curveID++)
-      {
-         const auto& curve_data = *iter;
-
-         Float64 L1 = curve_data.L1;
-         Float64 L2 = curve_data.L2;
-
-         // if L2 is zero, interpret that as a symmetrical vertical curve with L1
-         // being the full curve length.
-         // Cut L1 in half and assign half to L2
-         if ( IsZero(L2) )
-         {
-            L1 /= 2;
-            L2 = L1;
-         }
-
-         CComPtr<IProfilePoint> pbg; // point on back grade
-         pbg.CoCreateInstance(CLSID_ProfilePoint);
-
-         if( curveID == 1 && IsEqual(pbg_station,curve_data.PVIStation) )
-         {
-            // it is a common input _T("mistake") to start with the PVI of the first curve...
-            // project the beginning point back
-            pbg_station   = pbg_station - 2*L1;
-            pbg_elevation = pbg_elevation - 2*L1*entry_grade;
-            pbg->put_Station(CComVariant(pbg_station));
-            pbg->put_Elevation(pbg_elevation);
-
-            prev_EVC = pbg_station;
-         }
-         else
-         {
-            pbg->put_Station(CComVariant(pbg_station));
-            pbg->put_Elevation(pbg_elevation);
-         }
-
-         // locate the PVI
-         Float64 pvi_station   = curve_data.PVIStation;
-         Float64 pvi_elevation = pbg_elevation + entry_grade*(pvi_station - pbg_station);
-
-         CComPtr<IProfilePoint> pvi;
-         pvi.CoCreateInstance(CLSID_ProfilePoint);
-         pvi->put_Station(CComVariant(pvi_station));
-         pvi->put_Elevation(pvi_elevation);
-
-         if ( IsZero(L1) && IsZero(L2) )
-         {
-            // zero length vertical curve.... this is OK as it creates
-            // a profile point. It isn't common so warn the user
-            std::_tostringstream os;
-            os << _T("Vertical curve ") << curveID << _T(" is a zero length curve.");
-            std::_tstring strMsg = os.str();
-
-            GET_IFACE(IEAFStatusCenter,pStatusCenter);
-            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Alignment.VerticalCurveZeroLength"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_PROFILE)));
-         }
-
-         // add a vertical curve
-         Float64 pfg_station = pvi_station + (iter == end-1 ? 100 : L2);
-         Float64 pfg_elevation = pvi_elevation + curve_data.ExitGrade*(iter == end-1 ? 100 : L2);
-
-         CComPtr<IProfilePoint> pfg; // point on forward grade
-         pfg.CoCreateInstance(CLSID_ProfilePoint);
-         pfg->put_Station(CComVariant(pfg_station));
-         pfg->put_Elevation(pfg_elevation);
-
-         Float64 BVC = pvi_station - L1;
-         Float64 EVC = pvi_station + L2;
-         Float64 tolerance = WBFL::Units::ConvertToSysUnits(0.006,WBFL::Units::Measure::Feet); // sometimes users enter the BVC as the start point
-                                                                           // and the numbers work out such that it differs by 0.01ft
-                                                                           // select a tolerance so that this isn't a problem
-         if( IsLT(BVC,prev_EVC,tolerance) || IsLT(pvi_station,prev_EVC,tolerance) || IsLT(EVC,prev_EVC,tolerance) )
-         {
-            // some part of this curve is before the end of the previous curve
-            std::_tostringstream os;
-
-            if ( curveID == 1 )
-            {
-               os << _T("Vertical Curve ") << curveID << _T(" begins before the profile reference point.");
-            }
-            else
-            {
-               os << _T("Vertical curve ") << curveID << _T(" begins before curve ") << (curveID-1) << _T(" ends.");
-            }
-
-            std::_tstring strMsg = os.str();
-
-            GET_IFACE(IEAFStatusCenter,pStatusCenter);
-            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Alignment.VerticalCurveOverlap"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_PROFILE)));
-
-            strMsg += std::_tstring(_T("\nSee Status Center for Details"));
-//            THROW_UNWIND(strMsg.c_str(),-1);
-         }
-
-         IDType pbgID = pointID++;
-         IDType pviID = pointID++;
-         IDType pfgID = pointID++;
-         m_CogoModel->StoreProfilePointEx(pbgID, pbg);
-         m_CogoModel->StoreProfilePointEx(pviID, pvi);
-         m_CogoModel->StoreProfilePointEx(pfgID, pfg);
-         m_CogoModel->StoreVerticalCurve(curveID, pbgID, pviID, pfgID, L1, L2); // store the vertical curve in the COGO model
-         m_CogoModel->AddProfileElementByID(CBridgeGeometryModelBuilder::ProfileID, ProfileElementType::peVertCurve, curveID); // add the vertical curve to the profile definition
-
-         m_VertCurveKeys.insert(std::make_pair(realCurveIdx++,std::make_pair(curveIdx,curveID)));
-
-#pragma Reminder("UPDATE - this test should go somewhere else")
-         // NOTE: The following check for grades required that the stations making up the vertical curve
-         // are normalized. This might not be the case in the future.
-         //
-         // We should use the actual vertical curve in the real profile, not create one on the fly here
-         CComPtr<IVerticalCurve> vc;
-         m_CogoModel->CreateVerticalCurveByID(curveID,&vc);
-
-         Float64 g1,g2;
-         vc->get_EntryGrade(&g1);
-         vc->get_ExitGrade(&g2);
-
-         if ( IsEqual(g1,g2) )
-         {
-            // entry and exit grades are the same
-            std::_tostringstream os;
-            os << _T("Entry and exit grades are the same on curve ") << curveID;
-            std::_tstring strMsg = os.str();
-
-            GET_IFACE(IEAFStatusCenter,pStatusCenter);
-            pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Alignment.VerticalCurveSameGrades"), strMsg.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_PROFILE)));
-         }
-
-         pbg_station   = pvi_station;
-         pbg_elevation = pvi_elevation;
-         entry_grade   = curve_data.ExitGrade;
-
-         prev_EVC = EVC;
-      }
-   }
-
-   // Create the roadway surface model. Make it much wider than the bridge so
-   // none of the points fall off the surface.
-
-
-   // NOTE: total width of roadway surface is arbitrary... just make sure it is wider than the bridge
+   GET_IFACE(IRoadwayData, pRoadwayData);
    GET_IFACE(IBridgeDescription, pIBridgeDesc);
-   const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
-   auto width = pBridgeDesc->GetBridgeWidth() * 1.5;
 
-   // Before we start building the roadway surface, determine a reasonable station range in which to layout the surface
-   CComPtr<IAlignment> alignment;
-   m_CogoModel->CreateAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID, &alignment);
-   auto [startStation,endStation] = ComputeReasonableSurfaceStationRange(pBridgeDesc, alignment_data, alignment);
-
-   if (section_data.RoadwaySectionTemplates.empty())
-   {
-      // If no section templates are defined, we have a flat level roadway with crown at center
-      IndexType templateIdx = 0;
-
-      m_CogoModel->StoreSurface(CBridgeGeometryModelBuilder::SurfaceID, 2, 1, 1); // surface with 2 segments, alignment and profile at ridge point index 1
-      m_CogoModel->AttachSurfaceToProfile(CBridgeGeometryModelBuilder::SurfaceID, CBridgeGeometryModelBuilder::ProfileID);
-
-      m_CogoModel->AddSurfaceTemplate(CBridgeGeometryModelBuilder::SurfaceID, CComVariant(startStation));
-      m_CogoModel->UpdateSurfaceTemplateSegmentByID(CBridgeGeometryModelBuilder::SurfaceID, 0, templateIdx++, width / 2, 0.0, tsHorizontal); // left template segment
-      m_CogoModel->UpdateSurfaceTemplateSegmentByID(CBridgeGeometryModelBuilder::SurfaceID, 0, templateIdx++, width / 2, 0.0, tsHorizontal); // right template segment
-
-      templateIdx = 0;
-      m_CogoModel->AddSurfaceTemplate(CBridgeGeometryModelBuilder::SurfaceID, CComVariant(endStation));
-      m_CogoModel->UpdateSurfaceTemplateSegmentByID(CBridgeGeometryModelBuilder::SurfaceID, 0, templateIdx++, width / 2, 0.0, tsHorizontal); // left template segment
-      m_CogoModel->UpdateSurfaceTemplateSegmentByID(CBridgeGeometryModelBuilder::SurfaceID, 0, templateIdx++, width / 2, 0.0, tsHorizontal); // right template segment
-   }
-   else
-   {
-      // we have user defined templates. use input data
-      m_CogoModel->StoreSurface(CBridgeGeometryModelBuilder::SurfaceID, section_data.NumberOfSegmentsPerSection, section_data.AlignmentPointIdx, section_data.ProfileGradePointIdx);
-      m_CogoModel->AttachSurfaceToProfile(CBridgeGeometryModelBuilder::SurfaceID, CBridgeGeometryModelBuilder::ProfileID);
-
-      IndexType templateIdx = 0;
-      auto begin = section_data.RoadwaySectionTemplates.begin();
-      auto iter = begin;
-      auto end = section_data.RoadwaySectionTemplates.end();
-      auto last = std::prev(end);
-      for (; iter != end; iter++)
+   PGS::Roadway::RoadwayModelBuilder builder(pRoadwayData->GetAlignmentData2(), pRoadwayData->GetProfileData2(), pRoadwayData->GetRoadwaySectionData(),
+      [this](PGS::Severity severity, LPCTSTR rule, const std::_tstring& message, LPCTSTR page)
       {
-         const auto& super(*iter);
-
-         if (section_data.RoadwaySectionTemplates.size() == 1)
-         {
-            m_CogoModel->AddSurfaceTemplate(CBridgeGeometryModelBuilder::SurfaceID, CComVariant(Min(super.Station,startStation)));
-         }
-         else
-         {
-            m_CogoModel->AddSurfaceTemplate(CBridgeGeometryModelBuilder::SurfaceID, CComVariant(super.Station));
-         }
-
-         IndexType surfaceTemplateSegmentIdx = 0;
-
-         // left infinite segment
-         m_CogoModel->UpdateSurfaceTemplateSegmentByID(CBridgeGeometryModelBuilder::SurfaceID,templateIdx, surfaceTemplateSegmentIdx++,width, (section_data.slopeMeasure == RoadwaySectionData::RelativeToAlignmentPoint ? -1 : 1)* super.LeftSlope, tsHorizontal);
-
-         // interior segments
-         IndexType ridgePointIdx = 1;
-         for (const auto& segment : super.SegmentDataVec)
-         {
-            Float64 sign = section_data.slopeMeasure == RoadwaySectionData::RelativeToAlignmentPoint ? (ridgePointIdx < section_data.AlignmentPointIdx ? -1 : 1) : 1;
-            m_CogoModel->UpdateSurfaceTemplateSegmentByID(CBridgeGeometryModelBuilder::SurfaceID, templateIdx, surfaceTemplateSegmentIdx++, segment.Length, sign* segment.Slope, tsHorizontal);
-            ridgePointIdx++;
-         }
-
-         // right infinite segment
-         m_CogoModel->UpdateSurfaceTemplateSegmentByID(CBridgeGeometryModelBuilder::SurfaceID, templateIdx, surfaceTemplateSegmentIdx++, width, super.RightSlope, tsHorizontal);
-
-         // Deal with bounding stations. We need to make sure our template collection spans the required boundaries
-         if (section_data.RoadwaySectionTemplates.size() == 1)
-         {
-            m_CogoModel->CopySurfaceTemplateByID(CBridgeGeometryModelBuilder::SurfaceID, templateIdx++, CComVariant(endStation));
-         }
-         else if (iter == begin)
-         {
-            // the first user defined template has been created above.
-            // if the stationing range begins before the first user template,
-            // move the user template to the start of the stationing range
-            if (startStation < super.Station)
-            {
-               m_CogoModel->CopySurfaceTemplateByID(CBridgeGeometryModelBuilder::SurfaceID, templateIdx++, CComVariant(startStation));
-            }
-         }
-         else if (iter == last)
-         {
-            // the last user defined template has been created above.
-            // if the stationing range ends after the last user template,
-            // move the user template to the end of the stationing rage
-            if (super.Station < endStation)
-            {
-               m_CogoModel->CopySurfaceTemplateByID(CBridgeGeometryModelBuilder::SurfaceID, templateIdx++, CComVariant(endStation));
-            }
-         }
-
-         templateIdx++;
-      }
-   }
-   
+         GET_IFACE(IEAFStatusCenter, pStatusCenter);
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(severity, rule, message.c_str(), PGS::MakeLocation(PGS::InputPart::Alignment, page)));
+      });
+   m_CogoModel = builder.CreateModel(*pIBridgeDesc->GetBridgeDescription());
+   m_CompoundCurveKeys = builder.GetHorizontalCurveKeys();
+   m_VertCurveKeys = builder.GetVerticalCurveKeys();
    return true;
 }
 
@@ -2105,12 +1421,8 @@ bool CBridgeAgentImp::BuildBridgeGeometryModel()
 {
    WBFL_LOG(_T("PGS.BridgeAgent"), Debug, _T("Building Bridge Geometry Model"));
 
-   CComPtr<IBridgeGeometry> bridgeGeometry;
-   m_BridgeGeometry->QueryInterface(&bridgeGeometry);
-
    // Create the alignment that will be used for the bridge
-   CComPtr<IAlignment> alignment;
-   m_CogoModel->CreateAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID,&alignment);
+   auto alignment = m_CogoModel->CreateAlignment(PGS::Roadway::RoadwayModelBuilder::AlignmentID);
 
    // Move the alignment such that the intersection of the alignment and the pier line of the first pier
    // is at coordinate (0,0). The purpose of doing this is to keep the bridge model in a local coordinate
@@ -2122,42 +1434,34 @@ bool CBridgeAgentImp::BuildBridgeGeometryModel()
    Float64 station = pBridgeDesc->GetPier(0)->GetStation();
 
    // 2) Create a point at the intersection of the alignment and the first pier line
-   CComPtr<IPoint2d> objRefPoint1;
-   alignment->LocatePoint(CComVariant(station), omtAlongDirection, 0.00, CComVariant(0.00), &objRefPoint1);
+   auto objRefPoint1 = alignment->LocatePoint(station, WBFL::COGO::OffsetType::AlongDirection, 0.00, 0.00);
 
    // 3) create a point at the origin of the coordinate system.
-   CComPtr<IPoint2d> objRefPoint2;
-   objRefPoint2.CoCreateInstance(CLSID_Point2d);
-   objRefPoint2->Move(0, 0);
+   WBFL::Geometry::Point2d objRefPoint2;
 
    // 4) measure the distance and direction between the point on alignment and the desired origin
-   CComQIPtr<IMeasure2> measure(m_CogoEngine);
-   Float64 distance;
-   CComPtr<IDirection> objDirection;
-   measure->Inverse(objRefPoint1, objRefPoint2, &distance, &objDirection);
+   auto [distance, objDirection] = WBFL::COGO::COGO::ComputeInverse(objRefPoint1, objRefPoint2);
 
    // 5) move the alignment such that the intersection of the alignment and the first pier line is at the origin
-   alignment->Move(distance, CComVariant(objDirection));
+   alignment->Move(distance, objDirection);
 
    // NOTE: THE BRIDGE AND ALIGNMENT ARE NOW IN THE LOCAL COORDINATE SYSTEM
 
    // 6) determine the location of the actual alignment reference point in the local coordinate system
    GET_IFACE(IRoadwayData, pIAlignment);
    const AlignmentData2& alignment_data = pIAlignment->GetAlignmentData2();
-   CComPtr<IPoint2d> objRefPoint;
-   alignment->LocatePoint(CComVariant(alignment_data.RefStation), omtAlongDirection, 0.00, CComVariant(0.00), &objRefPoint);
-   Float64 dx, dy;
-   objRefPoint->Location(&dx, &dy);
+   auto objRefPoint = alignment->LocatePoint(alignment_data.RefStation, WBFL::COGO::OffsetType::AlongDirection, 0.00, 0.00);
+   auto [dx,dy] = objRefPoint.GetLocation();
    m_DeltaX = alignment_data.xRefPoint - dx;
    m_DeltaY = alignment_data.yRefPoint - dy;
 
    // The model builder, below, adds the alignment to the geometry model (AddAlignment) and then makes it
-   // the one that the bridge is associated with (put_BridgeAlignmentID)
-   bridgeGeometry->put_ProfileID(CBridgeGeometryModelBuilder::ProfileID);
-   bridgeGeometry->put_SurfaceID(CBridgeGeometryModelBuilder::SurfaceID);
+   // the one that the bridge is associated with (SetBridgeAlignmentID)
+   m_BridgeGeometry->SetProfileID(PGS::Roadway::RoadwayModelBuilder::ProfileID);
+   m_BridgeGeometry->SetSurfaceID(PGS::Roadway::RoadwayModelBuilder::SurfaceID);
 
    CBridgeGeometryModelBuilder model_builder;
-   return model_builder.BuildBridgeGeometryModel(m_pBroker, pBridgeDesc,m_CogoModel,alignment,bridgeGeometry,m_GirderOrientationCollection);
+   return model_builder.BuildBridgeGeometryModel(m_pBroker, pBridgeDesc,alignment,*m_BridgeGeometry,m_GirderOrientationCollection);
 }
 
 bool CBridgeAgentImp::BuildBridgeModel()
@@ -2187,8 +1491,7 @@ bool CBridgeAgentImp::BuildBridgeModel()
 #pragma Reminder("somewhere I need to validate the pier geometry... girders must be on the XBeam and columns must fit")
    // the framing geometry must be there first, because it has the alignment
    ATLASSERT(m_BridgeGeometry == nullptr);
-   m_BridgeGeometry.Release(); // release just in case, but it should already be done
-   if (FAILED(m_BridgeGeometry.CoCreateInstance(CLSID_BridgeGeometry))) PGS_THROW_SHUTDOWN(ComponentCreationFailed, _T("Bridge geometry not created"));
+   m_BridgeGeometry = WBFL::COGO::BridgeFramingGeometry::Create();
 
    // Set up the interval manager
    m_IntervalManager.BuildIntervals(pBridgeDesc->GetTimelineManager());
@@ -2216,17 +1519,15 @@ bool CBridgeAgentImp::BuildBridgeModel()
    };
 
    // the layout of the tendons and of an overlay deck needs the girder sections of the bridge model
-   CComPtr<IBridgeGeometry> bridgeGeometry;
-   m_BridgeGeometry->QueryInterface(&bridgeGeometry);
    CBridgeModelBuilder builder(m_pBroker, *pBridgeDesc, m_IntervalManager);
    builder.SetReportProblem([&](const CGirderKey& girderKey, const std::_tstring& message, bool isError) { report_girder_problem(CSegmentKey(girderKey, ALL_SEGMENTS), GIRDERDLG_PAGE_GENERAL, _T("PGS.Girder.Section"), message, isError); });
-   m_pBridgeModel = builder.CreateBridge(cogoUtil::GetInnerBridgeGeometry(bridgeGeometry), m_GirderOrientationCollection);
+   m_pBridgeModel = builder.CreateBridge(m_BridgeGeometry, m_GirderOrientationCollection);
    m_pFlangeWidthCalculator = std::make_shared<CFlangeWidthCalculator>(m_pBroker, m_StatusGroupID);
    GET_IFACE(ILibrary, pLib);
    GET_IFACE(ISpecification, pSpec);
    m_pFlangeWidthCalculator->SetUseTributaryWidth(pLib->GetSpecEntry(pSpec->GetSpecification().c_str())->GetSectionPropertiesCriteria().EffectiveFlangeWidthMethod == pgsTypes::efwmTribWidth);
    m_pSectionCalculator = std::make_unique<CGirderSectionCalculator>(*m_pBridgeModel, m_pFlangeWidthCalculator);
-   CDeckBoundaryBuilder(*pBridgeDesc, *m_pBridgeModel).AddBoundary(bridgeGeometry, m_CogoEngine);
+   CDeckBoundaryBuilder(*pBridgeDesc, *m_pBridgeModel).AddBoundary(*m_BridgeGeometry);
    builder.AddDeck(*m_pBridgeModel);
 
    for (GroupIndexType grpIdx = 0; grpIdx < pBridgeDesc->GetGirderGroupCount(); grpIdx++)
@@ -2415,16 +1716,14 @@ bool CBridgeAgentImp::LayoutPiers()
    const PierIndexType nPiers = pBridgeDesc->GetPierCount();
    for (PierIndexType pierIdx = 0; pierIdx < nPiers; pierIdx++)
    {
-      CComPtr<IAngle> skewAngle;
-      GetPierSkew(pierIdx, &skewAngle);
-      CComPtr<IPoint2dCollection> deckProfile;
-      GetRoadwaySurface(GetPierStation(pierIdx), skewAngle, &deckProfile);
+      auto skewAngle = GetPierSkew(pierIdx);
+      auto deckProfile = GetRoadwaySurface(GetPierStation(pierIdx), skewAngle);
 
       CPierBuilder::Superstructure superstructure;
       superstructure.Connection = GetPierType(pierIdx);
-      skewAngle->get_Value(&superstructure.SkewAngle);
+      superstructure.SkewAngle = skewAngle.GetValue();
       superstructure.CurbLineOffset = { GetLeftInteriorCurbOffset(pierIdx), GetRightInteriorCurbOffset(pierIdx) };
-      superstructure.DeckProfile = geomUtil::CreatePointCollection(deckProfile);
+      superstructure.DeckProfile = deckProfile;
       superstructure.DeckThickness = deck ? deck->GetGrossDepth() : 0.0;
       GetUpperXBeamDimensions(pierIdx, &superstructure.UpperCrossBeamHeight, &superstructure.UpperCrossBeamWidth);
       superstructure.AlignmentOffset = GetAlignmentOffset();
@@ -2843,10 +2142,8 @@ void CBridgeAgentImp::ValidateGirders()
 
                GET_IFACE(IBridge, pBridge);
 
-               CComPtr<IAngle> pSkew;
-               pBridge->GetPierSkew(pierIdx, &pSkew);
-               Float64 skew;
-               pSkew->get_Value(&skew);
+               auto pSkew = pBridge->GetPierSkew(pierIdx);
+               Float64 skew = pSkew.GetValue();
 
                Float64 bearingWidth = pBearingData->Width + (pBearingData->BearingCount - 1) * pBearingData->Spacing * cos(skew);
 
@@ -3060,17 +2357,17 @@ Float64 CBridgeAgentImp::GetClosureJointLength(const CClosureKey& closureKey) co
    return left+right;
 }
 
-void CBridgeAgentImp::GetAngleBetweenSegments(const CClosureKey& closureKey,IAngle** ppAngle) const
+WBFL::COGO::Angle CBridgeAgentImp::GetAngleBetweenSegments(const CClosureKey& closureKey) const
 {
    CSegmentKey backSegmentKey(closureKey);
    CSegmentKey aheadSegmentKey(closureKey);
    aheadSegmentKey.segmentIndex++;
 
-   CComPtr<IDirection> backBearing, aheadBearing;
-   GetSegmentDirection(backSegmentKey,&backBearing);
-   GetSegmentDirection(aheadSegmentKey,&aheadBearing);
+   WBFL::COGO::Direction backBearing, aheadBearing;
+   backBearing = GetSegmentDirection(backSegmentKey);
+   aheadBearing = GetSegmentDirection(aheadSegmentKey);
 
-   backBearing->AngleBetween(aheadBearing,ppAngle);
+   return backBearing.AngleBetween(aheadBearing);
 }
 
 void CBridgeAgentImp::LayoutPointsOfInterest(const CGirderKey& girderKey)
@@ -3920,8 +3217,6 @@ void CBridgeAgentImp::LayoutPoiForSlabBarCutoffs(const CGirderKey& girderKey)
 
    GET_IFACE_NOCHECK(IEAFStatusCenter, pStatusCenter);
 
-   CComPtr<IGeomUtil2d> geomUtil;
-   geomUtil.CoCreateInstance(CLSID_GeomUtil);
 
    PierIndexType nPiers = GetPierCount();
    PierIndexType startPierIdx, endPierIdx;
@@ -3936,16 +3231,12 @@ void CBridgeAgentImp::LayoutPoiForSlabBarCutoffs(const CGirderKey& girderKey)
       std::vector<CDeckRebarData::NegMomentRebarData> vSupplementalRebarData(rebarData.GetSupplementalReinforcement(pierIdx));
       for( const auto& nmRebarData : vSupplementalRebarData)
       {
-         CComPtr<IPierLine> pierLine;
-         GetPierLine(pierIdx,&pierLine);
+         auto pierLine = GetPierLine(pierIdx);
 
-         CComPtr<ILine2d> centerlinePier;
-         pierLine->get_Centerline(&centerlinePier);
+         auto centerlinePier = pierLine->GetCenterLine();
 
-         CComPtr<IAngle> objSkewAngle;
-         pierLine->get_Skew(&objSkewAngle);
-         Float64 skewAngle;
-         objSkewAngle->get_Value(&skewAngle);
+         auto objSkewAngle = pierLine->GetSkewAngle();
+         Float64 skewAngle = objSkewAngle.GetValue();
 
          if ( pierIdx != endPierIdx )
          {
@@ -3965,8 +3256,7 @@ void CBridgeAgentImp::LayoutPoiForSlabBarCutoffs(const CGirderKey& girderKey)
 
             Float64 offset = cutoff *cos(skewAngle);
 
-            CComPtr<ILine2d> pAheadLine;
-            geomUtil->CreateParallelLine(centerlinePier,offset,&pAheadLine);
+            auto pAheadLine = WBFL::Geometry::GeometricOperations::CreateParallelLine(centerlinePier,offset);
 
             SpanIndexType spanIdx = (SpanIndexType)pierIdx;
             CSpanKey spanKey(spanIdx,girderKey.girderIndex);
@@ -4012,8 +3302,7 @@ void CBridgeAgentImp::LayoutPoiForSlabBarCutoffs(const CGirderKey& girderKey)
 
             Float64 offset = cutoff *cos(skewAngle);
 
-            CComPtr<ILine2d> pBackLine;
-            geomUtil->CreateParallelLine(centerlinePier,-offset,&pBackLine);
+            auto pBackLine = WBFL::Geometry::GeometricOperations::CreateParallelLine(centerlinePier,-offset);
 
             SpanIndexType spanIdx = SpanIndexType(pierIdx-1);
             CSpanKey spanKey(spanIdx,girderKey.girderIndex);
@@ -4059,8 +3348,6 @@ void CBridgeAgentImp::LayoutPoiForSlabCastingRegions(const CGirderKey& girderKey
    ATLASSERT(castDeckActivity.IsEnabled());
 
    // create a geometry utility object... we'll need it for geometric calculations
-   CComPtr<IGeomUtil2d> geomUtil;
-   geomUtil.CoCreateInstance(CLSID_GeomUtil);
 
    GroupIndexType nGroups = GetGirderGroupCount();
 
@@ -4099,57 +3386,48 @@ void CBridgeAgentImp::LayoutPoiForSlabCastingRegions(const CGirderKey& girderKey
          pgsTypes::MemberEndType endType = (pgsTypes::MemberEndType)i;
 
          // get the reference line of the pier
-         CComPtr<IPierLine> pierLine;
-         GetPierLine(pierIdx[endType], &pierLine);
+         auto pierLine = GetPierLine(pierIdx[endType]);
 
          // get the centerline of the pier, we'll call it the deck casting boundary line
          // however its location will get moved to position it at the actual boundary
-         CComPtr<ILine2d> boundary_line;
-         pierLine->get_Centerline(&boundary_line);
+         auto boundary_line = pierLine->GetCenterLine();
 
-         CComPtr<IStation> objStation;
-         pierLine->get_Station(&objStation);
+         auto objStation = pierLine->GetStation();
 
-         CComPtr<IPoint2d> alignment_point;
+         WBFL::Geometry::Point2d alignment_point;
          if (IsZero(Xb[endType]))
          {
             // pier line is the boundary line
-            pierLine->get_AlignmentPoint(&alignment_point);
+            alignment_point = pierLine->GetAlignmentPoint();
          }
          else
          {
             // boundary line is offset from the pier line
             // get the location of the boundary line
-            objStation->Offset(Xb[endType]);
+            objStation.Offset(Xb[endType]);
 
-            CComPtr<IAlignment> alignment;
-            m_BridgeGeometry->get_BridgeAlignment(&alignment);
+            auto alignment = m_BridgeGeometry->GetBridgeAlignment();
 
-            alignment->LocatePoint(CComVariant(objStation), OffsetMeasureType::omtNormal, 0.0, CComVariant(0), &alignment_point);
+            alignment_point = alignment->LocatePoint(objStation, WBFL::COGO::OffsetType::Normal, 0.0, 0);
          }
 
          // orient the boundary line
-         CComPtr<IPoint2d> pnt;
-         CComPtr<IVector2d> vDir;
-         boundary_line->GetExplicit(&pnt, &vDir); // these parameters are for parallel pier
+         auto [pnt,vDir] = boundary_line.GetExplicit(); // these parameters are for parallel pier
 
          if (castDeckActivity.GetDeckCastingRegionBoundary() == pgsTypes::dcrbNormalToAlignment)
          {
             // we want the boundary line to be normal to the alignment
-            CComPtr<IAlignment> alignment;
-            m_BridgeGeometry->get_BridgeAlignment(&alignment);
+            auto alignment = m_BridgeGeometry->GetBridgeAlignment();
 
-            CComPtr<IDirection> normal;
-            alignment->GetNormal(CComVariant(objStation), &normal);
+            auto normal = alignment->GetNormal(objStation);
 
-            Float64 value;
-            normal->get_Value(&value);
+            Float64 value = normal.GetValue();
 
-            vDir->put_Direction(value);
+            vDir.SetDirection(value);
          }
 
          // move and orient the boundary line
-         boundary_line->SetExplicit(alignment_point, vDir);
+         boundary_line.SetExplicit(alignment_point, vDir);
 
          // for each segment in the girder line, see if the segment centerline
          // intesects the boundary line. If it does, we've found the boundary
@@ -4160,62 +3438,54 @@ void CBridgeAgentImp::LayoutPoiForSlabCastingRegions(const CGirderKey& girderKey
             CSegmentKey segmentKey(girderKey, segIdx);
             
             // get the centerline of the segment
-            CComPtr<IGirderLine> segment_line;
-            GetGirderLine(segmentKey, &segment_line);
+            auto segment_line = GetGirderLine(segmentKey);
             
             // model segment centerline as a line segment between the ends of the segment
-            CComPtr<ILineSegment2d> seg_centerline;
-            seg_centerline.CoCreateInstance(CLSID_LineSegment2d);
+            WBFL::Geometry::LineSegment2d seg_centerline;
             
-            CComPtr<IPoint2d> pntStart, pntEnd;
+            WBFL::Geometry::Point2d pntStart, pntEnd;
             if (segIdx == 0)
             {
                // use the point where the segment centerline projected
                // intersects its support line
-               segment_line->get_PierPoint(etStart, &pntStart);
+               pntStart = segment_line->GetPierPoint(WBFL::COGO::EndType::Start);
             }
             else
             {
                // segment, use the actual segment end
-               segment_line->get_EndPoint(etStart, &pntStart);
+               pntStart = segment_line->GetEndPoint(WBFL::COGO::EndType::Start);
             }
 
             if (segIdx == nSegments - 1)
             {
-               segment_line->get_PierPoint(etEnd, &pntEnd);
+               pntEnd = segment_line->GetPierPoint(WBFL::COGO::EndType::End);
             }
             else
             {
-               segment_line->get_EndPoint(etEnd, &pntEnd);
+               pntEnd = segment_line->GetEndPoint(WBFL::COGO::EndType::End);
             }
-            seg_centerline->ThroughPoints(pntStart, pntEnd);
+            seg_centerline.ThroughPoints(pntStart, pntEnd);
 
             // intersect the segment line with the boundary line
-            CComPtr<IPoint2d> pntIntersect;
-            geomUtil->IntersectLineWithLineSegment(boundary_line, seg_centerline, &pntIntersect);
-            if (pntIntersect != nullptr)
+            WBFL::Geometry::Point2d pntIntersect;
+            if (WBFL::Geometry::GeometricOperations::Intersect(boundary_line, seg_centerline, &pntIntersect) == 1)
             {
                // the intersection was found
                // make sure we have the real segment end point so Xpoi is in segment coordinates
-               pntStart.Release();
-               segment_line->get_EndPoint(etStart, &pntStart);
+               pntStart = segment_line->GetEndPoint(WBFL::COGO::EndType::Start);
 
                // Compute distace from start to intersection point
                // distance is always a positive value since it is just a magnitude
                // Use the inverse method so we get the direction from start to intersectin point
                // as well
-               CComQIPtr<IMeasure2> measure(m_CogoEngine);
-               Float64 Xpoi;
-               CComPtr<IDirection> dir;
-               measure->Inverse(pntStart, pntIntersect, &Xpoi, &dir);
+               auto [Xpoi, dir] = WBFL::COGO::COGO::ComputeInverse(pntStart, pntIntersect);
 
                // get the direction of the segment
-               CComPtr<IDirection> seg_direction;
-               GetSegmentDirection(segmentKey, &seg_direction);
+               auto seg_direction = GetSegmentDirection(segmentKey);
 
                // if the directions are not equal, intersection point is before start so change
                // the sign of Xpoi
-               if (seg_direction->IsEqual(dir) == S_FALSE)
+               if (seg_direction != dir)
                {
                   Xpoi *= -1;
                }
@@ -4754,12 +4024,6 @@ bool CBridgeAgentImp::Init()
 
    m_pPoiMgr.reset(CreatePoiManager());
 
-   HRESULT hr = m_CogoEngine.CoCreateInstance(CLSID_CogoEngine);
-   if (FAILED(hr))
-   {
-      return false;
-   }
-
    for (int i = 0; i < pgsTypes::sptSectionPropertyTypeCount; i++)
    {
       pgsTypes::SectionPropertyType spType = (pgsTypes::SectionPropertyType)(i);
@@ -4781,7 +4045,6 @@ bool CBridgeAgentImp::Reset()
    EAF_AGENT_RESET;
 
    Invalidate( CLEAR_ALL );
-   m_CogoEngine.Release();
 
    return true;
 }
@@ -4803,51 +4066,39 @@ bool CBridgeAgentImp::ShutDown()
 /////////////////////////////////////////////////////////////////////////
 // IRoadway
 //
-void CBridgeAgentImp::GetStartPoint(Float64 n,Float64* pStartStation,Float64* pStartElevation,Float64* pGrade,IPoint2d** ppPoint) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetStartPoint(Float64 n,Float64* pStartStation,Float64* pStartElevation,Float64* pGrade) const
 {
    Float64 pierStation = GetPierStation(0);
    Float64 spanLength = GetSpanLength(0);
    *pStartStation = pierStation - spanLength/n;
 
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
+   auto alignment = GetAlignment();
 
    IndexType nHCurves = GetCurveCount();
    if ( 0 < nHCurves )
    {
-      CComPtr<ICompoundCurve> hc;
-      GetCurve(0,&hc);
-      CComPtr<IPoint2d> pntTS;
-      hc->get_TS(&pntTS);
+      auto hc = GetCurve(0);
+      const auto pntTS = hc->GetTS();
 
       Float64 tsStation, offset;
       GetStationAndOffset(pgsTypes::pcLocal,pntTS,&tsStation,&offset);
       *pStartStation = Min(*pStartStation,tsStation);
    }
 
-   CComPtr<IProfile> profile;
-   alignment->GetProfile(CBridgeGeometryModelBuilder::ProfileID,&profile);
-   IndexType nElements;
-   profile->get_ProfileElementCount(&nElements);
+   auto profile = alignment->FindProfile(PGS::Roadway::RoadwayModelBuilder::ProfileID);
+   IndexType nElements = profile->GetProfileElementCount();
    if (0 < nElements)
    {
-      CComPtr<IProfileElement> profileElement;
-      profile->get_Item(0, &profileElement);
-      CComPtr<IProfilePoint> startPoint;
-      profileElement->GetStartPoint(&startPoint);
-      CComPtr<IStation> objStation;
-      startPoint->get_Station(&objStation);
-      Float64 station;
-      alignment->ConvertToNormalizedStation(CComVariant(objStation), &station);
+      auto profileElement = profile->GetProfileElement(0);
+      auto startPoint = profileElement->GetStartPoint();
+      auto objStation = startPoint.GetStation();
+      Float64 station = alignment->ConvertToNormalizedStation(objStation).GetValue();
       *pStartStation = Min(*pStartStation, station);
    }
 
-   CComPtr<ISurface> surface;
-   profile->GetSurface(CBridgeGeometryModelBuilder::SurfaceID, &surface);
-   CComPtr<IStation> objStartStation, objEndStation;
-   surface->GetStationRange(&objStartStation, &objEndStation);
-   Float64 station;
-   alignment->ConvertToNormalizedStation(CComVariant(objStartStation), &station);
+   auto surface = profile->FindSurface(PGS::Roadway::RoadwayModelBuilder::SurfaceID);
+   auto [objStartStation,objEndStation] = surface->GetStationRange();
+   Float64 station = alignment->ConvertToNormalizedStation(objStartStation).GetValue();
    if (station < (pierStation - spanLength / n) && IsZero(station))
    {
       // often, the roadway surface is defined by a single point at station 0+00
@@ -4864,10 +4115,8 @@ void CBridgeAgentImp::GetStartPoint(Float64 n,Float64* pStartStation,Float64* pS
    const AlignmentData2& alignment_data = pIAlignment->GetAlignmentData2();
 
    Float64 refStation = alignment_data.RefStation;
-   CComPtr<IPoint2d> refPoint;
-   alignment->LocatePoint(CComVariant(refStation),omtNormal,0.0,CComVariant(0),&refPoint);
-   Float64 x,y;
-   refPoint->Location(&x,&y); // this is in local coordinates, we want it in global coordinates
+   auto refPoint = alignment->LocatePoint(refStation,WBFL::COGO::OffsetType::Normal,0.0,0);
+   auto [x,y] = refPoint.GetLocation(); // this is in local coordinates, we want it in global coordinates
    x += m_DeltaX;
    y += m_DeltaY;
    if ( !IsZero(refStation) || !IsZero(x) || !IsZero(y) )
@@ -4877,12 +4126,12 @@ void CBridgeAgentImp::GetStartPoint(Float64 n,Float64* pStartStation,Float64* pS
       *pStartStation = Min(*pStartStation,refStation);
    }
 
-   GetPoint(*pStartStation,0,nullptr,pgsTypes::pcGlobal,ppPoint);
    *pStartElevation = GetElevation(*pStartStation,0);
    *pGrade = GetProfileGrade(*pStartStation);
+   return GetPoint(*pStartStation,0,std::nullopt,pgsTypes::pcGlobal);
 }
 
-void CBridgeAgentImp::GetEndPoint(Float64 n,Float64* pEndStation,Float64* pEndElevation,Float64* pGrade,IPoint2d** ppPoint) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetEndPoint(Float64 n,Float64* pEndStation,Float64* pEndElevation,Float64* pGrade) const
 {
    PierIndexType nPiers = GetPierCount();
    SpanIndexType nSpans = GetSpanCount();
@@ -4890,61 +4139,47 @@ void CBridgeAgentImp::GetEndPoint(Float64 n,Float64* pEndStation,Float64* pEndEl
    Float64 spanLength = GetSpanLength(nSpans-1);
    *pEndStation = pierStation + spanLength/n;
 
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
+   auto alignment = GetAlignment();
 
    IndexType nHCurves = GetCurveCount();
    if ( 0 < nHCurves )
    {
-      CComPtr<ICompoundCurve> hc;
-      GetCurve(nHCurves-1,&hc);
-      CComPtr<IPoint2d> pntST;
-      hc->get_ST(&pntST);
+      auto hc = GetCurve(nHCurves-1);
+      const auto pntST = hc->GetST();
 
       Float64 stStation, offset;
       GetStationAndOffset(pgsTypes::pcLocal,pntST,&stStation,&offset);
       *pEndStation = Max(*pEndStation,stStation);
    }
 
-   CComPtr<IProfile> profile;
-   alignment->GetProfile(CBridgeGeometryModelBuilder::ProfileID, &profile);
-   IndexType nElements;
-   profile->get_ProfileElementCount(&nElements);
+   auto profile = alignment->FindProfile(PGS::Roadway::RoadwayModelBuilder::ProfileID);
+   IndexType nElements = profile->GetProfileElementCount();
    if ( 0 < nElements )
    {
-      CComPtr<IProfileElement> profileElement;
-      profile->get_Item(nElements-1, &profileElement);
-      CComPtr<IProfilePoint> endPoint;
-      profileElement->GetEndPoint(&endPoint);
-      CComPtr<IStation> objStation;
-      endPoint->get_Station(&objStation);
-      Float64 station;
-      alignment->ConvertToNormalizedStation(CComVariant(objStation), &station);
+      auto profileElement = profile->GetProfileElement(nElements-1);
+      auto endPoint = profileElement->GetEndPoint();
+      auto objStation = endPoint.GetStation();
+      Float64 station = alignment->ConvertToNormalizedStation(objStation).GetValue();
       *pEndStation = Max(*pEndStation,station);
    }
 
-   CComPtr<ISurface> surface;
-   profile->GetSurface(CBridgeGeometryModelBuilder::SurfaceID, &surface);
-   CComPtr<IStation> objStartStation, objEndStation;
-   surface->GetStationRange(&objStartStation, &objEndStation);
-   Float64 station;
-   alignment->ConvertToNormalizedStation(CComVariant(objEndStation), &station);
+   auto surface = profile->FindSurface(PGS::Roadway::RoadwayModelBuilder::SurfaceID);
+   auto [objStartStation,objEndStation] = surface->GetStationRange();
+   Float64 station = alignment->ConvertToNormalizedStation(objEndStation).GetValue();
    *pEndStation = Max(*pEndStation,station);
 
-   GetPoint(*pEndStation,0,nullptr,pgsTypes::pcGlobal,ppPoint);
    *pEndElevation = GetElevation(*pEndStation,0);
    *pGrade = GetProfileGrade(*pEndStation);
+   return GetPoint(*pEndStation,0,std::nullopt,pgsTypes::pcGlobal);
 }
 
 Float64 CBridgeAgentImp::GetSlope(Float64 station,Float64 offset) const
 {
    VALIDATE( COGO_MODEL );
 
-   CComPtr<IProfile> profile;
-   GetProfile(&profile);
+   auto profile = GetProfile();
 
-   Float64 slope;
-   profile->CrossSlope(CBridgeGeometryModelBuilder::SurfaceID,CComVariant(station),offset,&slope);
+   Float64 slope = profile->CrossSlope(PGS::Roadway::RoadwayModelBuilder::SurfaceID, station,offset);
 
    return slope;
 }
@@ -4953,11 +4188,9 @@ Float64 CBridgeAgentImp::GetProfileGrade(Float64 station) const
 {
    VALIDATE( COGO_MODEL );
 
-   CComPtr<IProfile> profile;
-   GetProfile(&profile);
+   auto profile = GetProfile();
 
-   Float64 grade;
-   profile->Grade(CComVariant(station),&grade);
+   Float64 grade = profile->Grade(station);
    return grade;
 }
 
@@ -4965,11 +4198,9 @@ Float64 CBridgeAgentImp::GetElevation(Float64 station,Float64 offset) const
 {
    VALIDATE( COGO_MODEL );
 
-   CComPtr<IProfile> profile;
-   GetProfile(&profile);
+   auto profile = GetProfile();
 
-   Float64 elev;
-   profile->Elevation(CBridgeGeometryModelBuilder::SurfaceID, CComVariant(station), offset,&elev);
+   Float64 elev = profile->Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, station, offset);
    return elev;
 }
 
@@ -4986,112 +4217,67 @@ void CBridgeAgentImp::CreateDeckProfileFunction(const CPierData2& pierData, WBFL
     Float64 pierStation =
         pBridge->GetPierStation(pierIdx);
 
-    CComPtr<IAngle> skewAngle;
-    pBridge->GetPierSkew(pierIdx, &skewAngle);
+    auto skewAngle = pBridge->GetPierSkew(pierIdx);
 
-    CComPtr<IPoint2dCollection> deckProfile;
-    pRoadway->GetRoadwaySurface(
-        pierStation,
-        skewAngle,
-        &deckProfile);
+    auto deckProfile = pRoadway->GetRoadwaySurface(pierStation,
+        skewAngle);
 
-    CComPtr<IEnumPoint2d> enumPoints;
-    deckProfile->get__Enum(&enumPoints);
-    WBFL::Math::PiecewiseFunction fn;
-    CComPtr<IPoint2d> pnt;
-    while (enumPoints->Next(1, &pnt, nullptr) != S_FALSE)
+    for (const auto& pnt : deckProfile)
     {
-        Float64 x, y;
-        pnt->Location(&x, &y);
-        pFN->AddPoint(x, y);
-        pnt.Release();
+        pFN->AddPoint(pnt.X(), pnt.Y());
     }
 }
 
-void CBridgeAgentImp::GetBearing(Float64 station,IDirection** ppBearing) const
+WBFL::COGO::Direction CBridgeAgentImp::GetBearing(Float64 station) const
 {
    VALIDATE( COGO_MODEL );
 
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
+   auto alignment = GetAlignment();
 
-   alignment->GetBearing(CComVariant(station),ppBearing);
+   return alignment->GetBearing(station);
 }
 
-void CBridgeAgentImp::GetBearingNormal(Float64 station,IDirection** ppNormal) const
+WBFL::COGO::Direction CBridgeAgentImp::GetBearingNormal(Float64 station) const
 {
    VALIDATE( COGO_MODEL );
 
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
+   auto alignment = GetAlignment();
 
-   alignment->GetNormal(CComVariant(station),ppNormal);
+   return alignment->GetNormal(station);
 }
 
 IndexType CBridgeAgentImp::GetCurveCount() const
 {
    VALIDATE( COGO_MODEL );
-
-   IndexType nCurves;
-   m_CogoModel->GetCompoundCurveCountByID(CBridgeGeometryModelBuilder::AlignmentID, &nCurves);
-   return nCurves;
+   return m_CogoModel->GetCompoundCurves().size();
 }
 
-void CBridgeAgentImp::GetCurve(IndexType idx, ICompoundCurve** ppCurve) const
+std::shared_ptr<const WBFL::COGO::CompoundCurve> CBridgeAgentImp::GetCurve(IndexType idx) const
 {
    // this is a private method, not accessible through the IAlignment interface
    VALIDATE(BRIDGE);
-   CComPtr<IAlignment> alignment;
-   m_BridgeGeometry->get_BridgeAlignment(&alignment);
-
    IndexType nCurves = 0;
-   IndexType nItems;
-   alignment->get_Count(&nItems);
-   for (IndexType i = 0; i < nItems; i++)
+   for (const auto& element : m_BridgeGeometry->GetBridgeAlignment()->GetPathElements())
    {
-      CComPtr<IPathElement> element;
-      alignment->get_Item(i, &element);
-      CComQIPtr<ICompoundCurve> curve(element);
-      if (curve)
-      {
-         if (nCurves == idx)
-         {
-            curve.CopyTo(ppCurve);
-            break;
-         }
-         else
-         {
-            nCurves++;
-         }
-      }
+      auto curve = std::dynamic_pointer_cast<const WBFL::COGO::CompoundCurve>(element);
+      if (curve && nCurves++ == idx) return curve;
    }
+   PGS_THROW_UNWIND(ModelHasErrors, _T("The alignment doesn't have this horizontal curve"), { {_T("curve"), idx} });
 }
 
-void CBridgeAgentImp::GetCurve(IndexType idx, pgsTypes::PlanCoordinateType pcType,ICompoundCurve** ppCurve) const
+std::shared_ptr<const WBFL::COGO::CompoundCurve> CBridgeAgentImp::GetCurve(IndexType idx, pgsTypes::PlanCoordinateType pcType) const
 {
-   CComPtr<ICompoundCurve> curve;
-   GetCurve(idx, &curve);
-
-   // It is very important to make a copy of the curve here. The curve can be manipulated outside of this method
-   // which will change the original alignment. Return a copy so the copy gets changed, not the original.
-   CComQIPtr<IPathElement> element(curve);
-   CComPtr<IPathElement> clone;
-   element->Clone(&clone);
-   clone.QueryInterface(ppCurve);
-   if (pcType == pgsTypes::pcGlobal)
-   {
-      element.Release();
-      (*ppCurve)->QueryInterface(&element);
-      element->Offset(m_DeltaX, m_DeltaY);
-   }
+   // The curve of the alignment must not change, so move a copy of it
+   auto curve = WBFL::COGO::CompoundCurve::Create(*GetCurve(idx));
+   if (pcType == pgsTypes::pcGlobal) curve->Offset(m_DeltaX, m_DeltaY);
+   return curve;
 }
 
 HCURVESTATIONS CBridgeAgentImp::GetCurveStations(IndexType hcIdx) const
 {
    HCURVESTATIONS stations;
 
-   CComPtr<ICompoundCurve> hc;
-   GetCurve(hcIdx, &hc);
+   auto hc = GetCurve(hcIdx);
    ATLASSERT(hc != nullptr);
 
    auto found = m_CompoundCurveKeys.find(hcIdx);
@@ -5104,11 +4290,8 @@ HCURVESTATIONS CBridgeAgentImp::GetCurveStations(IndexType hcIdx) const
 
    ATLASSERT(!IsZero(hc_data.Radius));
 
-   Float64 bk_tangent_length;
-   hc->get_BkTangentLength(&bk_tangent_length);
-
-   Float64 total_length;
-   hc->get_TotalLength(&total_length);
+   const Float64 bk_tangent_length = hc->GetBackTangentLength();
+   const Float64 total_length = hc->GetTotalLength();
 
    stations.TSStation = hc_data.PIStation - bk_tangent_length;
    stations.SCStation = hc_data.PIStation - bk_tangent_length + hc_data.EntrySpiral;
@@ -5116,13 +4299,8 @@ HCURVESTATIONS CBridgeAgentImp::GetCurveStations(IndexType hcIdx) const
    stations.CSStation = hc_data.PIStation - bk_tangent_length + total_length - hc_data.ExitSpiral;
    stations.STStation = hc_data.PIStation - bk_tangent_length + total_length;
 
-   Float64 u;
-   hc->get_LongTangent(spEntry, &u);
-   stations.SPI1Station = stations.TSStation + u;
-
-   hc->get_LongTangent(spExit, &u);
-   stations.SPI2Station = stations.STStation - u;
-
+   stations.SPI1Station = stations.TSStation + hc->GetLongTangent(WBFL::COGO::CompoundCurve::SpiralLocation::Entry);
+   stations.SPI2Station = stations.STStation - hc->GetLongTangent(WBFL::COGO::CompoundCurve::SpiralLocation::Exit);
 
    return stations;
 }
@@ -5130,184 +4308,117 @@ HCURVESTATIONS CBridgeAgentImp::GetCurveStations(IndexType hcIdx) const
 IndexType CBridgeAgentImp::GetVertCurveCount() const
 {
    VALIDATE( COGO_MODEL );
-
-   IndexType nCurves;
-   m_CogoModel->GetVerticalCurveCount(&nCurves);
-   return nCurves;
+   return m_CogoModel->GetVerticalCurves().size();
 }
 
-void CBridgeAgentImp::GetVertCurve(IndexType idx,IVerticalCurve** ppCurve) const
+std::shared_ptr<const WBFL::COGO::VerticalCurve> CBridgeAgentImp::GetVertCurve(IndexType idx) const
 {
    VALIDATE(BRIDGE);
-   CComPtr<IAlignment> alignment;
-   m_BridgeGeometry->get_BridgeAlignment(&alignment);
-   CComPtr<IProfile> profile;
-   alignment->GetProfile(CBridgeGeometryModelBuilder::ProfileID, &profile);
+   auto alignment = m_BridgeGeometry->GetBridgeAlignment();
+   auto profile = alignment->FindProfile(PGS::Roadway::RoadwayModelBuilder::ProfileID);
 
    auto found = m_VertCurveKeys.find(idx);
    ATLASSERT(found != std::end(m_VertCurveKeys));
 
-   CComPtr<IProfileElement> element;
-   profile->get_Item(found->first, &element);
-   element.QueryInterface(ppCurve);
+   return std::dynamic_pointer_cast<const WBFL::COGO::VerticalCurve>(profile->GetProfileElement(found->first));
 }
 
-void CBridgeAgentImp::GetRoadwaySurface(Float64 station,IAngle* pSkewAngle,IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetRoadwaySurface(Float64 station,const WBFL::COGO::Angle& skewAngle) const
 {
-   CComPtr<IStation> objStation;
-   objStation.CoCreateInstance(CLSID_Station);
-   objStation->SetStation(INVALID_INDEX,station);
-   CComVariant varStation(objStation);
+   const WBFL::COGO::Station objStation(station);
 
-   CComPtr<IProfile> profile;
-   GetProfile(&profile);
+   auto profile = GetProfile();
 
-   CComPtr<ISurface> surface;
-   profile->GetSurface(CBridgeGeometryModelBuilder::SurfaceID,&surface);
+   auto surface = profile->FindSurface(PGS::Roadway::RoadwayModelBuilder::SurfaceID);
 
-   Float64 skew_angle = 0.; // pSkewAngle == nullptr means the cut is normal to the alignment
-   if (pSkewAngle) pSkewAngle->get_Value(&skew_angle);
+   const Float64 skew_angle = skewAngle.GetValue();
 
-   CComPtr<IPoint2dCollection> points;
-   points.CoCreateInstance(CLSID_Point2dCollection);
+   std::vector<WBFL::Geometry::Point2d> points;
    if (IsZero(skew_angle))
    {
       // cut is normal to the alignment
       // using surface templates is faster but only works for normal cuts
-      CComPtr<ISurfaceTemplate> surfaceTemplate;
-      surface->CreateSurfaceTemplateSectionCut(varStation, VARIANT_TRUE, &surfaceTemplate);
+      auto surfaceTemplate = surface->CreateSurfaceTemplateSectionCut(objStation, true);
 
       Float64 Xb = ConvertRouteToBridgeLineCoordinate(station);
       Float64 leftEdgeOffset  = GetLeftSlabEdgeOffset(Xb);
       Float64 rightEdgeOffset = GetRightSlabEdgeOffset(Xb);
 
-      IndexType alignmentRidgePointIdx;
-      surface->get_AlignmentPoint(&alignmentRidgePointIdx);
+      IndexType alignmentRidgePointIdx = surface->GetAlignmentPoint();
 
-      SegmentIndexType nSegments;
-      surfaceTemplate->get_Count(&nSegments);
-      IndexType nRidgePoints = nSegments+1;
+      const IndexType nRidgePoints = surfaceTemplate->GetCount() + 1;
       for ( IndexType ridgePointIdx = 0; ridgePointIdx < nRidgePoints; ridgePointIdx++ )
       {
-         Float64 x,y;
-         profile->GetRidgePointOffsetAndElevation(CBridgeGeometryModelBuilder::SurfaceID,varStation,alignmentRidgePointIdx,ridgePointIdx,&x,&y);
+         auto [x,y] = profile->GetRidgePointOffsetAndElevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID,objStation,alignmentRidgePointIdx,ridgePointIdx);
 
          if ( x < leftEdgeOffset )
          {
             x = leftEdgeOffset;
-            profile->Elevation(CBridgeGeometryModelBuilder::SurfaceID,varStation, x,&y);
+            y = profile->Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, objStation, x);
          }
          else if ( rightEdgeOffset < x )
          {
             x = rightEdgeOffset;
-            profile->Elevation(CBridgeGeometryModelBuilder::SurfaceID,varStation, x,&y);
+            y = profile->Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, objStation, x);
          }
 
-         CComPtr<IPoint2d> point;
-         point.CoCreateInstance(CLSID_Point2d);
-         point->Move(x,y);
-         points->Add(point);
+         WBFL::Geometry::Point2d point;
+         point.Move(x,y);
+         points.push_back(point);
       }
    }
    else
    {
-      CComPtr<ISurfaceProfile> surfaceProfile;
-      surface->CreateSurfaceProfileSectionCut(varStation,CComVariant(pSkewAngle),VARIANT_TRUE,&surfaceProfile);
-
-      IndexType nRidgePoints;
-      surfaceProfile->get_Count(&nRidgePoints);
-      for ( IndexType ridgePointIdx = 0; ridgePointIdx < nRidgePoints; ridgePointIdx++ )
+      const auto surfaceProfile = surface->CreateSurfaceProfileSectionCut(objStation,skewAngle,true);
+      const IndexType nSurfacePoints = surfaceProfile->GetSurfacePointCount();
+      for (IndexType idx = 0; idx < nSurfacePoints; idx++)
       {
-         CComPtr<ISurfacePoint> surfacePoint;
-         surfaceProfile->get_Item(ridgePointIdx,&surfacePoint);
-         Float64 x,y;
-         surfacePoint->get_CutLineOffset(&x);
-         surfacePoint->get_Elevation(&y);
-
-         CComPtr<IPoint2d> point;
-         point.CoCreateInstance(CLSID_Point2d);
-         point->Move(x,y);
-         points->Add(point);
+         const auto surfacePoint = surfaceProfile->GetSurfacePoint(idx);
+         points.emplace_back(surfacePoint->GetCutlineOffset(), surfacePoint->GetElevation());
       }
    }
 
-   points.CopyTo(ppPoints);
+   return points;
 }
 
-void CBridgeAgentImp::GetPoint(Float64 station,Float64 offset,IDirection* pBearing,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetPoint(Float64 station,Float64 offset,const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const
+{
+   VALIDATE( COGO_MODEL );
+   const auto alignment = GetAlignment();
+   return ToPlanCoordinates(alignment->LocatePoint(station, WBFL::COGO::OffsetType::AlongDirection, offset, direction.value_or(alignment->GetNormal(station))), pcType);
+}
+
+void CBridgeAgentImp::GetStationAndOffset(pgsTypes::PlanCoordinateType pcType,const WBFL::Geometry::Point2d& point,Float64* pStation,Float64* pOffset) const
 {
    VALIDATE( COGO_MODEL );
 
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
+   // the alignment is in local coordinates
+   auto localPoint = point;
+   if (pcType == pgsTypes::pcGlobal) localPoint.Offset(-m_DeltaX, -m_DeltaY);
 
-   alignment->LocatePoint(CComVariant(station),omtAlongDirection, offset,CComVariant(pBearing),ppPoint);
-
-   if ( pcType == pgsTypes::pcGlobal )
-   {
-      (*ppPoint)->Offset(m_DeltaX,m_DeltaY);
-   }
-}
-
-void CBridgeAgentImp::GetStationAndOffset(pgsTypes::PlanCoordinateType pcType,IPoint2d* pPoint,Float64* pStation,Float64* pOffset) const
-{
-   VALIDATE( COGO_MODEL );
-
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
-
-   CComPtr<IPoint2d> point(pPoint);
-   if ( pcType == pgsTypes::pcGlobal )
-   {
-      // the inbound point is in global coordinates, we need to convert it to local coordinates
-      // We don't want to alter the original point so make a copy
-      point.Release();
-      pPoint->Clone(&point);
-      point->Offset(-m_DeltaX,-m_DeltaY);
-      // point is now in local coordinates
-   }
-
-   CComPtr<IStation> station;
-   Float64 offset;
-   alignment->StationAndOffset(point,&station,&offset);
-
-   ATLASSERT(station);
-   if (station)
-   {
-      station->get_Value(pStation);
-      *pOffset = offset;
-   }
-   else
-   {
-      *pStation = 0.;
-      *pOffset = 0;
-   }
+   const auto [station, offset] = GetAlignment()->StationAndOffset(localPoint);
+   *pStation = station.GetValue();
+   *pOffset = offset;
 }
 
 IndexType CBridgeAgentImp::GetCrownPointIndexCount(Float64 station) const
 {
-   CComPtr<IProfile> profile;
-   GetProfile(&profile);
+   auto profile = GetProfile();
 
-   CComPtr<ISurface> surface;
-   profile->GetSurface(CBridgeGeometryModelBuilder::SurfaceID,&surface);
+   auto surface = profile->FindSurface(PGS::Roadway::RoadwayModelBuilder::SurfaceID);
 
-   IndexType cnt;
-   surface->get_SurfaceTemplateSegmentCount(&cnt);
+   IndexType cnt = surface->GetSurfaceTemplateSegmentCount();
 
    return cnt+1;
 }
 
 IndexType CBridgeAgentImp::GetAlignmentPointIndex(Float64 station) const
 {
-   CComPtr<IProfile> profile;
-   GetProfile(&profile);
+   auto profile = GetProfile();
 
-   CComPtr<ISurface> surface;
-   profile->GetSurface(CBridgeGeometryModelBuilder::SurfaceID, &surface);
+   auto surface = profile->FindSurface(PGS::Roadway::RoadwayModelBuilder::SurfaceID);
 
-   IndexType cnt;
-   surface->get_AlignmentPoint(&cnt);
+   IndexType cnt = surface->GetAlignmentPoint();
 
    return cnt;
 }
@@ -5315,253 +4426,184 @@ IndexType CBridgeAgentImp::GetAlignmentPointIndex(Float64 station) const
 
 Float64 CBridgeAgentImp::GetAlignmentOffset(IndexType crownPointIdx, Float64 station) const
 {
-   CComPtr<IProfile> profile;
-   GetProfile(&profile);
+   auto profile = GetProfile();
 
-   CComPtr<ISurface> surface;
-   profile->GetSurface(CBridgeGeometryModelBuilder::SurfaceID, &surface);
+   auto surface = profile->FindSurface(PGS::Roadway::RoadwayModelBuilder::SurfaceID);
 
-   IndexType alignmentRidgePointIdx;
-   surface->get_AlignmentPoint(&alignmentRidgePointIdx);
+   IndexType alignmentRidgePointIdx = surface->GetAlignmentPoint();
 
-   CComPtr<ISurfaceTemplate> surfaceTemplate;
-   surface->CreateSurfaceTemplateSectionCut(CComVariant(station), VARIANT_TRUE, &surfaceTemplate);
+   auto surfaceTemplate = surface->CreateSurfaceTemplateSectionCut(station, true);
 
-   Float64 offset;
-   surfaceTemplate->GetRidgePointOffset(alignmentRidgePointIdx,crownPointIdx,&offset);
+   Float64 offset = surfaceTemplate->GetRidgePointOffset(alignmentRidgePointIdx,crownPointIdx);
 
    return offset;
 }
 
 IndexType CBridgeAgentImp::GetProfileGradeLineIndex(Float64 station) const
 {
-   CComPtr<IProfile> profile;
-   GetProfile(&profile);
+   auto profile = GetProfile();
 
-   CComPtr<ISurface> surface;
-   profile->GetSurface(CBridgeGeometryModelBuilder::SurfaceID, &surface);
+   auto surface = profile->FindSurface(PGS::Roadway::RoadwayModelBuilder::SurfaceID);
 
-   IndexType pglIdx;
-   surface->get_ProfileGradePoint(&pglIdx);
+   IndexType pglIdx = surface->GetProfileGradePoint();
    return pglIdx;
 }
 
 Float64 CBridgeAgentImp::GetProfileGradeLineOffset(IndexType crownPointIdx, Float64 station) const
 {
-   CComPtr<IProfile> profile;
-   GetProfile(&profile);
+   auto profile = GetProfile();
 
-   CComPtr<ISurface> surface;
-   profile->GetSurface(CBridgeGeometryModelBuilder::SurfaceID, &surface);
+   auto surface = profile->FindSurface(PGS::Roadway::RoadwayModelBuilder::SurfaceID);
 
-   IndexType pgl;
-   surface->get_ProfileGradePoint(&pgl);
+   IndexType pgl = surface->GetProfileGradePoint();
 
-   CComPtr<ISurfaceTemplate> surfaceTemplate;
-   surface->CreateSurfaceTemplateSectionCut(CComVariant(station), VARIANT_TRUE, &surfaceTemplate);
+   auto surfaceTemplate = surface->CreateSurfaceTemplateSectionCut(station, true);
 
-   Float64 offset;
-   surfaceTemplate->GetRidgePointOffset(pgl, crownPointIdx, &offset);
+   Float64 offset = surfaceTemplate->GetRidgePointOffset(pgl, crownPointIdx);
 
    return offset;
 }
 
 /////////////////////////////////////////////////////////
 // IGeometry
-HRESULT CBridgeAgentImp::Angle(IPoint2d* from,IPoint2d* vertex,IPoint2d* to,IAngle** angle) const
+WBFL::COGO::Angle CBridgeAgentImp::Angle(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& vertex,const WBFL::Geometry::Point2d& to) const
 {
-   CComPtr<IMeasure2> measure;
-   m_CogoEngine->get_Measure(&measure);
-   return measure->Angle(from,vertex,to,angle);
+   return WBFL::COGO::COGO::MeasureAngle(from,vertex,to);
 }
 
-HRESULT CBridgeAgentImp::Area(IPoint2dCollection* points,Float64* area) const
+Float64 CBridgeAgentImp::Area(const std::vector<WBFL::Geometry::Point2d>& points) const
 {
-   CComPtr<IMeasure2> measure;
-   m_CogoEngine->get_Measure(&measure);
-   return measure->Area(points,area);
+   return WBFL::COGO::COGO::MeasureArea(points);
 }
 
-HRESULT CBridgeAgentImp::Distance(IPoint2d* from,IPoint2d* to,Float64* dist) const
+Float64 CBridgeAgentImp::Distance(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to) const
 {
-   CComPtr<IMeasure2> measure;
-   m_CogoEngine->get_Measure(&measure);
-   return measure->Distance(from,to,dist);
+   return WBFL::COGO::COGO::MeasureDistance(from,to);
 }
 
-HRESULT CBridgeAgentImp::Direction(IPoint2d* from,IPoint2d* to,IDirection** dir) const
+WBFL::COGO::Direction CBridgeAgentImp::Direction(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to) const
 {
-   CComPtr<IMeasure2> measure;
-   m_CogoEngine->get_Measure(&measure);
-   return measure->Direction(from,to,dir);
+   return WBFL::COGO::COGO::MeasureDirection(from,to);
 }
 
-HRESULT CBridgeAgentImp::Inverse(IPoint2d* from,IPoint2d* to,Float64* dist,IDirection** dir) const
+std::pair<Float64,WBFL::COGO::Direction> CBridgeAgentImp::Inverse(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to) const
 {
-   CComPtr<IMeasure2> measure;
-   m_CogoEngine->get_Measure(&measure);
-   return measure->Inverse(from,to,dist,dir);
+   return WBFL::COGO::COGO::ComputeInverse(from,to);
 }
 
-HRESULT CBridgeAgentImp::ByDistAngle(IPoint2d* from,IPoint2d* to,Float64 dist,VARIANT varAngle,Float64 offset,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::ByDistAngle(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 dist,const WBFL::COGO::Angle& angle,Float64 offset) const
 {
-   CComPtr<ILocate2> locate;
-   m_CogoEngine->get_Locate(&locate);
-   return locate->ByDistAngle(from,to,dist,varAngle,offset,point);
+   return WBFL::COGO::COGO::LocateByDistanceAndAngle(from,to,dist,angle,offset);
 }
 
-HRESULT CBridgeAgentImp::ByDistDefAngle(IPoint2d* from,IPoint2d* to,Float64 dist,VARIANT varDefAngle,Float64 offset,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::ByDistDefAngle(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 dist,const WBFL::COGO::Angle& defAngle,Float64 offset) const
 {
-   CComPtr<ILocate2> locate;
-   m_CogoEngine->get_Locate(&locate);
-   return locate->ByDistDefAngle(from,to,dist,varDefAngle,offset,point);
+   return WBFL::COGO::COGO::LocateByDistanceAndDeflectionAngle(from,to,dist,defAngle,offset);
 }
 
-HRESULT CBridgeAgentImp::ByDistDir(IPoint2d* from,Float64 dist,VARIANT varDir,Float64 offset,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::ByDistDir(const WBFL::Geometry::Point2d& from,Float64 dist,const WBFL::COGO::Direction& direction,Float64 offset) const
 {
-   CComPtr<ILocate2> locate;
-   m_CogoEngine->get_Locate(&locate);
-   return locate->ByDistDir(from,dist,varDir,offset,point);
+   return WBFL::COGO::COGO::LocateByDistanceAndDirection(from,dist,direction,offset);
 }
 
-HRESULT CBridgeAgentImp::PointOnLine(IPoint2d* from,IPoint2d* to,Float64 dist,Float64 offset,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::PointOnLine(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 dist,Float64 offset) const
 {
-   CComPtr<ILocate2> locate;
-   m_CogoEngine->get_Locate(&locate);
-   return locate->PointOnLine(from,to,dist,offset,point);
+   return WBFL::COGO::COGO::LocatePointOnLine(from,to,dist,offset);
 }
 
-HRESULT CBridgeAgentImp::ParallelLineByPoints(IPoint2d* from,IPoint2d* to,Float64 offset,IPoint2d** p1,IPoint2d** p2) const
+std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> CBridgeAgentImp::ParallelLineByPoints(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,Float64 offset) const
 {
-   CComPtr<ILocate2> locate;
-   m_CogoEngine->get_Locate(&locate);
-   return locate->ParallelLineByPoints(from,to,offset,p1,p2);
+   return WBFL::COGO::COGO::LocateParallelLineByPoints(from,to,offset);
 }
 
-HRESULT CBridgeAgentImp::ParallelLineSegment(ILineSegment2d* ls,Float64 offset,ILineSegment2d** linesegment) const
+WBFL::Geometry::LineSegment2d CBridgeAgentImp::ParallelLineSegment(const WBFL::Geometry::LineSegment2d& segment,Float64 offset) const
 {
-   CComPtr<ILocate2> locate;
-   m_CogoEngine->get_Locate(&locate);
-   return locate->ParallelLineSegment(ls,offset,linesegment);
+   return WBFL::COGO::COGO::LocateParallelLineSegment(segment,offset);
 }
 
-HRESULT CBridgeAgentImp::Bearings(IPoint2d* p1,VARIANT varDir1,Float64 offset1,IPoint2d* p2,VARIANT varDir2,Float64 offset2,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::Bearings(const WBFL::Geometry::Point2d& p1,const WBFL::COGO::Direction& dir1,Float64 offset1,const WBFL::Geometry::Point2d& p2,const WBFL::COGO::Direction& dir2,Float64 offset2) const
 {
-   CComPtr<IIntersect2> intersect;
-   m_CogoEngine->get_Intersect(&intersect);
-   return intersect->Bearings(p1,varDir1,offset1,p2,varDir2,offset2,point);
+   return WBFL::COGO::COGO::IntersectBearings(p1,dir1,offset1,p2,dir2,offset2);
 }
 
-HRESULT CBridgeAgentImp::BearingCircle(IPoint2d* p1,VARIANT varDir,Float64 offset,IPoint2d* center,Float64 radius,IPoint2d* nearest,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::BearingCircle(const WBFL::Geometry::Point2d& p1,const WBFL::COGO::Direction& direction,Float64 offset,const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& nearest) const
 {
-   CComPtr<IIntersect2> intersect;
-   m_CogoEngine->get_Intersect(&intersect);
-   return intersect->BearingCircle(p1,varDir,offset,center,radius,nearest,point);
+   return WBFL::COGO::COGO::IntersectBearingAndCircle(p1,direction,offset,center,radius,nearest);
 }
 
-HRESULT CBridgeAgentImp::Circles(IPoint2d* p1,Float64 r1,IPoint2d* p2,Float64 r2,IPoint2d* nearest,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::Circles(const WBFL::Geometry::Point2d& p1,Float64 r1,const WBFL::Geometry::Point2d& p2,Float64 r2,const WBFL::Geometry::Point2d& nearest) const
 {
-   CComPtr<IIntersect2> intersect;
-   m_CogoEngine->get_Intersect(&intersect);
-   return intersect->Circles(p1,r1,p2,r2,nearest,point);
+   return WBFL::COGO::COGO::IntersectCircles(p1,r1,p2,r2,nearest);
 }
 
-HRESULT CBridgeAgentImp::LineByPointsCircle(IPoint2d* p1,IPoint2d* p2,Float64 offset,IPoint2d* center,Float64 radius,IPoint2d* nearest,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::LineByPointsCircle(const WBFL::Geometry::Point2d& p1,const WBFL::Geometry::Point2d& p2,Float64 offset,const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& nearest) const
 {
-   CComPtr<IIntersect2> intersect;
-   m_CogoEngine->get_Intersect(&intersect);
-   return intersect->LineByPointsCircle(p1,p2,offset,center,radius,nearest,point);
+   return WBFL::COGO::COGO::IntersectLineByPointsAndCircle(p1,p2,offset,center,radius,nearest);
 }
 
-HRESULT CBridgeAgentImp::LinesByPoints(IPoint2d* p11,IPoint2d* p12,Float64 offset1,IPoint2d* p21,IPoint2d* p22,Float64 offset2,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::LinesByPoints(const WBFL::Geometry::Point2d& p11,const WBFL::Geometry::Point2d& p12,Float64 offset1,const WBFL::Geometry::Point2d& p21,const WBFL::Geometry::Point2d& p22,Float64 offset2) const
 {
-   CComPtr<IIntersect2> intersect;
-   m_CogoEngine->get_Intersect(&intersect);
-   return intersect->LinesByPoints(p11,p12,offset1,p21,p22,offset2,point);
+   return WBFL::COGO::COGO::IntersectLinesByPoints(p11,p12,offset1,p21,p22,offset2);
 }
 
-HRESULT CBridgeAgentImp::Lines(ILineSegment2d* l1,Float64 offset1,ILineSegment2d* l2,Float64 offset2,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::Lines(const WBFL::Geometry::LineSegment2d& l1,Float64 offset1,const WBFL::Geometry::LineSegment2d& l2,Float64 offset2) const
 {
-   CComPtr<IIntersect2> intersect;
-   m_CogoEngine->get_Intersect(&intersect);
-   return intersect->Lines(l1,offset1,l2,offset2,point);
+   return WBFL::COGO::COGO::IntersectLineSegments(l1,offset1,l2,offset2);
 }
 
-HRESULT CBridgeAgentImp::LineSegmentCircle(ILineSegment2d* pSeg,Float64 offset,IPoint2d* center,Float64 radius,IPoint2d* nearest, IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::LineSegmentCircle(const WBFL::Geometry::LineSegment2d& segment,Float64 offset,const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& nearest) const
 {
-   CComPtr<IIntersect2> intersect;
-   m_CogoEngine->get_Intersect(&intersect);
-   return intersect->LineSegmentCircle(pSeg,offset,center,radius,nearest,point);
+   return WBFL::COGO::COGO::IntersectLineSegmentAndCircle(segment,offset,center,radius,nearest);
 }
 
-HRESULT CBridgeAgentImp::PointOnLineByPoints(IPoint2d* pnt,IPoint2d* start,IPoint2d* end,Float64 offset,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::PointOnLineByPoints(const WBFL::Geometry::Point2d& point,const WBFL::Geometry::Point2d& start,const WBFL::Geometry::Point2d& end,Float64 offset) const
 {
-   CComPtr<IProject2> project;
-   m_CogoEngine->get_Project(&project);
-   return project->PointOnLineByPoints(pnt,start,end,offset,point);
+   return WBFL::COGO::COGO::ProjectPointOnLineByPoints(point,start,end,offset);
 }
 
-HRESULT CBridgeAgentImp::PointOnLineSegment(IPoint2d* from,ILineSegment2d* seg,Float64 offset,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::PointOnLineSegment(const WBFL::Geometry::Point2d& point,const WBFL::Geometry::LineSegment2d& segment,Float64 offset) const
 {
-   CComPtr<IProject2> project;
-   m_CogoEngine->get_Project(&project);
-   return project->PointOnLineSegment(from,seg,offset,point);
+   return WBFL::COGO::COGO::ProjectPointOnLineSegment(point,segment,offset);
 }
 
-HRESULT CBridgeAgentImp::Arc(IPoint2d* from, IPoint2d* vertex, IPoint2d* to,IndexType nParts,IPoint2dCollection** points) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::Arc(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& vertex,const WBFL::Geometry::Point2d& to,IndexType nParts) const
 {
-   CComPtr<IDivide2> divide;
-   m_CogoEngine->get_Divide(&divide);
-   return divide->Arc(from,vertex,to,nParts,points);
+   return WBFL::COGO::COGO::DivideArc(from,vertex,to,nParts);
 }
 
-HRESULT CBridgeAgentImp::BetweenPoints(IPoint2d* from, IPoint2d* to,IndexType nParts,IPoint2dCollection** points) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::BetweenPoints(const WBFL::Geometry::Point2d& from,const WBFL::Geometry::Point2d& to,IndexType nParts) const
 {
-   CComPtr<IDivide2> divide;
-   m_CogoEngine->get_Divide(&divide);
-   return divide->BetweenPoints(from,to,nParts,points);
+   return WBFL::COGO::COGO::DivideBetweenPoints(from,to,nParts);
 }
 
-HRESULT CBridgeAgentImp::LineSegment(ILineSegment2d* seg,IndexType nParts,IPoint2dCollection** points) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::LineSegment(const WBFL::Geometry::LineSegment2d& segment,IndexType nParts) const
 {
-   CComPtr<IDivide2> divide;
-   m_CogoEngine->get_Divide(&divide);
-   return divide->LineSegment(seg,nParts,points);
+   return segment.Divide(nParts);
 }
 
-HRESULT CBridgeAgentImp::CompoundCurve(ICompoundCurve* curve, IndexType nParts, IPoint2dCollection** points) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::CompoundCurve(const WBFL::COGO::CompoundCurve& curve,IndexType nParts) const
 {
-   CComPtr<IDivide2> divide;
-   m_CogoEngine->get_Divide(&divide);
-   return divide->CompoundCurve(curve,nParts,points);
+   return curve.Divide(nParts);
 }
 
-HRESULT CBridgeAgentImp::Path(IPath* pPath,IndexType nParts,Float64 start,Float64 end,IPoint2dCollection** points) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::Path(const WBFL::COGO::Path& path,IndexType nParts,Float64 start,Float64 end) const
 {
-   CComPtr<IDivide2> divide;
-   m_CogoEngine->get_Divide(&divide);
-   return divide->Path(pPath,nParts,start,end,points);
+   return path.Divide(start,end,nParts);
 }
 
-HRESULT CBridgeAgentImp::External(IPoint2d* center1, Float64 radius1,IPoint2d* center2,Float64 radius2,TangentSignType sign, IPoint2d** t1,IPoint2d** t2) const
+std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> CBridgeAgentImp::External(const WBFL::Geometry::Point2d& center1,Float64 radius1,const WBFL::Geometry::Point2d& center2,Float64 radius2,WBFL::COGO::TangentSign sign) const
 {
-   CComPtr<ITangent2> tangent;
-   m_CogoEngine->get_Tangent(&tangent);
-   return tangent->External(center1,radius1,center2,radius2,sign,t1,t2);
+   return WBFL::COGO::COGO::ExternalTangents(center1,radius1,center2,radius2,sign);
 }
 
-HRESULT CBridgeAgentImp::Cross(IPoint2d* center1, Float64 radius1,IPoint2d* center2, Float64 radius2, TangentSignType sign, IPoint2d** t1,IPoint2d** t2) const
+std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> CBridgeAgentImp::Cross(const WBFL::Geometry::Point2d& center1,Float64 radius1,const WBFL::Geometry::Point2d& center2,Float64 radius2,WBFL::COGO::TangentSign sign) const
 {
-   CComPtr<ITangent2> tangent;
-   m_CogoEngine->get_Tangent(&tangent);
-   return tangent->Cross(center1,radius1,center2,radius2,sign,t1,t2);
+   return WBFL::COGO::COGO::CrossingTangents(center1,radius1,center2,radius2,sign);
 }
 
-HRESULT CBridgeAgentImp::Point(IPoint2d* center, Float64 radius,IPoint2d* point, TangentSignType sign, IPoint2d** tangentPoint) const
+WBFL::Geometry::Point2d CBridgeAgentImp::Point(const WBFL::Geometry::Point2d& center,Float64 radius,const WBFL::Geometry::Point2d& point,WBFL::COGO::TangentSign sign) const
 {
-   CComPtr<ITangent2> tangent;
-   m_CogoEngine->get_Tangent(&tangent);
-   return tangent->Point(center,radius,point,sign,tangentPoint);
+   return WBFL::COGO::COGO::TangentPoint(center,radius,point,sign);
 }
 
 /////////////////////////////////////////////////////////////////////////
@@ -6190,16 +5232,11 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacing(PierIndexType pierIdx,pgs
    GirderIndexType nGirders = pGroup->GetGirderCount();
 
    // we are going to need the bridge geomtry model
-   CComPtr<IBridgeGeometry> bridgeGeometry;
-   m_BridgeGeometry->QueryInterface(&bridgeGeometry);
+   auto alignment = m_BridgeGeometry->GetBridgeAlignment();
 
-   CComPtr<IAlignment> alignment;
-   m_BridgeGeometry->get_BridgeAlignment(&alignment);
+   auto [pntLeft, pntAlignment, pntBridge, pntRight] = GetPierPoints(pierIdx,pgsTypes::pcLocal);
 
-   CComPtr<IPoint2d> pntLeft,pntAlignment,pntBridge,pntRight;
-   GetPierPoints(pierIdx,pgsTypes::pcLocal,&pntLeft,&pntAlignment,&pntBridge,&pntRight);
-
-   CComPtr<ILine2d> measureLine; // only used if we are measuring normal to item (CLPier or CLBrg)
+   WBFL::Geometry::Line2d measureLine; // only used if we are measuring normal to item (CLPier or CLBrg)
    if ( measureType == pgsTypes::NormalToItem )
    {
       // need the line that we are measuring along... then we will intersect the segment lines
@@ -6208,18 +5245,13 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacing(PierIndexType pierIdx,pgs
       {
          // measuring along a line that is normal to the CL Pier line
          Float64 station = pIBridgeDesc->GetPier(pierIdx)->GetStation();
-         CComPtr<IDirection> normal;
-         alignment->GetNormal(CComVariant(station),&normal);
-         Float64 dir;
-         normal->get_Value(&dir);
+         auto normal = alignment->GetNormal(station);
+         Float64 dir = normal.GetValue();
 
-         measureLine.CoCreateInstance(CLSID_Line2d);
-         CComPtr<IVector2d> v;
-         CComPtr<IPoint2d> pnt;
-         measureLine->GetExplicit(&pnt,&v);
+         auto [pnt,v] = measureLine.GetExplicit();
 
-         v->put_Direction(dir);
-         measureLine->SetExplicit(pntAlignment,v);
+         v.SetDirection(dir);
+         measureLine.SetExplicit(pntAlignment,v);
       }
       else
       {
@@ -6230,42 +5262,26 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacing(PierIndexType pierIdx,pgs
          CSegmentKey leftSegmentKey = GetSegmentAtPier(pierIdx,CGirderKey(grpIdx,0));
          CSegmentKey rightSegmentKey = GetSegmentAtPier(pierIdx,CGirderKey(grpIdx,nGirders-1));
 
-         CComPtr<IPoint2d> pntPier1,pntEnd1,pntBrg1,pntBrg2,pntEnd2,pntPier2;
-         GetSegmentEndPoints(leftSegmentKey,pgsTypes::pcLocal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
-         CComPtr<IPoint2d> p1 = (pierFace == pgsTypes::Ahead ? pntBrg1 : pntBrg2);
+         const auto leftPoints = GetSegmentEndPoints(leftSegmentKey,pgsTypes::pcLocal);
+         const auto p1 = (pierFace == pgsTypes::Ahead ? leftPoints.Brg1 : leftPoints.Brg2);
 
-         pntPier1.Release();
-         pntEnd1.Release();
-         pntBrg1.Release();
-         pntBrg2.Release();
-         pntEnd2.Release();
-         pntPier2.Release();
-         GetSegmentEndPoints(rightSegmentKey,pgsTypes::pcLocal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
-         CComPtr<IPoint2d> p2 = (pierFace == pgsTypes::Ahead ? pntBrg1 : pntBrg2);
+         const auto rightPoints = GetSegmentEndPoints(rightSegmentKey,pgsTypes::pcLocal);
+         const auto p2 = (pierFace == pgsTypes::Ahead ? rightPoints.Brg1 : rightPoints.Brg2);
 
-         CComPtr<ILine2d> clBrgLine;
-         clBrgLine.CoCreateInstance(CLSID_Line2d);
-         clBrgLine->ThroughPoints(p1,p2);
+         WBFL::Geometry::Line2d clBrgLine;
+         clBrgLine.ThroughPoints(p1,p2);
 
-         CComPtr<IPoint2d> pntBrg;
-         alignment->Intersect(clBrgLine,pntAlignment,&pntBrg);
+         auto pntBrg = GetIntersection(*alignment, clBrgLine, pntAlignment);
 
-         CComPtr<IStation> station;
-         Float64 offset;
-         alignment->StationAndOffset(pntBrg,&station,&offset);
+         auto [station,offset] = alignment->StationAndOffset(pntBrg);
 
-         CComPtr<IDirection> normal;
-         alignment->GetNormal(CComVariant(station),&normal);
-         Float64 dir;
-         normal->get_Value(&dir);
+         auto normal = alignment->GetNormal(station);
+         Float64 dir = normal.GetValue();
 
-         measureLine.CoCreateInstance(CLSID_Line2d);
-         CComPtr<IPoint2d> p;
-         CComPtr<IVector2d> v;
-         measureLine->GetExplicit(&p,&v);
+         auto [p,v] = measureLine.GetExplicit();
 
-         v->put_Direction(dir);
-         measureLine->SetExplicit(pntBrg,v);
+         v.SetDirection(dir);
+         measureLine.SetExplicit(pntBrg,v);
       }
    }
 
@@ -6285,11 +5301,11 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacing(PierIndexType pierIdx,pgs
       GirderIDType rightGdrID = ::GetGirderSegmentLineID(rightSegmentKey[pierFace]);
 
       // get the girder lines so they can be intersected with the pier line
-      CComPtr<IGirderLine> leftGirderLine, rightGirderLine;
-      bridgeGeometry->FindGirderLine(leftGdrID,&leftGirderLine);
-      bridgeGeometry->FindGirderLine(rightGdrID,&rightGirderLine);
+      std::shared_ptr<const WBFL::COGO::GirderLine> leftGirderLine, rightGirderLine;
+      leftGirderLine = m_BridgeGeometry->FindGirderLine(leftGdrID);
+      rightGirderLine = m_BridgeGeometry->FindGirderLine(rightGdrID);
 
-      CComPtr<IPoint2d> pntLeft, pntRight; // point on left and right girder
+      WBFL::Geometry::Point2d pntLeft, pntRight; // point on left and right girder
       // spacing is distance between the points
 
       Float64 distance = -9999;
@@ -6298,13 +5314,13 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacing(PierIndexType pierIdx,pgs
          // intersect measure line with girder paths
 
          // get the girder paths
-         CComPtr<IPath> leftPath, rightPath;
-         leftGirderLine->get_Path(&leftPath);
-         rightGirderLine->get_Path(&rightPath);
+         std::shared_ptr<const WBFL::COGO::Path> leftPath, rightPath;
+         leftPath = leftGirderLine->GetPath();
+         rightPath = rightGirderLine->GetPath();
 
          // intersect each path with the normal line
-         leftPath->Intersect(measureLine,pntAlignment,&pntLeft);
-         rightPath->Intersect(measureLine,pntAlignment,&pntRight);
+         pntLeft = GetIntersection(*leftPath, measureLine, pntAlignment);
+         pntRight = GetIntersection(*rightPath, measureLine, pntAlignment);
       }
       else
       {
@@ -6314,13 +5330,13 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacing(PierIndexType pierIdx,pgs
          switch ( measureLocation )
          {
          case pgsTypes::AtPierLine:
-            leftGirderLine->get_PierPoint(pierFace == pgsTypes::Back ? etEnd : etStart,&pntLeft);
-            rightGirderLine->get_PierPoint(pierFace == pgsTypes::Back ? etEnd : etStart,&pntRight);
+            pntLeft = leftGirderLine->GetPierPoint(pierFace == pgsTypes::Back ? WBFL::COGO::EndType::End : WBFL::COGO::EndType::Start);
+            pntRight = rightGirderLine->GetPierPoint(pierFace == pgsTypes::Back ? WBFL::COGO::EndType::End : WBFL::COGO::EndType::Start);
             break;
 
          case pgsTypes::AtCenterlineBearing:
-            leftGirderLine->get_BearingPoint(pierFace == pgsTypes::Back ? etEnd : etStart,&pntLeft);
-            rightGirderLine->get_BearingPoint(pierFace == pgsTypes::Back ? etEnd : etStart,&pntRight);
+            pntLeft = leftGirderLine->GetBearingPoint(pierFace == pgsTypes::Back ? WBFL::COGO::EndType::End : WBFL::COGO::EndType::Start);
+            pntRight = rightGirderLine->GetBearingPoint(pierFace == pgsTypes::Back ? WBFL::COGO::EndType::End : WBFL::COGO::EndType::Start);
             break;
 
          default:
@@ -6328,7 +5344,7 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacing(PierIndexType pierIdx,pgs
          }
       }
 
-      pntLeft->DistanceEx(pntRight,&distance); // distance along line
+      distance = pntLeft.Distance(pntRight); // distance along line
 
       ATLASSERT( 0 < distance );
       spaces.push_back(distance);
@@ -6351,16 +5367,11 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacingAtTemporarySupport(Support
    GirderIndexType nGirders = pGroup->GetGirderCount();
 
    // we are going to need the bridge geomtry model
-   CComPtr<IBridgeGeometry> bridgeGeometry;
-   m_BridgeGeometry->QueryInterface(&bridgeGeometry);
+   auto alignment = m_BridgeGeometry->GetBridgeAlignment();
 
-   CComPtr<IAlignment> alignment;
-   m_BridgeGeometry->get_BridgeAlignment(&alignment);
+   auto [pntLeft, pntAlignment, pntBridge, pntRight] = GetControlPoints(tsIdx, pgsTypes::pcLocal);
 
-   CComPtr<IPoint2d> pntLeft, pntAlignment, pntBridge, pntRight;
-   GetControlPoints(tsIdx, pgsTypes::pcLocal, &pntLeft, &pntAlignment, &pntBridge, &pntRight);
-
-   CComPtr<ILine2d> measureLine; // only used if we are measuring normal to item (CLPier or CLBrg)
+   WBFL::Geometry::Line2d measureLine; // only used if we are measuring normal to item (CLPier or CLBrg)
    if (measureType == pgsTypes::NormalToItem)
    {
       // need the line that we are measuring along... then we will intersect the segment lines
@@ -6369,18 +5380,13 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacingAtTemporarySupport(Support
       {
          // measuring along a line that is normal to the CL Temporary Support line
          Float64 station = pIBridgeDesc->GetTemporarySupport(tsIdx)->GetStation();
-         CComPtr<IDirection> normal;
-         alignment->GetNormal(CComVariant(station), &normal);
-         Float64 dir;
-         normal->get_Value(&dir);
+         auto normal = alignment->GetNormal(station);
+         Float64 dir = normal.GetValue();
 
-         measureLine.CoCreateInstance(CLSID_Line2d);
-         CComPtr<IVector2d> v;
-         CComPtr<IPoint2d> pnt;
-         measureLine->GetExplicit(&pnt, &v);
+         auto [pnt,v] = measureLine.GetExplicit();
 
-         v->put_Direction(dir);
-         measureLine->SetExplicit(pntAlignment, v);
+         v.SetDirection(dir);
+         measureLine.SetExplicit(pntAlignment, v);
       }
       else
       {
@@ -6390,45 +5396,29 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacingAtTemporarySupport(Support
          // for the two exterior girders
          CSegmentKey leftSegmentKey(segmentKey[pierFace]);
          leftSegmentKey.girderIndex = 0;
-         CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-         GetSegmentEndPoints(leftSegmentKey, pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
-         CComPtr<IPoint2d> p1 = (pierFace == pgsTypes::Ahead ? pntBrg1 : pntBrg2);
+         const auto leftPoints = GetSegmentEndPoints(leftSegmentKey, pgsTypes::pcLocal);
+         const auto p1 = (pierFace == pgsTypes::Ahead ? leftPoints.Brg1 : leftPoints.Brg2);
 
-         pntPier1.Release();
-         pntEnd1.Release();
-         pntBrg1.Release();
-         pntBrg2.Release();
-         pntEnd2.Release();
-         pntPier2.Release();
          
          CSegmentKey rightSegmentKey(segmentKey[pierFace]);
          rightSegmentKey.girderIndex = nGirders - 1;
-         GetSegmentEndPoints(rightSegmentKey, pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
-         CComPtr<IPoint2d> p2 = (pierFace == pgsTypes::Ahead ? pntBrg1 : pntBrg2);
+         const auto rightPoints = GetSegmentEndPoints(rightSegmentKey, pgsTypes::pcLocal);
+         const auto p2 = (pierFace == pgsTypes::Ahead ? rightPoints.Brg1 : rightPoints.Brg2);
 
-         CComPtr<ILine2d> clBrgLine;
-         clBrgLine.CoCreateInstance(CLSID_Line2d);
-         clBrgLine->ThroughPoints(p1, p2);
+         WBFL::Geometry::Line2d clBrgLine;
+         clBrgLine.ThroughPoints(p1, p2);
 
-         CComPtr<IPoint2d> pntBrg;
-         alignment->Intersect(clBrgLine, pntAlignment, &pntBrg);
+         auto pntBrg = GetIntersection(*alignment, clBrgLine, pntAlignment);
 
-         CComPtr<IStation> station;
-         Float64 offset;
-         alignment->StationAndOffset(pntBrg, &station, &offset);
+         auto [station,offset] = alignment->StationAndOffset(pntBrg);
 
-         CComPtr<IDirection> normal;
-         alignment->GetNormal(CComVariant(station), &normal);
-         Float64 dir;
-         normal->get_Value(&dir);
+         auto normal = alignment->GetNormal(station);
+         Float64 dir = normal.GetValue();
 
-         measureLine.CoCreateInstance(CLSID_Line2d);
-         CComPtr<IPoint2d> p;
-         CComPtr<IVector2d> v;
-         measureLine->GetExplicit(&p, &v);
+         auto [p,v] = measureLine.GetExplicit();
 
-         v->put_Direction(dir);
-         measureLine->SetExplicit(pntBrg, v);
+         v.SetDirection(dir);
+         measureLine.SetExplicit(pntBrg, v);
       }
    }
 
@@ -6445,11 +5435,11 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacingAtTemporarySupport(Support
       GirderIDType rightGdrID = ::GetGirderSegmentLineID(segmentKey[pierFace]);
 
       // get the girder lines so they can be intersected with the pier line
-      CComPtr<IGirderLine> leftGirderLine, rightGirderLine;
-      bridgeGeometry->FindGirderLine(leftGdrID, &leftGirderLine);
-      bridgeGeometry->FindGirderLine(rightGdrID, &rightGirderLine);
+      std::shared_ptr<const WBFL::COGO::GirderLine> leftGirderLine, rightGirderLine;
+      leftGirderLine = m_BridgeGeometry->FindGirderLine(leftGdrID);
+      rightGirderLine = m_BridgeGeometry->FindGirderLine(rightGdrID);
 
-      CComPtr<IPoint2d> pntLeft, pntRight; // point on left and right girder
+      WBFL::Geometry::Point2d pntLeft, pntRight; // point on left and right girder
                                            // spacing is distance between the points
 
       Float64 distance = -9999;
@@ -6458,13 +5448,13 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacingAtTemporarySupport(Support
          // intersect measure line with girder paths
 
          // get the girder paths
-         CComPtr<IPath> leftPath, rightPath;
-         leftGirderLine->get_Path(&leftPath);
-         rightGirderLine->get_Path(&rightPath);
+         std::shared_ptr<const WBFL::COGO::Path> leftPath, rightPath;
+         leftPath = leftGirderLine->GetPath();
+         rightPath = rightGirderLine->GetPath();
 
          // intersect each path with the normal line
-         leftPath->Intersect(measureLine, pntAlignment, &pntLeft);
-         rightPath->Intersect(measureLine, pntAlignment, &pntRight);
+         pntLeft = GetIntersection(*leftPath, measureLine, pntAlignment);
+         pntRight = GetIntersection(*rightPath, measureLine, pntAlignment);
       }
       else
       {
@@ -6474,13 +5464,13 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacingAtTemporarySupport(Support
          switch (measureLocation)
          {
          case pgsTypes::AtPierLine:
-            leftGirderLine->get_PierPoint(pierFace == pgsTypes::Back ? etEnd : etStart, &pntLeft);
-            rightGirderLine->get_PierPoint(pierFace == pgsTypes::Back ? etEnd : etStart, &pntRight);
+            pntLeft = leftGirderLine->GetPierPoint(pierFace == pgsTypes::Back ? WBFL::COGO::EndType::End : WBFL::COGO::EndType::Start);
+            pntRight = rightGirderLine->GetPierPoint(pierFace == pgsTypes::Back ? WBFL::COGO::EndType::End : WBFL::COGO::EndType::Start);
             break;
 
          case pgsTypes::AtCenterlineBearing:
-            leftGirderLine->get_BearingPoint(pierFace == pgsTypes::Back ? etEnd : etStart, &pntLeft);
-            rightGirderLine->get_BearingPoint(pierFace == pgsTypes::Back ? etEnd : etStart, &pntRight);
+            pntLeft = leftGirderLine->GetBearingPoint(pierFace == pgsTypes::Back ? WBFL::COGO::EndType::End : WBFL::COGO::EndType::Start);
+            pntRight = rightGirderLine->GetBearingPoint(pierFace == pgsTypes::Back ? WBFL::COGO::EndType::End : WBFL::COGO::EndType::Start);
             break;
 
          default:
@@ -6488,7 +5478,7 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacingAtTemporarySupport(Support
          }
       }
 
-      pntLeft->DistanceEx(pntRight, &distance); // distance along line
+      distance = pntLeft.Distance(pntRight); // distance along line
 
       ATLASSERT(0 < distance);
       spaces.push_back(distance);
@@ -6500,49 +5490,30 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacingAtTemporarySupport(Support
 Float64 CBridgeAgentImp::GetGirderOffset(GirderIndexType gdrIdx,PierIndexType pierIdx,pgsTypes::PierFaceType pierFace,pgsTypes::OffsetMeasurementType offsetMeasureDatum) const
 {
    VALIDATE(GIRDER);
-   CComPtr<IPoint2d> pntLeft, pntAlignment, pntBridge, pntRight;
-   GetPierPoints(pierIdx,pgsTypes::pcLocal,&pntLeft,&pntAlignment,&pntBridge,&pntRight);
+   auto [pntLeft, pntAlignment, pntBridge, pntRight] = GetPierPoints(pierIdx,pgsTypes::pcLocal);
 
    GroupIndexType grpIdx = GetGirderGroupAtPier(pierIdx,pierFace);
    CSegmentKey segmentKey(GetSegmentAtPier(pierIdx,CGirderKey(grpIdx,gdrIdx)));
 
-   CComPtr<IPoint2d> pntSegment;
-   bool bResult = GetSegmentPierIntersection(segmentKey,pierIdx,pgsTypes::pcLocal,&pntSegment);
-   ATLASSERT(bResult == true);
+   const auto pntSegment = GetSegmentPierIntersection(segmentKey,pierIdx,pgsTypes::pcLocal);
+   ATLASSERT(pntSegment);
 
    // Create a coordinate system with origin at pntAlignment/pntBridge and the x-axis
    // pointing toward the right side of the alignment and in the direction of the CL pier
    // Transform pntSegment into this coordinate system. If the X value of the point in 
    // the new coordinate system is the offset from the offset datum
 
-   CComPtr<IDirection> dirPier;
-   GetPierDirection(pierIdx,&dirPier);
-   dirPier->IncrementBy(CComVariant(M_PI)); // rotation 180 so X is to the right of the alignment
-   Float64 dir;
-   dirPier->get_Value(&dir);
+   auto dirPier = GetPierDirection(pierIdx);
+   dirPier.Increment(M_PI); // rotation 180 so X is to the right of the alignment
+   Float64 dir = dirPier.GetValue();
 
-   CComPtr<ICoordinateXform2d> xform;
-   xform.CoCreateInstance(CLSID_CoordinateXform2d);
-   if (offsetMeasureDatum == pgsTypes::omtAlignment )
-   {
-      xform->put_NewOrigin(pntAlignment);
-   }
-   else
-   {
-      xform->put_NewOrigin(pntBridge);
-   }
+   const WBFL::Geometry::CoordinateXform2d xform(offsetMeasureDatum == pgsTypes::omtAlignment ? pntAlignment : pntBridge, dir);
+   const auto pnt = xform.XformBy(pntSegment.value(), WBFL::Geometry::CoordinateXform2d::Type::OldToNew);
 
-   xform->put_RotationAngle(dir);
-
-   CComPtr<IPoint2d> pnt;
-   xform->XformEx(pntSegment,xfrmOldToNew,&pnt);
-
-   Float64 offset;
-   pnt->get_X(&offset);
+   Float64 offset = pnt.X();
 
 #if defined _DEBUG
-   Float64 Y;
-   pnt->get_Y(&Y);
+   Float64 Y = pnt.Y();
    ATLASSERT(IsZero(Y));
 #endif
 
@@ -6588,32 +5559,25 @@ std::vector<SpaceBetweenGirder> CBridgeAgentImp::GetGirderSpacing(Float64 statio
       return vSpacing;
    }
 
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
+   auto alignment = GetAlignment();
 
-   CComPtr<IDirection> normal;
-   alignment->GetNormal(CComVariant(station),&normal);
-   Float64 dirNormal;
-   normal->get_Value(&dirNormal);
+   auto normal = alignment->GetNormal(station);
+   Float64 dirNormal = normal.GetValue();
 
-   CComPtr<IPoint2d> pntAlignment;
-   alignment->LocatePoint(CComVariant(station),omtAlongDirection,0.00,CComVariant(normal),&pntAlignment);
+   auto pntAlignment = alignment->LocatePoint(station,WBFL::COGO::OffsetType::AlongDirection,0.00,normal);
 
-   CComPtr<IVector2d> v;
-   v.CoCreateInstance(CLSID_Vector2d);
-   v->put_Direction(dirNormal);
+   WBFL::Geometry::Vector2d v;
+   v.SetDirection(dirNormal);
 
-   CComPtr<ILine2d> line;
-   line.CoCreateInstance(CLSID_Line2d);
-   line->SetExplicit(pntAlignment,v);
+   WBFL::Geometry::Line2d line;
+   line.SetExplicit(pntAlignment,v);
 
    SpaceBetweenGirder gdrSpacing;
    gdrSpacing.firstGdrIdx = 0;
    gdrSpacing.lastGdrIdx  = 0;
    gdrSpacing.spacing     = -1;
 
-   CComPtr<IPoint2d> pntIntersection1;
-   SegmentIndexType segIdx = GetSegmentIndex(CGirderKey(grpIdx,0),line,&pntIntersection1);
+   auto [segIdx, pntIntersection1] = GetSegmentIndex(CGirderKey(grpIdx,0),line);
    if ( segIdx == INVALID_INDEX )
    {
       return std::vector<SpaceBetweenGirder>();
@@ -6621,15 +5585,13 @@ std::vector<SpaceBetweenGirder> CBridgeAgentImp::GetGirderSpacing(Float64 statio
 
    for ( GirderIndexType gdrIdx = 1; gdrIdx < nGirders; gdrIdx++ )
    {
-      CComPtr<IPoint2d> pntIntersection2;
-      segIdx = GetSegmentIndex(CGirderKey(grpIdx,gdrIdx),line,&pntIntersection2);
-      if ( segIdx == INVALID_INDEX )
+      const auto [nextSegIdx, pntIntersection2] = GetSegmentIndex(CGirderKey(grpIdx,gdrIdx),line);
+      if ( nextSegIdx == INVALID_INDEX )
       {
          return std::vector<SpaceBetweenGirder>();
       }
 
-      Float64 space;
-      pntIntersection1->DistanceEx(pntIntersection2,&space);
+      Float64 space = pntIntersection1.Distance(pntIntersection2);
       gdrSpacing.lastGdrIdx++;
 
       if ( !IsEqual(gdrSpacing.spacing,space) )
@@ -6771,27 +5733,20 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacing(SpanIndexType spanIdx,Flo
    Float64 station = pPier->GetStation();
    station += Xspan;
 
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
+   auto alignment = GetAlignment();
 
-   CComPtr<IDirection> normal;
-   alignment->GetNormal(CComVariant(station),&normal);
-   Float64 dirNormal;
-   normal->get_Value(&dirNormal);
+   auto normal = alignment->GetNormal(station);
+   Float64 dirNormal = normal.GetValue();
 
-   CComPtr<IPoint2d> pntAlignment;
-   alignment->LocatePoint(CComVariant(station),omtAlongDirection,0.00,CComVariant(normal),&pntAlignment);
+   auto pntAlignment = alignment->LocatePoint(station,WBFL::COGO::OffsetType::AlongDirection,0.00,normal);
 
-   CComPtr<IVector2d> v;
-   v.CoCreateInstance(CLSID_Vector2d);
-   v->put_Direction(dirNormal);
+   WBFL::Geometry::Vector2d v;
+   v.SetDirection(dirNormal);
 
-   CComPtr<ILine2d> line;
-   line.CoCreateInstance(CLSID_Line2d);
-   line->SetExplicit(pntAlignment,v);
+   WBFL::Geometry::Line2d line;
+   line.SetExplicit(pntAlignment,v);
 
-   CComPtr<IPoint2d> pntIntersection1;
-   SegmentIndexType segIdx = GetSegmentIndex(CGirderKey(grpIdx,0),line,&pntIntersection1);
+   auto [segIdx, pntIntersection1] = GetSegmentIndex(CGirderKey(grpIdx,0),line);
    if ( segIdx == INVALID_INDEX )
    {
       return std::vector<Float64>();
@@ -6799,15 +5754,13 @@ std::vector<Float64> CBridgeAgentImp::GetGirderSpacing(SpanIndexType spanIdx,Flo
 
    for ( GirderIndexType gdrIdx = 1; gdrIdx < nGirders; gdrIdx++ )
    {
-      CComPtr<IPoint2d> pntIntersection2;
-      segIdx = GetSegmentIndex(CGirderKey(grpIdx,gdrIdx),line,&pntIntersection2);
-      if ( segIdx == INVALID_INDEX )
+      const auto [nextSegIdx, pntIntersection2] = GetSegmentIndex(CGirderKey(grpIdx,gdrIdx),line);
+      if ( nextSegIdx == INVALID_INDEX )
       {
          return std::vector<Float64>();
       }
 
-      Float64 space;
-      pntIntersection1->DistanceEx(pntIntersection2,&space);
+      Float64 space = pntIntersection1.Distance(pntIntersection2);
 
       vSpacing.push_back(space);
 
@@ -6894,33 +5847,25 @@ std::vector<std::pair<SegmentIndexType,Float64>> CBridgeAgentImp::GetSegmentLeng
             //                     |
             //                     +- CL Pier
 
-            CComPtr<IGirderLine> girderLine;
-            GetGirderLine(segmentKey, &girderLine);
-            CComPtr<IPath> path;
-            girderLine->get_Path(&path);
+            auto girderLine = GetGirderLine(segmentKey);
+            auto path = girderLine->GetPath();
 
             PierIndexType pierIdx = (PierIndexType)spanKey.spanIndex; // index of the pier at the start of the span
-            CComPtr<IPierLine> pierLine;
-            GetPierLine(pierIdx,&pierLine);
-            CComPtr<ILine2d> clPier;
-            pierLine->get_Centerline(&clPier);
+            auto pierLine = GetPierLine(pierIdx);
+            auto clPier = pierLine->GetCenterLine();
 
-            CComPtr<IPoint2d> pntNearest;
-            pierLine->get_AlignmentPoint(&pntNearest);
+            auto pntNearest = pierLine->GetAlignmentPoint();
 
-            CComPtr<IPoint2d> pntIntersect;
-            path->Intersect(clPier,pntNearest,&pntIntersect);
+            auto pntIntersect = GetIntersection(*path, clPier, pntNearest);
 
-            CComPtr<IPoint2d> pntSegmentEnd;
-            girderLine->get_PierPoint(etEnd,&pntSegmentEnd);
+            auto pntSegmentEnd = girderLine->GetPierPoint(WBFL::COGO::EndType::End);
 
-            pntSegmentEnd->DistanceEx(pntIntersect,&distance); // distance from CL Pier to CL Pier/TS at right end of segment
+            distance = pntSegmentEnd.Distance(pntIntersect); // distance from CL Pier to CL Pier/TS at right end of segment
 
             if ( segIdx == nSegments-1 && grpIdx == nGroups-1 && spanKey.spanIndex == nSpans-1 )
             {
                // last segment in the last group, adjust distance so that it is measured from CL-Bearing at right end of segment
-               Float64 brg_offset;
-               girderLine->get_BearingOffset(etEnd,&brg_offset);
+               Float64 brg_offset = girderLine->GetBearingOffset(WBFL::COGO::EndType::End);
                distance -= brg_offset;
             }
          }
@@ -6943,33 +5888,25 @@ std::vector<std::pair<SegmentIndexType,Float64>> CBridgeAgentImp::GetSegmentLeng
             //                     |
             //                     +-- CL Pier
 
-            CComPtr<IGirderLine> girderLine;
-            GetGirderLine(segmentKey, &girderLine);
-            CComPtr<IPath> path;
-            girderLine->get_Path(&path);
+            auto girderLine = GetGirderLine(segmentKey);
+            auto path = girderLine->GetPath();
 
             PierIndexType pierIdx = (PierIndexType)(spanKey.spanIndex+1);
-            CComPtr<IPierLine> pierLine;
-            GetPierLine(pierIdx,&pierLine);
-            CComPtr<ILine2d> clPier;
-            pierLine->get_Centerline(&clPier);
+            auto pierLine = GetPierLine(pierIdx);
+            auto clPier = pierLine->GetCenterLine();
 
-            CComPtr<IPoint2d> pntNearest;
-            pierLine->get_AlignmentPoint(&pntNearest);
+            auto pntNearest = pierLine->GetAlignmentPoint();
 
-            CComPtr<IPoint2d> pntIntersect;
-            path->Intersect(clPier,pntNearest,&pntIntersect);
+            auto pntIntersect = GetIntersection(*path, clPier, pntNearest);
 
-            CComPtr<IPoint2d> pntSegmentStart;
-            girderLine->get_PierPoint(etStart,&pntSegmentStart);
+            auto pntSegmentStart = girderLine->GetPierPoint(WBFL::COGO::EndType::Start);
 
-            pntSegmentStart->DistanceEx(pntIntersect,&distance); // distance from the CL Pier/TS on the left end of the segment to the CL Pier
+            distance = pntSegmentStart.Distance(pntIntersect); // distance from the CL Pier/TS on the left end of the segment to the CL Pier
 
             if ( segIdx == 0 && grpIdx == 0 && spanKey.spanIndex == 0 )
             {
                // first segment in the last group, adjust distance so that it is measured from CL-Bearing at left end of segment
-               Float64 brg_offset;
-               girderLine->get_BearingOffset(etStart,&brg_offset);
+               Float64 brg_offset = girderLine->GetBearingOffset(WBFL::COGO::EndType::Start);
                distance -= brg_offset;
             }
          }
@@ -6991,53 +5928,44 @@ std::vector<std::pair<SegmentIndexType,Float64>> CBridgeAgentImp::GetSegmentLeng
             //                     |                 +--- CL Pier
             //                     +--- CL Pier
 
-            CComPtr<IGirderLine> girderLine;
-            GetGirderLine(segmentKey, &girderLine);
-            CComPtr<IPath> path;
-            girderLine->get_Path(&path);
+            auto girderLine = GetGirderLine(segmentKey);
+            auto path = girderLine->GetPath();
 
-            CComPtr<IPierLine> startPierLine, endPierLine;
-            GetPierLine(spanKey.spanIndex,&startPierLine);
-            GetPierLine(spanKey.spanIndex+1,&endPierLine);
+            std::shared_ptr<const WBFL::COGO::PierLine> startPierLine, endPierLine;
+            startPierLine = GetPierLine(spanKey.spanIndex);
+            endPierLine = GetPierLine(spanKey.spanIndex+1);
 
-            CComPtr<ILine2d> clStartPier, clEndPier;
-            startPierLine->get_Centerline(&clStartPier);
-            endPierLine->get_Centerline(&clEndPier);
+            WBFL::Geometry::Line2d clStartPier, clEndPier;
+            clStartPier = startPierLine->GetCenterLine();
+            clEndPier = endPierLine->GetCenterLine();
 
-            CComPtr<IPoint2d> pntNearest;
-            startPierLine->get_AlignmentPoint(&pntNearest);
+            auto pntNearest = startPierLine->GetAlignmentPoint();
 
-            CComPtr<IPoint2d> pntStartIntersect;
-            path->Intersect(clStartPier,pntNearest,&pntStartIntersect);
+            auto pntStartIntersect = GetIntersection(*path, clStartPier, pntNearest);
 
-            pntNearest.Release();
-            endPierLine->get_AlignmentPoint(&pntNearest);
+            pntNearest = endPierLine->GetAlignmentPoint();
 
-            CComPtr<IPoint2d> pntEndIntersect;
-            path->Intersect(clEndPier,pntNearest,&pntEndIntersect);
+            auto pntEndIntersect = GetIntersection(*path, clEndPier, pntNearest);
 
-            pntStartIntersect->DistanceEx(pntEndIntersect,&distance);
+            distance = pntStartIntersect.Distance(pntEndIntersect);
          }
          else
          {
             // segment is completely within the span
-            CComPtr<IGirderLine> girderLine;
-            GetGirderLine(segmentKey,&girderLine);
-            girderLine->get_LayoutLength(&distance); // use the CL-Pier to CL-Pier length to account for closure joints
+            auto girderLine = GetGirderLine(segmentKey);
+            distance = girderLine->GetLayoutLength(); // use the CL-Pier to CL-Pier length to account for closure joints
 
             if ( segIdx == 0 && grpIdx == 0 && spanKey.spanIndex == 0 )
             {
                // first segment in the first group, measure from CL-Bearing
-               Float64 brg_offset;
-               girderLine->get_BearingOffset(etStart,&brg_offset);
+               Float64 brg_offset = girderLine->GetBearingOffset(WBFL::COGO::EndType::Start);
                distance -= brg_offset;
             }
             
             if ( segIdx == nSegments-1 && grpIdx == nGroups-1 && spanKey.spanIndex == nSpans-1 )
             {
                // last segment in the last group, measure from CL-Bearing
-               Float64 brg_offset;
-               girderLine->get_BearingOffset(etEnd,&brg_offset);
+               Float64 brg_offset = girderLine->GetBearingOffset(WBFL::COGO::EndType::End);
                distance -= brg_offset;
             }
          }
@@ -7239,20 +6167,16 @@ Float64 CBridgeAgentImp::GetCantileverLength(const CSpanKey& spanKey,pgsTypes::M
 Float64 CBridgeAgentImp::GetSegmentStartEndDistance(const CSegmentKey& segmentKey) const
 {
    // distance from CL Bearing to the start of the girder, measured along CL Girder
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey, &girderLine);
-   Float64 length;
-   girderLine->get_EndDistance(etStart, &length);
+   auto girderLine = GetGirderLine(segmentKey);
+   Float64 length = girderLine->GetEndDistance(WBFL::COGO::EndType::Start);
    return length;
 }
 
 Float64 CBridgeAgentImp::GetSegmentEndEndDistance(const CSegmentKey& segmentKey) const
 {
    // distance from CL Bearing to the end of the girder, measured along CL Girder
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey, &girderLine);
-   Float64 length;
-   girderLine->get_EndDistance(etEnd, &length);
+   auto girderLine = GetGirderLine(segmentKey);
+   Float64 length = girderLine->GetEndDistance(WBFL::COGO::EndType::End);
    return length;
 }
 
@@ -7262,7 +6186,7 @@ Float64 CBridgeAgentImp::GetSegmentOffset(const CSegmentKey& segmentKey,Float64 
    return GetPlanGeometry().GetSegmentOffset(::GetSuperstructureMemberID(segmentKey.groupIndex, segmentKey.girderIndex), segmentKey.segmentIndex, station);
 }
 
-void CBridgeAgentImp::GetPoiLocation(const pgsPointOfInterest& poi, Float64* pStation, Float64* pOffset, IPoint2d** ppLocal, IPoint2d** ppGlobal) const
+std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> CBridgeAgentImp::GetPoiLocation(const pgsPointOfInterest& poi, Float64* pStation, Float64* pOffset) const
 {
    VALIDATE(BRIDGE);
    PoiLocation location;
@@ -7274,25 +6198,17 @@ void CBridgeAgentImp::GetPoiLocation(const pgsPointOfInterest& poi, Float64* pSt
       Float64 Xpoi = poi.GetDistFromStart();
 
       Float64 station, offset;
-      CComPtr<IPoint2d> pntLocal, pntGlobal;
 
-      CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-      GetSegmentEndPoints(segmentKey, pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2); // in local coordinates
+      auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = GetSegmentEndPoints(segmentKey, pgsTypes::pcLocal); // in local coordinates
 
-      CComPtr<ILocate2> locate;
-      m_CogoEngine->get_Locate(&locate);
-      HRESULT hr = locate->PointOnLine(pntEnd1, pntEnd2, Xpoi, 0.0, &pntLocal);
-      ATLASSERT(SUCCEEDED(hr));
+      const auto pntLocal = WBFL::COGO::COGO::LocatePointOnLine(pntEnd1, pntEnd2, Xpoi, 0.0);
 
-      pntLocal->Clone(&pntGlobal);
-      pntGlobal->Offset(m_DeltaX, m_DeltaY);
+      const auto pntGlobal = ToPlanCoordinates(pntLocal, pgsTypes::pcGlobal);
 
       GetStationAndOffset(pgsTypes::pcLocal, pntLocal, &station, &offset);
 
       *pStation = station;
       *pOffset = offset;
-      pntLocal->Clone(ppLocal);
-      pntGlobal->Clone(ppGlobal);
 
       if (location.ID != INVALID_ID)
       {
@@ -7305,123 +6221,81 @@ void CBridgeAgentImp::GetPoiLocation(const pgsPointOfInterest& poi, Float64* pSt
          auto result = m_pPoiLocationCache->insert(location);
          ATLASSERT(result.second == true);
       }
+      return { pntLocal, pntGlobal };
    }
    else
    {
       const auto& poiLocation(*found);
       *pStation = poiLocation.Station;
       *pOffset = poiLocation.Offset;
-      poiLocation.pntLocal->Clone(ppLocal);
-      poiLocation.pntGlobal->Clone(ppGlobal);
+      return { poiLocation.pntLocal, poiLocation.pntGlobal };
    }
 }
 
-void CBridgeAgentImp::GetPoint(const CSegmentKey& segmentKey,Float64 Xpoi,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetPoint(const CSegmentKey& segmentKey,Float64 Xpoi,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE( BRIDGE );
-   CComPtr<IPoint2d> pntPier1,pntEnd1,pntBrg1,pntBrg2,pntEnd2,pntPier2;
-   GetSegmentEndPoints(segmentKey,pcType,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
+   auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = GetSegmentEndPoints(segmentKey,pcType);
 
-   CComPtr<ILocate2> locate;
-   m_CogoEngine->get_Locate(&locate);
-   HRESULT hr = locate->PointOnLine(pntEnd1,pntEnd2,Xpoi,0.0,ppPoint);
-   ATLASSERT( SUCCEEDED(hr) );
+   return WBFL::COGO::COGO::LocatePointOnLine(pntEnd1,pntEnd2,Xpoi,0.0);
 }
 
-void CBridgeAgentImp::GetPoint(const pgsPointOfInterest& poi,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetPoint(const pgsPointOfInterest& poi,pgsTypes::PlanCoordinateType pcType) const
 {
    Float64 station, offset;
-   CComPtr<IPoint2d> pntLocal, pntGlobal;
-   GetPoiLocation(poi, &station, &offset, &pntLocal, &pntGlobal);
-   if (pcType == pgsTypes::pcLocal)
-   {
-      pntLocal->Clone(ppPoint);
-   }
-   else
-   {
-      pntGlobal->Clone(ppPoint);
-   }
+   const auto [pntLocal, pntGlobal] = GetPoiLocation(poi, &station, &offset);
+   return pcType == pgsTypes::pcLocal ? pntLocal : pntGlobal;
 }
 
-bool CBridgeAgentImp::GetSegmentPierIntersection(const CSegmentKey& segmentKey,PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const
+std::optional<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSegmentPierIntersection(const CSegmentKey& segmentKey,PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE(BRIDGE);
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
+   auto girderLine = GetGirderLine(segmentKey);
 
-   CComPtr<IPierLine> pierLine;
-   GetPierLine(pierIdx,&pierLine);
+   auto pierLine = GetPierLine(pierIdx);
 
-   CComPtr<IPath> path;
-   girderLine->get_Path(&path);
+   auto path = girderLine->GetPath();
 
-   CComPtr<ILine2d> line;
-   pierLine->get_Centerline(&line);
+   auto line = pierLine->GetCenterLine();
 
-   CComPtr<IPoint2d> nearest;
-   pierLine->get_AlignmentPoint(&nearest);
+   auto nearest = pierLine->GetAlignmentPoint();
 
-   HRESULT hr = path->IntersectEx(line,nearest,VARIANT_FALSE,VARIANT_FALSE,ppPoint);
-   if ( FAILED(hr) )
-   {
-      return false;
-   }
-
-   if ( pcType == pgsTypes::pcGlobal )
-   {
-      (*ppPoint)->Offset(m_DeltaX,m_DeltaY);
-   }
-
-   return true;
+   const auto [found, point] = path->Intersect(line, nearest, false, false);
+   if (!found) return std::nullopt;
+   return ToPlanCoordinates(point, pcType);
 }
 
-bool CBridgeAgentImp::GetSegmentTempSupportIntersection(const CSegmentKey& segmentKey,SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppPoint) const
+std::optional<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSegmentTempSupportIntersection(const CSegmentKey& segmentKey,SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE(BRIDGE);
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
+   auto girderLine = GetGirderLine(segmentKey);
 
    // recall that temporary supports are modeled with pier line objects in the bridge geometry model
-   CComPtr<IPierLine> pierLine;
-   GetTemporarySupportLine(tsIdx,&pierLine);
+   auto pierLine = GetTemporarySupportLine(tsIdx);
 
-   CComPtr<IPath> path;
-   girderLine->get_Path(&path);
+   auto path = girderLine->GetPath();
 
-   CComPtr<ILine2d> line;
-   pierLine->get_Centerline(&line);
+   auto line = pierLine->GetCenterLine();
 
-   CComPtr<IPoint2d> nearest;
-   pierLine->get_AlignmentPoint(&nearest);
+   auto nearest = pierLine->GetAlignmentPoint();
 
-   HRESULT hr = path->IntersectEx(line,nearest,VARIANT_FALSE,VARIANT_FALSE,ppPoint);
-   if ( FAILED(hr) )
-   {
-      return false;
-   }
-
-   if ( pcType == pgsTypes::pcGlobal )
-   {
-      (*ppPoint)->Offset(m_DeltaX,m_DeltaY);
-   }
-
-   return true;
+   const auto [found, point] = path->Intersect(line, nearest, false, false);
+   if (!found) return std::nullopt;
+   return ToPlanCoordinates(point, pcType);
 }
 
 void CBridgeAgentImp::GetStationAndOffset(const CSegmentKey& segmentKey,Float64 Xpoi,Float64* pStation,Float64* pOffset) const
 {
    VALIDATE( BRIDGE );
 
-   CComPtr<IPoint2d> point;
-   GetPoint(segmentKey,Xpoi,pgsTypes::pcLocal,&point);
+   auto point = GetPoint(segmentKey,Xpoi,pgsTypes::pcLocal);
 
    GetStationAndOffset(pgsTypes::pcLocal,point,pStation,pOffset);
 }
 
 void CBridgeAgentImp::GetStationAndOffset(const pgsPointOfInterest& poi,Float64* pStation,Float64* pOffset) const
 {
-   CComPtr<IPoint2d> pntLocal, pntGlobal;
-   GetPoiLocation(poi, pStation, pOffset, &pntLocal, &pntGlobal);
+   auto [pntLocal, pntGlobal] = GetPoiLocation(poi, pStation, pOffset);
 }
 
 Float64 CBridgeAgentImp::ConvertSegmentToBridgeLineCoordinate(const CSegmentKey& segmentKey,Float64 Xs) const
@@ -7479,15 +6353,11 @@ bool CBridgeAgentImp::IsObtuseCorner(const CSpanKey& spanKey,pgsTypes::MemberEnd
       PierIndexType startPierIdx = pSpan->GetPrevPier()->GetIndex();
       PierIndexType endPierIdx   = pSpan->GetNextPier()->GetIndex();
 
-      CComPtr<IAngle> objStartSkewAngle;
-      GetPierSkew(startPierIdx,&objStartSkewAngle);
-      Float64 startSkewAngle;
-      objStartSkewAngle->get_Value(&startSkewAngle);
+      auto objStartSkewAngle = GetPierSkew(startPierIdx);
+      Float64 startSkewAngle = objStartSkewAngle.GetValue();
 
-      CComPtr<IAngle> objEndSkewAngle;
-      GetPierSkew(endPierIdx,&objEndSkewAngle);
-      Float64 endSkewAngle;
-      objEndSkewAngle->get_Value(&endSkewAngle);
+      auto objEndSkewAngle = GetPierSkew(endPierIdx);
+      Float64 endSkewAngle = objEndSkewAngle.GetValue();
 
       if ( IsZero(startSkewAngle) && IsZero(endSkewAngle) )
       {
@@ -7608,15 +6478,15 @@ bool CBridgeAgentImp::IsObtuseCorner(const CSpanKey& spanKey,pgsTypes::MemberEnd
          pgsPointOfInterest poiStartRight = GetPierPointOfInterest(CGirderKey(grpIdx,nGirders-1),startPierIdx);
          pgsPointOfInterest poiEndRight   = GetPierPointOfInterest(CGirderKey(grpIdx,nGirders-1),endPierIdx);
 
-         CComPtr<IPoint2d> pntStartLeft, pntEndLeft, pntStartRight, pntEndRight;
-         GetPoint(poiStartLeft,  pgsTypes::pcLocal, &pntStartLeft);
-         GetPoint(poiEndLeft,    pgsTypes::pcLocal, &pntEndLeft);
-         GetPoint(poiStartRight, pgsTypes::pcLocal, &pntStartRight);
-         GetPoint(poiEndRight,   pgsTypes::pcLocal, &pntEndRight);
+         WBFL::Geometry::Point2d pntStartLeft, pntEndLeft, pntStartRight, pntEndRight;
+         pntStartLeft = GetPoint(poiStartLeft,  pgsTypes::pcLocal);
+         pntEndLeft = GetPoint(poiEndLeft,    pgsTypes::pcLocal);
+         pntStartRight = GetPoint(poiStartRight, pgsTypes::pcLocal);
+         pntEndRight = GetPoint(poiEndRight,   pgsTypes::pcLocal);
 
          Float64 d1,d2;
-         pntStartLeft->DistanceEx(pntEndRight,&d1);
-         pntStartRight->DistanceEx(pntEndLeft,&d2);
+         d1 = pntStartLeft.Distance(pntEndRight);
+         d2 = pntStartRight.Distance(pntEndLeft);
 
          if ( IsEqual(d1,d2) )
          {
@@ -7721,20 +6591,16 @@ void CBridgeAgentImp::GetPierDiaphragmSize(PierIndexType pierIdx,pgsTypes::PierF
 Float64 CBridgeAgentImp::GetSegmentStartBearingOffset(const CSegmentKey& segmentKey) const
 {
    // distance from CL Pier to the bearing line, measured along CL Girder
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey, &girderLine);
-   Float64 length;
-   girderLine->get_BearingOffset(etStart, &length);
+   auto girderLine = GetGirderLine(segmentKey);
+   Float64 length = girderLine->GetBearingOffset(WBFL::COGO::EndType::Start);
    return length;
 }
 
 Float64 CBridgeAgentImp::GetSegmentEndBearingOffset(const CSegmentKey& segmentKey) const
 {
    // distance from CL Pier to the bearing line, measured along CL Girder
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey, &girderLine);
-   Float64 length;
-   girderLine->get_BearingOffset(etEnd, &length);
+   auto girderLine = GetGirderLine(segmentKey);
+   Float64 length = girderLine->GetBearingOffset(WBFL::COGO::EndType::End);
    return length;
 }
 
@@ -7842,26 +6708,23 @@ Float64 CBridgeAgentImp::GetCLPierToCLBearingDistance(const CSegmentKey& segment
       const CTemporarySupportData* pTS;
       pSegment->GetSupport(endType,&pPier,&pTS);
 
-      CComPtr<IDirection> supportDirection;
+      WBFL::COGO::Direction supportDirection;
 
       if ( pPier )
       {
-         GetPierDirection(pPier->GetIndex(),&supportDirection);
+         supportDirection = GetPierDirection(pPier->GetIndex());
       }
       else
       {
-         GetTemporarySupportDirection(pTS->GetIndex(),&supportDirection);
+         supportDirection = GetTemporarySupportDirection(pTS->GetIndex());
       }
 
 
-      CComPtr<IDirection> dirSegment;
-      GetSegmentBearing(segmentKey,&dirSegment);
+      auto dirSegment = GetSegmentBearing(segmentKey);
 
-      CComPtr<IAngle> angleBetween;
-      supportDirection->AngleBetween(dirSegment,&angleBetween);
+      auto angleBetween = supportDirection.AngleBetween(dirSegment);
 
-      Float64 angle;
-      angleBetween->get_Value(&angle);
+      Float64 angle = angleBetween.GetValue();
 
       dist *= sin(angle);
    }
@@ -7900,26 +6763,23 @@ Float64 CBridgeAgentImp::GetCLPierToSegmentEndDistance(const CSegmentKey& segmen
       const CTemporarySupportData* pTS;
       pSegment->GetSupport(endType,&pPier,&pTS);
 
-      CComPtr<IDirection> supportDirection;
+      WBFL::COGO::Direction supportDirection;
 
       if ( pPier )
       {
-         GetPierDirection(pPier->GetIndex(),&supportDirection);
+         supportDirection = GetPierDirection(pPier->GetIndex());
       }
       else
       {
-         GetTemporarySupportDirection(pTS->GetIndex(),&supportDirection);
+         supportDirection = GetTemporarySupportDirection(pTS->GetIndex());
       }
 
 
-      CComPtr<IDirection> dirSegment;
-      GetSegmentBearing(segmentKey,&dirSegment);
+      auto dirSegment = GetSegmentBearing(segmentKey);
 
-      CComPtr<IAngle> angleBetween;
-      supportDirection->AngleBetween(dirSegment,&angleBetween);
+      auto angleBetween = supportDirection.AngleBetween(dirSegment);
 
-      Float64 angle;
-      angleBetween->get_Value(&angle);
+      Float64 angle = angleBetween.GetValue();
 
       distCLPierToEndGirderAlongGirder *= sin(angle);
    }
@@ -7927,24 +6787,21 @@ Float64 CBridgeAgentImp::GetCLPierToSegmentEndDistance(const CSegmentKey& segmen
    return distCLPierToEndGirderAlongGirder;
 }
 
-void CBridgeAgentImp::GetSegmentBearing(const CSegmentKey& segmentKey,IDirection** ppBearing) const
+WBFL::COGO::Direction CBridgeAgentImp::GetSegmentBearing(const CSegmentKey& segmentKey) const
 {
    VALIDATE( GIRDER );
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
-   girderLine->get_Direction(ppBearing);
+   auto girderLine = GetGirderLine(segmentKey);
+   return girderLine->GetDirection();
 }
 
-void CBridgeAgentImp::GetSegmentNormal(const CSegmentKey& segmentKey, IDirection** ppNormal) const
+WBFL::COGO::Direction CBridgeAgentImp::GetSegmentNormal(const CSegmentKey& segmentKey) const
 {
-   GetSegmentBearing(segmentKey,ppNormal);
-   (*ppNormal)->IncrementBy(CComVariant(PI_OVER_2));
+   return GetSegmentBearing(segmentKey).IncrementBy(PI_OVER_2);
 }
 
-void CBridgeAgentImp::GetSegmentAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType,IAngle** ppAngle) const
+WBFL::COGO::Angle CBridgeAgentImp::GetSegmentAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType) const
 {
-   CComPtr<IDirection> gdrDir;
-   GetSegmentBearing(segmentKey,&gdrDir);
+   auto gdrDir = GetSegmentBearing(segmentKey);
 
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CPrecastSegmentData* pSegment = pIBridgeDesc->GetPrecastSegmentData(segmentKey);
@@ -7953,27 +6810,23 @@ void CBridgeAgentImp::GetSegmentAngle(const CSegmentKey& segmentKey,pgsTypes::Me
    const CTemporarySupportData* pTS;
    pSegment->GetSupport(endType,&pPier,&pTS);
 
-   CComPtr<IDirection> supportDirection;
+   WBFL::COGO::Direction supportDirection;
 
    if ( pPier )
    {
-      GetPierDirection(pPier->GetIndex(),&supportDirection);
+      supportDirection = GetPierDirection(pPier->GetIndex());
    }
    else
    {
-      GetTemporarySupportDirection(pTS->GetIndex(),&supportDirection);
+      supportDirection = GetTemporarySupportDirection(pTS->GetIndex());
    }
 
-   supportDirection->AngleBetween(gdrDir,ppAngle);
+   return supportDirection.AngleBetween(gdrDir);
 }
 
-void CBridgeAgentImp::GetSegmentSkewAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType,IAngle** ppAngle) const
+WBFL::COGO::Angle CBridgeAgentImp::GetSegmentSkewAngle(const CSegmentKey& segmentKey,pgsTypes::MemberEndType endType) const
 {
-   GetSegmentAngle(segmentKey,endType,ppAngle);
-   Float64 v;
-   (*ppAngle)->get_Value(&v);
-   v = M_PI - v;
-   (*ppAngle)->put_Value(v);
+   return M_PI - GetSegmentAngle(segmentKey,endType).GetValue();
 }
 
 CSegmentKey CBridgeAgentImp::GetSegmentAtPier(PierIndexType pierIdx,const CGirderKey& girderKey) const
@@ -8109,8 +6962,7 @@ std::optional<SpanIndexType> CBridgeAgentImp::GetSpan(Float64 station) const
    Float64 prev_pier = GetPierStation(0);
    for ( PierIndexType pierIdx = 1; pierIdx < nPiers; pierIdx++ )
    {
-      Float64 next_pier;
-      next_pier = GetPierStation(pierIdx);
+      Float64 next_pier = GetPierStation(pierIdx);
 
       if ( IsLE(prev_pier,station) && IsLE(station,next_pier) )
       {
@@ -8316,10 +7168,9 @@ Float64 CBridgeAgentImp::GetPierDiaphragmLoadLocation(const CSegmentKey& segment
       // return distance adjusted for skew
       dist = pPierData->GetDiaphragmLoadLocation(pierFace); // distance from CL Bearing
 
-      CComPtr<IAngle> angle;
-      GetPierSkew(pPierData->GetIndex(),&angle);
-      Float64 value;
-      angle->get_Value(&value);
+      WBFL::COGO::Angle angle;
+      angle = GetPierSkew(pPierData->GetIndex());
+      Float64 value = angle.GetValue();
 
       dist /=  cos ( fabs(value) );
    }
@@ -8350,20 +7201,19 @@ std::vector<IntermediateDiaphragm> CBridgeAgentImp::GetPrecastDiaphragms(const C
    }
 
 
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey, &girderLine);
-   CComPtr<IPierLine> startPierLine, endPierLine; // these can be temporary supports
-   girderLine->get_StartPier(&startPierLine);
-   girderLine->get_EndPier(&endPierLine);
+   auto girderLine = GetGirderLine(segmentKey);
+   std::shared_ptr<const WBFL::COGO::PierLine> startPierLine, endPierLine; // these can be temporary supports
+   startPierLine = girderLine->GetPierLine(WBFL::COGO::EndType::Start);
+   endPierLine = girderLine->GetPierLine(WBFL::COGO::EndType::End);
 
    // get the skew angles
-   CComPtr<IAngle> objSkew1, objSkew2;
-   startPierLine->get_Skew(&objSkew1);
-   endPierLine->get_Skew(&objSkew2);
+   WBFL::COGO::Angle objSkew1, objSkew2;
+   objSkew1 = startPierLine->GetSkewAngle();
+   objSkew2 = endPierLine->GetSkewAngle();
 
    Float64 skew1, skew2;
-   objSkew1->get_Value(&skew1);
-   objSkew2->get_Value(&skew2);
+   skew1 = objSkew1.GetValue();
+   skew2 = objSkew2.GetValue();
 
    std::vector<IntermediateDiaphragm> diaphragms;
 
@@ -8543,13 +7393,13 @@ std::vector<IntermediateDiaphragm> CBridgeAgentImp::GetCastInPlaceDiaphragms(con
    PierIndexType startPierIdx = spanKey.spanIndex;
    PierIndexType endPierIdx   = startPierIdx+1;
 
-   CComPtr<IAngle> objSkew1, objSkew2;
-   GetPierSkew(startPierIdx,&objSkew1);
-   GetPierSkew(endPierIdx,&objSkew2);
+   WBFL::COGO::Angle objSkew1, objSkew2;
+   objSkew1 = GetPierSkew(startPierIdx);
+   objSkew2 = GetPierSkew(endPierIdx);
 
    Float64 skew1, skew2;
-   objSkew1->get_Value(&skew1);
-   objSkew2->get_Value(&skew2);
+   skew1 = objSkew1.GetValue();
+   skew2 = objSkew2.GetValue();
 
    std::vector<IntermediateDiaphragm> diaphragms;
 
@@ -8993,19 +7843,13 @@ pgsTypes::HaunchInputDepthType CBridgeAgentImp::GetHaunchInputDepthType() const
 Float64 CBridgeAgentImp::GetLeftSlabOverhang(Float64 Xb) const
 {
    VALIDATE( BRIDGE );
-   Float64 left, right;
-   HRESULT hr = GetSlabOverhangs(Xb,&left,&right);
-   ATLASSERT(hr == S_OK);
-   return left;
+   return GetSlabOverhangs(Xb).first;
 }
 
 Float64 CBridgeAgentImp::GetRightSlabOverhang(Float64 Xb) const
 {
    VALIDATE( BRIDGE );
-   Float64 left, right;
-   HRESULT hr = GetSlabOverhangs(Xb,&left,&right);
-   ATLASSERT(hr == S_OK);
-   return right;
+   return GetSlabOverhangs(Xb).second;
 }
 
 Float64 CBridgeAgentImp::GetLeftSlabOverhang(SpanIndexType spanIdx,Float64 Xspan) const
@@ -9048,57 +7892,41 @@ DeckOverhangDetails CBridgeAgentImp::GetDeckOverhangDetails(const pgsPointOfInte
    // The bridge geometry tool measures the overhang along a line that passes through the alignment
    // at a station, in a given direction. Determine the direction of the measurement line and the
    // station where it crosses the alignment so that the line passes through poi.
-   CComPtr<IDirection> direction;
+   WBFL::COGO::Direction direction;
    Float64 measureStation = station;
    if ( measure == pgsTypes::domtNormalToAlignment )
    {
       // a line normal to the alignment at the station of poi passes through poi
-      GetBearingNormal(station,&direction);
+      direction = GetBearingNormal(station);
    }
    else
    {
-      GetSegmentNormal(extSegmentKey,&direction);
+      direction = GetSegmentNormal(extSegmentKey);
 
       // A line normal to the girder through the alignment point at the station of poi does not pass
       // through poi when the girder isn't parallel to the alignment (e.g., chorded girders on a curve).
       // Measuring along that line gives a dimension that varies along a prismatic girder and, near the
       // ends of the girder, can reach the deck edge of the adjacent span. Find the station where the
       // line normal to the girder, passing through poi, crosses the alignment.
-      CComPtr<IPoint2d> pntPoi;
-      GetPoint(poi,pgsTypes::pcLocal,&pntPoi);
+      auto pntPoi = GetPoint(poi,pgsTypes::pcLocal);
 
-      Float64 dir;
-      direction->get_Value(&dir);
+      Float64 dir = direction.GetValue();
 
-      CComPtr<ILine2d> measureLine;
-      measureLine.CoCreateInstance(CLSID_Line2d);
-      CComPtr<IPoint2d> p;
-      CComPtr<IVector2d> v;
-      measureLine->GetExplicit(&p,&v);
-      v->put_Direction(dir);
-      measureLine->SetExplicit(pntPoi,v);
+      WBFL::Geometry::Line2d measureLine;
+      measureLine.SetExplicit(pntPoi, WBFL::Geometry::Vector2d(1.0, dir));
 
-      CComPtr<IAlignment> alignment;
-      m_BridgeGeometry->get_BridgeAlignment(&alignment);
+      auto alignment = m_BridgeGeometry->GetBridgeAlignment();
 
-      CComPtr<IPoint2d> pntAlignment;
-      alignment->Intersect(measureLine,pntPoi,&pntAlignment);
-      ATLASSERT(pntAlignment != nullptr);
-      if ( pntAlignment )
-      {
-         CComPtr<IStation> objStation;
-         Float64 alignmentOffset;
-         alignment->StationAndOffset(pntAlignment,&objStation,&alignmentOffset);
-         objStation->get_Value(&measureStation);
-      }
+      auto pntAlignment = GetIntersection(*alignment, measureLine, pntPoi);
+      measureStation = alignment->StationAndOffset(pntAlignment).first.GetValue();
    }
 
    GirderIDType ssMbrID = ::GetSuperstructureMemberID(extSegmentKey.groupIndex,extSegmentKey.girderIndex);
 
-   details.OverhangFromCLGirder = GetPlanGeometry().GetDeckOverhangAtStation(dtSide, ssMbrID, measureStation, GetCutDirection(direction));
+   details.OverhangFromCLGirder = GetPlanGeometry().GetDeckOverhangAtStation(dtSide, ssMbrID, measureStation, direction);
 
    // get the deck edge point from the same line so the reported point is the one the dimension was measured to
-   GetSlabEdgePoint(measureStation,direction,dtSide,pgsTypes::pcGlobal,&details.pntDeckEdge);
+   details.pntDeckEdge = GetSlabEdgePoint(measureStation,direction,dtSide,pgsTypes::pcGlobal);
 
    // The CL girder to CL exterior web distance and the web thickness are dimensions in the plane
    // of the girder section, which is normal to the girder. When the overhang is measured normal to
@@ -9108,12 +7936,11 @@ DeckOverhangDetails CBridgeAgentImp::GetDeckOverhangDetails(const pgsPointOfInte
    Float64 webAdjustment = 1.0;
    if ( measure == pgsTypes::domtNormalToAlignment )
    {
-      CComPtr<IDirection> girderNormal;
-      GetSegmentNormal(extSegmentKey,&girderNormal);
+      auto girderNormal = GetSegmentNormal(extSegmentKey);
 
       Float64 dirMeasure, dirGirderNormal;
-      direction->get_Value(&dirMeasure);
-      girderNormal->get_Value(&dirGirderNormal);
+      dirMeasure = direction.GetValue();
+      dirGirderNormal = girderNormal.GetValue();
 
       Float64 cosSkew = fabs(cos(dirMeasure - dirGirderNormal));
       if ( !IsZero(cosSkew) )
@@ -9369,55 +8196,34 @@ Float64 CBridgeAgentImp::GetRightOverlayToeOffset(const pgsPointOfInterest& poi)
    return GetRightOverlayToeOffset(Xb);
 }
 
-void CBridgeAgentImp::GetSlabPerimeter(IndexType nPoints,pgsTypes::PlanCoordinateType pcType,IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSlabPerimeter(IndexType nPoints,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE( BRIDGE );
 
-   CComPtr<IBridgeGeometry> geometry;
-   m_BridgeGeometry->QueryInterface(&geometry);
-
-   CComPtr<IDeckBoundary> deckBoundary;
-   geometry->get_DeckBoundary(&deckBoundary);
-
-   if(deckBoundary == nullptr)
+   const auto deckBoundary = m_BridgeGeometry->GetDeckBoundary();
+   if (deckBoundary == nullptr)
    {
       ATLASSERT(false); // you are asking for something that doesn't exist
-      CComPtr<IPoint2dCollection> points;
-      points.CoCreateInstance(CLSID_Point2dCollection);
-      points.CopyTo(ppPoints);
-      return;
+      return {};
    }
-
-   deckBoundary->get_Perimeter(nPoints, ppPoints);
-
-   if ( pcType == pgsTypes::pcGlobal )
-   {
-      (*ppPoints)->Offset(m_DeltaX,m_DeltaY);
-   }
+   return ToPlanCoordinates(deckBoundary->GetPerimeter(nPoints), pcType);
 }
 
-void CBridgeAgentImp::GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstart, PierIndexType endPierIdx, Float64 Xend, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstart, PierIndexType endPierIdx, Float64 Xend, IndexType nPoints, pgsTypes::PlanCoordinateType pcType) const
 {
-   GetSlabPerimeter(startPierIdx, Xstart, endPierIdx, Xend, nPoints, pcType, nullptr, ppPoints);
+   return GetSlabPerimeter(startPierIdx, Xstart, endPierIdx, Xend, nPoints, pcType, nullptr);
 }
 
-void CBridgeAgentImp::GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstart, PierIndexType endPierIdx, Float64 Xend, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, const CCastDeckActivity* pCastDeckActivity, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstart, PierIndexType endPierIdx, Float64 Xend, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, const CCastDeckActivity* pCastDeckActivity) const
 {
    VALIDATE(BRIDGE);
    ATLASSERT(startPierIdx != INVALID_INDEX && endPierIdx != INVALID_INDEX);
 
-   CComPtr<IBridgeGeometry> geometry;
-   m_BridgeGeometry->QueryInterface(&geometry);
-
-   CComPtr<IDeckBoundary> deckBoundary;
-   geometry->get_DeckBoundary(&deckBoundary);
+   auto deckBoundary = m_BridgeGeometry->GetDeckBoundary();
 
    if (deckBoundary == nullptr)
    {
-      CComPtr<IPoint2dCollection> points;
-      points.CoCreateInstance(CLSID_Point2dCollection);
-      points.CopyTo(ppPoints);
-      return;
+      return {};
    }
 
    PierIDType startPierID = ::GetPierLineID(startPierIdx);
@@ -9433,59 +8239,53 @@ void CBridgeAgentImp::GetSlabPerimeter(PierIndexType startPierIdx, Float64 Xstar
       const CCastDeckActivity& castDeckActivity = pEvent->GetCastDeckActivity();
       pCastDeckActivity = &castDeckActivity;
    }
-   VARIANT_BOOL vbRegionBounariesParallelToPier = (pCastDeckActivity->GetDeckCastingRegionBoundary() == pgsTypes::dcrbParallelToPier ? VARIANT_TRUE : VARIANT_FALSE);
-
-   deckBoundary->get_PerimeterEx(nPoints, startPierID, Xstart, endPierID, Xend, vbRegionBounariesParallelToPier, ppPoints);
-
-   if (pcType == pgsTypes::pcGlobal)
-   {
-      (*ppPoints)->Offset(m_DeltaX, m_DeltaY);
-   }
+   const bool bParallelToPiers = pCastDeckActivity->GetDeckCastingRegionBoundary() == pgsTypes::dcrbParallelToPier;
+   return ToPlanCoordinates(deckBoundary->GetPerimeter(nPoints, startPierID, Xstart, endPierID, Xend, bParallelToPiers), pcType);
 }
 
-void CBridgeAgentImp::GetSpanPerimeter(SpanIndexType spanIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSpanPerimeter(SpanIndexType spanIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType) const
 {
-   GetSlabPerimeter(spanIdx, spanIdx, nPoints, pcType, ppPoints);
+   return GetSlabPerimeter(spanIdx, spanIdx, nPoints, pcType);
 }
 
-void CBridgeAgentImp::GetLeftSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetLeftSlabEdgePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const
 {
-   GetSlabEdgePoint(station,direction,WBFL::GenericBridge::BridgeSide::Left,pcType,point);
+   return GetSlabEdgePoint(station,direction,WBFL::GenericBridge::BridgeSide::Left,pcType);
 }
 
-void CBridgeAgentImp::GetLeftSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const
+WBFL::Geometry::Point3d CBridgeAgentImp::GetLeftSlabEdgePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const
 {
-   GetSlabEdgePoint(station,direction,WBFL::GenericBridge::BridgeSide::Left,pcType,point);
+   return GetSlabEdgePoint3d(station,direction,WBFL::GenericBridge::BridgeSide::Left,pcType);
 }
 
-void CBridgeAgentImp::GetRightSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetRightSlabEdgePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const
 {
-   GetSlabEdgePoint(station,direction,WBFL::GenericBridge::BridgeSide::Right,pcType,point);
+   return GetSlabEdgePoint(station,direction,WBFL::GenericBridge::BridgeSide::Right,pcType);
 }
 
-void CBridgeAgentImp::GetRightSlabEdgePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const
+WBFL::Geometry::Point3d CBridgeAgentImp::GetRightSlabEdgePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const
 {
-   GetSlabEdgePoint(station,direction,WBFL::GenericBridge::BridgeSide::Right,pcType,point);
+   return GetSlabEdgePoint3d(station,direction,WBFL::GenericBridge::BridgeSide::Right,pcType);
 }
 
-void CBridgeAgentImp::GetLeftCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetLeftCurbLinePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const
 {
-   GetCurbLinePoint(station,direction,WBFL::GenericBridge::BridgeSide::Left,pcType,point);
+   return GetCurbLinePoint(station,direction,WBFL::GenericBridge::BridgeSide::Left,pcType);
 }
 
-void CBridgeAgentImp::GetLeftCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const
+WBFL::Geometry::Point3d CBridgeAgentImp::GetLeftCurbLinePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const
 {
-   GetCurbLinePoint(station,direction,WBFL::GenericBridge::BridgeSide::Left,pcType,point);
+   return GetCurbLinePoint3d(station,direction,WBFL::GenericBridge::BridgeSide::Left,pcType);
 }
 
-void CBridgeAgentImp::GetRightCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetRightCurbLinePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const
 {
-   GetCurbLinePoint(station,direction,WBFL::GenericBridge::BridgeSide::Right,pcType,point);
+   return GetCurbLinePoint(station,direction,WBFL::GenericBridge::BridgeSide::Right,pcType);
 }
 
-void CBridgeAgentImp::GetRightCurbLinePoint(Float64 station, IDirection* direction,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const
+WBFL::Geometry::Point3d CBridgeAgentImp::GetRightCurbLinePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,pgsTypes::PlanCoordinateType pcType) const
 {
-   GetCurbLinePoint(station,direction,WBFL::GenericBridge::BridgeSide::Right,pcType,point);
+   return GetCurbLinePoint3d(station,direction,WBFL::GenericBridge::BridgeSide::Right,pcType);
 }
 
 Float64 CBridgeAgentImp::GetPierStation(PierIndexType pierIdx) const
@@ -9493,23 +8293,18 @@ Float64 CBridgeAgentImp::GetPierStation(PierIndexType pierIdx) const
 
     VALIDATE(BRIDGE);
 
-   CComPtr<IBridgeGeometry> geometry;
-   m_BridgeGeometry->QueryInterface(&geometry);
-
-   CComPtr<IPierLine> pier;
+   std::shared_ptr<const WBFL::COGO::PierLine> pier;
    PierIDType pierID = ::GetPierLineID(pierIdx);
-   geometry->FindPierLine( pierID ,&pier);
+   pier = m_BridgeGeometry->FindPierLine( pierID );
 
-   CComPtr<IStation> station;
-   pier->get_Station(&station);
+   auto station = pier->GetStation();
 
-   Float64 value;
-   station->get_Value(&value);
+   Float64 value = station.GetValue();
 
    return value;
 }
 
-void CBridgeAgentImp::GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType endSpanIdx,IndexType nPoints,pgsTypes::PlanCoordinateType pcType,IPoint2dCollection** points) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType endSpanIdx,IndexType nPoints,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE( BRIDGE );
 
@@ -9529,13 +8324,11 @@ void CBridgeAgentImp::GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType 
       // to model this the hard way
 
       // NOTE: Do all work in local coordinates and then convert at end if requested
-      CComPtr<IAlignment> alignment;
-      GetAlignment(&alignment);
+      auto alignment = GetAlignment();
 
       ASSERT(3 <= nPoints);
 
-      CComPtr<IPoint2dCollection> thePoints;
-      thePoints.CoCreateInstance(CLSID_Point2dCollection);
+      std::vector<WBFL::Geometry::Point2d> thePoints;
 
       PierIndexType startPierIdx = startSpanIdx;
       PierIndexType endPierIdx = endSpanIdx + 1;
@@ -9543,49 +8336,24 @@ void CBridgeAgentImp::GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType 
       Float64 startStation = GetPierStation(startPierIdx);
       Float64 endStation = GetPierStation(endPierIdx);
 
+      // Station where the line through the ends of the exterior girders crosses the alignment
+      const auto get_alignment_station = [&](const WBFL::Geometry::Point2d& p1, const WBFL::Geometry::Point2d& p2)
+      {
+         // if there is only one girder, both points are the same, and there isn't a line
+         const auto point = p1 == p2 ? std::get<0>(alignment->ProjectPoint(p1)) : GetIntersection(*alignment, WBFL::Geometry::Line2d(p1, p2), p1);
+         return alignment->StationAndOffset(point).first.GetValue();
+      };
+
       // If at start or end of bridge, adjust for cantilevered girders
       if (startSpanIdx == 0)
       {
-         CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-         GetSegmentEndPoints(CSegmentKey(0, 0, 0), pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
+         const auto p1 = GetSegmentEndPoints(CSegmentKey(0, 0, 0), pgsTypes::pcLocal).End1;
 
-         CComPtr<IPoint2d> p1 = pntEnd1;
-
-         pntPier1.Release();
-         pntEnd1.Release();
-         pntBrg1.Release();
-         pntBrg2.Release();
-         pntEnd2.Release();
-         pntPier2.Release();
 
          GirderIndexType nGirders = GetGirderCountBySpan(startSpanIdx);
-         GetSegmentEndPoints(CSegmentKey(0, nGirders - 1, 0), pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
+         const auto p2 = GetSegmentEndPoints(CSegmentKey(0, nGirders - 1, 0), pgsTypes::pcLocal).End1;
 
-         CComPtr<IPoint2d> p2 = pntEnd1;
-
-         CComPtr<ILine2d> line;
-         line.CoCreateInstance(CLSID_Line2d);
-         HRESULT hr = line->ThroughPoints(p1, p2);
-
-         CComPtr<IPoint2d> pntIntersect;
-         if (SUCCEEDED(hr))
-         {
-            alignment->IntersectEx(line, p1, VARIANT_TRUE, VARIANT_TRUE, &pntIntersect);
-         }
-         else
-         {
-            // p1 and p2 are at the same point... can't create a line
-            CComPtr<IStation> station;
-            VARIANT_BOOL vbOnProjection;
-            alignment->ProjectPoint(p1, &pntIntersect, &station,&vbOnProjection);
-         }
-
-         CComPtr<IStation> objStation;
-         Float64 offset;
-         alignment->StationAndOffset(pntIntersect, &objStation, &offset);
-
-         Float64 station;
-         objStation->get_Value(&station);
+         const Float64 station = get_alignment_station(p1, p2);
          if (station < startStation)
          {
             startStation = station;
@@ -9598,46 +8366,13 @@ void CBridgeAgentImp::GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType 
       {
          GroupIndexType grpIdx = GetGirderGroupIndex(endSpanIdx);
          SegmentIndexType segIdx = GetSegmentCount(grpIdx, 0) - 1;
-         CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-         GetSegmentEndPoints(CSegmentKey(grpIdx, 0, segIdx), pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
+         const auto p1 = GetSegmentEndPoints(CSegmentKey(grpIdx, 0, segIdx), pgsTypes::pcLocal).End2;
 
-         CComPtr<IPoint2d> p1 = pntEnd2;
-
-         pntPier1.Release();
-         pntEnd1.Release();
-         pntBrg1.Release();
-         pntBrg2.Release();
-         pntEnd2.Release();
-         pntPier2.Release();
 
          GirderIndexType nGirders = GetGirderCountBySpan(endSpanIdx);
-         GetSegmentEndPoints(CSegmentKey(grpIdx, nGirders - 1, segIdx), pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
+         const auto p2 = GetSegmentEndPoints(CSegmentKey(grpIdx, nGirders - 1, segIdx), pgsTypes::pcLocal).End2;
 
-         CComPtr<IPoint2d> p2 = pntEnd2;
-
-         CComPtr<ILine2d> line;
-         line.CoCreateInstance(CLSID_Line2d);
-         HRESULT hr = line->ThroughPoints(p1, p2);
-
-         CComPtr<IPoint2d> pntIntersect;
-         if (SUCCEEDED(hr))
-         {
-            alignment->IntersectEx(line, p1, VARIANT_TRUE, VARIANT_TRUE, &pntIntersect);
-         }
-         else
-         {
-            // p1 and p2 are at the same point... can't create a line
-            CComPtr<IStation> station;
-            VARIANT_BOOL vbOnProjection;
-            alignment->ProjectPoint(p1, &pntIntersect, &station, &vbOnProjection);
-         }
-
-         CComPtr<IStation> objStation;
-         Float64 offset;
-         alignment->StationAndOffset(pntIntersect, &objStation, &offset);
-
-         Float64 station;
-         objStation->get_Value(&station);
+         const Float64 station = get_alignment_station(p1, p2);
 
          if (endStation < station)
          {
@@ -9673,18 +8408,18 @@ void CBridgeAgentImp::GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType 
          deckStations.insert(pIBridgeDesc->GetPier(pierIdx)->GetStation());
       }
 
-      CComPtr<IDirection> startDirection, endDirection;
-      GetPierDirection(startPierIdx, &startDirection);
-      GetPierDirection(endPierIdx, &endDirection);
+      WBFL::COGO::Direction startDirection, endDirection;
+      startDirection = GetPierDirection(startPierIdx);
+      endDirection = GetPierDirection(endPierIdx);
       Float64 dirStart, dirEnd;
-      startDirection->get_Value(&dirStart);
-      endDirection->get_Value(&dirEnd);
+      dirStart = startDirection.GetValue();
+      dirEnd = endDirection.GetValue();
 
       // Locate points along right side of deck
       // Get station of deck points at first and last piers, projected normal to aligment
-      CComPtr<IPoint2d> objStartPointRight, objEndPointRight;
-      CreatePoint(GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Right, startStation, GetCutDirection(startDirection)), &objStartPointRight);
-      CreatePoint(GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Right, endStation, GetCutDirection(endDirection)), &objEndPointRight);
+      WBFL::Geometry::Point2d objStartPointRight, objEndPointRight;
+      objStartPointRight = GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Right, startStation, startDirection);
+      objEndPointRight = GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Right, endStation, endDirection);
 
       Float64 start_normal_station_right, end_normal_station_right;
       Float64 offset;
@@ -9694,75 +8429,61 @@ void CBridgeAgentImp::GetSlabPerimeter(SpanIndexType startSpanIdx,SpanIndexType 
 
       // If there is a skew, the first deck edge can be before the pier station, or after it. 
       // Same for the last deck edge. We must deal with this
-      thePoints->Add(objStartPointRight);
+      thePoints.push_back(objStartPointRight);
 
       for (const auto& station : deckStations)
       {
          if (start_normal_station_right < station && station < end_normal_station_right)
          {
-            CComPtr<IDirection> objDirection;
-            alignment->GetNormal(CComVariant(station), &objDirection);
+            auto objDirection = alignment->GetNormal(station);
 
-            CComPtr<IPoint2d> point;
-            CreatePoint(GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Right, station, GetCutDirection(objDirection)), &point);
+            auto point = GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Right, station, objDirection);
 
-            thePoints->Add(point);
+            thePoints.push_back(point);
          }
       }
 
-      thePoints->Add(objEndPointRight);
+      thePoints.push_back(objEndPointRight);
 
       // Locate points along left side of deck (working backwards)
-      CComPtr<IPoint2d> objStartPointLeft, objEndPointLeft;
-      CreatePoint(GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Left, startStation, GetCutDirection(startDirection)), &objStartPointLeft);
-      CreatePoint(GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Left, endStation, GetCutDirection(endDirection)), &objEndPointLeft);
+      WBFL::Geometry::Point2d objStartPointLeft, objEndPointLeft;
+      objStartPointLeft = GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Left, startStation, startDirection);
+      objEndPointLeft = GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Left, endStation, endDirection);
 
       Float64 start_normal_station_left, end_normal_station_left;
 
       GetStationAndOffset(pgsTypes::pcLocal, objStartPointLeft, &start_normal_station_left, &offset);
       GetStationAndOffset(pgsTypes::pcLocal, objEndPointLeft, &end_normal_station_left, &offset);
 
-      thePoints->Add(objEndPointLeft);
+      thePoints.push_back(objEndPointLeft);
 
       BOOST_REVERSE_FOREACH(Float64 station, deckStations)
       {
          if (start_normal_station_left < station && station < end_normal_station_left)
          {
-            CComPtr<IDirection> objDirection;
-            alignment->GetNormal(CComVariant(station), &objDirection);
+            auto objDirection = alignment->GetNormal(station);
 
-            CComPtr<IPoint2d> point;
-            CreatePoint(GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Left, station, GetCutDirection(objDirection)), &point);
+            auto point = GetPlanGeometry().GetDeckEdgePoint(WBFL::GenericBridge::BridgeSide::Left, station, objDirection);
 
-            thePoints->Add(point);
+            thePoints.push_back(point);
          }
       }
 
-      thePoints->Add(objStartPointLeft);
+      thePoints.push_back(objStartPointLeft);
 
-      (*points) = thePoints;
-      (*points)->AddRef();
+      return ToPlanCoordinates(std::move(thePoints), pcType);
    }
    else
    {
       PierIndexType startPierIdx = startSpanIdx;
       PierIndexType endPierIdx = endSpanIdx + 1;
 
-      CComPtr<IBridgeGeometry> geometry;
-      m_BridgeGeometry->QueryInterface(&geometry);
-
-      CComPtr<IDeckBoundary> deckBoundary;
-      geometry->get_DeckBoundary(&deckBoundary);
+      auto deckBoundary = m_BridgeGeometry->GetDeckBoundary();
 
       PierIDType startPierID = ::GetPierLineID(startPierIdx);
       PierIDType endPierID = ::GetPierLineID(endPierIdx);
 
-      deckBoundary->get_PerimeterEx(nPoints, startPierID, 0.0, endPierID, 0.0, VARIANT_TRUE, points);
-   }
-
-   if (pcType == pgsTypes::pcGlobal)
-   {
-      (*points)->Offset(m_DeltaX, m_DeltaY);
+      return ToPlanCoordinates(deckBoundary->GetPerimeter(nPoints, startPierID, 0.0, endPierID, 0.0, true), pcType);
    }
 }
 
@@ -9775,38 +8496,35 @@ Float64 CBridgeAgentImp::GetBearingStation(PierIndexType pierIdx, pgsTypes::Pier
    CGirderKey rightGirderKey(grpIdx, GetGirderCount(grpIdx) - 1);
 
    // Get the segments that intersects this pier
-   CComPtr<IGirderLine> leftGirderLine, rightGirderLine;
-   GetGirderLine(GetSegmentAtPier(pierIdx, leftGirderKey), &leftGirderLine);
-   GetGirderLine(GetSegmentAtPier(pierIdx, rightGirderKey), &rightGirderLine);
+   std::shared_ptr<const WBFL::COGO::GirderLine> leftGirderLine, rightGirderLine;
+   leftGirderLine = GetGirderLine(GetSegmentAtPier(pierIdx, leftGirderKey));
+   rightGirderLine = GetGirderLine(GetSegmentAtPier(pierIdx, rightGirderKey));
 
    // Get the pier line
-   CComPtr<IPierLine> pierLine;
-   GetPierLine(pierIdx, &pierLine);
+   auto pierLine = GetPierLine(pierIdx);
 
    // Get intersection of alignment and pier
-   CComPtr<IPoint2d> pntPierAlignment;
-   pierLine->get_AlignmentPoint(&pntPierAlignment);
+   auto pntPierAlignment = pierLine->GetAlignmentPoint();
 
    // Get the intersection of the pier line and the girder lines
-   CComPtr<ILine2d> clPier;
-   pierLine->get_Centerline(&clPier);
+   auto clPier = pierLine->GetCenterLine();
 
-   CComPtr<IPath> leftGdrPath, rightGdrPath;
-   leftGirderLine->get_Path(&leftGdrPath);
-   rightGirderLine->get_Path(&rightGdrPath);
+   std::shared_ptr<const WBFL::COGO::Path> leftGdrPath, rightGdrPath;
+   leftGdrPath = leftGirderLine->GetPath();
+   rightGdrPath = rightGirderLine->GetPath();
 
-   CComPtr<IPoint2d> pntPierLeftGirder, pntPierRightGirder;
-   leftGdrPath->Intersect(clPier, pntPierAlignment, &pntPierLeftGirder);
-   rightGdrPath->Intersect(clPier, pntPierAlignment, &pntPierRightGirder);
+   WBFL::Geometry::Point2d pntPierLeftGirder, pntPierRightGirder;
+   pntPierLeftGirder = GetIntersection(*leftGdrPath, clPier, pntPierAlignment);
+   pntPierRightGirder = GetIntersection(*rightGdrPath, clPier, pntPierAlignment);
 
    // Get the offset from the CL pier to the point of bearing, measured along the CL girder
-   CComPtr<IDirection> leftGirderDirection, rightGirderDirection;
-   leftGirderLine->get_Direction(&leftGirderDirection);
-   rightGirderLine->get_Direction(&rightGirderDirection);
+   WBFL::COGO::Direction leftGirderDirection, rightGirderDirection;
+   leftGirderDirection = leftGirderLine->GetDirection();
+   rightGirderDirection = rightGirderLine->GetDirection();
 
    Float64 leftBrgOffset, rightBrgOffset;
-   pierLine->GetBearingOffset(pierFace == pgsTypes::Ahead ? pfAhead : pfBack, leftGirderDirection, &leftBrgOffset);
-   pierLine->GetBearingOffset(pierFace == pgsTypes::Ahead ? pfAhead : pfBack, rightGirderDirection, &rightBrgOffset);
+   leftBrgOffset = pierLine->GetBearingOffset(pierFace == pgsTypes::Ahead ? WBFL::COGO::PierFaceType::Ahead : WBFL::COGO::PierFaceType::Back, leftGirderDirection);
+   rightBrgOffset = pierLine->GetBearingOffset(pierFace == pgsTypes::Ahead ? WBFL::COGO::PierFaceType::Ahead : WBFL::COGO::PierFaceType::Back, rightGirderDirection);
 
    if (pierFace == pgsTypes::Back)
    {
@@ -9816,23 +8534,21 @@ Float64 CBridgeAgentImp::GetBearingStation(PierIndexType pierIdx, pgsTypes::Pier
 
 
    // Locate the intersection of the CL girder and the point of bearing
-   CComPtr<ILocate2> locate;
-   m_CogoEngine->get_Locate(&locate);
-   CComPtr<IPoint2d> pntBrgLeftGirder, pntBrgRightGirder;
-   locate->ByDistDir(pntPierLeftGirder, leftBrgOffset, CComVariant(leftGirderDirection), 0.0, &pntBrgLeftGirder);
-   locate->ByDistDir(pntPierRightGirder, rightBrgOffset, CComVariant(rightGirderDirection), 0.0, &pntBrgRightGirder);
+   WBFL::Geometry::Point2d pntBrgLeftGirder, pntBrgRightGirder;
+   pntBrgLeftGirder = WBFL::COGO::COGO::LocateByDistanceAndDirection(pntPierLeftGirder, leftBrgOffset, leftGirderDirection, 0.0);
+   pntBrgRightGirder = WBFL::COGO::COGO::LocateByDistanceAndDirection(pntPierRightGirder, rightBrgOffset, rightGirderDirection, 0.0);
 
 	// Create a line for the CL Bearing line by connecting the left/right brg/girder intersection points
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
-   CComPtr<IPoint2d> pntAlignmentBearingIntersection;
+   auto alignment = GetAlignment();
+   WBFL::Geometry::Point2d pntAlignmentBearingIntersection;
 
-	CComPtr<ILine2d> brgLine;
-	brgLine.CoCreateInstance(CLSID_Line2d);
-	if (SUCCEEDED(brgLine->ThroughPoints(pntBrgLeftGirder, pntBrgRightGirder)))
+	WBFL::Geometry::Line2d brgLine;
+	if (pntBrgLeftGirder != pntBrgRightGirder)
 	{
+		brgLine.ThroughPoints(pntBrgLeftGirder, pntBrgRightGirder);
+
 		// Intersect the bearing line with the alignment
-		alignment->Intersect(brgLine, pntBrgLeftGirder, &pntAlignmentBearingIntersection);
+		pntAlignmentBearingIntersection = GetIntersection(*alignment, brgLine, pntBrgLeftGirder);
 	}
 	else
 	{
@@ -9841,10 +8557,10 @@ Float64 CBridgeAgentImp::GetBearingStation(PierIndexType pierIdx, pgsTypes::Pier
 	}
 
 	// Get station and offset for this point
-	CComPtr<IStation> objStation;
+	WBFL::COGO::Station objStation;
 	Float64 station, offset;
-	alignment->StationAndOffset(pntAlignmentBearingIntersection,&objStation,&offset);
-	objStation->get_Value(&station);
+	std::tie(objStation,offset) = alignment->StationAndOffset(pntAlignmentBearingIntersection);
+	station = objStation.GetValue();
 
 	ATLASSERT(IsZero(offset));
 
@@ -9859,33 +8575,25 @@ void CBridgeAgentImp::GetWorkingPointLocation(PierIndexType pierIdx,pgsTypes::Pi
    VALIDATE( BRIDGE );
 
    // Get the segment that intersects this pier
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(GetSegmentAtPier(pierIdx, girderKey), &girderLine);
+   auto girderLine = GetGirderLine(GetSegmentAtPier(pierIdx, girderKey));
 
    // Get the pier line
-   CComPtr<IPierLine> pierLine;
-   GetPierLine(pierIdx,&pierLine);
+   auto pierLine = GetPierLine(pierIdx);
 
    // Get intersection of alignment and pier
-   CComPtr<IPoint2d> pntPierAlignment;
-   pierLine->get_AlignmentPoint(&pntPierAlignment);
+   auto pntPierAlignment = pierLine->GetAlignmentPoint();
 
    // Get the intersection of the pier line and the girder line
-   CComPtr<ILine2d> clPier;
-   pierLine->get_Centerline(&clPier);
+   auto clPier = pierLine->GetCenterLine();
 
-   CComPtr<IPath> gdrPath;
-   girderLine->get_Path(&gdrPath);
+   auto gdrPath = girderLine->GetPath();
 
-   CComPtr<IPoint2d> pntPierGirder;
-   gdrPath->Intersect(clPier,pntPierAlignment,&pntPierGirder);
+   auto pntPierGirder = GetIntersection(*gdrPath, clPier, pntPierAlignment);
 
    // Get the offset from the CL pier to the point of bearing, measured along the CL girder
-   CComPtr<IDirection> girderDirection;
-   girderLine->get_Direction(&girderDirection);
+   auto girderDirection = girderLine->GetDirection();
 
-   Float64 brgOffset;
-   pierLine->GetBearingOffset(pierFace == pgsTypes::Ahead ? pfAhead : pfBack,girderDirection,&brgOffset);
+   Float64 brgOffset = pierLine->GetBearingOffset(pierFace == pgsTypes::Ahead ? WBFL::COGO::PierFaceType::Ahead : WBFL::COGO::PierFaceType::Back, girderDirection);
 
    if ( pierFace == pgsTypes::Back )
    {
@@ -9893,75 +8601,49 @@ void CBridgeAgentImp::GetWorkingPointLocation(PierIndexType pierIdx,pgsTypes::Pi
    }
 
    // Locate the intersection of the CL girder and the point of bearing
-   CComPtr<ILocate2> locate;
-   m_CogoEngine->get_Locate(&locate);
-   CComPtr<IPoint2d> pntBrgGirder;
-   locate->ByDistDir(pntPierGirder,brgOffset,CComVariant(girderDirection),0.0,&pntBrgGirder);
+   auto pntBrgGirder = WBFL::COGO::COGO::LocateByDistanceAndDirection(pntPierGirder,brgOffset,girderDirection,0.0);
 
    // Get station and offset for this point
-   CComPtr<IStation> objStation;
+   WBFL::COGO::Station objStation;
    Float64 station, offset;
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
-   alignment->StationAndOffset(pntBrgGirder,&objStation,&offset);
-   objStation->get_Value(&station);
+   auto alignment = GetAlignment();
+   std::tie(objStation,offset) = alignment->StationAndOffset(pntBrgGirder);
+   station = objStation.GetValue();
 
    *pStation = station;
    *pOffset = offset;
 }
 
-void CBridgeAgentImp::GetPierDirection(PierIndexType pierIdx,IDirection** ppDirection) const
+WBFL::COGO::Direction CBridgeAgentImp::GetPierDirection(PierIndexType pierIdx) const
 {
    VALIDATE( BRIDGE );
-
-   CComPtr<IBridgeGeometry> bridgeGeometry;
-   m_BridgeGeometry->QueryInterface(&bridgeGeometry);
 
    PierIDType pierLineID = ::GetPierLineID(pierIdx);
 
-   CComPtr<IPierLine> line;
-   bridgeGeometry->FindPierLine(pierLineID,&line);
+   auto line = m_BridgeGeometry->FindPierLine(pierLineID);
 
-   line->get_Direction(ppDirection);
+   return line->GetDirection();
 }
 
-void CBridgeAgentImp::GetPierSkew(PierIndexType pierIdx,IAngle** ppAngle) const
+WBFL::COGO::Angle CBridgeAgentImp::GetPierSkew(PierIndexType pierIdx) const
 {
    VALIDATE( BRIDGE );
-
-   CComPtr<IBridgeGeometry> bridgeGeometry;
-   m_BridgeGeometry->QueryInterface(&bridgeGeometry);
 
    PierIDType pierLineID = ::GetPierLineID(pierIdx);
 
-   CComPtr<IPierLine> line;
-   bridgeGeometry->FindPierLine(pierLineID,&line);
+   auto line = m_BridgeGeometry->FindPierLine(pierLineID);
 
-   line->get_Skew(ppAngle);
+   return line->GetSkewAngle();
 }
 
-void CBridgeAgentImp::GetPierPoints(PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** left,IPoint2d** alignment,IPoint2d** bridge,IPoint2d** right) const
+PierPoints CBridgeAgentImp::GetPierPoints(PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE( BRIDGE );
 
-   CComPtr<IBridgeGeometry> geometry;
-   m_BridgeGeometry->QueryInterface(&geometry);
+   auto pierLine = m_BridgeGeometry->FindPierLine(::GetPierLineID(pierIdx));
 
-   CComPtr<IPierLine> pierLine;
-   geometry->FindPierLine(::GetPierLineID(pierIdx),&pierLine);
-
-   pierLine->get_LeftPoint(left);
-   pierLine->get_AlignmentPoint(alignment);
-   pierLine->get_BridgePoint(bridge);
-   pierLine->get_RightPoint(right);
-
-   if ( pcType == pgsTypes::pcGlobal )
-   {
-      (*left)->Offset(m_DeltaX,m_DeltaY);
-      (*alignment)->Offset(m_DeltaX,m_DeltaY);
-      (*bridge)->Offset(m_DeltaX,m_DeltaY);
-      (*right)->Offset(m_DeltaX,m_DeltaY);
-   }
+   return { ToPlanCoordinates(pierLine->GetLeftPoint(), pcType), ToPlanCoordinates(pierLine->GetAlignmentPoint(), pcType),
+      ToPlanCoordinates(pierLine->GetBridgeLinePoint(), pcType), ToPlanCoordinates(pierLine->GetRightPoint(), pcType) };
 }
 
 void CBridgeAgentImp::IsContinuousAtPier(PierIndexType pierIdx,bool* pbLeft,bool* pbRight) const
@@ -10009,34 +8691,29 @@ void CBridgeAgentImp::IsIntegralAtPier(PierIndexType pierIdx,bool* pbLeft,bool* 
 
 // Distance from the start of a segment to the point where a line crosses the line of the segment. It is negative before the start of the segment,
 // such as for the pier at its start, or the temporary support in the closure joint before it.
-Float64 CBridgeAgentImp::GetDistanceFromStartOfSegment(const CSegmentKey& segmentKey,IPoint2d* pntLocation) const
+Float64 CBridgeAgentImp::GetDistanceFromStartOfSegment(const CSegmentKey& segmentKey,const WBFL::Geometry::Point2d& pntLocation) const
 {
-   CComPtr<IPoint2d> pntSupport1,pntEnd1,pntBrg1,pntBrg2,pntEnd2,pntSupport2;
-   GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,&pntSupport1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntSupport2);
+   auto [pntSupport1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntSupport2] = GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal);
 
-   Float64 distance;
-   pntLocation->DistanceEx(pntEnd1,&distance);
+   Float64 distance = pntLocation.Distance(pntEnd1);
    if ( IsZero(distance) )
    {
       return 0.0;
    }
 
    Float64 x, y, x1, y1, x2, y2;
-   pntLocation->Location(&x,&y);
-   pntEnd1->Location(&x1,&y1);
-   pntEnd2->Location(&x2,&y2);
+   std::tie(x,y) = pntLocation.GetLocation();
+   std::tie(x1,y1) = pntEnd1.GetLocation();
+   std::tie(x2,y2) = pntEnd2.GetLocation();
    const bool bBeforeStart = (x - x1)*(x2 - x1) + (y - y1)*(y2 - y1) < 0;
    return bBeforeStart ? -distance : distance;
 }
 
 std::optional<Float64> CBridgeAgentImp::GetPierLocationInSegment(PierIndexType pierIdx,const CSegmentKey& segmentKey) const
 {
-   CComPtr<IPoint2d> pntPier;
-   if ( !GetSegmentPierIntersection(segmentKey,pierIdx,pgsTypes::pcLocal,&pntPier) )
-   {
-      return std::nullopt;
-   }
-   return GetDistanceFromStartOfSegment(segmentKey,pntPier);
+   const auto pntPier = GetSegmentPierIntersection(segmentKey,pierIdx,pgsTypes::pcLocal);
+   if (!pntPier) return std::nullopt;
+   return GetDistanceFromStartOfSegment(segmentKey,*pntPier);
 }
 
 Float64 CBridgeAgentImp::GetPierLocationInGirder(PierIndexType pierIdx,const CGirderKey& girderKey) const
@@ -10076,10 +8753,12 @@ std::optional<Float64> CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR str
    else if ( orientation[0] == _T('N') || orientation[0] == _T('S') )
    {
       // defined by bearing
-      CComPtr<IDirection> brg;
-      brg.CoCreateInstance(CLSID_Direction);
-      HRESULT hr = brg->FromString(CComBSTR(strOrientation));
-      if ( FAILED(hr) )
+      WBFL::COGO::Direction brg;
+      try
+      {
+         brg.FromString(strOrientation);
+      }
+      catch (const WBFL::COGO::XCoordGeom&)
       {
          return std::nullopt;
       }
@@ -10087,16 +8766,12 @@ std::optional<Float64> CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR str
       // The alignment of the bridge model (GetAlignment) is this one, moved to the local coordinate system, so its directions are the same.
       // It isn't used here, because the skew must be available when the bridge can't be modeled. Otherwise the user couldn't correct a wrong
       // orientation in the dialogs, and CheckSkewAngles couldn't find it.
-      CComPtr<IAlignment> alignment;
-      m_CogoModel->CreateAlignmentByID(CBridgeGeometryModelBuilder::AlignmentID, &alignment);
-      CComPtr<IDirection> normal;
-      alignment->GetNormal(CComVariant(station),&normal);
+      const auto alignment = m_CogoModel->CreateAlignment(PGS::Roadway::RoadwayModelBuilder::AlignmentID);
+      auto normal = alignment->GetNormal(station);
 
-      CComPtr<IAngle> angle;
-      brg->AngleBetween(normal,&angle);
+      auto angle = brg.AngleBetween(normal);
 
-      Float64 value;
-      angle->get_Value(&value);
+      Float64 value = angle.GetValue();
 
       while ( PI_OVER_2 < value )
       {
@@ -10108,17 +8783,16 @@ std::optional<Float64> CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR str
    else
    {
       // defined by skew angle
-      CComPtr<IAngle> angle;
-      angle.CoCreateInstance(CLSID_Angle);
-      HRESULT hr = angle->FromString(CComBSTR(strOrientation));
-      if ( FAILED(hr) )
+      try
       {
-         return std::nullopt;
+         WBFL::COGO::Angle angle;
+         angle.FromString(strOrientation);
+         return angle.GetValue();
       }
-
-      Float64 value;
-      angle->get_Value(&value);
-      return value;
+      catch (const WBFL::COGO::XCoordGeom&)
+      {
+         return std::nullopt; // the text isn't an angle
+      }
    }
 }
 
@@ -10171,10 +8845,8 @@ void CBridgeAgentImp::GetColumnProperties(PierIndexType pierIdx,ColumnIndexType 
          {
             WBFL::Geometry::MohrCircle mc(Ix, Iy, 0);
 
-            CComPtr<IAngle> objSkew;
-            GetPierSkew(pierIdx,&objSkew);
-            Float64 skew;
-            objSkew->get_Value(&skew);
+            auto objSkew = GetPierSkew(pierIdx);
+            Float64 skew = objSkew.GetValue();
 
             auto [ix, iy, ixy] = mc.ComputeState(-skew);
             ATLASSERT(0 < ix);
@@ -10450,10 +9122,6 @@ std::optional<std::pair<SpanIndexType,Float64>> CBridgeAgentImp::GetTemporarySup
    // validate the bridge geometry because we are going to use it
    VALIDATE( BRIDGE );
 
-   CComPtr<IBridgeGeometry> geometry;
-   m_BridgeGeometry->QueryInterface(&geometry);
-
-
    // Figure out which span the temporary support is in
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -10474,14 +9142,11 @@ std::optional<std::pair<SpanIndexType,Float64>> CBridgeAgentImp::GetTemporarySup
    // get some geometric information about the temporary support
    Float64 tsStation = pTS->GetStation();
 
-   CComPtr<IPierLine> tsLine;
-   geometry->FindPierLine(::GetTempSupportLineID(tsIdx),&tsLine);
+   auto tsLine = m_BridgeGeometry->FindPierLine(::GetTempSupportLineID(tsIdx));
 
-   CComPtr<ILine2d> clTS;
-   tsLine->get_Centerline(&clTS);
+   auto clTS = tsLine->GetCenterLine();
 
-   CComPtr<IPoint2d> pntNearest;
-   tsLine->get_AlignmentPoint(&pntNearest);
+   auto pntNearest = tsLine->GetAlignmentPoint();
 
    // find where the temporary support intersects the girder line.... sum up the distances
    // to find the location from the start of the span
@@ -10522,23 +9187,19 @@ std::optional<std::pair<SpanIndexType,Float64>> CBridgeAgentImp::GetTemporarySup
 
          // get the girder line
          IDType segID = ::GetGirderSegmentLineID(segmentKey);
-         CComPtr<IGirderLine> girderLine;
-         geometry->FindGirderLine(segID,&girderLine);
+         auto girderLine = m_BridgeGeometry->FindGirderLine(segID);
 
          // get the path (the actual geometry of the girder line)
-         CComPtr<IPath> gdrPath;
-         girderLine->get_Path(&gdrPath);
+         auto gdrPath = girderLine->GetPath();
 
          // intersect the girder path and the CL of the temporar support
-         CComPtr<IPoint2d> pntIntersect;
-         gdrPath->Intersect(clTS,pntNearest,&pntIntersect);
+         auto pntIntersect = GetIntersection(*gdrPath, clTS, pntNearest);
 
          // get the distance and offset of intersection point from the start of the segment
          // dist is the distance from the start of this segment... if the segment starts in the
          // previous span this distance needs to be reduced by the length of this segment in the
          // previous span
-         Float64 dist,offset;
-         gdrPath->DistanceAndOffset(pntIntersect,&dist,&offset);
+         auto [dist,offset] = gdrPath->DistanceAndOffset(pntIntersect);
          ATLASSERT(IsZero(offset));
 
          if ( segIdx == 0 )
@@ -10574,12 +9235,9 @@ std::optional<std::pair<SpanIndexType,Float64>> CBridgeAgentImp::GetTemporarySup
 
 std::optional<Float64> CBridgeAgentImp::GetTemporarySupportLocationInSegment(SupportIndexType tsIdx,const CSegmentKey& segmentKey) const
 {
-   CComPtr<IPoint2d> pntTS;
-   if ( !GetSegmentTempSupportIntersection(segmentKey,tsIdx,pgsTypes::pcLocal,&pntTS) )
-   {
-      return std::nullopt;
-   }
-   return GetDistanceFromStartOfSegment(segmentKey,pntTS);
+   const auto pntTS = GetSegmentTempSupportIntersection(segmentKey,tsIdx,pgsTypes::pcLocal);
+   if (!pntTS) return std::nullopt;
+   return GetDistanceFromStartOfSegment(segmentKey,*pntTS);
 }
 
 std::optional<Float64> CBridgeAgentImp::GetTemporarySupportLocationInGirder(SupportIndexType tsIdx,const CGirderKey& girderKey) const
@@ -10644,19 +9302,15 @@ void CBridgeAgentImp::GetSegmentsAtTemporarySupport(GirderIndexType gdrIdx,Suppo
    pRightSegmentKey->girderIndex = gdrIdx;
 }
 
-void CBridgeAgentImp::GetTemporarySupportDirection(SupportIndexType tsIdx,IDirection** ppDirection) const
+WBFL::COGO::Direction CBridgeAgentImp::GetTemporarySupportDirection(SupportIndexType tsIdx) const
 {
    VALIDATE( BRIDGE );
 
-   CComPtr<IBridgeGeometry> bridgeGeometry;
-   m_BridgeGeometry->QueryInterface(&bridgeGeometry);
-
    PierIDType pierLineID = ::GetTempSupportLineID(tsIdx);
 
-   CComPtr<IPierLine> line;
-   bridgeGeometry->FindPierLine(pierLineID,&line);
+   auto line = m_BridgeGeometry->FindPierLine(pierLineID);
 
-   line->get_Direction(ppDirection);
+   return line->GetDirection();
 }
 
 bool CBridgeAgentImp::HasTemporarySupportElevationAdjustments() const
@@ -10712,12 +9366,12 @@ Float64 CBridgeAgentImp::GetDeckThickness() const
     return tDeck;
 }
 
-void CBridgeAgentImp::GetUpperXBeamProfile(PierIndexType pierIdx, IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetUpperXBeamProfile(PierIndexType pierIdx) const
 {
-   geomUtil::ConvertShape(GetPierModel(pierIdx).GetCrossBeamGeometry().CreateProfile(WBFL::GenericBridge::CrossBeamParts::All).get(), ppShape);
+   return GetPierModel(pierIdx).GetCrossBeamGeometry().CreateProfile(WBFL::GenericBridge::CrossBeamParts::All);
 }
 
-void CBridgeAgentImp::GetUpperXBeamProfile(const CPierData2& pierData, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetUpperXBeamProfile(const CPierData2& pierData) const
 {
     // ---------------------------------------------------------
     // Reconstruct xbeam geometry from pier data
@@ -10756,14 +9410,10 @@ void CBridgeAgentImp::GetUpperXBeamProfile(const CPierData2& pierData, IPoint2dC
     Float64 pierStation =
         pBridge->GetPierStation(pierIdx);
 
-    CComPtr<IAngle> skewAngle;
-    pBridge->GetPierSkew(pierIdx, &skewAngle);
+    auto skewAngle = pBridge->GetPierSkew(pierIdx);
 
-    CComPtr<IPoint2dCollection> deckProfile;
-    pRoadway->GetRoadwaySurface(
-        pierStation,
-        skewAngle,
-        &deckProfile);
+    auto deckProfile = pRoadway->GetRoadwaySurface(pierStation,
+        skewAngle);
 
     // ---------------------------------------------------------
     // Compute upper xbeam extents
@@ -10810,52 +9460,42 @@ void CBridgeAgentImp::GetUpperXBeamProfile(const CPierData2& pierData, IPoint2dC
     YxbEnd -= tDeck;
 
 
-    CComPtr<IPoint2d> pntStart;
-    pntStart.CoCreateInstance(CLSID_Point2d);
-    pntStart->Move(XpStart, YxbStart);
-    CComPtr<IPoint2dCollection> UXBProfile;
-    UXBProfile.CoCreateInstance(CLSID_Point2dCollection);
-    UXBProfile->Add(pntStart);
+    WBFL::Geometry::Point2d pntStart;
+    pntStart.Move(XpStart, YxbStart);
+    std::vector<WBFL::Geometry::Point2d> UXBProfile;
+    UXBProfile.push_back(pntStart);
 
     // Work left to right across the deck profile, offsetting by tDeck to get the top of Xbeam profile
-    CComPtr<IEnumPoint2d> enumPoints;
-    deckProfile->get__Enum(&enumPoints);
-    CComPtr<IPoint2d> pnt;
-    while (enumPoints->Next(1, &pnt, nullptr) != S_FALSE)
+    for (const auto& pnt : deckProfile)
     {
-        Float64 x, y;
-        pnt->Location(&x, &y);
+        auto [x,y] = pnt.GetLocation();
         if (XpStart < x && x < XpEnd && !IsEqual(XpStart, x) && !IsEqual(XpEnd, x))
         {
             // point is within the extents of the cross beam
             y -= tDeck;
-            CComPtr<IPoint2d> xbPoint;
-            xbPoint.CoCreateInstance(CLSID_Point2d);
-            xbPoint->Move(x, y);
-            UXBProfile->Add(xbPoint);
+            WBFL::Geometry::Point2d xbPoint;
+            xbPoint.Move(x, y);
+            UXBProfile.push_back(xbPoint);
         }
-        pnt.Release();
     }
 
-    CComPtr<IPoint2d> pntEnd;
-    pntEnd.CoCreateInstance(CLSID_Point2d);
-    pntEnd->Move(XpEnd, YxbEnd);
-    UXBProfile->Add(pntEnd);
+    WBFL::Geometry::Point2d pntEnd;
+    pntEnd.Move(XpEnd, YxbEnd);
+    UXBProfile.push_back(pntEnd);
 
-    UXBProfile->RemoveDuplicatePoints();
+    UXBProfile.erase(std::unique(UXBProfile.begin(), UXBProfile.end()), UXBProfile.end()); // points at the same location
 
-    UXBProfile.CopyTo(ppPoints);
+    return UXBProfile;
 }
 
-void CBridgeAgentImp::GetLowerXBeamProfile(PierIndexType pierIdx, IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetLowerXBeamProfile(PierIndexType pierIdx) const
 {
-   geomUtil::ConvertShape(GetPierModel(pierIdx).GetCrossBeamGeometry().CreateProfile(WBFL::GenericBridge::CrossBeamParts::Lower).get(), ppShape);
+   return GetPierModel(pierIdx).GetCrossBeamGeometry().CreateProfile(WBFL::GenericBridge::CrossBeamParts::Lower);
 }
 
-void CBridgeAgentImp::GetLowerXBeamProfile(const CPierData2& pierData, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetLowerXBeamProfile(const CPierData2& pierData) const
 {
-    CComPtr<IPoint2dCollection> uxbProfile;
-    GetUpperXBeamProfile(pierData, &uxbProfile);
+    auto uxbProfile = GetUpperXBeamProfile(pierData);
 
     // Determine the horizontal limits of the lower xbeam top profile
     Float64 H5, W2;
@@ -10875,38 +9515,31 @@ void CBridgeAgentImp::GetLowerXBeamProfile(const CPierData2& pierData, IPoint2dC
     Float64 deltaXl = -X1L * H5 / H1L;
     Float64 deltaXr = X1R * H5 / H1R;
 
-    CComPtr<IPoint2d> uxbTL;
-    uxbProfile->get_Item(0, &uxbTL);  /// why this makes it null??
+    auto uxbTL = uxbProfile[0];
 
-    IndexType nPoints;
-    uxbProfile->get_Count(&nPoints);
-    CComPtr<IPoint2d> uxbTR;
-    uxbProfile->get_Item(nPoints - 1, &uxbTR);
+    IndexType nPoints = uxbProfile.size();
+    auto uxbTR = uxbProfile[nPoints - 1];
 
     Float64 Xl, Xr;
-    uxbTL->get_X(&Xl);
+    Xl = uxbTL.X();
     Xl -= deltaXl;
 
-    uxbTR->get_X(&Xr);
+    Xr = uxbTR.X();
     Xr -= deltaXr;
 
-    CComPtr<IPoint2dCollection> LXBProfile;
-    LXBProfile.CoCreateInstance(CLSID_Point2dCollection);
+    std::vector<WBFL::Geometry::Point2d> LXBProfile;
 
     // copy all points from the upper xbeam profile within the limits Xl and Xr
     // to the lower xbeam profile, offsetting by H5
     for (IndexType idx = nPoints - 1; 0 <= idx && idx != INVALID_INDEX; idx--)
     {
-        CComPtr<IPoint2d> pnt;
-        uxbProfile->get_Item(idx, &pnt);
-        Float64 X;
-        pnt->get_X(&X);
+        auto pnt = uxbProfile[idx];
+        Float64 X = pnt.X();
         if (InRange(Xl, X, Xr))
         {
-            CComPtr<IPoint2d> pntLXB;
-            pnt->Clone(&pntLXB);
-            pntLXB->Offset(0, -H5);
-            LXBProfile->Insert(0, pntLXB);
+            auto pntLXB = pnt;
+            pntLXB.Offset(0, -H5);
+            LXBProfile.insert(LXBProfile.begin(), pntLXB);
         }
     }
 
@@ -10927,41 +9560,38 @@ void CBridgeAgentImp::GetLowerXBeamProfile(const CPierData2& pierData, IPoint2dC
     Yl -= tDeck;
     Yr -= tDeck;
 
-    CComPtr<IPoint2d> lxbTL;
-    lxbTL.CoCreateInstance(CLSID_Point2d);
-    lxbTL->Move(Xl, Yl - H5);
-    LXBProfile->Insert(0, lxbTL);
+    WBFL::Geometry::Point2d lxbTL;
+    lxbTL.Move(Xl, Yl - H5);
+    LXBProfile.insert(LXBProfile.begin(), lxbTL);
 
-    CComPtr<IPoint2d> lxbTR;
-    lxbTR.CoCreateInstance(CLSID_Point2d);
-    lxbTR->Move(Xr, Yr - H5);
-    LXBProfile->Add(lxbTR);
+    WBFL::Geometry::Point2d lxbTR;
+    lxbTR.Move(Xr, Yr - H5);
+    LXBProfile.push_back(lxbTR);
 
-    LXBProfile->RemoveDuplicatePoints();
+    LXBProfile.erase(std::unique(LXBProfile.begin(), LXBProfile.end()), LXBProfile.end()); // points at the same location
 
-    LXBProfile.CopyTo(ppPoints);
+    return LXBProfile;
 }
 
-Float64 LowerTopY(Float64 x, Float64 Xs, Float64 Yl, Float64 Yr, IPoint2dCollection* lxbProfile)
+Float64 LowerTopY(Float64 x, Float64 Xs, Float64 Yl, Float64 Yr, const std::vector<WBFL::Geometry::Point2d>& lxbProfile)
 {
-    IndexType nPoints;
-    lxbProfile->get_Count(&nPoints);
+    IndexType nPoints = lxbProfile.size();
 
     for (IndexType idx = 1;
         idx < nPoints;
         ++idx)
     {
-        CComPtr<IPoint2d> p0;
-        CComPtr<IPoint2d> p1;
+        WBFL::Geometry::Point2d p0;
+        WBFL::Geometry::Point2d p1;
 
-        lxbProfile->get_Item(idx - 1, &p0);
-        lxbProfile->get_Item(idx, &p1);
+        p0 = lxbProfile[idx - 1];
+        p1 = lxbProfile[idx];
 
         Float64 x0, y0;
         Float64 x1, y1;
 
-        p0->Location(&x0, &y0);
-        p1->Location(&x1, &y1);
+        std::tie(x0,y0) = p0.GetLocation();
+        std::tie(x1,y1) = p1.GetLocation();
 
         const Float64 xMin = min(x0, x1);
         const Float64 xMax = max(x0, x1);
@@ -10987,14 +9617,13 @@ Float64 LowerTopY(Float64 x, Float64 Xs, Float64 Yl, Float64 Yr, IPoint2dCollect
     return Yr;
 };
 
-void AddCircularArcByEndpoints(
-    Float64 x0,
+void AddCircularArcByEndpoints(Float64 x0,
     Float64 y0,
     Float64 x1,
     Float64 y1,
     Float64 R,
     bool skipFirst,
-    IPoint2dCollection* BXBProfile)
+    std::vector<WBFL::Geometry::Point2d>& BXBProfile)
 {
     const Float64 dx = x1 - x0;
     const Float64 dy = y1 - y0;
@@ -11074,14 +9703,13 @@ void AddCircularArcByEndpoints(
 
         const Float64 a = a0 + u * da;
 
-        CComPtr<IPoint2d> p;
-        p.CoCreateInstance(CLSID_Point2d);
+        WBFL::Geometry::Point2d p;
 
-        p->Move(
+        p.Move(
             cx + R * std::cos(a),
             cy + R * std::sin(a));
 
-        BXBProfile->Add(p);
+        BXBProfile.push_back(p);
     }
 };
 
@@ -11093,28 +9721,20 @@ void AddCircularArcByEndpoints(
       _T("Arcs must run left to right and remain below the top of the cross beam."));
 }
 
-void CBridgeAgentImp::GetBottomXBeamProfile(
-    const CPierData2& pierData,
-    IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetBottomXBeamProfile(const CPierData2& pierData) const
 {
     // Get top profile of lower cross beam
-    CComPtr<IPoint2dCollection> lxbProfile;
-    GetLowerXBeamProfile(pierData, &lxbProfile);
+    auto lxbProfile = GetLowerXBeamProfile(pierData);
 
-    CComPtr<IPoint2d> lxbTL;
-    lxbProfile->get_Item(0, &lxbTL);
+    auto lxbTL = lxbProfile[0];
 
-    IndexType nPoints;
-    lxbProfile->get_Count(&nPoints);
+    IndexType nPoints = lxbProfile.size();
 
-    CComPtr<IPoint2d> lxbTR;
-    lxbProfile->get_Item(nPoints - 1, &lxbTR);
+    auto lxbTR = lxbProfile[nPoints - 1];
 
-    Float64 Xl, Yl;
-    lxbTL->Location(&Xl, &Yl);
+    auto [Xl,Yl] = lxbTL.GetLocation();
 
-    Float64 Xr, Yr;
-    lxbTR->Location(&Xr, &Yr);
+    auto [Xr,Yr] = lxbTR.GetLocation();
 
     Float64 H1L, H1R, H2L, H2R;
     Float64 X1L, X1R, X2L, X2R;
@@ -11154,8 +9774,7 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
     XbottomRight =
         IsZero(XbottomRight) ? 0.0 : XbottomRight;
 
-    CComPtr<IPoint2dCollection> BXBProfile;
-    BXBProfile.CoCreateInstance(CLSID_Point2dCollection);
+    std::vector<WBFL::Geometry::Point2d> BXBProfile;
 
     if (pierData.GetPierLayoutType() == pgsTypes::pltScalloped)
     {
@@ -11230,15 +9849,13 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
         {
             // A scalloped pier should have at least one column.  Keep a
             // usable boundary if invalid data reaches this routine.
-            CComPtr<IPoint2d> pLeft;
-            pLeft.CoCreateInstance(CLSID_Point2d);
-            pLeft->Move(xLeftCorner, yLeftCorner);
-            BXBProfile->Add(pLeft);
+            WBFL::Geometry::Point2d pLeft;
+            pLeft.Move(xLeftCorner, yLeftCorner);
+            BXBProfile.push_back(pLeft);
 
-            CComPtr<IPoint2d> pRight;
-            pRight.CoCreateInstance(CLSID_Point2d);
-            pRight->Move(xRightCorner, yRightCorner);
-            BXBProfile->Add(pRight);
+            WBFL::Geometry::Point2d pRight;
+            pRight.Move(xRightCorner, yRightCorner);
+            BXBProfile.push_back(pRight);
         }
     }
     else
@@ -11265,9 +9882,8 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
                 const Float64 xcl = ConvertCrossBeamToCurbLineCoordinate(pierData, point.Get_X());
                 const Float64 y = point.IsEndPoint() ? Yr - H1R : GetElevation(pierData, xcl) - point.Get_Y() - tDeck - H5;
                 if (!InRange(XbottomLeft, x, XbottomRight)) ThrowInvalidPierProfile(pierData);
-                CComPtr<IPoint2d> pnt;
-                pnt.CoCreateInstance(CLSID_Point2d);
-                pnt->Move(x,y);
+                WBFL::Geometry::Point2d pnt;
+                pnt.Move(x,y);
                 if (point.GetTransitionType() != CPierPointData::ttStraight)
                 {
                     WBFL::Geometry::PointDefinedArc arc;
@@ -11276,11 +9892,11 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
                     // Check the whole arc against every intersected top-profile segment.
                     for (IndexType idx = 0; idx + 1 < nPoints; ++idx)
                     {
-                        CComPtr<IPoint2d> a, b;
-                        lxbProfile->get_Item(idx,&a);
-                        lxbProfile->get_Item(idx+1,&b);
+                        WBFL::Geometry::Point2d a, b;
+                        a = lxbProfile[idx];
+                        b = lxbProfile[idx+1];
                         Float64 ax,ay,bx,by;
-                        a->Location(&ax,&ay); b->Location(&bx,&by);
+                        std::tie(ax,ay) = a.GetLocation(); std::tie(bx,by) = b.GetLocation();
                         const Float64 left = (std::max)(previousX,ax), right = (std::min)(x,bx);
                         if (left < right && bx > ax)
                         {
@@ -11294,13 +9910,12 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
                     {
                         Float64 sx,sy;
                         arc.PointAtFraction(Float64(segment)/segments,sx,sy);
-                        CComPtr<IPoint2d> sample;
-                        sample.CoCreateInstance(CLSID_Point2d);
-                        sample->Move(sx,sy);
-                        BXBProfile->Add(sample);
+                        WBFL::Geometry::Point2d sample;
+                        sample.Move(sx,sy);
+                        BXBProfile.push_back(sample);
                     }
                 }
-                BXBProfile->Add(pnt);
+                BXBProfile.push_back(pnt);
                 previousX = x;
                 previousY = y;
             }
@@ -11312,16 +9927,13 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
                 idx != INVALID_INDEX;
                 --idx)
             {
-                CComPtr<IPoint2d> pnt;
-                lxbProfile->get_Item(idx, &pnt);
+                auto pnt = lxbProfile[idx];
 
-                Float64 X;
-                pnt->get_X(&X);
+                Float64 X = pnt.X();
 
                 if (InRange(Xlt, X, Xrt))
                 {
-                    CComPtr<IPoint2d> pntBXB;
-                    pnt->Clone(&pntBXB);
+                    auto pntBXB = pnt;
 
                     Float64 dy =
                         IsZero(dX)
@@ -11332,8 +9944,8 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
                             dyR,
                             dX);
 
-                    pntBXB->Offset(0.0, -dy);
-                    BXBProfile->Insert(0, pntBXB);
+                    pntBXB.Offset(0.0, -dy);
+                    BXBProfile.insert(BXBProfile.begin(), pntBXB);
                 }
 
                 if (idx == 0)
@@ -11341,74 +9953,58 @@ void CBridgeAgentImp::GetBottomXBeamProfile(
             }
         }
 
-        CComPtr<IPoint2d> bxbL;
-        bxbL.CoCreateInstance(CLSID_Point2d);
+        WBFL::Geometry::Point2d bxbL;
 
-        bxbL->Move(
+        bxbL.Move(
             XbottomLeft,
             Yl - H1L);
 
-        BXBProfile->Insert(0, bxbL);
+        BXBProfile.insert(BXBProfile.begin(), bxbL);
 
         if (pierData.GetPierLayoutType() != pgsTypes::pltUserDefined && !IsZero(H2L) &&
             !IsZero(X2L))
         {
-            CComPtr<IPoint2d> bxbLT;
-            bxbLT.CoCreateInstance(
-                CLSID_Point2d);
+            WBFL::Geometry::Point2d bxbLT;
 
-            Float64 y;
-            bxbL->get_Y(&y);
+            Float64 y = bxbL.Y();
 
-            bxbLT->Move(
+            bxbLT.Move(
                 Xlt,
                 y - H2L);
 
-            BXBProfile->Insert(1, bxbLT);
+            BXBProfile.insert(BXBProfile.begin() + 1, bxbLT);
         }
 
         if (pierData.GetPierLayoutType() != pgsTypes::pltUserDefined && !IsZero(H2R) &&
             !IsZero(X2R))
         {
-            CComPtr<IPoint2d> bxbRT;
-            bxbRT.CoCreateInstance(
-                CLSID_Point2d);
+            WBFL::Geometry::Point2d bxbRT;
 
             Float64 y =
                 Yr - H1R - H2R;
 
-            bxbRT->Move(Xrt, y);
-            BXBProfile->Add(bxbRT);
+            bxbRT.Move(Xrt, y);
+            BXBProfile.push_back(bxbRT);
         }
 
-        CComPtr<IPoint2d> bxbR;
-        bxbR.CoCreateInstance(CLSID_Point2d);
+        WBFL::Geometry::Point2d bxbR;
 
-        bxbR->Move(
+        bxbR.Move(
             XbottomRight,
             Yr - H1R);
 
-        BXBProfile->Add(bxbR);
+        BXBProfile.push_back(bxbR);
     }
 
-    BXBProfile->RemoveDuplicatePoints();
-    BXBProfile.CopyTo(ppPoints);
+    BXBProfile.erase(std::unique(BXBProfile.begin(), BXBProfile.end()), BXBProfile.end()); // points at the same location
+    return BXBProfile;
 }
 
-void CBridgeAgentImp::GetXBeamProfile(
-    const CPierData2& pierData,
-    pgsTypes::Stage stageIdx,
-    IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetXBeamProfile(const CPierData2& pierData,
+    pgsTypes::Stage stageIdx) const
 {
-    ATLASSERT(ppShape != nullptr);
-
-    if (ppShape == nullptr)
-        return;
-
-    *ppShape = nullptr;
-
-    CComPtr<IPoint2dCollection> topProfile;
-    CComPtr<IPoint2dCollection> bottomProfile;
+    std::vector<WBFL::Geometry::Point2d> topProfile;
+    std::vector<WBFL::Geometry::Point2d> bottomProfile;
 
     if (stageIdx == pgsTypes::Stage::Stage1)
     {
@@ -11418,8 +10014,8 @@ void CBridgeAgentImp::GetXBeamProfile(
          * top = top of lower cross beam
          * bottom = bottom of lower cross beam
          */
-        GetLowerXBeamProfile(pierData, &topProfile);
-        GetBottomXBeamProfile(pierData, &bottomProfile);
+        topProfile = GetLowerXBeamProfile(pierData);
+        bottomProfile = GetBottomXBeamProfile(pierData);
     }
     else
     {
@@ -11433,12 +10029,12 @@ void CBridgeAgentImp::GetXBeamProfile(
          * upper cross beam extend to the bottom of the lower cross beam
          * and creates the unwanted sliver/overlap.
          */
-        GetUpperXBeamProfile(pierData, &topProfile);
-        GetLowerXBeamProfile(pierData, &bottomProfile);
+        topProfile = GetUpperXBeamProfile(pierData);
+        bottomProfile = GetLowerXBeamProfile(pierData);
     }
 
-    if (topProfile == nullptr || bottomProfile == nullptr)
-        return;
+    if (topProfile.empty() || bottomProfile.empty())
+        return nullptr;
 
     /*
      * Both profile functions return points from left to right.
@@ -11446,18 +10042,25 @@ void CBridgeAgentImp::GetXBeamProfile(
      *
      * upper-left -> upper-right -> lower-right -> lower-left
      */
-    bottomProfile->Reverse();
+    std::reverse(bottomProfile.begin(), bottomProfile.end());
 
-    CComPtr<IPolyShape> shape;
-    shape.CoCreateInstance(CLSID_PolyShape);
+    auto shape = std::make_shared<WBFL::Geometry::Polygon>();
 
     shape->AddPoints(topProfile);
     shape->AddPoints(bottomProfile);
 
-    shape.QueryInterface(ppShape);
+    return shape;
 }
 
 
+
+// A rectangle with its top center at (x,y)
+static std::shared_ptr<WBFL::Geometry::Shape> CreateTopCenterRectangle(Float64 x, Float64 y, Float64 width, Float64 height)
+{
+    auto rectangle = std::make_shared<WBFL::Geometry::Rectangle>(WBFL::Geometry::Point2d(0, 0), width, height);
+    rectangle->SetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter, WBFL::Geometry::Point2d(x, y));
+    return rectangle;
+}
 
 StageIndexType CBridgeAgentImp::GetStageIndex(pgsTypes::Stage stage) const
 {
@@ -11466,28 +10069,22 @@ StageIndexType CBridgeAgentImp::GetStageIndex(pgsTypes::Stage stage) const
     return (stage == pgsTypes::Stage1 ? 0 : 1);
 }
 
-void CBridgeAgentImp::GetPierBottomSurface(const CPierData2& pierData, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetPierBottomSurface(const CPierData2& pierData) const
 {
     VALIDATE(PIERS);
 
     // get top profile of lower cross beam
-    CComPtr<IPoint2dCollection> lxbProfile;
-    GetLowerXBeamProfile(pierData, &lxbProfile);
+    auto lxbProfile = GetLowerXBeamProfile(pierData);
 
     // get the top left point
-    CComPtr<IPoint2d> lxbTL;
-    lxbProfile->get_Item(0, &lxbTL);
+    auto lxbTL = lxbProfile[0];
 
-    IndexType nPoints;
-    lxbProfile->get_Count(&nPoints);
-    CComPtr<IPoint2d> lxbTR;
-    lxbProfile->get_Item(nPoints - 1, &lxbTR);
+    IndexType nPoints = lxbProfile.size();
+    auto lxbTR = lxbProfile[nPoints - 1];
 
-    Float64 Xl, Yl;
-    lxbTL->Location(&Xl, &Yl);
+    auto [Xl,Yl] = lxbTL.GetLocation();
 
-    Float64 Xr, Yr;
-    lxbTR->Location(&Xr, &Yr);
+    auto [Xr,Yr] = lxbTR.GetLocation();
 
     // interpolation parameters for depth of lower xbeam between tapers
     Float64 Xs = Xl;
@@ -11512,24 +10109,20 @@ void CBridgeAgentImp::GetPierBottomSurface(const CPierData2& pierData, IPoint2dC
     Xl += X1L;
     Xr -= X1R;
 
-    CComPtr<IPoint2dCollection> BXBProfile;
-    BXBProfile.CoCreateInstance(CLSID_Point2dCollection);
+    std::vector<WBFL::Geometry::Point2d> BXBProfile;
     for (IndexType idx = nPoints - 1; 0 <= idx && idx != INVALID_INDEX; idx--)
     {
-        CComPtr<IPoint2d> pnt;
-        lxbProfile->get_Item(idx, &pnt);
-        Float64 X;
-        pnt->get_X(&X);
+        auto pnt = lxbProfile[idx];
+        Float64 X = pnt.X();
         if (InRange(Xlt, X, Xrt))
         {
             // X is between tapers
-            CComPtr<IPoint2d> pntBXB;
-            pnt->Clone(&pntBXB);
+            auto pntBXB = pnt;
 
             Float64 dy = ::LinInterp(X - Xs, dyL, dyR, dX);
 
-            pntBXB->Offset(0, -dy);
-            BXBProfile->Insert(0, pntBXB);
+            pntBXB.Offset(0, -dy);
+            BXBProfile.insert(BXBProfile.begin(), pntBXB);
         }
     }
 
@@ -11544,44 +10137,39 @@ void CBridgeAgentImp::GetPierBottomSurface(const CPierData2& pierData, IPoint2dC
     Ylt -= tDeck;
     Yrt -= tDeck;
 
-    CComPtr<IPoint2d> bxbL;
-    bxbL.CoCreateInstance(CLSID_Point2d);
-    bxbL->Move(Xl, Yl - H1L);
-    BXBProfile->Insert(0, bxbL);
+    WBFL::Geometry::Point2d bxbL;
+    bxbL.Move(Xl, Yl - H1L);
+    BXBProfile.insert(BXBProfile.begin(), bxbL);
 
     if (!IsZero(H2L) && !IsZero(X2L))
     {
         // there is a taper on the left side
-        CComPtr<IPoint2d> bxbLT;
-        bxbLT.CoCreateInstance(CLSID_Point2d);
+        WBFL::Geometry::Point2d bxbLT;
 
-        Float64 y;
-        bxbL->get_Y(&y);
+        Float64 y = bxbL.Y();
 
-        bxbLT->Move(Xlt, y - H2L);
-        BXBProfile->Insert(1, bxbLT);
+        bxbLT.Move(Xlt, y - H2L);
+        BXBProfile.insert(BXBProfile.begin() + 1, bxbLT);
     }
 
     if (!IsZero(H1R) && !IsZero(X2R))
     {
         // there is a taper on the right side
-        CComPtr<IPoint2d> bxbRT;
-        bxbRT.CoCreateInstance(CLSID_Point2d);
+        WBFL::Geometry::Point2d bxbRT;
 
-        Float64 y = Yr - H1R- H2R; // this is bxbR->Y - m_H4
+        Float64 y = Yr - H1R- H2R; // this is bxbR.Y - m_H4
 
-        bxbRT->Move(Xrt, y);
-        BXBProfile->Add(bxbRT);
+        bxbRT.Move(Xrt, y);
+        BXBProfile.push_back(bxbRT);
     }
 
-    CComPtr<IPoint2d> bxbR;
-    bxbR.CoCreateInstance(CLSID_Point2d);
-    bxbR->Move(Xr, Yr - H1R);
-    BXBProfile->Add(bxbR);
+    WBFL::Geometry::Point2d bxbR;
+    bxbR.Move(Xr, Yr - H1R);
+    BXBProfile.push_back(bxbR);
 
-    BXBProfile->RemoveDuplicatePoints();
+    BXBProfile.erase(std::unique(BXBProfile.begin(), BXBProfile.end()), BXBProfile.end()); // points at the same location
 
-    BXBProfile.CopyTo(ppPoints);
+    return BXBProfile;
 
 }
 
@@ -11674,10 +10262,10 @@ Float64 CBridgeAgentImp::ConvertCurbLineToPierCoordinate(const CPierData2& pierD
 	return Xp;
 }
 
-void CBridgeAgentImp::GetXBeamShape(PierIndexType pierIdx, pgsTypes::Stage stage, Float64 Xxb, IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetXBeamShape(PierIndexType pierIdx, pgsTypes::Stage stage, Float64 Xxb) const
 {
    const auto& pier = GetPierModel(pierIdx);
-   geomUtil::ConvertShape(pier.GetCrossBeamGeometry().CreateSection(Xxb, pier.GetStructuralParts(GetStageIndex(stage))).get(), ppShape);
+   return pier.GetCrossBeamGeometry().CreateSection(Xxb, pier.GetStructuralParts(GetStageIndex(stage)));
 }
 
 Float64 CBridgeAgentImp::ConvertCrossBeamToCurbLineCoordinate(const CPierData2& pierData, Float64 Xxb) const
@@ -11689,7 +10277,7 @@ Float64 CBridgeAgentImp::ConvertCrossBeamToCurbLineCoordinate(const CPierData2& 
 	return Xcl;
 }
 
-void CBridgeAgentImp::GetUpperXBeamShape(const CPierData2& pierData, Float64 Xxb, IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetUpperXBeamShape(const CPierData2& pierData, Float64 Xxb) const
 {
     VALIDATE(PIERS);
 
@@ -11708,8 +10296,7 @@ void CBridgeAgentImp::GetUpperXBeamShape(const CPierData2& pierData, Float64 Xxb
     if (pierType == pgsTypes::pctExpansion)
     {
         // model expansion pier with two rectangles... one for the diaphragm on each side of the pier
-        CComPtr<ICompositeShape> compositeShape;
-        compositeShape.CoCreateInstance(CLSID_CompositeShape);
+        auto compositeShape = std::make_shared<WBFL::Geometry::CompositeShape>();
 
         Float64 backBrgOffset = 0;
         Float64 aheadBrgOffset = 0;
@@ -11731,58 +10318,21 @@ void CBridgeAgentImp::GetUpperXBeamShape(const CPierData2& pierData, Float64 Xxb
             }
         }
 
-        CComPtr<IRectangle> leftUpperXBeamShape;
-        leftUpperXBeamShape.CoCreateInstance(CLSID_Rect);
-
-        leftUpperXBeamShape->put_Height(H5);
-        leftUpperXBeamShape->put_Width(W2 / 2);
-
-        CComQIPtr<IXYPosition> position(leftUpperXBeamShape);
-        CComPtr<IPoint2d> pnt;
-        position->get_LocatorPoint(lpTopCenter, &pnt);
-        pnt->Move(-backBrgOffset, Y);
-        position->put_LocatorPoint(lpTopCenter, pnt);
-        CComQIPtr<IShape> leftShape(leftUpperXBeamShape);
-        compositeShape->AddShape(leftShape, VARIANT_FALSE);
-
+        compositeShape->AddShape(CreateTopCenterRectangle(-backBrgOffset, Y, W2 / 2, H5));
         if (1 < nBearingLines)
         {
-            CComPtr<IRectangle> rightUpperXBeamShape;
-            rightUpperXBeamShape.CoCreateInstance(CLSID_Rect);
-            rightUpperXBeamShape->put_Height(H5);
-            rightUpperXBeamShape->put_Width(W2 / 2);
-
-            position.Release();
-            rightUpperXBeamShape.QueryInterface(&position);
-            pnt.Release();
-            position->get_LocatorPoint(lpTopCenter, &pnt);
-            pnt->Move(aheadBrgOffset, Y);
-            position->put_LocatorPoint(lpTopCenter, pnt);
-            CComQIPtr<IShape> rightShape(rightUpperXBeamShape);
-            compositeShape->AddShape(rightShape, VARIANT_FALSE);
+            compositeShape->AddShape(CreateTopCenterRectangle(aheadBrgOffset, Y, W2 / 2, H5));
         }
 
-        compositeShape->get_Shape(ppShape);
+        return compositeShape;
     }
     else
     {
-        CComPtr<IRectangle> upperXBeamShape;
-        upperXBeamShape.CoCreateInstance(CLSID_Rect);
-        upperXBeamShape->put_Height(H5);
-        upperXBeamShape->put_Width(W2);
-
-        CComQIPtr<IXYPosition> position(upperXBeamShape);
-        CComPtr<IPoint2d> pnt;
-        position->get_LocatorPoint(lpTopCenter, &pnt);
-        pnt->Move(0, Y);
-        position->put_LocatorPoint(lpTopCenter, pnt);
-
-        CComQIPtr<IShape> shape(upperXBeamShape);
-        shape.CopyTo(ppShape);
+        return CreateTopCenterRectangle(0, Y, W2, H5);
     }
 }
 
-void CBridgeAgentImp::GetLowerXBeamShape(const CPierData2& pierData, Float64 Xxb, IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetLowerXBeamShape(const CPierData2& pierData, Float64 Xxb) const
 {
     Float64 Xcl = ConvertCrossBeamToCurbLineCoordinate(pierData, Xxb);
 
@@ -11793,44 +10343,25 @@ void CBridgeAgentImp::GetLowerXBeamShape(const CPierData2& pierData, Float64 Xxb
     Y -= tDeck;
 
     Float64 D = GetPierDepth(pierData, pgsTypes::Stage::Stage1, Xxb);
-    Float64 Dx = GetPierDepth(pierData.GetIndex(), pgsTypes::Stage::Stage1, Xxb);
-
-    CComPtr<IRectangle> lowerXBeamShape;
-    lowerXBeamShape.CoCreateInstance(CLSID_Rect);
-    lowerXBeamShape->put_Height(D);
-
     Float64 W1 = pierData.GetXBeamWidth();
-
-    lowerXBeamShape->put_Width(W1);
-
-    CComQIPtr<IXYPosition> position(lowerXBeamShape);
-    CComPtr<IPoint2d> pnt;
-    position->get_LocatorPoint(lpTopCenter, &pnt);
 
     Float64 H5, W2;
     GetUpperXBeamDimensions(pierData.GetIndex(), &H5, &W2);
 
-    pnt->Move(0, Y - H5);
-    position->put_LocatorPoint(lpTopCenter, pnt);
-
-    CComQIPtr<IShape> shape(lowerXBeamShape);
-    shape.CopyTo(ppShape);
+    return CreateTopCenterRectangle(0, Y - H5, W1, D);
 }
 
-void CBridgeAgentImp::GetXBeamShape(const CPierData2& pierData, pgsTypes::Stage stage, Float64 Xxb, IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetXBeamShape(const CPierData2& pierData, pgsTypes::Stage stage, Float64 Xxb) const
 {
     // ---------------------------------------------------------
     // Get lower cross beam shape
     // ---------------------------------------------------------
 
-    CComPtr<IShape> lowerXBeamShape;
-    GetLowerXBeamShape(
-		pierData, Xxb,
-        &lowerXBeamShape);
+    auto lowerXBeamShape = GetLowerXBeamShape(pierData, Xxb);
 
 	if (stage == pgsTypes::Stage1)
 	{
-		lowerXBeamShape.CopyTo(ppShape);
+		return lowerXBeamShape;
 	}
 	else
     {
@@ -11838,27 +10369,21 @@ void CBridgeAgentImp::GetXBeamShape(const CPierData2& pierData, pgsTypes::Stage 
         // Get upper cross beam shape
         // ---------------------------------------------------------
 
-        CComPtr<IShape> upperXBeamShape;
-        GetUpperXBeamShape(
-            pierData, Xxb,
-            &upperXBeamShape);
+        auto upperXBeamShape = GetUpperXBeamShape(pierData, Xxb);
 
         // ---------------------------------------------------------
         // Combine upper + lower into composite shape
         // ---------------------------------------------------------
 
-        CComPtr<ICompositeShape> compositeShape;
-        compositeShape.CoCreateInstance(CLSID_CompositeShape);
+        auto compositeShape = std::make_shared<WBFL::Geometry::CompositeShape>();
 
         compositeShape->AddShape(
-            lowerXBeamShape,
-            VARIANT_FALSE);
+            lowerXBeamShape);
 
         compositeShape->AddShape(
-            upperXBeamShape,
-            VARIANT_FALSE);
+            upperXBeamShape);
 
-        compositeShape->get_Shape(ppShape);
+        return compositeShape;
     }
 
 }
@@ -11968,33 +10493,23 @@ Float64 CBridgeAgentImp::GetPierDepth(const CPierData2& pierData, pgsTypes::Stag
     Float64 x, y;
 
     // Adjust X-values so they are in XBeam coordinates (X=0 at bottom left of lower cross beam)
-    CComPtr<IPoint2dCollection> bxbProfile;
-    GetBottomXBeamProfile(pierData, &bxbProfile);
-    CComPtr<IPoint2d> pnt;
-    bxbProfile->get_Item(0, &pnt);
-    pnt->get_X(&Xoffset);
-    pnt.Release();
+    auto bxbProfile = GetBottomXBeamProfile(pierData);
+    auto pnt = bxbProfile[0];
+    Xoffset = pnt.X();
 
-    CComPtr<IEnumPoint2d> enumPoints;
-    bxbProfile->get__Enum(&enumPoints);
     WBFL::Math::PiecewiseFunction fnBottom;
-    while (enumPoints->Next(1, &pnt, nullptr) != S_FALSE)
+    for (const auto& pnt : bxbProfile)
     {
-        pnt->Location(&x, &y);
+        std::tie(x,y) = pnt.GetLocation();
         fnBottom.AddPoint(x - Xoffset, y);
-        pnt.Release();
     }
 
-    CComPtr<IPoint2dCollection> lxbProfile;
-    GetLowerXBeamProfile(pierData, &lxbProfile);
-    enumPoints.Release();
-    lxbProfile->get__Enum(&enumPoints);
+    auto lxbProfile = GetLowerXBeamProfile(pierData);
     WBFL::Math::PiecewiseFunction fnTop;
-    while (enumPoints->Next(1, &pnt, nullptr) != S_FALSE)
+    for (const auto& pnt : lxbProfile)
     {
-        pnt->Location(&x, &y);
+        std::tie(x,y) = pnt.GetLocation();
         fnTop.AddPoint(x - Xoffset, y);
-        pnt.Release();
     }
 
 
@@ -12080,11 +10595,7 @@ std::vector<BearingElevationDetails> CBridgeAgentImp::GetBearingElevationDetails
    Float64 overlayDepth = GetOverlayDepth(gceInterval);
 
    // Get pier direction
-   CComPtr<IDirection> pierDirection;
-   GetPierDirection(pierIdx, &pierDirection);
-   Float64 pierDir;
-   pierDirection->get_Value(&pierDir);
-   CComVariant pierDirVar(pierDir);
+   auto pierDirection = GetPierDirection(pierIdx);
 
    for ( GirderIndexType gdrIdx = startGirder; gdrIdx <= endGirder; gdrIdx++ )
    {
@@ -12134,12 +10645,10 @@ std::vector<BearingElevationDetails> CBridgeAgentImp::GetBearingElevationDetails
       Float64 workPointStation, workPointOffset;
       GetWorkingPointLocation(pierIdx, face, girderKey, &workPointStation, &workPointOffset);
 
-      CComPtr<IDirection> normal;
-      GetBearingNormal(workPointStation,&normal);
+      auto normal = GetBearingNormal(workPointStation);
 
       // 2D Location of work point at CL girder/bearingline intersect
-      CComPtr<IPoint2d> workPointPoint;
-      GetPoint(workPointStation, workPointOffset,  normal, pgsTypes::pcLocal, &workPointPoint);
+      auto workPointPoint = GetPoint(workPointStation, workPointOffset,  normal, pgsTypes::pcLocal);
 
       // Get finished grade elevation at work point
       Float64 workPointDesignGradeElevation = GetElevation(workPointStation, workPointOffset);
@@ -12196,21 +10705,16 @@ std::vector<BearingElevationDetails> CBridgeAgentImp::GetBearingElevationDetails
 
       // BCL station and offset
       // Need slope of girder in plane of pier - this changes with skew angle between pier and girderline
-      CComPtr<IGirderLine> girderLine;
-      GetGirderLine(segmentKey, &girderLine);
-      CComPtr<IDirection> girderDirection;
-      girderLine->get_Direction(&girderDirection);
-      CComPtr<IAngle> angleBetweenPierGirder;
-      pierDirection->AngleBetween(girderDirection, &angleBetweenPierGirder);
-      Float64 girderPierSkewAngle;
-      angleBetweenPierGirder->get_Value(&girderPierSkewAngle);
+      auto girderLine = GetGirderLine(segmentKey);
+      auto girderDirection = girderLine->GetDirection();
+      auto angleBetweenPierGirder = pierDirection.AngleBetween(girderDirection);
+      Float64 girderPierSkewAngle = angleBetweenPierGirder.GetValue();
       girderPierSkewAngle = M_PI - girderPierSkewAngle; // see sign convention in design doc
 
       // Horizontal distance between WP and BCL along pier line. Girder orientation is only aspect that affects this
       Float64 horizDistAlongPierToBCL = -heightBCL * girderOrientation / sin(girderPierSkewAngle);
 
-      CComPtr<IPoint2d> pointBCL;
-      ByDistDir(workPointPoint, horizDistAlongPierToBCL, pierDirVar, 0.0, &pointBCL);
+      const auto pointBCL = ByDistDir(workPointPoint, horizDistAlongPierToBCL, pierDirection, 0.0);
 
       Float64 stationBCL, offsetBCL;
       GetStationAndOffset(pgsTypes::pcLocal, pointBCL, &stationBCL, &offsetBCL);
@@ -12303,8 +10807,7 @@ std::vector<BearingElevationDetails> CBridgeAgentImp::GetBearingElevationDetails
 
          // Compute station, offset and Design elevation directly above CL Bearing
          Float64 brgClStation, brgClOffset;
-         CComPtr<IPoint2d> brgClPoint;
-         ByDistDir(pointBCL, brgLocAdjusted, pierDirVar, 0.0, &brgClPoint);
+         const auto brgClPoint = ByDistDir(pointBCL, brgLocAdjusted, pierDirection, 0.0);
          GetStationAndOffset(pgsTypes::pcLocal, brgClPoint, &brgClStation, &brgClOffset);
 
          Float64 brgClDesignElevation = GetElevation(brgClStation,brgClOffset);
@@ -15729,21 +14232,20 @@ WBFL::Geometry::Point2d CBridgeAgentImp::GetEccentricity(pgsTypes::SectionProper
    return ecc;
 }
 
-void CBridgeAgentImp::GetStrandProfile(const CSegmentKey& segmentKey,pgsTypes::StrandType strandType, StrandIndexType strandIdx, IPoint2dCollection** ppProfilePoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetStrandProfile(const CSegmentKey& segmentKey,pgsTypes::StrandType strandType, StrandIndexType strandIdx) const
 {
    ATLASSERT(strandType != pgsTypes::Permanent);
    VALIDATE(GIRDER);
-   CreateStrandProfile(segmentKey, m_Strands.Get(segmentKey)->GetStrands().CreateProfile(static_cast<WBFL::GenericBridge::StrandType>(strandType), strandIdx), ppProfilePoints);
+   return CreateStrandProfile(segmentKey, m_Strands.Get(segmentKey)->GetStrands().CreateProfile(static_cast<WBFL::GenericBridge::StrandType>(strandType), strandIdx));
 }
 
-void CBridgeAgentImp::GetStrandProfile(const CPrecastSegmentData* pSegment, const CStrandData* pStrands, pgsTypes::StrandType strandType, StrandIndexType strandIdx, IPoint2dCollection** ppProfilePoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetStrandProfile(const CPrecastSegmentData* pSegment, const CStrandData* pStrands, pgsTypes::StrandType strandType, StrandIndexType strandIdx) const
 {
    // This method gives a strand profile for "what-if" cases
    ATLASSERT(strandType != pgsTypes::Permanent);
    ATLASSERT(!IsGridBasedStrandModel(pStrands->GetStrandDefinitionType()));
 
-   CComPtr<IPoint2dCollection> profile;
-   profile.CoCreateInstance(CLSID_Point2dCollection);
+   std::vector<WBFL::Geometry::Point2d> profile;
    const CSegmentKey& segmentKey(pSegment->GetSegmentKey());
 
    if (pStrands == nullptr)
@@ -15771,19 +14273,16 @@ void CBridgeAgentImp::GetStrandProfile(const CPrecastSegmentData* pSegment, cons
       if (bChordProfile)
       {
          // the strand profile is a straight line between 2 points
-         CComPtr<IPoint2d> pnt;
-         pnt.CoCreateInstance(CLSID_Point2d);
+         WBFL::Geometry::Point2d pnt;
          Float64 x = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, 0.0);
          x = ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, x); // segment profiles are in girder path coordinates, so give strand profiles in the same system
-         pnt->Move(x, Y[ZoneBreakType::Start]);
-         profile->Add(pnt);
+         pnt.Move(x, Y[ZoneBreakType::Start]);
+         profile.push_back(pnt);
 
-         pnt.Release();
-         pnt.CoCreateInstance(CLSID_Point2d);
          x = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, Lg);
          x = ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, x);
-         pnt->Move(x, Y[ZoneBreakType::End]);
-         profile->Add(pnt);
+         pnt.Move(x, Y[ZoneBreakType::End]);
+         profile.push_back(pnt);
       }
       else
       {
@@ -15794,7 +14293,7 @@ void CBridgeAgentImp::GetStrandProfile(const CPrecastSegmentData* pSegment, cons
          // the elevation of this coordinate system can change at each location due to precamber.
          // Adjust Y for precamber
 
-         CComPtr<IPoint2d> pnt;
+         WBFL::Geometry::Point2d pnt;
          for (int i = 0; i < 11; i++)
          {
             Float64 x = i*Lg / 10.0;
@@ -15805,10 +14304,8 @@ void CBridgeAgentImp::GetStrandProfile(const CPrecastSegmentData* pSegment, cons
             x = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, x);
             x = ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, x);
 
-            pnt.Release();
-            pnt.CoCreateInstance(CLSID_Point2d);
-            pnt->Move(x, y);
-            profile->Add(pnt);
+            pnt.Move(x, y);
+            profile.push_back(pnt);
          }
       }
    }
@@ -15821,8 +14318,7 @@ void CBridgeAgentImp::GetStrandProfile(const CPrecastSegmentData* pSegment, cons
          thickening = pSegment->TopFlangeThickening;
       }
 
-      CComPtr<IPoint2d> pnt;
-      pnt.CoCreateInstance(CLSID_Point2d);
+      WBFL::Geometry::Point2d pnt;
       Float64 x = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, 0.0);
       x = ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, x); // segment profiles are in girder path coordinates, so give strand profiles in the same system
 
@@ -15833,13 +14329,11 @@ void CBridgeAgentImp::GetStrandProfile(const CPrecastSegmentData* pSegment, cons
       Float64 tft = GetTopFlangeThickening(pSegment, 0);
       y += tft - thickening;
 
-      pnt->Move(x, y);
-      profile->Add(pnt);
+      pnt.Move(x, y);
+      profile.push_back(pnt);
 
       for (int i = 0; i < 4; i++)
       {
-         pnt.Release();
-         pnt.CoCreateInstance(CLSID_Point2d);
 
          // put X into Girder Path Coordinates because the segment profile is in this system
          Float64 x = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, Xhp[i]);
@@ -15855,12 +14349,10 @@ void CBridgeAgentImp::GetStrandProfile(const CPrecastSegmentData* pSegment, cons
          Float64 tft = GetTopFlangeThickening(pSegment, Xhp[i]);
          Y[i] += tft - thickening;
 
-         pnt->Move(x, Y[i]);
-         profile->Add(pnt);
+         pnt.Move(x, Y[i]);
+         profile.push_back(pnt);
       }
 
-      pnt.Release();
-      pnt.CoCreateInstance(CLSID_Point2d);
       x = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, Lg);
       x = ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, x);
 
@@ -15871,27 +14363,27 @@ void CBridgeAgentImp::GetStrandProfile(const CPrecastSegmentData* pSegment, cons
       tft = GetTopFlangeThickening(pSegment, Lg);
       y += tft - thickening;
 
-      pnt->Move(x, y);
-      profile->Add(pnt);
+      pnt.Move(x, y);
+      profile.push_back(pnt);
    }
-   profile.CopyTo(ppProfilePoints);
+   return profile;
 }
 
 // The profile of a segment starts at the center line of the bearing
-void CBridgeAgentImp::CreateStrandProfile(const CSegmentKey& segmentKey, std::vector<WBFL::Geometry::Point2d> profile, IPoint2dCollection** ppProfilePoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::CreateStrandProfile(const CSegmentKey& segmentKey, std::vector<WBFL::Geometry::Point2d> profile) const
 {
    const Float64 offset = GetSegmentStartBearingOffset(segmentKey) - GetSegmentStartEndDistance(segmentKey);
    for (auto& point : profile) point.X() += offset;
-   CreatePoints(profile, ppProfilePoints);
+   return profile;
 }
 
-void CBridgeAgentImp::GetStrandCGProfile(const CSegmentKey& segmentKey, bool bIncTemp, IPoint2dCollection** ppProfilePoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetStrandCGProfile(const CSegmentKey& segmentKey, bool bIncTemp) const
 {
    VALIDATE(GIRDER);
    using Type = WBFL::GenericBridge::StrandType;
    std::vector<Type> types{ Type::Straight, Type::Harped };
    if (bIncTemp) types.push_back(Type::Temporary);
-   CreateStrandProfile(segmentKey, m_Strands.Get(segmentKey)->GetStrands().CreateCGProfile(types), ppProfilePoints);
+   return CreateStrandProfile(segmentKey, m_Strands.Get(segmentKey)->GetStrands().CreateCGProfile(types));
 }
 
 std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetStrandPoints(const pgsPointOfInterest& poi, pgsTypes::StrandType strandType, const GDRCONFIG* pConfig) const
@@ -16932,16 +15424,16 @@ std::optional<BondedRegion> CBridgeAgentImp::GetBondedRegion(const CSegmentKey& 
       const auto* pStrandRow = pSegment->Strands.GetStrandRow(strandType, strandIdx);
       CHECK(pStrandRow);
 
-      if (pStrandRow != nullptr && (pStrandRow->m_bIsDebonded[etStart] || pStrandRow->m_bIsDebonded[etEnd]))
+      if (pStrandRow != nullptr && (pStrandRow->m_bIsDebonded[pgsTypes::metStart] || pStrandRow->m_bIsDebonded[pgsTypes::metEnd]))
       {
-         if (pStrandRow->m_bIsDebonded[etStart])
+         if (pStrandRow->m_bIsDebonded[pgsTypes::metStart])
          {
-            bond.Start = pStrandRow->m_DebondLength[etStart];
+            bond.Start = pStrandRow->m_DebondLength[pgsTypes::metStart];
          }
 
-         if (pStrandRow->m_bIsDebonded[etEnd])
+         if (pStrandRow->m_bIsDebonded[pgsTypes::metEnd])
          {
-            bond.End = length - pStrandRow->m_DebondLength[etEnd];
+            bond.End = length - pStrandRow->m_DebondLength[pgsTypes::metEnd];
          }
          bDebonded = true;
       }
@@ -17251,7 +15743,7 @@ bool CBridgeAgentImp::CanDebondStrands(LPCTSTR strGirderName,pgsTypes::StrandTyp
 }
 
 //-----------------------------------------------------------------------------
-void CBridgeAgentImp::ListDebondableStrands(const CSegmentKey& segmentKey,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType, IIndexArray** list) const
+std::vector<bool> CBridgeAgentImp::ListDebondableStrands(const CSegmentKey& segmentKey,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType) const
 {
    ATLASSERT(strandType != pgsTypes::Permanent);
 
@@ -17260,16 +15752,14 @@ void CBridgeAgentImp::ListDebondableStrands(const CSegmentKey& segmentKey,const 
    const CGirderGroupData*    pGroup      = pBridgeDesc->GetGirderGroup(segmentKey.groupIndex);
    const CSplicedGirderData*  pGirder     = pGroup->GetGirder(segmentKey.girderIndex);
 
-   ListDebondableStrands(pGirder->GetGirderName(),rFillArray,strandType,list);
+   return ListDebondableStrands(pGirder->GetGirderName(),rFillArray,strandType);
 }
 
-void CBridgeAgentImp::ListDebondableStrands(LPCTSTR strGirderName,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType, IIndexArray** list) const
+std::vector<bool> CBridgeAgentImp::ListDebondableStrands(LPCTSTR strGirderName,const ConfigStrandFillVector& rFillArray,pgsTypes::StrandType strandType) const
 {
    ATLASSERT(strandType != pgsTypes::Permanent);
 
-   CComPtr<IIndexArray> debondableStrands;  // array index = strand index, value = {0 means can't debond, 1 means can debond}
-   debondableStrands.CoCreateInstance(CLSID_IndexArray);
-   ATLASSERT(debondableStrands);
+   std::vector<bool> debondableStrands; // index = strand index, value = true if the strand can be debonded
 
    GET_IFACE(ILibrary,pLib);
    const GirderLibraryEntry* pGirderEntry = pLib->GetGirderEntry( strGirderName );
@@ -17289,13 +15779,13 @@ void CBridgeAgentImp::ListDebondableStrands(LPCTSTR strGirderName,const ConfigSt
             bool can_debond;
             pGirderEntry->GetStraightStrandCoordinates(gridIdx, &start_x, &start_y, &end_x, &end_y, &can_debond);
 
-            debondableStrands->Add(can_debond?1:0);
+            debondableStrands.push_back(can_debond);
 
             // have two strands?
             if (nfill==2)
             {
                ATLASSERT(0 < start_x && 0 < end_x);
-               debondableStrands->Add(can_debond?1:0);
+               debondableStrands.push_back(can_debond);
             }
          }
 
@@ -17305,11 +15795,11 @@ void CBridgeAgentImp::ListDebondableStrands(LPCTSTR strGirderName,const ConfigSt
    }
    else
    {
-      // temp and harped. Redim zeros array
-      debondableStrands->ReDim( PRESTRESSCONFIG::CountStrandsInFill(rFillArray) );
+      // temporary and harped strands can't be debonded
+      debondableStrands.resize(PRESTRESSCONFIG::CountStrandsInFill(rFillArray), false);
    }
 
-   debondableStrands.CopyTo(list);
+   return debondableStrands;
 }
 
 //-----------------------------------------------------------------------------
@@ -17354,7 +15844,7 @@ void CBridgeAgentImp::GetDebondConfigurationByRow(const CSegmentKey& segmentKey,
    *pnStrands = configuration.Strands.size();
 }
 
-std::vector<CComPtr<IRect2d>> CBridgeAgentImp::GetWebWidthProjectionsForDebonding(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType, Float64* pFraDebonded, Float64* pBottomFlangeToWebWidthRatio) const
+std::vector<WBFL::Geometry::Rect2d> CBridgeAgentImp::GetWebWidthProjectionsForDebonding(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType, Float64* pFraDebonded, Float64* pBottomFlangeToWebWidthRatio) const
 {
    PoiList vPoi;
    GetPointsOfInterest(segmentKey, POI_RELEASED_SEGMENT | (endType == pgsTypes::metStart ? POI_0L : POI_10L), &vPoi);
@@ -17364,7 +15854,7 @@ std::vector<CComPtr<IRect2d>> CBridgeAgentImp::GetWebWidthProjectionsForDebondin
    return GetWebWidthProjectionsForDebonding(poi, false, pFraDebonded, pBottomFlangeToWebWidthRatio);
 }
 
-std::vector<CComPtr<IRect2d>> CBridgeAgentImp::GetWebWidthProjectionsForDebonding(const pgsPointOfInterest& poi, bool bAlwaysReturnWebRegions, Float64* pFraDebonded, Float64* pBottomFlangeToWebWidthRatio) const
+std::vector<WBFL::Geometry::Rect2d> CBridgeAgentImp::GetWebWidthProjectionsForDebonding(const pgsPointOfInterest& poi, bool bAlwaysReturnWebRegions, Float64* pFraDebonded, Float64* pBottomFlangeToWebWidthRatio) const
 {
    *pFraDebonded = -1; // -1 indicates invalid value
    *pBottomFlangeToWebWidthRatio = -1; // -1 indicates invalid value
@@ -17400,23 +15890,20 @@ std::vector<CComPtr<IRect2d>> CBridgeAgentImp::GetWebWidthProjectionsForDebondin
          // tie force (beginning with LRFD 10th edition). In that case, bAlwaysReturnWebRegions will be
          // true and we don't want return here.
          if (!bAlwaysReturnWebRegions)
-            return std::vector<CComPtr<IRect2d>>();
+            return std::vector<WBFL::Geometry::Rect2d>();
       }
    }
 
-   std::vector<CComPtr<IRect2d>> vRegions;
+   std::vector<WBFL::Geometry::Rect2d> vRegions;
    for (const auto& region : girder_section->GetWebWidthProjectionsForDebonding())
    {
-      CComPtr<IRect2d> rect;
-      rect.CoCreateInstance(CLSID_Rect2d);
-      rect->SetBounds(region.Left(), region.Right(), region.Bottom(), region.Top());
-      vRegions.push_back(rect);
+      vRegions.push_back(region);
    }
 
    return vRegions;
 }
 
-std::vector<CComPtr<IRect2d>> CBridgeAgentImp::GetWebWidthProjections(const pgsPointOfInterest& poi) const
+std::vector<WBFL::Geometry::Rect2d> CBridgeAgentImp::GetWebWidthProjections(const pgsPointOfInterest& poi) const
 {
    Float64 fra;
    Float64 ratio;
@@ -17499,45 +15986,44 @@ std::vector<StrandIndexType> CBridgeAgentImp::GetStrandsInRow(const pgsPointOfIn
 }
 
 //-----------------------------------------------------------------------------
-void CBridgeAgentImp::GetStrandPosition(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType strandType, IPoint2d** ppPoint) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetStrandPosition(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType strandType) const
 {
    ATLASSERT(strandType != pgsTypes::Permanent);
 
-   CComPtr<IPoint2dCollection> points;
-   GetStrandPositions(poi, strandType,&points);
-   points->get_Item(strandIdx,ppPoint);
+   auto points = GetStrandPositions(poi, strandType);
+   PRECONDITION_INDEX(strandIdx, points.size());
+   return points[strandIdx];
 }
 
-void CBridgeAgentImp::GetStrandPositions(const pgsPointOfInterest& poi, pgsTypes::StrandType strandType, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetStrandPositions(const pgsPointOfInterest& poi, pgsTypes::StrandType strandType) const
 {
    ATLASSERT(strandType != pgsTypes::Permanent);
-   CreatePoints(GetStrandPoints(poi, strandType), ppPoints);
+   return GetStrandPoints(poi, strandType);
 }
 
-void CBridgeAgentImp::GetStrandPositionsEx(const pgsPointOfInterest& poi,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType strandType, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetStrandPositionsEx(const pgsPointOfInterest& poi,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType strandType) const
 {
    ATLASSERT(strandType != pgsTypes::Permanent);
    VALIDATE(GIRDER);
-   CreatePoints(m_Strands.Get(poi.GetSegmentKey(), &rconfig)->GetPositions(strandType, poi.GetDistFromStart()), ppPoints);
+   return m_Strands.Get(poi.GetSegmentKey(), &rconfig)->GetPositions(strandType, poi.GetDistFromStart());
 }
 
-void CBridgeAgentImp::GetStrandPositionEx(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType strandType, const PRESTRESSCONFIG& rconfig,IPoint2d** ppPoint) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetStrandPositionEx(const pgsPointOfInterest& poi, StrandIndexType strandIdx,pgsTypes::StrandType strandType, const PRESTRESSCONFIG& rconfig) const
 {
-   CComPtr<IPoint2dCollection> points;
-   GetStrandPositionsEx(poi,rconfig,strandType,&points);
-   points->get_Item(strandIdx,ppPoint);
+   auto points = GetStrandPositionsEx(poi,rconfig,strandType);
+   PRECONDITION_INDEX(strandIdx, points.size());
+   return points[strandIdx];
 }
 
-void CBridgeAgentImp::GetStrandPositionsEx(LPCTSTR strGirderName,Float64 HgStart,Float64 HgHp1,Float64 HgHp2,Float64 HgEnd,const PRESTRESSCONFIG& rconfig,
-                                           pgsTypes::StrandType strandType,pgsTypes::MemberEndType endType,
-                                           IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetStrandPositionsEx(LPCTSTR strGirderName,Float64 HgStart,Float64 HgHp1,Float64 HgHp2,Float64 HgEnd,const PRESTRESSCONFIG& rconfig,
+                                           pgsTypes::StrandType strandType,pgsTypes::MemberEndType endType) const
 {
    ATLASSERT(strandType != pgsTypes::Permanent);
    GET_IFACE(ILibrary, pLib);
    const auto* pGirderEntry = pLib->GetGirderEntry(strGirderName);
    // these are always the strands at the start of the girder
    const auto grid = strandType == pgsTypes::Harped ? CStrandModelBuilder::CreateHarpedGrid(*pGirderEntry, true, pgsTypes::metStart, HgStart) : CStrandModelBuilder::CreateGrid(*pGirderEntry, strandType, pgsTypes::metStart, HgStart);
-   CreatePoints(WBFL::GenericBridge::FilledStrandGrid(grid, rconfig.GetStrandFill(strandType)).GetStrands(), ppPoints);
+   return WBFL::GenericBridge::FilledStrandGrid(grid, rconfig.GetStrandFill(strandType)).GetStrands();
 }
 
 Float64 CBridgeAgentImp::ComputeAbsoluteHarpedOffsetEnd(const CSegmentKey& segmentKey, pgsTypes::MemberEndType endType, const ConfigStrandFillVector& rHarpedFillArray, HarpedStrandOffsetType measurementType, Float64 offset) const
@@ -17966,7 +16452,7 @@ void CBridgeAgentImp::GetPointsOfInterest(const CSegmentKey& segmentKey,PoiList*
    m_pPoiMgr->GetPointsOfInterest(segmentKey,pPoiList);
 }
 
-void CBridgeAgentImp::GetPointsOfInterest(Float64 station,IDirection* pDirection,std::vector<pgsPointOfInterest>* pvPoi) const
+void CBridgeAgentImp::GetPointsOfInterest(Float64 station,const std::optional<WBFL::COGO::Direction>& direction,std::vector<pgsPointOfInterest>* pvPoi) const
 {
 #pragma Reminder("UPDATE - this can be made faster")
    // this method is using a brute force search. There are faster ways to do this.
@@ -17981,7 +16467,7 @@ void CBridgeAgentImp::GetPointsOfInterest(Float64 station,IDirection* pDirection
          for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
          {
             CSegmentKey segmentKey(grpIdx,gdrIdx,segIdx);
-            if ( const auto poi = GetPointOfInterest(segmentKey,station,pDirection) )
+            if ( const auto poi = GetPointOfInterest(segmentKey,station,direction) )
             {
                pvPoi->push_back(*poi);
             }
@@ -18035,48 +16521,42 @@ pgsPointOfInterest CBridgeAgentImp::GetPointOfInterest(const CSegmentKey& segmen
    return m_pPoiMgr->GetPointOfInterest(segmentKey,Xpoi);
 }
 
-std::optional<pgsPointOfInterest> CBridgeAgentImp::GetPointOfInterest(const CSegmentKey& segmentKey,Float64 station,IDirection* pDirection) const
+std::optional<pgsPointOfInterest> CBridgeAgentImp::GetPointOfInterest(const CSegmentKey& segmentKey,Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const
 {
    VALIDATE( GIRDER );
-   const auto pointOnSegment = GetPlanGeometry().FindSegmentPoint(::GetSuperstructureMemberID(segmentKey), segmentKey.segmentIndex, station, GetCutDirection(pDirection), false);
+   const auto pointOnSegment = GetPlanGeometry().FindSegmentPoint(::GetSuperstructureMemberID(segmentKey), segmentKey.segmentIndex, station, direction, false);
    if (!pointOnSegment) return std::nullopt;
-   CComPtr<IPoint2d> pntOnSegment;
-   CreatePoint(*pointOnSegment, &pntOnSegment);
+   auto pntOnSegment = *pointOnSegment;
    
-   CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-   GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
+   auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal);
 
-   Float64 Xpoi;
-   pntEnd1->DistanceEx(pntOnSegment,&Xpoi);
+   Float64 Xpoi = pntEnd1.Distance(pntOnSegment);
 
    return GetPointOfInterest(segmentKey, Xpoi);
 }
 
-std::optional<pgsPointOfInterest> CBridgeAgentImp::GetPointOfInterest(const CGirderKey& girderKey,Float64 station,IDirection* pDirection,bool bProjectSegmentEnds) const
+std::optional<pgsPointOfInterest> CBridgeAgentImp::GetPointOfInterest(const CGirderKey& girderKey,Float64 station,const std::optional<WBFL::COGO::Direction>& direction,bool bProjectSegmentEnds) const
 {
    VALIDATE( GIRDER );
 
    GirderIDType ssmbrID = ::GetSuperstructureMemberID(girderKey);
    SegmentIndexType nSegments = GetSegmentCount(girderKey);
    std::vector<SegmentIndexType> vSegments;
-   std::vector<CComPtr<IPoint2d>> vPoints;
+   std::vector<WBFL::Geometry::Point2d> vPoints;
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
    {
 
-      const auto pointOnSegment = GetPlanGeometry().FindSegmentPoint(ssmbrID, segIdx, station, GetCutDirection(pDirection), bProjectSegmentEnds);
+      const auto pointOnSegment = GetPlanGeometry().FindSegmentPoint(ssmbrID, segIdx, station, direction, bProjectSegmentEnds);
       if (pointOnSegment)
       {
-         CComPtr<IPoint2d> pntOnSegment;
-         CreatePoint(*pointOnSegment, &pntOnSegment);
+         auto pntOnSegment = *pointOnSegment;
          if (!bProjectSegmentEnds)
          {
             // we found the exact point
             CSegmentKey segmentKey(girderKey,segIdx);
-            CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-            GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
+            auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal);
 
-            Float64 Xpoi;
-            pntEnd1->DistanceEx(pntOnSegment,&Xpoi);
+            Float64 Xpoi = pntEnd1.Distance(pntOnSegment);
 
             return pgsPointOfInterest(segmentKey,Xpoi);
          }
@@ -18098,18 +16578,15 @@ std::optional<pgsPointOfInterest> CBridgeAgentImp::GetPointOfInterest(const CGir
    pgsPointOfInterest poi;
    std::vector<SegmentIndexType>::iterator segIter(vSegments.begin());
    std::vector<SegmentIndexType>::iterator segIterEnd(vSegments.end());
-   std::vector<CComPtr<IPoint2d>>::iterator pntIter(vPoints.begin());
+   std::vector<WBFL::Geometry::Point2d>::iterator pntIter(vPoints.begin());
    for ( ; segIter != segIterEnd; segIter++, pntIter++ )
    {
       CSegmentKey segmentKey(girderKey,*segIter);
-      CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-      GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
+      auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal);
       
-      Float64 dist1;
-      pntEnd1->DistanceEx(*pntIter,&dist1);
+      const Float64 dist1 = pntEnd1.Distance(*pntIter);
 
-      Float64 dist2;
-      pntEnd2->DistanceEx(*pntIter,&dist2);
+      const Float64 dist2 = pntEnd2.Distance(*pntIter);
 
       if ( dist1 < dist2 )
       {
@@ -19788,10 +18265,10 @@ Float64 CBridgeAgentImp::GetAg(IntervalIndexType intervalIdx,const pgsPointOfInt
    return GetAg(sectPropType,intervalIdx,poi,pConfig);
 }
 
-void CBridgeAgentImp::GetCentroid(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, IPoint2d** ppCG) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetCentroid(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const
 {
    pgsTypes::SectionPropertyType sectPropType = GetSectionPropertiesType();
-   GetCentroid(sectPropType, intervalIdx, poi, ppCG);
+   return GetCentroid(sectPropType, intervalIdx, poi);
 }
 
 Float64 CBridgeAgentImp::GetIxx(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi, const GDRCONFIG* pConfig) const
@@ -19907,10 +18384,10 @@ Float64 CBridgeAgentImp::GetAg(pgsTypes::SectionPropertyType spType, IntervalInd
    }
 }
 
-void CBridgeAgentImp::GetCentroid(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, IPoint2d** ppCG) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetCentroid(pgsTypes::SectionPropertyType spType, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi) const
 {
    const SectProp& props = GetSectionProperties(intervalIdx, poi, spType);
-   CreatePoint(props.ShapeProps.GetCentroid(), ppCG);
+   return props.ShapeProps.GetCentroid();
 }
 
 Float64 CBridgeAgentImp::GetIxx(pgsTypes::SectionPropertyType spType,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi, const GDRCONFIG* pConfig) const
@@ -20212,18 +18689,25 @@ Float64 CBridgeAgentImp::GetKt(pgsTypes::SectionPropertyType spType,IntervalInde
 
 Float64 CBridgeAgentImp::GetKb(pgsTypes::SectionPropertyType spType,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,const GDRCONFIG* pConfig) const
 {
-   pgsTypes::StressLocation topLocation = pgsTypes::TopGirder;
-   IndexType deckCastingRegionIdx = GetDeckCastingRegion(poi);
-   IntervalIndexType compositeDeckIntervalIdx = GetCompositeDeckInterval(deckCastingRegionIdx);
+   const Float64 A = GetAg(spType,intervalIdx,poi,pConfig);
+   if (IsZero(A)) return 0;
+
+   // The kern is where prestressing doesn't cause tension at the top. The tension stress limits are only for the girder, unless the deck
+   // is prestressed too (tendons are stressed after the deck is composite). Then the top is the top of the deck.
+   const IntervalIndexType compositeDeckIntervalIdx = GetCompositeDeckInterval(GetDeckCastingRegion(poi));
    if ( IsStructuralDeck(GetDeckType()) && compositeDeckIntervalIdx <= intervalIdx && IsCompositeDeck() )
    {
-      pgsTypes::TopDeck;
+      GET_IFACE(IPrecompressedTensileZone, pPrecompressedTensileZone);
+      if (pPrecompressedTensileZone->IsDeckPrecompressed(poi.GetSegmentKey()))
+      {
+         // GetS isn't used, because its value for the deck is multiplied with the modular ratio. The ratio applies to the stress of the
+         // axial force as well as to the stress of the moment, so it has no effect on the kern.
+         const Float64 Yt = fabs(GetY(spType,intervalIdx,poi,pgsTypes::TopDeck,pConfig));
+         return IsZero(Yt) ? 0 : GetIxx(spType,intervalIdx,poi,pConfig)/(A*Yt);
+      }
    }
 
-   Float64 St = fabs(GetS(spType,intervalIdx,poi,topLocation,pConfig));
-   Float64 A  = GetAg(spType,intervalIdx,poi,pConfig);
-   Float64 Kb = IsZero(A) ? 0 : St/A ;
-   return Kb;
+   return fabs(GetS(spType,intervalIdx,poi,pgsTypes::TopGirder,pConfig))/A;
 }
 
 Float64 CBridgeAgentImp::GetEIx(pgsTypes::SectionPropertyType spType,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi) const
@@ -20680,12 +19164,12 @@ void CBridgeAgentImp::GetDeckCastingRegionLimits(IndexType regionIdx, PierIndexT
    *pSequenceIdx = region.m_SequenceIndex;
 }
 
-void CBridgeAgentImp::GetDeckCastingRegionPerimeter(IndexType regionIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetDeckCastingRegionPerimeter(IndexType regionIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity) const
 {
-   GetDeckCastingRegionPerimeter(regionIdx, ALL_SPANS, ALL_SPANS, nPoints, pcType, pRegionType, pSequenceIdx, pActivity, ppPoints);
+   return GetDeckCastingRegionPerimeter(regionIdx, ALL_SPANS, ALL_SPANS, nPoints, pcType, pRegionType, pSequenceIdx, pActivity);
 }
 
-void CBridgeAgentImp::GetDeckCastingRegionPerimeter(IndexType regionIdx, SpanIndexType startSpanIdx, SpanIndexType endSpanIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetDeckCastingRegionPerimeter(IndexType regionIdx, SpanIndexType startSpanIdx, SpanIndexType endSpanIdx, IndexType nPoints, pgsTypes::PlanCoordinateType pcType, CCastingRegion::RegionType* pRegionType, IndexType* pSequenceIdx, const CCastDeckActivity* pActivity) const
 {
    PierIndexType startPierIdx, endPierIdx;
    Float64 Xstart, Xend;
@@ -20706,7 +19190,7 @@ void CBridgeAgentImp::GetDeckCastingRegionPerimeter(IndexType regionIdx, SpanInd
       Xend = 0;
    }
 
-   GetSlabPerimeter(startPierIdx, Xstart, endPierIdx, Xend, nPoints, pcType, pActivity, ppPoints);
+   return GetSlabPerimeter(startPierIdx, Xstart, endPierIdx, Xend, nPoints, pcType, pActivity);
 }
 
 void CBridgeAgentImp::ReportEffectiveFlangeWidth(const CGirderKey& girderKey,Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const
@@ -20821,14 +19305,16 @@ Float64 CBridgeAgentImp::GetSegmentWeight(const CSegmentKey& segmentKey) const
 
 Float64 CBridgeAgentImp::GetSegmentHeightAtPier(const CSegmentKey& segmentKey,PierIndexType pierIdx) const
 {
-   CComPtr<IPoint2d> pntSupport1,pntEnd1,pntBrg1,pntBrg2,pntEnd2,pntSupport2;
-   GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,&pntSupport1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntSupport2);
+   auto [pntSupport1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntSupport2] = GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal);
 
-   CComPtr<IPoint2d> pntPier;
-   GetSegmentPierIntersection(segmentKey,pierIdx,pgsTypes::pcLocal,&pntPier);
+   auto pntPier = GetSegmentPierIntersection(segmentKey,pierIdx,pgsTypes::pcLocal);
 
-   Float64 dist_from_start;
-   pntPier->DistanceEx(pntEnd1,&dist_from_start);
+   if (!pntPier)
+   {
+      PGS_THROW_UNWIND(ModelHasErrors, _T("A pier doesn't cross a segment"), { {_T("pier"), LABEL_PIER(pierIdx)}, {_T("segment"), SEGMENT_LABEL(segmentKey)} });
+   }
+
+   Float64 dist_from_start = pntPier->Distance(pntEnd1);
 
    // make sure we don't go past the end of the segment since we are going to ask for
    // the segment height at the release stage.
@@ -20841,14 +19327,16 @@ Float64 CBridgeAgentImp::GetSegmentHeightAtPier(const CSegmentKey& segmentKey,Pi
 
 Float64 CBridgeAgentImp::GetSegmentHeightAtTemporarySupport(const CSegmentKey& segmentKey,SupportIndexType tsIdx) const
 {
-   CComPtr<IPoint2d> pntSupport1,pntEnd1,pntBrg1,pntBrg2,pntEnd2,pntSupport2;
-   GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,&pntSupport1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntSupport2);
+   auto [pntSupport1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntSupport2] = GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal);
 
-   CComPtr<IPoint2d> pntTS;
-   GetSegmentTempSupportIntersection(segmentKey,tsIdx,pgsTypes::pcLocal,&pntTS);
+   auto pntTS = GetSegmentTempSupportIntersection(segmentKey,tsIdx,pgsTypes::pcLocal);
 
-   Float64 Xpoi;
-   pntTS->DistanceEx(pntEnd1,&Xpoi);
+   if (!pntTS)
+   {
+      PGS_THROW_UNWIND(ModelHasErrors, _T("A temporary support doesn't cross a segment"), { {_T("temporary support"), LABEL_TEMPORARY_SUPPORT(tsIdx)}, {_T("segment"), SEGMENT_LABEL(segmentKey)} });
+   }
+
+   Float64 Xpoi = pntTS->Distance(pntEnd1);
 
    pgsPointOfInterest poi = GetPointOfInterest(segmentKey,Xpoi);
 
@@ -20908,49 +19396,39 @@ bool CBridgeAgentImp::IsStructuralSection(const pgsPointOfInterest& poi, Interva
 /////////////////////////////////////////////////////////////////////////
 // IShapes
 //
-void CBridgeAgentImp::GetSegmentShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bOrient,pgsTypes::SectionCoordinateType coordinateType,IShape** ppShape, IndexType* pGirderIndex, IndexType* pSlabIndex) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetSegmentShape(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,bool bOrient,pgsTypes::SectionCoordinateType coordinateType, IndexType* pGirderIndex, IndexType* pSlabIndex) const
 {
    const auto& sprops = GetSectionProperties(intervalIdx, poi, GetSectionPropertiesType());
    if (pGirderIndex != nullptr) *pGirderIndex = sprops.GirderShapeIndex;
    if (pSlabIndex != nullptr) *pSlabIndex = sprops.SlabShapeIndex;
 
-   CComPtr<ICompositeShape> compShape;
-   compShape.CoCreateInstance(CLSID_CompositeShape);
-   compShape.QueryInterface(ppShape);
-   if (sprops.Section == nullptr) return;
+   auto shape = std::make_shared<WBFL::Geometry::CompositeShape>();
+   if (sprops.Section == nullptr) return shape;
 
    for (IndexType idx = 0; idx < sprops.Section->GetComponentCount(); idx++)
    {
+      using ShapeType = WBFL::Geometry::CompositeShape::ShapeType;
       const bool isGirder = idx == sprops.GirderShapeIndex;
-      CComPtr<IShape> shape;
-      if (isGirder) CreateGirderShape(sprops, &shape);
-      else geomUtil::ConvertShape(&sprops.Section->GetComponent(idx).GetShape(), &shape);
-      compShape->AddShape(shape, isGirder || idx == sprops.SlabShapeIndex ? VARIANT_FALSE : VARIANT_TRUE);
+      if (isGirder)
+         shape->AddShape(CreateGirderShape(sprops));
+      else
+         shape->AddShape(sprops.Section->GetComponent(idx).GetShape(), idx == sprops.SlabShapeIndex ? ShapeType::Solid : ShapeType::Void);
    }
 
    // the shape is in girder section coordinates
    WBFL::Geometry::Point2d offset(0.0, 0.0);
    if (coordinateType == pgsTypes::scBridge) offset.Move(sprops.dx, sprops.dy);
    if (coordinateType == pgsTypes::scCentroid) offset.Move(-sprops.ShapeProps.GetCentroid().X(), -sprops.ShapeProps.GetCentroid().Y());
-   CComQIPtr<IXYPosition> position(*ppShape);
-   position->Offset(offset.X(), offset.Y());
+   shape->Offset(offset.X(), offset.Y());
 
    const Float64 orientation = bOrient ? GetOrientation(poi.GetSegmentKey()) : 0.0;
    if (!IsZero(orientation))
    {
       // rotate the girder around its work point. If there isn't one, use the top center.
-      CComPtr<IPoint2d> pntWorkPoint;
-      if (sprops.Girder)
-      {
-         const auto workPoint = sprops.Girder->GetWorkPoint();
-         CreatePoint(workPoint + offset, &pntWorkPoint);
-      }
-      else
-      {
-         position->get_LocatorPoint(lpTopCenter, &pntWorkPoint);
-      }
-      position->RotateEx(pntWorkPoint, orientation);
+      const auto workPoint = sprops.Girder ? sprops.Girder->GetWorkPoint() + offset : shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter);
+      shape->Rotate(workPoint, orientation);
    }
+   return shape;
 }
 
 // The girder without the deck, in girder section coordinates. Its voids are shapes of their own.
@@ -20965,24 +19443,20 @@ std::unique_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::CreateSegmentShape(Inter
    return shape;
 }
 
-void CBridgeAgentImp::CreateGirderShape(const SectProp& props, IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::CreateGirderShape(const SectProp& props) const
 {
    if (props.Girder == nullptr || props.Girder->GetVoidCount() == 0)
    {
-      geomUtil::ConvertShape(&props.Section->GetComponent(props.GirderShapeIndex).GetShape(), ppShape);
-      return;
+      return props.Section->GetComponent(props.GirderShapeIndex).GetShape().CreateClone();
    }
-   CComPtr<ICompositeShape> composite;
-   composite.CoCreateInstance(CLSID_CompositeShape);
-   const auto add = [&](const WBFL::Geometry::Shape& native, VARIANT_BOOL isVoid)
+
+   auto composite = std::make_shared<WBFL::Geometry::CompositeShape>();
+   composite->AddShape(*props.Girder->CreateSolidShape());
+   for (IndexType voidIdx = 0; voidIdx < props.Girder->GetVoidCount(); voidIdx++)
    {
-      CComPtr<IShape> shape;
-      geomUtil::ConvertShape(&native, &shape);
-      composite->AddShape(shape, isVoid);
-   };
-   add(*props.Girder->CreateSolidShape(), VARIANT_FALSE);
-   for (IndexType voidIdx = 0; voidIdx < props.Girder->GetVoidCount(); voidIdx++) add(*props.Girder->CreateVoidShape(voidIdx), VARIANT_TRUE);
-   composite.QueryInterface(ppShape);
+      composite->AddShape(*props.Girder->CreateVoidShape(voidIdx), WBFL::Geometry::CompositeShape::ShapeType::Void);
+   }
+   return composite;
 }
 
 std::unique_ptr<WBFL::GenericBridge::GirderSection> CBridgeAgentImp::CreateSegmentSection(const CPrecastSegmentData& segment, Float64 Xs, pgsTypes::SectionBias sectionBias) const
@@ -21003,183 +19477,100 @@ std::unique_ptr<WBFL::GenericBridge::GirderSection> CBridgeAgentImp::CreateSegme
    }
 }
 
-void CBridgeAgentImp::GetSegmentSectionShape(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType csType, IShape** ppShape, IndexType* pGirderIndex, IndexType* pSlabIndex) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetSegmentSectionShape(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType csType, IndexType* pGirderIndex, IndexType* pSlabIndex) const
 {
-   pgsTypes::SectionPropertyType sectPropType = GetSectionPropertiesType();
-   SectProp sectProps = GetSectionProperties(intervalIdx, poi, sectPropType);
-   if (sectProps.Section == nullptr)
-   {
-      // if the POI isn't at a location with concrete yet (like at a pier diaphragm before it is cast), the section object is null
-      // there isn't a shape to get in this case so set the return value pointer to null and return
-      *ppShape = nullptr;
+   const auto& sectProps = GetSectionProperties(intervalIdx, poi, GetSectionPropertiesType());
+   if (pGirderIndex != nullptr) *pGirderIndex = sectProps.Section ? sectProps.GirderShapeIndex : INVALID_INDEX;
+   if (pSlabIndex != nullptr) *pSlabIndex = sectProps.Section ? sectProps.SlabShapeIndex : INVALID_INDEX;
 
-      if (pGirderIndex != nullptr)
-      {
-         *pGirderIndex = INVALID_INDEX;
-      }
-
-      if (pSlabIndex != nullptr)
-      {
-         *pSlabIndex = INVALID_INDEX;
-      }
-
-      return;
-   }
-
-   CreateGirderShape(sectProps, ppShape);
-   if (pGirderIndex != nullptr)
-   {
-      *pGirderIndex = sectProps.GirderShapeIndex;
-   }
-   if (pSlabIndex != nullptr)
-   {
-      *pSlabIndex = sectProps.SlabShapeIndex;
-   }
+   // if the POI isn't at a location with concrete yet (like at a pier diaphragm before it is cast), there isn't a section
+   if (sectProps.Section == nullptr) return nullptr;
 
    // the shape is in girder section coordinates
-   CComQIPtr<IXYPosition> position(*ppShape);
+   auto shape = CreateGirderShape(sectProps);
    if (csType == pgsTypes::scBridge)
    {
-      position->Offset(sectProps.dx, sectProps.dy);
+      shape->Offset(sectProps.dx, sectProps.dy);
    }
    else if (csType == pgsTypes::scCentroid)
    {
       const auto cg = sectProps.Section->GetComponent(sectProps.GirderShapeIndex).GetShape().GetProperties().GetCentroid();
-      position->Offset(-cg.X(), -cg.Y());
+      shape->Offset(-cg.X(), -cg.Y());
    }
 
    if (bOrient)
    {
-      Float64 orientation = GetOrientation(poi.GetSegmentKey());
-
-      Float64 rotation_angle = orientation;
-
-      CComQIPtr<IXYPosition> position(*ppShape);
-      CComPtr<IPoint2d> top_center;
-      position->get_LocatorPoint(lpTopCenter, &top_center);
-      position->RotateEx(top_center, rotation_angle);
+      shape->Rotate(shape->GetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::TopCenter), GetOrientation(poi.GetSegmentKey()));
    }
+   return shape;
 }
 
-void CBridgeAgentImp::GetSlabAnalysisShape(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 haunchDepth, bool bFollowMatingSurfaceProfile, IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetSlabAnalysisShape(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, Float64 haunchDepth, bool bFollowMatingSurfaceProfile) const
 {
    VALIDATE(BRIDGE);
    const auto girder = GetGirderSection(poi);
-   const auto shape = m_pSectionCalculator->GetCutTool().GetGirderSections().CreateDeckShape(GetCut(poi), *girder, haunchDepth, bFollowMatingSurfaceProfile);
+   auto shape = m_pSectionCalculator->GetCutTool().GetGirderSections().CreateDeckShape(GetCut(poi), *girder, haunchDepth, bFollowMatingSurfaceProfile);
 
    // move the deck to girder section coordinates
    const auto topCenter = CGirderSectionCalculator::GetTopCenter(*girder);
    shape->Offset(-topCenter.X(), -topCenter.Y());
-   geomUtil::ConvertShape(shape.get(), ppShape);
+   return shape;
 }
 
-void CBridgeAgentImp::GetSlabShape(Float64 station,IDirection* pDirection,bool bIncludeHaunch,IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetSlabShape(Float64 station,const std::optional<WBFL::COGO::Direction>& direction,bool bIncludeHaunch) const
+{
+   VALIDATE(BRIDGE);
+   if (!bIncludeHaunch) return GetSlabShapeWithoutHaunches(station, direction);
+
+   // the callers can move the shape, so they get a copy
+   const SectionCutKey key{ station, direction ? direction->GetValue() : 0.0 };
+   auto found = m_DeckShapes.find(key);
+   if (found == m_DeckShapes.end())
+   {
+      found = m_DeckShapes.emplace(key, WBFL::GenericBridgeTools::DeckShapeModel(*m_pBridgeModel).CreateSlabShape(station, direction, WBFL::GenericBridgeTools::DeckShapeModel::Bottom::Haunches)).first;
+   }
+   return found->second ? found->second->CreateClone() : nullptr;
+}
+
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetSlabShapeWithoutHaunches(Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const
+{
+   VALIDATE(BRIDGE);
+   auto shape = WBFL::GenericBridgeTools::DeckShapeModel(*m_pBridgeModel).CreateSlabShape(station, direction, WBFL::GenericBridgeTools::DeckShapeModel::Bottom::Overhangs);
+   return shape;
+}
+
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetHaunchShape(const CSegmentKey& segmentKey,Float64 Xs,MatingSurfaceIndexType msIdx) const
+{
+   VALIDATE(BRIDGE);
+   auto shape = WBFL::GenericBridgeTools::DeckShapeModel(*m_pBridgeModel).CreateHaunchShape(::GetSuperstructureMemberID(segmentKey.groupIndex, segmentKey.girderIndex), { segmentKey.segmentIndex, Xs }, msIdx);
+   return shape;
+}
+
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetTrafficBarrierShape(WBFL::GenericBridge::BridgeSide side, Float64 station, const std::optional<WBFL::COGO::Direction>& direction, ShapeContainer& shapes) const
 {
    VALIDATE(BRIDGE);
 
-   if ( bIncludeHaunch )
+   // the callers can move the shape, so they get a copy
+   const SectionCutKey key{ station, direction ? direction->GetValue() : 0.0 };
+   auto found = shapes.find(key);
+   if (found == shapes.end())
    {
-      SectionCutKey key;
-      key.station = station;
-      if ( pDirection )
-      {
-         pDirection->get_Value(&key.direction);
-      }
-      else
-      {
-         key.direction = 0;
-      }
-      auto found = m_DeckShapes.find(key);
-
-      if ( found != m_DeckShapes.end() )
-      {
-         (*ppShape) = found->second;
-         (*ppShape)->AddRef();
-      }
-      else
-      {
-         const auto shape = WBFL::GenericBridgeTools::DeckShapeModel(*m_pBridgeModel).CreateSlabShape(station, GetCutDirection(pDirection), WBFL::GenericBridgeTools::DeckShapeModel::Bottom::Haunches);
-         geomUtil::ConvertShape(shape.get(), ppShape);
-         m_DeckShapes.insert(std::make_pair(key, CComPtr<IShape>(*ppShape)));
-      }
+      found = shapes.emplace(key, WBFL::GenericBridgeTools::DeckShapeModel(*m_pBridgeModel).CreateRailingShape(side, station, direction)).first;
    }
-   else
-   {
-      GetSlabShapeWithoutHaunches(station, pDirection, ppShape);
-   }
+   return found->second ? found->second->CreateClone() : nullptr;
 }
 
-void CBridgeAgentImp::GetSlabShapeWithoutHaunches(Float64 station,IDirection* pDirection,IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetLeftTrafficBarrierShape(Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const
 {
-   VALIDATE(BRIDGE);
-   const auto shape = WBFL::GenericBridgeTools::DeckShapeModel(*m_pBridgeModel).CreateSlabShape(station, GetCutDirection(pDirection), WBFL::GenericBridgeTools::DeckShapeModel::Bottom::Overhangs);
-   geomUtil::ConvertShape(shape.get(), ppShape);
+   return GetTrafficBarrierShape(WBFL::GenericBridge::BridgeSide::Left, station, direction, m_LeftBarrierShapes);
 }
 
-void CBridgeAgentImp::GetHaunchShape(const CSegmentKey& segmentKey,Float64 Xs,MatingSurfaceIndexType msIdx,IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetRightTrafficBarrierShape(Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const
 {
-   VALIDATE(BRIDGE);
-   const auto shape = WBFL::GenericBridgeTools::DeckShapeModel(*m_pBridgeModel).CreateHaunchShape(::GetSuperstructureMemberID(segmentKey.groupIndex, segmentKey.girderIndex), { segmentKey.segmentIndex, Xs }, msIdx);
-   geomUtil::ConvertShape(shape.get(), ppShape);
+   return GetTrafficBarrierShape(WBFL::GenericBridge::BridgeSide::Right, station, direction, m_RightBarrierShapes);
 }
 
-void CBridgeAgentImp::GetLeftTrafficBarrierShape(Float64 station,IDirection* pDirection,IShape** ppShape) const
-{
-   VALIDATE(BRIDGE);
-   SectionCutKey key;
-   key.station = station;
-   if ( pDirection )
-   {
-      pDirection->get_Value(&key.direction);
-   }
-   else
-   {
-      key.direction = 0;
-   }
-   ShapeContainer::iterator found = m_LeftBarrierShapes.find(key);
-   if ( found != m_LeftBarrierShapes.end() )
-   {
-      found->second->Clone(ppShape);
-   }
-   else
-   {
-      CComPtr<IShape> shape;
-      const auto railing = WBFL::GenericBridgeTools::DeckShapeModel(*m_pBridgeModel).CreateRailingShape(WBFL::GenericBridge::BridgeSide::Left, station, GetCutDirection(pDirection));
-      geomUtil::ConvertShape(railing.get(), &shape);
-      m_LeftBarrierShapes.insert(std::make_pair(key, shape));
-      shape->Clone(ppShape);
-   }
-}
-
-void CBridgeAgentImp::GetRightTrafficBarrierShape(Float64 station,IDirection* pDirection,IShape** ppShape) const
-{
-   VALIDATE(BRIDGE);
-   SectionCutKey key;
-   key.station = station;
-   if ( pDirection )
-   {
-      pDirection->get_Value(&key.direction);
-   }
-   else
-   {
-      key.direction = 0;
-   }
-   ShapeContainer::iterator found = m_RightBarrierShapes.find(key);
-   if ( found != m_RightBarrierShapes.end() )
-   {
-      found->second->Clone(ppShape);
-   }
-   else
-   {
-      CComPtr<IShape> shape;
-      const auto railing = WBFL::GenericBridgeTools::DeckShapeModel(*m_pBridgeModel).CreateRailingShape(WBFL::GenericBridge::BridgeSide::Right, station, GetCutDirection(pDirection));
-      geomUtil::ConvertShape(railing.get(), &shape);
-      m_RightBarrierShapes.insert(std::make_pair(key, shape));
-      shape->Clone(ppShape);
-   }
-}
-
-void CBridgeAgentImp::GetJointShapes(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType coordinateType, IShape** ppLeftJointShape, IShape** ppRightJointShape) const
+std::pair<std::shared_ptr<WBFL::Geometry::Shape>,std::shared_ptr<WBFL::Geometry::Shape>> CBridgeAgentImp::GetJointShapes(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi, bool bOrient, pgsTypes::SectionCoordinateType coordinateType) const
 {
    VALIDATE(BRIDGE);
    ATLASSERT(coordinateType == pgsTypes::scBridge || coordinateType == pgsTypes::scGirder); // csCentroid not supported in this method
@@ -21189,51 +19580,24 @@ void CBridgeAgentImp::GetJointShapes(IntervalIndexType intervalIdx,const pgsPoin
    GET_IFACE(IBridgeDescription, pIBridgeDesc);
    if (pIBridgeDesc->GetDeckDescription()->TransverseConnectivity == pgsTypes::atcConnectedRelativeDisplacement || intervalIdx < compositeJointIntervalIdx)
    {
-      *ppLeftJointShape = nullptr;
-      *ppRightJointShape = nullptr;
-      return;
+      return {};
    }
-
 
    const auto& sprops = GetSectionProperties(intervalIdx, poi, pgsTypes::sptGross);
-   *ppLeftJointShape = nullptr;
-   *ppRightJointShape = nullptr;
    const auto* pJointedSection = dynamic_cast<const WBFL::GenericBridge::JointedSection*>(sprops.Girder.get());
-   if (pJointedSection == nullptr) return;
-   if (const auto joint = pJointedSection->GetLeftJoint()) geomUtil::ConvertShape(joint.get(), ppLeftJointShape);
-   if (const auto joint = pJointedSection->GetRightJoint()) geomUtil::ConvertShape(joint.get(), ppRightJointShape);
+   if (pJointedSection == nullptr) return {};
 
-   if (bOrient || coordinateType == pgsTypes::scBridge)
+   // the shapes of the joints are in girder section coordinates
+   std::pair<std::shared_ptr<WBFL::Geometry::Shape>,std::shared_ptr<WBFL::Geometry::Shape>> joints; // copies, the joints of the section can't be moved
+   if (pJointedSection->GetLeftJoint()) joints.first = pJointedSection->GetLeftJoint()->CreateClone();
+   if (pJointedSection->GetRightJoint()) joints.second = pJointedSection->GetRightJoint()->CreateClone();
+   for (const auto& joint : { joints.first, joints.second })
    {
-
-      CComPtr<ICompositeShape> compositeShape;
-      compositeShape.CoCreateInstance(CLSID_CompositeShape);
-      if (*ppLeftJointShape)
-      {
-         compositeShape->AddShape(*ppLeftJointShape, VARIANT_FALSE);
-      }
-
-      if (*ppRightJointShape)
-      {
-         compositeShape->AddShape(*ppRightJointShape, VARIANT_FALSE);
-      }
-
-      CComQIPtr<IXYPosition> position(compositeShape);
-
-      if (bOrient)
-      {
-         Float64 orientation = GetOrientation(poi.GetSegmentKey());
-         Float64 rotation_angle = orientation;
-         position->Rotate(0, 0, rotation_angle);
-      }
-
-      if (coordinateType == pgsTypes::scBridge)
-      {
-         // the joints shapes are in girder section coordinates
-      // move them to bridge section coordinates
-         position->Offset(sprops.dx, sprops.dy);
-      }
+      if (!joint) continue;
+      if (bOrient) joint->Rotate(0, 0, GetOrientation(poi.GetSegmentKey()));
+      if (coordinateType == pgsTypes::scBridge) joint->Offset(sprops.dx, sprops.dy);
    }
+   return joints;
 }
 
 /////////////////////////////////////////////////////////////////////////
@@ -21243,16 +19607,9 @@ Float64 CBridgeAgentImp::GetAtb(pgsTypes::TrafficBarrierOrientation orientation)
 {
    VALIDATE(BRIDGE);
 
-   CComPtr<IShapeProperties> props;
-   GetBarrierProperties(orientation,&props);
+   auto props = GetBarrierProperties(orientation);
 
-   if ( props == nullptr )
-   {
-      return 0;
-   }
-
-   Float64 area;
-   props->get_Area(&area);
+   Float64 area = props.GetArea();
 
    return area;
 }
@@ -21261,16 +19618,9 @@ Float64 CBridgeAgentImp::GetItb(pgsTypes::TrafficBarrierOrientation orientation)
 {
    VALIDATE(BRIDGE);
 
-   CComPtr<IShapeProperties> props;
-   GetBarrierProperties(orientation,&props);
+   auto props = GetBarrierProperties(orientation);
 
-   if ( props == nullptr )
-   {
-      return 0;
-   }
-
-   Float64 Ix;
-   props->get_Ixx(&Ix);
+   Float64 Ix = props.GetIxx();
 
    return Ix;
 }
@@ -21279,16 +19629,9 @@ Float64 CBridgeAgentImp::GetYbtb(pgsTypes::TrafficBarrierOrientation orientation
 {
    VALIDATE(BRIDGE);
 
-   CComPtr<IShapeProperties> props;
-   GetBarrierProperties(orientation,&props);
+   auto props = GetBarrierProperties(orientation);
 
-   if ( props == nullptr )
-   {
-      return 0;
-   }
-
-   Float64 Yb;
-   props->get_Ybottom(&Yb);
+   Float64 Yb = props.GetYbottom();
 
    return Yb;
 }
@@ -21368,14 +19711,7 @@ Float64 CBridgeAgentImp::GetExteriorBarrierWeight(pgsTypes::TrafficBarrierOrient
    Float64 Wext = 0; // weight of exterior barrier
    if ( pRailingSystem->GetExteriorRailing()->GetWeightMethod() == TrafficBarrierEntry::Compute )
    {
-      CComPtr<IPolyShape> polyshape;
-      pRailingSystem->GetExteriorRailing()->CreatePolyShape(orientation,&polyshape);
-
-      CComQIPtr<IShape> shape(polyshape);
-      CComPtr<IShapeProperties> props;
-      shape->get_ShapeProperties(&props);
-      Float64 area;
-      props->get_Area(&area);
+      const Float64 area = pRailingSystem->GetExteriorRailing()->CreatePolyShape(orientation)->GetProperties().GetArea();
 
       IntervalIndexType railingSystemIntervalIdx = GetInstallRailingSystemInterval();
       Float64 density = GetRailingSystemWeightDensity(orientation,railingSystemIntervalIdx);
@@ -21412,14 +19748,7 @@ Float64 CBridgeAgentImp::GetInteriorBarrierWeight(pgsTypes::TrafficBarrierOrient
    {
       if ( pRailingSystem->GetInteriorRailing()->GetWeightMethod() == TrafficBarrierEntry::Compute )
       {
-         CComPtr<IPolyShape> polyshape;
-         pRailingSystem->GetInteriorRailing()->CreatePolyShape(orientation,&polyshape);
-
-         CComQIPtr<IShape> shape(polyshape);
-         CComPtr<IShapeProperties> props;
-         shape->get_ShapeProperties(&props);
-         Float64 area;
-         props->get_Area(&area);
+         const Float64 area = pRailingSystem->GetInteriorRailing()->CreatePolyShape(orientation)->GetProperties().GetArea();
 
          IntervalIndexType railingSystemIntervalIdx = GetInstallRailingSystemInterval();
          Float64 density = GetRailingSystemWeightDensity(orientation,railingSystemIntervalIdx);
@@ -21875,22 +20204,17 @@ const std::vector<IntervalIndexType> CBridgeAgentImp::GetUserDefinedLoadInterval
 
 /////////////////////////////////////////////////////
 // ITempSupport
-void CBridgeAgentImp::GetControlPoints(SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppLeft,IPoint2d** ppAlignment,IPoint2d** ppBridge,IPoint2d** ppRight) const
+PierPoints CBridgeAgentImp::GetControlPoints(SupportIndexType tsIdx,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE( BRIDGE );
 
-   CComPtr<IBridgeGeometry> geometry;
-   m_BridgeGeometry->QueryInterface(&geometry);
-
-   CComPtr<IPierLine> pierline;
+   std::shared_ptr<const WBFL::COGO::PierLine> pierline;
    SupportIDType tsID = ::GetTempSupportLineID(tsIdx);
-   geometry->FindPierLine( tsID, &pierline);
-   pierline->get_AlignmentPoint(ppAlignment);
-   pierline->get_BridgePoint(ppBridge);
+   pierline = m_BridgeGeometry->FindPierLine( tsID);
+   const auto alignmentPoint = pierline->GetAlignmentPoint();
 
    // left and right edge points... intersect CL pier with deck edge
-   CComPtr<ILine2d> line;
-   pierline->get_Centerline(&line);
+   auto line = pierline->GetCenterLine();
 
    // get the left and right segment girder line that touch this temporary support
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
@@ -21922,57 +20246,36 @@ void CBridgeAgentImp::GetControlPoints(SupportIndexType tsIdx,pgsTypes::PlanCoor
    ATLASSERT( segIdx < nSegments ); // if this fails, the temp support wasn't found
 
    // since we don't have deck edges just yet, use the first and last girderline
-   CComPtr<IGirderLine> left_girderline;
+   std::shared_ptr<const WBFL::COGO::GirderLine> left_girderline;
    IDType segID = ::GetGirderSegmentLineID(grpIdx,gdrIdx,segIdx);
-   geometry->FindGirderLine( segID, &left_girderline);
-   CComPtr<IPath> left_path;
-   left_girderline->get_Path(&left_path);
-   left_path->Intersect(line,*ppAlignment,ppLeft);
+   left_girderline = m_BridgeGeometry->FindGirderLine( segID);
+   auto left_path = left_girderline->GetPath();
+   const auto leftPoint = GetIntersection(*left_path, line, alignmentPoint);
 
    GirderIndexType nGirderLines = pBridgeDesc->GetGirderGroup(grpIdx)->GetGirderCount();
 
-   CComPtr<IGirderLine> right_girderline;
+   std::shared_ptr<const WBFL::COGO::GirderLine> right_girderline;
    segID = ::GetGirderSegmentLineID(grpIdx,nGirderLines-1,segIdx);
-   geometry->FindGirderLine( segID, &right_girderline);
-   CComPtr<IPath> right_path;
-   right_girderline->get_Path( &right_path);
-   right_path->Intersect(line,*ppAlignment,ppRight);
+   right_girderline = m_BridgeGeometry->FindGirderLine( segID);
+   auto right_path = right_girderline->GetPath();
+   const auto rightPoint = GetIntersection(*right_path, line, alignmentPoint);
 
-   if ( pcType == pgsTypes::pcGlobal )
-   {
-      (*ppLeft)->Offset(m_DeltaX,m_DeltaY);
-      (*ppAlignment)->Offset(m_DeltaX,m_DeltaY);
-      (*ppBridge)->Offset(m_DeltaX,m_DeltaY);
-      (*ppRight)->Offset(m_DeltaX,m_DeltaY);
-   }
+   return { ToPlanCoordinates(leftPoint, pcType), ToPlanCoordinates(alignmentPoint, pcType),
+      ToPlanCoordinates(pierline->GetBridgeLinePoint(), pcType), ToPlanCoordinates(rightPoint, pcType) };
 }
 
-void CBridgeAgentImp::GetDirection(SupportIndexType tsIdx,IDirection** ppDirection) const
+WBFL::COGO::Direction CBridgeAgentImp::GetDirection(SupportIndexType tsIdx) const
 {
    VALIDATE(BRIDGE);
 
-   CComPtr<IBridgeGeometry> geometry;
-   m_BridgeGeometry->QueryInterface(&geometry);
-
-   CComPtr<IPierLine> pier;
-   SupportIDType tsID = ::GetTempSupportLineID(tsIdx);
-   geometry->FindPierLine( tsID, &pier );
-
-   pier->get_Direction(ppDirection);
+   return m_BridgeGeometry->FindPierLine(::GetTempSupportLineID(tsIdx))->GetDirection();
 }
 
-void CBridgeAgentImp::GetSkew(SupportIndexType tsIdx,IAngle** ppAngle) const
+WBFL::COGO::Angle CBridgeAgentImp::GetSkew(SupportIndexType tsIdx) const
 {
    VALIDATE(BRIDGE);
 
-   CComPtr<IBridgeGeometry> geometry;
-   m_BridgeGeometry->QueryInterface(&geometry);
-
-   CComPtr<IPierLine> pier;
-   SupportIDType tsID = ::GetTempSupportLineID(tsIdx);
-   geometry->FindPierLine(tsID,&pier);
-
-   pier->get_Skew(ppAngle);
+   return m_BridgeGeometry->FindPierLine(::GetTempSupportLineID(tsIdx))->GetSkewAngle();
 }
 
 std::vector<SupportIndexType> CBridgeAgentImp::GetTemporarySupports(GroupIndexType grpIdx) const
@@ -22056,15 +20359,15 @@ std::vector<TEMPORARYSUPPORTELEVATIONDETAILS> CBridgeAgentImp::GetElevationDetai
 
             bool bContinuous;
             pgsTypes::MemberEndType endType;
-            CComPtr<IPoint2d> pnt;
+            WBFL::Geometry::Point2d pnt;
             for (GirderIndexType gdrIdx = startGirder; gdrIdx <= endGirder; gdrIdx++)
             {
                CSegmentKey segmentKey(grpIdx, gdrIdx, segIdx);
                if (ts->GetConnectionType() == pgsTypes::tsctContinuousSegment)
                {
-                  pnt.Release();
-                  bool bIntersection = GetSegmentTempSupportIntersection(segmentKey, tsIdx, pgsTypes::pcLocal, &pnt);
-                  ATLASSERT(bIntersection == true);
+                  const auto intersection = GetSegmentTempSupportIntersection(segmentKey, tsIdx, pgsTypes::pcLocal);
+                  CHECK(intersection); // the support belongs to this segment
+                  pnt = *intersection;
                   bContinuous = true;
                   endType = pgsTypes::metStart; // not applicable, but set it to something so we don't have uninitialized values
                }
@@ -22073,8 +20376,7 @@ std::vector<TEMPORARYSUPPORTELEVATIONDETAILS> CBridgeAgentImp::GetElevationDetai
                   bContinuous = false;
                   const CPrecastSegmentData* pThisSegment = pGroup->GetGirder(gdrIdx)->GetSegment(segIdx);
 
-                  CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-                  GetSegmentEndPoints(segmentKey, pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
+                  auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = GetSegmentEndPoints(segmentKey, pgsTypes::pcLocal);
 
                   if (pThisSegment->GetClosureJoint(pgsTypes::metStart) == ts->GetClosureJoint(gdrIdx))
                   {
@@ -22285,7 +20587,7 @@ bool CBridgeAgentImp::IsPrismatic(IntervalIndexType intervalIdx,const CSegmentKe
    // this may not be the best way to figure it out, but it mostly works well and there isn't
    // any harm in being wrong except that section properties will be reported verbosely for
    // prismatic beams when a compact reporting would suffice.
-   CComPtr<IDirection> dirLeftSegment, dirThisSegment, dirRightSegment;
+   std::optional<WBFL::COGO::Direction> dirLeftSegment, dirThisSegment, dirRightSegment; // an exterior girder has one neighbor
    Float64 startOverhang = -1;
    Float64 endOverhang = -1;
    Float64 middleOverhang = -1;
@@ -22321,22 +20623,22 @@ bool CBridgeAgentImp::IsPrismatic(IntervalIndexType intervalIdx,const CSegmentKe
             middleOverhang = GetLeftSlabOverhang(middleSpanKey.spanIndex,XspanMiddle);
             endOverhang    = GetLeftSlabOverhang(endSpanKey.spanIndex,XspanEnd);
 
-            GetSegmentBearing(segmentKey,  &dirThisSegment);
+            dirThisSegment = GetSegmentBearing(segmentKey);
             CSegmentKey rightSegmentKey(segmentKey);
             rightSegmentKey.girderIndex++;
-            GetSegmentBearing(rightSegmentKey,&dirRightSegment);
-            dirThisSegment->get_Value(&thisDir);
-            dirRightSegment->get_Value(&rightDir);
+            dirRightSegment = GetSegmentBearing(rightSegmentKey);
+            thisDir = dirThisSegment->GetValue();
+            rightDir = dirRightSegment->GetValue();
          }
          else
          {
             // right exterior girder
             CSegmentKey leftSegmentKey(segmentKey);
             leftSegmentKey.girderIndex--;
-            GetSegmentBearing(leftSegmentKey,&dirLeftSegment);
-            GetSegmentBearing(segmentKey,  &dirThisSegment);
-            dirLeftSegment->get_Value(&leftDir);
-            dirThisSegment->get_Value(&thisDir);
+            dirLeftSegment = GetSegmentBearing(leftSegmentKey);
+            dirThisSegment = GetSegmentBearing(segmentKey);
+            leftDir = dirLeftSegment->GetValue();
+            thisDir = dirThisSegment->GetValue();
 
             startOverhang  = GetRightSlabOverhang(startSpanKey.spanIndex,XspanStart);
             middleOverhang = GetRightSlabOverhang(middleSpanKey.spanIndex,XspanMiddle);
@@ -22350,20 +20652,20 @@ bool CBridgeAgentImp::IsPrismatic(IntervalIndexType intervalIdx,const CSegmentKe
       // prismatic if they have a composite deck
       CSegmentKey leftSegmentKey,rightSegmentKey;
       GetAdjacentSegmentKeys(m_pBroker, segmentKey,&leftSegmentKey,&rightSegmentKey);
-      GetSegmentBearing(leftSegmentKey,&dirLeftSegment);
-      GetSegmentBearing(segmentKey,&dirThisSegment);
-      GetSegmentBearing(rightSegmentKey,&dirRightSegment);
+      dirLeftSegment = GetSegmentBearing(leftSegmentKey);
+      dirThisSegment = GetSegmentBearing(segmentKey);
+      dirRightSegment = GetSegmentBearing(rightSegmentKey);
 
-      dirLeftSegment->get_Value(&leftDir);
-      dirThisSegment->get_Value(&thisDir);
-      dirRightSegment->get_Value(&rightDir);
+      leftDir = dirLeftSegment->GetValue();
+      thisDir = dirThisSegment->GetValue();
+      rightDir = dirRightSegment->GetValue();
    }
 
-   if ( dirLeftSegment == nullptr )
+   if ( !dirLeftSegment )
    {
       return (IsEqual(thisDir,rightDir) && IsEqual(startOverhang,middleOverhang) && IsEqual(middleOverhang,endOverhang) ? true : false);
    }
-   else if ( dirRightSegment == nullptr )
+   else if ( !dirRightSegment )
    {
       return (IsEqual(leftDir,thisDir) && IsEqual(startOverhang,middleOverhang) && IsEqual(middleOverhang,endOverhang) ? true : false);
    }
@@ -22461,7 +20763,7 @@ Float64 CBridgeAgentImp::GetMatingSurfaceLocation(const pgsPointOfInterest& poi,
 
    const auto girder_section = GetGirderSection(poi);
 
-   const Float64 location = girder_section->GetMatingSurfaceLocation(msIdx,bGirderOnly ? VARIANT_TRUE : VARIANT_FALSE);
+   const Float64 location = girder_section->GetMatingSurfaceLocation(msIdx,bGirderOnly);
    
    return location;
 }
@@ -22475,16 +20777,15 @@ Float64 CBridgeAgentImp::GetMatingSurfaceWidth(const pgsPointOfInterest& poi,Mat
    return girder_section->GetMatingSurfaceWidth(msIdx,bGirderOnly);
 }
 
-bool CBridgeAgentImp::GetMatingSurfaceProfile(const pgsPointOfInterest& poi, MatingSurfaceIndexType msIdx, bool bGirderOnly, IPoint2dCollection** ppPoints) const
+std::optional<std::vector<WBFL::Geometry::Point2d>> CBridgeAgentImp::GetMatingSurfaceProfile(const pgsPointOfInterest& poi, MatingSurfaceIndexType msIdx, bool bGirderOnly) const
 {
    VALIDATE(BRIDGE);
 
    const auto girder_section = GetGirderSection(poi);
 
    const auto profile = girder_section->GetMatingSurfaceProfile(msIdx, bGirderOnly);
-   if (profile.empty()) return false;
-   geomUtil::CreatePointCollection(profile, ppPoints);
-   return true;
+   if (profile.empty()) return std::nullopt;
+   return profile;
 }
 
 FlangeIndexType CBridgeAgentImp::GetTopFlangeCount(const CGirderKey& girderKey) const
@@ -22674,8 +20975,7 @@ Float64 CBridgeAgentImp::GetTopFlangeWidth(const pgsPointOfInterest& poi) const
    Float64 wtf = 0;
    for ( MatingSurfaceIndexType msIdx = 0; msIdx < nMS; msIdx++ )
    {
-      Float64 msw;
-      msw = GetMatingSurfaceWidth(poi,msIdx);
+      Float64 msw = GetMatingSurfaceWidth(poi,msIdx);
       wtf += msw;
 }
 
@@ -22919,10 +21219,8 @@ Float64 CBridgeAgentImp::GetShearWidth(const pgsPointOfInterest& poi) const
       {
          if (pGirderTendonGeom->IsOnDuct(poi, ductIdx))
          {
-            CComPtr<IPoint2d> point;
-            GetGirderDuctPoint(poi, ductIdx, &point); // in Girder Section Coordinates
-            Float64 y;
-            point->get_Y(&y);
+            auto point = GetGirderDuctPoint(poi, ductIdx).value(); // in Girder Section Coordinates
+            Float64 y = point.Y();
 
             if (::InRange(Ybot, y, Ytop))
             {
@@ -22943,10 +21241,8 @@ Float64 CBridgeAgentImp::GetShearWidth(const pgsPointOfInterest& poi) const
 
             for (DuctIndexType ductIdx = 0; ductIdx < nSegmentDucts; ductIdx++)
             {
-               CComPtr<IPoint2d> point;
-               GetSegmentDuctPoint(poi, ductIdx, &point); // in Girder Section Coordinates
-               Float64 y;
-               point->get_Y(&y);
+               auto point = GetSegmentDuctPoint(poi, ductIdx).value(); // in Girder Section Coordinates
+               Float64 y = point.Y();
 
                if (::InRange(Ybot, y, Ytop))
                {
@@ -23137,8 +21433,7 @@ Float64 CBridgeAgentImp::GetProfileChordElevation(const pgsPointOfInterest& poi)
    // top of deck elevation at the CL Bearings at each end of the segment
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
-   CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-   GetSegmentEndPoints(segmentKey, pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
+   auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = GetSegmentEndPoints(segmentKey, pgsTypes::pcLocal);
 
    // get the elevation at the CL Bearing points
    Float64 startStation, startOffset;
@@ -23151,14 +21446,11 @@ Float64 CBridgeAgentImp::GetProfileChordElevation(const pgsPointOfInterest& poi)
    Float64 endElevation = GetElevation(endStation, endOffset);
 
    // distance between two points where elevation is computed
-   Float64 distance;
-   pntBrg1->DistanceEx(pntBrg2, &distance);
+   Float64 distance = pntBrg1.Distance(pntBrg2);
 
    // distance from the start elevation point to the poi
-   CComPtr<IPoint2d> pntPoi;
-   GetPoint(poi, pgsTypes::pcLocal, &pntPoi);
-   Float64 X;
-   pntBrg1->DistanceEx(pntPoi,&X);
+   auto pntPoi = GetPoint(poi, pgsTypes::pcLocal);
+   Float64 X = pntBrg1.Distance(pntPoi);
 
    // chord is a straight line so use linear interpolation
    Float64 yc = ::LinInterp(X, startElevation, endElevation, distance);
@@ -23207,15 +21499,13 @@ Float64 CBridgeAgentImp::GetTopGirderChordElevation(const pgsPointOfInterest& po
    CSegmentKey startSegmentKey(segmentKey);
    startSegmentKey.segmentIndex = 0;
 
-   CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-   GetSegmentEndPoints(startSegmentKey,pgsTypes::pcLocal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
+   auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = GetSegmentEndPoints(startSegmentKey,pgsTypes::pcLocal);
 
    CSegmentKey endSegmentKey(segmentKey);
    SegmentIndexType nSegments = pGirder->GetSegmentCount();
    endSegmentKey.segmentIndex = nSegments-1;
 
-   CComPtr<IPoint2d> pntPier3, pntEnd3, pntBrg3, pntBrg4, pntEnd4, pntPier4;
-   GetSegmentEndPoints(endSegmentKey, pgsTypes::pcLocal, &pntPier3, &pntEnd3, &pntBrg3, &pntBrg4, &pntEnd4, &pntPier4);
+   auto [pntPier3, pntEnd3, pntBrg3, pntBrg4, pntEnd4, pntPier4] = GetSegmentEndPoints(endSegmentKey, pgsTypes::pcLocal);
 
    Float64 startStation, startOffset;
    GetStationAndOffset(pgsTypes::pcLocal,pntBrg1,&startStation,&startOffset);
@@ -23230,8 +21520,7 @@ Float64 CBridgeAgentImp::GetTopGirderChordElevation(const pgsPointOfInterest& po
    IntervalIndexType gceInterval = GetGeometryControlInterval();
    Float64 overlayDepth = GetOverlayDepth(gceInterval);
 
-   Float64 length;
-   pntBrg1->DistanceEx(pntBrg4,&length);
+   Float64 length = pntBrg1.Distance(pntBrg4);
 
    Float64 Xg = ConvertPoiToGirderCoordinate(poi);
    Float64 end_dist = GetSegmentStartEndDistance(startSegmentKey);
@@ -23407,30 +21696,18 @@ void CBridgeAgentImp::GetStructuralLongitudinalJointWidth(const pgsPointOfIntere
    }
 }
 
-void CBridgeAgentImp::GetSegmentEndPoints(const CSegmentKey& segmentKey,pgsTypes::PlanCoordinateType pcType,IPoint2d** ppSupport1,IPoint2d** ppEnd1,IPoint2d** ppBrg1,IPoint2d** ppBrg2,IPoint2d** ppEnd2,IPoint2d** ppSupport2) const
+SegmentEndPoints CBridgeAgentImp::GetSegmentEndPoints(const CSegmentKey& segmentKey,pgsTypes::PlanCoordinateType pcType) const
 {
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
-   girderLine->GetEndPoints(ppSupport1,ppEnd1,ppBrg1,ppBrg2,ppEnd2,ppSupport2);
-
-   if ( pcType == pgsTypes::pcGlobal )
-   {
-      (*ppSupport1)->Offset(m_DeltaX,m_DeltaY);
-      (*ppEnd1)->Offset(m_DeltaX,m_DeltaY);
-      (*ppBrg1)->Offset(m_DeltaX,m_DeltaY);
-      (*ppBrg2)->Offset(m_DeltaX,m_DeltaY);
-      (*ppEnd2)->Offset(m_DeltaX,m_DeltaY);
-      (*ppSupport2)->Offset(m_DeltaX,m_DeltaY);
-   }
+   const auto [pier1, end1, brg1, brg2, end2, pier2] = GetGirderLine(segmentKey)->GetEndPoints();
+   return { ToPlanCoordinates(pier1, pcType), ToPlanCoordinates(end1, pcType), ToPlanCoordinates(brg1, pcType),
+      ToPlanCoordinates(brg2, pcType), ToPlanCoordinates(end2, pcType), ToPlanCoordinates(pier2, pcType) };
 }
 
-void CBridgeAgentImp::GetSegmentPlanPoints(const CSegmentKey& segmentKey, pgsTypes::PlanCoordinateType pcType, IPoint2d** ppEnd1Left, IPoint2d** ppEnd1, IPoint2d** ppEnd1Right, IPoint2d** ppEnd2Right, IPoint2d** ppEnd2, IPoint2d** ppEnd2Left) const
+SegmentPlanPoints CBridgeAgentImp::GetSegmentPlanPoints(const CSegmentKey& segmentKey, pgsTypes::PlanCoordinateType pcType) const
 {
-   CComPtr<IPoint2d> pntSupport1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntSupport2;
-   GetSegmentEndPoints(segmentKey, pcType, &pntSupport1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntSupport2);
+   auto [pntSupport1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntSupport2] = GetSegmentEndPoints(segmentKey, pcType);
 
-   CComPtr<IPierLine> startLine, endLine;
-   GetSupports(segmentKey, &startLine, &endLine);
+   auto [startLine, endLine] = GetSupports(segmentKey);
 
    PoiList vPoi;
    GetPointsOfInterest(segmentKey, POI_START_FACE | POI_END_FACE,&vPoi);
@@ -23446,43 +21723,36 @@ void CBridgeAgentImp::GetSegmentPlanPoints(const CSegmentKey& segmentKey, pgsTyp
    Float64 endLeft, endRight;
    GetTopWidth(endPoi,&endLeft,&endRight);
 
-   CComPtr<IDirection> segmentDirection;
-   GetSegmentDirection(segmentKey, &segmentDirection);
-   Float64 dirSegment;
-   segmentDirection->get_Value(&dirSegment);
+   auto segmentDirection = GetSegmentDirection(segmentKey);
+   Float64 dirSegment = segmentDirection.GetValue();
 
-   CComPtr<IDirection> startDirection;
-   startLine->get_Direction(&startDirection);
-   Float64 dirStart;
-   startDirection->get_Value(&dirStart);
+   auto startDirection = startLine->GetDirection();
+   Float64 dirStart = startDirection.GetValue();
 
-   CComPtr<IDirection> endDirection;
-   endLine->get_Direction(&endDirection);
-   Float64 dirEnd;
-   endDirection->get_Value(&dirEnd);
+   auto endDirection = endLine->GetDirection();
+   Float64 dirEnd = endDirection.GetValue();
 
    Float64 startLeftOffset = startLeft/ sin(dirStart - dirSegment);
    Float64 startRightOffset = startRight / sin(dirStart - dirSegment);
    Float64 endLeftOffset = endLeft / sin(dirEnd - dirSegment);
    Float64 endRightOffset = endRight / sin(dirEnd - dirSegment);
 
-   ByDistDir(pntEnd1, startLeftOffset, CComVariant(startDirection), 0.0, ppEnd1Left);
-   pntEnd1.CopyTo(ppEnd1);
-   ByDistDir(pntEnd1, -startRightOffset, CComVariant(startDirection), 0.0, ppEnd1Right);
-
-   ByDistDir(pntEnd2, endLeftOffset, CComVariant(endDirection), 0.0, ppEnd2Left);
-   pntEnd2.CopyTo(ppEnd2);
-   ByDistDir(pntEnd2, -endRightOffset, CComVariant(endDirection), 0.0, ppEnd2Right);
+   SegmentPlanPoints points;
+   points.End1Left = ByDistDir(pntEnd1, startLeftOffset, startDirection, 0.0);
+   points.End1 = pntEnd1;
+   points.End1Right = ByDistDir(pntEnd1, -startRightOffset, startDirection, 0.0);
+   points.End2Right = ByDistDir(pntEnd2, -endRightOffset, endDirection, 0.0);
+   points.End2 = pntEnd2;
+   points.End2Left = ByDistDir(pntEnd2, endLeftOffset, endDirection, 0.0);
+   return points;
 }
 
 Float64 CBridgeAgentImp::GetSegmentLength(const CSegmentKey& segmentKey) const
 {
    // returns the end-to-end length of the segment.
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
+   auto girderLine = GetGirderLine(segmentKey);
 
-   Float64 length;
-   girderLine->get_GirderLength(&length);
+   Float64 length = girderLine->GetGirderLength();
 
    return length;
 }
@@ -23490,11 +21760,9 @@ Float64 CBridgeAgentImp::GetSegmentLength(const CSegmentKey& segmentKey) const
 Float64 CBridgeAgentImp::GetSegmentSpanLength(const CSegmentKey& segmentKey) const
 {
    // returns the CL-Brg to CL-Brg span length
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
+   auto girderLine = GetGirderLine(segmentKey);
 
-   Float64 length;
-   girderLine->get_SpanLength(&length);
+   Float64 length = girderLine->GetSpanLength();
 
    return length;
 }
@@ -23502,11 +21770,9 @@ Float64 CBridgeAgentImp::GetSegmentSpanLength(const CSegmentKey& segmentKey) con
 Float64 CBridgeAgentImp::GetSegmentLayoutLength(const CSegmentKey& segmentKey) const
 {
    // Pier to pier length
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
+   auto girderLine = GetGirderLine(segmentKey);
 
-   Float64 length;
-   girderLine->get_LayoutLength(&length);
+   Float64 length = girderLine->GetLayoutLength();
 
    return length;
 }
@@ -23549,35 +21815,26 @@ Float64 CBridgeAgentImp::GetSegmentSlope(const CSegmentKey& segmentKey) const
    return fn.GetSlope();
 }
 
-void CBridgeAgentImp::GetSegmentPlan(const CSegmentKey& segmentKey, IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetSegmentPlan(const CSegmentKey& segmentKey) const
 {
-   CComPtr<IPoint2d> pntEnd1Left, pntEnd1, pntEnd1Right, pntEnd2Right, pntEnd2, pntEnd2Left;
-   GetSegmentPlanPoints(segmentKey, pgsTypes::pcGlobal, &pntEnd1Left, &pntEnd1, &pntEnd1Right, &pntEnd2Right, &pntEnd2, &pntEnd2Left);
+   auto [pntEnd1Left, pntEnd1, pntEnd1Right, pntEnd2Right, pntEnd2, pntEnd2Left] = GetSegmentPlanPoints(segmentKey, pgsTypes::pcGlobal);
 
-   CComPtr<IPolyShape> polyShape;
-   polyShape.CoCreateInstance(CLSID_PolyShape);
-   polyShape->AddPointEx(pntEnd1Left);
-   polyShape->AddPointEx(pntEnd1);
-   polyShape->AddPointEx(pntEnd1Right);
+   auto polyShape = std::make_shared<WBFL::Geometry::Polygon>();
+   polyShape->AddPoint(pntEnd1Left);
+   polyShape->AddPoint(pntEnd1);
+   polyShape->AddPoint(pntEnd1Right);
 
 
-   CComPtr<IPierLine> startLine, endLine;
-   GetSupports(segmentKey, &startLine, &endLine);
+   auto [startLine, endLine] = GetSupports(segmentKey);
 
-   CComPtr<IDirection> startDirection;
-   startLine->get_Direction(&startDirection);
-   Float64 dirStart;
-   startDirection->get_Value(&dirStart);
+   auto startDirection = startLine->GetDirection();
+   Float64 dirStart = startDirection.GetValue();
 
-   CComPtr<IDirection> endDirection;
-   endLine->get_Direction(&endDirection);
-   Float64 dirEnd;
-   endDirection->get_Value(&dirEnd);
+   auto endDirection = endLine->GetDirection();
+   Float64 dirEnd = endDirection.GetValue();
 
-   CComPtr<IDirection> segmentDirection;
-   GetSegmentDirection(segmentKey, &segmentDirection);
-   Float64 dirSegment;
-   segmentDirection->get_Value(&dirSegment);
+   auto segmentDirection = GetSegmentDirection(segmentKey);
+   Float64 dirSegment = segmentDirection.GetValue();
 
    Float64 start_angle = dirStart - dirSegment;
    Float64 end_angle = dirEnd - dirSegment;
@@ -23589,11 +21846,10 @@ void CBridgeAgentImp::GetSegmentPlan(const CSegmentKey& segmentKey, IShape** ppS
    GetPointsOfInterest(segmentKey, POI_SECTCHANGE,&vPoi);
    RemovePointsOfInterest(vPoi, POI_START_FACE, 0);
    RemovePointsOfInterest(vPoi, POI_END_FACE, 0);
-   std::vector<CComPtr<IPoint2d>> vLeft; // cache all the points on the left side of the girder
+   std::vector<WBFL::Geometry::Point2d> vLeft; // cache all the points on the left side of the girder
    for (const pgsPointOfInterest& poi : vPoi)
    {
-      CComPtr<IPoint2d> pnt;
-      GetPoint(poi, pgsTypes::pcGlobal, &pnt);
+      auto pnt = GetPoint(poi, pgsTypes::pcGlobal);
 
       Float64 left, right;
       GetTopWidth(poi, &left, &right);
@@ -23605,55 +21861,52 @@ void CBridgeAgentImp::GetSegmentPlan(const CSegmentKey& segmentKey, IShape** ppS
 
       Float64 dir = dirSegment + angle;
 
-      CComPtr<IPoint2d> pntLeft;
-      ByDistDir(pnt, left, CComVariant(dir), 0.0, &pntLeft);
+      const auto pntLeft = ByDistDir(pnt, left, dir, 0.0);
       vLeft.insert(vLeft.begin(), pntLeft);
 
-      CComPtr<IPoint2d> pntRight;
-      ByDistDir(pnt, -right, CComVariant(dir), 0.0, &pntRight);
-      polyShape->AddPointEx(pntRight);
+      const auto pntRight = ByDistDir(pnt, -right, dir, 0.0);
+      polyShape->AddPoint(pntRight);
    }
 
-   polyShape->AddPointEx(pntEnd2Right);
-   polyShape->AddPointEx(pntEnd2);
-   polyShape->AddPointEx(pntEnd2Left);
+   polyShape->AddPoint(pntEnd2Right);
+   polyShape->AddPoint(pntEnd2);
+   polyShape->AddPoint(pntEnd2Left);
 
    for (const auto& pnt : vLeft)
    {
-      polyShape->AddPointEx(pnt);
+      polyShape->AddPoint(pnt);
    }
 
-   CComQIPtr<IShape> shape(polyShape);
-   shape.CopyTo(ppShape);
+   return polyShape;
 }
 
-void CBridgeAgentImp::GetSegmentProfile(const CSegmentKey& segmentKey,bool bIncludeClosure,IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetSegmentProfile(const CSegmentKey& segmentKey,bool bIncludeClosure) const
 {
    const auto& segment = GetSegmentModel(segmentKey);
    const Float64 length = segment.GetLength();
    const Float64 startOffset = segment.GetLayout().StartOffset;
    const Float64 endOffset = segment.GetLayout().EndOffset;
-   WBFL::Geometry::CompositeShape shape;
-   shape.AddShape(std::shared_ptr<WBFL::Geometry::Shape>(segment.CreateProfile()));
+   auto shape = std::make_shared<WBFL::Geometry::CompositeShape>();
+   shape->AddShape(std::shared_ptr<WBFL::Geometry::Shape>(segment.CreateProfile()));
    if (bIncludeClosure)
    {
       // the closure joints are as deep as the ends of the segment
-      const auto box = shape.GetBoundingBox();
+      const auto box = shape->GetBoundingBox();
       const auto add_closure = [&](Float64 left, Float64 right, Float64 depth)
       {
          if (IsEqual(left, right)) return;
          WBFL::Geometry::Polygon closure;
          closure.AddPoints({ { left, -depth }, { left, 0.0 }, { right, 0.0 }, { right, -depth } });
-         shape.AddShape(closure);
+         shape->AddShape(closure);
       };
       add_closure(-startOffset, 0.0, segment.CreateGirderSection(0.0, WBFL::GenericBridge::SectionBias::Right)->GetShape().GetBoundingBox().Height());
       add_closure(length, length + endOffset, segment.CreateGirderSection(length, WBFL::GenericBridge::SectionBias::Left)->GetShape().GetBoundingBox().Height());
    }
-   shape.Offset(startOffset, 0.0); // X = 0 is at the pier or temporary support at the start of the segment
-   geomUtil::ConvertShape(&shape, ppShape);
+   shape->Offset(startOffset, 0.0); // X = 0 is at the pier or temporary support at the start of the segment
+   return shape;
 }
 
-void CBridgeAgentImp::GetSegmentProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pGirder,bool bIncludeClosure,IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetSegmentProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pGirder,bool bIncludeClosure) const
 {
    // X-values for start and end of the segment under consideration
    // measured from the intersection of the CL Pier and CL Girder/Segment at
@@ -23684,8 +21937,7 @@ void CBridgeAgentImp::GetSegmentProfile(const CSegmentKey& segmentKey,const CSpl
 
    // Create a function object that models the bottom of the girder
    auto f = CreateGirderProfile(pGirder);
-   CComPtr<IPolyShape> polyShape;
-   polyShape.CoCreateInstance(CLSID_PolyShape);
+   auto polyShape = std::make_shared<WBFL::Geometry::Polygon>();
 
    // Determine x values for which we will compute y to create the shape
    std::vector<Float64> xValues;
@@ -23834,10 +22086,10 @@ void CBridgeAgentImp::GetSegmentProfile(const CSegmentKey& segmentKey,const CSpl
       polyShape->AddPoint(xStart, 0);
    }
 
-   polyShape->get_Shape(ppShape);
+   return polyShape;
 }
 
-void CBridgeAgentImp::GetClosureJointProfile(const CClosureKey& closureKey, IShape** ppShape) const
+std::shared_ptr<WBFL::Geometry::Shape> CBridgeAgentImp::GetClosureJointProfile(const CClosureKey& closureKey) const
 {
    GroupIndexType      grpIdx = closureKey.groupIndex;
    GirderIndexType     gdrIdx = closureKey.girderIndex;
@@ -23883,8 +22135,7 @@ void CBridgeAgentImp::GetClosureJointProfile(const CClosureKey& closureKey, ISha
    xEnd += (rightSegStartBrgOffset - rightSegStartOffset);
 
    auto f = CreateGirderProfile(pGirder);
-   CComPtr<IPolyShape> polyShape;
-   polyShape.CoCreateInstance(CLSID_PolyShape);
+   auto polyShape = std::make_shared<WBFL::Geometry::Polygon>();
 
    std::vector<Float64> xValues;
 
@@ -23910,7 +22161,7 @@ void CBridgeAgentImp::GetClosureJointProfile(const CClosureKey& closureKey, ISha
    polyShape->AddPoint(xEnd, 0);
    polyShape->AddPoint(xStart, 0);
 
-   polyShape->get_Shape(ppShape);
+   return polyShape;
 }
 
 Float64 CBridgeAgentImp::GetSegmentHeight(const CSegmentKey& segmentKey,const CSplicedGirderData* pSplicedGirder,Float64 Xsp) const
@@ -23931,11 +22182,10 @@ Float64 CBridgeAgentImp::GetSegmentHeight(const CSegmentKey& segmentKey,const CS
 
 void CBridgeAgentImp::GetSegmentEndDistance(const CSegmentKey& segmentKey,Float64* pStartEndDistance,Float64* pEndEndDistance) const
 {
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
+   auto girderLine = GetGirderLine(segmentKey);
 
-   girderLine->get_EndDistance(etStart,pStartEndDistance);
-   girderLine->get_EndDistance(etEnd,  pEndEndDistance);
+   *pStartEndDistance = girderLine->GetEndDistance(WBFL::COGO::EndType::Start);
+   *pEndEndDistance = girderLine->GetEndDistance(WBFL::COGO::EndType::End);
 }
 
 void CBridgeAgentImp::GetSegmentEndDistance(const CSegmentKey& segmentKey,const CSplicedGirderData* pGirder,Float64* pStartEndDistance,Float64* pEndEndDistance) const
@@ -23953,7 +22203,7 @@ void CBridgeAgentImp::GetSegmentEndDistance(const CSegmentKey& segmentKey,const 
    // Left End
    Float64 leftEndDistance;
    ConnectionLibraryEntry::EndDistanceMeasurementType leftMeasureType;
-   CComPtr<IAngle> leftSkewAngle;
+   WBFL::COGO::Angle leftSkewAngle;
    if ( pStartClosure )
    {
       const CTemporarySupportData* pTS = pStartClosure->GetTemporarySupport();
@@ -23963,26 +22213,25 @@ void CBridgeAgentImp::GetSegmentEndDistance(const CSegmentKey& segmentKey,const 
       if ( pTS )
       {
          std::tie(leftEndDistance,leftMeasureType) = pTS->GetGirderEndDistance();
-         GetSkew(pTS->GetIndex(),&leftSkewAngle);
+         leftSkewAngle = GetSkew(pTS->GetIndex());
       }
       else
       {
          std::tie(leftEndDistance,leftMeasureType) = pPier->GetGirderEndDistance(pgsTypes::Ahead);
-         GetPierSkew(pPier->GetIndex(),&leftSkewAngle);
+         leftSkewAngle = GetPierSkew(pPier->GetIndex());
       }
    }
    else
    {
       const CPierData2* pPier = pBridgeDesc->GetPier(pGirder->GetPierIndex(pgsTypes::metStart));
       std::tie(leftEndDistance,leftMeasureType) = pPier->GetGirderEndDistance(pgsTypes::Ahead);
-      GetPierSkew(pPier->GetIndex(),&leftSkewAngle);
+      leftSkewAngle = GetPierSkew(pPier->GetIndex());
    }
    
    // Adjust for measurement datum
    if ( leftMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier )
    {
-      Float64 skew;
-      leftSkewAngle->get_Value(&skew);
+      Float64 skew = leftSkewAngle.GetValue();
 
       Float64 leftBrgOffset, rightBrgOffset;
       GetSegmentBearingOffset(segmentKey,&leftBrgOffset,&rightBrgOffset);
@@ -23998,8 +22247,7 @@ void CBridgeAgentImp::GetSegmentEndDistance(const CSegmentKey& segmentKey,const 
    }
    else if ( leftMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromBearingNormalToPier )
    {
-      Float64 skew;
-      leftSkewAngle->get_Value(&skew);
+      Float64 skew = leftSkewAngle.GetValue();
       leftEndDistance /= cos(fabs(skew));
    }
 #if defined _DEBUG
@@ -24012,7 +22260,7 @@ void CBridgeAgentImp::GetSegmentEndDistance(const CSegmentKey& segmentKey,const 
 
    Float64 rightEndDistance;
    ConnectionLibraryEntry::EndDistanceMeasurementType rightMeasureType;
-   CComPtr<IAngle> rightSkewAngle;
+   WBFL::COGO::Angle rightSkewAngle;
    if ( pEndClosure )
    {
       const CTemporarySupportData* pTS = pEndClosure->GetTemporarySupport();
@@ -24022,26 +22270,25 @@ void CBridgeAgentImp::GetSegmentEndDistance(const CSegmentKey& segmentKey,const 
       if ( pTS )
       {
          std::tie(rightEndDistance,rightMeasureType) = pTS->GetGirderEndDistance();
-         GetSkew(pTS->GetIndex(),&rightSkewAngle);
+         rightSkewAngle = GetSkew(pTS->GetIndex());
       }
       else
       {
          std::tie(rightEndDistance, rightMeasureType) = pPier->GetGirderEndDistance(pgsTypes::Back);
-         GetPierSkew(pPier->GetIndex(),&rightSkewAngle);
+         rightSkewAngle = GetPierSkew(pPier->GetIndex());
       }
    }
    else
    {
       const CPierData2* pPier = pBridgeDesc->GetPier(pGirder->GetPierIndex(pgsTypes::metEnd));
       std::tie(rightEndDistance, rightMeasureType) = pPier->GetGirderEndDistance(pgsTypes::Back);
-      GetPierSkew(pPier->GetIndex(),&rightSkewAngle);
+      rightSkewAngle = GetPierSkew(pPier->GetIndex());
    }
    
    // Adjust for measurement datum
    if ( rightMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier )
    {
-      Float64 skew;
-      rightSkewAngle->get_Value(&skew);
+      Float64 skew = rightSkewAngle.GetValue();
 
       Float64 leftBrgOffset, rightBrgOffset;
       GetSegmentBearingOffset(segmentKey,&leftBrgOffset,&rightBrgOffset);
@@ -24057,8 +22304,7 @@ void CBridgeAgentImp::GetSegmentEndDistance(const CSegmentKey& segmentKey,const 
    }
    else if ( rightMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromBearingNormalToPier )
    {
-      Float64 skew;
-      rightSkewAngle->get_Value(&skew);
+      Float64 skew = rightSkewAngle.GetValue();
       rightEndDistance /= cos(fabs(skew));
    }
 #if defined _DEBUG
@@ -24075,11 +22321,10 @@ void CBridgeAgentImp::GetSegmentEndDistance(const CSegmentKey& segmentKey,const 
 
 void CBridgeAgentImp::GetSegmentBearingOffset(const CSegmentKey& segmentKey,Float64* pStartBearingOffset,Float64* pEndBearingOffset) const
 {
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
+   auto girderLine = GetGirderLine(segmentKey);
 
-   girderLine->get_BearingOffset(etStart,pStartBearingOffset);
-   girderLine->get_BearingOffset(etEnd,  pEndBearingOffset);
+   *pStartBearingOffset = girderLine->GetBearingOffset(WBFL::COGO::EndType::Start);
+   *pEndBearingOffset = girderLine->GetBearingOffset(WBFL::COGO::EndType::End);
 }
 
 void CBridgeAgentImp::GetSegmentStorageSupportLocations(const CSegmentKey& segmentKey,Float64* pDistFromLeftEnd,Float64* pDistFromRightEnd) const
@@ -25075,17 +23320,17 @@ std::vector<std::tuple<Float64, Float64, std::_tstring>> CBridgeAgentImp::GetWeb
    return web_flange_intersections;
 }
 
-void CBridgeAgentImp::GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,bool bIncludeClosure,IPoint2dCollection** points) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,bool bIncludeClosure) const
 {
    GroupIndexType grpIdx = segmentKey.groupIndex;
    GirderIndexType gdrIdx = segmentKey.girderIndex;
 
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CSplicedGirderData* pGirder = pIBridgeDesc->GetBridgeDescription()->GetGirderGroup(grpIdx)->GetGirder(gdrIdx);
-   GetSegmentBottomFlangeProfile(segmentKey,pGirder,bIncludeClosure,points);
+   return GetSegmentBottomFlangeProfile(segmentKey,pGirder,bIncludeClosure);
 }
 
-void CBridgeAgentImp::GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pGirder,bool bIncludeClosure,IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKey,const CSplicedGirderData* pGirder,bool bIncludeClosure) const
 {
    Float64 xStart,xEnd;
    GetSegmentRange(segmentKey,&xStart,&xEnd);
@@ -25137,8 +23382,7 @@ void CBridgeAgentImp::GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKe
    auto girder_depth         = CreateGirderProfile(pGirder);
    auto bottom_flange_height = CreateGirderBottomFlangeProfile(pGirder);
 
-   CComPtr<IPoint2dCollection> points;
-   points.CoCreateInstance(CLSID_Point2dCollection);
+   std::vector<WBFL::Geometry::Point2d> points;
 
    std::vector<Float64> xValues;
 
@@ -25223,13 +23467,12 @@ void CBridgeAgentImp::GetSegmentBottomFlangeProfile(const CSegmentKey& segmentKe
       Float64 x = *iter;
       Float64 y = -girder_depth->Evaluate(x) + bottom_flange_height->Evaluate(x);
       
-      CComPtr<IPoint2d> point;
-      point.CoCreateInstance(CLSID_Point2d);
-      point->Move(x,y);
-      points->Add(point);
+      WBFL::Geometry::Point2d point;
+      point.Move(x,y);
+      points.push_back(point);
    }
 
-   points.CopyTo(ppPoints);
+   return points;
 }
 
 std::shared_ptr<WBFL::Math::Function> CBridgeAgentImp::CreateGirderProfile(const CSplicedGirderData* pGirder) const
@@ -25634,44 +23877,39 @@ void CBridgeAgentImp::GetSegmentRange(const CSegmentKey& segmentKey,Float64* pXg
    *pXgpEnd = *pXgpStart + GetSegmentLayoutLength(segmentKey);
 }
 
-void CBridgeAgentImp::GetSegmentDirection(const CSegmentKey& segmentKey,IDirection** ppDirection) const
+WBFL::COGO::Direction CBridgeAgentImp::GetSegmentDirection(const CSegmentKey& segmentKey) const
 {
    VALIDATE(BRIDGE);
 
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
+   auto girderLine = GetGirderLine(segmentKey);
 
-   girderLine->get_Direction(ppDirection);
+   return girderLine->GetDirection();
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////
 // IGirderTendonGeometry
-void CBridgeAgentImp::GetDuctCenterline(const CGirderKey& girderKey,DuctIndexType ductIdx,IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetDuctCenterline(const CGirderKey& girderKey,DuctIndexType ductIdx) const
 {
-   CComPtr<IPoint2dCollection> points;
-   points.CoCreateInstance(CLSID_Point2dCollection);
+   std::vector<WBFL::Geometry::Point2d> points;
    for (const auto& position : GetTendonModel(girderKey, ductIdx).GetCenterline())
    {
-      CComPtr<IPoint2d> point;
-      point.CoCreateInstance(CLSID_Point2d);
-      point->Move(position.Z(), position.Y());
-      points->Add(point);
+      WBFL::Geometry::Point2d point;
+      point.Move(position.Z(), position.Y());
+      points.push_back(point);
    }
-   points.CopyTo(ppPoints);
+   return points;
 }
 
-void CBridgeAgentImp::GetDuctCenterline(const CGirderKey& girderKey,DuctIndexType ductIdx,IPoint3dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point3d> CBridgeAgentImp::GetDuctCenterline3d(const CGirderKey& girderKey,DuctIndexType ductIdx) const
 {
-   CComPtr<IPoint3dCollection> points;
-   points.CoCreateInstance(CLSID_Point3dCollection);
+   std::vector<WBFL::Geometry::Point3d> points;
    for (const auto& position : GetTendonModel(girderKey, ductIdx).GetCenterline())
    {
-      CComPtr<IPoint3d> point;
-      point.CoCreateInstance(CLSID_Point3d);
-      point->Move(position.X(), position.Y(), position.Z());
-      points->Add(point);
+      WBFL::Geometry::Point3d point;
+      point.Move(position.X(), position.Y(), position.Z());
+      points.push_back(point);
    }
-   points.CopyTo(ppPoints);
+   return points;
 }
 
 DuctIndexType CBridgeAgentImp::GetDuctCount(const CGirderKey& girderKey) const
@@ -25708,31 +23946,28 @@ bool CBridgeAgentImp::IsOnDuct(const pgsPointOfInterest& poi, DuctIndexType duct
    return true;
 }
 
-void CBridgeAgentImp::GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, DuctIndexType ductIdx, const CPTData* pPTData, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, DuctIndexType ductIdx, const CPTData* pPTData) const
 {
    const CDuctData* pDuctData = pPTData->GetDuct(ductIdx);
-   GetDuctCenterline(girderKey, pGirder, pDuctData, ppPoints);
+   return GetDuctCenterline(girderKey, pGirder, pDuctData);
 }
 
-void CBridgeAgentImp::GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder,const CDuctData* pDuctData, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder,const CDuctData* pDuctData) const
 {
    ATLASSERT(pGirder ? girderKey == pGirder->GetGirderKey() : true); // if a girder is supplied, it must be the same girder as girder key
    switch (pDuctData->DuctGeometryType)
    {
    case CDuctGeometry::Linear:
-      CreateDuctCenterline(girderKey, pGirder, pDuctData->LinearDuctGeometry, ppPoints);
-      break;
+      return CreateDuctCenterlinePoints(girderKey, pGirder, pDuctData->LinearDuctGeometry);
 
    case CDuctGeometry::Parabolic:
-      CreateDuctCenterline(girderKey, pGirder, pDuctData->ParabolicDuctGeometry, ppPoints);
-      break;
+      return CreateDuctCenterlinePoints(girderKey, pGirder, pDuctData->ParabolicDuctGeometry);
 
    case CDuctGeometry::Offset:
       ATLASSERT(false); // this isn't supported
-                        //GetDuctCenterline(girderKey,pDuctData->OffsetDuctGeometry.RefDuctIdx,pGirder,ppPoints); // instead of pGirder, we need pDuct for the source of the offset
-                        //CreateDuctCenterline(girderKey,pDuctData->OffsetDuctGeometry,ppPoints);
       break;
    }
+   return {};
 }
 
 std::unique_ptr<WBFL::Math::CompositeFunction> CBridgeAgentImp::CreateDuctCenterline(const CGirderKey& girderKey,const CSplicedGirderData* pGirder,const CLinearDuctGeometry& geometry) const
@@ -25772,11 +24007,9 @@ std::unique_ptr<WBFL::Math::CompositeFunction> CBridgeAgentImp::CreateDuctCenter
    return fnCenterline;
 }
 
-void CBridgeAgentImp::CreateDuctCenterline(const CGirderKey& girderKey,const CSplicedGirderData* pGirder,const CLinearDuctGeometry& geometry,IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::CreateDuctCenterlinePoints(const CGirderKey& girderKey,const CSplicedGirderData* pGirder,const CLinearDuctGeometry& geometry) const
 {
-   CComPtr<IPoint2dCollection> points;
-   points.CoCreateInstance(CLSID_Point2dCollection);
-   points.CopyTo(ppPoints);
+   std::vector<WBFL::Geometry::Point2d> points;
 
    Float64 Lg = GetGirderLength(girderKey);
 
@@ -25807,29 +24040,28 @@ void CBridgeAgentImp::CreateDuctCenterline(const CGirderKey& girderKey,const CSp
 
       Float64 y = ConvertDuctOffsetToDuctElevation(girderKey,pGirder,Xg,offset,offsetType);
 
-      CComPtr<IPoint2d> point;
-      point.CoCreateInstance(CLSID_Point2d);
-      point->Move(Xg,y);
-      points->Add(point);
+      WBFL::Geometry::Point2d point;
+      point.Move(Xg,y);
+      points.push_back(point);
    }
+
+   return points;
 }
 
-void CBridgeAgentImp::GetGirderDuctPoint(const pgsPointOfInterest& poi,DuctIndexType ductIdx,IPoint2d** ppPoint) const
+std::optional<WBFL::Geometry::Point2d> CBridgeAgentImp::GetGirderDuctPoint(const pgsPointOfInterest& poi,DuctIndexType ductIdx) const
 {
    ATLASSERT(IsOnGirder(poi));
    Float64 Xg = ConvertPoiToGirderCoordinate(poi);
    const CGirderKey& girderKey(poi.GetSegmentKey());
-   GetGirderDuctPoint(girderKey,Xg,ductIdx,ppPoint);
+   return GetGirderDuctPoint(girderKey,Xg,ductIdx);
 }
 
-void CBridgeAgentImp::GetGirderDuctPoint(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx,IPoint2d** ppPoint) const
+std::optional<WBFL::Geometry::Point2d> CBridgeAgentImp::GetGirderDuctPoint(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx) const
 {
    const auto& tendon = GetTendonModel(girderKey, ductIdx);
-   if (tendon.ContainsLocation(Xg))
-   {
-      const auto position = tendon.GetPosition(Xg);
-      CreatePoint({ position.X(), position.Y() }, ppPoint);
-   }
+   if (!tendon.ContainsLocation(Xg)) return std::nullopt;
+   const auto position = tendon.GetPosition(Xg);
+   return WBFL::Geometry::Point2d(position.X(), position.Y());
 }
 
 Float64 CBridgeAgentImp::GetOutsideDiameter(const CGirderKey& girderKey,DuctIndexType ductIdx) const
@@ -25948,11 +24180,9 @@ WBFL::Geometry::Point2d CBridgeAgentImp::GetGirderTendonEccentricity(pgsTypes::S
    ATLASSERT(IsZero(GetPrecamber(poi))); // assuming no precamber for spliced girders
 
    // get location of duct in girder section coordinates
-   CComPtr<IPoint2d> pntDuct;
-   GetGirderDuctPoint(poi, ductIdx, &pntDuct);
+   auto pntDuct = GetGirderDuctPoint(poi, ductIdx).value();
 
-   Float64 Xd, Yd;
-   pntDuct->Location(&Xd, &Yd);
+   auto [Xd,Yd] = pntDuct.GetLocation();
 
    Float64 Ytop = GetY(spType, intervalIdx, poi, pgsTypes::TopGirder);
 
@@ -25962,24 +24192,19 @@ WBFL::Geometry::Point2d CBridgeAgentImp::GetGirderTendonEccentricity(pgsTypes::S
    return { ex,ey };
 }
 
-void CBridgeAgentImp::GetGirderTendonSlope(const pgsPointOfInterest& poi,DuctIndexType ductIdx,IVector3d** ppSlope) const
+WBFL::Geometry::Vector3d CBridgeAgentImp::GetGirderTendonSlope(const pgsPointOfInterest& poi,DuctIndexType ductIdx) const
 {
    ATLASSERT(IsOnGirder(poi));
    Float64 Xg = ConvertPoiToGirderCoordinate(poi);
    CGirderKey girderKey(poi.GetSegmentKey());
-   GetGirderTendonSlope(girderKey,Xg,ductIdx,ppSlope);
+   return GetGirderTendonSlope(girderKey,Xg,ductIdx);
 }
 
-void CBridgeAgentImp::GetGirderTendonSlope(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx,IVector3d** ppSlope) const
+WBFL::Geometry::Vector3d CBridgeAgentImp::GetGirderTendonSlope(const CGirderKey& girderKey,Float64 Xg,DuctIndexType ductIdx) const
 {
-   *ppSlope = nullptr;
-   const auto& tendon = GetTendonModel(girderKey, ductIdx);
-   if (tendon.ContainsLocation(Xg))
-   {
-      // the tendon also changes direction where the girder does
-      const auto segIdx = GetMemberModel(girderKey).FindSegment(Xg).Segment;
-      CreateVector(tendon.GetSlope(Xg, GetPlanGeometry().GetPlanAngle(::GetSuperstructureMemberID(girderKey.groupIndex, girderKey.girderIndex), segIdx)), ppSlope);
-   }
+   // the tendon also changes direction where the girder does
+   const auto segIdx = GetMemberModel(girderKey).FindSegment(Xg).Segment;
+   return GetTendonModel(girderKey, ductIdx).GetSlope(Xg, GetPlanGeometry().GetPlanAngle(::GetSuperstructureMemberID(girderKey.groupIndex, girderKey.girderIndex), segIdx));
 }
 
 Float64 CBridgeAgentImp::GetMinimumRadiusOfCurvature(const CGirderKey& girderKey,DuctIndexType ductIdx) const
@@ -26062,16 +24287,15 @@ Float64 CBridgeAgentImp::GetGirderTendonAngularChange(const pgsPointOfInterest& 
          }
       }
 
-      CComPtr<IVector3d> slope1, slope2;
-      GetGirderTendonSlope(prevPoi,ductIdx,&slope1);
-      GetGirderTendonSlope(poi,    ductIdx,&slope2);
+      WBFL::Geometry::Vector3d slope1, slope2;
+      slope1 = GetGirderTendonSlope(prevPoi,ductIdx);
+      slope2 = GetGirderTendonSlope(poi,    ductIdx);
 
       // if these assert, then prevPoi and/or poi is not on the duct... 
-      ATLASSERT(slope1);
-      ATLASSERT(slope2);
+      ATLASSERT(!slope1.IsZero());
+      ATLASSERT(!slope2.IsZero());
 
-      Float64 delta_alpha;
-      slope2->AngleBetween(slope1,&delta_alpha);
+      Float64 delta_alpha = slope2.AngleBetween(slope1);
 
       alpha += delta_alpha;
 
@@ -26128,19 +24352,17 @@ bool CBridgeAgentImp::IsOnDuct(const pgsPointOfInterest& poi) const
    return IsOnSegment(poi) && 0 < GetDuctCount(segmentKey);
 }
 
-void CBridgeAgentImp::GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx, const CSegmentPTData* pPTData, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx, const CSegmentPTData* pPTData) const
 {
    const CSegmentDuctData* pDuctData = pPTData->GetDuct(ductIdx);
-   GetDuctCenterline(segmentKey, pSegment, pDuctData, ppPoints);
+   return GetDuctCenterline(segmentKey, pSegment, pDuctData);
 }
 
-void CBridgeAgentImp::GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetDuctCenterline(const CSegmentKey& segmentKey, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData) const
 {
    ATLASSERT(pSegment ? segmentKey == pSegment->GetSegmentKey() : true); // if a segment is supplied, it must be the same segment as segmentKey
 
-   CComPtr<IPoint2dCollection> points;
-   points.CoCreateInstance(CLSID_Point2dCollection);
-   points.CopyTo(ppPoints);
+   std::vector<WBFL::Geometry::Point2d> points;
 
    PoiList vPoi;
    GetPointsOfInterest(segmentKey, POI_5L | POI_RELEASED_SEGMENT, &vPoi);
@@ -26184,12 +24406,11 @@ void CBridgeAgentImp::GetDuctCenterline(const CSegmentKey& segmentKey, const CPr
       {
          Float64 x = i*Ls / 20 + x0;
          Float64 y = a*(x - h)*(x - h) + k;
-         CComPtr<IPoint2d> point;
-         point.CoCreateInstance(CLSID_Point2d);
+         WBFL::Geometry::Point2d point;
          x = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, x);
          x = ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, x);
-         point->Move(x, y);
-         points->Add(point);
+         point.Move(x, y);
+         points.push_back(point);
       }
 
 
@@ -26203,12 +24424,11 @@ void CBridgeAgentImp::GetDuctCenterline(const CSegmentKey& segmentKey, const CPr
       {
          Float64 x = x0 - Ls/2 + i*Ls / 20;
          Float64 y = a*(x - h)*(x - h) + k;
-         CComPtr<IPoint2d> point;
-         point.CoCreateInstance(CLSID_Point2d);
+         WBFL::Geometry::Point2d point;
          x = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, x);
          x = ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, x);
-         point->Move(x, y);
-         points->Add(point);
+         point.Move(x, y);
+         points.push_back(point);
       }
    }
    else
@@ -26217,62 +24437,56 @@ void CBridgeAgentImp::GetDuctCenterline(const CSegmentKey& segmentKey, const CPr
       {
          if (i == 1) continue; // this is the center point, it isn't applicable to a linear straight tendon
 
-         CComPtr<IPoint2d> point;
-         point.CoCreateInstance(CLSID_Point2d);
+         WBFL::Geometry::Point2d point;
          Float64 x = control_points[i].first;
          x = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, x);
          x = ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, x);
-         point->Move(x, control_points[i].second);
-         points->Add(point);
+         point.Move(x, control_points[i].second);
+         points.push_back(point);
       }
    }
+
+   return points;
 }
 
-void CBridgeAgentImp::GetDuctCenterline(const CSegmentKey& segmentKey, DuctIndexType ductIdx, IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::GetDuctCenterline(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const
 {
-   CComPtr<IPoint2dCollection> points;
-   points.CoCreateInstance(CLSID_Point2dCollection);
+   std::vector<WBFL::Geometry::Point2d> points;
    for (const auto& position : GetTendonModel(segmentKey, ductIdx).GetCenterline())
    {
-      CComPtr<IPoint2d> point;
-      point.CoCreateInstance(CLSID_Point2d);
-      point->Move(position.Z(), position.Y());
-      points->Add(point);
+      WBFL::Geometry::Point2d point;
+      point.Move(position.Z(), position.Y());
+      points.push_back(point);
    }
-   points.CopyTo(ppPoints);
+   return points;
 }
 
-void CBridgeAgentImp::GetDuctCenterline(const CSegmentKey& segmentKey, DuctIndexType ductIdx, IPoint3dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point3d> CBridgeAgentImp::GetDuctCenterline3d(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const
 {
-   CComPtr<IPoint3dCollection> points;
-   points.CoCreateInstance(CLSID_Point3dCollection);
+   std::vector<WBFL::Geometry::Point3d> points;
    for (const auto& position : GetTendonModel(segmentKey, ductIdx).GetCenterline())
    {
-      CComPtr<IPoint3d> point;
-      point.CoCreateInstance(CLSID_Point3d);
-      point->Move(position.X(), position.Y(), position.Z());
-      points->Add(point);
+      WBFL::Geometry::Point3d point;
+      point.Move(position.X(), position.Y(), position.Z());
+      points.push_back(point);
    }
-   points.CopyTo(ppPoints);
+   return points;
 }
 
-void CBridgeAgentImp::GetSegmentDuctPoint(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx, IPoint2d** ppPoint) const
+std::optional<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSegmentDuctPoint(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx) const
 {
-   *ppPoint = nullptr;
    const auto& tendon = GetTendonModel(segmentKey, ductIdx);
-   if (tendon.ContainsLocation(Xs))
-   {
-      const auto position = tendon.GetPosition(Xs);
-      CreatePoint({ position.X(), position.Y() }, ppPoint);
-   }
+   if (!tendon.ContainsLocation(Xs)) return std::nullopt;
+   const auto position = tendon.GetPosition(Xs);
+   return WBFL::Geometry::Point2d(position.X(), position.Y());
 }
 
-void CBridgeAgentImp::GetSegmentDuctPoint(const pgsPointOfInterest& poi, DuctIndexType ductIdx, IPoint2d** ppPoint) const
+std::optional<WBFL::Geometry::Point2d> CBridgeAgentImp::GetSegmentDuctPoint(const pgsPointOfInterest& poi, DuctIndexType ductIdx) const
 {
-   GetSegmentDuctPoint(poi.GetSegmentKey(), poi.GetDistFromStart(), ductIdx, ppPoint);
+   return GetSegmentDuctPoint(poi.GetSegmentKey(), poi.GetDistFromStart(), ductIdx);
 }
 
-void CBridgeAgentImp::GetSegmentDuctPoint(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx, IPoint3d** ppPoint) const
+WBFL::Geometry::Point3d CBridgeAgentImp::GetSegmentDuctPoint3d(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, DuctIndexType ductIdx) const
 {
    const CPrecastSegmentData* pSeg;
    const CSegmentDuctData* pDuctData;
@@ -26287,18 +24501,13 @@ void CBridgeAgentImp::GetSegmentDuctPoint(const pgsPointOfInterest& poi, const C
    }
    pDuctData = pSeg->Tendons.GetDuct(ductIdx);
 
-   GetSegmentDuctPoint(poi, pSeg, pDuctData, ppPoint);
+   return GetSegmentDuctPoint3d(poi, pSeg, pDuctData);
 }
 
-void CBridgeAgentImp::GetSegmentDuctPoint(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData, IPoint3d** ppPoint) const
+WBFL::Geometry::Point3d CBridgeAgentImp::GetSegmentDuctPoint3d(const pgsPointOfInterest& poi, const CPrecastSegmentData* pSegment, const CSegmentDuctData* pDuctData) const
 {
    // gets the location of a segment duct at the specified poi
-   if (!IsOnSegment(poi))
-   {
-      ATLASSERT(false);
-      *ppPoint = nullptr;
-      return;
-   }
+   PRECONDITION(IsOnSegment(poi));
 
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
@@ -26397,11 +24606,10 @@ void CBridgeAgentImp::GetSegmentDuctPoint(const pgsPointOfInterest& poi, const C
    // use the plane of the girder web to get the x position of the duct point
    const Float64 x = section->GetWebPlane(0).GetX(y, z);
 
-   CComPtr<IPoint3d> pnt;
-   pnt.CoCreateInstance(CLSID_Point3d);
-   pnt->Move(x, y, z);
+   WBFL::Geometry::Point3d pnt;
+   pnt.Move(x, y, z);
 
-   pnt.CopyTo(ppPoint);
+   return pnt;
 }
 
 Float64 CBridgeAgentImp::GetOutsideDiameter(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const
@@ -26439,19 +24647,14 @@ Float64 CBridgeAgentImp::GetSegmentTendonArea(const CSegmentKey& segmentKey, Int
    return GetTendonModel(segmentKey, ductIdx).GetArea();
 }
 
-void CBridgeAgentImp::GetSegmentTendonSlope(const pgsPointOfInterest& poi, DuctIndexType ductIdx, IVector3d** ppSlope) const
+WBFL::Geometry::Vector3d CBridgeAgentImp::GetSegmentTendonSlope(const pgsPointOfInterest& poi, DuctIndexType ductIdx) const
 {
-   GetSegmentTendonSlope(poi.GetSegmentKey(), poi.GetDistFromStart(), ductIdx, ppSlope);
+   return GetSegmentTendonSlope(poi.GetSegmentKey(), poi.GetDistFromStart(), ductIdx);
 }
 
-void CBridgeAgentImp::GetSegmentTendonSlope(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx, IVector3d** ppSlope) const
+WBFL::Geometry::Vector3d CBridgeAgentImp::GetSegmentTendonSlope(const CSegmentKey& segmentKey, Float64 Xs, DuctIndexType ductIdx) const
 {
-   *ppSlope = nullptr;
-   const auto& tendon = GetTendonModel(segmentKey, ductIdx);
-   if (tendon.ContainsLocation(Xs))
-   {
-      CreateVector(tendon.GetSlope(Xs), ppSlope);
-   }
+   return GetTendonModel(segmentKey, ductIdx).GetSlope(Xs);
 }
 
 Float64 CBridgeAgentImp::GetMinimumRadiusOfCurvature(const CSegmentKey& segmentKey, DuctIndexType ductIdx) const
@@ -26522,11 +24725,9 @@ WBFL::Geometry::Point2d CBridgeAgentImp::GetSegmentTendonEccentricity(pgsTypes::
    ATLASSERT(IsZero(GetPrecamber(poi)));
 
    // get location of duct in girder section coordinates
-   CComPtr<IPoint2d> pntDuct;
-   GetSegmentDuctPoint(poi, ductIdx, &pntDuct);
+   auto pntDuct = GetSegmentDuctPoint(poi, ductIdx).value();
 
-   Float64 Xd, Yd;
-   pntDuct->Location(&Xd, &Yd);
+   auto [Xd,Yd] = pntDuct.GetLocation();
 
    Float64 Ytop = GetY(spType, intervalIdx, poi, pgsTypes::TopGirder);
 
@@ -26604,16 +24805,15 @@ Float64 CBridgeAgentImp::GetSegmentTendonAngularChange(const pgsPointOfInterest&
          }
       }
 
-      CComPtr<IVector3d> slope1, slope2;
-      GetSegmentTendonSlope(prevPoi, ductIdx, &slope1);
-      GetSegmentTendonSlope(poi, ductIdx, &slope2);
+      WBFL::Geometry::Vector3d slope1, slope2;
+      slope1 = GetSegmentTendonSlope(prevPoi, ductIdx);
+      slope2 = GetSegmentTendonSlope(poi, ductIdx);
 
       // if these assert, then prevPoi and/or poi is not on the duct... 
-      ATLASSERT(slope1);
-      ATLASSERT(slope2);
+      ATLASSERT(!slope1.IsZero());
+      ATLASSERT(!slope2.IsZero());
 
-      Float64 delta_alpha;
-      slope2->AngleBetween(slope1, &delta_alpha);
+      Float64 delta_alpha = slope2.AngleBetween(slope1);
 
       alpha += delta_alpha;
 
@@ -27615,14 +25815,12 @@ std::unique_ptr<WBFL::Math::CompositeFunction> CBridgeAgentImp::CreateDuctCenter
    return fnCenterline;
 }
 
-void CBridgeAgentImp::CreateDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CParabolicDuctGeometry& geometry,IPoint2dCollection** ppPoints) const
+std::vector<WBFL::Geometry::Point2d> CBridgeAgentImp::CreateDuctCenterlinePoints(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const CParabolicDuctGeometry& geometry) const
 {
    auto fnCenterline = CreateDuctCenterline(girderKey,pGirder,geometry);
    IndexType nFunctions = fnCenterline->GetFunctionCount();
 
-   CComPtr<IPoint2dCollection> points;
-   points.CoCreateInstance(CLSID_Point2dCollection);
-   points.CopyTo(ppPoints);
+   std::vector<WBFL::Geometry::Point2d> points;
 
    for ( IndexType fnIdx = 0; fnIdx < nFunctions; fnIdx++ )
    {
@@ -27633,32 +25831,13 @@ void CBridgeAgentImp::CreateDuctCenterline(const CGirderKey& girderKey, const CS
          Float64 x = xMin + i*(xMax-xMin)/10;
          Float64 y = fnCenterline->Evaluate(x);
 
-         CComPtr<IPoint2d> p;
-         p.CoCreateInstance(CLSID_Point2d);
-         p->Move(x,y);
-         points->Add(p);
+         WBFL::Geometry::Point2d p;
+         p.Move(x,y);
+         points.push_back(p);
       }
    }
-}
 
-void CBridgeAgentImp::CreateDuctCenterline(const CGirderKey& girderKey, const CSplicedGirderData* pGirder, const COffsetDuctGeometry& geometry,IPoint2dCollection** ppPoints) const
-{
-   ATLASSERT(*ppPoints != nullptr); // should contain the points from the duct that this duct offsets from
-
-   IndexType nPoints;
-   (*ppPoints)->get_Count(&nPoints);
-   for ( IndexType idx = 0; idx < nPoints; idx++ )
-   {
-      CComPtr<IPoint2d> point;
-      (*ppPoints)->get_Item(idx,&point);
-
-      Float64 x,y;
-      point->Location(&x,&y);
-      Float64 offset = geometry.GetOffset(x);
-      y += offset;
-
-      point->put_Y(y);
-   }
+   return points;
 }
 
 ////////////////////////////////////////////////////////////////////////
@@ -27740,27 +25919,23 @@ HRESULT CBridgeAgentImp::OnAnalysisTypeChanged()
    return S_OK;
 }
 
-void CBridgeAgentImp::GetAlignment(IAlignment** ppAlignment) const
+std::shared_ptr<const WBFL::COGO::Alignment> CBridgeAgentImp::GetAlignment() const
 {
    VALIDATE(BRIDGE);
-   HRESULT hr = m_BridgeGeometry->get_BridgeAlignment(ppAlignment);
-   ATLASSERT(SUCCEEDED(hr));
+   return m_BridgeGeometry->GetBridgeAlignment();
 }
 
-void CBridgeAgentImp::GetProfile(IProfile** ppProfile) const
+std::shared_ptr<const WBFL::COGO::Profile> CBridgeAgentImp::GetProfile() const
 {
-   CComPtr<IAlignment> alignment;
-   GetAlignment(&alignment);
-   HRESULT hr = alignment->GetProfile(CBridgeGeometryModelBuilder::ProfileID,ppProfile);
-   ATLASSERT(SUCCEEDED(hr));
-   ATLASSERT(*ppProfile != nullptr);
+   auto alignment = GetAlignment();
+   const auto profile = alignment->FindProfile(PGS::Roadway::RoadwayModelBuilder::ProfileID);
+   ATLASSERT(profile != nullptr);
+   return profile;
 }
 
-void CBridgeAgentImp::GetBarrierProperties(pgsTypes::TrafficBarrierOrientation orientation,IShapeProperties** props) const
+WBFL::Geometry::ShapeProperties CBridgeAgentImp::GetBarrierProperties(pgsTypes::TrafficBarrierOrientation orientation) const
 {
-   CComPtr<IShape> shape;
-   geomUtil::ConvertShape(GetRailingSystemModel(orientation).CreateShape().get(), &shape);
-   shape->get_ShapeProperties(props);
+   return GetRailingSystemModel(orientation).CreateShape()->GetProperties();
 }
 
 PoiIntervalKey CBridgeAgentImp::GetSectionPropertiesKey(IntervalIndexType intervalIdx,const pgsPointOfInterest& poi,pgsTypes::SectionPropertyType sectPropType) const
@@ -28005,7 +26180,7 @@ Float64 CBridgeAgentImp::GetHalfElevation(Float64 gdrHeight, Float64 deckThickne
    return -(half_depth - deckThickness);
 }
 
-HRESULT CBridgeAgentImp::GetSlabOverhangs(Float64 Xb,Float64* pLeft,Float64* pRight) const
+std::pair<Float64,Float64> CBridgeAgentImp::GetSlabOverhangs(Float64 Xb) const
 {
    Float64 station = ConvertBridgeLineToRouteCoordinate(Xb);
 
@@ -28032,10 +26207,8 @@ HRESULT CBridgeAgentImp::GetSlabOverhangs(Float64 Xb,Float64* pLeft,Float64* pRi
    GirderIDType leftGdrID  = ::GetSuperstructureMemberID(grpIdx,0);
    GirderIDType rightGdrID = ::GetSuperstructureMemberID(grpIdx,nGirders-1);
 
-   *pLeft = GetPlanGeometry().GetDeckOverhangAtStation(WBFL::GenericBridge::BridgeSide::Left, leftGdrID, station);
-   *pRight = GetPlanGeometry().GetDeckOverhangAtStation(WBFL::GenericBridge::BridgeSide::Right, rightGdrID, station);
-
-   return S_OK;
+   return { GetPlanGeometry().GetDeckOverhangAtStation(WBFL::GenericBridge::BridgeSide::Left, leftGdrID, station),
+            GetPlanGeometry().GetDeckOverhangAtStation(WBFL::GenericBridge::BridgeSide::Right, rightGdrID, station) };
 }
 
 std::shared_ptr<const WBFL::GenericBridge::GirderSection> CBridgeAgentImp::GetGirderSection(const pgsPointOfInterest& poi) const
@@ -28181,36 +26354,27 @@ void CBridgeAgentImp::CheckBridge()
 
    // Make sure support lines don't intersect
    // this can happen with really short, wide bridges with high skew angles
-   CComPtr<IBridgeGeometry> bridgeGeometry;
-   m_BridgeGeometry->QueryInterface(&bridgeGeometry);
    PierIndexType nPierLines; // these are "generic piers"... piers and temporary supports
-   bridgeGeometry->get_PierLineCount(&nPierLines);
-   CComPtr<IPierLine> prevPierLine;
-   bridgeGeometry->GetPierLine(0, &prevPierLine);
-   CComPtr<ILineSegment2d> line1, line2;
-   line1.CoCreateInstance(CLSID_LineSegment2d);
-   line2.CoCreateInstance(CLSID_LineSegment2d);
+   nPierLines = m_BridgeGeometry->GetPierLineCount();
+   auto prevPierLine = m_BridgeGeometry->GetPierLine(0);
+   WBFL::Geometry::LineSegment2d line1, line2;
 
-   CComPtr<IPoint2d> pntLeft1, pntRight1;
-   prevPierLine->get_LeftPoint(&pntLeft1);
-   prevPierLine->get_RightPoint(&pntRight1);
-   line1->ThroughPoints(pntLeft1, pntRight1);
+   WBFL::Geometry::Point2d pntLeft1, pntRight1;
+   pntLeft1 = prevPierLine->GetLeftPoint();
+   pntRight1 = prevPierLine->GetRightPoint();
+   line1.ThroughPoints(pntLeft1, pntRight1);
 
-   CComPtr<IGeomUtil2d> geomUtil;
-   geomUtil.CoCreateInstance(CLSID_GeomUtil);
    for (PierIndexType pierLineIdx = 1; pierLineIdx < nPierLines; pierLineIdx++)
    {
-      CComPtr<IPierLine> pierLine;
-      bridgeGeometry->GetPierLine(pierLineIdx, &pierLine);
+      auto pierLine = m_BridgeGeometry->GetPierLine(pierLineIdx);
 
-      CComPtr<IPoint2d> pntLeft2, pntRight2;
-      pierLine->get_LeftPoint(&pntLeft2);
-      pierLine->get_RightPoint(&pntRight2);
-      line2->ThroughPoints(pntLeft2, pntRight2);
+      WBFL::Geometry::Point2d pntLeft2, pntRight2;
+      pntLeft2 = pierLine->GetLeftPoint();
+      pntRight2 = pierLine->GetRightPoint();
+      line2.ThroughPoints(pntLeft2, pntRight2);
 
-      CComPtr<IPoint2d> pnt;
-      HRESULT result = geomUtil->SegSegIntersect(line1, line2, &pnt);
-      if (result == S_OK)
+      WBFL::Geometry::Point2d pnt;
+      if (WBFL::Geometry::GeometricOperations::Intersect(line1, line2, &pnt) == 1)
       {
          // the line segments intersect... there the pier lines cross... this is bad
          std::_tostringstream os;
@@ -28221,7 +26385,7 @@ void CBridgeAgentImp::CheckBridge()
 
       pntLeft1 = pntLeft2;
       pntRight1 = pntRight2;
-      line1->ThroughPoints(pntLeft1, pntRight1);
+      line1.ThroughPoints(pntLeft1, pntRight1);
       prevPierLine = pierLine;
    }
 
@@ -28270,22 +26434,6 @@ void CBridgeAgentImp::CheckBridge()
    }
 
    
-
-   // COGO model doesn't save correctly... fix this later
-//#if defined _DEBUG
-//   // Dumps the cogo model to a file so it can be viewed/debugged
-//   CComPtr<IStructuredSave2> save;
-//   save.CoCreateInstance(CLSID_StructuredSave2);
-//   save->Open(CComBSTR(_T("CogoModel.cogo")));
-//
-//   save->BeginUnit(CComBSTR(_T("Cogo")),1.0);
-//
-//   CComQIPtr<IStructuredStorage2> ss(m_CogoModel);
-//   ss->Save(save);
-//
-//   save->EndUnit();
-//   save->Close();
-//#endif // _DEBUG
 }
 
 SpanIndexType CBridgeAgentImp::GetSpanCount_Private() const
@@ -28353,18 +26501,16 @@ StrandIndexType CBridgeAgentImp::GetNextNumPermanentStrands(LPCTSTR strGirderNam
    return CPermanentStrandSequence(*pLib->GetGirderEntry(strGirderName)).GetNext(curNum);
 }
 
-void CBridgeAgentImp::ComputePermanentStrandIndices(const CSegmentKey& segmentKey, pgsTypes::StrandType strType, IIndexArray** permIndices) const
+std::vector<StrandIndexType> CBridgeAgentImp::ComputePermanentStrandIndices(const CSegmentKey& segmentKey, pgsTypes::StrandType strType) const
 {
    const GirderLibraryEntry* pGdrEntry = GetGirderLibraryEntry(segmentKey);
    auto config = GetSegmentConfiguration(segmentKey);
-   ComputePermanentStrandIndices(pGdrEntry->GetName().c_str(), config.PrestressConfig, strType, permIndices);
+   return ComputePermanentStrandIndices(pGdrEntry->GetName().c_str(), config.PrestressConfig, strType);
 }
 
-void CBridgeAgentImp::ComputePermanentStrandIndices(LPCTSTR strGirderName,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType strType, IIndexArray** permIndices) const
+std::vector<StrandIndexType> CBridgeAgentImp::ComputePermanentStrandIndices(LPCTSTR strGirderName,const PRESTRESSCONFIG& rconfig, pgsTypes::StrandType strType) const
 {
-   CComPtr<IIndexArray> permStrands;  // array index = permanent strand for each strand of type
-   permStrands.CoCreateInstance(CLSID_IndexArray);
-   ATLASSERT(permStrands);
+   std::vector<StrandIndexType> permStrands; // index of the permanent strand for each strand of the type
 
    GET_IFACE(ILibrary,pLib);
    const GirderLibraryEntry* pGdrEntry = pLib->GetGirderEntry(strGirderName);
@@ -28410,12 +26556,12 @@ void CBridgeAgentImp::ComputePermanentStrandIndices(LPCTSTR strGirderName,const 
          {
             if (strCnt==1)
             {
-               permStrands->Add(permIdc-1);
+               permStrands.push_back(permIdc-1);
             }
             else
             {
-               permStrands->Add(permIdc-2);
-               permStrands->Add(permIdc-1);
+               permStrands.push_back(permIdc-2);
+               permStrands.push_back(permIdc-1);
             }
          }
       }
@@ -28441,17 +26587,17 @@ void CBridgeAgentImp::ComputePermanentStrandIndices(LPCTSTR strGirderName,const 
          // if strand is filled, add its permanent index to the collection
          if (isFilled && strType==pgsTypes::Harped)
          {
-            permStrands->Add(permIdc-1);
+            permStrands.push_back(permIdc-1);
 
             if (strCnt==2)
             {
-               permStrands->Add(permIdc-2);
+               permStrands.push_back(permIdc-2);
             }
          }
       }
    }
 
-   permStrands.CopyTo(permIndices);
+   return permStrands;
 }
 
 bool CBridgeAgentImp::IsValidNumStrands(const CSegmentKey& segmentKey,pgsTypes::StrandType type,StrandIndexType curNum) const
@@ -28807,13 +26953,11 @@ Float64 CBridgeAgentImp::GetGirderAptTensionSide(const pgsPointOfInterest& poi,b
    {
       if (IsOnDuct(poi, ductIdx))
       {
-         CComPtr<IPoint2d> point;
-         GetGirderDuctPoint(poi, ductIdx, &point);
+         auto point = GetGirderDuctPoint(poi, ductIdx).value();
 
          IndexType nStrands = GetTendonStrandCount(girderKey, ductIdx);
 
-         Float64 y;
-         point->get_Y(&y);
+         Float64 y = point.Y();
 
          if ((bTensionTop && half_depth_elevation < y) || (!bTensionTop && y <= half_depth_elevation))
          {
@@ -28847,13 +26991,11 @@ Float64 CBridgeAgentImp::GetSegmentAptTensionSide(const pgsPointOfInterest& poi,
    {
       if (IsOnDuct(poi))
       {
-         CComPtr<IPoint2d> point;
-         GetSegmentDuctPoint(poi, ductIdx, &point);
+         auto point = GetSegmentDuctPoint(poi, ductIdx).value();
 
          IndexType nStrands = GetTendonStrandCount(segmentKey, ductIdx);
 
-         Float64 y;
-         point->get_Y(&y);
+         Float64 y = point.Y();
 
          if ((bTensionTop && half_depth_elevation < y) || (!bTensionTop && y <= half_depth_elevation))
          {
@@ -29013,10 +27155,8 @@ void CBridgeAgentImp::GetDeckMatData(const pgsPointOfInterest& poi,pgsTypes::Dec
 
          Float64 pierStation = GetPierStation(nmRebarData.PierIdx);
          
-         CComPtr<IAngle> objSkewAngle;
-         GetPierSkew(nmRebarData.PierIdx,&objSkewAngle);
-         Float64 skewAngle;
-         objSkewAngle->get_Value(&skewAngle);
+         auto objSkewAngle = GetPierSkew(nmRebarData.PierIdx);
+         Float64 skewAngle = objSkewAngle.GetValue();
 
          Float64 stationAdjustment = offset*tan(skewAngle);
 
@@ -29133,76 +27273,57 @@ WBFL::Geometry::ShapeProperties CBridgeAgentImp::GetShapeProperties(pgsTypes::Se
    return props.Section ? CGirderSectionCalculator::CalculateProperties(props, Ecgdr) : props.ShapeProps; // there isn't a section in a pier without continuity
 }
 
-void CBridgeAgentImp::GetSlabEdgePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetSlabEdgePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE(BRIDGE);
-
-   CreatePoint(GetPlanGeometry().GetDeckEdgePoint(side, station, GetCutDirection(direction)), point);
-
-   if ( pcType == pgsTypes::pcGlobal )
-   {
-      (*point)->Offset(m_DeltaX,m_DeltaY);
-   }
+   return ToPlanCoordinates(GetPlanGeometry().GetDeckEdgePoint(side, station, direction), pcType);
 }
 
-void CBridgeAgentImp::GetSlabEdgePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const
+WBFL::Geometry::Point3d CBridgeAgentImp::GetSlabEdgePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE(BRIDGE);
 
-   CComPtr<IPoint2d> pnt2d;
-   GetSlabEdgePoint(station,direction,side,pcType,&pnt2d);
+   auto pnt2d = GetSlabEdgePoint(station,direction,side,pcType);
 
-   Float64 x,y;
-   pnt2d->Location(&x,&y);
+   auto [x,y] = pnt2d.GetLocation();
 
    Float64 normal_station,offset;
    GetStationAndOffset(pcType,pnt2d,&normal_station,&offset);
 
    Float64 elev = GetElevation(normal_station,offset);
 
-   CComPtr<IPoint3d> pnt3d;
-   pnt3d.CoCreateInstance(CLSID_Point3d);
-   pnt3d->Move(x,y,elev);
+   WBFL::Geometry::Point3d pnt3d;
+   pnt3d.Move(x,y,elev);
 
-   (*point) = pnt3d;
-   (*point)->AddRef();
+   return pnt3d;
 }
 
-void CBridgeAgentImp::GetCurbLinePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint2d** point) const
+WBFL::Geometry::Point2d CBridgeAgentImp::GetCurbLinePoint(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE(BRIDGE);
 
-   const auto curb = GetPlanGeometry().GetCurbOffset(side, WBFL::GenericBridgeTools::BridgePlanGeometry::CurbLine::Roadway, station, GetCutDirection(direction));
+   const auto curb = GetPlanGeometry().GetCurbOffset(side, WBFL::GenericBridgeTools::BridgePlanGeometry::CurbLine::Roadway, station, direction);
    const auto alignment = m_pBridgeModel->GetGeometry().GetBridgeAlignment();
-   CreatePoint(alignment->LocatePoint(curb.Station, WBFL::COGO::OffsetType::AlongDirection, curb.Offset, GetCutDirection(direction).value_or(alignment->GetNormal(curb.Station))), point);
-
-   if ( pcType == pgsTypes::pcGlobal )
-   {
-      (*point)->Offset(m_DeltaX,m_DeltaY);
-   }
+   return ToPlanCoordinates(alignment->LocatePoint(curb.Station, WBFL::COGO::OffsetType::AlongDirection, curb.Offset, direction.value_or(alignment->GetNormal(curb.Station))), pcType);
 }
 
-void CBridgeAgentImp::GetCurbLinePoint(Float64 station, IDirection* direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType,IPoint3d** point) const
+WBFL::Geometry::Point3d CBridgeAgentImp::GetCurbLinePoint3d(Float64 station, const std::optional<WBFL::COGO::Direction>& direction,WBFL::GenericBridge::BridgeSide side,pgsTypes::PlanCoordinateType pcType) const
 {
    VALIDATE(BRIDGE);
 
-   CComPtr<IPoint2d> pnt2d;
-   GetCurbLinePoint(station,direction,side,pcType,&pnt2d);
+   auto pnt2d = GetCurbLinePoint(station,direction,side,pcType);
 
-   Float64 x,y;
-   pnt2d->Location(&x,&y);
+   auto [x,y] = pnt2d.GetLocation();
 
    Float64 normal_station,offset;
    GetStationAndOffset(pcType,pnt2d,&normal_station,&offset);
 
    Float64 elev = GetElevation(normal_station,offset);
 
-   CComPtr<IPoint3d> pnt3d;
-   pnt3d.CoCreateInstance(CLSID_Point3d);
-   pnt3d->Move(x,y,elev);
+   WBFL::Geometry::Point3d pnt3d;
+   pnt3d.Move(x,y,elev);
 
-   (*point) = pnt3d;
-   (*point)->AddRef();
+   return pnt3d;
 }
 
 SegmentIndexType CBridgeAgentImp::GetSegmentIndex(const CSplicedGirderData* pGirder,Float64 Xb) const
@@ -29228,7 +27349,7 @@ SegmentIndexType CBridgeAgentImp::GetSegmentIndex(const CSplicedGirderData* pGir
    return INVALID_INDEX;
 }
 
-SegmentIndexType CBridgeAgentImp::GetSegmentIndex(const CGirderKey& girderKey,ILine2d* pLine,IPoint2d** ppIntersection) const
+std::pair<SegmentIndexType,WBFL::Geometry::Point2d> CBridgeAgentImp::GetSegmentIndex(const CGirderKey& girderKey,const WBFL::Geometry::Line2d& line) const
 {
    // Finds where a line intersections a girder line. Returns the index of the segment that is intersected
    // as well as the intersection point
@@ -29236,27 +27357,19 @@ SegmentIndexType CBridgeAgentImp::GetSegmentIndex(const CGirderKey& girderKey,IL
    SegmentIndexType nSegments = GetSegmentCount(girderKey);
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
    {
-      CComPtr<IGirderLine> girderLine;
-      GetGirderLine(CSegmentKey(girderKey,segIdx),&girderLine);
+      auto girderLine = GetGirderLine(CSegmentKey(girderKey,segIdx));
 
-      CComPtr<IPath> path;
-      girderLine->get_Path(&path);
+      auto path = girderLine->GetPath();
 
-      CComPtr<IPoint2d> pntNearest;
-      girderLine->get_EndPoint(etStart,&pntNearest);
+      auto pntNearest = girderLine->GetEndPoint(WBFL::COGO::EndType::Start);
 
-      VARIANT_BOOL bProjectBack  = (segIdx == 0           ? VARIANT_TRUE : VARIANT_FALSE);
-      VARIANT_BOOL bProjectAhead = (segIdx == nSegments-1 ? VARIANT_TRUE : VARIANT_FALSE);
-
-      HRESULT hr = path->IntersectEx(pLine,pntNearest,bProjectBack,bProjectAhead,ppIntersection);
-      if ( SUCCEEDED(hr) )
-      {
-         return segIdx;
-      }
+      const bool bProjectBack  = segIdx == 0;
+      const bool bProjectAhead = segIdx == nSegments-1;
+      const auto [found, point] = path->Intersect(line, pntNearest, bProjectBack, bProjectAhead);
+      if (found) return { segIdx, point };
    }
 
-   (*ppIntersection) = nullptr;
-   return INVALID_INDEX;
+   return { INVALID_INDEX, WBFL::Geometry::Point2d() };
 }
 
 SpanIndexType CBridgeAgentImp::GetSpanIndex(Float64 Xb) const
@@ -29322,38 +27435,31 @@ const WBFL::GenericBridge::RailingSystem& CBridgeAgentImp::GetRailingSystemModel
    return *railing;
 }
 
-void CBridgeAgentImp::GetGirderLine(const CSegmentKey& segmentKey,IGirderLine** ppGirderLine) const
+std::shared_ptr<const WBFL::COGO::GirderLine> CBridgeAgentImp::GetGirderLine(const CSegmentKey& segmentKey) const
 {
    VALIDATE(BRIDGE);
-   HRESULT hr = m_BridgeGeometry->FindGirderLine(::GetGirderSegmentLineID(GetExistingSegment(segmentKey)), ppGirderLine);
-   ATLASSERT(SUCCEEDED(hr));
+   return m_BridgeGeometry->FindGirderLine(::GetGirderSegmentLineID(GetExistingSegment(segmentKey)));
 }
 
-void CBridgeAgentImp::GetTemporarySupportLine(SupportIndexType tsIdx,IPierLine** ppPierLine) const
+std::shared_ptr<const WBFL::COGO::PierLine> CBridgeAgentImp::GetTemporarySupportLine(SupportIndexType tsIdx) const
 {
    VALIDATE(BRIDGE);
-
-   CComPtr<IBridgeGeometry> bridgeGeometry;
-   m_BridgeGeometry->QueryInterface(&bridgeGeometry);
 
    PierIDType pierID = ::GetTempSupportLineID(tsIdx);
 
-   bridgeGeometry->FindPierLine(pierID,ppPierLine);
+   return m_BridgeGeometry->FindPierLine(pierID);
 }
 
-void CBridgeAgentImp::GetPierLine(PierIndexType pierIdx,IPierLine** ppPierLine) const
+std::shared_ptr<const WBFL::COGO::PierLine> CBridgeAgentImp::GetPierLine(PierIndexType pierIdx) const
 {
    VALIDATE(BRIDGE);
 
-   CComPtr<IBridgeGeometry> bridgeGeometry;
-   m_BridgeGeometry->QueryInterface(&bridgeGeometry);
-
    PierIDType pierID = ::GetPierLineID(pierIdx);
 
-   bridgeGeometry->FindPierLine(pierID,ppPierLine);
+   return m_BridgeGeometry->FindPierLine(pierID);
 }
 
-void CBridgeAgentImp::GetSupports(const CSegmentKey& segmentKey, IPierLine** ppStartLine, IPierLine** ppEndLine) const
+std::pair<std::shared_ptr<const WBFL::COGO::PierLine>,std::shared_ptr<const WBFL::COGO::PierLine>> CBridgeAgentImp::GetSupports(const CSegmentKey& segmentKey) const
 {
    GET_IFACE(IBridgeDescription, pIBridgeDesc);
    const CPrecastSegmentData* pSegment = pIBridgeDesc->GetPrecastSegmentData(segmentKey);
@@ -29365,23 +27471,8 @@ void CBridgeAgentImp::GetSupports(const CSegmentKey& segmentKey, IPierLine** ppS
    pSegment->GetSupport(pgsTypes::metStart, &pStartPier, &pStartTS);
    pSegment->GetSupport(pgsTypes::metEnd, &pEndPier, &pEndTS);
 
-   if (pStartPier)
-   {
-      GetPierLine(pStartPier->GetIndex(), ppStartLine);
-   }
-   else
-   {
-      GetTemporarySupportLine(pStartTS->GetIndex(), ppStartLine);
-   }
-
-   if (pEndPier)
-   {
-      GetPierLine(pEndPier->GetIndex(), ppEndLine);
-   }
-   else
-   {
-      GetTemporarySupportLine(pEndTS->GetIndex(), ppEndLine);
-   }
+   return { pStartPier ? GetPierLine(pStartPier->GetIndex()) : GetTemporarySupportLine(pStartTS->GetIndex()),
+      pEndPier ? GetPierLine(pEndPier->GetIndex()) : GetTemporarySupportLine(pEndTS->GetIndex()) };
 }
 
 const GirderLibraryEntry* CBridgeAgentImp::GetGirderLibraryEntry(const CGirderKey& girderKey) const
@@ -29530,7 +27621,7 @@ INCREMENTALRELAXATIONDETAILS CBridgeAgentImp::GetIncrementalRelaxationDetails(Fl
    return details;
 }
 
-bool CBridgeAgentImp::GirderLineIntersect(const CGirderKey& girderKey,ILine2d* pLine,SegmentIndexType segIdxHint,SegmentIndexType* pSegIdx,Float64* pXs) const
+bool CBridgeAgentImp::GirderLineIntersect(const CGirderKey& girderKey,const WBFL::Geometry::Line2d& pLine,SegmentIndexType segIdxHint,SegmentIndexType* pSegIdx,Float64* pXs) const
 {
    ASSERT_GIRDER_KEY(girderKey);
    // First try the hint... if it is right, we are done fast
@@ -29578,29 +27669,25 @@ bool CBridgeAgentImp::GirderLineIntersect(const CGirderKey& girderKey,ILine2d* p
    return false;
 }
 
-bool CBridgeAgentImp::SegmentLineIntersect(const CSegmentKey& segmentKey,ILine2d* pLine,Float64* pXs) const
+bool CBridgeAgentImp::SegmentLineIntersect(const CSegmentKey& segmentKey,const WBFL::Geometry::Line2d& pLine,Float64* pXs) const
 {
    ASSERT_SEGMENT_KEY(segmentKey);
 
    VALIDATE(BRIDGE); // the C4309 warning is because of the line number
 
-   CComPtr<IGirderLine> girderLine;
-   GetGirderLine(segmentKey,&girderLine);
+   auto girderLine = GetGirderLine(segmentKey);
 
-   CComPtr<IPath> path;
-   girderLine->get_Path(&path);
+   auto path = girderLine->GetPath();
 
-   CComPtr<IPoint2d> pntStartOfSegment;
-   girderLine->get_EndPoint(etStart,&pntStartOfSegment);
+   auto pntStartOfSegment = girderLine->GetEndPoint(WBFL::COGO::EndType::Start);
 
-   CComPtr<IPoint2d> pnt;
-   HRESULT hr = path->IntersectEx(pLine,pntStartOfSegment,VARIANT_FALSE,VARIANT_FALSE,&pnt);
-   if ( FAILED(hr) )
+   const auto [found, pnt] = path->Intersect(pLine, pntStartOfSegment, false, false);
+   if (!found)
    {
       return false;
    }
 
-   pntStartOfSegment->DistanceEx(pnt,pXs);
+   *pXs = pntStartOfSegment.Distance(pnt);
 
    return true;
 }
@@ -29754,20 +27841,20 @@ Float64 CBridgeAgentImp::ComputePierDiaphragmWidth(PierIndexType pierIdx,pgsType
       // Since the girders need not be parallel, each girder can have a different intersection
       // angle with the pier. For this reason, we have to compute the bearing offset and
       // support width normal to the pier uniquely for each girder.
-      CComPtr<IAngle> objSegAngle;
+      WBFL::COGO::Angle objSegAngle;
       Float64 segAngle;
       if ( pierFace == pgsTypes::Back || (pierFace == pgsTypes::Ahead && pPier->IsInteriorPier() && !IsSegmentContinuousOverPier(pPier->GetSegmentConnectionType())) )
       {
          brgOffset = GetSegmentEndBearingOffset(segmentKey);
-         GetSegmentAngle(segmentKey, pgsTypes::metEnd, &objSegAngle);
-         objSegAngle->get_Value(&segAngle);
+         objSegAngle = GetSegmentAngle(segmentKey, pgsTypes::metEnd);
+         segAngle = objSegAngle.GetValue();
          segAngle -= PI_OVER_2;
       }
       else
       {
          brgOffset = GetSegmentStartBearingOffset(segmentKey);
-         GetSegmentAngle(segmentKey, pgsTypes::metStart, &objSegAngle);
-         objSegAngle->get_Value(&segAngle);
+         objSegAngle = GetSegmentAngle(segmentKey, pgsTypes::metStart);
+         segAngle = objSegAngle.GetValue();
          segAngle -= PI_OVER_2;
       }
 
@@ -29921,20 +28008,20 @@ Float64 CBridgeAgentImp::ComputePierDiaphragmWidth(const CPierData2& pierData, p
       // Since the girders need not be parallel, each girder can have a different intersection
       // angle with the pier. For this reason, we have to compute the bearing offset and
       // support width normal to the pier uniquely for each girder.
-      CComPtr<IAngle> objSegAngle;
+      WBFL::COGO::Angle objSegAngle;
       Float64 segAngle;
       if ( pierFace == pgsTypes::Back || (pierFace == pgsTypes::Ahead && pierData.IsInteriorPier() && !IsSegmentContinuousOverPier(pierData.GetSegmentConnectionType())) )
       {
          brgOffset = GetSegmentEndBearingOffset(segmentKey);
-         GetSegmentAngle(segmentKey, pgsTypes::metEnd, &objSegAngle);
-         objSegAngle->get_Value(&segAngle);
+         objSegAngle = GetSegmentAngle(segmentKey, pgsTypes::metEnd);
+         segAngle = objSegAngle.GetValue();
          segAngle -= PI_OVER_2;
       }
       else
       {
          brgOffset = GetSegmentStartBearingOffset(segmentKey);
-         GetSegmentAngle(segmentKey, pgsTypes::metStart, &objSegAngle);
-         objSegAngle->get_Value(&segAngle);
+         objSegAngle = GetSegmentAngle(segmentKey, pgsTypes::metStart);
+         segAngle = objSegAngle.GetValue();
          segAngle -= PI_OVER_2;
       }
 
@@ -30122,8 +28209,7 @@ void CBridgeAgentImp::ValidateGirderTopChordElevationADimInput(const CGirderKey&
       const CSegmentKey& segmentKey(pSegment->GetSegmentKey());
 
       // get (X,Y), Station/Offset, and Elevation at bearing locations
-      CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-      GetSegmentEndPoints(segmentKey, pgsTypes::pcLocal, &pntPier1, &pntEnd1, &pntBrg1, &pntBrg2, &pntEnd2, &pntPier2);
+      auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = GetSegmentEndPoints(segmentKey, pgsTypes::pcLocal);
       Float64 startStation, startOffset;
       GetStationAndOffset(pgsTypes::pcLocal,pntBrg1, &startStation, &startOffset);
       Float64 startProfileElevation = GetElevation(startStation, startOffset);
@@ -30219,8 +28305,7 @@ void CBridgeAgentImp::ValidateGirderTopChordElevationDirectHaunchInput(const CGi
       bool bAtEndBrg = nullptr != pPier && pPier->IsBoundaryPier();
 
       // Get (X,Y), Station/Offset, and Elevation at control points
-      CComPtr<IPoint2d> pntPierStart,pntEndStart,pntBrgStart,pntBrgEnd,pntEndEnd,pntPierEnd;
-      GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,&pntPierStart,&pntEndStart,&pntBrgStart,&pntBrgEnd,&pntEndEnd,&pntPierEnd);
+      auto [pntPierStart, pntEndStart, pntBrgStart, pntBrgEnd, pntEndEnd, pntPierEnd] = GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal);
 
       Float64 startStation,startOffset;
       if (bAtStartBrg)

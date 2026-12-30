@@ -25,6 +25,12 @@
 #include "BridgeHelpers.h"
 #include "DeckEdgeBuilder.h"
 #include <PsgLib/BridgeDescription2.h>
+#include <CoordGeom/CoordGeom.h>
+#include <array>
+
+using WBFL::COGO::EndType;
+using WBFL::COGO::SideType;
+using WBFL::COGO::TransverseEdgeType;
 
 namespace
 {
@@ -36,98 +42,81 @@ CDeckBoundaryBuilder::CDeckBoundaryBuilder(const CBridgeDescription2& bridgeDesc
 {
 }
 
-void CDeckBoundaryBuilder::AddBoundary(IBridgeGeometry* pGeometry, ICogoEngine* pCogoEngine) const
+void CDeckBoundaryBuilder::AddBoundary(WBFL::COGO::BridgeFramingGeometry& geometry) const
 {
    const auto& deck = *m_BridgeDesc.GetDeckDescription();
    if (!IsAdjustableWidthDeck(deck.GetDeckType()))
    {
-      CComPtr<IPath> left, right;
-      left.CoCreateInstance(CLSID_Path);
-      right.CoCreateInstance(CLSID_Path);
-      CComQIPtr<ILocate2> locate(pCogoEngine);
+      auto left = WBFL::COGO::Path::Create();
+      auto right = WBFL::COGO::Path::Create();
       for (GroupIndexType grpIdx = 0; grpIdx < m_BridgeDesc.GetGirderGroupCount(); grpIdx++)
       {
          const auto& group = *m_BridgeDesc.GetGirderGroup(grpIdx);
          for (SegmentIndexType segIdx = 0; segIdx < group.GetGirder(0)->GetSegmentCount(); segIdx++)
          {
-            AddGirderEdge(pGeometry, locate, CSegmentKey(grpIdx, 0, segIdx), true, left);
-            AddGirderEdge(pGeometry, locate, CSegmentKey(grpIdx, group.GetGirderCount() - 1, segIdx), false, right);
+            AddGirderEdge(geometry, CSegmentKey(grpIdx, 0, segIdx), true, *left);
+            AddGirderEdge(geometry, CSegmentKey(grpIdx, group.GetGirderCount() - 1, segIdx), false, *right);
          }
       }
-      AddEdges(pGeometry, left, right);
+      AddEdges(geometry, left, right);
    }
    else if (deck.DeckEdgePoints.size() == 1)
    {
-      AddParallelEdges(pGeometry);
+      AddParallelEdges(geometry);
    }
    else
    {
-      CComPtr<IAlignment> alignment;
-      pGeometry->get_BridgeAlignment(&alignment);
-      CComPtr<IPath> left, right;
-      CDeckEdgeBuilder().BuildDeckEdges(&m_BridgeDesc, pCogoEngine, alignment, &left, &right);
-      AddEdges(pGeometry, left, right);
+      const auto [left, right] = CDeckEdgeBuilder().BuildDeckEdges(&m_BridgeDesc, geometry.GetBridgeAlignment());
+      AddEdges(geometry, left, right);
    }
 
-   CComPtr<ISimpleDeckBoundaryFactory> factory;
-   factory.CoCreateInstance(CLSID_SimpleDeckBoundaryFactory);
-   factory->put_TransverseEdgeID(etStart, ::GetPierLineID(0));
-   factory->put_TransverseEdgeType(etStart, setPier);
-   factory->put_TransverseEdgeID(etEnd, ::GetPierLineID(m_BridgeDesc.GetPierCount() - 1));
-   factory->put_TransverseEdgeType(etEnd, setPier);
-   factory->put_EdgeID(stLeft, LeftEdgeID);
-   factory->put_EdgeID(stRight, RightEdgeID);
-   pGeometry->AddDeckBoundaryFactory(factory);
+   auto factory = std::make_shared<WBFL::COGO::SimpleDeckBoundaryFactory>();
+   factory->SetTransverseEdgeID(EndType::Start, ::GetPierLineID(0));
+   factory->SetTransverseEdgeType(EndType::Start, TransverseEdgeType::Pier);
+   factory->SetTransverseEdgeID(EndType::End, ::GetPierLineID(m_BridgeDesc.GetPierCount() - 1));
+   factory->SetTransverseEdgeType(EndType::End, TransverseEdgeType::Pier);
+   factory->SetEdgeID(SideType::Left, LeftEdgeID);
+   factory->SetEdgeID(SideType::Right, RightEdgeID);
+   geometry.SetDeckBoundaryFactory(factory);
 }
 
 // The edges are parallel to the alignment
-void CDeckBoundaryBuilder::AddParallelEdges(IBridgeGeometry* pGeometry) const
+void CDeckBoundaryBuilder::AddParallelEdges(WBFL::COGO::BridgeFramingGeometry& geometry) const
 {
    const auto& point = m_BridgeDesc.GetDeckDescription()->DeckEdgePoints.front();
    const Float64 origin = point.MeasurementType == pgsTypes::omtAlignment ? 0.0 : m_BridgeDesc.GetAlignmentOffset(); // or measured from the bridge line
-   IDType alignmentID;
-   pGeometry->get_BridgeAlignmentID(&alignmentID);
    for (const auto& [id, offset] : { std::make_pair(LeftEdgeID, origin - point.LeftEdge), std::make_pair(RightEdgeID, origin + point.RightEdge) })
    {
-      CComPtr<IAlignmentOffsetLayoutLineFactory> factory;
-      factory.CoCreateInstance(CLSID_AlignmentOffsetLayoutLineFactory);
-      factory->put_AlignmentID(alignmentID);
-      factory->put_LayoutLineID(id);
-      factory->put_Offset(offset);
-      pGeometry->AddLayoutLineFactory(factory);
+      auto factory = std::make_shared<WBFL::COGO::AlignmentOffsetLayoutLineFactory>();
+      factory->SetAlignmentID(geometry.GetBridgeAlignmentID());
+      factory->SetLayoutLineID(id);
+      factory->SetOffset(offset);
+      geometry.AddLayoutLineFactory(factory);
    }
 }
 
-void CDeckBoundaryBuilder::AddEdges(IBridgeGeometry* pGeometry, IPath* pLeft, IPath* pRight) const
+void CDeckBoundaryBuilder::AddEdges(WBFL::COGO::BridgeFramingGeometry& geometry, std::shared_ptr<WBFL::COGO::Path> left, std::shared_ptr<WBFL::COGO::Path> right) const
 {
-   CComPtr<ISimpleLayoutLineFactory> factory;
-   factory.CoCreateInstance(CLSID_SimpleLayoutLineFactory);
-   factory->AddPath(LeftEdgeID, pLeft);
-   factory->AddPath(RightEdgeID, pRight);
-   pGeometry->AddLayoutLineFactory(factory);
+   auto factory = std::make_shared<WBFL::COGO::SimpleLayoutLineFactory>();
+   factory->AddPath(LeftEdgeID, left);
+   factory->AddPath(RightEdgeID, right);
+   geometry.AddLayoutLineFactory(factory);
 }
 
 // The edge is straight between the ends of a segment
-void CDeckBoundaryBuilder::AddGirderEdge(IBridgeGeometry* pGeometry, ILocate2* pLocate, const CSegmentKey& segmentKey, bool isLeft, IPath* pPath) const
+void CDeckBoundaryBuilder::AddGirderEdge(WBFL::COGO::BridgeFramingGeometry& geometry, const CSegmentKey& segmentKey, bool isLeft, WBFL::COGO::Path& path) const
 {
    using Bias = WBFL::GenericBridge::SectionBias;
    const auto& segment = m_Bridge.GetMember(::GetSuperstructureMemberID(segmentKey)).GetSegment(segmentKey.segmentIndex);
-   CComPtr<IGirderLine> girderLine;
-   pGeometry->FindGirderLine(::GetGirderSegmentLineID(segmentKey), &girderLine);
-   CComPtr<IDirection> direction, normal;
-   girderLine->get_Direction(&direction);
-   direction->Increment(CComVariant(PI_OVER_2), &normal);
+   const auto girderLine = geometry.FindGirderLine(::GetGirderSegmentLineID(segmentKey));
+   const auto normal = girderLine->GetDirection().IncrementBy(PI_OVER_2);
 
-   std::array<CComPtr<IPoint2d>, 2> points;
-   for (const auto end : { etStart, etEnd })
+   std::array<WBFL::Geometry::Point2d, 2> points;
+   for (const auto end : { EndType::Start, EndType::End })
    {
-      const auto width = segment.CreateGirderSection(end == etStart ? 0.0 : segment.GetLength(), end == etStart ? Bias::Right : Bias::Left)->GetTopWidth();
-      CComPtr<IPoint2d> center;
-      girderLine->get_PierPoint(end, &center);
-      pLocate->ByDistDir(center, isLeft ? width.Left : -width.Right, CComVariant(normal), 0.0, &points[end]);
+      const auto isStart = end == EndType::Start;
+      const auto width = segment.CreateGirderSection(isStart ? 0.0 : segment.GetLength(), isStart ? Bias::Right : Bias::Left)->GetTopWidth();
+      points[+end] = WBFL::COGO::COGO::LocateByDistanceAndDirection(girderLine->GetPierPoint(end), isLeft ? width.Left : -width.Right, normal, 0.0);
    }
-   CComPtr<IPathSegment> edge;
-   edge.CoCreateInstance(CLSID_PathSegment);
-   edge->ThroughPoints(points[etStart], points[etEnd]);
-   pPath->Add(CComQIPtr<IPathElement>(edge));
+   path.AddPathElement(WBFL::COGO::PathSegment::Create(points[+EndType::Start], points[+EndType::End]));
 }

@@ -266,9 +266,8 @@ void CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CStrin
          dval = WBFL::Units::ConvertFromSysUnits(dval, WBFL::Units::Measure::Inch);
          pd.Station(dval);
 
-         CComPtr<IAngle> angle;
-         pBridge->GetPierSkew(ip, &angle);
-         angle->get_Value(&dval);
+         auto angle = pBridge->GetPierSkew(ip);
+         dval = angle.GetValue();
          dval = WBFL::Units::ConvertFromSysUnits(dval, WBFL::Units::Measure::Radian);
          pd.Skew(dval);
 
@@ -390,8 +389,7 @@ void CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CStrin
          gd.GirderLength(dval);
 
          // Station and offset of girder line ends
-         CComPtr<IPoint2d> pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2;
-         pGirder->GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,&pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2);
+         auto [pntPier1, pntEnd1, pntBrg1, pntBrg2, pntEnd2, pntPier2] = pGirder->GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal);
 
          Float64 startStation, startOffset, endStation, endOffset;
          pAlignment->GetStationAndOffset(pgsTypes::pcLocal,pntPier1,&startStation,&startOffset);
@@ -627,17 +625,14 @@ void CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CStrin
 
          KDOT::GirderDataType::StraightStrandCoordinates_sequence strCoords;
 
-         CComPtr<IPoint2dCollection> strPoints;
-         pStrandGeom->GetStrandPositions(mid_poi, pgsTypes::Straight, &strPoints);
+         auto strPoints = pStrandGeom->GetStrandPositions(mid_poi, pgsTypes::Straight);
 
          StrandIndexType sicnt;
-         strPoints->get_Count(&sicnt);
+         sicnt = strPoints.size();
          for(StrandIndexType istrand=0; istrand<sicnt; istrand++)
          {
-            CComPtr<IPoint2d> strPoint;
-            strPoints->get_Item(istrand, &strPoint);
-            Float64 x, y;
-            strPoint->Location(&x, &y);
+            auto strPoint = strPoints[istrand];
+            auto [x,y] = strPoint.GetLocation();
             y += Hg; // strands in pgsuper measured from top, we want from bottom
             x = WBFL::Units::ConvertFromSysUnits(x, WBFL::Units::Measure::Inch);
             y = WBFL::Units::ConvertFromSysUnits(y, WBFL::Units::Measure::Inch);
@@ -695,16 +690,13 @@ void CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CStrin
          // coords at ends
          KDOT::GirderDataType::HarpedStrandCoordinatesAtEnds_sequence heCoords;
 
-         CComPtr<IPoint2dCollection> hePoints;
-         pStrandGeom->GetStrandPositions(end_poi, pgsTypes::Harped, &hePoints);
+         auto hePoints = pStrandGeom->GetStrandPositions(end_poi, pgsTypes::Harped);
 
-         hePoints->get_Count(&sicnt);
+         sicnt = hePoints.size();
          for(StrandIndexType istrand=0; istrand<sicnt; istrand++)
          {
-            CComPtr<IPoint2d> hePoint;
-            hePoints->get_Item(istrand, &hePoint);
-            Float64 x, y;
-            hePoint->Location(&x, &y);
+            auto hePoint = hePoints[istrand];
+            auto [x,y] = hePoint.GetLocation();
             y += Hg; // strands in pgsuper measured from top, we want from bottom
             x = WBFL::Units::ConvertFromSysUnits(x, WBFL::Units::Measure::Inch);
             y = WBFL::Units::ConvertFromSysUnits(y, WBFL::Units::Measure::Inch);
@@ -719,16 +711,13 @@ void CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CStrin
          // coords at HP
          KDOT::GirderDataType::HarpedStrandCoordinatesAtHP_sequence hpCoords;
 
-         CComPtr<IPoint2dCollection> hpPoints;
-         pStrandGeom->GetStrandPositions(mid_poi, pgsTypes::Harped, &hpPoints);
+         auto hpPoints = pStrandGeom->GetStrandPositions(mid_poi, pgsTypes::Harped);
 
-         hpPoints->get_Count(&sicnt);
+         sicnt = hpPoints.size();
          for(StrandIndexType istrand=0; istrand<sicnt; istrand++)
          {
-            CComPtr<IPoint2d> hpPoint;
-            hpPoints->get_Item(istrand, &hpPoint);
-            Float64 x, y;
-            hpPoint->Location(&x, &y);
+            auto hpPoint = hpPoints[istrand];
+            auto [x,y] = hpPoint.GetLocation();
             y += Hg; // strands in pgsuper measured from top, we want from bottom
             x = WBFL::Units::ConvertFromSysUnits(x, WBFL::Units::Measure::Inch);
             y = WBFL::Units::ConvertFromSysUnits(y, WBFL::Units::Measure::Inch);
@@ -746,16 +735,13 @@ void CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CStrin
 
          KDOT::GirderDataType::TemporaryStrandCoordinates_sequence tmpCoords;
 
-         CComPtr<IPoint2dCollection> tmpPoints;
-         pStrandGeom->GetStrandPositions(mid_poi, pgsTypes::Temporary, &tmpPoints);
+         auto tmpPoints = pStrandGeom->GetStrandPositions(mid_poi, pgsTypes::Temporary);
 
-         tmpPoints->get_Count(&sicnt);
+         sicnt = tmpPoints.size();
          for(StrandIndexType istrand=0; istrand<sicnt; istrand++)
          {
-            CComPtr<IPoint2d> tmpPoint;
-            tmpPoints->get_Item(istrand, &tmpPoint);
-            Float64 x, y;
-            tmpPoint->Location(&x, &y);
+            auto tmpPoint = tmpPoints[istrand];
+            auto [x,y] = tmpPoint.GetLocation();
             y += Hg; // strands in pgsuper measured from top, we want from bottom
             x = WBFL::Units::ConvertFromSysUnits(x, WBFL::Units::Measure::Inch);
             y = WBFL::Units::ConvertFromSysUnits(y, WBFL::Units::Measure::Inch);
@@ -892,8 +878,8 @@ void CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CStrin
          // This is different than normal PGSuper POI's
          // &pntPier1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntPier2
          Float64 distFromPierToPier, distFromPierToStartGdr, distFromPierToStartBrg, distFromPierToEndBrg;
-         pntPier1->DistanceEx(pntPier2, &distFromPierToPier);
-         pntPier1->DistanceEx(pntBrg2, &distFromPierToEndBrg);
+         distFromPierToPier = pntPier1.Distance(pntPier2);
+         distFromPierToEndBrg = pntPier1.Distance(pntBrg2);
 
          distFromPierToStartBrg = pBridge->GetSegmentStartBearingOffset(segmentKey);
          distFromPierToStartGdr = distFromPierToStartBrg - pBridge->GetSegmentStartEndDistance(segmentKey);

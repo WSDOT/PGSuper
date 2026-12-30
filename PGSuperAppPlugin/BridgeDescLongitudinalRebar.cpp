@@ -88,12 +88,10 @@ void CGirderDescLongitudinalRebar::DoDataExchange(CDataExchange* pDX)
       GET_IFACE2(pBroker,ISectionProperties,pSectProp);
       Float64 height = pSectProp->GetHg(releaseIntervalIdx,poi);
       GET_IFACE2(pBroker,IShapes,pShapes);
-      CComPtr<IShape> shape;
-      pShapes->GetSegmentShape(releaseIntervalIdx,poi,false,pgsTypes::scGirder,&shape);
+      auto shape = pShapes->GetSegmentShape(releaseIntervalIdx,poi,false,pgsTypes::scGirder);
 
       CString strMsg;
-      CComPtr<IPoint2d> point;
-      point.CoCreateInstance(CLSID_Point2d);
+      WBFL::Geometry::Point2d point;
       int rowIdx = 1;
       for (const auto& row : rebarData.RebarRows)
       {
@@ -109,10 +107,8 @@ void CGirderDescLongitudinalRebar::DoDataExchange(CDataExchange* pDX)
             testpnt.Y() = -(height-row.Cover);
          }
 
-         point->Move(testpnt.X(),testpnt.Y());
-         VARIANT_BOOL bPointInShape;
-         shape->PointInShape( point,&bPointInShape );
-         if ( bPointInShape == VARIANT_FALSE )
+         point.Move(testpnt.X(),testpnt.Y());
+         if ( !shape->PointInShape(point) )
          {
             strMsg.Format(_T("One or more of the bars in row %d are outside of the girder section."),rowIdx);
             AfxMessageBox(strMsg);

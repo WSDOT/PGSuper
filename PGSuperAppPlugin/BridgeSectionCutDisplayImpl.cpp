@@ -27,7 +27,6 @@
 #include <IFace\Bridge.h>
 #include <MathEx.h>
 
-#include <WBFLGeometry/GeomHelpers.h>
 
 #include <DManip/PointDisplayObject.h>
 #include <DManip/DisplayMgr.h>
@@ -133,18 +132,12 @@ std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> CBridgeSectionCutDisp
    auto roadway = m_pRoadway.lock();
    auto bridge = m_pBridge.lock();
 
-   CComPtr<IPoint2d> p;
-   p.CoCreateInstance(CLSID_Point2d);
-   if (!p)
-   {
-      return { {0,0}, {0,0} };
-   }
-   p->Move(userLoc.X(), userLoc.Y());
+   WBFL::Geometry::Point2d p;
+   p.Move(userLoc.X(), userLoc.Y());
    Float64 station, offset;
    roadway->GetStationAndOffset(pgsTypes::pcGlobal,p,&station,&offset);
    
-   CComPtr<IDirection> normal;
-   roadway->GetBearingNormal(station,&normal);
+   auto normal = roadway->GetBearingNormal(station);
 
    Float64 start_station = bridge->GetPierStation(0);
    Float64 Xb = station - start_station;
@@ -152,28 +145,28 @@ std::pair<WBFL::Geometry::Point2d,WBFL::Geometry::Point2d> CBridgeSectionCutDisp
    Float64 left  = bridge->GetLeftSlabEdgeOffset(Xb);
    Float64 right = bridge->GetRightSlabEdgeOffset(Xb);
 
-   CComPtr<IPoint2d> p1, p2;
-   roadway->GetPoint(station, left,  normal, pgsTypes::pcGlobal, &p1);
-   roadway->GetPoint(station, right, normal, pgsTypes::pcGlobal, &p2);
+   WBFL::Geometry::Point2d p1, p2;
+   p1 = roadway->GetPoint(station, left,  normal, pgsTypes::pcGlobal);
+   p2 = roadway->GetPoint(station, right, normal, pgsTypes::pcGlobal);
 
-   Float64 x1, y1; p1->Location(&x1, &y1);
-   Float64 x2, y2; p2->Location(&x2, &y2);
+   Float64 x1, y1; std::tie(x1,y1) = p1.GetLocation();
+   Float64 x2, y2; std::tie(x2,y2) = p2.GetLocation();
 
    Float64 dx = x2 - x1;
    Float64 dy = y2 - y1;
 
    Float64 extension_factor = 0.1;
 
-   p1->Offset(-extension_factor*dx,-extension_factor*dy);
-   p2->Offset( extension_factor*dx, extension_factor*dy);
+   p1.Offset(-extension_factor*dx,-extension_factor*dy);
+   p2.Offset( extension_factor*dx, extension_factor*dy);
 
    // map to world space
    auto pDL = pDO->GetDisplayList();
    auto pDispMgr = pDL->GetDisplayMgr();
    auto map = pDispMgr->GetCoordinateMap();
 
-   p1->Location(&x1, &y1);
-   p2->Location(&x2, &y2);
+   std::tie(x1,y1) = p1.GetLocation();
+   std::tie(x2,y2) = p2.GetLocation();
 
    map->MPtoWP(x1,y1,&x1,&y1);
    map->MPtoWP(x2,y2,&x2,&y2);
@@ -268,13 +261,11 @@ void CBridgeSectionCutDisplayImpl::OnDragMoved(std::shared_ptr<WBFL::DManip::iDi
 
    Float64 pos =  m_pCutLocation->GetCurrentCutLocation();
 
-   CComPtr<IDirection> direction;
-   roadway->GetBearing(pos,&direction);
+   auto direction = roadway->GetBearing(pos);
 
-   CComPtr<IPoint2d> point;
-   roadway->GetPoint(pos,0.00,direction,pgsTypes::pcGlobal,&point);
+   auto point = roadway->GetPoint(pos,0.00,direction,pgsTypes::pcGlobal);
 
-   point->Offset(offset.Dx(), offset.Dy());
+   point.Offset(offset.Dx(), offset.Dy());
 
    Float64 station, alignment_offset;
    roadway->GetStationAndOffset(pgsTypes::pcGlobal,point,&station,&alignment_offset);

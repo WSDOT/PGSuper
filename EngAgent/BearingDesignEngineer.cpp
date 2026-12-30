@@ -80,10 +80,9 @@ Float64 pgsBearingDesignEngineer::BearingSkewFactor(const ReactionLocation& reac
     GET_IFACE2(GetBroker(),IBridge, pBridge);
 
     //skew factor
-    CComPtr<IAngle> pSkew;
-    pBridge->GetPierSkew(reactionLocation.PierIdx, &pSkew);
+    auto pSkew = pBridge->GetPierSkew(reactionLocation.PierIdx);
     Float64 skew = 0;
-    pSkew->get_Value(&skew);
+    skew = pSkew.GetValue();
 
     Float64 skewFactor;
 
@@ -1328,10 +1327,8 @@ void pgsBearingDesignEngineer::GetThermalExpansionDetails(BEARINGSHEARDEFORMATIO
      Float64 flgWidth = pGirder->GetBottomFlangeWidth(poi);
 
      GET_IFACE2(GetBroker(), IBridge, pBridge);
-     CComPtr<IAngle> pSkew;
-     pBridge->GetPierSkew(reactionLocation.PierIdx, &pSkew);
-     Float64 skew;
-     pSkew->get_Value(&skew);
+     auto pSkew = pBridge->GetPierSkew(reactionLocation.PierIdx);
+     Float64 skew = pSkew.GetValue();
 
      Float64 dist = (flgWidth - (brgData.Spacing * (brgData.BearingCount - 1) * cos(skew) + brgData.Width)) / 2.0;
 

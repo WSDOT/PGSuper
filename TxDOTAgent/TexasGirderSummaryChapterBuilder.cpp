@@ -44,7 +44,6 @@
 
 #include <psgLib\ConnectionLibraryEntry.h>
 
-#include <WBFLCogo.h>
 
 using namespace WBFL::Reporter;
 

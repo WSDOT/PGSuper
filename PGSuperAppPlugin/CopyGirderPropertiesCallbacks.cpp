@@ -1783,11 +1783,9 @@ DebondComparison::DebondStatus DebondComparison::Init(std::shared_ptr<IBridge> p
             m_DebondRowData.push_back(std::make_pair(segmentKey,DebondRowDataSet()));
             DebondRowDataSet& row_data_set = m_DebondRowData.back().second;
 
-            CComPtr<IPoint2dCollection> strand_coords;
-            pStrandGeometry->GetStrandPositions(pgsPointOfInterest(segmentKey, 0.0), pgsTypes::Straight, &strand_coords);
+            auto strand_coords = pStrandGeometry->GetStrandPositions(pgsPointOfInterest(segmentKey, 0.0), pgsTypes::Straight);
 
-            IndexType num_strands;
-            strand_coords->get_Count(&num_strands);
+            IndexType num_strands = strand_coords.size();
 
             for (StrandIndexType istrand = 0; istrand < num_strands; istrand++)
             {
@@ -1800,9 +1798,8 @@ DebondComparison::DebondStatus DebondComparison::Init(std::shared_ptr<IBridge> p
 
                   // Get to building row data
                   Float64 elev;
-                  CComPtr<IPoint2d> point;
-                  strand_coords->get_Item(istrand, &point);
-                  point->get_Y(&elev);
+                  auto point = strand_coords[istrand];
+                  elev = point.Y();
 
                   DebondRowDataSetIter row_iter = row_data_set.find(DebondRowData(elev));
                   if (row_iter != row_data_set.end())

@@ -26,6 +26,7 @@
 #include "PGSuperPluginApp.h"
 #include "PGSuperColors.h"
 #include "DrawPrecastSegmentControl.h"
+#include "DrawPoints.h"
 
 #include <IFace/Tools.h>
 #include <IFace\Bridge.h>
@@ -85,60 +86,53 @@ void CDrawPrecastSegmentControl::OnPaint()
    CSegmentKey nextSegmentKey(segmentKey);
    nextSegmentKey.segmentIndex++;
 
-   CComPtr<IShape> prevShape,shape,nextShape;
-   CComPtr<IPoint2dCollection> prevBottomFlange, bottomFlange, nextBottomFlange;
+   std::shared_ptr<WBFL::Geometry::Shape> prevShape,shape,nextShape;
+   std::vector<WBFL::Geometry::Point2d> prevBottomFlange, bottomFlange, nextBottomFlange;
    if ( 0 < segmentKey.segmentIndex )
    {
-      CreateSegmentShape( prevSegmentKey,&prevShape,&prevBottomFlange);
+      std::tie(prevShape, prevBottomFlange) = CreateSegmentShape(prevSegmentKey);
    }
 
-   CreateSegmentShape( segmentKey,  &shape, &bottomFlange);
+   std::tie(shape, bottomFlange) = CreateSegmentShape(segmentKey);
 
    if ( segmentKey.segmentIndex < nSegments-1 )
    {
-      CreateSegmentShape(nextSegmentKey,&nextShape,&nextBottomFlange);
+      std::tie(nextShape, nextBottomFlange) = CreateSegmentShape(nextSegmentKey);
    }
 
    // setup coordinate mapping
    rClient.DeflateRect(1,1,1,1);
    CSize sClient = rClient.Size();
 
-   CComPtr<IRect2d> rect;
-   shape->get_BoundingBox(&rect);
+   auto rect = shape->GetBoundingBox();
 
    if ( prevShape )
    {
       // add half the width of the previous shape to the bounding box
       // (don't want to waste screen real estate with the whole previous shape)
-      CComPtr<IRect2d> prevRect;
-      prevShape->get_BoundingBox(&prevRect);
-      Float64 width;
-      prevRect->get_Width(&width);
-      Float64 left;
-      prevRect->get_Left(&left);
-      prevRect->put_Left(left+width/2);
-      rect->Union(prevRect);
+      auto prevRect = prevShape->GetBoundingBox();
+      Float64 width = prevRect.Width();
+      Float64 left = prevRect.Left();
+      prevRect.Left() = left+width/2;
+      rect.Union(prevRect);
    }
 
    if ( nextShape )
    {
       // add half the width of the next shape to the bounding box
       // (don't want to waste screen real estate with the whole next shape)
-      CComPtr<IRect2d> nextRect;
-      nextShape->get_BoundingBox(&nextRect);
-      Float64 width;
-      nextRect->get_Width(&width);
-      Float64 right;
-      nextRect->get_Right(&right);
-      nextRect->put_Right(right-width/2);
-      rect->Union(nextRect);
+      auto nextRect = nextShape->GetBoundingBox();
+      Float64 width = nextRect.Width();
+      Float64 right = nextRect.Right();
+      nextRect.Right() = right-width/2;
+      rect.Union(nextRect);
    }
 
    Float64 left, top, bottom, right;
-   rect->get_Left(&left);
-   rect->get_Top(&top);
-   rect->get_Right(&right);
-   rect->get_Bottom(&bottom);
+   left = rect.Left();
+   top = rect.Top();
+   right = rect.Right();
+   bottom = rect.Bottom();
    WBFL::Graphing::Rect box(left,bottom,right,top);
    WBFL::Graphing::Size size = box.Size();
    WBFL::Graphing::Point org = box.Center();
@@ -179,8 +173,8 @@ void CDrawPrecastSegmentControl::OnPaint()
       }
       dc.SelectObject(&girder_pen);
       dc.SelectObject(&prev_segment_brush);
-      DrawShape(&dc,mapper,prevShape);
-      DrawBottomFlange(&dc,mapper,prevBottomFlange);
+      PGS::Drawing::DrawPolygon(&dc,mapper,prevShape->GetPolyPoints());
+      PGS::Drawing::DrawPolyline(&dc,mapper,prevBottomFlange);
    }
 
    if ( nextShape )
@@ -197,8 +191,8 @@ void CDrawPrecastSegmentControl::OnPaint()
       }
       dc.SelectObject(&girder_pen);
       dc.SelectObject(&next_segment_brush);
-      DrawShape(&dc,mapper,nextShape);
-      DrawBottomFlange(&dc,mapper,nextBottomFlange);
+      PGS::Drawing::DrawPolygon(&dc,mapper,nextShape->GetPolyPoints());
+      PGS::Drawing::DrawPolyline(&dc,mapper,nextBottomFlange);
    }
 
    Float64 framing_length = pBridge->GetSegmentFramingLength(segmentKey);
@@ -213,96 +207,22 @@ void CDrawPrecastSegmentControl::OnPaint()
    }
    dc.SelectObject(&this_segment_pen);
    dc.SelectObject(&this_segment_brush);
-   DrawShape(&dc,mapper,shape);
-   DrawBottomFlange(&dc,mapper,bottomFlange);
+   PGS::Drawing::DrawPolygon(&dc,mapper,shape->GetPolyPoints());
+   PGS::Drawing::DrawPolyline(&dc,mapper,bottomFlange);
 
 
    dc.SelectObject(pOldPen);
    dc.SelectObject(pOldBrush);
 }
 
-void CDrawPrecastSegmentControl::CreateSegmentShape(const CSegmentKey& segmentKey,IShape** ppShape,IPoint2dCollection** ppPoints)
+std::pair<std::shared_ptr<WBFL::Geometry::Shape>,std::vector<WBFL::Geometry::Point2d>> CDrawPrecastSegmentControl::CreateSegmentShape(const CSegmentKey& segmentKey)
 {
    const CSplicedGirderData* pSplicedGirder = m_pSource->GetGirder();
 
    
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker,IGirder,pGirder);
-   pGirder->GetSegmentProfile(segmentKey,pSplicedGirder,true,ppShape);
-   pGirder->GetSegmentBottomFlangeProfile(segmentKey,pSplicedGirder,true,ppPoints);
-}
-
-void CDrawPrecastSegmentControl::DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IShape* pShape)
-{
-   if ( pShape == nullptr )
-      return;
-
-   CComPtr<IPoint2dCollection> polypoints;
-   pShape->get_PolyPoints(&polypoints);
-
-   IndexType nPoints;
-   polypoints->get_Count(&nPoints);
-
-   IPoint2d** points = new IPoint2d*[nPoints];
-
-   CComPtr<IEnumPoint2d> enum_points;
-   polypoints->get__Enum(&enum_points);
-
-   ULONG nFetched;
-   enum_points->Next((ULONG)nPoints,points,&nFetched);
-   ATLASSERT(nFetched == nPoints);
-
-   CPoint* dev_points = new CPoint[nPoints];
-   for ( IndexType i = 0; i < nPoints; i++ )
-   {
-      LONG dx,dy;
-      WBFL::Graphing::Point pnt;
-      points[i]->Location(&pnt.X(), &pnt.Y());
-      mapper.WPtoDP(pnt,&dx,&dy);
-      dev_points[i] = CPoint(dx,dy);
-
-      points[i]->Release();
-   }
-
-   pDC->Polygon(dev_points,(int)nPoints);
-
-   delete[] points;
-   delete[] dev_points;
-}
-
-void CDrawPrecastSegmentControl::DrawBottomFlange(CDC* pDC, WBFL::Graphing::PointMapper& mapper,IPoint2dCollection* pPoints)
-{
-   if ( pPoints == nullptr )
-      return;
-
-   IndexType nPoints;
-   pPoints->get_Count(&nPoints);
-
-   IPoint2d** points = new IPoint2d*[nPoints];
-
-   CComPtr<IEnumPoint2d> enum_points;
-   pPoints->get__Enum(&enum_points);
-
-   ULONG nFetched;
-   enum_points->Next((ULONG)nPoints,points,&nFetched);
-   ATLASSERT(nFetched == nPoints);
-
-   CPoint* dev_points = new CPoint[nPoints];
-   for ( IndexType i = 0; i < nPoints; i++ )
-   {
-      LONG dx,dy;
-      WBFL::Graphing::Point pnt;
-      points[i]->Location(&pnt.X(), &pnt.Y());
-      mapper.WPtoDP(pnt,&dx,&dy);
-      dev_points[i] = CPoint(dx,dy);
-
-      points[i]->Release();
-   }
-
-   pDC->Polyline(dev_points,(int)nPoints);
-
-   delete[] points;
-   delete[] dev_points;
+   return { pGirder->GetSegmentProfile(segmentKey,pSplicedGirder,true), pGirder->GetSegmentBottomFlangeProfile(segmentKey,pSplicedGirder,true) };
 }
 
 BOOL CDrawPrecastSegmentControl::OnEraseBkgnd(CDC* pDC)

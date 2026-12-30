@@ -867,6 +867,7 @@ xcopy /y/d/s $(ARPDIR)\PGSuper\Configurations $(ARPDIR)\BridgeLink\Configuration
     <ClInclude Include="ConstructSegmentsDlg.h" />
     <ClInclude Include="dllmain.h" />
     <ClInclude Include="DrawPrecastSegmentControl.h" />
+    <ClInclude Include="DrawPoints.h" />
     <ClInclude Include="DrawStrandControl.h" />
     <ClInclude Include="DrawTendonsControl.h" />
     <ClInclude Include="DuctGrid.h" />

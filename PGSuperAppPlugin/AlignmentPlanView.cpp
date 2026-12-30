@@ -40,7 +40,6 @@
 #include <IFace\DrawBridgeSettings.h>
 
 #include <DManip/PolyLineDisplayObjectImpl.h>
-#include <WBFLGeometry/GeomHelpers.h>
 #include <System\Flags.h>
 
 
@@ -222,9 +221,9 @@ void CAlignmentPlanView::BuildAlignmentDisplayObjects()
    Float64 n = 10;
    Float64 start_station, start_elevation, start_grade;
    Float64 end_station, end_elevation, end_grade;
-   CComPtr<IPoint2d> pntStart, pntEnd;
-   pRoadway->GetStartPoint(n,&start_station,&start_elevation,&start_grade,&pntStart);
-   pRoadway->GetEndPoint(  n,&end_station,  &end_elevation,  &end_grade,  &pntEnd);
+   WBFL::Geometry::Point2d pntStart, pntEnd;
+   pntStart = pRoadway->GetStartPoint(n,&start_station,&start_elevation,&start_grade);
+   pntEnd = pRoadway->GetEndPoint(n,&end_station,  &end_elevation,  &end_grade);
 
    // The alignment is represented on the screen by a poly line object
    auto doAlignment = WBFL::DManip::PolyLineDisplayObject::Create();
@@ -239,28 +238,24 @@ void CAlignmentPlanView::BuildAlignmentDisplayObjects()
    doAlignment->SetTipDisplayTime(TOOLTIP_DURATION);
 
    // model the alignment as a series of individual points
-   CComPtr<IDirection> bearing;
-   bearing.CoCreateInstance(CLSID_Direction);
+   WBFL::COGO::Direction bearing;
    long nPoints = 50;
    Float64 station_inc = (end_station - start_station)/(nPoints-1);
    Float64 station = start_station;
    for ( long i = 0; i < nPoints; i++, station += station_inc)
    {
-      CComPtr<IPoint2d> p;
-      pRoadway->GetPoint(station,0.00,bearing,pgsTypes::pcGlobal,&p);
-      doAlignment->AddPoint(geomUtil::GetPoint(p));
+      auto p = pRoadway->GetPoint(station,0.00,bearing,pgsTypes::pcGlobal);
+      doAlignment->AddPoint(p);
 
       if (i == 0)
       {
          auto doText = WBFL::DManip::TextBlock::Create();
-         doText->SetPosition(geomUtil::GetPoint(p));
+         doText->SetPosition(p);
          doText->SetText(pRoadwayData->GetAlignmentData2().Name.c_str());
          doText->SetTextAlign(TA_BOTTOM | TA_LEFT);
          doText->SetBkMode(TRANSPARENT);
-         CComPtr<IDirection> bearing;
-         pRoadway->GetBearing(station, &bearing);
-         Float64 dir;
-         bearing->get_Value(&dir);
+         auto bearing = pRoadway->GetBearing(station);
+         Float64 dir = bearing.GetValue();
          long angle = long(1800.*dir / M_PI);
          angle = (900 < angle && angle < 2700) ? angle - 1800 : angle;
          doText->SetAngle(angle);
@@ -291,25 +286,21 @@ void CAlignmentPlanView::BuildAlignmentDisplayObjects()
 
          ATLASSERT(!IsZero(offset)); // only drawing PGL if it is offset from alignment so this better not be zero
 
-         bearing.Release();
-         pRoadway->GetBearingNormal(station, &bearing);
+         bearing = pRoadway->GetBearingNormal(station);
 
          // use -offset because offset is from PGL to alignment... we need to plot alignemnt to PGL offset
-         CComPtr<IPoint2d> p;
-         pRoadway->GetPoint(station, -offset, bearing, pgsTypes::pcGlobal, &p);
-         doPGL->AddPoint(geomUtil::GetPoint(p));
+         auto p = pRoadway->GetPoint(station, -offset, bearing, pgsTypes::pcGlobal);
+         doPGL->AddPoint(p);
 
          if (i == 0)
          {
             auto doText = WBFL::DManip::TextBlock::Create();
-            doText->SetPosition(geomUtil::GetPoint(p));
+            doText->SetPosition(p);
             doText->SetText(_T("PGL"));
             doText->SetTextAlign(TA_BOTTOM | TA_LEFT);
             doText->SetBkMode(TRANSPARENT);
-            CComPtr<IDirection> bearing;
-            pRoadway->GetBearing(station, &bearing);
-            Float64 dir;
-            bearing->get_Value(&dir);
+            auto bearing = pRoadway->GetBearing(station);
+            Float64 dir = bearing.GetValue();
             long angle = long(1800.*dir / M_PI);
             angle = (900 < angle && angle < 2700) ? angle - 1800 : angle;
             doText->SetAngle(angle);
@@ -327,25 +318,22 @@ void CAlignmentPlanView::BuildAlignmentDisplayObjects()
    ////////////////
 
    // get point on alignment at start
-   CComPtr<IDirection> dir;
-   pRoadway->GetBearingNormal(start_station,&dir);
-   CComPtr<IPoint2d> rotation_center;
-   pRoadway->GetPoint(start_station,0.00,dir,pgsTypes::pcGlobal,&rotation_center);
+   auto dir = pRoadway->GetBearingNormal(start_station);
+   auto rotation_center = pRoadway->GetPoint(start_station,0.00,dir,pgsTypes::pcGlobal);
 
    // get point on alignment at last pier
-   CComPtr<IPoint2d> end_point;
-   dir.Release();
-   pRoadway->GetBearingNormal(end_station,&dir);
-   pRoadway->GetPoint(end_station,0.00,dir,pgsTypes::pcGlobal,&end_point);
+   WBFL::Geometry::Point2d end_point;
+   dir = pRoadway->GetBearingNormal(end_station);
+   end_point = pRoadway->GetPoint(end_station,0.00,dir,pgsTypes::pcGlobal);
 
    // get the direction of the line from the start to the end
    // this represents the amount we want to rotate the display
 
    Float64 x1,y1, x2, y2;
-   rotation_center->get_X(&x1);
-   rotation_center->get_Y(&y1);
-   end_point->get_X(&x2);
-   end_point->get_Y(&y2);
+   x1 = rotation_center.X();
+   y1 = rotation_center.Y();
+   x2 = end_point.X();
+   y2 = end_point.Y();
 
    Float64 dx = x2 - x1;
    Float64 dy = y2 - y1;
@@ -378,8 +366,8 @@ void CAlignmentPlanView::BuildBridgeDisplayObjects()
    display_list->Clear();
    
    // Build the deck shape
-   CComPtr<IShape> shape;
-   CComPtr<IPoint2d> pntShape;
+   std::shared_ptr<WBFL::Geometry::Shape> shape;
+   WBFL::Geometry::Point2d pntShape;
    
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker, IBridge, pBridge);
@@ -388,8 +376,7 @@ void CAlignmentPlanView::BuildBridgeDisplayObjects()
    {
       GET_IFACE2(pBroker, IGirder, pGirder);
 
-      CComPtr<ICompositeShape> compShape;
-      compShape.CoCreateInstance(CLSID_CompositeShape);
+      auto compShape = std::make_shared<WBFL::Geometry::CompositeShape>();
       GroupIndexType nGroups = pBridge->GetGirderGroupCount();
       for (GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++)
       {
@@ -400,18 +387,16 @@ void CAlignmentPlanView::BuildBridgeDisplayObjects()
             for (SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++)
             {
                CSegmentKey segmentKey(grpIdx, gdrIdx, segIdx);
-               CComPtr<IPoint2d> pntEnd1Left, pntEnd1, pntEnd1Right, pntEnd2Left, pntEnd2, pntEnd2Right;
-               pGirder->GetSegmentPlanPoints(segmentKey, pgsTypes::pcGlobal, &pntEnd1Left, &pntEnd1, &pntEnd1Right, &pntEnd2Right, &pntEnd2, &pntEnd2Left);
+               auto [pntEnd1Left, pntEnd1, pntEnd1Right, pntEnd2Right, pntEnd2, pntEnd2Left] = pGirder->GetSegmentPlanPoints(segmentKey, pgsTypes::pcGlobal);
 
-               CComPtr<IPolyShape> gdrShape;
-               gdrShape.CoCreateInstance(CLSID_PolyShape);
-               gdrShape->AddPointEx(pntEnd1Left);
-               gdrShape->AddPointEx(pntEnd1Right);
-               gdrShape->AddPointEx(pntEnd2Right);
-               gdrShape->AddPointEx(pntEnd2Left);
+               auto gdrShape = std::make_shared<WBFL::Geometry::Polygon>();
+               gdrShape->AddPoint(pntEnd1Left);
+               gdrShape->AddPoint(pntEnd1Right);
+               gdrShape->AddPoint(pntEnd2Right);
+               gdrShape->AddPoint(pntEnd2Left);
 
-               CComQIPtr<IShape> shape(gdrShape);
-               compShape->AddShape(shape, VARIANT_FALSE);
+               std::shared_ptr<WBFL::Geometry::Shape> shape(gdrShape);
+               compShape->AddShape(shape);
 
                if (grpIdx == 0 && gdrIdx == 0 && segIdx == 0)
                {
@@ -421,28 +406,26 @@ void CAlignmentPlanView::BuildBridgeDisplayObjects()
          }
       }
 
-      compShape.QueryInterface(&shape);
+      shape = compShape;
    }
    else
    {
       SpanIndexType nSpans = pBridge->GetSpanCount();
-      CComPtr<IPoint2dCollection> points;
-      pBridge->GetSlabPerimeter(0, nSpans - 1, 10 * nSpans, pgsTypes::pcGlobal, &points);
+      auto points = pBridge->GetSlabPerimeter(0, nSpans - 1, 10 * nSpans, pgsTypes::pcGlobal);
 
-      CComPtr<IPolyShape> poly_shape;
-      poly_shape.CoCreateInstance(CLSID_PolyShape);
+      auto poly_shape = std::make_shared<WBFL::Geometry::Polygon>();
       poly_shape->AddPoints(points);
 
-      poly_shape.QueryInterface(&shape);
+      shape = poly_shape;
 
-      points->get_Item(0, &pntShape);
+      pntShape = points[0];
    }
 
    auto doBridge = WBFL::DManip::PointDisplayObject::Create();
-   doBridge->SetPosition(geomUtil::GetPoint(pntShape),false, false);
+   doBridge->SetPosition(pntShape,false, false);
 
    auto strategy = WBFL::DManip::ShapeDrawStrategy::Create();
-   strategy->SetShape(geomUtil::ConvertShape(shape));
+   strategy->SetShape(shape);
    strategy->SetSolidLineColor(IsStructuralDeck(deckType) ? DECK_BORDER_COLOR : NONSTRUCTURAL_DECK_BORDER_COLOR);
    strategy->SetSolidFillColor(IsStructuralDeck(deckType) ? DECK_FILL_COLOR : NONSTRUCTURAL_DECK_FILL_COLOR);
    strategy->Fill(true);
@@ -477,11 +460,9 @@ void CAlignmentPlanView::BuildBridgeDisplayObjects()
    Float64 station = start_station;
    for ( long i = 0; i < nPoints; i++, station += station_inc)
    {
-      CComPtr<IDirection> normal;
-      pRoadway->GetBearingNormal(station,&normal);
-      CComPtr<IPoint2d> p;
-      pRoadway->GetPoint(station,alignment_offset,normal,pgsTypes::pcGlobal,&p);
-      doBridgeLine->AddPoint(geomUtil::GetPoint(p));
+      auto normal = pRoadway->GetBearingNormal(station);
+      auto p = pRoadway->GetPoint(station,alignment_offset,normal,pgsTypes::pcGlobal);
+      doBridgeLine->AddPoint(p);
    }
 
    doBridgeLine->SetWidth(BRIDGE_LINE_WEIGHT);
@@ -519,9 +500,9 @@ void CAlignmentPlanView::BuildLabelDisplayObjects()
    Float64 n = 10;
    Float64 start_station, start_elevation, start_grade;
    Float64 end_station, end_elevation, end_grade;
-   CComPtr<IPoint2d> pntStart, pntEnd;
-   pRoadway->GetStartPoint(n, &start_station, &start_elevation, &start_grade, &pntStart);
-   pRoadway->GetEndPoint(n, &end_station, &end_elevation, &end_grade, &pntEnd);
+   WBFL::Geometry::Point2d pntStart, pntEnd;
+   pntStart = pRoadway->GetStartPoint(n, &start_station, &start_elevation, &start_grade);
+   pntEnd = pRoadway->GetEndPoint(n, &end_station, &end_elevation, &end_grade);
    CreateStationLabel(label_display_list, start_station);
    CreateStationLabel(label_display_list, end_station);
 
@@ -539,31 +520,26 @@ void CAlignmentPlanView::BuildLabelDisplayObjects()
    IndexType nHC = pRoadway->GetCurveCount();
    for ( IndexType hcIdx = 0; hcIdx < nHC; hcIdx++ )
    {
-      CComPtr<ICompoundCurve> hc;
-      pRoadway->GetCurve(hcIdx,pgsTypes::pcGlobal,&hc);
+      auto hc = pRoadway->GetCurve(hcIdx,pgsTypes::pcGlobal);
 
-      Float64 L;
-      hc->get_TotalLength(&L);
+      const Float64 L = hc->GetTotalLength();
       if ( IsZero(L) )
       {
          // This is just a PI
-         CComPtr<IPoint2d> pntPI;
-         hc->get_PI(&pntPI);
+         const auto pntPI = hc->GetPI();
          Float64 station, offset;
          pRoadway->GetStationAndOffset(pgsTypes::pcGlobal,pntPI,&station,&offset);
          CreateStationLabel(label_display_list,station,_T("PI"));
       }
       else
       {
-         Float64 Ls1, Ls2;
-         hc->get_SpiralLength(spEntry,&Ls1);
-         hc->get_SpiralLength(spExit,&Ls2);
+         const Float64 Ls1 = hc->GetSpiralLength(WBFL::COGO::CompoundCurve::SpiralLocation::Entry);
+         const Float64 Ls2 = hc->GetSpiralLength(WBFL::COGO::CompoundCurve::SpiralLocation::Exit);
 
-         CComPtr<IPoint2d> pntTS, pntSC, pntCS, pntST;
-         hc->get_TS(&pntTS);
-         hc->get_SC(&pntSC);
-         hc->get_CS(&pntCS);
-         hc->get_ST(&pntST);
+         const auto pntTS = hc->GetTS();
+         const auto pntSC = hc->GetSC();
+         const auto pntCS = hc->GetCS();
+         const auto pntST = hc->GetST();
 
          Float64 station, offset;
          if ( IsZero(Ls1) )
@@ -612,11 +588,10 @@ void CAlignmentPlanView::CreateStationLabel(std::shared_ptr<WBFL::DManip::iDispl
    GET_IFACE2(pBroker,IRoadway,pRoadway);
 
 
-   CComPtr<IPoint2d> p;
-   pRoadway->GetPoint(station,0.00,nullptr,pgsTypes::pcGlobal,&p);
+   auto p = pRoadway->GetPoint(station,0.00,std::nullopt,pgsTypes::pcGlobal);
 
    auto doLabel = WBFL::DManip::TextBlock::Create();
-   doLabel->SetPosition(geomUtil::GetPoint(p));
+   doLabel->SetPosition(p);
    
    CString strLabel;
    if ( strBaseLabel == nullptr )
@@ -631,10 +606,8 @@ void CAlignmentPlanView::CreateStationLabel(std::shared_ptr<WBFL::DManip::iDispl
 
    if ( angle == LABEL_NORMAL_TO_ALIGNMENT )
    {
-      CComPtr<IDirection> dirNormal;
-      pRoadway->GetBearingNormal(station,&dirNormal);
-      Float64 dir;
-      dirNormal->get_Value(&dir);
+      auto dirNormal = pRoadway->GetBearingNormal(station);
+      Float64 dir = dirNormal.GetValue();
       angle = long(1800.*dir/M_PI);
       angle = (900 < angle && angle < 2700 ) ? angle-1800 : angle;
    }

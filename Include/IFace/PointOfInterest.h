@@ -23,12 +23,12 @@
 #include <optional>
 
 #include <PGSuperTypes.h>
+#include <CoordGeom/CoordGeom.h>
 #include <PsgLib\PointOfInterest.h>
 
 #define POIFIND_AND   1  // Find POIs that have all of the specified attributes
 #define POIFIND_OR    2  // Find POIs that have at least one of the specified attributes
 
-interface IDirection;
 
 /*****************************************************************************
 INTERFACE
@@ -55,7 +55,7 @@ public:
 
    // Returns all points of interest along the specified line. It is assumed that the
    // line is more or less transverse to the bridge.
-   virtual void GetPointsOfInterest(Float64 station,IDirection* pDirection, std::vector<pgsPointOfInterest>* pvPoi) const = 0;
+   virtual void GetPointsOfInterest(Float64 station,const std::optional<WBFL::COGO::Direction>& direction, std::vector<pgsPointOfInterest>* pvPoi) const = 0;
 
    // Returns all points of interest for a segment that include the attrib attributes
    // The use of ALL_GROUPS, ALL_GIRDERS, and ALL_SEGMENTS is permitted
@@ -80,12 +80,12 @@ public:
 
    // Gets the point of interest where a line defined by station and direction intersects a segment
    // There is no poi if the line doesn't intersect the segment.
-   [[nodiscard]] virtual std::optional<pgsPointOfInterest> GetPointOfInterest(const CSegmentKey& segmentKey,Float64 station,IDirection* pDirection) const = 0;
+   [[nodiscard]] virtual std::optional<pgsPointOfInterest> GetPointOfInterest(const CSegmentKey& segmentKey,Float64 station,const std::optional<WBFL::COGO::Direction>& direction) const = 0;
 
    // Gets the point of interest where a line defined by station and direction intersects a girder.
    // if bProjectSegmentEnds is true and the line does not intersect a segment, nearest segment end is found
    // There is no poi if the line doesn't intersect a segment and bProjectSegmentEnds is false.
-   [[nodiscard]] virtual std::optional<pgsPointOfInterest> GetPointOfInterest(const CGirderKey& girderKey,Float64 station,IDirection* pDirection,bool bProjectSegmentEnds) const = 0;
+   [[nodiscard]] virtual std::optional<pgsPointOfInterest> GetPointOfInterest(const CGirderKey& girderKey,Float64 station,const std::optional<WBFL::COGO::Direction>& direction,bool bProjectSegmentEnds) const = 0;
 
    // Returns the poi that is nearest to the specified location on a segment
    virtual const pgsPointOfInterest& GetNearestPointOfInterest(const CSegmentKey& segmentKey,Float64 Xpoi) const = 0;

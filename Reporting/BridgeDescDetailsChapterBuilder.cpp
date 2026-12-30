@@ -754,21 +754,12 @@ void write_traffic_barrier_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,st
 
    // Dump barrier points
    (*pTable)(0,1) << _T("Barrier Points") << rptNewLine;
-   CComPtr<IPoint2dCollection> points;
-   pBarrierEntry->GetBarrierPoints(&points);
-
-   CComPtr<IEnumPoint2d> enum_points;
-   points->get__Enum(&enum_points);
-   CComPtr<IPoint2d> point;
    IndexType i = 1;
-   while ( enum_points->Next(1,&point,nullptr) != S_FALSE )
+   for (const auto& point : pBarrierEntry->GetBarrierPoints())
    {
-      Float64 x,y;
-      point->get_X(&x);
-      point->get_Y(&y);
+      const auto [x,y] = point.GetLocation();
 
       (*pTable)(0,1) << _T("Point ") << i++ << _T("= (") << xdim.SetValue(x) << _T(",") << ydim.SetValue(y) << _T(")") << rptNewLine;
-      point.Release();
    }
 
    (*pTable)(0,1) << rptNewLine << rptNewLine;

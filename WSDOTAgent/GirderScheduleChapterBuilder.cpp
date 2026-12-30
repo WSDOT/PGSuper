@@ -51,7 +51,6 @@
 
 #include <psgLib\ConnectionLibraryEntry.h>
 
-#include <WBFLCogo.h>
 
 #include <Plugins\BeamFamilyCLSID.h>
 

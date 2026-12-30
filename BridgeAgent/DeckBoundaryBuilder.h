@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <CoordGeom/BridgeFramingGeometry.h>
 #include <GenericBridgeModel/Bridge.h>
 #include <PGSuperTypes.h>
 
@@ -37,15 +38,14 @@ public:
    /// @param bridge the bridge model with its girders. It must exist as long as this object.
    CDeckBoundaryBuilder(const CBridgeDescription2& bridgeDesc, const WBFL::GenericBridge::Bridge& bridge);
 
-   /// @param pGeometry the framing geometry of the bridge model
-   /// @param pCogoEngine used for the edges that are described with points
-   void AddBoundary(IBridgeGeometry* pGeometry, ICogoEngine* pCogoEngine) const;
+   /// @param geometry the framing geometry of the bridge model
+   void AddBoundary(WBFL::COGO::BridgeFramingGeometry& geometry) const;
 
 private:
    const CBridgeDescription2& m_BridgeDesc;
    const WBFL::GenericBridge::Bridge& m_Bridge;
 
-   void AddParallelEdges(IBridgeGeometry* pGeometry) const;
-   void AddEdges(IBridgeGeometry* pGeometry, IPath* pLeft, IPath* pRight) const;
-   void AddGirderEdge(IBridgeGeometry* pGeometry, ILocate2* pLocate, const CSegmentKey& segmentKey, bool isLeft, IPath* pPath) const;
+   void AddParallelEdges(WBFL::COGO::BridgeFramingGeometry& geometry) const;
+   void AddEdges(WBFL::COGO::BridgeFramingGeometry& geometry, std::shared_ptr<WBFL::COGO::Path> left, std::shared_ptr<WBFL::COGO::Path> right) const;
+   void AddGirderEdge(WBFL::COGO::BridgeFramingGeometry& geometry, const CSegmentKey& segmentKey, bool isLeft, WBFL::COGO::Path& path) const;
 };

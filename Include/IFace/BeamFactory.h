@@ -53,7 +53,6 @@
 class IEffFlangeEngineer;
 class pgsPoiMgr;
 
-interface IShape;
 
 class CBridgeDescription2;
 class GirderLibraryEntry;

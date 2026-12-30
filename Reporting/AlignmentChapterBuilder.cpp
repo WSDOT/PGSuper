@@ -32,7 +32,6 @@
 #include <IFace\Project.h>
 
 
-#include <WBFLCogo.h>
 
 using namespace WBFL::Reporter;
 

@@ -48,12 +48,10 @@ CLASS
 
 ////// local functions
 //////////////////////
-inline static Float64 GetPointY(StrandIndexType idx, IPoint2dCollection* points)
+inline static Float64 GetPointY(StrandIndexType idx, const std::vector<WBFL::Geometry::Point2d>& points)
 {
-   CComPtr<IPoint2d> point;
-   points->get_Item(idx,&point);
-   Float64 curr_y;
-   point->get_Y(&curr_y);
+   auto point = points[idx];
+   Float64 curr_y = point.Y();
    return curr_y;
 }
 
@@ -3990,13 +3988,11 @@ void pgsStrandDesignTool::ComputeDebondLevels(std::shared_ptr<IPretensionForce> 
    sconfig.SetStrandFill(pgsTypes::Straight, sfillvec);
 
    pgsPointOfInterest poi_ms(m_SegmentKey, m_SegmentLength/2.0);
-   CComPtr<IPoint2dCollection> ss_locations;
-   pStrandGeom->GetStrandPositionsEx(poi_ms, sconfig, pgsTypes::Straight, &ss_locations);
+   auto ss_locations = pStrandGeom->GetStrandPositionsEx(poi_ms, sconfig, pgsTypes::Straight);
 
    // First chore is to build a raw list of possible strands that can be debonded
    // Debondable list will be paired down by total, and row constraints in the next step
-   CComPtr<IIndexArray> debondables;
-   pStrandGeom->ListDebondableStrands(m_SegmentKey, sfillvec, pgsTypes::Straight, &debondables);
+   const auto debondables = pStrandGeom->ListDebondableStrands(m_SegmentKey, sfillvec, pgsTypes::Straight);
 
    // Build rows as we fill strands, and compute max available number of strands in any row.
    RowSet rows;
@@ -4013,12 +4009,8 @@ void pgsStrandDesignTool::ComputeDebondLevels(std::shared_ptr<IPretensionForce> 
 
       StrandIndexType strands_in_lift = nextnum-currnum; // number of strands in current increment
 
-      StrandIndexType is_debondable;
-
       // nextnum is a count. need to subtract 1 to get index
-      debondables->get_Item(nextnum-1, &is_debondable);
-
-      if (is_debondable != 0)
+      if (debondables[nextnum-1])
       {
          // could be one or two strands
          if ( strands_in_lift == 1 )
@@ -4060,8 +4052,7 @@ void pgsStrandDesignTool::ComputeDebondLevels(std::shared_ptr<IPretensionForce> 
       ConfigStrandFillVector adjsfillvec = pStrandGeom->ComputeStrandFill(m_SegmentKey, pgsTypes::Harped, max_adjss);
       sconfig.SetStrandFill(pgsTypes::Harped, adjsfillvec);
 
-      CComPtr<IPoint2dCollection> adjss_locations;
-      pStrandGeom->GetStrandPositionsEx(poi_ms, sconfig, pgsTypes::Harped, &adjss_locations);
+      auto adjss_locations = pStrandGeom->GetStrandPositionsEx(poi_ms, sconfig, pgsTypes::Harped);
 
       currnum = 0;
       while (currnum < max_adjss)
@@ -4284,7 +4275,7 @@ void pgsStrandDesignTool::ComputeDebondLevels(std::shared_ptr<IPretensionForce> 
 
 }
 
-void pgsStrandDesignTool::DebondLevel::Init(Float64 Hg,IPoint2dCollection* strandLocations)
+void pgsStrandDesignTool::DebondLevel::Init(Float64 Hg,const std::vector<WBFL::Geometry::Point2d>& strandLocations)
 {
    // Compute and store eccentricity
    StrandIndexType ns = StrandsDebonded.size();

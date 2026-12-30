@@ -352,8 +352,7 @@ void CGirderMainSheet::UploadTemporaryStrandData()
    // upload Temporary strand data into grid - convert units first
    Float64 heightStart = m_Entry.GetBeamHeight(pgsTypes::metStart);
 
-   CComPtr<IPoint2dCollection> new_temp_strands;
-   new_temp_strands.CoCreateInstance(CLSID_Point2dCollection);
+   std::vector<WBFL::Geometry::Point2d> new_temp_strands;
 
    GirderLibraryEntry::StraightStrandIterator iter;
    for ( iter = m_Entry.m_TemporaryStrands.begin(); iter != m_Entry.m_TemporaryStrands.end(); iter++ )
@@ -362,10 +361,7 @@ void CGirderMainSheet::UploadTemporaryStrandData()
       Float64 x = WBFL::Units::ConvertFromSysUnits(strandLocation.m_Xstart, pDisplayUnits->ComponentDim.UnitOfMeasure);
       Float64 y = WBFL::Units::ConvertFromSysUnits(heightStart - strandLocation.m_Ystart, pDisplayUnits->ComponentDim.UnitOfMeasure);
 
-      CComPtr<IPoint2d> p;
-      p.CoCreateInstance(CLSID_Point2d);
-      p->Move(x,y);
-      new_temp_strands->Add(p);
+      new_temp_strands.emplace_back(x,y);
    }
 
    m_GirderTemporaryStrandPage.m_TemporaryGrid.FillGrid(new_temp_strands);

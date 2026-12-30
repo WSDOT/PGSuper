@@ -48,7 +48,6 @@
 #include <MfcTools\Text.h>
 #include <sstream>
 
-#include <WBFLGeometry/GeomHelpers.h>
 #include <System\Flags.h>
 
 // display list constants
@@ -429,8 +428,7 @@ void CTogaGirderModelElevationView::BuildGirderDisplayObjects(CTxDOTOptionalDesi
 
    // get the shape of the girder in profile
    GET_IFACE2(pBroker,IGirder,pGirder);
-   CComPtr<IShape> shape;
-   pGirder->GetSegmentProfile(segmentKey,false,&shape);
+   auto shape = pGirder->GetSegmentProfile(segmentKey,false);
 
    // create the display object
    auto doPnt = WBFL::DManip::PointDisplayObject::Create(1);
@@ -440,7 +438,7 @@ void CTogaGirderModelElevationView::BuildGirderDisplayObjects(CTxDOTOptionalDesi
    doPnt->SetDrawingStrategy(strategy);
 
    // configure the strategy
-   strategy->SetShape(geomUtil::ConvertShape(shape));
+   strategy->SetShape(shape);
    strategy->SetSolidLineColor(SEGMENT_BORDER_COLOR);
    strategy->SetSolidFillColor(SEGMENT_FILL_COLOR);
    strategy->SetVoidLineColor(VOID_BORDER_COLOR);
@@ -649,20 +647,17 @@ void CTogaGirderModelElevationView::BuildStrandDisplayObjects(CTxDOTOptionalDesi
       StrandIndexType nStrands = pStrandGeometry->GetStrandCount(segmentKey, strandType);
       for (StrandIndexType strandIdx = 0; strandIdx < nStrands; strandIdx++)
       {
-         CComPtr<IPoint2dCollection> profilePoints;
-         pStrandGeometry->GetStrandProfile(segmentKey, strandType, strandIdx, &profilePoints);
+         auto profilePoints = pStrandGeometry->GetStrandProfile(segmentKey, strandType, strandIdx);
 
-         IndexType nPoints;
-         profilePoints->get_Count(&nPoints);
+         IndexType nPoints = profilePoints.size();
          ATLASSERT(2 <= nPoints);
 
-         CComPtr<IPoint2d> from_point, to_point;
-         profilePoints->get_Item(0, &from_point);
+         WBFL::Geometry::Point2d from_point, to_point;
+         from_point = profilePoints[0];
          for (IndexType pntIdx = 1; pntIdx < nPoints; pntIdx++)
          {
-            to_point.Release();
-            profilePoints->get_Item(pntIdx, &to_point);
-            BuildLine(pDL, 0.0, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), STRAND_FILL_COLOR);
+            to_point = profilePoints[pntIdx];
+            BuildLine(pDL, 0.0, from_point, to_point, STRAND_FILL_COLOR);
             from_point = to_point;
          } // next pntIdx
       } // next strandIdx
@@ -677,39 +672,33 @@ void CTogaGirderModelElevationView::BuildStrandDisplayObjects(CTxDOTOptionalDesi
    {
       if (const auto bond = pStrandGeometry->GetBondedRegion(segmentKey, strandIdx, pgsTypes::Straight, nullptr))
       {
-         CComPtr<IPoint2dCollection> profilePoints;
-         pStrandGeometry->GetStrandProfile(segmentKey, pgsTypes::Straight, strandIdx, &profilePoints);
+         auto profilePoints = pStrandGeometry->GetStrandProfile(segmentKey, pgsTypes::Straight, strandIdx);
 
-         IndexType nPoints;
-         profilePoints->get_Count(&nPoints);
+         IndexType nPoints = profilePoints.size();
 
          if (!IsZero(bond->Start))
          {
             // Left debond point
-            CComPtr<IPoint2d> left_debond;
-            profilePoints->get_Item(0, &left_debond);
+            auto left_debond = profilePoints[0];
 
-            CComPtr<IPoint2d> from_point;
-            from_point.CoCreateInstance(CLSID_Point2d);
-            from_point->MoveEx(left_debond);
-            from_point->put_X(start_offset);
+            WBFL::Geometry::Point2d from_point;
+            from_point.Move(left_debond);
+            from_point.X() = start_offset;
 
-            BuildLine(pDebondDL, 0.0, geomUtil::GetPoint(from_point), geomUtil::GetPoint(left_debond), DEBOND_FILL_COLOR);
-            BuildDebondTick(pDebondDL, 0.0, geomUtil::GetPoint(left_debond), DEBOND_FILL_COLOR);
+            BuildLine(pDebondDL, 0.0, from_point, left_debond, DEBOND_FILL_COLOR);
+            BuildDebondTick(pDebondDL, 0.0, left_debond, DEBOND_FILL_COLOR);
          }
 
          if (!IsEqual(bond->End, segment_length))
          {
-            CComPtr<IPoint2d> right_debond;
-            profilePoints->get_Item(nPoints - 1, &right_debond);
+            auto right_debond = profilePoints[nPoints - 1];
 
-            CComPtr<IPoint2d> to_point;
-            to_point.CoCreateInstance(CLSID_Point2d);
-            to_point->MoveEx(right_debond);
-            to_point->put_X(start_offset + segment_length);
+            WBFL::Geometry::Point2d to_point;
+            to_point.Move(right_debond);
+            to_point.X() = start_offset + segment_length;
 
-            BuildLine(pDebondDL, 0.0, geomUtil::GetPoint(right_debond), geomUtil::GetPoint(to_point), DEBOND_FILL_COLOR);
-            BuildDebondTick(pDebondDL, 0.0, geomUtil::GetPoint(right_debond), DEBOND_FILL_COLOR);
+            BuildLine(pDebondDL, 0.0, right_debond, to_point, DEBOND_FILL_COLOR);
+            BuildDebondTick(pDebondDL, 0.0, right_debond, DEBOND_FILL_COLOR);
          }
       }
    }
@@ -735,9 +724,7 @@ void CTogaGirderModelElevationView::BuildStrandCGDisplayObjects(CTxDOTOptionalDe
       GET_IFACE2(pBroker,ISectionProperties,pSectProp);
       GET_IFACE2(pBroker,IIntervals,pIntervals);
 
-      CComPtr<IPoint2d> from_point, to_point;
-      from_point.CoCreateInstance(__uuidof(Point2d));
-      to_point.CoCreateInstance(__uuidof(Point2d));
+      WBFL::Geometry::Point2d from_point, to_point;
 
       bool red = false;
 
@@ -768,14 +755,14 @@ void CTogaGirderModelElevationView::BuildStrandCGDisplayObjects(CTxDOTOptionalDe
          ey = pStrandGeometry->GetEccentricity(releaseIntervalIdx, poi, pgsTypes::Permanent).Y();
          to_y = ybg - (hg + ey);
 
-         from_point->put_X(prev_poi.GetDistFromStart());
-         from_point->put_Y(from_y);
-         to_point->put_X(poi.GetDistFromStart());
-         to_point->put_Y(to_y);
+         from_point.X() = prev_poi.GetDistFromStart();
+         from_point.Y() = from_y;
+         to_point.X() = poi.GetDistFromStart();
+         to_point.Y() = to_y;
 
          COLORREF col = red ? RED : WHITE;
 
-         BuildLine(pDL, start_offset, geomUtil::GetPoint(from_point), geomUtil::GetPoint(to_point), col);
+         BuildLine(pDL, start_offset, from_point, to_point, col);
 
          red = !red;
 

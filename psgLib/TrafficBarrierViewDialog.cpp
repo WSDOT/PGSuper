@@ -35,7 +35,6 @@
 
 #include "PGSuperColors.h"
 
-#include <WBFLGeometry.h>
 
 
 
@@ -46,11 +45,9 @@
 // CTrafficBarrierViewDialog dialog
 
 
-CTrafficBarrierViewDialog::CTrafficBarrierViewDialog(IShape* pShape, CWnd* pParent)
-	: CDialog(CTrafficBarrierViewDialog::IDD, pParent)
+CTrafficBarrierViewDialog::CTrafficBarrierViewDialog(std::shared_ptr<const WBFL::Geometry::Shape> shape, CWnd* pParent)
+	: CDialog(CTrafficBarrierViewDialog::IDD, pParent), m_Shape(shape)
 {
-   m_pShape = pShape;
-
 	//{{AFX_DATA_INIT(CTrafficBarrierViewDialog)
 		// NOTE: the ClassWizard will add member initialization here
 	//}}AFX_DATA_INIT
@@ -99,15 +96,11 @@ void CTrafficBarrierViewDialog::OnPaint()
    csize.cy -= 2*BORDER;
    csize.cx -= 2*BORDER;
 
-   CComPtr<IRect2d> bbox;
-   m_pShape->get_BoundingBox(&bbox);
-   Float64 left,right,top,bottom;
-   bbox->get_Left(&left);
-   bbox->get_Right(&right);
-   bbox->get_Top(&top);
-   bbox->get_Bottom(&bottom);
-
-   bbox->BoundPoint(0.0, 0.0); // make sure origin is inside
+   const auto bbox = m_Shape->GetBoundingBox();
+   const Float64 left   = bbox.Left();
+   const Float64 right  = bbox.Right();
+   const Float64 top    = bbox.Top();
+   const Float64 bottom = bbox.Bottom();
 
    WBFL::Graphing::Rect box(left,bottom,right,top);
    WBFL::Graphing::Size size = box.Size();
@@ -137,79 +130,20 @@ void CTrafficBarrierViewDialog::OnPaint()
 
 void CTrafficBarrierViewDialog::DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& Mapper)
 {
-   CComQIPtr<ICompositeShape> compshape(m_pShape);
-
    CBrush shape_brush(SHAPE_COLOR);
-   CBrush void_brush(VOID_COLOR);
-
    CBrush* pOldBrush = pDC->SelectObject(&shape_brush);
 
-   if ( compshape )
-   {
-      IndexType count;
-      compshape->get_Count(&count);
-
-      for ( IndexType idx = 0; idx < count; idx++ )
-      {
-         CComPtr<ICompositeShapeItem> item;
-         compshape->get_Item(idx,&item);
-
-         VARIANT_BOOL bVoid;
-         item->get_Void(&bVoid);
-
-         CComPtr<IShape> shape;
-         item->get_Shape(&shape);
-
-
-         if ( bVoid == VARIANT_TRUE )
-            pDC->SelectObject(&void_brush);
-         else
-            pDC->SelectObject(&shape_brush);
-
-         DrawShape(pDC,Mapper,shape);
-      }
-   }
-   else
-   {
-      DrawShape(pDC,Mapper,m_pShape);
-   }
-
-   pDC->SelectObject(pOldBrush);
-}
-
-void CTrafficBarrierViewDialog::DrawShape(CDC* pDC, WBFL::Graphing::PointMapper& Mapper,IShape* pShape)
-{
-   CComPtr<IPoint2dCollection> polypoints;
-   pShape->get_PolyPoints(&polypoints);
-
-   IndexType nPoints;
-   polypoints->get_Count(&nPoints);
-
-   IPoint2d** points = new IPoint2d*[nPoints];
-
-   CComPtr<IEnumPoint2d> enum_points;
-   polypoints->get__Enum(&enum_points);
-
-   ULONG nFetched;
-   enum_points->Next((ULONG)nPoints,points,&nFetched);
-   ATLASSERT(nFetched == nPoints);
-
-   CPoint* dev_points = new CPoint[nPoints];
-   for ( IndexType i = 0; i < nPoints; i++ )
+   std::vector<CPoint> dev_points;
+   for (const auto& p : m_Shape->GetPolyPoints())
    {
       long dx,dy;
-      WBFL::Graphing::Point point;
-      points[i]->Location(&point.X(), &point.Y());
-      Mapper.WPtoDP(point,&dx,&dy);
-      dev_points[i] = CPoint(dx,dy);
-
-      points[i]->Release();
+      Mapper.WPtoDP(WBFL::Graphing::Point(p.X(),p.Y()),&dx,&dy);
+      dev_points.emplace_back(dx,dy);
    }
 
-   pDC->Polygon(dev_points,(int)nPoints);
+   pDC->Polygon(dev_points.data(),(int)dev_points.size());
 
-   delete[] points;
-   delete[] dev_points;
+   pDC->SelectObject(pOldBrush);
 }
 
 

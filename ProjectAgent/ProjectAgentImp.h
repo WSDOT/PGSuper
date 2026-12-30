@@ -739,10 +739,6 @@ private:
 
    StatusContainer m_CurrentGirderStatusItems;
 
-   // used for validating orientation strings
-   CComPtr<IAngle> m_objAngle;
-   CComPtr<IDirection> m_objDirection;
-
    // The project's input. Each class is one part of it, and is checked, put back and undone on its own (see ProjectInput.h)
    ProjectProperties m_Properties;
    ProjectEnvironment m_Environment;

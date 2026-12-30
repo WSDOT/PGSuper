@@ -88,7 +88,7 @@ private:
    bool IsDiaphragmConfined(const pgsPointOfInterest& poi) const;
 
    /// @brief Adds a shape made of one material to the section. The parts of a composite shape are added one by one
-   void ModelShape(WBFL::RCSection::GeneralSection& section, IShape* pShape, std::shared_ptr<const WBFL::Materials::StressStrainModel> material, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain, bool bIsVoid) const;
+   void ModelShape(WBFL::RCSection::GeneralSection& section, const WBFL::Geometry::Shape& shape, std::shared_ptr<const WBFL::Materials::StressStrainModel> material, std::shared_ptr<const WBFL::Geometry::Plane3d> initialStrain, bool bIsVoid) const;
 
 private:
    std::weak_ptr<WBFL::EAF::Broker> m_pBroker; // weak, because the EngAgent has old engineers deleted by another thread, maybe after the broker is gone

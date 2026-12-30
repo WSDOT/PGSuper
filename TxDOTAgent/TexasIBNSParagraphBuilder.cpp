@@ -162,8 +162,7 @@ void TxDOTIBNSDebondWriter::WriteDebondData(Paragraph* pPara,std::shared_ptr<WBF
          ATLASSERT(vss.size()>0);
 
          // get y of any strand in row
-         CComPtr<IPoint2dCollection> coords;
-         m_pStrandGeometry.lock()->GetStrandPositions(poi, pgsTypes::Straight, &coords);
+         auto coords = m_pStrandGeometry.lock()->GetStrandPositions(poi, pgsTypes::Straight);
 
          GET_IFACE2(pBroker,ISectionProperties,pSectProp);
          GET_IFACE2(pBroker,IIntervals,pIntervals);
@@ -171,10 +170,8 @@ void TxDOTIBNSDebondWriter::WriteDebondData(Paragraph* pPara,std::shared_ptr<WBF
          Float64 Hg = pSectProp->GetHg(releaseIntervalIdx,poi);
 
          // get elevation of strand
-         CComPtr<IPoint2d> point;
-         coords->get_Item(vss[0],&point);
-         Float64 curr_y;
-         point->get_Y(&curr_y);
+         auto point = coords[vss[0]];
+         Float64 curr_y = point.Y();
 
          (*p_table)(row,0) << ucomp.SetValue(Hg + curr_y);
          (*p_table)(row,1) << (IndexType)vss.size();

@@ -26,6 +26,7 @@
 #include "stdafx.h"
 #include "PGSuperDoc.h"
 #include "DebondDlg.h"
+#include "DrawPoints.h"
 #include "GirderDescDlg.h"
 #include "PGSuperColors.h"
 #include <PgsExt\DesignConfigUtil.h>
@@ -248,15 +249,10 @@ void CGirderDescDebondPage::OnPaint()
    GET_IFACE2(pBroker, IIntervals, pIntervals);
    IntervalIndexType intervalIdx = pIntervals->GetPrestressReleaseInterval(pParent->m_SegmentKey);
 
-   CComPtr<IShape> shape;
    IndexType gdrShapeIdx;
-   pShapes->GetSegmentShape(intervalIdx, poi, false, pgsTypes::scGirder, &shape, &gdrShapeIdx);
+   auto shape = pShapes->GetSegmentShape(intervalIdx, poi, false, pgsTypes::scGirder, &gdrShapeIdx);
 
-   CComQIPtr<IXYPosition> position(shape);
-   CComPtr<IPoint2d> lp;
-   position->get_LocatorPoint(lpBottomCenter,&lp);
-   lp->Move(0,0);
-   position->put_LocatorPoint(lpBottomCenter,lp);
+   shape->SetLocatorPoint(WBFL::Geometry::Shape::LocatorPoint::BottomCenter, WBFL::Geometry::Point2d(0,0));
 
 
    GET_IFACE2(pBroker, IBridgeDescription, pIBridgeDesc);
@@ -276,11 +272,9 @@ void CGirderDescDebondPage::OnPaint()
    WBFL::Graphing::Size size;
    size.Dx() = Max(top_width,bottom_width);
 
-   CComPtr<IRect2d> box;
-   shape->get_BoundingBox(&box);
+   auto box = shape->GetBoundingBox();
 
-   Float64 height;
-   box->get_Height(&height);
+   Float64 height = box.Height();
 
    size.Dy() = height;
    if ( IsZero(size.Dy()) )
@@ -290,11 +284,9 @@ void CGirderDescDebondPage::OnPaint()
 
    CSize csize = redit.Size();
 
-   CComPtr<IPoint2d> objOrg;
-   box->get_BottomCenter(&objOrg);
+   auto objOrg = box.BottomCenter();
 
-   WBFL::Graphing::Point org;
-   objOrg->Location(&org.X(), &org.Y());
+   WBFL::Graphing::Point org(objOrg.X(), objOrg.Y());
 
    WBFL::Graphing::PointMapper mapper;
    mapper.SetMappingMode(WBFL::Graphing::PointMapper::MapMode::Isotropic);
@@ -321,23 +313,12 @@ void CGirderDescDebondPage::OnPaint()
    CPen* pOldPen     = pDC->SelectObject(&solid_pen);
    CBrush* pOldBrush = pDC->SelectObject(&solid_brush);
 
-   CComQIPtr<ICompositeShape> compshape(shape);
-   if ( compshape )
+   if ( const auto compshape = std::dynamic_pointer_cast<const WBFL::Geometry::CompositeShape>(shape) )
    {
-      IndexType nShapes;
-      compshape->get_Count(&nShapes);
+      const IndexType nShapes = compshape->GetShapeCount();
       for ( IndexType idx = 0; idx < nShapes; idx++ )
       {
-         CComPtr<ICompositeShapeItem> item;
-         compshape->get_Item(idx,&item);
-
-         CComPtr<IShape> s;
-         item->get_Shape(&s);
-
-         VARIANT_BOOL bVoid;
-         item->get_Void(&bVoid);
-
-         if ( bVoid )
+         if ( compshape->GetShapeType(idx) == WBFL::Geometry::CompositeShape::ShapeType::Void )
          {
             pDC->SelectObject(&void_pen);
             pDC->SelectObject(&void_brush);
@@ -348,12 +329,12 @@ void CGirderDescDebondPage::OnPaint()
             pDC->SelectObject(&solid_brush);
          }
 
-         DrawShape(pDC,s,mapper);
+         PGS::Drawing::DrawPolygon(pDC,mapper,compshape->GetShape(idx)->GetPolyPoints());
       }
    }
    else
    {
-      DrawShape(pDC,shape,mapper);
+      PGS::Drawing::DrawPolygon(pDC,mapper,shape->GetPolyPoints());
    }
 
    // strand points are defined in the girder library relative to a centerline. 
@@ -373,39 +354,6 @@ void CGirderDescDebondPage::OnPaint()
    pDC->SelectObject(pOldPen);
 
    pWnd->ReleaseDC(pDC);
-}
-
-void CGirderDescDebondPage::DrawShape(CDC* pDC,IShape* shape, WBFL::Graphing::PointMapper& mapper)
-{
-   CComPtr<IPoint2dCollection> objPoints;
-   shape->get_PolyPoints(&objPoints);
-
-   IndexType nPoints;
-   objPoints->get_Count(&nPoints);
-
-   CPoint* points = new CPoint[nPoints];
-
-   CComPtr<IPoint2d> point;
-   long dx,dy;
-
-   long i = 0;
-   CComPtr<IEnumPoint2d> enumPoints;
-   objPoints->get__Enum(&enumPoints);
-   while ( enumPoints->Next(1,&point,nullptr) != S_FALSE )
-   {
-      WBFL::Graphing::Point pnt;
-      point->Location(&pnt.X(), &pnt.Y());
-      mapper.WPtoDP(pnt,&dx,&dy);
-
-      points[i] = CPoint(dx,dy);
-
-      point.Release();
-      i++;
-   }
-
-   pDC->Polygon(points,(int)nPoints);
-
-   delete[] points;
 }
 
 void CGirderDescDebondPage::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& mapper,Float64 Xadjustment)
@@ -447,27 +395,22 @@ void CGirderDescDebondPage::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& m
    config.SetStrandFill(pgsTypes::Straight, straightStrandFill);
    config.SetStrandFill(pgsTypes::Harped,   harpedStrandFill);
 
-   CComPtr<IPoint2dCollection> points;
-   pStrandGeometry->GetStrandPositionsEx(pParent->m_strGirderName.c_str(),0,0,0,0,config,pgsTypes::Straight,pgsTypes::metStart,&points);
+   const auto points = pStrandGeometry->GetStrandPositionsEx(pParent->m_strGirderName.c_str(),0,0,0,0,config,pgsTypes::Straight,pgsTypes::metStart);
 
-   CComPtr<IIndexArray> strandids;
-   pStrandGeometry->ComputePermanentStrandIndices(pParent->m_strGirderName.c_str(),config,pgsTypes::Straight,&strandids);
+   const auto strandids = pStrandGeometry->ComputePermanentStrandIndices(pParent->m_strGirderName.c_str(),config,pgsTypes::Straight);
 
-   CComPtr<IIndexArray> debondables;
-   pStrandGeometry->ListDebondableStrands(pParent->m_strGirderName.c_str(), straightStrandFill,pgsTypes::Straight, &debondables); 
+   const auto debondables = pStrandGeometry->ListDebondableStrands(pParent->m_strGirderName.c_str(), straightStrandFill,pgsTypes::Straight); 
 
    const int strand_size = 2;
    for ( StrandIndexType strIdx = 0; strIdx <nStrands; strIdx++ )
    {
-      CComPtr<IPoint2d> point;
-      points->get_Item(strIdx,&point);
+      auto point = points[strIdx];
 
-      StrandIndexType is_debondable = 0;
-      debondables->get_Item(strIdx, &is_debondable);
+      const bool is_debondable = debondables[strIdx];
 
       Float64 x,y;
-      point->get_X(&x);
-      point->get_Y(&y);
+      x = point.X();
+      y = point.Y();
 
       x += Xadjustment;
 
@@ -490,8 +433,7 @@ void CGirderDescDebondPage::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& m
 
       pDC->Ellipse(&rect);
 
-      StrandIndexType permIdx;
-      strandids->get_Item(strIdx, &permIdx);
+      const StrandIndexType permIdx = strandids[strIdx];
 
       long lx, ly;
       mapper.WPtoDP(x, y, &lx, &ly);
@@ -598,20 +540,17 @@ void CGirderDescDebondPage::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& m
    {
       StrandIndexType nhStrands = pParent->GetHarpedStrandCount();
 
-      CComPtr<IPoint2dCollection> harped_points;
-      pStrandGeometry->GetStrandPositionsEx(pParent->m_strGirderName.c_str(), 0, 0, 0, 0, config, pgsTypes::Harped, pgsTypes::metStart, &harped_points);
+      const auto harped_points = pStrandGeometry->GetStrandPositionsEx(pParent->m_strGirderName.c_str(), 0, 0, 0, 0, config, pgsTypes::Harped, pgsTypes::metStart);
 
-      CComPtr<IIndexArray> harped_strandids;
-      pStrandGeometry->ComputePermanentStrandIndices(pParent->m_strGirderName.c_str(), config, pgsTypes::Harped, &harped_strandids);
+      const auto harped_strandids = pStrandGeometry->ComputePermanentStrandIndices(pParent->m_strGirderName.c_str(), config, pgsTypes::Harped);
 
       for (StrandIndexType strIdx = 0; strIdx < nhStrands; strIdx++)
       {
-         CComPtr<IPoint2d> point;
-         harped_points->get_Item(strIdx, &point);
+         auto point = harped_points[strIdx];
 
          Float64 x, y;
-         point->get_X(&x);
-         point->get_Y(&y);
+         x = point.X();
+         y = point.Y();
 
          x += Xadjustment;
 
@@ -626,8 +565,7 @@ void CGirderDescDebondPage::DrawStrands(CDC* pDC, WBFL::Graphing::PointMapper& m
 
          pDC->Ellipse(&rect);
 
-         StrandIndexType permIdx;
-         harped_strandids->get_Item(strIdx, &permIdx);
+         const StrandIndexType permIdx = harped_strandids[strIdx];
 
          long lx, ly;
          mapper.WPtoDP(x, y, &lx, &ly);

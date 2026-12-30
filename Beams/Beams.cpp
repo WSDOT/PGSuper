@@ -87,7 +87,6 @@
 #include <Beams\Helper.h>
 
 
-#include <WBFLGeometry_i.c>
 
 #if defined _BETA_VERSION
 #include <EAF\EAFUIIntegration.h>

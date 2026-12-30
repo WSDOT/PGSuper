@@ -414,7 +414,7 @@ void CFinishedElevationGraphBuilder::UpdateGraphData(GroupIndexType grpIdx,Girde
             for (const auto& poi : vPoi)
             {
                Float64 lftElev,clElev,rgtElev;
-               pDeformedGirderGeometry->GetFinishedElevation(poi,nullptr,&lftElev,&clElev,&rgtElev);
+               pDeformedGirderGeometry->GetFinishedElevation(poi,std::nullopt,&lftElev,&clElev,&rgtElev);
 
                if (m_GraphSide == gsCenterLine)
                {
@@ -581,7 +581,7 @@ void CFinishedElevationGraphBuilder::UpdateGraphData(GroupIndexType grpIdx,Girde
          for (const auto& poi : vPoi)
          {
             Float64 eLeft,eCenter,eRight;
-            pDeformedGirderGeometry->GetTopGirderElevation(poi,nullptr,&eLeft,&eCenter,&eRight);
+            pDeformedGirderGeometry->GetTopGirderElevation(poi,std::nullopt,&eLeft,&eCenter,&eRight);
             if (m_GraphSide == gsCenterLine)
             {
                TopGirderElevations.push_back(eCenter);
@@ -703,7 +703,7 @@ void CFinishedElevationGraphBuilder::UpdateGraphData(GroupIndexType grpIdx,Girde
                   Float64 finished_elevation_cl = pDeformedGirderGeometry->GetFinishedElevation(poi, intervalIdx, &lftHaunch, &clHaunch, &rgtHaunch);
 
                   Float64 tgLeft, tgCL, tgRight;
-                  pDeformedGirderGeometry->GetTopGirderElevationEx(poi, intervalIdx, nullptr, &tgLeft, &tgCL, &tgRight);
+                  pDeformedGirderGeometry->GetTopGirderElevationEx(poi, intervalIdx, std::nullopt, &tgLeft, &tgCL, &tgRight);
 
                   if (m_GraphSide == gsCenterLine)
                   {

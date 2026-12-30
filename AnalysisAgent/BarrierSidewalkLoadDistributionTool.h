@@ -111,25 +111,27 @@ private:
 
    /////////////////////////////////////////////////////////////////////////////////////////////
    // The data below defines the geometry model used to find the N nearest girders to GMSW's
-   CComPtr<ILine2d> m_RefLine; // line bisecting through mid-span of our span
-   CComPtr<ILine2d> m_LeftSlabEdgeLine, m_RightSlabEdgeLine; // Lines tangent to slab edges at intersections to m_RefLine on left and right side of bridge
+   WBFL::Geometry::Line2d m_RefLine; // line bisecting through mid-span of our span
+   WBFL::Geometry::Line2d m_LeftSlabEdgeLine, m_RightSlabEdgeLine; // Lines tangent to slab edges at intersections to m_RefLine on left and right side of bridge
 
    // List of points where GMSW lines intersect m_RefLine
    struct GMSWInterSectionPoint
    {
       GirderIndexType m_Gdr; // Girder where intersection occurs
       IndexType m_MsW;       // Index of web or mating surface on this girder that's intersected
-      CComPtr<IPoint2d> m_IntersectionPoint;
+      WBFL::Geometry::Point2d m_IntersectionPoint;
 
-      GMSWInterSectionPoint(GirderIndexType gdr, IndexType msw, CComPtr<IPoint2d> intersectionPoint):
+      GMSWInterSectionPoint(GirderIndexType gdr, IndexType msw, WBFL::Geometry::Point2d intersectionPoint):
          m_Gdr(gdr), m_MsW(msw), m_IntersectionPoint(intersectionPoint)
       {;}
    };
 
+   // Finds the point where a line crosses m_RefLine
+   WBFL::Geometry::Point2d IntersectReferenceLine(const WBFL::Geometry::Line2d& line) const;
+
    std::vector<GMSWInterSectionPoint> m_GMSWInterSectionPoints;
    typedef std::vector<GMSWInterSectionPoint>::iterator GMSWInterSectionIterator;
 
-   CComPtr<IGeomUtil2d> m_GeomUtil;
 
 private:
 

@@ -273,42 +273,33 @@ void CTrafficBarrierGrid::ResetGrid()
 	GetParam( )->EnableUndo(TRUE);
 }
 
-void CTrafficBarrierGrid::UploadData(CDataExchange* pDX, IPoint2dCollection* points)
+void CTrafficBarrierGrid::UploadData(CDataExchange* pDX, const std::vector<WBFL::Geometry::Point2d>& points)
 {
    CEAFApp* pApp = EAFGetApp();
    const WBFL::Units::IndirectMeasure* pDisplayUnits = pApp->GetDisplayUnits();
 
-   CComPtr<IEnumPoint2d> enum_points;
-   points->get__Enum(&enum_points);
-
    ROWCOL nRow = 1;
-   CComPtr<IPoint2d> point;
-   while ( enum_points->Next(1,&point,nullptr) != S_FALSE )
+   for (const auto& point : points)
    {
-      Float64 x,y;
-      point->get_X(&x);
-      point->get_Y(&y);
-
-      x = WBFL::Units::ConvertFromSysUnits(x,pDisplayUnits->ComponentDim.UnitOfMeasure);
-      y = WBFL::Units::ConvertFromSysUnits(y,pDisplayUnits->ComponentDim.UnitOfMeasure);
+      const Float64 x = WBFL::Units::ConvertFromSysUnits(point.X(),pDisplayUnits->ComponentDim.UnitOfMeasure);
+      const Float64 y = WBFL::Units::ConvertFromSysUnits(point.Y(),pDisplayUnits->ComponentDim.UnitOfMeasure);
 
       AppendRow();
       SetValueRange(CGXRange(nRow,1),x);
       SetValueRange(CGXRange(nRow,2),y);
 
       nRow++;
-      point.Release();
    }
 
    SelectRow(1);
 }
 
-void CTrafficBarrierGrid::DownloadData(CDataExchange* pDX, IPoint2dCollection* points)
+std::vector<WBFL::Geometry::Point2d> CTrafficBarrierGrid::DownloadData(CDataExchange* pDX)
 {
    CEAFApp* pApp = EAFGetApp();
    const WBFL::Units::IndirectMeasure* pDisplayUnits = pApp->GetDisplayUnits();
 
-   points->Clear();
+   std::vector<WBFL::Geometry::Point2d> points;
 
    ROWCOL nRows = GetRowCount();
 
@@ -321,22 +312,25 @@ void CTrafficBarrierGrid::DownloadData(CDataExchange* pDX, IPoint2dCollection* p
       x = WBFL::Units::ConvertToSysUnits(x,pDisplayUnits->ComponentDim.UnitOfMeasure);
       y = WBFL::Units::ConvertToSysUnits(y,pDisplayUnits->ComponentDim.UnitOfMeasure);
 
-      CComPtr<IPoint2d> p;
-      p.CoCreateInstance(CLSID_Point2d);
-      p->Move(x,y);
-      points->Add(p);
+      points.emplace_back(x,y);
 
       nRow++;
    }
+
+   return points;
 }
 
 void CTrafficBarrierGrid::ParseRow(ROWCOL nRow, CDataExchange* pDX, Float64* pX,Float64* pY)
 {
-	CString s = GetCellValue(nRow, 1);
-   WBFL::System::Tokenizer::ParseDouble(s, pX);
-
-	s = GetCellValue(nRow, 2);
-   WBFL::System::Tokenizer::ParseDouble(s, pY);
+   if (!WBFL::System::Tokenizer::ParseDouble(GetCellValue(nRow, 1), pX) || !WBFL::System::Tokenizer::ParseDouble(GetCellValue(nRow, 2), pY))
+   {
+      // an empty cell has no value, the point would get whatever number was in memory
+      CString strMsg;
+      strMsg.Format(_T("Enter a number for X and Y of barrier point %d"), nRow);
+      AfxMessageBox(strMsg);
+      pDX->PrepareCtrl(GetDlgCtrlID());
+      pDX->Fail();
+   }
 }
 
 void CTrafficBarrierGrid::OnChangedSelection(const CGXRange* pChangedRect,BOOL bIsDragging, BOOL bKey)

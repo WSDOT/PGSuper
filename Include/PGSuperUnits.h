@@ -26,7 +26,6 @@
 #include <Units\Units.h>
 #include <MFCTools\Format.h>
 #include <WBFLUnitServer.h>
-#include <WBFLCogo.h>
 
 BOOL CreateAppUnitSystem(IAppUnitSystem** ppAppUnitSystem);
 void CreateDocUnitSystem(IAppUnitSystem* pAppUnitSystem,IDocUnitSystem** ppDocUnitSystem);

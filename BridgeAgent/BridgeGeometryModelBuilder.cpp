@@ -23,69 +23,57 @@
 #include "stdafx.h"
 #include "BridgeAgent.h"
 #include "BridgeGeometryModelBuilder.h"
+#include "RoadwayModelBuilder.h"
 #include "BridgeHelpers.h"
 
+#include <CoordGeom/CoordGeom.h>
+#include <GeomModel/GeomOp2d.h>
+
+#include <PsgLib/PGSExceptions.h>
 #include <PsgLib\ClosureJointData.h>
 #include <PsgLib\GirderLibraryEntry.h>
 
 #include <IFace\Project.h>
 
-IDType CBridgeGeometryModelBuilder::AlignmentID = 999;
-IDType CBridgeGeometryModelBuilder::ProfileID = 999;
-IDType CBridgeGeometryModelBuilder::SurfaceID = 999;
 
-// utility function to get midpoint between two points
-inline void GetMidPoint(IPoint2d* P1, IPoint2d* P2, IPoint2d** pMid)
-{
-   Float64 X1, X2, Y1, Y2;
-   P1->get_X(&X1);
-   P2->get_X(&X2);
-   P1->get_Y(&Y1);
-   P2->get_Y(&Y2);
-
-   Float64 Xmid = (X1 + X2) / 2.0;
-   Float64 Ymid = (Y1 + Y2) / 2.0;
-
-   CComPtr<IPoint2d> midPt;
-   midPt.CoCreateInstance(CLSID_Point2d);
-   midPt->Move(Xmid, Ymid);
-
-   midPt.CopyTo(pMid);
-}
+using WBFL::COGO::EndType;
+using WBFL::COGO::MeasurementLocation;
+using WBFL::COGO::MeasurementType;
+using WBFL::COGO::PierFaceType;
 
 CBridgeGeometryModelBuilder::CBridgeGeometryModelBuilder()
 {
 }
 
-bool CBridgeGeometryModelBuilder::BuildBridgeGeometryModel(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,ICogoModel* pCogoModel,IAlignment* pAlignment,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& orientationCollection)
+bool CBridgeGeometryModelBuilder::BuildBridgeGeometryModel(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,std::shared_ptr<const WBFL::COGO::Alignment> alignment,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry, GirderOrientationCollection& orientationCollection)
 {
    orientationCollection.clear();
 
    // Associate an alignment with the bridge model (bridges can be associated with many alignments)
-   pBridgeGeometry->AddAlignment(AlignmentID,pAlignment);
+   bridgeGeometry.AddAlignment(PGS::Roadway::RoadwayModelBuilder::AlignmentID,alignment);
 
    // Set the bridge line offset
-   pBridgeGeometry->put_BridgeLineOffset(pBridgeDesc->GetAlignmentOffset());
+   bridgeGeometry.SetBridgeLineOffset(pBridgeDesc->GetAlignmentOffset());
 
    // Set the ID of the main bridge alignment (all other alignments are secondary)
-   pBridgeGeometry->put_BridgeAlignmentID(AlignmentID);
+   bridgeGeometry.SetBridgeAlignmentID(PGS::Roadway::RoadwayModelBuilder::AlignmentID);
 
-   if ( !LayoutPiers(pBridgeDesc,pBridgeGeometry) )
+   if ( !LayoutPiers(pBridgeDesc,bridgeGeometry) )
    {
       return false;
    }
 
-   if ( !LayoutTemporarySupports(pBridgeDesc,pBridgeGeometry) )
+   if ( !LayoutTemporarySupports(pBridgeDesc,bridgeGeometry) )
    {
       return false;
    }
 
-   if ( !LayoutGirderLines(pBroker, pBridgeDesc,pBridgeGeometry, orientationCollection) )
+   if ( !LayoutGirderLines(pBroker, pBridgeDesc,bridgeGeometry, orientationCollection) )
    {
       return false;
    }
 
-   if ( !LayoutDiaphragmLines(pBridgeDesc,pBridgeGeometry) )
+   if ( !LayoutDiaphragmLines(pBridgeDesc,bridgeGeometry) )
    {
       return false;
    }
@@ -93,10 +81,9 @@ bool CBridgeGeometryModelBuilder::BuildBridgeGeometryModel(std::shared_ptr<WBFL:
    return true;
 }
 
-bool CBridgeGeometryModelBuilder::LayoutPiers(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry)
+bool CBridgeGeometryModelBuilder::LayoutPiers(const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry)
 {
-   CComPtr<IAlignment> alignment;
-   pBridgeGeometry->get_BridgeAlignment(&alignment);
+   const auto& alignment = *bridgeGeometry.GetBridgeAlignment();
 
    const CPierData2* pPier = pBridgeDesc->GetPier(0);
    PierIndexType pierIdx = 0;
@@ -104,12 +91,9 @@ bool CBridgeGeometryModelBuilder::LayoutPiers(const CBridgeDescription2* pBridge
    {
       PierIDType pierID = ::GetPierLineID(pierIdx);
 
-      CComPtr<IAngle> skew;
-      CComPtr<IDirection> direction;
-      GetPierDirection(alignment,pPier,&skew,&direction);
+      const auto [skew, direction] = GetPierDirection(alignment,pPier);
 
-      Float64 skew_angle;
-      skew->get_Value(&skew_angle);
+      Float64 skew_angle = skew;
 
       Float64 pier_length;
       Float64 left_end_offset; // offset from the alignment to the left hand-side of the pier, measured along the pier
@@ -177,14 +161,13 @@ bool CBridgeGeometryModelBuilder::LayoutPiers(const CBridgeDescription2* pBridge
       Float64 station = pPier->GetStation();
       std::_tstring strOrientation = pPier->GetOrientation();
 
-      CComPtr<ISinglePierLineFactory> factory;
-      factory.CoCreateInstance(CLSID_SinglePierLineFactory);
-      factory->put_PierLineID(pierID);
-      factory->put_AlignmentID(AlignmentID);
-      factory->put_Station(CComVariant(station));
-      factory->put_Direction(CComBSTR(strOrientation.c_str()));
-      factory->put_Length(pier_length);
-      factory->put_Offset(left_end_offset);
+      auto factory = std::make_shared<WBFL::COGO::SinglePierLineFactory>();
+      factory->SetPierLineID(pierID);
+      factory->SetAlignmentID(PGS::Roadway::RoadwayModelBuilder::AlignmentID);
+      factory->SetStation(station);
+      factory->SetDirection(strOrientation);
+      factory->SetLength(pier_length);
+      factory->SetOffset(left_end_offset);
      
       CPierData2::PierConnectionFlags conFlag = pPier->IsConnectionDataAvailable();
 
@@ -192,65 +175,69 @@ bool CBridgeGeometryModelBuilder::LayoutPiers(const CBridgeDescription2* pBridge
       if ( CPierData2::pcfBackOnly==conFlag || CPierData2::pcfBothFaces == conFlag)
       {
          auto [offset, offsetMeasureType] = pPier->GetBearingOffset(pgsTypes::Back);
-         factory->put_BearingOffset( pfBack, offset );
-         factory->put_BearingOffsetMeasurementType( pfBack, offsetMeasureType == ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder ? mtAlongItem : mtNormal );
+         WBFL::COGO::ConnectionGeometry back;
+         back.BearingOffset = offset;
+         back.BearingOffsetMeasurementType = offsetMeasureType == ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder ? MeasurementType::AlongItem : MeasurementType::NormalToItem;
 
          auto [endDist,endDistMeasureType] = pPier->GetGirderEndDistance(pgsTypes::Back);
-         factory->put_EndDistance( pfBack, endDist );
+         back.EndDistance = endDist;
          if ( endDistMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromBearingAlongGirder )
          {
-            factory->put_EndDistanceMeasurementLocation( pfBack, mlCenterlineBearing );
-            factory->put_EndDistanceMeasurementType(     pfBack, mtAlongItem );
+            back.EndDistanceMeasurementLocationType = MeasurementLocation::CenterlineBearing;
+            back.EndDistanceMeasurementType = MeasurementType::AlongItem;
          }
          else if ( endDistMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromBearingNormalToPier )
          {
-            factory->put_EndDistanceMeasurementLocation( pfBack, mlCenterlineBearing );
-            factory->put_EndDistanceMeasurementType(     pfBack, mtNormal );
+            back.EndDistanceMeasurementLocationType = MeasurementLocation::CenterlineBearing;
+            back.EndDistanceMeasurementType = MeasurementType::NormalToItem;
          }
          else if ( endDistMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierAlongGirder )
          {
-            factory->put_EndDistanceMeasurementLocation( pfBack, mlPierLine );
-            factory->put_EndDistanceMeasurementType(     pfBack, mtAlongItem );
+            back.EndDistanceMeasurementLocationType = MeasurementLocation::PierLine;
+            back.EndDistanceMeasurementType = MeasurementType::AlongItem;
          }
          else if ( endDistMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier )
          {
-            factory->put_EndDistanceMeasurementLocation( pfBack, mlPierLine );
-            factory->put_EndDistanceMeasurementType(     pfBack, mtNormal );
+            back.EndDistanceMeasurementLocationType = MeasurementLocation::PierLine;
+            back.EndDistanceMeasurementType = MeasurementType::NormalToItem;
          }
+         factory->SetConnectionGeometry(PierFaceType::Back, back);
       }
 
       // Layout connection geometry on ahead side of pier
       if (CPierData2::pcfAheadOnly == conFlag || CPierData2::pcfBothFaces == conFlag)
       {
          auto [offset, offsetMeasureType] = pPier->GetBearingOffset(pgsTypes::Ahead);
-         factory->put_BearingOffset( pfAhead, offset );
-         factory->put_BearingOffsetMeasurementType( pfAhead, offsetMeasureType == ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder ? mtAlongItem : mtNormal );
+         WBFL::COGO::ConnectionGeometry ahead;
+         ahead.BearingOffset = offset;
+         ahead.BearingOffsetMeasurementType = offsetMeasureType == ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder ? MeasurementType::AlongItem : MeasurementType::NormalToItem;
 
          auto [endDist, endDistMeasureType] = pPier->GetGirderEndDistance(pgsTypes::Ahead);
-         factory->put_EndDistance( pfAhead, endDist );
+         ahead.EndDistance = endDist;
          if ( endDistMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromBearingAlongGirder )
          {
-            factory->put_EndDistanceMeasurementLocation( pfAhead, mlCenterlineBearing );
-            factory->put_EndDistanceMeasurementType(     pfAhead, mtAlongItem );
+            ahead.EndDistanceMeasurementLocationType = MeasurementLocation::CenterlineBearing;
+            ahead.EndDistanceMeasurementType = MeasurementType::AlongItem;
          }
          else if ( endDistMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromBearingNormalToPier )
          {
-            factory->put_EndDistanceMeasurementLocation( pfAhead, mlCenterlineBearing );
-            factory->put_EndDistanceMeasurementType(     pfAhead, mtNormal );
+            ahead.EndDistanceMeasurementLocationType = MeasurementLocation::CenterlineBearing;
+            ahead.EndDistanceMeasurementType = MeasurementType::NormalToItem;
          }
          else if ( endDistMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierAlongGirder )
          {
-            factory->put_EndDistanceMeasurementLocation( pfAhead, mlPierLine );
-            factory->put_EndDistanceMeasurementType(     pfAhead, mtAlongItem );
+            ahead.EndDistanceMeasurementLocationType = MeasurementLocation::PierLine;
+            ahead.EndDistanceMeasurementType = MeasurementType::AlongItem;
          }
          else if ( endDistMeasureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier )
          {
-            factory->put_EndDistanceMeasurementLocation( pfAhead, mlPierLine );
-            factory->put_EndDistanceMeasurementType(     pfAhead, mtNormal );
+            ahead.EndDistanceMeasurementLocationType = MeasurementLocation::PierLine;
+            ahead.EndDistanceMeasurementType = MeasurementType::NormalToItem;
          }
+         factory->SetConnectionGeometry(PierFaceType::Ahead, ahead);
       }
 
-      pBridgeGeometry->AddPierLineFactory(factory);
+      bridgeGeometry.AddPierLineFactory(factory);
 
       const CSpanData2* pSpan = pPier->GetNextSpan();
       if ( pSpan )
@@ -268,10 +255,9 @@ bool CBridgeGeometryModelBuilder::LayoutPiers(const CBridgeDescription2* pBridge
    return true;
 }
 
-bool CBridgeGeometryModelBuilder::LayoutTemporarySupports(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry)
+bool CBridgeGeometryModelBuilder::LayoutTemporarySupports(const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry)
 {
-   CComPtr<IAlignment> alignment;
-   pBridgeGeometry->get_BridgeAlignment(&alignment);
+   const auto& alignment = *bridgeGeometry.GetBridgeAlignment();
 
    SupportIndexType nTS = pBridgeDesc->GetTemporarySupportCount();
    for ( SupportIndexType tsIdx = 0; tsIdx < nTS; tsIdx++ )
@@ -312,10 +298,8 @@ bool CBridgeGeometryModelBuilder::LayoutTemporarySupports(const CBridgeDescripti
          {
             start_station = pStartPier->GetStation();
 
-            CComPtr<IAngle> skew;
-            CComPtr<IDirection> direction;
-            GetPierDirection(alignment,pStartPier,&skew,&direction);
-            skew->get_Value(&start_skew_angle);
+            const auto [skew, direction] = GetPierDirection(alignment,pStartPier);
+            start_skew_angle = skew;
 
             pStartSpacing = pStartPier->GetGirderSpacing(pgsTypes::Ahead);
          }
@@ -324,10 +308,8 @@ bool CBridgeGeometryModelBuilder::LayoutTemporarySupports(const CBridgeDescripti
             ATLASSERT(pStartTS);
             start_station = pStartTS->GetStation();
 
-            CComPtr<IAngle> skew;
-            CComPtr<IDirection> direction;
-            GetTempSupportDirection(alignment,pStartTS,&skew,&direction);
-            skew->get_Value(&start_skew_angle);
+            const auto [skew, direction] = GetTempSupportDirection(alignment,pStartTS);
+            start_skew_angle = skew;
 
             pStartSpacing = pStartTS->GetSegmentSpacing();
          }
@@ -342,10 +324,8 @@ bool CBridgeGeometryModelBuilder::LayoutTemporarySupports(const CBridgeDescripti
          {
             end_station = pEndPier->GetStation();
 
-            CComPtr<IAngle> skew;
-            CComPtr<IDirection> direction;
-            GetPierDirection(alignment,pEndPier,&skew,&direction);
-            skew->get_Value(&end_skew_angle);
+            const auto [skew, direction] = GetPierDirection(alignment,pEndPier);
+            end_skew_angle = skew;
 
             pEndSpacing = pEndPier->GetGirderSpacing(pgsTypes::Back);
          }
@@ -354,10 +334,8 @@ bool CBridgeGeometryModelBuilder::LayoutTemporarySupports(const CBridgeDescripti
             ATLASSERT(pEndTS);
             end_station = pEndTS->GetStation();
 
-            CComPtr<IAngle> skew;
-            CComPtr<IDirection> direction;
-            GetTempSupportDirection(alignment,pEndTS,&skew,&direction);
-            skew->get_Value(&end_skew_angle);
+            const auto [skew, direction] = GetTempSupportDirection(alignment,pEndTS);
+            end_skew_angle = skew;
 
             pEndSpacing = pEndTS->GetSegmentSpacing();
          }
@@ -375,12 +353,9 @@ bool CBridgeGeometryModelBuilder::LayoutTemporarySupports(const CBridgeDescripti
          // spacing is measured at TS
          ATLASSERT(pTS->HasSpacing());
 
-         CComPtr<IAngle> skew;
-         CComPtr<IDirection> direction;
-         GetTempSupportDirection(alignment,pTS,&skew,&direction);
+         const auto [skew, direction] = GetTempSupportDirection(alignment,pTS);
 
-         Float64 skew_angle;
-         skew->get_Value(&skew_angle);
+         Float64 skew_angle = skew;
 
          const CGirderSpacing2* pSpacing = pTS->GetSegmentSpacing();
          GetPierLineProperties(pBridgeDesc,pSpacing,skew_angle,&pier_width,&left_end_offset);
@@ -388,61 +363,65 @@ bool CBridgeGeometryModelBuilder::LayoutTemporarySupports(const CBridgeDescripti
 
       std::_tstring strOrientation = pTS->GetOrientation();
 
-      CComPtr<ISinglePierLineFactory> factory;
-      factory.CoCreateInstance(CLSID_SinglePierLineFactory);
-      factory->put_PierLineID(tsID);
-      factory->put_AlignmentID(AlignmentID);
-      factory->put_Station(CComVariant(station));
-      factory->put_Direction(CComBSTR(strOrientation.c_str()));
-      factory->put_Length(pier_width);
-      factory->put_Offset(left_end_offset);
+      auto factory = std::make_shared<WBFL::COGO::SinglePierLineFactory>();
+      factory->SetPierLineID(tsID);
+      factory->SetAlignmentID(PGS::Roadway::RoadwayModelBuilder::AlignmentID);
+      factory->SetStation(station);
+      factory->SetDirection(strOrientation);
+      factory->SetLength(pier_width);
+      factory->SetOffset(left_end_offset);
 
       auto [brgOffset,brgOffsetMeasure] = pTS->GetBearingOffset();
-      factory->put_BearingOffset( pfBack, brgOffset);
-      factory->put_BearingOffsetMeasurementType( pfBack, (MeasurementType)brgOffsetMeasure );
-      factory->put_BearingOffset( pfAhead, brgOffset);
-      factory->put_BearingOffsetMeasurementType( pfAhead, (MeasurementType)brgOffsetMeasure );
+      WBFL::COGO::ConnectionGeometry back;
+      back.BearingOffset = brgOffset;
+      back.BearingOffsetMeasurementType = (MeasurementType)brgOffsetMeasure;
+      WBFL::COGO::ConnectionGeometry ahead;
+      ahead.BearingOffset = brgOffset;
+      ahead.BearingOffsetMeasurementType = (MeasurementType)brgOffsetMeasure;
 
       // layout connection geometry on both sides of temporary support
       auto [endDistance, measureType] = pTS->GetGirderEndDistance();
-      factory->put_EndDistance( pfBack, endDistance );
-      factory->put_EndDistance( pfAhead, endDistance );
+      back.EndDistance = endDistance;
+      ahead.EndDistance = endDistance;
       if ( measureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromBearingAlongGirder )
       {
-         factory->put_EndDistanceMeasurementLocation(pfBack, mlCenterlineBearing);
-         factory->put_EndDistanceMeasurementType(pfBack, mtAlongItem);
-         factory->put_EndDistanceMeasurementLocation(pfAhead, mlCenterlineBearing);
-         factory->put_EndDistanceMeasurementType(     pfAhead, mtAlongItem );
+         back.EndDistanceMeasurementLocationType = MeasurementLocation::CenterlineBearing;
+         back.EndDistanceMeasurementType = MeasurementType::AlongItem;
+         ahead.EndDistanceMeasurementLocationType = MeasurementLocation::CenterlineBearing;
+         ahead.EndDistanceMeasurementType = MeasurementType::AlongItem;
       }
       else if ( measureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromBearingNormalToPier )
       {
-         factory->put_EndDistanceMeasurementLocation( pfBack, mlCenterlineBearing );
-         factory->put_EndDistanceMeasurementType(     pfBack, mtNormal );
-         factory->put_EndDistanceMeasurementLocation( pfAhead, mlCenterlineBearing );
-         factory->put_EndDistanceMeasurementType(     pfAhead, mtNormal );
+         back.EndDistanceMeasurementLocationType = MeasurementLocation::CenterlineBearing;
+         back.EndDistanceMeasurementType = MeasurementType::NormalToItem;
+         ahead.EndDistanceMeasurementLocationType = MeasurementLocation::CenterlineBearing;
+         ahead.EndDistanceMeasurementType = MeasurementType::NormalToItem;
       }
       else if ( measureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierAlongGirder )
       {
-         factory->put_EndDistanceMeasurementLocation( pfBack, mlPierLine );
-         factory->put_EndDistanceMeasurementType(     pfBack, mtAlongItem );
-         factory->put_EndDistanceMeasurementLocation( pfAhead, mlPierLine );
-         factory->put_EndDistanceMeasurementType(     pfAhead, mtAlongItem );
+         back.EndDistanceMeasurementLocationType = MeasurementLocation::PierLine;
+         back.EndDistanceMeasurementType = MeasurementType::AlongItem;
+         ahead.EndDistanceMeasurementLocationType = MeasurementLocation::PierLine;
+         ahead.EndDistanceMeasurementType = MeasurementType::AlongItem;
       }
       else if ( measureType == ConnectionLibraryEntry::EndDistanceMeasurementType::FromPierNormalToPier )
       {
-         factory->put_EndDistanceMeasurementLocation( pfBack, mlPierLine );
-         factory->put_EndDistanceMeasurementType(     pfBack, mtNormal );
-         factory->put_EndDistanceMeasurementLocation( pfAhead, mlPierLine );
-         factory->put_EndDistanceMeasurementType(     pfAhead, mtNormal );
+         back.EndDistanceMeasurementLocationType = MeasurementLocation::PierLine;
+         back.EndDistanceMeasurementType = MeasurementType::NormalToItem;
+         ahead.EndDistanceMeasurementLocationType = MeasurementLocation::PierLine;
+         ahead.EndDistanceMeasurementType = MeasurementType::NormalToItem;
       }
 
-      pBridgeGeometry->AddPierLineFactory(factory);
+      factory->SetConnectionGeometry(PierFaceType::Back, back);
+      factory->SetConnectionGeometry(PierFaceType::Ahead, ahead);
+
+      bridgeGeometry.AddPierLineFactory(factory);
    }
 
    return true;
 }
 
-bool CBridgeGeometryModelBuilder::LayoutGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& orientationCollection)
+bool CBridgeGeometryModelBuilder::LayoutGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry, GirderOrientationCollection& orientationCollection)
 {
    // girder layout lines are geometric construction lines that are used
    // to create the actual girder line geometry
@@ -454,13 +433,13 @@ bool CBridgeGeometryModelBuilder::LayoutGirderLines(std::shared_ptr<WBFL::EAF::B
    case pgsTypes::sbsUniformAdjacent:
    case pgsTypes::sbsConstantAdjacent:
    case pgsTypes::sbsUniformAdjacentWithTopWidth:
-      bRetVal = LayoutUniformGirderLines(pBroker, pBridgeDesc,pBridgeGeometry, orientationCollection);
+      bRetVal = LayoutUniformGirderLines(pBroker, pBridgeDesc,bridgeGeometry, orientationCollection);
       break;
 
    case pgsTypes::sbsGeneral:
    case pgsTypes::sbsGeneralAdjacent:
    case pgsTypes::sbsGeneralAdjacentWithTopWidth:
-      bRetVal = LayoutGeneralGirderLines(pBridgeDesc,pBridgeGeometry, orientationCollection);
+      bRetVal = LayoutGeneralGirderLines(pBridgeDesc,bridgeGeometry, orientationCollection);
       break;
 
    default:
@@ -470,7 +449,7 @@ bool CBridgeGeometryModelBuilder::LayoutGirderLines(std::shared_ptr<WBFL::EAF::B
    return bRetVal;
 }
 
-bool CBridgeGeometryModelBuilder::LayoutUniformGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& orientationCollection)
+bool CBridgeGeometryModelBuilder::LayoutUniformGirderLines(std::shared_ptr<WBFL::EAF::Broker> pBroker, const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry, GirderOrientationCollection& orientationCollection)
 {
    GET_IFACE2(pBroker,IRoadwayData, pIAlignment);
    bool bAnglePointInAlignment = false;
@@ -518,7 +497,7 @@ bool CBridgeGeometryModelBuilder::LayoutUniformGirderLines(std::shared_ptr<WBFL:
       
       // Workpoint is not at top of girder
 
-      return LayoutGeneralGirderLines(pBridgeDesc,pBridgeGeometry, orientationCollection);
+      return LayoutGeneralGirderLines(pBridgeDesc,bridgeGeometry, orientationCollection);
    }
 
 #pragma Reminder("UPDATE: adjust ref girder offset for spacing measurement type")
@@ -581,15 +560,14 @@ bool CBridgeGeometryModelBuilder::LayoutUniformGirderLines(std::shared_ptr<WBFL:
    // Create a girder layout line
    // Layout line is parallel to and offset from the alignment
    // Layout line IDs are the girder index
-   CComPtr<IAlignmentOffsetLayoutLineFactory> factory;
-   factory.CoCreateInstance(CLSID_AlignmentOffsetLayoutLineFactory);
-   factory->put_LayoutLineID(0); // ID of first layout line
-   factory->put_LayoutLineIDIncrement(1);
-   factory->put_LayoutLineCount(nGirders);
-   factory->put_Offset(refGirderOffset);  
-   factory->put_OffsetIncrement(spacing); 
-   factory->put_AlignmentID(AlignmentID);
-   pBridgeGeometry->AddLayoutLineFactory(factory);
+   auto factory = std::make_shared<WBFL::COGO::AlignmentOffsetLayoutLineFactory>();
+   factory->SetLayoutLineID(0); // ID of first layout line
+   factory->SetLayoutLineIDIncrement(1);
+   factory->SetLayoutLineCount(nGirders);
+   factory->SetOffset(refGirderOffset);  
+   factory->SetOffsetIncrement(spacing); 
+   factory->SetAlignmentID(PGS::Roadway::RoadwayModelBuilder::AlignmentID);
+   bridgeGeometry.AddLayoutLineFactory(factory);
 
    //
    // Build Girder Lines
@@ -607,28 +585,26 @@ bool CBridgeGeometryModelBuilder::LayoutUniformGirderLines(std::shared_ptr<WBFL:
          SegmentIndexType nSegments = pGirder->GetSegmentCount();
          for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
          {
-            CComPtr<ISingleGirderLineFactory> glFactory;
-            HRESULT hr = glFactory.CoCreateInstance(CLSID_SingleGirderLineFactory);
-            ATLASSERT(SUCCEEDED(hr));
+            auto glFactory = std::make_shared<WBFL::COGO::SingleGirderLineFactory>();
 
             IDType segID = ::GetGirderSegmentLineID(grpIdx,gdrIdx,segIdx);
-            glFactory->put_GirderLineID( segID );   // girder line ID
-            glFactory->put_LayoutLineID( gdrIdx );  // layout line used to layout this girder line
-            glFactory->put_Type(glChord);           // layout as a chord
-            glFactory->put_StartMeasurementType( measureType == pgsTypes::AlongItem ? mtAlongItem : mtNormal );
-            glFactory->put_StartMeasurementLocation( measureLocation == pgsTypes::AtPierLine ? mlPierLine : mlCenterlineBearing );
-            glFactory->put_EndMeasurementType( measureType == pgsTypes::AlongItem ? mtAlongItem : mtNormal );
-            glFactory->put_EndMeasurementLocation( measureLocation == pgsTypes::AtPierLine ? mlPierLine : mlCenterlineBearing );
+            glFactory->SetGirderLineID( segID );   // girder line ID
+            glFactory->SetLayoutLineID( gdrIdx );  // layout line used to layout this girder line
+            glFactory->SetGirderLineType(WBFL::COGO::GirderLineType::Chord);           // layout as a chord
+            glFactory->SetMeasurementType(EndType::Start, measureType == pgsTypes::AlongItem ? MeasurementType::AlongItem : MeasurementType::NormalToItem );
+            glFactory->SetMeasurementLocation(EndType::Start, measureLocation == pgsTypes::AtPierLine ? MeasurementLocation::PierLine : MeasurementLocation::CenterlineBearing );
+            glFactory->SetMeasurementType(EndType::End, measureType == pgsTypes::AlongItem ? MeasurementType::AlongItem : MeasurementType::NormalToItem );
+            glFactory->SetMeasurementLocation(EndType::End, measureLocation == pgsTypes::AtPierLine ? MeasurementLocation::PierLine : MeasurementLocation::CenterlineBearing );
 
             const CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
 
             PierIDType startID, endID;
             GetPierID(pSegment,&startID,&endID);
 
-            glFactory->put_StartPierID(startID);
-            glFactory->put_EndPierID(endID);
+            glFactory->SetPierID(EndType::Start, startID);
+            glFactory->SetPierID(EndType::End, endID);
 
-            pBridgeGeometry->AddGirderLineFactory(glFactory);
+            bridgeGeometry.AddGirderLineFactory(glFactory);
          } // segment loop
       } // girder loop
    } // group loop
@@ -642,19 +618,19 @@ bool CBridgeGeometryModelBuilder::LayoutUniformGirderLines(std::shared_ptr<WBFL:
       SegmentIndexType nSegments = pGirder->GetSegmentCount();
 
       // Rotation is defined at start of first segment and end of last segment in group
-      std::vector<CComPtr<IPoint2dCollection>> startGirderPoints(2), endGirderPoints(2); // first, last
+      std::vector<std::vector<WBFL::Geometry::Point2d>> startGirderPoints(2), endGirderPoints(2); // first, last
       if (nSegments == 1)
       {
          const CPrecastSegmentData* pStartSegment = pGirder->GetSegment(0);
-         ResolveSegmentSpacing(pBridgeGeometry, alignmentOffset, pStartSegment, &startGirderPoints[0], &endGirderPoints[1]);
+         ResolveSegmentSpacing(bridgeGeometry, alignmentOffset, pStartSegment, &startGirderPoints[0], &endGirderPoints[1]);
       }
       else
       {
          const CPrecastSegmentData* pStartSegment = pGirder->GetSegment(0);
-         ResolveSegmentSpacing(pBridgeGeometry, alignmentOffset, pStartSegment, &startGirderPoints[0], &endGirderPoints[0]);
+         ResolveSegmentSpacing(bridgeGeometry, alignmentOffset, pStartSegment, &startGirderPoints[0], &endGirderPoints[0]);
 
          const CPrecastSegmentData* pEndSegment = pGirder->GetSegment(nSegments - 1);
-         ResolveSegmentSpacing(pBridgeGeometry, alignmentOffset, pEndSegment, &startGirderPoints[1], &endGirderPoints[1]);
+         ResolveSegmentSpacing(bridgeGeometry, alignmentOffset, pEndSegment, &startGirderPoints[1], &endGirderPoints[1]);
       }
 
       for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
@@ -662,12 +638,11 @@ bool CBridgeGeometryModelBuilder::LayoutUniformGirderLines(std::shared_ptr<WBFL:
          const CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
          SegmentIndexType nSegments = pGirder->GetSegmentCount();
 
-         CComPtr<IPoint2d> startPoint, endPoint;
-         startGirderPoints[0]->get_Item(gdrIdx, &startPoint);
-         endGirderPoints[1]->get_Item(gdrIdx, &endPoint);
+         const auto& startPoint = startGirderPoints[0][gdrIdx];
+         const auto& endPoint = endGirderPoints[1][gdrIdx];
 
          const CSplicedGirderData* pGdr = pGroup->GetGirder(gdrIdx);
-         Float64 orientation = ComputeGirderOrientation(orientType, pGdr, pBridgeGeometry, startPoint, endPoint);
+         Float64 orientation = ComputeGirderOrientation(orientType, pGdr, bridgeGeometry, startPoint, endPoint);
 
          // store orientation data. Note that segment shift is always zero because this function can never be called
          // if the work point is not located at the top of girder
@@ -681,13 +656,12 @@ bool CBridgeGeometryModelBuilder::LayoutUniformGirderLines(std::shared_ptr<WBFL:
    return true;
 }
 
-bool CBridgeGeometryModelBuilder::LayoutGeneralGirderLines(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry, GirderOrientationCollection& orientationCollection)
+bool CBridgeGeometryModelBuilder::LayoutGeneralGirderLines(const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry, GirderOrientationCollection& orientationCollection)
 {
    //
    // Do some preliminary setup for the function
    //
-   CComPtr<IAlignment> alignment;
-   pBridgeGeometry->GetAlignment(AlignmentID,&alignment);
+   const auto& alignment = *bridgeGeometry.GetAlignment(PGS::Roadway::RoadwayModelBuilder::AlignmentID);
 
    Float64 alignmentOffset = pBridgeDesc->GetAlignmentOffset();
 
@@ -696,8 +670,7 @@ bool CBridgeGeometryModelBuilder::LayoutGeneralGirderLines(const CBridgeDescript
    GroupIndexType nGroups = pBridgeDesc->GetGirderGroupCount();
    for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
    {
-      CComPtr<ISimpleLayoutLineFactory> factory;
-      factory.CoCreateInstance(CLSID_SimpleLayoutLineFactory);
+      auto factory = std::make_shared<WBFL::COGO::SimpleLayoutLineFactory>();
 
       const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(grpIdx);
       const CSplicedGirderData* pGirder = pGroup->GetGirder(0); // all girders in a group have the same number of segments... girder 0 is just as good as any other girder in this group
@@ -705,23 +678,21 @@ bool CBridgeGeometryModelBuilder::LayoutGeneralGirderLines(const CBridgeDescript
 
       GirderIndexType nGirders = pGroup->GetGirderCount();
 
-      std::vector<CComPtr<IPoint2dCollection>> girderPoints(2*nSegments);
+      std::vector<std::vector<WBFL::Geometry::Point2d>> girderPoints(2*nSegments);
       for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
       {
          const CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
 
-         ResolveSegmentSpacing(pBridgeGeometry,alignmentOffset,pSegment,&girderPoints[2*segIdx],&girderPoints[2*segIdx+1]);
+         ResolveSegmentSpacing(bridgeGeometry,alignmentOffset,pSegment,&girderPoints[2*segIdx],&girderPoints[2*segIdx+1]);
       }
 
    #if defined _DEBUG
       // verify all girder offset arrays are the same length
       for ( IndexType i = 0; i < nSegments; i++ )
       {
-         IndexType size1;
-         girderPoints[2*i]->get_Count(&size1);
+         IndexType size1 = girderPoints[2*i].size();
 
-         IndexType size2;
-         girderPoints[2*i+1]->get_Count(&size2);
+         IndexType size2 = girderPoints[2*i+1].size();
 
          ATLASSERT(size1 == size2);
       }
@@ -750,12 +721,11 @@ bool CBridgeGeometryModelBuilder::LayoutGeneralGirderLines(const CBridgeDescript
          for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
          {
             // get start and end point for group
-            CComPtr<IPoint2d> startPoint, endPoint;
-            girderPoints[0]->get_Item(gdrIdx, &startPoint);
-            girderPoints[2 * nSegments - 1]->get_Item(gdrIdx, &endPoint);
+            const auto& startPoint = girderPoints[0][gdrIdx];
+            const auto& endPoint = girderPoints[2 * nSegments - 1][gdrIdx];
             const CSplicedGirderData* pGdr = pGroup->GetGirder(gdrIdx);
 
-            Float64 orientation = ComputeGirderOrientation(orientType, pGdr, pBridgeGeometry, startPoint, endPoint);
+            Float64 orientation = ComputeGirderOrientation(orientType, pGdr, bridgeGeometry, startPoint, endPoint);
 
             Float64 shift(0.0);
             pgsTypes::WorkPointLocation wploc = pBridgeDesc->GetWorkPointLocation();
@@ -790,13 +760,10 @@ bool CBridgeGeometryModelBuilder::LayoutGeneralGirderLines(const CBridgeDescript
 
          for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
          {
-            CComPtr<IPoint2d> pntStart, pntEnd;
-            girderPoints[2*segIdx]->get_Item(gdrIdx,&pntStart);
-            girderPoints[2*segIdx+1]->get_Item(gdrIdx,&pntEnd);
+            const auto& pntStart = girderPoints[2*segIdx][gdrIdx];
+            const auto& pntEnd = girderPoints[2*segIdx+1][gdrIdx];
 
-            CComPtr<IPathSegment> lineSegment;
-            lineSegment.CoCreateInstance(CLSID_PathSegment);
-            lineSegment->ThroughPoints(pntStart,pntEnd);
+            auto lineSegment = WBFL::COGO::PathSegment::Create(pntStart,pntEnd);
 
             // Shift layout line if workpoint is not at top for non-plumb girder
             CSegmentKey segkey(grpIdx, gdrIdx, segIdx);
@@ -810,10 +777,8 @@ bool CBridgeGeometryModelBuilder::LayoutGeneralGirderLines(const CBridgeDescript
                ATLASSERT(0);
             }
 
-            CComPtr<IPath> path;
-            path.CoCreateInstance(CLSID_Path);
-            CComQIPtr<IPathElement> element(lineSegment);
-            path->Add(element);
+            auto path = WBFL::COGO::Path::Create();
+            path->AddPathElement(lineSegment);
 
             IDType ID = ::GetGirderSegmentLineID(grpIdx,gdrIdx,segIdx);
             factory->AddPath(ID,path);
@@ -822,7 +787,7 @@ bool CBridgeGeometryModelBuilder::LayoutGeneralGirderLines(const CBridgeDescript
 
       // create the layout lines
       // there is a layout line for each segment. The layout line ID is derived from grpIdx/gdrIdx/segIdx
-      pBridgeGeometry->AddLayoutLineFactory(factory);
+      bridgeGeometry.AddLayoutLineFactory(factory);
 
       //
       // Create the girder lines
@@ -869,18 +834,17 @@ bool CBridgeGeometryModelBuilder::LayoutGeneralGirderLines(const CBridgeDescript
             }
 
 
-            CComPtr<ISingleGirderLineFactory> glFactory;
-            glFactory.CoCreateInstance(CLSID_SingleGirderLineFactory);
-            glFactory->put_GirderLineID(ID); // girder line ID
-            glFactory->put_LayoutLineID(ID); // layout line used to layout this girder line
-            glFactory->put_StartPierID( startID );
-            glFactory->put_EndPierID(   endID   );
-            glFactory->put_Type(glChord);
-            glFactory->put_StartMeasurementType( pStartSpacing->GetMeasurementType() == pgsTypes::AlongItem ? mtAlongItem : mtNormal );
-            glFactory->put_StartMeasurementLocation( pStartSpacing->GetMeasurementLocation() == pgsTypes::AtPierLine ? mlPierLine : mlCenterlineBearing );
-            glFactory->put_EndMeasurementType( pEndSpacing->GetMeasurementType() == pgsTypes::AlongItem ? mtAlongItem : mtNormal );
-            glFactory->put_EndMeasurementLocation( pEndSpacing->GetMeasurementLocation() == pgsTypes::AtPierLine ? mlPierLine : mlCenterlineBearing );
-            pBridgeGeometry->AddGirderLineFactory(glFactory);
+            auto glFactory = std::make_shared<WBFL::COGO::SingleGirderLineFactory>();
+            glFactory->SetGirderLineID(ID); // girder line ID
+            glFactory->SetLayoutLineID(ID); // layout line used to layout this girder line
+            glFactory->SetPierID(EndType::Start, startID);
+            glFactory->SetPierID(EndType::End, endID);
+            glFactory->SetGirderLineType(WBFL::COGO::GirderLineType::Chord);
+            glFactory->SetMeasurementType(EndType::Start, pStartSpacing->GetMeasurementType() == pgsTypes::AlongItem ? MeasurementType::AlongItem : MeasurementType::NormalToItem );
+            glFactory->SetMeasurementLocation(EndType::Start, pStartSpacing->GetMeasurementLocation() == pgsTypes::AtPierLine ? MeasurementLocation::PierLine : MeasurementLocation::CenterlineBearing );
+            glFactory->SetMeasurementType(EndType::End, pEndSpacing->GetMeasurementType() == pgsTypes::AlongItem ? MeasurementType::AlongItem : MeasurementType::NormalToItem );
+            glFactory->SetMeasurementLocation(EndType::End, pEndSpacing->GetMeasurementLocation() == pgsTypes::AtPierLine ? MeasurementLocation::PierLine : MeasurementLocation::CenterlineBearing );
+            bridgeGeometry.AddGirderLineFactory(glFactory);
          }
       }
    } // end of group loop
@@ -927,35 +891,29 @@ void CBridgeGeometryModelBuilder::GetPierID(const CPrecastSegmentData* pSegment,
    }
 }
 
-void CBridgeGeometryModelBuilder::GetPierDirection(IAlignment* pAlignment,const CPierData2* pPier,IAngle** ppSkew,IDirection** ppDirection)
+std::pair<WBFL::COGO::Angle,WBFL::COGO::Direction> CBridgeGeometryModelBuilder::GetPierDirection(const WBFL::COGO::Alignment& alignment,const CPierData2* pPier)
 {
-   Float64 station = pPier->GetStation();
-   LPCTSTR strOrientation = pPier->GetOrientation();
-
-   GetSkewAndDirection(pAlignment,station,strOrientation,ppSkew,ppDirection);
+   return GetSkewAndDirection(alignment,pPier->GetStation(),pPier->GetOrientation());
 }
 
-void CBridgeGeometryModelBuilder::GetTempSupportDirection(IAlignment* pAlignment,const CTemporarySupportData* pTS,IAngle** ppSkew,IDirection** ppDirection)
+std::pair<WBFL::COGO::Angle,WBFL::COGO::Direction> CBridgeGeometryModelBuilder::GetTempSupportDirection(const WBFL::COGO::Alignment& alignment,const CTemporarySupportData* pTS)
 {
-   Float64 station = pTS->GetStation();
-   LPCTSTR strOrientation = pTS->GetOrientation();
-   GetSkewAndDirection(pAlignment,station,strOrientation,ppSkew,ppDirection);
+   return GetSkewAndDirection(alignment,pTS->GetStation(),pTS->GetOrientation());
 }
 
-void CBridgeGeometryModelBuilder::GetSkewAndDirection(IAlignment* pAlignment,Float64 station,LPCTSTR strOrientation,IAngle** ppSkew,IDirection** ppDirection)
+std::pair<WBFL::COGO::Angle,WBFL::COGO::Direction> CBridgeGeometryModelBuilder::GetSkewAndDirection(const WBFL::COGO::Alignment& alignment,Float64 station,LPCTSTR strOrientation)
 {
    // get pier direction and skew angle
    // this is needed to determine the pier width and offset measured along CL pier
-   pAlignment->GetDirection(CComVariant(station),CComBSTR(strOrientation),ppDirection);
+   const auto direction = alignment.GetDirection(station,strOrientation);
 
-   CComPtr<IDirection> normal; // normal to the alignment
-   pAlignment->GetNormal(CComVariant(station),&normal);
-   normal->IncrementBy(CComVariant(M_PI)); // We want the normal to the left... Increment by 180 degrees
+   auto normal = alignment.GetNormal(station); // normal to the alignment
+   normal.Increment(M_PI); // We want the normal to the left... Increment by 180 degrees
 
-   (*ppDirection)->AngleBetween(normal,ppSkew);
+   return { direction.AngleBetween(normal), direction };
 }
 
-bool CBridgeGeometryModelBuilder::LayoutDiaphragmLines(const CBridgeDescription2* pBridgeDesc,IBridgeGeometry* pBridgeGeometry)
+bool CBridgeGeometryModelBuilder::LayoutDiaphragmLines(const CBridgeDescription2* pBridgeDesc,WBFL::COGO::BridgeFramingGeometry& bridgeGeometry)
 {
 #pragma Reminder("IMPLEMENT")
    // need to add diaphragms to the bridge geometry model
@@ -967,19 +925,16 @@ bool CBridgeGeometryModelBuilder::LayoutDiaphragmLines(const CBridgeDescription2
    return true;
 }
 
-void CBridgeGeometryModelBuilder::GetSpacingDataAtPier(IBridgeGeometry* pBridgeGeometry,Float64 alignmentOffset,const CPierData2* pPier,pgsTypes::PierFaceType pierFace,
-                                                       Float64* pMeasureStation,IDirection** ppMeasureDirection,IDirection** ppSupportDirection,const CGirderSpacing2** ppSpacing)
+void CBridgeGeometryModelBuilder::GetSpacingDataAtPier(WBFL::COGO::BridgeFramingGeometry& bridgeGeometry,Float64 alignmentOffset,const CPierData2* pPier,pgsTypes::PierFaceType pierFace,
+                                                       Float64* pMeasureStation,WBFL::COGO::Direction* pMeasureDirection,WBFL::COGO::Direction* pSupportDirection,const CGirderSpacing2** ppSpacing)
 {
    const CGirderSpacing2* pSpacing = pPier->GetGirderSpacing(pierFace);
    Float64 measureStation;
    Float64 pierStation = pPier->GetStation();
 
-   CComPtr<IAlignment> alignment;
-   pBridgeGeometry->get_BridgeAlignment(&alignment);
+   const auto& alignment = *bridgeGeometry.GetBridgeAlignment();
 
-   CComPtr<IAngle> skew;
-   CComPtr<IDirection> pierDirection;
-   GetPierDirection(alignment,pPier,&skew,&pierDirection);
+   const auto [skew, pierDirection] = GetPierDirection(alignment,pPier);
 
    if ( pSpacing->GetMeasurementLocation() == pgsTypes::AtPierLine )
    {
@@ -998,80 +953,61 @@ void CBridgeGeometryModelBuilder::GetSpacingDataAtPier(IBridgeGeometry* pBridgeG
       if ( measureType == ConnectionLibraryEntry::BearingOffsetMeasurementType::AlongGirder)
       {
          // assumes CL girder is parallel to the alignment
-         Float64 skew_angle;
-         skew->get_Value(&skew_angle);
+         Float64 skew_angle = skew;
          brgOffset *= cos(skew_angle);
       }
 
       PierIDType pierID = ::GetPierLineID(pPier->GetIndex());
-      CComPtr<IPierLine> pierLine;
-      pBridgeGeometry->FindPierLine( pierID, &pierLine );
-
-      CComPtr<ILine2d> centerlinePier;
-      pierLine->get_Centerline(&centerlinePier);
-
-      CComPtr<IGeomUtil2d> geomUtil;
-      geomUtil.CoCreateInstance(CLSID_GeomUtil);
+      const auto pierLine = bridgeGeometry.FindPierLine(pierID);
 
       Float64 sign = (pierFace == pgsTypes::Back ? -1 : 1);
+      const auto brgLine = WBFL::Geometry::GeometricOperations::CreateParallelLine(pierLine->GetCenterLine(), sign*brgOffset);
 
-      CComPtr<ILine2d> brgLine;
-      geomUtil->CreateParallelLine(centerlinePier,sign*brgOffset,&brgLine);
+      const auto [found, pnt] = alignment.Intersect(brgLine, pierLine->GetAlignmentPoint(), true, true);
+      if (!found) PGS_THROW_UNWIND(ModelHasErrors, _T("A centerline of bearing doesn't intersect the alignment. Check the skew angles and the bearing offsets."));
 
-      CComPtr<IPoint2d> pntAlignment;
-      pierLine->get_AlignmentPoint(&pntAlignment);
-
-      CComPtr<IPoint2d> pnt;
-      alignment->Intersect(brgLine,pntAlignment,&pnt);
-
-      CComPtr<IStation> station;
-      Float64 offset;
-      alignment->StationAndOffset(pnt,&station,&offset);
-
+      const auto [station, offset] = alignment.StationAndOffset(pnt);
       ATLASSERT(IsZero(offset));
-      alignment->ConvertToNormalizedStation(CComVariant(station), &measureStation);
+      measureStation = alignment.ConvertToNormalizedStation(station).GetValue();
    }
 
-   CComPtr<IDirection> measureDirection;
+   WBFL::COGO::Direction measureDirection;
    if ( pSpacing->GetMeasurementType() == pgsTypes::NormalToItem )
    {
       // spacing is measured normal to the alignment
-      alignment->GetNormal(CComVariant(measureStation),&measureDirection);
+      measureDirection = alignment.GetNormal(measureStation);
    }
    else
    {
       // spacing is measured along CL Pier or CL Bearing
       // CL Bearing is parallel to CL Pier so always measure direction at the CL Pier station
-      alignment->GetDirection(CComVariant(pierStation),CComBSTR(pPier->GetOrientation()),&measureDirection);
+      measureDirection = alignment.GetDirection(pierStation,pPier->GetOrientation());
    }
 
    *pMeasureStation = measureStation;
-   measureDirection.CopyTo(ppMeasureDirection);
-   pierDirection.CopyTo(ppSupportDirection);
+   *pMeasureDirection = measureDirection;
+   *pSupportDirection = pierDirection;
    *ppSpacing = pSpacing;
 }
 
-void CBridgeGeometryModelBuilder::GetSpacingDataAtTempSupport(IBridgeGeometry* pBridgeGeometry,Float64 alignmentOffset,const CTemporarySupportData* pTS,
-                                                       Float64* pMeasureStation,IDirection** ppMeasureDirection,IDirection** ppSupportDirection,const CGirderSpacing2** ppSpacing)
+void CBridgeGeometryModelBuilder::GetSpacingDataAtTempSupport(WBFL::COGO::BridgeFramingGeometry& bridgeGeometry,Float64 alignmentOffset,const CTemporarySupportData* pTS,
+                                                       Float64* pMeasureStation,WBFL::COGO::Direction* pMeasureDirection,WBFL::COGO::Direction* pSupportDirection,const CGirderSpacing2** ppSpacing)
 {
    const CGirderSpacing2* pSpacing = pTS->GetSegmentSpacing();
 
    // spacing is always measured at CL temporary support
    ATLASSERT(pSpacing->GetMeasurementLocation() == pgsTypes::AtPierLine);
 
-   CComPtr<IAlignment> alignment;
-   pBridgeGeometry->get_BridgeAlignment(&alignment);
+   const auto& alignment = *bridgeGeometry.GetBridgeAlignment();
 
-   CComPtr<IAngle> skew;
-   CComPtr<IDirection> tsDirection;
-   GetTempSupportDirection(alignment,pTS,&skew,&tsDirection);
+   const auto [skew, tsDirection] = GetTempSupportDirection(alignment,pTS);
 
    Float64 measureStation = pTS->GetStation();
-   CComPtr<IDirection> measureDirection;
+   WBFL::COGO::Direction measureDirection;
    if ( pSpacing->GetMeasurementType() == pgsTypes::NormalToItem )
    {
       // spacing is measured normal to the alignment
-      alignment->GetNormal(CComVariant(measureStation),&measureDirection);
+      measureDirection = alignment.GetNormal(measureStation);
    }
    else
    {
@@ -1080,19 +1016,19 @@ void CBridgeGeometryModelBuilder::GetSpacingDataAtTempSupport(IBridgeGeometry* p
    }
 
    *pMeasureStation = measureStation;
-   measureDirection.CopyTo(ppMeasureDirection);
-   tsDirection.CopyTo(ppSupportDirection);
+   *pMeasureDirection = measureDirection;
+   *pSupportDirection = tsDirection;
    *ppSpacing = pSpacing;
 }
 
-void CBridgeGeometryModelBuilder::ResolveSegmentSpacing(IBridgeGeometry* pBridgeGeometry,Float64 alignmentOffset,const CPrecastSegmentData* pSegment,IPoint2dCollection** ppStartPoints,IPoint2dCollection** ppEndPoints)
+void CBridgeGeometryModelBuilder::ResolveSegmentSpacing(WBFL::COGO::BridgeFramingGeometry& bridgeGeometry,Float64 alignmentOffset,const CPrecastSegmentData* pSegment,std::vector<WBFL::Geometry::Point2d>* pStartPoints,std::vector<WBFL::Geometry::Point2d>* pEndPoints)
 {
    const CGirderSpacing2* pStartSpacing;
    const CGirderSpacing2* pEndSpacing;
 
    Float64 startMeasureStation, endMeasureStation;
-   CComPtr<IDirection> startMeasureDirection, endMeasureDirection;
-   CComPtr<IDirection> startSupportDirection, endSupportDirection;
+   WBFL::COGO::Direction startMeasureDirection, endMeasureDirection;
+   WBFL::COGO::Direction startSupportDirection, endSupportDirection;
 
 
    const CPierData2* pStartPier = nullptr;
@@ -1100,11 +1036,11 @@ void CBridgeGeometryModelBuilder::ResolveSegmentSpacing(IBridgeGeometry* pBridge
    pSegment->GetSupport(pgsTypes::metStart,&pStartPier,&pStartTS);
    if ( pStartPier )
    {
-      GetSpacingDataAtPier(pBridgeGeometry,alignmentOffset,pStartPier,pgsTypes::Ahead,&startMeasureStation,&startMeasureDirection,&startSupportDirection,&pStartSpacing);
+      GetSpacingDataAtPier(bridgeGeometry,alignmentOffset,pStartPier,pgsTypes::Ahead,&startMeasureStation,&startMeasureDirection,&startSupportDirection,&pStartSpacing);
    }
    else
    {
-      GetSpacingDataAtTempSupport(pBridgeGeometry,alignmentOffset,pStartTS,&startMeasureStation,&startMeasureDirection,&startSupportDirection,&pStartSpacing);
+      GetSpacingDataAtTempSupport(bridgeGeometry,alignmentOffset,pStartTS,&startMeasureStation,&startMeasureDirection,&startSupportDirection,&pStartSpacing);
    }
 
    const CPierData2* pEndPier = nullptr;
@@ -1112,14 +1048,14 @@ void CBridgeGeometryModelBuilder::ResolveSegmentSpacing(IBridgeGeometry* pBridge
    pSegment->GetSupport(pgsTypes::metEnd,&pEndPier,&pEndTS);
    if ( pEndPier )
    {
-      GetSpacingDataAtPier(pBridgeGeometry,alignmentOffset,pEndPier,pgsTypes::Back,&endMeasureStation,&endMeasureDirection,&endSupportDirection,&pEndSpacing);
+      GetSpacingDataAtPier(bridgeGeometry,alignmentOffset,pEndPier,pgsTypes::Back,&endMeasureStation,&endMeasureDirection,&endSupportDirection,&pEndSpacing);
    }
    else
    {
-      GetSpacingDataAtTempSupport(pBridgeGeometry,alignmentOffset,pEndTS,&endMeasureStation,&endMeasureDirection,&endSupportDirection,&pEndSpacing);
+      GetSpacingDataAtTempSupport(bridgeGeometry,alignmentOffset,pEndTS,&endMeasureStation,&endMeasureDirection,&endSupportDirection,&pEndSpacing);
    }
 
-   ResolveSegmentSpacing(pBridgeGeometry,alignmentOffset,
+   ResolveSegmentSpacing(bridgeGeometry,alignmentOffset,
                          startMeasureStation,
                          startMeasureDirection,
                          startSupportDirection,
@@ -1128,33 +1064,26 @@ void CBridgeGeometryModelBuilder::ResolveSegmentSpacing(IBridgeGeometry* pBridge
                          endMeasureDirection,
                          endSupportDirection,
                          pEndSpacing,
-                         ppStartPoints,
-                         ppEndPoints);
+                         pStartPoints,
+                         pEndPoints);
 }
 
-Float64 CBridgeGeometryModelBuilder::GetSkewAngle(IAlignment* pAlignment,Float64 measureStation,IDirection* pMeasureDirection)
+Float64 CBridgeGeometryModelBuilder::GetSkewAngle(const WBFL::COGO::Alignment& alignment,Float64 measureStation,const WBFL::COGO::Direction& measureDirection)
 {
-   CComPtr<IDirection> normal;
-   pAlignment->GetNormal(CComVariant(measureStation),&normal);
-   normal->IncrementBy(CComVariant(M_PI));
-
-   CComPtr<IAngle> angle;
-   normal->AngleBetween(pMeasureDirection,&angle);
-
-   Float64 skew;
-   angle->get_Value(&skew);
-   return skew;
+   auto normal = alignment.GetNormal(measureStation);
+   normal.Increment(M_PI);
+   return normal.AngleBetween(measureDirection);
 }
 
-Float64 CBridgeGeometryModelBuilder::GetLeftGirderOffset(IAlignment* pAlignment,
+Float64 CBridgeGeometryModelBuilder::GetLeftGirderOffset(const WBFL::COGO::Alignment& alignment,
                                                          Float64 alignmentOffset,
                                                          Float64 measureStation,
-                                                         IDirection* pMeasureDirection,
+                                                         const WBFL::COGO::Direction& measureDirection,
                                                          const CGirderSpacing2* pSpacing)
 {
    // returns the offset from the alignment to the left-most girder
 
-   Float64 skew = GetSkewAngle(pAlignment, measureStation, pMeasureDirection);
+   Float64 skew = GetSkewAngle(alignment, measureStation, measureDirection);
 
    GirderIndexType refGirderIdx = pSpacing->GetRefGirder();
    Float64 refGirderOffset = pSpacing->GetRefGirderOffset();
@@ -1194,58 +1123,34 @@ Float64 CBridgeGeometryModelBuilder::GetLeftGirderOffset(IAlignment* pAlignment,
    return refGirderOffset;
 }
 
-void CBridgeGeometryModelBuilder::ResolveSegmentSpacing(IBridgeGeometry* pBridgeGeometry,
+void CBridgeGeometryModelBuilder::ResolveSegmentSpacing(WBFL::COGO::BridgeFramingGeometry& bridgeGeometry,
                                                         Float64 alignmentOffset,
                                                         Float64 startMeasureStation,
-                                                        IDirection* pStartMeasureDirection,
-                                                        IDirection* pStartSupportDirection,
+                                                        const WBFL::COGO::Direction& startMeasureDirection,
+                                                        const WBFL::COGO::Direction& startSupportDirection,
                                                         const CGirderSpacing2* pStartSpacing,
                                                         Float64 endMeasureStation,
-                                                        IDirection* pEndMeasureDirection,
-                                                        IDirection* pEndSupportDirection,
+                                                        const WBFL::COGO::Direction& endMeasureDirection,
+                                                        const WBFL::COGO::Direction& endSupportDirection,
                                                         const CGirderSpacing2* pEndSpacing,
-                                                        IPoint2dCollection** ppStartPoints,
-                                                        IPoint2dCollection** ppEndPoints)
+                                                        std::vector<WBFL::Geometry::Point2d>* pStartPoints,
+                                                        std::vector<WBFL::Geometry::Point2d>* pEndPoints)
 {
    // NOTE: supportStation is the station where the girder spacing is measured. It could be at the
    // center of the support or at the centerline of bearing. You must check the girder spacing object
    // and use the appropriate value
 
-   if ( *ppStartPoints == nullptr )
-   {
-      // if array is not given, create it
-      CComPtr<IPoint2dCollection> points;
-      points.CoCreateInstance(CLSID_Point2dCollection);
-      points.CopyTo(ppStartPoints);
-   }
-   else
-   {
-      // otherwise clear it
-      (*ppStartPoints)->Clear();
-   }
+   pStartPoints->clear();
+   pEndPoints->clear();
 
-   if ( *ppEndPoints == nullptr )
-   {
-      // if array is not given, create it
-      CComPtr<IPoint2dCollection> points;
-      points.CoCreateInstance(CLSID_Point2dCollection);
-      points.CopyTo(ppEndPoints);
-   }
-   else
-   {
-      // otherwise clear it
-      (*ppEndPoints)->Clear();
-   }
-
-   CComPtr<IAlignment> alignment;
-   pBridgeGeometry->get_BridgeAlignment(&alignment);
+   const auto& alignment = *bridgeGeometry.GetBridgeAlignment();
 
    //
    // Get distance from alignment to left-most girder
    //
 
-   Float64 startRefGirderOffset = GetLeftGirderOffset(alignment, alignmentOffset, startMeasureStation, pStartMeasureDirection, pStartSpacing);
-   Float64 endRefGirderOffset   = GetLeftGirderOffset(alignment, alignmentOffset, endMeasureStation,   pEndMeasureDirection,   pEndSpacing);
+   Float64 startRefGirderOffset = GetLeftGirderOffset(alignment, alignmentOffset, startMeasureStation, startMeasureDirection, pStartSpacing);
+   Float64 endRefGirderOffset   = GetLeftGirderOffset(alignment, alignmentOffset, endMeasureStation,   endMeasureDirection,   pEndSpacing);
 
 
    //
@@ -1253,49 +1158,31 @@ void CBridgeGeometryModelBuilder::ResolveSegmentSpacing(IBridgeGeometry* pBridge
    // the intersection of the centerline of the support and girder
    //
 
-   CComPtr<ICogoEngine> cogoEngine;
-   cogoEngine.CoCreateInstance(CLSID_CogoEngine);
+   using WBFL::COGO::COGO;
+   using WBFL::COGO::OffsetType;
 
-   CComPtr<ILocate2> locate;
-   cogoEngine->get_Locate(&locate);
+   const auto startAlignmentPnt = alignment.LocatePoint(startMeasureStation,OffsetType::Normal,0.0,0.0);
+   auto pntOnStartMeasurementLine = COGO::LocateByDistanceAndDirection(startAlignmentPnt,-startRefGirderOffset,startMeasureDirection,0.0);
 
-   CComPtr<IPoint2d> startAlignmentPnt;
-   alignment->LocatePoint(CComVariant(startMeasureStation),omtNormal,0.0,CComVariant(0),&startAlignmentPnt);
+   const auto endAlignmentPnt = alignment.LocatePoint(endMeasureStation,OffsetType::Normal,0.0,0.0);
+   auto pntOnEndMeasurementLine = COGO::LocateByDistanceAndDirection(endAlignmentPnt,-endRefGirderOffset,endMeasureDirection,0.0);
 
-   CComPtr<IPoint2d> pntOnStartMeasurementLine;
-   locate->ByDistDir(startAlignmentPnt,-startRefGirderOffset,CComVariant(pStartMeasureDirection),0.0,&pntOnStartMeasurementLine);
-
-
-   CComPtr<IPoint2d> endAlignmentPnt;
-   alignment->LocatePoint(CComVariant(endMeasureStation),omtNormal,0.0,CComVariant(0),&endAlignmentPnt);
-
-   CComPtr<IPoint2d> pntOnEndMeasurementLine;
-   locate->ByDistDir(endAlignmentPnt,-endRefGirderOffset,CComVariant(pEndMeasureDirection),0.0,&pntOnEndMeasurementLine);
-
-   CComPtr<IMeasure2> measure;
-   cogoEngine->get_Measure(&measure);
-   CComPtr<IDirection> dirGirder;
-   measure->Direction(pntOnStartMeasurementLine,pntOnEndMeasurementLine,&dirGirder);
-
-   CComPtr<IIntersect2> intersect;
-   cogoEngine->get_Intersect(&intersect);
+   auto dirGirder = COGO::MeasureDirection(pntOnStartMeasurementLine,pntOnEndMeasurementLine);
 
    // intersect a line passing through the two points on the girder line with the measurement lines
-   CComPtr<IPoint2d> startPnt;
-   intersect->Bearings(pntOnStartMeasurementLine,CComVariant(dirGirder),0.0,startAlignmentPnt,CComVariant(pStartSupportDirection),0.0,&startPnt);
-   (*ppStartPoints)->Add(startPnt);
+   auto startPnt = COGO::IntersectBearings(pntOnStartMeasurementLine,dirGirder,0.0,startAlignmentPnt,startSupportDirection,0.0);
+   pStartPoints->push_back(startPnt);
 
-   CComPtr<IPoint2d> endPnt;
-   intersect->Bearings(pntOnEndMeasurementLine,CComVariant(dirGirder),0.0,endAlignmentPnt,CComVariant(pEndSupportDirection),0.0,&endPnt);
-   (*ppEndPoints)->Add(endPnt);
+   auto endPnt = COGO::IntersectBearings(pntOnEndMeasurementLine,dirGirder,0.0,endAlignmentPnt,endSupportDirection,0.0);
+   pEndPoints->push_back(endPnt);
 
    const CBridgeDescription2* pBridgeDesc = pStartSpacing->GetBridgeDescription();
    pgsTypes::SupportedBeamSpacing spacingType = pBridgeDesc->GetGirderSpacingType();
 
    Float64 start_offset = startRefGirderOffset;
    Float64 end_offset   = endRefGirderOffset;
-   Float64 start_skew = (pStartSpacing->GetMeasurementType() == pgsTypes::NormalToItem ? GetSkewAngle(alignment,startMeasureStation,pStartMeasureDirection) : 0);
-   Float64 end_skew   = (pEndSpacing->GetMeasurementType()   == pgsTypes::NormalToItem ? GetSkewAngle(alignment,endMeasureStation,  pEndMeasureDirection) : 0);
+   Float64 start_skew = (pStartSpacing->GetMeasurementType() == pgsTypes::NormalToItem ? GetSkewAngle(alignment,startMeasureStation,startMeasureDirection) : 0);
+   Float64 end_skew   = (pEndSpacing->GetMeasurementType()   == pgsTypes::NormalToItem ? GetSkewAngle(alignment,endMeasureStation,  endMeasureDirection) : 0);
    Float64 start_cosine_skew = cos(start_skew);
    Float64 end_cosine_skew   = cos(end_skew);
    SpacingIndexType nSpaces = pStartSpacing->GetSpacingCount();
@@ -1340,80 +1227,43 @@ void CBridgeGeometryModelBuilder::ResolveSegmentSpacing(IBridgeGeometry* pBridge
          // this skew angle is the one the measure line makes with the alignment
 
          // use startPnt and endPnt to get the direction of the girder
-         // then get the angle between the girder line direction and the pStartMeasureDirection and pEndMeasureDirection
+         // then get the angle between the girder line direction and the startMeasureDirection and endMeasureDirection
          // this is the skew angle we want
-         //CComPtr<IMeasure2> measure;
-         //cogoEngine->get_Measure(&measure);
+         auto gdrDirection = COGO::MeasureDirection(startPnt,endPnt);
 
-         CComPtr<IDirection> gdrDirection;
-         measure->Direction(startPnt,endPnt,&gdrDirection);
-         
          // we want the angle between the normal to the measurement line and the CL Girder.
          // It is easier to rotate the CL girder by 90 degrees, than to rotate the two
          // measurement lines... additionally, the measurement lines are used for other purposes
          // so we would have to rotate them back as well.
-         gdrDirection->IncrementBy(CComVariant(PI_OVER_2));
+         gdrDirection.Increment(PI_OVER_2);
 
-         CComPtr<IAngle> startAngle, endAngle;
-         pStartMeasureDirection->AngleBetween(gdrDirection,&startAngle);
-         pEndMeasureDirection->AngleBetween(gdrDirection,&endAngle);
-
-         Float64 start_girder_skew;
-         startAngle->get_Value(&start_girder_skew);
-
-         Float64 end_girder_skew;
-         endAngle->get_Value(&end_girder_skew);
+         Float64 start_girder_skew = startMeasureDirection.AngleBetween(gdrDirection);
+         Float64 end_girder_skew = endMeasureDirection.AngleBetween(gdrDirection);
 
          start_offset += start_width/cos(start_girder_skew);
          end_offset   += end_width/cos(end_girder_skew);
       }
 
-      pntOnStartMeasurementLine.Release();
-      locate->ByDistDir(startAlignmentPnt,-start_offset,CComVariant(pStartMeasureDirection),0.0,&pntOnStartMeasurementLine);
+      pntOnStartMeasurementLine = COGO::LocateByDistanceAndDirection(startAlignmentPnt,-start_offset,startMeasureDirection,0.0);
+      pntOnEndMeasurementLine = COGO::LocateByDistanceAndDirection(endAlignmentPnt,-end_offset,endMeasureDirection,0.0);
+      dirGirder = COGO::MeasureDirection(pntOnStartMeasurementLine,pntOnEndMeasurementLine);
 
-      pntOnEndMeasurementLine.Release();
-      locate->ByDistDir(endAlignmentPnt,-end_offset,CComVariant(pEndMeasureDirection),0.0,&pntOnEndMeasurementLine);
+      startPnt = COGO::IntersectBearings(pntOnStartMeasurementLine,dirGirder,0.0,startAlignmentPnt,startSupportDirection,0.0);
+      pStartPoints->push_back(startPnt);
 
-      dirGirder.Release();
-      measure->Direction(pntOnStartMeasurementLine,pntOnEndMeasurementLine,&dirGirder);
-
-      startPnt.Release();
-      intersect->Bearings(pntOnStartMeasurementLine,CComVariant(dirGirder),0.0,startAlignmentPnt,CComVariant(pStartSupportDirection),0.0,&startPnt);
-
-      (*ppStartPoints)->Add(startPnt);
-
-
-      pntOnEndMeasurementLine.Release();
-      locate->ByDistDir(endAlignmentPnt,-end_offset,CComVariant(pEndMeasureDirection),0.0,&pntOnEndMeasurementLine);
-
-      endPnt.Release();
-      intersect->Bearings(pntOnEndMeasurementLine,CComVariant(dirGirder),0.0,endAlignmentPnt,CComVariant(pEndSupportDirection),0.0,&endPnt);
-
-      (*ppEndPoints)->Add(endPnt);
+      endPnt = COGO::IntersectBearings(pntOnEndMeasurementLine,dirGirder,0.0,endAlignmentPnt,endSupportDirection,0.0);
+      pEndPoints->push_back(endPnt);
    }
 }
 
-Float64 CBridgeGeometryModelBuilder::ComputeGirderOrientation(pgsTypes::GirderOrientationType orientType, const CSplicedGirderData* pGirder, IBridgeGeometry* pBridgeGeometry,
-                                                              IPoint2d* pStartPoint, IPoint2d* pEndPoint)
+Float64 CBridgeGeometryModelBuilder::ComputeGirderOrientation(pgsTypes::GirderOrientationType orientType, const CSplicedGirderData* pGirder, WBFL::COGO::BridgeFramingGeometry& bridgeGeometry,
+                                                              const WBFL::Geometry::Point2d& startPoint, const WBFL::Geometry::Point2d& endPoint)
 {
    Float64 orientation(0.0);
 
-   CComPtr<IAlignment> pAlignment;
-   pBridgeGeometry->GetAlignment(AlignmentID,&pAlignment);
-   CComPtr<IProfile> pProfile;
-   pAlignment->GetProfile(ProfileID,&pProfile);
-
    // Orientation angle is based on elevations at top flange edges of the girder group
-   // Create line segment along girder. We will offset this to get locations for elevation measurements
-   // Don't mess with this object because it owns our caller's points
-   CComPtr<ILineSegment2d> gdrLine;
-   gdrLine.CoCreateInstance(CLSID_LineSegment2d);
-   gdrLine->put_StartPoint(pStartPoint);
-   gdrLine->put_EndPoint(pEndPoint);
-
-   // Create a working line we can change
-   CComPtr<ILineSegment2d> offsetLine;
-   gdrLine->Clone(&offsetLine);
+   const auto& alignment = *bridgeGeometry.GetAlignment(PGS::Roadway::RoadwayModelBuilder::AlignmentID);
+   const auto& profile = *alignment.FindProfile(PGS::Roadway::RoadwayModelBuilder::ProfileID);
 
    // Get elevations we will compute slope from
    if (pgsTypes::Plumb == orientType)
@@ -1431,28 +1281,24 @@ Float64 CBridgeGeometryModelBuilder::ComputeGirderOrientation(pgsTypes::GirderOr
       Float64 rightWidth = (rightWidthStart + rightWidthEnd) / 2.0;
 
       // Start end
-      CComPtr<IStation> start_station;
-      Float64 start_offset;
-      pAlignment->StationAndOffset(pStartPoint, &start_station, &start_offset);
+      const auto [start_station, start_offset] = alignment.StationAndOffset(startPoint);
 
       Float64 start_leftElevation, start_ClElevation, start_rightElevation;
-      pProfile->Elevation(SurfaceID, CComVariant(start_station), start_offset - leftWidth , &start_leftElevation);
-      pProfile->Elevation(SurfaceID, CComVariant(start_station), start_offset             , &start_ClElevation);
-      pProfile->Elevation(SurfaceID, CComVariant(start_station), start_offset + rightWidth, &start_rightElevation);
+      start_leftElevation = profile.Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, start_station, start_offset - leftWidth);
+      start_ClElevation = profile.Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, start_station, start_offset);
+      start_rightElevation = profile.Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, start_station, start_offset + rightWidth);
 
       // we want elevation changes relative to CL girder
       start_leftElevation -= start_ClElevation;
       start_rightElevation -= start_ClElevation;
 
       // End end
-      CComPtr<IStation> end_station;
-      Float64 end_offset;
-      pAlignment->StationAndOffset(pEndPoint, &end_station, &end_offset);
+      const auto [end_station, end_offset] = alignment.StationAndOffset(endPoint);
 
       Float64 end_leftElevation, end_ClElevation, end_rightElevation;
-      pProfile->Elevation(SurfaceID, CComVariant(end_station), end_offset - leftWidth, &end_leftElevation);
-      pProfile->Elevation(SurfaceID, CComVariant(end_station), end_offset, &end_ClElevation);
-      pProfile->Elevation(SurfaceID, CComVariant(end_station), end_offset + rightWidth, &end_rightElevation);
+      end_leftElevation = profile.Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, end_station, end_offset - leftWidth);
+      end_ClElevation = profile.Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, end_station, end_offset);
+      end_rightElevation = profile.Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, end_station, end_offset + rightWidth);
 
       end_leftElevation -= end_ClElevation;
       end_rightElevation -= end_ClElevation;
@@ -1466,7 +1312,7 @@ Float64 CBridgeGeometryModelBuilder::ComputeGirderOrientation(pgsTypes::GirderOr
       if (IsZero(distApart))
       {
          ATLASSERT(false); // this is likely a symptom of a problem
-         pProfile->CrossSlope(SurfaceID, CComVariant(start_station), start_offset, &orientation);
+         orientation = profile.CrossSlope(PGS::Roadway::RoadwayModelBuilder::SurfaceID, start_station, start_offset);
       }
       else
       {
@@ -1476,7 +1322,7 @@ Float64 CBridgeGeometryModelBuilder::ComputeGirderOrientation(pgsTypes::GirderOr
    else
    {
       // Orientation is normal at start, mid, or end. Treat similarly
-      CComPtr<IStation> station;
+      WBFL::COGO::Station station;
       Float64 offset;
       Float64 leftWidth, rightWidth;
 
@@ -1486,13 +1332,13 @@ Float64 CBridgeGeometryModelBuilder::ComputeGirderOrientation(pgsTypes::GirderOr
          pGirder->GetGirderLibraryEntry()->GetBeamTopWidth(pgsTypes::metStart, &leftWidth, &rightWidth);
 
          // station and offset at start of girder
-         pAlignment->StationAndOffset(pStartPoint, &station, &offset);
+         std::tie(station, offset) = alignment.StationAndOffset(startPoint);
       }
       else if (pgsTypes::EndNormal == orientType)
       {
          // Orientation defined at end of girder
          pGirder->GetGirderLibraryEntry()->GetBeamTopWidth(pgsTypes::metEnd, &leftWidth, &rightWidth);
-         pAlignment->StationAndOffset(pEndPoint, &station, &offset);
+         std::tie(station, offset) = alignment.StationAndOffset(endPoint);
       }
       else if (pgsTypes::MidspanNormal == orientType)
       {
@@ -1504,10 +1350,9 @@ Float64 CBridgeGeometryModelBuilder::ComputeGirderOrientation(pgsTypes::GirderOr
          rightWidth = (rightWidthStart + rightWidthEnd) / 2.0;;
 
          // Mid point along girder line
-         CComPtr<IPoint2d> pMidPoint;
-         GetMidPoint(pStartPoint, pEndPoint, &pMidPoint);
+         const auto midPoint = WBFL::Geometry::LineSegment2d(startPoint, endPoint).GetMidPoint();
 
-         pAlignment->StationAndOffset(pMidPoint, &station, &offset);
+         std::tie(station, offset) = alignment.StationAndOffset(midPoint);
       }
       else
       {
@@ -1516,13 +1361,13 @@ Float64 CBridgeGeometryModelBuilder::ComputeGirderOrientation(pgsTypes::GirderOr
 
       // compute slope based on elevations at left and right side
       Float64 leftElevation, rightElevation;
-      pProfile->Elevation(SurfaceID, CComVariant(station), offset - leftWidth, &leftElevation);
-      pProfile->Elevation(SurfaceID, CComVariant(station), offset + rightWidth, &rightElevation);
+      leftElevation = profile.Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, station, offset - leftWidth);
+      rightElevation = profile.Elevation(PGS::Roadway::RoadwayModelBuilder::SurfaceID, station, offset + rightWidth);
 
       Float64 distApart = leftWidth + rightWidth;
       if (IsZero(distApart))
       {
-         pProfile->CrossSlope(SurfaceID, CComVariant(station), offset, &orientation);
+         orientation = profile.CrossSlope(PGS::Roadway::RoadwayModelBuilder::SurfaceID, station, offset);
       }
       else
       {

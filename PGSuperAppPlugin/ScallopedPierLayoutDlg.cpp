@@ -364,18 +364,12 @@ void CScallopedPierLayoutDlg::ValidateScallopGeometry(CDataExchange* pDX)
     auto pBroker = EAFGetBroker();
     GET_IFACE2(pBroker, IBridge, pBridge);
     // The top profile is safe to compute before constructing any bottom arcs.
-    CComPtr<IPoint2dCollection> profile;
-    pBridge->GetLowerXBeamProfile(candidate, &profile);
-    IndexType nPoints;
-    profile->get_Count(&nPoints);
+    auto profile = pBridge->GetLowerXBeamProfile(candidate);
     std::vector<Point> top;
     WBFL::Math::PiecewiseFunction topY;
-    for (IndexType i = 0; i < nPoints; ++i)
+    for (const auto& point : profile)
     {
-        CComPtr<IPoint2d> point;
-        profile->get_Item(i, &point);
-        Float64 x, y;
-        point->Location(&x, &y);
+        auto [x,y] = point.GetLocation();
         top.push_back({x, y});
         topY.AddPoint(x, y);
     }

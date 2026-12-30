@@ -4020,10 +4020,8 @@ bool CSpecAgentImp::IsExteriorStrandBondingRequiredInRow(const CSegmentKey& segm
       GET_IFACE(IStrandGeometry, pStrandGeometry);
       auto vStrands = pStrandGeometry->GetStrandsInRow(poi, rowIdx, pgsTypes::Straight);
       ATLASSERT(0 < vStrands.size());
-      CComPtr<IPoint2d> pnt;
-      pStrandGeometry->GetStrandPosition(poi, vStrands.front(), pgsTypes::Straight, &pnt);
-      Float64 y;
-      pnt->get_Y(&y);
+      auto pnt = pStrandGeometry->GetStrandPosition(poi, vStrands.front(), pgsTypes::Straight);
+      Float64 y = pnt.Y();
 
       return (y < ybf) ? true : false;
       // strand row is below top of full width section of bottom flange so the exterior strands must be bonded
