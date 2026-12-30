@@ -35,7 +35,7 @@ struct txnEditPrecastSegmentData
    CTimelineManager m_TimelineMgr;
 };
 
-class txnEditPrecastSegment : public WBFL::EAF::Transaction
+class txnEditPrecastSegment : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditPrecastSegment(const CSegmentKey& segmentKey,const txnEditPrecastSegmentData& newData);

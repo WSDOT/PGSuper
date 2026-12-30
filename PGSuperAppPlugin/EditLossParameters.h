@@ -51,7 +51,7 @@ struct txnEditLossParametersData
    Float64 FrictionCoefficient_TTS;
 };
 
-class txnEditLossParameters : public WBFL::EAF::Transaction
+class txnEditLossParameters : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditLossParameters(const txnEditLossParametersData& oldData,const txnEditLossParametersData& newData);

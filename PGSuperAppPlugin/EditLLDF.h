@@ -27,7 +27,7 @@
 #include <PsgLib\BridgeDescription2.h>
 #include <IFace\Project.h>
 
-class txnEditLLDF : public WBFL::EAF::Transaction
+class txnEditLLDF : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditLLDF(const CBridgeDescription2& oldBridgeDesc,const CBridgeDescription2& newBridgeDesc,

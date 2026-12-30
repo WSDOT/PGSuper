@@ -25,7 +25,7 @@
 
 #include <EAF\Transaction.h>
 
-class txnEditPierStation : public WBFL::EAF::Transaction
+class txnEditPierStation : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditPierStation(PierIndexType pierIdx,Float64 oldStation,Float64 newStation,pgsTypes::MovePierOption moveOption);

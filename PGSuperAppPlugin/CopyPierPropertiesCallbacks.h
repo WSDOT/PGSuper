@@ -171,7 +171,7 @@ public:
 //////////////////////   Transactions //////////////////////////////////
 ////////////////////////////////////////////////////////////////////////
 
-class txnCopyPierAllProperties :  public WBFL::EAF::Transaction
+class txnCopyPierAllProperties :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyPierAllProperties(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);
@@ -187,7 +187,7 @@ private:
 };
 
 
-class txnCopyPierConnectionProperties :  public WBFL::EAF::Transaction
+class txnCopyPierConnectionProperties :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyPierConnectionProperties(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);
@@ -206,7 +206,7 @@ private:
    bool m_DidDoCopy;
 };
 
-class txnCopyPierDiaphragmProperties :  public WBFL::EAF::Transaction
+class txnCopyPierDiaphragmProperties :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyPierDiaphragmProperties(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);
@@ -224,7 +224,7 @@ private:
    std::vector<PierDiaphragmData> m_PierDiaphragmData;
 };
 
-class txnCopyPierModelProperties :  public WBFL::EAF::Transaction
+class txnCopyPierModelProperties :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyPierModelProperties(PierIndexType fromPierIdx,const std::vector<PierIndexType>& toPiers);

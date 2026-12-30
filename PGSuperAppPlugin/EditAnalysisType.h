@@ -26,7 +26,7 @@
 #include <EAF\Transaction.h>
 #include "PGSuperTypes.h"
 
-class txnEditAnalysisType : public WBFL::EAF::Transaction
+class txnEditAnalysisType : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditAnalysisType(pgsTypes::AnalysisType oldAnalysisType,pgsTypes::AnalysisType newAnalysisType);

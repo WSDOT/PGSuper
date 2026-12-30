@@ -60,7 +60,7 @@ struct txnEditGirderData
    std::array<CBearingData2, 2> m_BearingData;  // index is pgsTypes::MemberEndType
 };
 
-class txnEditGirder : public WBFL::EAF::Transaction
+class txnEditGirder : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditGirder(const CGirderKey& girderKey,const txnEditGirderData& newGirderData);

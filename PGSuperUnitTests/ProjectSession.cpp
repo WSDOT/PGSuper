@@ -39,6 +39,8 @@
 #include <IFace/GirderHandling.h>
 #include <IFace/Intervals.h>
 #include <IFace/PointOfInterest.h>
+#include <IFace/PrestressForce.h>
+#include <EAF/EAFUIIntegration.h>
 #include <IFace/Project.h>
 #include <IFace/RatingSpecification.h>
 #include <PsgLib/BridgeDescription2.h>

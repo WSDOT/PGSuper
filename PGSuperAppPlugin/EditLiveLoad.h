@@ -35,7 +35,7 @@ struct txnEditLiveLoadData
    ILiveLoads::PedestrianLoadApplicationType m_PedestrianLoadApplicationType;
 };
 
-class txnEditLiveLoad : public WBFL::EAF::Transaction
+class txnEditLiveLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditLiveLoad(const txnEditLiveLoadData& oldDesign,const txnEditLiveLoadData& newDesign,

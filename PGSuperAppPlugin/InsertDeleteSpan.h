@@ -29,7 +29,7 @@
 #include <PsgLib\GirderSpacing2.h>
 #include <IFace\Project.h>
 
-class txnInsertSpan : public WBFL::EAF::Transaction
+class txnInsertSpan : public WBFL::EAF::InputTransaction
 {
 public:
    txnInsertSpan(PierIndexType refPierIdx,pgsTypes::PierFaceType face,Float64 spanLength,bool bCreateNewGroup,EventIndexType pierErectionEventIdx);
@@ -54,7 +54,7 @@ private:
    ConnectionLibraryEntry::EndDistanceMeasurementType m_EndDistMeasure[2];
 };
 
-class txnDeleteSpan : public WBFL::EAF::Transaction
+class txnDeleteSpan : public WBFL::EAF::InputTransaction
 {
 public:
    txnDeleteSpan(PierIndexType refPierIdx,pgsTypes::PierFaceType face,pgsTypes::BoundaryConditionType boundaryCondition);

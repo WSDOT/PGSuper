@@ -24,7 +24,7 @@
 
 #include <EAF\Transaction.h>
 
-class txnEditConstructionLoad : public WBFL::EAF::Transaction
+class txnEditConstructionLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditConstructionLoad(Float64 oldLoad,Float64 newLoad);

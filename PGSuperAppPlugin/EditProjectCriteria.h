@@ -25,7 +25,7 @@
 
 #include <EAF\Transaction.h>
 
-class txnEditProjectCriteria : public WBFL::EAF::Transaction
+class txnEditProjectCriteria : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditProjectCriteria(LPCTSTR strOldCriteria,LPCTSTR strNewCriteria,pgsTypes::AnalysisType oldAnalysisType,pgsTypes::AnalysisType newAnalysisType,pgsTypes::WearingSurfaceType oldWearingSurfaceType,pgsTypes::WearingSurfaceType newWearingSurfaceType);

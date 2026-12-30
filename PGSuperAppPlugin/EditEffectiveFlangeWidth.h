@@ -25,7 +25,7 @@
 #include <EAF\Transaction.h>
 #include <IFace\Project.h>
 
-class txnEditEffectiveFlangeWidth : public WBFL::EAF::Transaction
+class txnEditEffectiveFlangeWidth : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditEffectiveFlangeWidth(bool bOldSetting,bool bNewSetting);

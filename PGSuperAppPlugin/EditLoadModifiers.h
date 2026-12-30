@@ -25,7 +25,7 @@
 #include <EAF\Transaction.h>
 #include <IFace\Project.h>
 
-class txnEditLoadModifiers : public WBFL::EAF::Transaction
+class txnEditLoadModifiers : public WBFL::EAF::InputTransaction
 {
 public:
    struct LoadModifiers

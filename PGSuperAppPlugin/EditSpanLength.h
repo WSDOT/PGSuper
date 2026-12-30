@@ -25,7 +25,7 @@
 
 #include <EAF\Transaction.h>
 
-class txnEditSpanLength : public WBFL::EAF::Transaction
+class txnEditSpanLength : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditSpanLength(SpanIndexType spanIdx,Float64 oldSpanLength,Float64 newSpanLength);

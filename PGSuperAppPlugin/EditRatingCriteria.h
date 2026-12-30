@@ -201,7 +201,7 @@ struct txnRatingCriteriaData
    }
 };
 
-class txnEditRatingCriteria : public WBFL::EAF::Transaction
+class txnEditRatingCriteria : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditRatingCriteria(const txnRatingCriteriaData& oldData,const txnRatingCriteriaData& oldNewData);

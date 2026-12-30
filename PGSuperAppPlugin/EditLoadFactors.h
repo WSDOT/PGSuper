@@ -25,7 +25,7 @@
 #include <EAF\Transaction.h>
 #include <PsgLib\LoadFactors.h>
 
-class txnEditLoadFactors : public WBFL::EAF::Transaction
+class txnEditLoadFactors : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditLoadFactors(const CLoadFactors& oldLoadFactors,const CLoadFactors& newLoadFactors);

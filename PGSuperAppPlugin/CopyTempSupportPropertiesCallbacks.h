@@ -71,7 +71,7 @@ public:
 ////////////////////////////////////////////////////////////////////////
 
 
-class txnCopyTempSupportConnectionProperties :  public WBFL::EAF::Transaction
+class txnCopyTempSupportConnectionProperties :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyTempSupportConnectionProperties(PierIndexType fromTempSupportIdx,const std::vector<PierIndexType>& toTempSupports);

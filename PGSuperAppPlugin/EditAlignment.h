@@ -26,7 +26,7 @@
 #include <EAF\Transaction.h>
 #include <IFace\Project.h>
 
-class txnEditAlignment : public WBFL::EAF::Transaction
+class txnEditAlignment : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditAlignment(const AlignmentData2& oldAlignmentData,const AlignmentData2& newAlignmentData,

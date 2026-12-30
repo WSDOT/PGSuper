@@ -215,6 +215,20 @@ void CEditableProject::HoldEvents()
 
 void CEditableProject::FireHeldEvents(const std::vector<const WBFL::EAF::EditPartBase*>& changed)
 {
+   // The edit is over, and all the input is what it was, for example after OK without a change.
+   // The events would only make the program calculate everything again and ask to save a project that hasn't changed.
+   // An agent that heard of a change that was taken back later in the edit (UpdateAgents) must hear of that too.
+   if (changed.empty() && m_EventsOfOpenEdit == 0)
+   {
+      m_Agent.CancelPendingEvents();
+      return;
+   }
+
+   FireEvents(changed);
+}
+
+void CEditableProject::FireEvents(const std::vector<const WBFL::EAF::EditPartBase*>& changed)
+{
    struct Firing
    {
       bool& bFlag;
@@ -250,7 +264,7 @@ void CEditableProject::UpdateAgents()
    if (!m_Agent.m_PendingEventsHash.empty()) WBFL::System::SetFlags(m_EventsOfOpenEdit, EVT_BRIDGE); // a girder was changed
    try
    {
-      FireHeldEvents({});
+      FireEvents({});
    }
    catch (...) // conformance: goes on when the events of the edit are held again
    {
@@ -299,7 +313,7 @@ void CEditableProject::CancelHeldEvents() noexcept
          m_Agent.HoldEvents();
          WBFL::System::SetFlags(m_Agent.m_PendingEvents, events);
          if (WBFL::System::IsAnySet(events, EVT_BRIDGE)) m_Agent.m_PendingBridgeChangedHints.emplace_back(nullptr);
-         FireHeldEvents({});
+         FireEvents({});
       }
       catch (...) // conformance: a rollback can't throw. The next edit does (RequireAgentsUpToDate), because an agent can have an old model
       {

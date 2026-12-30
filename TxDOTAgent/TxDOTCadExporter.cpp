@@ -632,6 +632,9 @@ void CTxDOTCadExporter::ExportHaunchDeflectionData(std::shared_ptr<WBFL::EAF::Br
             delta_ShearKey8 = pProductForces->GetDeflection(castDeckIntervalIdx,pgsTypes::pftShearKey,poi_8,bat,rtCumulative,false);
          }
 
+         // KNOWN PROBLEM: the table of this export has no columns SKA_Val and SKB_Val. So each of the two values below gives an error
+         // message, and it isn't in the file. Left as it is on purpose (2026-12-30): TxDOT must say whether they want
+         // the columns added or the values removed. It is on the housekeeping list of the COM Migration Plan.
          // DL Defl Shear Key @ Pt A{ 1 / 4 pt }
          val = ConvertFromSysUnits((delta_ShearKey2 + delta_ShearKey3) / 2.0,WBFL::Units::Measure::Feet);
          pExporter->WriteFloatToCell(1,_T("SKA_Val"),rowNum,val);

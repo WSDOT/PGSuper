@@ -25,7 +25,7 @@
 #include <EAF\Transaction.h>
 #include <PsgLib\BridgeDescription2.h>
 
-class txnEditBridgeDescription : public WBFL::EAF::Transaction
+class txnEditBridgeDescription : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditBridgeDescription(const CBridgeDescription2& oldBridgeDesc,const CBridgeDescription2& newBridgeDesc);

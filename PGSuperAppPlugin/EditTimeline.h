@@ -25,7 +25,7 @@
 #include <PsgLib\BridgeDescription2.h>
 #include <IFace\Project.h>
 
-class txnEditTimeline : public WBFL::EAF::Transaction
+class txnEditTimeline : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditTimeline(const CTimelineManager& oldTimelineManager,const CTimelineManager& newStagManager);

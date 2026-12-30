@@ -41,7 +41,7 @@ struct txnEditClosureJointData
    CTimelineManager m_TimelineMgr;
 };
 
-class txnEditClosureJoint : public WBFL::EAF::Transaction
+class txnEditClosureJoint : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditClosureJoint(const CSegmentKey& closureKey,const txnEditClosureJointData& newData);

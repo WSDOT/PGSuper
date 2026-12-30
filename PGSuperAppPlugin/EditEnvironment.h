@@ -27,7 +27,7 @@
 #include <IFace\Project.h>
 #include <array>
 
-class txnEditEnvironment : public WBFL::EAF::Transaction
+class txnEditEnvironment : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditEnvironment(pgsTypes::ExposureCondition oldExposureCondition, pgsTypes::ExposureCondition newExposureCondition,

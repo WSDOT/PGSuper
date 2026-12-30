@@ -153,15 +153,16 @@ LOSSDETAILS PsLossEngineer::ComputeLosses(BeamType beamType,const pgsPointOfInte
    PrestressLossCriteria::LossMethodType loss_method = pLossParameters->GetLossMethod();
 
    // if the girder is UHPC the loss method must be AASHTO_REFINED, WSDOT_REFINED, or GENERAL_LUMPSUM
-   // and the base LRFD specification must beo 9th Edition 2020 or later
-   // If it isn't, post to status center and throw and unwind exception
+   // and the base LRFD specification must be 9th Edition 2020 or later.
+   // Both are needed (decided 2026-12-30; before, it was only refused if both were wrong).
+   // If it isn't, post to status center and throw an unwind exception
    GET_IFACE2(GetBroker(), IMaterials, pMaterials);
    auto concrete_type = pMaterials->GetSegmentConcreteType(poi.GetSegmentKey());
    if (IsUHPC(concrete_type))
    {
       if (
          !(loss_method == PrestressLossCriteria::LossMethodType::AASHTO_REFINED || loss_method == PrestressLossCriteria::LossMethodType::WSDOT_REFINED || loss_method == PrestressLossCriteria::LossMethodType::GENERAL_LUMPSUM)
-         && 
+         ||
          (WBFL::LRFD::BDSManager::GetEdition() < WBFL::LRFD::BDSManager::Edition::NinthEdition2020)
          )
       {

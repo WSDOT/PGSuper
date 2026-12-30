@@ -40,7 +40,7 @@ typedef enum SlabOffsetDesignSelectionType
 } SlabOffsetType;
 
 
-class txnDesignGirder : public WBFL::EAF::Transaction
+class txnDesignGirder : public WBFL::EAF::InputTransaction
 {
 public:
    txnDesignGirder(std::vector<const pgsGirderDesignArtifact*>& artifacts, SlabOffsetDesignSelectionType soSelectionType, SpanIndexType fromSpan, GirderIndexType fromGirder);

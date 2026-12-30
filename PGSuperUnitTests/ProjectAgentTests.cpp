@@ -44,6 +44,7 @@
 #include <PsgLib/PGSExceptions.h>
 #include <PsgLib/DifferenceItem.h>
 #include <PsgLib/DuctLibraryEntry.h>
+#include <EAF/EAFUIIntegration.h>
 #include <PsgLib/PointLoadData.h>
 #include <PsgLib/SectionPropertiesCriteria.h>
 #include <PsgLib/ShearCapacityCriteria.h>
@@ -292,6 +293,38 @@ namespace
          }
          catch (const WBFL::System::XBase& e) { fail(L"threw " + e.GetErrorMessage()); }
       }
+      Assert::IsTrue(failures.empty(), failures.c_str());
+   }
+
+   // Making a change that has been made already isn't a step in the Undo list, and doesn't make the project one that must be saved
+   void RunChangesAgain(const wchar_t* model)
+   {
+      std::wstring failures;
+      int nSame = 0;
+      PGSuperUnitTests::ProjectSession session(PGSuperUnitTests::ProjectSession::GetModelFolder() / model);
+      auto& mgr = session.GetTxnManager();
+      GET_IFACE2(session.GetBroker(), IEAFDocument, pDocument);
+      MakeFirstEdit(session);
+      for (const auto& change : Changes)
+      {
+         try
+         {
+            change.Make(session.GetBroker());
+            const auto before = GetFile(session);
+            const auto nBefore = mgr.GetTxnCount();
+            pDocument->SetModified(FALSE);
+            change.Make(session.GetBroker());
+            if (GetFile(session) == before) // it isn't for those that add something each time
+            {
+               nSame++;
+               if (mgr.GetTxnCount() != nBefore) failures += std::wstring(L"\n") + change.Name + L": is in the Undo list";
+               if (pDocument->IsModified()) failures += std::wstring(L"\n") + change.Name + L": the project must be saved";
+            }
+         }
+         catch (const PGS::XInput&) {} // can't be made twice, or not after the changes before it
+      }
+      Logger::WriteMessage(std::format(L"{} of {} changes were made again", nSame, std::size(Changes)).c_str());
+      Assert::IsTrue(20 < nSame);
       Assert::IsTrue(failures.empty(), failures.c_str());
    }
 
@@ -586,6 +619,8 @@ namespace PGSuperUnitTests
 
       TEST_METHOD(EveryChange_CanBeUndone_PGSuper) { RunChanges(L"SimpleSpan.pgs"); }
       TEST_METHOD(EveryChange_CanBeUndone_PGSplice) { RunChanges(L"SplicedGirder.spl"); }
+      TEST_METHOD(AChangeMadeAgain_IsNotAnUndoStep_PGSuper) { RunChangesAgain(L"SimpleSpan.pgs"); }
+      TEST_METHOD(AChangeMadeAgain_IsNotAnUndoStep_PGSplice) { RunChangesAgain(L"SplicedGirder.spl"); }
       TEST_METHOD(AWrongValue_ChangesNothing_PGSuper) { RunWrongChanges(L"SimpleSpan.pgs"); }
       TEST_METHOD(AWrongValue_ChangesNothing_PGSplice) { RunWrongChanges(L"SplicedGirder.spl"); }
 

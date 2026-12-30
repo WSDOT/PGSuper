@@ -25,7 +25,7 @@
 #include <EAF\Transaction.h>
 #include <IFace\Project.h>
 
-class txnEditProjectProperties : public WBFL::EAF::Transaction
+class txnEditProjectProperties : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditProjectProperties(const std::_tstring& oldBridgeName,const std::_tstring& newBridgeName,

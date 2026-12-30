@@ -27,7 +27,7 @@
 #include <PGSuperTypes.h>
 #include <PsgLib\BridgeDescription2.h>
 
-class txnEditBoundaryConditions : public WBFL::EAF::Transaction
+class txnEditBoundaryConditions : public WBFL::EAF::InputTransaction
 {
 public:
    // pier boundary conditions

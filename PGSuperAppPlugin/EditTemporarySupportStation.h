@@ -24,7 +24,7 @@
 
 #include <EAF\Transaction.h>
 
-class txnEditTemporarySupportStation : public WBFL::EAF::Transaction
+class txnEditTemporarySupportStation : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditTemporarySupportStation(SupportIndexType tsIdx,Float64 oldStation,Float64 newStation);

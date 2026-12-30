@@ -31,7 +31,7 @@
 #include <PsgLib/MomentLoadData.h>
 #include <PsgLib/TimelineManager.h>
 
-class PGSEXTCLASS txnInsertPointLoad : public WBFL::EAF::Transaction
+class PGSEXTCLASS txnInsertPointLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnInsertPointLoad(const CPointLoadData& loadData,EventIDType loadingEventID,CTimelineManager* pTimelineMgr);
@@ -51,7 +51,7 @@ private:
    CTimelineManager m_OldTimelineMgr;
 };
 
-class PGSEXTCLASS txnDeletePointLoad : public WBFL::EAF::Transaction
+class PGSEXTCLASS txnDeletePointLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnDeletePointLoad(LoadIDType loadID);
@@ -68,7 +68,7 @@ private:
    EventIDType m_LoadingEventID;
 };
 
-class PGSEXTCLASS txnEditPointLoad : public WBFL::EAF::Transaction
+class PGSEXTCLASS txnEditPointLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditPointLoad(LoadIDType loadID,const CPointLoadData& oldLoadData,EventIDType oldLoadingEventID,const CPointLoadData& newLoadData,EventIDType newLoadingEventID,CTimelineManager* pTimelineMgr);
@@ -89,7 +89,7 @@ private:
    CTimelineManager m_OldTimelineMgr;
 };
 
-class PGSEXTCLASS txnInsertDistributedLoad : public WBFL::EAF::Transaction
+class PGSEXTCLASS txnInsertDistributedLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnInsertDistributedLoad(const CDistributedLoadData& loadData,EventIDType loadingEventID,CTimelineManager* pTimelineMgr);
@@ -109,7 +109,7 @@ private:
    CTimelineManager m_OldTimelineMgr;
 };
 
-class PGSEXTCLASS txnDeleteDistributedLoad : public WBFL::EAF::Transaction
+class PGSEXTCLASS txnDeleteDistributedLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnDeleteDistributedLoad(LoadIDType loadID);
@@ -126,7 +126,7 @@ private:
    EventIDType m_LoadingEventID;
 };
 
-class PGSEXTCLASS txnEditDistributedLoad : public WBFL::EAF::Transaction
+class PGSEXTCLASS txnEditDistributedLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditDistributedLoad(LoadIDType loadID,const CDistributedLoadData& oldLoadData,EventIDType oldLoadingEventID,const CDistributedLoadData& newLoadData,EventIDType newLoadingEventID,CTimelineManager* pTimelineMgr);
@@ -147,7 +147,7 @@ private:
    CTimelineManager m_OldTimelineMgr;
 };
 
-class PGSEXTCLASS txnInsertMomentLoad : public WBFL::EAF::Transaction
+class PGSEXTCLASS txnInsertMomentLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnInsertMomentLoad(const CMomentLoadData& loadData,EventIDType loadingEventID,CTimelineManager* pTimelineMgr);
@@ -167,7 +167,7 @@ private:
    CTimelineManager m_OldTimelineMgr;
 };
 
-class PGSEXTCLASS txnDeleteMomentLoad : public WBFL::EAF::Transaction
+class PGSEXTCLASS txnDeleteMomentLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnDeleteMomentLoad(LoadIDType loadID);
@@ -184,7 +184,7 @@ private:
    EventIDType m_LoadingEventID;
 };
 
-class PGSEXTCLASS txnEditMomentLoad : public WBFL::EAF::Transaction
+class PGSEXTCLASS txnEditMomentLoad : public WBFL::EAF::InputTransaction
 {
 public:
    txnEditMomentLoad(LoadIDType loadID,const CMomentLoadData& oldLoadData,EventIDType oldLoadingEventID,const CMomentLoadData& newLoadData,EventIDType newLoadingEventID,CTimelineManager* pTimelineMgr);

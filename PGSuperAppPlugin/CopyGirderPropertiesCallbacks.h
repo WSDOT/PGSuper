@@ -37,7 +37,7 @@ namespace WBFL::Reporter { class Paragraph; }
 
 // Class to copy "all" properties. Note that it doesn't exactly do this. It is meant to copy the girder type
 // and clear out data for subsequent copy girder properties transactions
-class txnCopyGirderAllProperties :  public WBFL::EAF::Transaction
+class txnCopyGirderAllProperties :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyGirderAllProperties(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
@@ -56,7 +56,7 @@ private:
    std::vector<std::_tstring> m_strOldNames;
 };
 
-class txnCopyGirderStirrups :  public WBFL::EAF::Transaction
+class txnCopyGirderStirrups :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyGirderStirrups(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
@@ -74,7 +74,7 @@ private:
    std::vector<CShearData2> m_OldShearData;
 };
 
-class txnCopyGirderPrestressing :  public WBFL::EAF::Transaction
+class txnCopyGirderPrestressing :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyGirderPrestressing(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
@@ -94,7 +94,7 @@ private:
    std::vector<CPTData> m_OldPTData;
 };
 
-class txnCopyGirderHandling :  public WBFL::EAF::Transaction
+class txnCopyGirderHandling :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyGirderHandling(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
@@ -112,7 +112,7 @@ private:
    std::vector<CHandlingData> m_OldHandlingData;
 };
 
-class txnCopyGirderMaterial :  public WBFL::EAF::Transaction
+class txnCopyGirderMaterial :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyGirderMaterial(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);
@@ -130,7 +130,7 @@ private:
    std::vector<CGirderMaterial> m_OldMaterialData;
 };
 
-class txnCopyGirderRebar :  public WBFL::EAF::Transaction
+class txnCopyGirderRebar :  public WBFL::EAF::InputTransaction
 {
 public:
    txnCopyGirderRebar(const CGirderKey& fromGirderKey,const std::vector<CGirderKey>& toGirderKeys);

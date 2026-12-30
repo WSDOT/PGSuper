@@ -27,6 +27,9 @@
 #include "ProjectSession.h"
 #include <ReactionLocation.h>
 #include <psgLib/LoadFactors.h>
+#include <psgLib/PrestressLossCriteria.h>
+#include <psgLib/SpecificationCriteria.h>
+#include <psgLib/SpecLibraryEntry.h>
 #include <IFace/AnalysisResults.h>
 #include <IFace/Artifact.h>
 #include <IFace/Bridge.h>
@@ -34,6 +37,7 @@
 #include <IFace/DistributionFactors.h>
 #include <IFace/Intervals.h>
 #include <IFace/PointOfInterest.h>
+#include <IFace/PrestressForce.h>
 #include <IFace/Project.h>
 #include <PsgLib/BridgeDescription2.h>
 #include <PsgLib/PGSExceptions.h>
@@ -153,6 +157,55 @@ namespace PGSuperUnitTests
       TEST_METHOD(BearingsBeyondEachOther_CantBeModeled)
       {
          TestFailure([](const auto& pBroker) { GET_IFACE2(pBroker, IBridgeDescription, p); p->SetSpanLength(0, 1.0); }, PGS::XUnwind::Reason::ModelHasErrors);
+      }
+
+      // UHPC girders need the 9th Edition or later and one of the loss methods that go with it. One of the two isn't enough
+      TEST_METHOD(UHPC_NeedsTheEditionAndTheLossMethod)
+      {
+         using Edition = WBFL::LRFD::BDSManager::Edition;
+         using Method = PrestressLossCriteria::LossMethodType;
+         const std::tuple<LPCTSTR, Edition, Method, bool> cases[] = {
+            { _T("both"), Edition::NinthEdition2020, Method::AASHTO_REFINED, true },
+            { _T("both, WSDOT"), Edition::NinthEdition2020, Method::WSDOT_REFINED, true },
+            { _T("edition only"), Edition::NinthEdition2020, Method::AASHTO_LUMPSUM, false },
+            { _T("method only"), Edition::EighthEdition2017, Method::AASHTO_REFINED, false },
+            { _T("neither"), Edition::EighthEdition2017, Method::AASHTO_LUMPSUM, false } };
+
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs", [&](psgLibraryManager& library)
+            {
+               auto& specs = *library.GetSpecLibrary();
+               for (const auto& [name, edition, method, bOK] : cases)
+               {
+                  specs.NewEntry(name);
+                  auto entry = *specs.LookupEntry(name);
+                  auto specification = entry.GetSpecificationCriteria();
+                  specification.bUseCurrentSpecification = false;
+                  specification.Edition = edition;
+                  entry.SetSpecificationCriteria(specification);
+                  auto losses = entry.GetPrestressLossCriteria();
+                  losses.LossMethod = method;
+                  entry.SetPrestressLossCriteria(losses);
+                  specs.UpdateEntry(entry, name);
+               }
+            });
+
+         GET_IFACE2(session.GetBroker(), ISegmentData, pSegmentData);
+         auto material = *pSegmentData->GetSegmentMaterial(Segment);
+         material.Concrete.Type = pgsTypes::PCI_UHPC;
+         material.Concrete.Fc = WBFL::Units::ConvertToSysUnits(18.0, WBFL::Units::Measure::KSI);
+         pSegmentData->SetSegmentMaterial(Segment, material);
+
+         GET_IFACE2(session.GetBroker(), ISpecification, pSpecification);
+         GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+         GET_IFACE2(session.GetBroker(), ILosses, pLosses);
+         for (const auto& [name, edition, method, bOK] : cases)
+         {
+            pSpecification->SetSpecification(name);
+            const auto poi = std::get<1>(GetStartMiddleAndEnd(session, POI_RELEASED_SEGMENT));
+            const auto calculate = [&] { pLosses->GetEffectivePrestressLoss(poi, pgsTypes::Permanent, pIntervals->GetIntervalCount() - 1, pgsTypes::End); };
+            if (bOK) calculate();
+            else Assert::IsTrue(PGS::XUnwind::Reason::ProjectCriteria == GetReason(calculate), name);
+         }
       }
 
       // Exceptions of the coordinate geometry library

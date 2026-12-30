@@ -91,6 +91,9 @@ private:
 
    void RequireAgentsUpToDate() const;
 
+   // Fires the held events, also if nothing changed: the agents that heard of a change must hear that it was put back
+   void FireEvents(const std::vector<const WBFL::EAF::EditPartBase*>& changed);
+
    template <class T> using Part = WBFL::EAF::WatchedPart<T>;
 
    // The libraries are first, because the others find the entries they use by name
