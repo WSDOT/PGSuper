@@ -51,7 +51,7 @@ public:
 // IPluginDocumentation
 public:
    CString GetDocumentationSetName() const override;
-   bool LoadDocumentationMap() override;
+   void LoadDocumentationMap() override;
    std::pair<WBFL::EAF::HelpResult,CString> GetDocumentLocation(UINT nHID) const override;
 
 private:

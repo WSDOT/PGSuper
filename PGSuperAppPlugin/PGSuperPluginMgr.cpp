@@ -60,11 +60,19 @@ namespace
       for (const auto& record : records)
       {
          auto pDocumentation = std::dynamic_pointer_cast<PGS::IPluginDocumentation>(record.Plugin);
-         bool bLoaded = true;
-         if (pDocumentation && PGS::TryPlugin(record.Name, [&] { bLoaded = pDocumentation->LoadDocumentationMap(); }) && !bLoaded)
+         if (!pDocumentation) continue;
+         PGS::TryPlugin(record.Name, [&]
          {
-            WBFL_LOG(_T("PGS.Plugins"), Warning, _T("The help topics of the plug-in {} can't be read"), record.Name);
-         }
+            try
+            {
+               pDocumentation->LoadDocumentationMap();
+            }
+            catch (const WBFL::EAF::XUnwind& e) // the plug-in works without its help topics
+            {
+               WBFL_LOG(_T("PGS.Plugins"), Warning, _T("The help topics of the plug-in {} can't be read"), record.Name);
+               WBFL::System::Logger::Exception(_T("PGS.Plugins"), e, WBFL::System::LogSeverity::Warning);
+            }
+         });
       }
    }
 }

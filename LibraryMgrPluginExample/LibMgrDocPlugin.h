@@ -69,8 +69,8 @@ namespace LibraryMgr
 
 	  // IPluginPersist
    public:
-	  bool Save(WBFL::System::IStructuredSave* pStrSave) override;
-	  bool Load(WBFL::System::IStructuredLoad* pStrLoad) override;
+	  void Save(WBFL::System::IStructuredSave* pStrSave) override;
+	  void Load(WBFL::System::IStructuredLoad* pStrLoad) override;
 
    private:
 	  void OnMyCommand();

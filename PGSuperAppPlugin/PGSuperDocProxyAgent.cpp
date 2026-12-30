@@ -475,7 +475,7 @@ CLSID CPGSuperDocProxyAgent::GetCLSID() const
 ////////////////////////////////////////////////////////////////////
 // IAgentUIIntegration
 
-bool CPGSuperDocProxyAgent::IntegrateWithUI(bool bIntegrate)
+void CPGSuperDocProxyAgent::IntegrateWithUI(bool bIntegrate)
 {
    if ( bIntegrate )
    {
@@ -491,8 +491,6 @@ bool CPGSuperDocProxyAgent::IntegrateWithUI(bool bIntegrate)
       RemoveToolBars();
       UnregisterViews();
    }
-
-   return S_OK;
 }
 
 ////////////////////////////////////////////////////////////////////

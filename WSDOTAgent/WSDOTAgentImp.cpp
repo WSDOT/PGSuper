@@ -69,7 +69,7 @@ bool CWSDOTAgentImp::Init()
       pRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(std::make_shared<CPGSuperTitlePageBuilder>(m_pBroker, pRptBuilder->GetName())));
       pRptBuilder->SetReportSpecificationBuilder( pMultiViewRptSpecBuilder );
       pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CGirderScheduleChapterBuilder>()) );
-      pRptMgr->AddReportBuilder( pRptBuilder );
+      VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
    }
 
    // WSDOT Load Rating Summary
@@ -79,7 +79,7 @@ bool CWSDOTAgentImp::Init()
 #endif
    pRptBuilder->SetReportSpecificationBuilder( pGirderLineRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CLoadRatingSummaryChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 
    return true;
 }

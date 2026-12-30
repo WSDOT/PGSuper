@@ -159,7 +159,8 @@ unregistering it.
 ## Graphs
 `Include\EAF\EAFGraphManager.h`'s `IEAFGraphManager::AddGraphBuilder` registers a brand new graph.
 `ExampleExtensionAgent::RegisterGraphs()` adds three `CTestGraphBuilder*` instances
-(`TestGraphBuilder.h`). See \ref WBFL_EAF_Graphing "Graphing" in the WBFL EAF devdocs for the full
+(`TestGraphBuilder.h`). `AddGraphBuilder` and `AddReportBuilder` return `false` if the name is already in use, for example by
+another extension. Nothing is added then. Choose another name and add it again, as the example does. See \ref WBFL_EAF_Graphing "Graphing" in the WBFL EAF devdocs for the full
 `IEAFGraphManager` API.
 
 ## With and without windows

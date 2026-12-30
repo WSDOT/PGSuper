@@ -47,15 +47,15 @@ bool CGrapherBase::InitCommonGraphBuilders(std::shared_ptr<WBFL::EAF::Broker> br
    pGraphMgr->SortByName(false); // don't sort alphabetically
 
    // add the graphs to the graph manager in near alphabetical order
-   pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CSegmentAnalysisResultsGraphBuilder>())); // Analysis Results - Before Erection
-   pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CAnalysisResultsGraphBuilder>())); // Analysis Results - After Erection
-   pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CConcretePropertyGraphBuilder>()));
-   pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CDeflectionHistoryGraphBuilder>()));
-   pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CFinishedElevationGraphBuilder>()));
-   pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CEffectivePrestressGraphBuilder>()));
-   pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CGirderPropertiesGraphBuilder>()));
-   pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CStabilityGraphBuilder>()));
-   pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CStressHistoryGraphBuilder>()));
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CSegmentAnalysisResultsGraphBuilder>()))); // Analysis Results - Before Erection
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CAnalysisResultsGraphBuilder>()))); // Analysis Results - After Erection
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CConcretePropertyGraphBuilder>())));
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CDeflectionHistoryGraphBuilder>())));
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CFinishedElevationGraphBuilder>())));
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CEffectivePrestressGraphBuilder>())));
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CGirderPropertiesGraphBuilder>())));
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CStabilityGraphBuilder>())));
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(std::make_unique<CStressHistoryGraphBuilder>())));
 
    return true;
 }

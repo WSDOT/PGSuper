@@ -179,8 +179,8 @@ namespace PGS
       virtual CString GetDocumentationSetName() const = 0;
 
       /// @brief Loads the map from context-sensitive-help IDs to document locations.
-      /// @return false if the map can't be read. The plug-in still works, but without its help.
-      virtual bool LoadDocumentationMap() = 0;
+      /// Throws WBFL::EAF::XUnwind if the map can't be read (EAFReadDocumentationMap does this). The plug-in still works, but without its help.
+      virtual void LoadDocumentationMap() = 0;
 
       /// @brief Returns the location of the help document for the given context-sensitive-help ID.
       virtual std::pair<WBFL::EAF::HelpResult,CString> GetDocumentLocation(UINT nHID) const = 0;

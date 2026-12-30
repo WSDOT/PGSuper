@@ -1058,7 +1058,7 @@ CString CKDOTDataExporter::GetDocumentationSetName() const
    return CString(_T("KDOT"));
 }
 
-bool CKDOTDataExporter::LoadDocumentationMap()
+void CKDOTDataExporter::LoadDocumentationMap()
 {
    CString strDocSetName = GetDocumentationSetName();
 
@@ -1068,7 +1068,7 @@ bool CKDOTDataExporter::LoadDocumentationMap()
 
    CString strDocMapFile = EAFGetDocumentationMapFile(strDocSetName,strDocumentationURL);
 
-   return EAFLoadDocumentationMap(strDocMapFile,m_HelpTopics);
+   EAFReadDocumentationMap(strDocMapFile,m_HelpTopics);
 }
 
 std::pair<WBFL::EAF::HelpResult,CString> CKDOTDataExporter::GetDocumentLocation(UINT nHID) const

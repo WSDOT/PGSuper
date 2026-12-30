@@ -113,7 +113,7 @@ public:
 
 // IAgentUIIntegration
 public:
-   bool IntegrateWithUI(bool bIntegrate) override;
+   void IntegrateWithUI(bool bIntegrate) override;
 
 
 // IBridgeDescriptionEventSink

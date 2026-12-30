@@ -204,27 +204,24 @@ BOOL ExampleDocPlugin::GetToolTipMessageString(UINT nID, CString& rMessage) cons
 }
 
 // IPluginPersist
-bool ExampleDocPlugin::Save(WBFL::System::IStructuredSave* pStrSave)
+void ExampleDocPlugin::Save(WBFL::System::IStructuredSave* pStrSave)
 {
    pStrSave->BeginUnit(_T("ExamplePlugin"), 1.0);
    pStrSave->Property(_T("ExampleData"), 3.1415);
    pStrSave->EndUnit();
-   return true;
 }
 
-bool ExampleDocPlugin::Load(WBFL::System::IStructuredLoad* pStrLoad)
+void ExampleDocPlugin::Load(WBFL::System::IStructuredLoad* pStrLoad)
 {
    if (!pStrLoad->BeginUnit(_T("ExamplePlugin")))
-	  return false;
+      THROW_LOAD(InvalidFileFormat, pStrLoad); // the document says that the file can't be opened
 
    Float64 value;
    if (!pStrLoad->Property(_T("ExampleData"), &value))
-	  return false;
+      THROW_LOAD(InvalidFileFormat, pStrLoad); // the document says that the file can't be opened
 
    if (!pStrLoad->EndUnit())
-	  return false;
-
-   return true;
+      THROW_LOAD(InvalidFileFormat, pStrLoad); // the document says that the file can't be opened
 }
 
 void ExampleDocPlugin::OnMyCommand()

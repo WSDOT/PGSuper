@@ -192,7 +192,7 @@ void CReporterBase::CreateBridgeGeometryReport(std::shared_ptr<IEAFReportManager
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CDeckOverhangChapterBuilder>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingSeatElevationsChapterBuilder2>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingSeatElevationsDetailsChapterBuilder2>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 //////////////////
@@ -207,7 +207,7 @@ void CReporterBase::CreateSectionPropertiesReport(std::shared_ptr<IEAFReportMana
     pRptBuilder->SetReportSpecificationBuilder(pSectionPropertiesRptSpecBuilder);
     pRptBuilder->SetTitlePageBuilder(std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())));
     pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CSectionPropertiesChapterBuilder>()));
-    pRptMgr->AddReportBuilder(pRptBuilder);
+    VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 
@@ -265,7 +265,7 @@ void CReporterBase::CreateDetailsReport(std::shared_ptr<IEAFReportManager> pRptM
    //pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingDesignParametersChapterBuilder>()));
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CLiftingCheckDetailsChapterBuilder>()));
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CHaulingCheckDetailsChapterBuilder>()));
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreateLoadRatingReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -305,7 +305,7 @@ void CReporterBase::CreateLoadRatingReport(std::shared_ptr<IEAFReportManager> pR
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CEffFlangeWidthDetailsChapterBuilder>(false)) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CDistributionFactorDetailsChapterBuilder>(false)) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CCrackedSectionDetailsChapterBuilder>(false)) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreateLoadRatingSummaryReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -326,7 +326,7 @@ void CReporterBase::CreateLoadRatingSummaryReport(std::shared_ptr<IEAFReportMana
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CSectPropChapterBuilder>(true)) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CLoadingDetailsChapterBuilder>(false,true,true)) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CLiveLoadDetailsChapterBuilder>(false,true,true)) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreateBearingDesignReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -342,7 +342,7 @@ void CReporterBase::CreateBearingDesignReport(std::shared_ptr<IEAFReportManager>
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingDesignSummaryChapterBuilder>()));
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingDesignDetailsChapterBuilder>()));
    //pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingDesignParametersChapterBuilder>()));
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 
@@ -358,7 +358,7 @@ void CReporterBase::CreateSpecChecReport(std::shared_ptr<IEAFReportManager> pRpt
    pRptBuilder->SetReportSpecificationBuilder( pMultiViewRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CSpecCheckSummaryChapterBuilder>(false)) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CSpecCheckChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 
@@ -374,7 +374,7 @@ void CReporterBase::CreateBearingSpecCheckReport(std::shared_ptr<IEAFReportManag
     pRptBuilder->SetReportSpecificationBuilder(pMultiViewRptSpecBuilder);
     pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingSpecCheckSummaryChapterBuilder>(false)));
     pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingSpecCheckChapterBuilder>()));
-    pRptMgr->AddReportBuilder(pRptBuilder);
+    VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 void CReporterBase::CreateMultiGirderSpecCheckReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -388,7 +388,7 @@ void CReporterBase::CreateMultiGirderSpecCheckReport(std::shared_ptr<IEAFReportM
    pRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())) );
    pRptBuilder->SetReportSpecificationBuilder( pMultiGirderRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CSpecCheckSummaryChapterBuilder>(false)) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreateMultiBearingSpecCheckReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -401,7 +401,7 @@ void CReporterBase::CreateMultiBearingSpecCheckReport(std::shared_ptr<IEAFReport
     pRptBuilder->SetTitlePageBuilder(std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())));
     pRptBuilder->SetReportSpecificationBuilder(pMultiBearingRptSpecBuilder);
     pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingSpecCheckSummaryChapterBuilder>(false)));
-    pRptMgr->AddReportBuilder(pRptBuilder);
+    VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 void CReporterBase::CreateLiftingReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -416,7 +416,7 @@ void CReporterBase::CreateLiftingReport(std::shared_ptr<IEAFReportManager> pRptM
    pRptBuilder->SetReportSpecificationBuilder(pSegmentRptSpecBuilder);
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CLiftingCheckChapterBuilder>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CLiftingCheckDetailsChapterBuilder>()) );
-   pRptMgr->AddReportBuilder(pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder(pRptBuilder ));
 }
 
 void CReporterBase::CreateHaulingReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -431,7 +431,7 @@ void CReporterBase::CreateHaulingReport(std::shared_ptr<IEAFReportManager> pRptM
    pRptBuilder->SetReportSpecificationBuilder(pSegmentRptSpecBuilder);
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CHaulingCheckChapterBuilder>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CHaulingCheckDetailsChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreateBridgeAnalysisReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -447,7 +447,7 @@ void CReporterBase::CreateBridgeAnalysisReport(std::shared_ptr<IEAFReportManager
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBridgeAnalysisChapterBuilder>(_T("Simple Span"),pgsTypes::Simple)) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBridgeAnalysisChapterBuilder>(_T("Continuous Span"),pgsTypes::Continuous)) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBridgeAnalysisChapterBuilder>(_T("Envelope of Simple/Continuous Spans"),pgsTypes::Envelope)) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreateDistributionFactorSummaryReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -461,7 +461,7 @@ void CReporterBase::CreateDistributionFactorSummaryReport(std::shared_ptr<IEAFRe
    pRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())) );
    pRptBuilder->SetReportSpecificationBuilder( pBrokerRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CDistributionFactorSummaryChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 #if defined _DEBUG || defined _BETA_VERSION
@@ -477,7 +477,7 @@ void CReporterBase::CreateDistributionFactorsReport(std::shared_ptr<IEAFReportMa
    pRptBuilder->SetReportSpecificationBuilder( pMultiViewRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CDistributionFactorDetailsChapterBuilder>()) );
    //pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CSectPropChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 #endif
 
@@ -495,7 +495,7 @@ void CReporterBase::CreateStageByStageDetailsReport(std::shared_ptr<IEAFReportMa
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CSegmentTendonGeometryChapterBuilder>() ));
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CGirderTendonGeometryChapterBuilder>() ));
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTimeStepParametersChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreateTimeStepDetailsReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -509,7 +509,7 @@ void CReporterBase::CreateTimeStepDetailsReport(std::shared_ptr<IEAFReportManage
    pRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())) );
    pRptBuilder->SetReportSpecificationBuilder( pTimeStepRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTimeStepDetailsChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreateBearingTimeStepDetailsReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -523,7 +523,7 @@ void CReporterBase::CreateBearingTimeStepDetailsReport(std::shared_ptr<IEAFRepor
     pRptBuilder->SetTitlePageBuilder(std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())));
     pRptBuilder->SetReportSpecificationBuilder(pBearingTimeStepRptSpecBuilder);
     pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingTimeStepDetailsChapterBuilder>()));
-    pRptMgr->AddReportBuilder(pRptBuilder);
+    VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 void CReporterBase::CreatePrincipalWebStressDetailsReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -537,7 +537,7 @@ void CReporterBase::CreatePrincipalWebStressDetailsReport(std::shared_ptr<IEAFRe
    pRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())) );
    pRptBuilder->SetReportSpecificationBuilder( pPoiRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CPrincipalWebStressDetailsChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreatePointOfInterestReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -551,7 +551,7 @@ void CReporterBase::CreatePointOfInterestReport(std::shared_ptr<IEAFReportManage
    pRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())) );
    pRptBuilder->SetReportSpecificationBuilder( pGirderRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CPointOfInterestChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreateMultiHaunchGeometryReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -565,7 +565,7 @@ void CReporterBase::CreateMultiHaunchGeometryReport(std::shared_ptr<IEAFReportMa
    pRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())) );
    pRptBuilder->SetReportSpecificationBuilder( pMultiGirderRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CMultiGirderHaunchGeometryChapterBuilder>(true)) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreatePierReactionsReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -579,7 +579,7 @@ void CReporterBase::CreatePierReactionsReport(std::shared_ptr<IEAFReportManager>
    pRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())) );
    pRptBuilder->SetReportSpecificationBuilder( pRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CPierReactionChapterBuilder>(true)) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 }
 
 void CReporterBase::CreateTimelineReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -590,7 +590,7 @@ void CReporterBase::CreateTimelineReport(std::shared_ptr<IEAFReportManager> pRpt
    //pRptBuilder->SetTitlePageBuilder(nullptr); // no title page for this report
    pRptBuilder->SetReportSpecificationBuilder(pRptSpecBuilder);
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTimelineChapterBuilder>()));
-   pRptMgr->AddReportBuilder(pRptBuilder);
+   VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 void CReporterBase::CreateCopyGirderPropertiesReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -601,7 +601,7 @@ void CReporterBase::CreateCopyGirderPropertiesReport(std::shared_ptr<IEAFReportM
    //pRptBuilder->SetTitlePageBuilder(nullptr); // no title page for this report
    pRptBuilder->SetReportSpecificationBuilder(pRptSpecBuilder);
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CCopyGirderPropertiesChapterBuilder>()));
-   pRptMgr->AddReportBuilder(pRptBuilder);
+   VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 void CReporterBase::CreateCopyPierPropertiesReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -612,7 +612,7 @@ void CReporterBase::CreateCopyPierPropertiesReport(std::shared_ptr<IEAFReportMan
    //pRptBuilder->SetTitlePageBuilder(nullptr); // no title page for this report
    pRptBuilder->SetReportSpecificationBuilder(pRptSpecBuilder);
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CCopyPierPropertiesChapterBuilder>()));
-   pRptMgr->AddReportBuilder(pRptBuilder);
+   VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 void CReporterBase::CreateCopyBearingPropertiesReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -624,7 +624,7 @@ void CReporterBase::CreateCopyBearingPropertiesReport(std::shared_ptr<IEAFReport
     //pRptBuilder->SetTitlePageBuilder(nullptr); // no title page for this report
     pRptBuilder->SetReportSpecificationBuilder(pRptSpecBuilder);
     pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CCopyBearingPropertiesChapterBuilder>()));
-    pRptMgr->AddReportBuilder(pRptBuilder);
+    VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 void CReporterBase::CreateCopyTempSupportPropertiesReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -635,7 +635,7 @@ void CReporterBase::CreateCopyTempSupportPropertiesReport(std::shared_ptr<IEAFRe
    //pRptBuilder->SetTitlePageBuilder(nullptr); // no title page for this report
    pRptBuilder->SetReportSpecificationBuilder(pRptSpecBuilder);
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CCopyTempSupportPropertiesChapterBuilder>()));
-   pRptMgr->AddReportBuilder(pRptBuilder);
+   VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 void CReporterBase::CreateMomentCapacityDetailsReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -645,7 +645,7 @@ void CReporterBase::CreateMomentCapacityDetailsReport(std::shared_ptr<IEAFReport
    pRptBuilder->SetTitlePageBuilder(std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())));
    pRptBuilder->SetReportSpecificationBuilder(pMomentCapacityRptSpecBuilder);
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CMomentCapacityChapterBuilder>()));
-   pRptMgr->AddReportBuilder(pRptBuilder);
+   VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 void CReporterBase::CreateCrackedSectionDetailsReport(std::shared_ptr<IEAFReportManager> pRptMgr)
@@ -655,7 +655,7 @@ void CReporterBase::CreateCrackedSectionDetailsReport(std::shared_ptr<IEAFReport
    pRptBuilder->SetTitlePageBuilder(std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pRptBuilder->GetName())));
    pRptBuilder->SetReportSpecificationBuilder(pCrackedSectionRptSpecBuilder);
    pRptBuilder->AddChapterBuilder(std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CCrackedSectionChapterBuilder>()));
-   pRptMgr->AddReportBuilder(pRptBuilder);
+   VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
 }
 
 HRESULT CReporterBase::OnSpecificationChanged(std::shared_ptr<WBFL::EAF::Broker> broker)

@@ -146,15 +146,20 @@ void CExampleExtensionAgent::RegisterGraphs()
 
    std::unique_ptr<CTestGraphBuilder> pTestGraphBuilder = std::make_unique<CTestGraphBuilder>();
    pTestGraphBuilder->SetMenuBitmap(&m_bmpMenu);
-   pGraphMgr->AddGraphBuilder(std::move(pTestGraphBuilder));
+   if (!pGraphMgr->AddGraphBuilder(std::move(pTestGraphBuilder)))
+   {
+      // Another extension has a graph with this name. The builder is still ours, so it gets another name.
+      pTestGraphBuilder->SetName(_T("Test Graph Builder (Example Extension)"));
+      VERIFY(pGraphMgr->AddGraphBuilder(std::move(pTestGraphBuilder)));
+   }
 
    std::unique_ptr<CTestGraphBuilder2> pTestGraphBuilder2 = std::make_unique<CTestGraphBuilder2>();
    pTestGraphBuilder2->SetMenuBitmap(&m_bmpMenu);
-   pGraphMgr->AddGraphBuilder(std::move(pTestGraphBuilder2));
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(pTestGraphBuilder2)));
 
    std::unique_ptr<CTestGraphBuilder3> pTestGraphBuilder3 = std::make_unique<CTestGraphBuilder3>();
    pTestGraphBuilder3->SetMenuBitmap(&m_bmpMenu);
-   pGraphMgr->AddGraphBuilder(std::move(pTestGraphBuilder3));
+   VERIFY(pGraphMgr->AddGraphBuilder(std::move(pTestGraphBuilder3)));
 }
 
 void CExampleExtensionAgent::CreateMenus()
@@ -220,12 +225,23 @@ void CExampleExtensionAgent::RegisterReports()
    std::shared_ptr<WBFL::ReportMgr::ReportSpecificationBuilder> pMyRptSpecBuilder(std::make_shared<CMyReportSpecificationBuilder>(m_pBroker) );
 
    // My report
-   std::shared_ptr<WBFL::ReportMgr::ReportBuilder> pRptBuilder(std::make_shared<WBFL::ReportMgr::ReportBuilder>(_T("Extension Agent Report")));
-   pRptBuilder->SetMenuBitmap(&m_bmpMenu);
-   pRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(std::make_shared<CPGSuperTitlePageBuilder>(m_pBroker,pRptBuilder->GetName(),false)) );
-   pRptBuilder->SetReportSpecificationBuilder( pMyRptSpecBuilder );
-   pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CMyChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   const auto makeReport = [&](LPCTSTR name)
+   {
+      auto pRptBuilder = std::make_shared<WBFL::ReportMgr::ReportBuilder>(name);
+      pRptBuilder->SetMenuBitmap(&m_bmpMenu);
+      pRptBuilder->SetTitlePageBuilder( std::make_shared<CPGSuperTitlePageBuilder>(m_pBroker,name,false) );
+      pRptBuilder->SetReportSpecificationBuilder( pMyRptSpecBuilder );
+      pRptBuilder->AddChapterBuilder( std::make_shared<CMyChapterBuilder>() );
+      return pRptBuilder;
+   };
+
+   auto pRptBuilder = makeReport(_T("Extension Agent Report"));
+   if (!pRptMgr->AddReportBuilder(pRptBuilder))
+   {
+      // Another extension has a report with this name. The name is also on the title page, so make the report again.
+      pRptBuilder = makeReport(_T("Extension Agent Report (Example Extension)"));
+      VERIFY(pRptMgr->AddReportBuilder(pRptBuilder));
+   }
 }
 
 void CExampleExtensionAgent::RegisterUIExtensions()
@@ -341,18 +357,17 @@ WBFL::EAF::Broker::LoadResult CExampleExtensionAgent::Load(WBFL::System::IStruct
    return WBFL::EAF::Broker::LoadResult::Success;
 }
 
-bool CExampleExtensionAgent::Save(WBFL::System::IStructuredSave* pStrSave)
+void CExampleExtensionAgent::Save(WBFL::System::IStructuredSave* pStrSave)
 {
    pStrSave->BeginUnit(_T("ExampleExtensionAgent"),1.0);
    pStrSave->Property(_T("SampleData"),m_Input.Data->Answer.c_str());
    pStrSave->EndUnit();
-   return true;
 }
 
 
 ////////////////////////////////////////////////////////////////////
 // IAgentUIIntegration
-bool CExampleExtensionAgent::IntegrateWithUI(bool bIntegrate)
+void CExampleExtensionAgent::IntegrateWithUI(bool bIntegrate)
 {
    if ( bIntegrate )
    {
@@ -379,13 +394,11 @@ bool CExampleExtensionAgent::IntegrateWithUI(bool bIntegrate)
       GET_IFACE(IEAFTransactions,pTransactions);
       pTransactions->LeaveEdits(m_Input);
    }
-
-   return true;
 }
 
 ////////////////////////////////////////////////////////////////////
 // IAgentReportingIntegration
-bool CExampleExtensionAgent::IntegrateWithReporting(bool bIntegrate)
+void CExampleExtensionAgent::IntegrateWithReporting(bool bIntegrate)
 {
    if ( bIntegrate )
    {
@@ -394,13 +407,11 @@ bool CExampleExtensionAgent::IntegrateWithReporting(bool bIntegrate)
    else
    {
    }
-
-   return true;
 }
 
 ////////////////////////////////////////////////////////////////////
 // IAgentGraphingIntegration
-bool CExampleExtensionAgent::IntegrateWithGraphing(bool bIntegrate)
+void CExampleExtensionAgent::IntegrateWithGraphing(bool bIntegrate)
 {
    if ( bIntegrate )
    {
@@ -409,8 +420,6 @@ bool CExampleExtensionAgent::IntegrateWithGraphing(bool bIntegrate)
    else
    {
    }
-
-   return true;
 }
 
 // Every CreatePropertyPage() below returns a plain CExtensionPage - the simple

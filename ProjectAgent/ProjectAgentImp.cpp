@@ -6666,7 +6666,7 @@ void CProjectAgentImp::RequireInputFromProgram() const
    PGS_THROW_INPUT(FileNotFromProgram, message, context);
 }
 
-bool CProjectAgentImp::Save(WBFL::System::IStructuredSave* pNativeStrSave)
+void CProjectAgentImp::Save(WBFL::System::IStructuredSave* pNativeStrSave)
 {
    // The internal save pipeline below (library manager, psgLib data-model Save calls) is still
    // COM-typed, so use the WBFLTools persistence shim until that object graph is migrated too.
@@ -6686,22 +6686,16 @@ bool CProjectAgentImp::Save(WBFL::System::IStructuredSave* pNativeStrSave)
    psglibMakeSaveableCopy(*m_pLibMgr, &temp_manager);
 
 
-   try
-   {
-      pProgress->UpdateMessage( _T("Saving the Project Libraries") );
-      CStructuredSave save( pStrSave );
-      temp_manager.SaveMe( &save );
-   } 
-   catch(...)
-   {
-      return false;
-   }
+   pProgress->UpdateMessage( _T("Saving the Project Libraries") );
+   CStructuredSave save( pStrSave );
+   temp_manager.SaveMe( &save );
 
+   // A project that isn't complete must not replace the user's file
    STRSTG_SAVE( hr, pStrSave, pProgress );
-
-
-
-   return true;
+   if ( FAILED(hr) )
+   {
+      WBFL_THROW(WBFL::System::XStructuredSave, BadWrite, { { _T("hresult"), std::format(_T("0x{:08X}"), static_cast<unsigned long>(hr)) } });
+   }
 }
 
 void CProjectAgentImp::CorrectTemporaryStrandUsage()

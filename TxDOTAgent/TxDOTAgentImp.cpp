@@ -126,7 +126,7 @@ bool CTxDOTAgentImp::Init()
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTexasIBNSChapterBuilder>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTexasCamberAndDeflectionChapterBuilder>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTexasHaunchChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 
    // Texas Summary report - short
    pRptBuilder = std::make_shared<WBFL::ReportMgr::ReportBuilder>(_T("TxDOT Summary Report (Short Form)"));
@@ -144,7 +144,7 @@ bool CTxDOTAgentImp::Init()
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTexasHaunchChapterBuilder>()) );
 //   pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CBearingDeductChapterBuilder>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTexasLoadRatingSummaryChapterBuilder>(false)) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 
    // Texas Summary report - long form
    pRptBuilder = std::make_shared<WBFL::ReportMgr::ReportBuilder>(_T("TxDOT Summary Report (Long Form)"));
@@ -166,7 +166,7 @@ bool CTxDOTAgentImp::Init()
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTexasMomentCapacityChapterBuilder>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTexasShearChapterBuilder>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTexasLoadRatingSummaryChapterBuilder>(false)) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 
    // TOGA Long Form
    pRptBuilder = std::make_shared<WBFL::ReportMgr::ReportBuilder>(_T("TxDOT Optional Girder Analysis (TOGA) - Long Report"),true);
@@ -188,7 +188,7 @@ bool CTxDOTAgentImp::Init()
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTogaStressChecksChapterBuilder>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTexasMomentCapacityChapterBuilder>()) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTexasShearChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 
    // TOGA Short Form
    pRptBuilder = std::make_shared<WBFL::ReportMgr::ReportBuilder>(_T("TxDOT Optional Girder Analysis (TOGA) - Short Report"),true);
@@ -199,7 +199,7 @@ bool CTxDOTAgentImp::Init()
    pRptBuilder->SetReportSpecificationBuilder( pGirderRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTogaSpecCheckSummaryChapterBuilder>(true)) );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTxDOTOptionalDesignSummaryChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 
    return true;
 }

@@ -98,7 +98,7 @@ HRESULT CPGSuperReporterImp::InitReportBuilders()
    //pRptBuilder->SetTitlePageBuilder(nullptr); // no title page for this report
    pRptBuilder->SetReportSpecificationBuilder( pMultiGirderRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CDesignOutcomeChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 
    // Fabrication Options Report
    pRptBuilder = std::make_shared<WBFL::ReportMgr::ReportBuilder>(_T("Fabrication Options Report"));
@@ -108,7 +108,7 @@ HRESULT CPGSuperReporterImp::InitReportBuilders()
    pRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(std::make_shared<CPGSuperTitlePageBuilder>(m_pBroker,pRptBuilder->GetName())) );
    pRptBuilder->SetReportSpecificationBuilder( pMultiViewRptSpecBuilder );
    pRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<COptimizedFabricationChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pRptBuilder ));
 
    return S_OK;
 }

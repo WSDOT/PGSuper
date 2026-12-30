@@ -97,7 +97,7 @@ HRESULT CPGSpliceReporterImp::InitReportBuilders()
    pMyRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pMyRptBuilder->GetName())) );
    pMyRptBuilder->SetReportSpecificationBuilder( pEquilibriumCheckSpecBuilder );
    pMyRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CEquilibriumCheckChapterBuilder>()) );
-   pRptMgr->AddReportBuilder( pMyRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pMyRptBuilder ));
 #endif
 
    //std::shared_ptr<WBFL::ReportMgr::ReportSpecificationBuilder> pInitialStrainAnalysisSpecBuilder(new CInitialStrainAnalysisReportSpecificationBuilder(m_pBroker));
@@ -116,7 +116,7 @@ HRESULT CPGSpliceReporterImp::InitReportBuilders()
    pTSRptBuilder->SetTitlePageBuilder( std::shared_ptr<WBFL::ReportMgr::TitlePageBuilder>(CreateTitlePageBuilder(pTSRptBuilder->GetName())) );
    pTSRptBuilder->SetReportSpecificationBuilder( pRptSpecBuilder );
    pTSRptBuilder->AddChapterBuilder( std::shared_ptr<WBFL::ReportMgr::ChapterBuilder>(std::make_shared<CTemporarySupportReactionChapterBuilder>(true)) );
-   pRptMgr->AddReportBuilder( pTSRptBuilder );
+   VERIFY(pRptMgr->AddReportBuilder( pTSRptBuilder ));
 
    return S_OK;
 }

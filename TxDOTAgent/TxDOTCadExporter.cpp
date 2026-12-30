@@ -671,7 +671,7 @@ CString CTxDOTCadExporter::GetDocumentationSetName() const
    return CString("TxCADExport");
 }
 
-bool CTxDOTCadExporter::LoadDocumentationMap()
+void CTxDOTCadExporter::LoadDocumentationMap()
 {
    CString strDocSetName(GetDocumentationSetName());
 
@@ -681,7 +681,7 @@ bool CTxDOTCadExporter::LoadDocumentationMap()
 
    CString strDocMapFile = EAFGetDocumentationMapFile(strDocSetName,strDocumentationURL);
 
-   return EAFLoadDocumentationMap(strDocMapFile,m_HelpTopics);
+   EAFReadDocumentationMap(strDocMapFile,m_HelpTopics);
 }
 
 std::pair<WBFL::EAF::HelpResult,CString> CTxDOTCadExporter::GetDocumentLocation(UINT nHID) const

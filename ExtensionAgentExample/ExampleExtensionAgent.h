@@ -98,19 +98,19 @@ public:
 // IAgentPersist
 public:
    WBFL::EAF::Broker::LoadResult Load(WBFL::System::IStructuredLoad* pStrLoad) override;
-   bool Save(WBFL::System::IStructuredSave* pStrSave) override;
+   void Save(WBFL::System::IStructuredSave* pStrSave) override;
 
 // IAgentUIIntegration
 public:
-   bool IntegrateWithUI(bool bIntegrate) override;
+   void IntegrateWithUI(bool bIntegrate) override;
 
 // IAgentReportingIntegration
 public:
-   bool IntegrateWithReporting(bool bIntegrate) override;
+   void IntegrateWithReporting(bool bIntegrate) override;
 
 // IAgentGraphingIntegration
 public:
-   bool IntegrateWithGraphing(bool bIntegrate) override;
+   void IntegrateWithGraphing(bool bIntegrate) override;
 
 
 // IEditBridgeCallback
