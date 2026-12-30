@@ -93,14 +93,13 @@ void CPierLocationPage::DoDataExchange(CDataExchange* pDX)
    {
       GET_IFACE2(pBroker,IBridge,pBridge);
       pDX->PrepareEditCtrl(IDC_ORIENTATION);
-      Float64 skewAngle;
-      bool bSuccess = pBridge->GetSkewAngle(m_Station,m_strOrientation.c_str(),&skewAngle);
-      if ( !bSuccess )
+      const auto skewAngle = pBridge->GetSkewAngle(m_Station,m_strOrientation.c_str());
+      if ( !skewAngle )
       {
          AfxMessageBox(_T("Invalid pier orientation"));
          pDX->Fail();
       }
-      else if ( bSuccess && IsLT(fabs(skewAngle),0.0) || IsGE(MAX_SKEW_ANGLE,fabs(skewAngle)) )
+      else if ( IsGE(MAX_SKEW_ANGLE,fabs(*skewAngle)) )
       {
          AfxMessageBox(_T("Pier skew must be less than 88°\r\nPier skew is measured from the alignment normal"));
          pDX->Fail();

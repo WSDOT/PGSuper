@@ -1105,8 +1105,7 @@ void CDrawPierLayoutControl::UpdateDimensionsDisplayObjects()
 
     // This is a basic dimension generated from the curb line offset. It does not take
     // into account geometric effects of the roadway curvature
-	Float64 skew;
-    pBridge->GetSkewAngle(pPier->GetStation(), pPier->GetOrientation(), &skew);
+    const Float64 skew = pBridge->GetSkewAngle(pPier->GetStation(), pPier->GetOrientation()).value_or(0.0); // an orientation that can't be read is reported with the bridge
 
     Float64 LCO = pBridge->GetLeftInteriorCurbOffset(pPier->GetIndex());
     Float64 RCO = pBridge->GetRightInteriorCurbOffset(pPier->GetIndex());

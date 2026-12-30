@@ -687,8 +687,7 @@ Table* CBearingRotationTable::BuildBearingRotationTable(std::shared_ptr<WBFL::EA
             else
             {
 
-                Float64 Xgp;
-                VERIFY(pBridge->GetPierLocation(thisGirderKey, pierIdx, &Xgp));
+                const Float64 Xgp = pBridge->GetPierLocationInGirder(pierIdx, thisGirderKey);
                 vPoi.push_back(pPOI->ConvertGirderPathCoordinateToPoi(thisGirderKey, Xgp));
             }
         }

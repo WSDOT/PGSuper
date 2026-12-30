@@ -792,8 +792,7 @@ CPoint CDrawBeamTool::GetPierPoint(Float64 beamShift, IntervalIndexType interval
    }
    else
    {
-      bool bResult = pBridge->GetPierLocation(pierIdx, aheadSegmentKey, &Xs);
-      ATLASSERT(bResult == true);
+      Xs = pBridge->GetPierLocationInSegment(pierIdx, aheadSegmentKey).value();
    }
 
    Float64 Xgl = pPoi->ConvertSegmentCoordinateToGirderlineCoordinate(aheadSegmentKey, Xs);
@@ -859,7 +858,7 @@ CPoint CDrawBeamTool::GetTemporarySupportPoint(Float64 beamShift, IntervalIndexT
    Float64 sectionHeight = pSectProp->GetSegmentHeightAtTemporarySupport(segmentKey, tsIdx);
 
    GET_IFACE(IPointOfInterest, pPoi);
-   Float64 Xgp = pBridge->GetTemporarySupportLocation(tsIdx, segmentKey.girderIndex);
+   Float64 Xgp = pBridge->GetTemporarySupportLocationInGirder(tsIdx, segmentKey).value();
    Float64 Xgl = pPoi->ConvertGirderPathCoordinateToGirderlineCoordinate(segmentKey, Xgp);
 
    CPoint p;

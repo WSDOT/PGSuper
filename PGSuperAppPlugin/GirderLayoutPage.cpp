@@ -225,14 +225,8 @@ void CSpanGirderLayoutPage::GetPierSkewAngles(Float64& skew1,Float64& skew2)
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IBridge,pBridge);
 
-   Float64 skew_angle_1;
-   pBridge->GetSkewAngle(pPrevPier->GetStation(),pPrevPier->GetOrientation(),&skew_angle_1);
-
-   Float64 skew_angle_2;
-   pBridge->GetSkewAngle(pNextPier->GetStation(),pNextPier->GetOrientation(),&skew_angle_2);
-
-   skew1 = skew_angle_1;
-   skew2 = skew_angle_2;
+   skew1 = pBridge->GetSkewAngle(pPrevPier->GetStation(),pPrevPier->GetOrientation()).value_or(0.0); // an orientation that can't be read is reported with the bridge
+   skew2 = pBridge->GetSkewAngle(pNextPier->GetStation(),pNextPier->GetOrientation()).value_or(0.0);
 }
 
 BOOL CSpanGirderLayoutPage::OnInitDialog() 

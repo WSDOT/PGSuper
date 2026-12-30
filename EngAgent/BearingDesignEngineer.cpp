@@ -899,11 +899,10 @@ void pgsBearingDesignEngineer::GetBearingRotationDetails(pgsTypes::AnalysisType 
     IntervalIndexType erectSegmentIntervalIdx = pIntervals->GetErectSegmentInterval(poi.GetSegmentKey());
 
     Float64 gpcFixity = pPoi->ConvertPoiToGirderPathCoordinate(pDetails->poi_fixity);
-    Float64 pXgp;
-    pBridge->GetPierLocation(girderKey, reactionLocation.PierIdx, &pXgp);
+    const Float64 Xgp = pBridge->GetPierLocationInGirder(reactionLocation.PierIdx, girderKey);
 
     Float64 sign_correction = 1;
-    if (IsGT(gpcFixity, pXgp, 0.01))
+    if (IsGT(gpcFixity, Xgp, 0.01))
     {
         sign_correction = -1;
     }

@@ -23,6 +23,8 @@
 #pragma once
 #include <vector>
 #include <functional>
+#include <optional>
+#include <utility>
 #include <Math\Math.h>
 
 #include <PGSuperTypes.h>
@@ -670,16 +672,18 @@ public:
    virtual bool IsInteriorPier(PierIndexType pierIdx) const = 0; // returns true if the pier is interior to a girder group
    virtual bool IsBoundaryPier(PierIndexType pierIdx) const = 0; // returns true if the pier is at a boundary of a girder group
 
-   // Computes the location of the pier in the segment coordinate system. Returns false if the pier is not located on the segment
-   virtual bool GetPierLocation(PierIndexType pierIdx,const CSegmentKey& segmentKey,Float64* pXs) const = 0;
+   // The names say what the location is in: a CSegmentKey is also a CGirderKey, so with one name the wrong function could be called.
 
-   // Computes the location of the CL Pier in girder path coordinates. Returns false if the pier is not located in the group
-   virtual bool GetPierLocation(const CGirderKey& girderKey,PierIndexType pierIdx,Float64* pXgp) const = 0;
+   // Returns the distance from the start of the segment to the CL pier (segment coordinates). It is negative if the pier is before the start
+   // of the segment. Empty if the pier line doesn't cross the line of the segment.
+   virtual std::optional<Float64> GetPierLocationInSegment(PierIndexType pierIdx,const CSegmentKey& segmentKey) const = 0;
 
-   // returns the skew angle of a line define defined by the orientation string at a given station
-   // this is usually for determining the skew angle of piers that aren't in the bridge model yet
-   // returns false if there is an error in the strOrientation string
-   virtual bool GetSkewAngle(Float64 station,LPCTSTR strOrientation,Float64* pSkew) const = 0;
+   // Returns the location of the CL pier in girder path coordinates. The pier must be a pier of the girder's group
+   virtual Float64 GetPierLocationInGirder(PierIndexType pierIdx,const CGirderKey& girderKey) const = 0;
+
+   // Converts an orientation at a station to a skew angle. The orientation is what a user enters: "Normal", a skew angle, or a bearing.
+   // This is usually for piers that aren't in the bridge model yet. Empty if the string isn't an orientation.
+   virtual std::optional<Float64> GetSkewAngle(Float64 station,LPCTSTR strOrientation) const = 0;
 
    // returns the type of model used to define a pier
    virtual pgsTypes::PierModelType GetPierModelType(PierIndexType pierIdx) const = 0;
@@ -738,14 +742,18 @@ public:
    // Use ALL_SPANS for to evaluate all spans
    virtual bool ProcessNegativeMoments(SpanIndexType spanIdx) const = 0;
 
-   // returns the location of a temporary support within a span, measured along a girder line
-   virtual void GetTemporarySupportLocation(SupportIndexType tsIdx,GirderIndexType gdrIdx,SpanIndexType* pSpanIdx,Float64* pXspan) const = 0;
+   // Returns the span the temporary support is in, and the distance from the start of that span, measured along the girder.
+   // Empty if the temporary support isn't in a span of this girder.
+   virtual std::optional<std::pair<SpanIndexType,Float64>> GetTemporarySupportLocationInSpan(SupportIndexType tsIdx,const CGirderKey& girderKey) const = 0;
 
-   // computes the distance from the start of the segment to the temporary support. returns false if the temporary support is not located on the segment
-   virtual bool GetTemporarySupportLocation(SupportIndexType tsIdx,const CSegmentKey& segmentKey,Float64* pXs) const = 0;
+   // Returns the distance from the start of the segment to the CL temporary support (segment coordinates). It is negative if the
+   // temporary support is before the start of the segment, such as in the closure joint before it.
+   // Empty if the temporary support line doesn't cross the line of the segment.
+   virtual std::optional<Float64> GetTemporarySupportLocationInSegment(SupportIndexType tsIdx,const CSegmentKey& segmentKey) const = 0;
 
-   // returns the location of the temporary support measured along the CL girder, measured from Girder Path Coordinates
-   virtual Float64 GetTemporarySupportLocation(SupportIndexType tsIdx,GirderIndexType gdrIdx) const = 0;
+   // Returns the location of the CL temporary support in girder path coordinates.
+   // Empty if the temporary support isn't in a span of this girder.
+   virtual std::optional<Float64> GetTemporarySupportLocationInGirder(SupportIndexType tsIdx,const CGirderKey& girderKey) const = 0;
 
    // returns the temporary support type (StrongBack or ErectionTower)
    virtual pgsTypes::TemporarySupportType GetTemporarySupportType(SupportIndexType tsIdx) const = 0;

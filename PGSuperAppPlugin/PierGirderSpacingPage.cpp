@@ -271,8 +271,7 @@ BOOL CPierGirderSpacingPage::OnInitDialog()
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IBridge,pBridge);
 
-   Float64 skew_angle;
-   pBridge->GetSkewAngle(pPier->GetStation(),pPier->GetOrientation(),&skew_angle);
+   const Float64 skew_angle = pBridge->GetSkewAngle(pPier->GetStation(),pPier->GetOrientation()).value_or(0.0); // an orientation that can't be read is reported with the bridge
 
    m_GirderSpacingGrid[pgsTypes::Back].SubclassDlgItem(IDC_PREV_SPAN_SPACING_GRID,this);
    m_GirderSpacingGrid[pgsTypes::Ahead].SubclassDlgItem(IDC_NEXT_SPAN_SPACING_GRID,this);

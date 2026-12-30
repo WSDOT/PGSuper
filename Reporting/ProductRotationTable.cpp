@@ -92,8 +92,7 @@ Table* CProductRotationTable::Build(std::shared_ptr<WBFL::EAF::Broker> pBroker, 
          else
          {
 
-            Float64 Xgp;
-            VERIFY(pBridge->GetPierLocation(thisGirderKey, pierIdx, &Xgp));
+            const Float64 Xgp = pBridge->GetPierLocationInGirder(pierIdx, thisGirderKey);
             vPoi.push_back(pPOI->ConvertGirderPathCoordinateToPoi(thisGirderKey, Xgp));
          }
       }

@@ -10951,18 +10951,15 @@ void CAnalysisAgentImp::IsGirderInPrecompressedTensileZone(const pgsPointOfInter
    // some segments are not supported by piers at all. segments can be supported by
    // just temporary supports. an example would be the center segment in a three-segment
    // single span bridge. This special case doesn't apply to that segment.
-   bool bStartAtPier = true;  // start end of segment bears on a pier
-   bool bEndAtPier   = true;  // end end of segment bears on a pier
 
    // one of the piers must be a boundary pier or C5.12.3.3.6 (pre2017: C5.14.1.4.6) doesn't apply
    // the segment must start and end in the same span (can't straddle a pier)
    if ( startSpanIdx == endSpanIdx && (pBridge->IsBoundaryPier(startPierIdx) || pBridge->IsBoundaryPier(endPierIdx)) )
    {
-      Float64 Xstart, Xend; // dist from end of segment to start/end pier
+      std::optional<Float64> Xstart, Xend; // dist from start of segment to start/end pier. Empty if the segment doesn't bear on the pier
       if ( pBridge->IsBoundaryPier(startPierIdx) )
       {
-         // GetPierLocation returns false if the segment does not bear on the pier
-         bStartAtPier = pBridge->GetPierLocation(startPierIdx,segmentKey,&Xstart);
+         Xstart = pBridge->GetPierLocationInSegment(startPierIdx,segmentKey);
       }
       else
       {
@@ -10973,8 +10970,7 @@ void CAnalysisAgentImp::IsGirderInPrecompressedTensileZone(const pgsPointOfInter
 
       if ( pBridge->IsBoundaryPier(endPierIdx) )
       {
-         // GetPierLocation returns false if the segment does not bear on the pier
-         bEndAtPier = pBridge->GetPierLocation(endPierIdx,segmentKey,&Xend);
+         Xend = pBridge->GetPierLocationInSegment(endPierIdx,segmentKey);
       }
       else
       {
@@ -10983,14 +10979,14 @@ void CAnalysisAgentImp::IsGirderInPrecompressedTensileZone(const pgsPointOfInter
          Xend = DBL_MAX;
       }
 
-      if ( bStartAtPier && bEndAtPier ) // both ends must bear on a pier
+      if ( Xstart && Xend ) // both ends must bear on a pier
       {
          // distance from POI to pier at start/end of the span
          // If they are equal distances, then the POI is at mid-span
          // and we can't make a direct determination if C5.12.3.3.6 (pre2017: C5.14.1.4.6) applies.
          // If they are both equal, continue with the procedure below
-         Float64 offsetStart = fabs(Xstart-poi.GetDistFromStart());
-         Float64 offsetEnd   = fabs(Xend-poi.GetDistFromStart());
+         Float64 offsetStart = fabs(*Xstart-poi.GetDistFromStart());
+         Float64 offsetEnd   = fabs(*Xend-poi.GetDistFromStart());
          if ( !IsEqual(offsetStart,offsetEnd) )
          {
             // poi is closer to one pier then the other.
@@ -11573,6 +11569,17 @@ void CAnalysisAgentImp::InitializeAnalysis(const PoiList& vPoi) const
          ASSERT_GIRDER_KEY(girderKey);
          firstGirderLineIdx = Min(firstGirderLineIdx,girderKey.girderIndex);
          lastGirderLineIdx  = Max(lastGirderLineIdx, girderKey.girderIndex);
+      }
+
+      // When the groups have different numbers of girders, the last girder of a smaller group is in several girder lines. The restraining loads
+      // of the time-step analysis are applied to the model of one line only, so the results of the other lines would be wrong.
+      GET_IFACE(IBridge,pBridge);
+      for ( GroupIndexType grpIdx = 0; grpIdx < pBridge->GetGirderGroupCount(); grpIdx++ )
+      {
+         if ( pBridge->GetGirderCount(grpIdx) <= lastGirderLineIdx )
+         {
+            PGS_THROW_UNWIND(ModelHasErrors, std::format(_T("Girder line {} can't be analyzed. Group {} doesn't have a girder in this line, and time-step losses need the same number of girders in every group."), LABEL_GIRDER(lastGirderLineIdx), LABEL_GROUP(grpIdx)));
+         }
       }
 
       for ( GirderIndexType girderLineIdx = firstGirderLineIdx; girderLineIdx <= lastGirderLineIdx; girderLineIdx++ )

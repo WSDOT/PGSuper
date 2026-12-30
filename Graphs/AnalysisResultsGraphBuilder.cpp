@@ -3028,8 +3028,7 @@ void CAnalysisResultsGraphBuilder::GetSupportXValues(const CGirderKey& girderKey
    pBridge->GetGirderGroupPiers(girderKey.groupIndex,&startPierIdx,&endPierIdx);
    for ( PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++ )
    {
-      Float64 Xgp;
-      VERIFY( pBridge->GetPierLocation(girderKey,pierIdx,&Xgp) );
+      const Float64 Xgp = pBridge->GetPierLocationInGirder(pierIdx,girderKey);
       Float64 Xg = pIPoi->ConvertGirderPathCoordinateToGirderCoordinate(girderKey,Xgp);
 
       // if the pier is an abutment, adjust the location so that the reactions get plotted
@@ -3054,21 +3053,14 @@ void CAnalysisResultsGraphBuilder::GetSupportXValues(const CGirderKey& girderKey
    // get temporary support locations
    if ( bIncludeTemporarySupports )
    {
-      SpanIndexType startSpanIdx = (SpanIndexType)startPierIdx;
-      SpanIndexType endSpanIdx = (SpanIndexType)(endPierIdx-1);
-
       SupportIndexType nTS = pBridge->GetTemporarySupportCount();
       for ( SupportIndexType tsIdx = 0; tsIdx < nTS; tsIdx++ )
       {
          if ( pBridge->GetTemporarySupportType(tsIdx) == pgsTypes::ErectionTower )
          {
-            SpanIndexType spanIdx;
-            Float64 Xspan;
-            pBridge->GetTemporarySupportLocation(tsIdx,girderKey.girderIndex,&spanIdx,&Xspan);
-            if ( startSpanIdx <= spanIdx && spanIdx <= endSpanIdx )
+            if ( const auto Xgp = pBridge->GetTemporarySupportLocationInGirder(tsIdx,girderKey) ) // empty if the support isn't in a span of this girder
             {
-               Float64 Xgp = pBridge->GetTemporarySupportLocation(tsIdx,girderKey.girderIndex);
-               Float64 Xg = pIPoi->ConvertGirderPathCoordinateToGirderCoordinate(girderKey,Xgp);
+               Float64 Xg = pIPoi->ConvertGirderPathCoordinateToGirderCoordinate(girderKey,*Xgp);
                supportMap.insert(std::make_pair(Xg,std::make_pair(tsIdx,pgsTypes::stTemporary)));
             }
          }

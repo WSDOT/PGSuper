@@ -115,8 +115,7 @@ std::shared_ptr<WBFL::ReportMgr::ReportSpecification> CBearingTimeStepDetailsRep
            }
            else
            {
-               Float64 Xgp;
-               VERIFY(pBridge->GetPierLocation(thisGirderKey, pierIdx, &Xgp));
+               const Float64 Xgp = pBridge->GetPierLocationInGirder(pierIdx, thisGirderKey);
                pgsPointOfInterest poi = pPOI->ConvertGirderPathCoordinateToPoi(thisGirderKey, Xgp);
                vPoi.push_back(poi);
            }

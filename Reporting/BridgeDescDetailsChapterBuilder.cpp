@@ -332,11 +332,11 @@ void write_segment_details(std::shared_ptr<WBFL::EAF::Broker> pBroker,std::share
       {
          if (pBridge->IsInteriorPier(pierIdx))
          {
-            Float64 Xs;
-            if (pBridge->GetPierLocation(pierIdx, segmentKey, &Xs) && Xs > 0.0 && Xs < segmentLength)
+            const auto Xs = pBridge->GetPierLocationInSegment(pierIdx, segmentKey);
+            if (Xs && 0.0 < *Xs && *Xs < segmentLength)
             {
                (*pWTtable)(wtrow, 0) << _T("Distance from Segment Start to Pier CL");
-               (*pWTtable)(wtrow++, 1) << len.SetValue(Xs);
+               (*pWTtable)(wtrow++, 1) << len.SetValue(*Xs);
                break;
             }
          }

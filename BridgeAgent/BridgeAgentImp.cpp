@@ -2255,8 +2255,12 @@ void CBridgeAgentImp::CheckSkewAngles(const CBridgeDescription2& bridgeDesc) con
    std::_tostringstream os;
    const auto check = [&](const std::_tstring& label, Float64 station, LPCTSTR orientation)
    {
-      Float64 skew = 0.0;
-      if (GetSkewAngle(station, orientation, &skew) && ::IsLT(MAX_SKEW_ANGLE, fabs(skew)))
+      const auto skew = GetSkewAngle(station, orientation);
+      if (!skew)
+      {
+         os << label << _T(" has the orientation \"") << orientation << _T("\", which can't be read. Enter Normal, a skew angle, or a bearing.") << std::endl;
+      }
+      else if (::IsLT(MAX_SKEW_ANGLE, fabs(*skew)))
       {
          os << label << _T(" is skewed more than 88 degrees from the normal to the alignment. Change its orientation.") << std::endl;
       }
@@ -2751,10 +2755,10 @@ void CBridgeAgentImp::ValidateGirders()
                {
                   if (IsInteriorPier(pierIdx))
                   {
-                     Float64 Xs;
-                     if (GetPierLocation(pierIdx, segmentKey, &Xs) && Xs > 0.0 && Xs < segLen)
+                     const auto Xs = GetPierLocationInSegment(pierIdx, segmentKey);
+                     if (Xs && 0.0 < *Xs && *Xs < segLen)
                      {
-                        if (pSegment->HasWebThickeningEndBlockOverlap(segLen, Xs))
+                        if (pSegment->HasWebThickeningEndBlockOverlap(segLen, *Xs))
                         {
                            std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey))
                               + _T(": Web thickening zone overlaps end block zone. Reduce the thickening length, transition length, or end block length.");
@@ -3746,8 +3750,7 @@ void CBridgeAgentImp::LayoutPoiForShear(const CSegmentKey& segmentKey,Float64 se
    {
       // this is a pier at the start of this segment
       PierIndexType pierIdx = pPier->GetIndex();
-      Float64 XsCLPier;
-      GetPierLocation(pierIdx,segmentKey,&XsCLPier); // location of CL pier in segment coordinates
+      const Float64 XsCLPier = GetPierLocationInSegment(pierIdx,segmentKey).value(); // location of CL pier in segment coordinates
       Float64 XsCLBrg = XsCLPier + start_brg_offset; // location of CL brg in segment coordinates
       Float64 Hg = GetHeight(pgsPointOfInterest(segmentKey,XsCLBrg));
 
@@ -3817,8 +3820,7 @@ void CBridgeAgentImp::LayoutPoiForShear(const CSegmentKey& segmentKey,Float64 se
    {
       // this is a pier at the end of this segment
       PierIndexType pierIdx = pPier->GetIndex();
-      Float64 XsCLPier;
-      GetPierLocation(pierIdx,segmentKey,&XsCLPier); // CL pier in segment coordinates
+      const Float64 XsCLPier = GetPierLocationInSegment(pierIdx,segmentKey).value(); // CL pier in segment coordinates
       Float64 XsCLBrg = XsCLPier - end_brg_offset; // CL brg in segment coordinates
       ATLASSERT( ::IsLE(XsCLBrg,segment_length) );
 
@@ -4364,8 +4366,7 @@ void CBridgeAgentImp::LayoutPoiForPiers(const CSegmentKey& segmentKey)
 
          PierIndexType pierIdx = pPier->GetIndex();
 
-         Float64 Xpoi;
-         VERIFY(GetPierLocation(pierIdx,segmentKey,&Xpoi));
+         const Float64 Xpoi = GetPierLocationInSegment(pierIdx,segmentKey).value();
          pgsPointOfInterest poi(segmentKey,Xpoi,POI_INTERMEDIATE_PIER);
          VERIFY(m_pPoiMgr->AddPointOfInterest(poi) != INVALID_ID);
 
@@ -4506,8 +4507,7 @@ void CBridgeAgentImp::LayoutPoiForPiers(const CSegmentKey& segmentKey)
 
       if ( pPier->GetNextSpan() )
       {
-         Float64 Xs; // pier is in segment coordinates
-         GetPierLocation(pPier->GetIndex(),segmentKey,&Xs);
+         const Float64 Xs = GetPierLocationInSegment(pPier->GetIndex(),segmentKey).value(); // pier is in segment coordinates
          pgsPointOfInterest poi(segmentKey,Xs,POI_BOUNDARY_PIER);
          VERIFY(m_pPoiMgr->AddPointOfInterest(poi) != INVALID_ID);
       }
@@ -4550,8 +4550,7 @@ void CBridgeAgentImp::LayoutPoiForTemporarySupports(const CSegmentKey& segmentKe
 
       if ( ::InRange(segment_start_station,ts_station,segment_end_station) )
       {
-         Float64 Xpoi;
-         VERIFY(GetTemporarySupportLocation(pTS->GetIndex(),segmentKey,&Xpoi));
+         const Float64 Xpoi = GetTemporarySupportLocationInSegment(pTS->GetIndex(),segmentKey).value();
          pgsPointOfInterest poi(segmentKey,Xpoi,POI_INTERMEDIATE_TEMPSUPPORT);
 
          VERIFY(m_pPoiMgr->AddPointOfInterest(poi) != INVALID_ID);
@@ -10022,86 +10021,61 @@ void CBridgeAgentImp::IsIntegralAtPier(PierIndexType pierIdx,bool* pbLeft,bool* 
    pPierData->IsIntegral(pbLeft,pbRight);
 }
 
-bool CBridgeAgentImp::GetPierLocation(PierIndexType pierIdx,const CSegmentKey& segmentKey,Float64* pXs) const
+// Distance from the start of a segment to the point where a line crosses the line of the segment. It is negative before the start of the segment,
+// such as for the pier at its start, or the temporary support in the closure joint before it.
+Float64 CBridgeAgentImp::GetDistanceFromStartOfSegment(const CSegmentKey& segmentKey,IPoint2d* pntLocation) const
 {
    CComPtr<IPoint2d> pntSupport1,pntEnd1,pntBrg1,pntBrg2,pntEnd2,pntSupport2;
    GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,&pntSupport1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntSupport2);
 
+   Float64 distance;
+   pntLocation->DistanceEx(pntEnd1,&distance);
+   if ( IsZero(distance) )
+   {
+      return 0.0;
+   }
+
+   Float64 x, y, x1, y1, x2, y2;
+   pntLocation->Location(&x,&y);
+   pntEnd1->Location(&x1,&y1);
+   pntEnd2->Location(&x2,&y2);
+   const bool bBeforeStart = (x - x1)*(x2 - x1) + (y - y1)*(y2 - y1) < 0;
+   return bBeforeStart ? -distance : distance;
+}
+
+std::optional<Float64> CBridgeAgentImp::GetPierLocationInSegment(PierIndexType pierIdx,const CSegmentKey& segmentKey) const
+{
    CComPtr<IPoint2d> pntPier;
    if ( !GetSegmentPierIntersection(segmentKey,pierIdx,pgsTypes::pcLocal,&pntPier) )
    {
-      return false;
+      return std::nullopt;
    }
-
-   CComPtr<IMeasure2> measure;
-   m_CogoEngine->get_Measure(&measure);
-
-   // Measure offset from pntEnd1 so that offset is in the segment coordinate system
-   CComPtr<IDirection> direction; // direction from end to pier point
-   Float64 offset; // this is always a positive value because it is a distance
-   measure->Inverse(pntEnd1,pntPier,&offset,&direction);
-   if ( IsZero(offset) )
-   {
-      *pXs = 0;
-   }
-   else
-   {
-      // need to determine if the intersection with the pier line is before or after the
-      // start end of the segment. we do this by comparing directions
-      CComPtr<IDirection> dirSegment;
-      measure->Direction(pntEnd1,pntEnd2,&dirSegment); // direction of segment
-
-      Float64 d1,d2;
-      direction->get_Value(&d1);
-      dirSegment->get_Value(&d2);
-
-      if ( IsEqual(d1,d2) )
-      {
-         // same direction so offset is fine
-         *pXs = offset;
-      }
-      else
-      {
-         // opposite directions so pier point is before the start of the segment
-         // so offset is negative in segment coordinates
-         *pXs = -offset;
-      }
-   }
- 
-   return true;
+   return GetDistanceFromStartOfSegment(segmentKey,pntPier);
 }
 
-bool CBridgeAgentImp::GetPierLocation(const CGirderKey& girderKey,PierIndexType pierIdx,Float64* pXgp) const
+Float64 CBridgeAgentImp::GetPierLocationInGirder(PierIndexType pierIdx,const CGirderKey& girderKey) const
 {
    ASSERT_GIRDER_KEY(girderKey);
    PierIndexType startPierIdx, endPierIdx;
    GetGirderGroupPiers(girderKey.groupIndex,&startPierIdx,&endPierIdx);
-   if ( pierIdx < startPierIdx || endPierIdx < pierIdx )
-   {
-      ATLASSERT(false); // why aren't you asking for a pier that is in the group?
-      return false;
-   }
+   PRECONDITION(startPierIdx <= pierIdx);
+   PRECONDITION(pierIdx <= endPierIdx);
 
    SegmentIndexType nSegments = GetSegmentCount(girderKey);
    for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
    {
       CSegmentKey segmentKey(girderKey,segIdx);
-      Float64 Xs;
-      bool bResult = GetPierLocation(pierIdx,segmentKey,&Xs);
-      if ( bResult == true )
+      if ( const auto Xs = GetPierLocationInSegment(pierIdx,segmentKey) )
       {
-         Float64 Xsp = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey,Xs);
-         Float64 Xgp = ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey,Xsp);
-         *pXgp = Xgp;
-         return true;
+         Float64 Xsp = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey,*Xs);
+         return ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey,Xsp);
       }
    }
 
-   ATLASSERT(false); // why aren't you asking for a pier that is in the group?
-   return false;
+   PGS_THROW_UNWIND(ModelHasErrors, _T("A pier doesn't cross a girder of its group"), { {_T("pier"), LABEL_PIER(pierIdx)}, {_T("girder"), GIRDER_LABEL(girderKey)} });
 }
 
-bool CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR strOrientation,Float64* pSkew) const
+std::optional<Float64> CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR strOrientation) const
 {
    VALIDATE( COGO_MODEL );
 
@@ -10111,7 +10085,7 @@ bool CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR strOrientation,Float6
    if ( orientation.compare(_T("N")) == 0 || orientation.compare(_T("NORMAL")) == 0 )
    {
       // normal to alignment
-      *pSkew = 0.0;
+      return 0.0;
    }
    else if ( orientation[0] == _T('N') || orientation[0] == _T('S') )
    {
@@ -10121,7 +10095,7 @@ bool CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR strOrientation,Float6
       HRESULT hr = brg->FromString(CComBSTR(strOrientation));
       if ( FAILED(hr) )
       {
-         return false;
+         return std::nullopt;
       }
 
       // The alignment of the bridge model (GetAlignment) is this one, moved to the local coordinate system, so its directions are the same.
@@ -10143,7 +10117,7 @@ bool CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR strOrientation,Float6
          value -= M_PI;
       }
 
-      *pSkew = value;
+      return value;
    }
    else
    {
@@ -10153,15 +10127,13 @@ bool CBridgeAgentImp::GetSkewAngle(Float64 station,LPCTSTR strOrientation,Float6
       HRESULT hr = angle->FromString(CComBSTR(strOrientation));
       if ( FAILED(hr) )
       {
-         return false;
+         return std::nullopt;
       }
 
       Float64 value;
       angle->get_Value(&value);
-      *pSkew = value;
+      return value;
    }
-
-   return true;
 }
 
 pgsTypes::PierModelType CBridgeAgentImp::GetPierModelType(PierIndexType pierIdx) const
@@ -10487,7 +10459,7 @@ bool CBridgeAgentImp::ProcessNegativeMoments(SpanIndexType spanIdx) const
    return false;
 }
 
-void CBridgeAgentImp::GetTemporarySupportLocation(SupportIndexType tsIdx,GirderIndexType gdrIdx,SpanIndexType* pSpanIdx,Float64* pXspan) const
+std::optional<std::pair<SpanIndexType,Float64>> CBridgeAgentImp::GetTemporarySupportLocationInSpan(SupportIndexType tsIdx,const CGirderKey& girderKey) const
 {
    // validate the bridge geometry because we are going to use it
    VALIDATE( BRIDGE );
@@ -10501,11 +10473,16 @@ void CBridgeAgentImp::GetTemporarySupportLocation(SupportIndexType tsIdx,GirderI
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
    const CTemporarySupportData* pTS = pBridgeDesc->GetTemporarySupport(tsIdx);
    const CSpanData2* pSpan = pTS->GetSpan();
-   *pSpanIdx = pSpan->GetIndex();
+   const SpanIndexType spanIdx = pSpan->GetIndex();
 
    // get the spliced girder object
    const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(pSpan);
-   GroupIndexType grpIdx = pGroup->GetIndex();
+   const GroupIndexType grpIdx = pGroup->GetIndex();
+   const GirderIndexType gdrIdx = girderKey.girderIndex;
+   if ( grpIdx != girderKey.groupIndex || pGroup->GetGirderCount() <= gdrIdx )
+   {
+      return std::nullopt; // the groups can have different numbers of girders
+   }
    const CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
 
    // get some geometric information about the temporary support
@@ -10523,7 +10500,7 @@ void CBridgeAgentImp::GetTemporarySupportLocation(SupportIndexType tsIdx,GirderI
    // find where the temporary support intersects the girder line.... sum up the distances
    // to find the location from the start of the span
    Float64 location = 0;
-   std::vector<std::pair<SegmentIndexType,Float64>> seg_lengths(GetSegmentLengths(CSpanKey(*pSpanIdx,gdrIdx)));
+   std::vector<std::pair<SegmentIndexType,Float64>> seg_lengths(GetSegmentLengths(CSpanKey(spanIdx,gdrIdx)));
    std::vector<std::pair<SegmentIndexType,Float64>>::iterator iter(seg_lengths.begin());
    std::vector<std::pair<SegmentIndexType,Float64>>::iterator iterEnd(seg_lengths.end());
    for ( ; iter != iterEnd; iter++ )
@@ -10585,7 +10562,7 @@ void CBridgeAgentImp::GetTemporarySupportLocation(SupportIndexType tsIdx,GirderI
          }
 
          Float64 length_in_prev_span = 0;
-         if ( pSegment->GetSpanIndex(pgsTypes::metStart) < *pSpanIdx )
+         if ( pSegment->GetSpanIndex(pgsTypes::metStart) < spanIdx )
          {
             // part of this segment is in the previous span...
             Float64 true_segment_length = this->GetSegmentLayoutLength(CSegmentKey(grpIdx,gdrIdx,segIdx));
@@ -10605,53 +10582,45 @@ void CBridgeAgentImp::GetTemporarySupportLocation(SupportIndexType tsIdx,GirderI
       location += seg_length;
    }
 
-   *pXspan = location;
-
-   ATLASSERT(*pXspan <= GetSpanLength(*pSpanIdx,gdrIdx));
+   CHECK(location <= GetSpanLength(spanIdx,gdrIdx));
+   return std::make_pair(spanIdx,location);
 }
 
-bool CBridgeAgentImp::GetTemporarySupportLocation(SupportIndexType tsIdx,const CSegmentKey& segmentKey,Float64* pXs) const
+std::optional<Float64> CBridgeAgentImp::GetTemporarySupportLocationInSegment(SupportIndexType tsIdx,const CSegmentKey& segmentKey) const
 {
-   CComPtr<IPoint2d> pntSupport1,pntEnd1,pntBrg1,pntBrg2,pntEnd2,pntSupport2;
-   GetSegmentEndPoints(segmentKey,pgsTypes::pcLocal,&pntSupport1,&pntEnd1,&pntBrg1,&pntBrg2,&pntEnd2,&pntSupport2);
-
    CComPtr<IPoint2d> pntTS;
    if ( !GetSegmentTempSupportIntersection(segmentKey,tsIdx,pgsTypes::pcLocal,&pntTS) )
    {
-      *pXs = -99999; // obvious bogus value
-      return false;
+      return std::nullopt;
    }
-
-   // Measure from pntEnd1 so that location is in the segment coordinate system
-   pntTS->DistanceEx(pntEnd1,pXs);
- 
-   return true;
+   return GetDistanceFromStartOfSegment(segmentKey,pntTS);
 }
 
-Float64 CBridgeAgentImp::GetTemporarySupportLocation(SupportIndexType tsIdx,GirderIndexType gdrIdx) const
+std::optional<Float64> CBridgeAgentImp::GetTemporarySupportLocationInGirder(SupportIndexType tsIdx,const CGirderKey& girderKey) const
 {
-   std::vector<CGirderKey> vGirderKeys;
-   GetGirderline(gdrIdx, &vGirderKeys);
-   for(const auto& thisGirderKey : vGirderKeys)
+   ASSERT_GIRDER_KEY(girderKey);
+
+   // A support line of another group can't be on this girder, but its line could cross the line of the girder
+   GET_IFACE(IBridgeDescription,pIBridgeDesc);
+   const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
+   const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(pBridgeDesc->GetTemporarySupport(tsIdx)->GetSpan());
+   if ( pGroup->GetIndex() != girderKey.groupIndex || pGroup->GetGirderCount() <= girderKey.girderIndex )
    {
-      SegmentIndexType nSegments = GetSegmentCount(thisGirderKey);
-      for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
+      return std::nullopt; // the groups can have different numbers of girders
+   }
+
+   SegmentIndexType nSegments = GetSegmentCount(girderKey);
+   for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
+   {
+      CSegmentKey segmentKey(girderKey,segIdx);
+      if ( const auto Xs = GetTemporarySupportLocationInSegment(tsIdx,segmentKey) )
       {
-         CSegmentKey segmentKey(thisGirderKey,segIdx);
-         Float64 Xs;
-         bool bResult = GetTemporarySupportLocation(tsIdx,segmentKey,&Xs);
-         if ( bResult == true )
-         {
-            Float64 Xsp = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey, Xs);
-            Float64 Xgp = ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey, Xsp);
-            return Xgp;
-         }
+         Float64 Xsp = ConvertSegmentCoordinateToSegmentPathCoordinate(segmentKey,*Xs);
+         return ConvertSegmentPathCoordinateToGirderPathCoordinate(segmentKey,Xsp);
       }
    }
 
-   ATLASSERT(false); // should never get here
-   return -99999;
-
+   return std::nullopt;
 }
 
 pgsTypes::TemporarySupportType CBridgeAgentImp::GetTemporarySupportType(SupportIndexType tsIdx) const
@@ -18289,17 +18258,14 @@ pgsPointOfInterest CBridgeAgentImp::GetPierPointOfInterest(const CGirderKey& gir
 
    // Gets the POI at a pier. If this is the first or last pier, get the CL Bearing POI.
 
-   Float64 Xgp;
-   VERIFY(GetPierLocation(girderKey,pierIdx,&Xgp) );
-   return ConvertGirderPathCoordinateToPoi(girderKey,Xgp);
+   return ConvertGirderPathCoordinateToPoi(girderKey,GetPierLocationInGirder(pierIdx,girderKey));
 }
 
 pgsPointOfInterest CBridgeAgentImp::GetTemporarySupportPointOfInterest(const CGirderKey& girderKey,SupportIndexType tsIdx) const
 {
    ASSERT_GIRDER_KEY(girderKey);
 
-   Float64 Xgp = GetTemporarySupportLocation(tsIdx,girderKey.girderIndex);
-   return ConvertGirderPathCoordinateToPoi(girderKey,Xgp);
+   return ConvertGirderPathCoordinateToPoi(girderKey,GetTemporarySupportLocationInGirder(tsIdx,girderKey).value());
 }
 
 pgsPointOfInterest CBridgeAgentImp::ConvertSpanPointToPoi(const CSpanKey& spanKey,Float64 Xspan) const
@@ -22711,8 +22677,8 @@ bool CBridgeAgentImp::CanWebBeThickened(const CSegmentKey& segmentKey) const
    {
       if (IsInteriorPier(pierIdx))
       {
-         Float64 Xs;
-         if (GetPierLocation(pierIdx, segmentKey, &Xs) && Xs > 0.0 && Xs < segmentLength)
+         const auto Xs = GetPierLocationInSegment(pierIdx, segmentKey);
+         if (Xs && 0.0 < *Xs && *Xs < segmentLength)
             return true;
       }
    }
@@ -22742,10 +22708,10 @@ Float64 CBridgeAgentImp::GetWebThickening(const CSegmentKey& segmentKey, Float64
    {
       if (IsInteriorPier(pierIdx))
       {
-         Float64 Xpier;
-         if (GetPierLocation(pierIdx, segmentKey, &Xpier) && Xpier > 0.0 && Xpier < segmentLength)
+         const auto Xpier = GetPierLocationInSegment(pierIdx, segmentKey);
+         if (Xpier && 0.0 < *Xpier && *Xpier < segmentLength)
          {
-            const WBFL::GenericBridge::WebThickening thickening{ Xpier, pSegment->WebThickeningWidth, pSegment->WebThickeningLength, pSegment->WebThickeningTransitionLength };
+            const WBFL::GenericBridge::WebThickening thickening{ *Xpier, pSegment->WebThickeningWidth, pSegment->WebThickeningLength, pSegment->WebThickeningTransitionLength };
             return thickening.GetWidth(Xpoi, sectionBias == pgsTypes::sbLeft ? WBFL::GenericBridge::SectionBias::Left : WBFL::GenericBridge::SectionBias::Right);
          }
       }

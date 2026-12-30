@@ -63,6 +63,17 @@ namespace
       return pForces->GetMoment(pIntervals->GetLiveLoadInterval(), pgsTypes::pftSlab, vPoi.front(), pgsTypes::SimpleSpan, rtCumulative);
    }
 
+   // A second group with a span and six girders after the group that has the temporary support, which then gets five
+   void MakeGroupsWithFiveAndSixGirders(const ProjectSession& session)
+   {
+      GET_IFACE2(session.GetBroker(), IBridgeDescription, pBridge);
+      pBridge->InsertSpan(pBridge->GetPierCount() - 1, pgsTypes::Ahead, 30, nullptr, nullptr, true, 1);
+      pBridge->UseSameNumberOfGirdersInAllGroups(false);
+      pBridge->SetGirderCount(GroupIndexType(0), 5);
+      GET_IFACE2(session.GetBroker(), ILiveLoads, pLiveLoads);
+      pLiveLoads->SetRangeOfApplicabilityAction(WBFL::LRFD::RangeOfApplicabilityAction::Ignore); // the girder spacing isn't what the test is about
+   }
+
    PGS::XUnwind::Reason GetReason(const std::function<void()>& f)
    {
       try
@@ -238,6 +249,88 @@ namespace PGSuperUnitTests
             Assert::IsTrue(text.find(WBFL::System::ToUtf8(record.GetMessage())) != std::string::npos, L"the file has the line too");
          }
          Assert::IsTrue(std::any_of(records.begin(), records.end(), [](const auto& record) { return !record.GetScopes().empty(); }), L"the steps of the design are the scopes");
+      }
+
+      TEST_METHOD(LocationsOfPiersAndTemporarySupports)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         MakeGroupsWithFiveAndSixGirders(session);
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         Assert::AreEqual(GirderIndexType(5), pBridge->GetGirderCount(0));
+         Assert::AreEqual(GirderIndexType(6), pBridge->GetGirderCount(1));
+         constexpr Float64 tolerance = 0.0001;
+
+         // Before the start of a segment the location is negative, for a pier and for a temporary support in a closure joint
+         const CSegmentKey left(0, 0, 0), right(0, 0, 1), next(1, 0, 0);
+         Assert::AreEqual(-0.3048, pBridge->GetPierLocationInSegment(0, left).value(), tolerance);
+         Assert::AreEqual(45.4152, pBridge->GetPierLocationInSegment(1, left).value(), tolerance);
+         Assert::AreEqual(53.0352, pBridge->GetTemporarySupportLocationInSegment(0, left).value(), tolerance);
+         Assert::AreEqual(-0.1524, pBridge->GetTemporarySupportLocationInSegment(0, right).value(), tolerance);
+
+         // Empty if it isn't on the segment
+         Assert::IsFalse(pBridge->GetPierLocationInSegment(2, left).has_value());
+         Assert::IsFalse(pBridge->GetPierLocationInSegment(1, right).has_value());
+         Assert::IsFalse(pBridge->GetTemporarySupportLocationInSegment(0, next).has_value());
+
+         // On the girder, in path coordinates: they start at the first pier
+         Assert::AreEqual(0.0, pBridge->GetPierLocationInGirder(0, left), tolerance);
+         Assert::AreEqual(45.72, pBridge->GetPierLocationInGirder(1, left), tolerance);
+         Assert::AreEqual(53.34, pBridge->GetTemporarySupportLocationInGirder(0, left).value(), tolerance);
+         const auto [spanIdx, Xspan] = pBridge->GetTemporarySupportLocationInSpan(0, left).value();
+         Assert::AreEqual(SpanIndexType(1), spanIdx);
+         Assert::AreEqual(7.62, Xspan, tolerance);
+
+         // Empty for a girder of another group, and for a girder that the group of the temporary support doesn't have
+         for (const auto& girderKey : { CGirderKey(1, 0), CGirderKey(1, 5), CGirderKey(0, 5) })
+         {
+            Assert::IsFalse(pBridge->GetTemporarySupportLocationInGirder(0, girderKey).has_value());
+            Assert::IsFalse(pBridge->GetTemporarySupportLocationInSpan(0, girderKey).has_value());
+         }
+
+         Assert::ExpectException<WBFL::System::XProgrammingError>([&] { pBridge->GetPierLocationInGirder(0, CGirderKey(1, 0)); });
+      }
+
+      // The model is for a girder line. The sixth line has the last girder of the group with five, so two lines share a girder. That ended the
+      // program. The time-step analysis can't do it, and says so. The lines that every group has are analyzed.
+      TEST_METHOD(GroupsWithDifferentNumbersOfGirders_AreAnalyzedOrRefused)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         MakeGroupsWithFiveAndSixGirders(session);
+         GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+         GET_IFACE2(session.GetBroker(), IPointOfInterest, pPoi);
+         GET_IFACE2(session.GetBroker(), IProductForces, pForces);
+         const auto GetMoment = [&](GirderIndexType gdrIdx)
+         {
+            PoiList vPoi;
+            pPoi->GetPointsOfInterest(CSpanKey(2, gdrIdx), POI_5L | POI_SPAN, &vPoi);
+            return pForces->GetMoment(pIntervals->GetLiveLoadInterval(), pgsTypes::pftGirder, vPoi.front(), pgsTypes::ContinuousSpan, rtCumulative);
+         };
+         const Float64 first = GetMoment(0);
+         Assert::IsTrue(0 < first);
+         Assert::IsTrue(PGS::XUnwind::Reason::ModelHasErrors == GetReason([&] { GetMoment(5); }));
+         Assert::AreEqual(first, GetMoment(4), 0.001 * first); // also after the sixth line was refused
+      }
+
+      TEST_METHOD(AnOrientation_IsConvertedToASkewAngle)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         Assert::AreEqual(0.0, pBridge->GetSkewAngle(0, _T("Normal")).value());
+         const Float64 left = pBridge->GetSkewAngle(0, _T("10 0 0.0 L")).value();
+         Assert::AreEqual(WBFL::Units::ConvertToSysUnits(10.0, WBFL::Units::Measure::Degree), fabs(left), 0.000001);
+         Assert::AreEqual(-left, pBridge->GetSkewAngle(0, _T("10 0 0.0 R")).value(), 0.000001);
+         Assert::IsTrue(pBridge->GetSkewAngle(0, _T("N 10 0 0.0 E")).has_value());
+         for (const auto* text : { _T(""), _T("abc"), _T("N 10 0 0.0") })
+         {
+            Assert::IsFalse(pBridge->GetSkewAngle(0, text).has_value(), text);
+         }
+      }
+
+      TEST_METHOD(AnOrientationThatCantBeRead_IsReported)
+      {
+         ChangedModel model(L"SimpleSpan.pgs", "<Orientation>[^<]*", "<Orientation>abc");
+         ProjectSession session(model.GetPath());
+         Assert::IsTrue(PGS::XUnwind::Reason::ModelHasErrors == GetReason([&] { GetSlabMoment(session); }));
       }
    };
 }

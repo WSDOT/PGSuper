@@ -560,9 +560,7 @@ Float64 CGirderSegmentSpacingPage::GetSkewAngle()
    auto broker = EAFGetBroker();
    GET_IFACE2(broker,IBridge,pBridge);
 
-   Float64 skewAngle;
-   pBridge->GetSkewAngle(GetStation(),GetOrientation(),&skewAngle);
-   return skewAngle;
+   return pBridge->GetSkewAngle(GetStation(),GetOrientation()).value_or(0.0); // an orientation that can't be read is reported with the bridge
 }
 
 void CGirderSegmentSpacingPage::SetGroupTitle()

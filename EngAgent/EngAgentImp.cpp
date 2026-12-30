@@ -839,11 +839,7 @@ std::vector<CRITSECTDETAILS> CEngAgentImp::CalculateShearCritSection(pgsTypes::L
             else
             {
                // CS-zone starts where the CL Pier intersects the segment
-               Float64 Xpoi;
-               bool bResult = pBridge->GetPierLocation(pierIdx,csDetails.pCriticalSection->Poi.GetSegmentKey(),&Xpoi);
-               ATLASSERT(bResult == true);
-
-               csDetails.Start = Xpoi;
+               csDetails.Start = pBridge->GetPierLocationInSegment(pierIdx,csDetails.pCriticalSection->Poi.GetSegmentKey()).value();
             }
 
             csDetails.End = csDetails.pCriticalSection->Poi.GetDistFromStart();
@@ -862,11 +858,7 @@ std::vector<CRITSECTDETAILS> CEngAgentImp::CalculateShearCritSection(pgsTypes::L
             }
             else
             {
-               Float64 Xpoi;
-               bool bResult = pBridge->GetPierLocation(pierIdx,csDetails.pCriticalSection->Poi.GetSegmentKey(),&Xpoi);
-               ATLASSERT(bResult == true);
-
-               csDetails.End = Xpoi;
+               csDetails.End = pBridge->GetPierLocationInSegment(pierIdx,csDetails.pCriticalSection->Poi.GetSegmentKey()).value();
             }
          }
 

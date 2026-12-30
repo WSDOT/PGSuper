@@ -1879,11 +1879,8 @@ BOOL CBridgeDescGeneralPage::UpdateGirderSpacingLimits()
       const CPierData2* pNextPier = pGroup->GetPier(pgsTypes::metEnd);
 
       // get skew information so spacing ranges can be skew adjusted
-      Float64 prevSkewAngle;
-      pBridge->GetSkewAngle(pPrevPier->GetStation(),pPrevPier->GetOrientation(),&prevSkewAngle);
-
-      Float64 nextSkewAngle;
-      pBridge->GetSkewAngle(pNextPier->GetStation(),pNextPier->GetOrientation(),&nextSkewAngle);
+      const Float64 prevSkewAngle = pBridge->GetSkewAngle(pPrevPier->GetStation(),pPrevPier->GetOrientation()).value_or(0.0); // an orientation that can't be read is reported with the bridge
+      const Float64 nextSkewAngle = pBridge->GetSkewAngle(pNextPier->GetStation(),pNextPier->GetOrientation()).value_or(0.0);
 
       Float64 startSkewCorrection, endSkewCorrection;
       if ( m_GirderSpacingMeasurementType == pgsTypes::NormalToItem )

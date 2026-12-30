@@ -4696,8 +4696,7 @@ void pgsDesigner2::InitSupportZones(const CSegmentKey& segmentKey) const
       PierIndexType pierIdx = pPier->GetIndex();
 
       // location of CL pier from start of segment
-      Float64 XclBrg;
-      pBridge->GetPierLocation(pierIdx,segmentKey,&XclBrg);
+      const Float64 XclBrg = pBridge->GetPierLocationInSegment(pierIdx,segmentKey).value();
 
       Float64 start, end;
       if ( face == pgsTypes::Ahead )

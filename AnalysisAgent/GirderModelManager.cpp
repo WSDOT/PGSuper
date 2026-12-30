@@ -7369,9 +7369,12 @@ void CGirderModelManager::CreateLBAMSpans(GirderIndexType gdr,bool bContinuousMo
 
       SupportIDType tsID = pBridgeDesc->GetTemporarySupport(tsIdx)->GetID();
 
-      SpanIndexType spanIdx;
-      Float64 Xspan;
-      pBridge->GetTemporarySupportLocation(tsIdx,gdr,&spanIdx,&Xspan);
+      // The model is for a girder line. If the group of this support has fewer girders, its last girder is in the line.
+      const GroupIndexType tsGroupIdx = pBridgeDesc->GetGirderGroup(pBridgeDesc->GetTemporarySupport(tsIdx)->GetSpan())->GetIndex();
+      std::vector<CGirderKey> vTSGirderKey;
+      pBridge->GetGirderline(CGirderKey(tsGroupIdx,gdr),&vTSGirderKey);
+      const CGirderKey& tsGirderKey(vTSGirderKey.front());
+      const auto [spanIdx,Xspan] = pBridge->GetTemporarySupportLocationInSpan(tsIdx,tsGirderKey).value();
       CComPtr<ISpans> spans;
       pModel->get_Spans(&spans);
 
@@ -7430,7 +7433,7 @@ void CGirderModelManager::CreateLBAMSpans(GirderIndexType gdr,bool bContinuousMo
          //
 
          CSegmentKey leftSegmentKey, rightSegmentKey;
-         pBridge->GetSegmentsAtTemporarySupport(gdr,tsIdx,&leftSegmentKey,&rightSegmentKey);
+         pBridge->GetSegmentsAtTemporarySupport(tsGirderKey.girderIndex,tsIdx,&leftSegmentKey,&rightSegmentKey);
 
          Float64 left_closure_size, right_closure_size;
          pBridge->GetClosureJointSize(leftSegmentKey,&left_closure_size,&right_closure_size);

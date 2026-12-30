@@ -293,10 +293,10 @@ Float64 BEAMSFUNC PGS::Beams::GetWebThickeningPierLocation(std::shared_ptr<IBrid
    {
       if (pBridge->IsInteriorPier(pierIdx))
       {
-         Float64 Xs;
-         if (pBridge->GetPierLocation(pierIdx, segmentKey, &Xs) && Xs > 0.0 && Xs < segmentLength)
+         const auto Xs = pBridge->GetPierLocationInSegment(pierIdx, segmentKey);
+         if (Xs && 0.0 < *Xs && *Xs < segmentLength)
          {
-            Xpier = Xs;
+            Xpier = *Xs;
             break;
          }
       }

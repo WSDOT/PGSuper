@@ -622,7 +622,7 @@ void CGirderModelElevationView::CreateSegmentEndSupportDisplayObject(Float64 gro
       *pbIsPier = true;
 
       GET_IFACE2(pBroker,IBridge,pBridge);
-      VERIFY(pBridge->GetPierLocation(segmentKey,pierIdx,&pierLocation)); // pier location is in girder path coordinates
+      pierLocation = pBridge->GetPierLocationInGirder(pierIdx,segmentKey); // pier location is in girder path coordinates
       ID = (IDType)pierIdx;
 
       // adjust location so that it is at the CL Bearing and not the pier reference line
@@ -708,7 +708,7 @@ void CGirderModelElevationView::CreateSegmentEndSupportDisplayObject(Float64 gro
       *pbIsPier = false;
 
       GET_IFACE2(pBroker,IBridge,pBridge);
-      pierLocation = pBridge->GetTemporarySupportLocation(tsIdx,segmentKey.girderIndex);
+      pierLocation = pBridge->GetTemporarySupportLocationInGirder(tsIdx,segmentKey).value();
 
       GET_IFACE2(pBroker,IPointOfInterest,pPoi);
       GET_IFACE2(pBroker,IIntervals,pIntervals);
@@ -789,8 +789,7 @@ void CGirderModelElevationView::CreateIntermediatePierDisplayObject(Float64 grou
                                 pSegment->GetIndex());
 
          Float64 sectionHeight = pSectProp->GetSegmentHeightAtPier(segmentKey,pierIdx);
-         Float64 pierLocation;
-         VERIFY( pBridge->GetPierLocation(segmentKey,pierIdx,&pierLocation) );
+         const Float64 pierLocation = pBridge->GetPierLocationInGirder(pierIdx,segmentKey);
 
          WBFL::Geometry::Point2d point(pierLocation + groupOffset,-sectionHeight);
 
@@ -871,7 +870,7 @@ void CGirderModelElevationView::CreateIntermediateTemporarySupportDisplayObject(
                                 pSegment->GetIndex());
 
          Float64 sectionHeight = pSectProp->GetSegmentHeightAtTemporarySupport(segmentKey,pTS->GetIndex());
-         Float64 pierLocation = pBridge->GetTemporarySupportLocation(pTS->GetIndex(),segmentKey.girderIndex);
+         Float64 pierLocation = pBridge->GetTemporarySupportLocationInGirder(pTS->GetIndex(),segmentKey).value();
 
          WBFL::Geometry::Point2d point(pierLocation+groupOffset,-sectionHeight);
 
@@ -910,7 +909,7 @@ void CGirderModelElevationView::BuildSupportDisplayObjects(CPGSDocBase* pDoc, st
    Float64 groupOffset = 0;
    GroupIndexType nGirdersThisGroup = pBridge->GetGirderCount(startGroupIdx);
    GirderIndexType thisGirderIdx = Min(girderKey.girderIndex,nGirdersThisGroup-1);
-   VERIFY( pBridge->GetPierLocation(CGirderKey(startGroupIdx,thisGirderIdx),startPierIdx,&groupOffset) );
+   groupOffset = pBridge->GetPierLocationInGirder(startPierIdx,CGirderKey(startGroupIdx,thisGirderIdx));
 
    for ( GroupIndexType grpIdx = startGroupIdx; grpIdx <= endGroupIdx; grpIdx++ )
    {

@@ -1612,11 +1612,11 @@ void CGirderSegmentGeneralPage::InitWebThickeningControls()
       {
          if (pBridge->IsInteriorPier(pierIdx))
          {
-            Float64 Xs;
-            if (pBridge->GetPierLocation(pierIdx, segmentKey, &Xs) && Xs > 0.0 && Xs < segmentLength)
+            const auto Xs = pBridge->GetPierLocationInSegment(pierIdx, segmentKey);
+            if (Xs && 0.0 < *Xs && *Xs < segmentLength)
             {
                bHasInteriorPier = true;
-               pierXs = Xs;
+               pierXs = *Xs;
             }
          }
       }

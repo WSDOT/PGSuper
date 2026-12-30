@@ -35,6 +35,7 @@
 #include <IFace/Tools.h>
 #include <EAF\EAFDisplayUnits.h>
 #include <IFace\Project.h>
+#include <IFace\Bridge.h>
 
 #include <PsgLib\BridgeDescription2.h>
 
@@ -100,21 +101,19 @@ void CTemporarySupportLayoutPage::DoDataExchange(CDataExchange* pDX)
 
    if ( pDX->m_bSaveAndValidate )
    {
-#pragma Reminder("Validate temporary support orientation")
-      //pDX->PrepareEditCtrl(IDC_ORIENTATION);
-      //GET_IFACE2(pBroker,IBridge,pBridge);
-      //Float64 skewAngle;
-      //bool bSuccess = pBridge->GetSkewAngle(m_Station,m_strOrientation.c_str(),&skewAngle);
-      //if ( !bSuccess )
-      //{
-      //   AfxMessageBox(_T("Invalid pier orientation"));
-      //   pDX->Fail();
-      //}
-      //else if ( bSuccess && IsLT(fabs(skewAngle),0.0) || IsGE(MAX_SKEW_ANGLE,fabs(skewAngle)) )
-      //{
-      //   AfxMessageBox(_T("Pier skew must be less than 88°\r\nPier skew is measured from the alignment normal"),MB_OK | MB_ICONSTOP);
-      //   pDX->Fail();
-      //}
+      pDX->PrepareEditCtrl(IDC_ORIENTATION);
+      GET_IFACE2(pBroker,IBridge,pBridge);
+      const auto skewAngle = pBridge->GetSkewAngle(m_Station,m_strOrientation.c_str());
+      if ( !skewAngle )
+      {
+         AfxMessageBox(_T("Invalid temporary support orientation"),MB_OK | MB_ICONSTOP);
+         pDX->Fail();
+      }
+      else if ( IsGE(MAX_SKEW_ANGLE,fabs(*skewAngle)) )
+      {
+         AfxMessageBox(_T("Temporary support skew must be less than 88°\r\nTemporary support skew is measured from the alignment normal"),MB_OK | MB_ICONSTOP);
+         pDX->Fail();
+      }
 
       CBridgeDescription2* pBridgeDesc = pParent->GetBridgeDescription();
       if ( !pBridgeDesc->IsOnBridge(m_Station) )

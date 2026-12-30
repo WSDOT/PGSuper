@@ -362,9 +362,9 @@ public:
    void GetPierPoints(PierIndexType pierIdx,pgsTypes::PlanCoordinateType pcType,IPoint2d** left,IPoint2d** alignment,IPoint2d** bridge,IPoint2d** right) const override;
    void IsContinuousAtPier(PierIndexType pierIdx,bool* pbLeft,bool* pbRight) const override;
    void IsIntegralAtPier(PierIndexType pierIdx,bool* pbLeft,bool* pbRight) const override;
-   bool GetPierLocation(PierIndexType pierIdx,const CSegmentKey& segmentKey,Float64* pXs) const override;
-   bool GetPierLocation(const CGirderKey& girderKey,PierIndexType pierIdx,Float64* pXgp) const override;
-   bool GetSkewAngle(Float64 station,LPCTSTR strOrientation,Float64* pSkew) const override;
+   std::optional<Float64> GetPierLocationInSegment(PierIndexType pierIdx,const CSegmentKey& segmentKey) const override;
+   Float64 GetPierLocationInGirder(PierIndexType pierIdx,const CGirderKey& girderKey) const override;
+   std::optional<Float64> GetSkewAngle(Float64 station,LPCTSTR strOrientation) const override;
    pgsTypes::PierModelType GetPierModelType(PierIndexType pierIdx) const override;
    ColumnIndexType GetColumnCount(PierIndexType pierIdx) const override;
    void GetColumnProperties(PierIndexType pierIdx,ColumnIndexType colIdx,bool bSkewAdjust,Float64* pHeight,Float64* pA,Float64* pI) const override;
@@ -386,9 +386,9 @@ public:
    bool IsPier(PierIndexType pierIdx) const override;
    bool IsInteriorPier(PierIndexType pierIdx) const override;
    bool IsBoundaryPier(PierIndexType pierIdx) const override;
-   void GetTemporarySupportLocation(SupportIndexType tsIdx,GirderIndexType gdrIdx,SpanIndexType* pSpanIdx,Float64* pXspan) const override;
-   bool GetTemporarySupportLocation(SupportIndexType tsIdx,const CSegmentKey& segmentKey,Float64* pXs) const override;
-   Float64 GetTemporarySupportLocation(SupportIndexType tsIdx,GirderIndexType gdrIdx) const override;
+   std::optional<std::pair<SpanIndexType,Float64>> GetTemporarySupportLocationInSpan(SupportIndexType tsIdx,const CGirderKey& girderKey) const override;
+   std::optional<Float64> GetTemporarySupportLocationInSegment(SupportIndexType tsIdx,const CSegmentKey& segmentKey) const override;
+   std::optional<Float64> GetTemporarySupportLocationInGirder(SupportIndexType tsIdx,const CGirderKey& girderKey) const override;
    pgsTypes::TemporarySupportType GetTemporarySupportType(SupportIndexType tsIdx) const override;
    Float64 GetTemporarySupportStation(SupportIndexType tsIdx) const override;
    pgsTypes::TempSupportSegmentConnectionType GetSegmentConnectionTypeAtTemporarySupport(SupportIndexType tsIdx) const override;
@@ -1533,6 +1533,7 @@ private:
    // helper functions for building the bridge model
    bool LayoutPiers();
    void CheckSkewAngles(const CBridgeDescription2& bridgeDesc) const;
+   Float64 GetDistanceFromStartOfSegment(const CSegmentKey& segmentKey,IPoint2d* pntLocation) const;
    void CheckSegmentLengths(const CBridgeDescription2& bridgeDesc);
    bool LayoutSsmHaunches();
    std::vector<Float64> GetHaunchDepth4ADimInput(const CPrecastSegmentData* pSegment);

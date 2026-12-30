@@ -289,11 +289,7 @@ void CPierConnectionsPage::ValidateGirderEnds(CDataExchange* pDX)
    // both are adjusted by the same amount. CBridgeAgentImp::CheckBridge checks the actual girder geometry.
    auto pBroker = EAFGetBroker();
    GET_IFACE2(pBroker, IBridge, pBridge);
-   Float64 skew = 0.0;
-   if (!pBridge->GetSkewAngle(m_pPier->GetStation(), m_pPier->GetOrientation(), &skew))
-   {
-      skew = 0.0; // invalid orientation... this is validated on the pier location page
-   }
+   const Float64 skew = pBridge->GetSkewAngle(m_pPier->GetStation(), m_pPier->GetOrientation()).value_or(0.0); // invalid orientation... this is validated on the pier location page
    Float64 cos_skew = cos(skew);
 
    bool bBrgOffsetNormal = (m_BearingOffsetMeasurementType == ConnectionLibraryEntry::BearingOffsetMeasurementType::NormalToPier);
