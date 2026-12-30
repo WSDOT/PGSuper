@@ -11554,6 +11554,26 @@ void CAnalysisAgentImp::GetTiltedGirderLateralStresses(const PoiList& vPoi, pgsT
    }
 }
 
+// When the groups have different numbers of girders, a girder can be in several girder lines (IBridge::GetGirderline). The restraining loads of the
+// time-step analysis are applied to the model of one line only, so the results of the other lines would be wrong. The first line is analyzed.
+void CAnalysisAgentImp::CheckGirderLineIsIndependent(GirderIndexType girderLineIdx) const
+{
+   GET_IFACE(IBridge,pBridge);
+   std::vector<CGirderKey> vGirderKeys;
+   pBridge->GetGirderline(girderLineIdx,&vGirderKeys);
+   for ( GirderIndexType otherLineIdx = 0; otherLineIdx < girderLineIdx; otherLineIdx++ )
+   {
+      std::vector<CGirderKey> vOtherKeys;
+      pBridge->GetGirderline(otherLineIdx,&vOtherKeys);
+      const auto shared = std::find_first_of(vGirderKeys.begin(),vGirderKeys.end(),vOtherKeys.begin(),vOtherKeys.end());
+      if ( shared != vGirderKeys.end() )
+      {
+         PGS_THROW_UNWIND(ModelHasErrors, std::format(_T("Girder line {} can't be analyzed. It shares {} with girder line {}, and with time-step losses every girder line needs its own girders. Use the same number of girders in every group."),
+            LABEL_GIRDER(girderLineIdx), GIRDER_LABEL(*shared), LABEL_GIRDER(otherLineIdx)));
+      }
+   }
+}
+
 void CAnalysisAgentImp::InitializeAnalysis(const PoiList& vPoi) const
 {
    GET_IFACE(ILossParameters,pLossParams);
@@ -11571,22 +11591,13 @@ void CAnalysisAgentImp::InitializeAnalysis(const PoiList& vPoi) const
          lastGirderLineIdx  = Max(lastGirderLineIdx, girderKey.girderIndex);
       }
 
-      // When the groups have different numbers of girders, the last girder of a smaller group is in several girder lines. The restraining loads
-      // of the time-step analysis are applied to the model of one line only, so the results of the other lines would be wrong.
-      GET_IFACE(IBridge,pBridge);
-      for ( GroupIndexType grpIdx = 0; grpIdx < pBridge->GetGirderGroupCount(); grpIdx++ )
-      {
-         if ( pBridge->GetGirderCount(grpIdx) <= lastGirderLineIdx )
-         {
-            PGS_THROW_UNWIND(ModelHasErrors, std::format(_T("Girder line {} can't be analyzed. Group {} doesn't have a girder in this line, and time-step losses need the same number of girders in every group."), LABEL_GIRDER(lastGirderLineIdx), LABEL_GROUP(grpIdx)));
-         }
-      }
-
       for ( GirderIndexType girderLineIdx = firstGirderLineIdx; girderLineIdx <= lastGirderLineIdx; girderLineIdx++ )
       {
          std::set<GirderIndexType>::iterator found = m_ExternalLoadState.find(girderLineIdx);
          if ( found == m_ExternalLoadState.end() )
          {
+            CheckGirderLineIsIndependent(girderLineIdx);
+
             GET_IFACE(ILosses,pLosses);
             GET_IFACE(IIntervals,pIntervals);
             IntervalIndexType nIntervals = pIntervals->GetIntervalCount();

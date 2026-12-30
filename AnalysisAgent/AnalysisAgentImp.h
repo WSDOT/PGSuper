@@ -443,6 +443,7 @@ private:
    IDType m_LoadModifierCookie;
    IDType m_LossParametersCookie;
 
+   void CheckGirderLineIsIndependent(GirderIndexType girderLineIdx) const;
    void InitializeAnalysis(const PoiList& vPoi) const;
    mutable std::set<GirderIndexType> m_ExternalLoadState;
    std::unique_ptr<CSegmentModelManager> m_pSegmentModelManager;

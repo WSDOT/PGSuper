@@ -10214,7 +10214,7 @@ void CBridgeAgentImp::GetColumnProperties(PierIndexType pierIdx,ColumnIndexType 
          Float64 superstructure_depth = GetSuperstructureDepth(pierIdx);
         
 #pragma Reminder("UPDATE - need a better way to determine cross beam depth")
-         // Need to use the WBFLGenericBridge::BridgePier object for pier geometry
+         // Need to use the WBFL::GenericBridge::Pier object for pier geometry
          // If we build a full pier model in the generic bridge model, we could
          // just request this information
          Float64 h1, h2, lt, eso;
@@ -22847,7 +22847,7 @@ Float64 CBridgeAgentImp::GetWebThicknessAtDuct(const pgsPointOfInterest& poi,Duc
    // Use a better implementation
    return GetMinWebWidth(poi); // this is good enough for now, but there is a better way to do this
 
-   // If we have a 3D solid model in WBFLGenericBridge we could cut a section at this poi and then
+   // If we have a 3D solid model in WBFL::GenericBridge we could cut a section at this poi and then
    // shoot a line across the section at the duct level (line-shape intersection). The points on the
    // intersecting line define the width of the member at the level of the duct.
    // This would be a more general implementation and would cut down on the requirements of IBeamFactory
