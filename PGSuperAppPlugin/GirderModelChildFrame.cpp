@@ -212,7 +212,7 @@ END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
 // CGirderModelChildFrame message handlers
-bool CGirderModelChildFrame::SetEvent(EventIndexType eventIdx)
+void CGirderModelChildFrame::SetEvent(EventIndexType eventIdx)
 {
    CComboBox* pcbEvents = (CComboBox*)m_SettingsBar.GetDlgItem(IDC_SELEVENT);
    int nItems = pcbEvents->GetCount();
@@ -227,10 +227,10 @@ bool CGirderModelChildFrame::SetEvent(EventIndexType eventIdx)
          UpdateBar();
          UpdateViews();
 
-         return true;
+         return;
       }
    }
-   return false;
+   PRECONDITIONX(false, _T("The view doesn't list this event"));
 }
 
 void CGirderModelChildFrame::SelectGirder(const CGirderKey& girderKey,bool bDoUpdate)

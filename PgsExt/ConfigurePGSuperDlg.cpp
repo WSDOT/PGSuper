@@ -23,6 +23,8 @@
 // ConfigurePGSuperDlg.cpp : implementation file
 //
 #include <PgsExt\PgsExtLib.h>
+#include <PsgLib\PGSExceptions.h>
+#include <System\Logger.h>
 #include "ConfigurePGSuperDlg.h"
 #include "CatalogServerDlg.h"
 #include <EAF\EAFDocument.h>
@@ -376,11 +378,12 @@ void CConfigurePGSuperDlg::PublisherList()
 
             pLB->EnableWindow(TRUE);
          }
-         catch (CCatalogServerException excp)
+         catch (const PGS::XCatalogServer& excp)
          {
             // lots of things could have gone wrong, none of them good.
             // let the exception do the talking
-            CString msg = excp.GetErrorMessage();
+            CString msg = excp.GetUserMessage().c_str();
+            WBFL::System::Logger::Exception(_T("PGS.Configuration"), excp, excp.GetLogSeverity());
             ::AfxMessageBox(msg,MB_ICONEXCLAMATION);
             is_error = true;
          }
@@ -458,10 +461,10 @@ void CConfigurePGSuperDlg::ConfigureWebLink()
             {
                url = pServer->GetWebLink(strName);
             }
-            catch(CCatalogServerException exp)
+            catch(const PGS::XCatalogServer& e)
             {
                ATLASSERT(false); // not sure why this would happen this late in the game.
-               CString msg = exp.GetErrorMessage();
+               WBFL::System::Logger::Exception(_T("PGS.Configuration"), e, e.GetLogSeverity());
             }
 
             m_PublisherHyperLink.SetWindowText(_T("More about this configuration..."));

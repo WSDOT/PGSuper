@@ -20,6 +20,8 @@
 // Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 #include "PgsExt\PgsExtLib.h"
+#include <PsgLib\PGSExceptions.h>
+#include <System\Logger.h>
 #include <System\DateTime.h>
 
 #include "PgsExt\CatalogServerAppMixin.h"
@@ -379,7 +381,7 @@ void CCatalogServerAppMixin::UpdateCache()
 
             if ( result == IDYES )
             {
-               was_error = !DoCacheUpdate();
+               was_error = !TryCacheUpdate(error_msg);
             }
          }
          else
@@ -390,10 +392,11 @@ void CCatalogServerAppMixin::UpdateCache()
          }
       }
    }
-   catch(CCatalogServerException exp)
+   catch(const PGS::XCatalogServer& e)
    {
       // catch and report error message
-      error_msg = exp.GetErrorMessage();
+      WBFL::System::Logger::Exception(_T("PGS.Configuration"), e, e.GetLogSeverity());
+      error_msg = e.GetUserMessage().c_str();
       was_error = true;
    }
    catch(...)
@@ -547,8 +550,7 @@ bool CCatalogServerAppMixin::AreUpdatesPending() const
          {
             CString msg;
             msg.Format(_T("Error: the configuration server, %s, could not be found."),m_CurrentCatalogServer);
-            CCatalogServerException exc(CCatalogServerException::ceServerNotFound, msg);
-            throw exc;
+            PGS_THROW(PGS::XCatalogServer, ServerNotFound, msg.GetString());
          }
       }
       catch(...)
@@ -566,6 +568,15 @@ bool CCatalogServerAppMixin::AreUpdatesPending() const
 
 
 bool CCatalogServerAppMixin::DoCacheUpdate()
+{
+   CString errorMessage;
+   if (TryCacheUpdate(errorMessage)) return true;
+
+   AfxMessageBox(errorMessage, MB_ICONEXCLAMATION);
+   return false;
+}
+
+bool CCatalogServerAppMixin::TryCacheUpdate(CString& errorMessage)
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
    CEAFApp* pApp = EAFGetApp();
@@ -623,7 +634,14 @@ bool CCatalogServerAppMixin::DoCacheUpdate()
       try
       {
          const CCatalogServer* pserver = m_CatalogServers.GetServer(m_CurrentCatalogServer);
-         bSuccessful = pserver->PopulateCatalog(m_Publisher,progress,GetCacheFolder());
+         if (pserver == nullptr)
+         {
+            CString msg;
+            msg.Format(_T("Error: the configuration server, %s, could not be found."),m_CurrentCatalogServer);
+            PGS_THROW(PGS::XCatalogServer, ServerNotFound, msg.GetString());
+         }
+         pserver->PopulateCatalog(m_Publisher,progress,GetCacheFolder());
+         bSuccessful = true;
 
          m_MasterLibraryFileURL = pserver->GetMasterLibraryURL(m_Publisher);
 
@@ -632,16 +650,17 @@ bool CCatalogServerAppMixin::DoCacheUpdate()
             m_MasterLibraryFileCache = _T("");
          }
       }
-      catch(CCatalogServerException exp)
+      catch(const PGS::XCatalogServer& e)
       {
-         // catch and report error message
-         CString msg = exp.GetErrorMessage();
-         AfxMessageBox(msg,MB_ICONEXCLAMATION);
+         // the caller tells the user
+         WBFL::System::Logger::Exception(_T("PGS.Configuration"), e, e.GetLogSeverity());
+         errorMessage = e.GetUserMessage().c_str();
          bSuccessful = false;
       }
       catch(...)
       {
          ATLASSERT(false);
+         errorMessage = _T("Error cause was unknown");
          bSuccessful = false;
       }
    }

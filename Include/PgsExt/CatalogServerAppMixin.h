@@ -113,7 +113,8 @@ protected:
 
 
    void UpdateCache(); // only updates if needed
-   bool DoCacheUpdate(); // always does the update
+   bool DoCacheUpdate(); // always does the update. Tells the user if it fails
+   bool TryCacheUpdate(CString& errorMessage); // the same, but the caller tells the user why it failed
    std::chrono::year_month_day GetLastCacheUpdateDate() const;
    void SetLastCacheUpdateDate(const std::chrono::year_month_day& date);
    void RestoreLibraryAndTemplatesToDefault();

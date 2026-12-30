@@ -27,7 +27,11 @@
 #include <PgsExt\CatalogServers.h>
 #include "CppUnitTest.h"
 
+#include <System/ExpectThrow.h>
+#include <algorithm>
 #include <atomic>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <thread>
 
@@ -247,6 +251,55 @@ namespace PGSuperUnitTests
          writer.join();
          if (bStuck) loader.detach(); else loader.join();
          Assert::IsFalse(bStuck, L"Loading the servers didn't end");
+      }
+
+      // Library and templates in a folder: a server without a network
+      TEST_METHOD(AServerThatFails_SaysWhy)
+      {
+         namespace fs = std::filesystem;
+         const fs::path folder = fs::temp_directory_path() / (L"CatalogServer" + std::to_wstring(::GetCurrentProcessId()));
+         fs::remove_all(folder);
+         fs::create_directories(folder / L"templates");
+         fs::create_directories(folder / L"cache");
+         const fs::path library = folder / L"Library.lbr", cache = folder / L"cache";
+         CFileSystemCatalogServer server(_T("PGSuper"), _T("Test"), library.c_str(), (folder / L"templates").c_str(), _T("pgt"));
+
+         // the library isn't there
+         const auto problem = server.FindServerProblem();
+         Assert::IsTrue(problem.has_value());
+         Assert::IsTrue(0 <= problem->Find(library.c_str()));
+         Assert::IsTrue(server.IsNetworkError());
+         try
+         {
+            server.PopulateCatalog(_T("Test"), nullptr, cache.c_str());
+            Assert::Fail(L"the library can't be copied");
+         }
+         catch (const PGS::XCatalogServer& e)
+         {
+            Assert::IsTrue(PGS::XCatalogServer::Reason::DownloadingFile == e.GetReasonCode());
+            Assert::IsTrue(std::wstring::npos != e.GetUserMessage().find(library.c_str()));
+         }
+
+         // now it is, with a template in a folder
+         { std::ofstream file(library); file << "library"; }
+         const fs::path templates = folder / L"templates" / L"WF";
+         fs::create_directories(templates);
+         { std::ofstream file(templates / L"WF74G.pgt"); file << "template"; }
+         Assert::IsFalse(server.FindServerProblem().has_value());
+         server.PopulateCatalog(_T("Test"), nullptr, cache.c_str());
+         Assert::IsTrue(fs::exists(cache / L"MasterLibrary.lbr"));
+         const auto countTemplates = [&] { return std::count_if(fs::recursive_directory_iterator(cache), fs::recursive_directory_iterator(), [](const auto& entry) { return entry.path().filename() == L"WF74G.pgt"; }); };
+         Assert::AreEqual(ptrdiff_t(1), countTemplates());
+
+         // a template that can't be read: another program has it open
+         fs::remove_all(cache);
+         fs::create_directories(cache);
+         const HANDLE hFile = ::CreateFile((templates / L"WF74G.pgt").c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+         Assert::IsTrue(hFile != INVALID_HANDLE_VALUE);
+         const auto e = WBFL::System::ExpectThrow<PGS::XCatalogServer>([&] { server.PopulateCatalog(_T("Test"), nullptr, cache.c_str()); });
+         ::CloseHandle(hFile);
+         Assert::IsTrue(std::wstring::npos != e.GetUserMessage().find(L"WF74G.pgt"));
+         fs::remove_all(folder);
       }
    };
 }

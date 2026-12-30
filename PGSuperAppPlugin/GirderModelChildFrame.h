@@ -80,7 +80,7 @@ public:
    const CGirderKey& GetSelection() const;
 
    EventIndexType GetEvent() const {return m_EventIndex;}
-   bool SetEvent(EventIndexType eventIdx);
+   void SetEvent(EventIndexType eventIdx);
 
    void ShowStrands(bool bShow);
    bool ShowStrands() const;

@@ -34,7 +34,8 @@ public:
    virtual const CGirderKey& GetGirder() const = 0;
 
    virtual EventIndexType GetEvent() const = 0;
-   virtual bool SetEvent(EventIndexType eventIdx) = 0;
+   /// Shows the girder at an event. The event must be one that the view lists. Does nothing if the view is closed.
+   virtual void SetEvent(EventIndexType eventIdx) = 0;
 
    // section cut
    virtual Float64 GetCutLocation() const = 0;

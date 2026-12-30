@@ -20,6 +20,7 @@
 // Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 #include <PgsExt\PgsExtLib.h>
+#include <PsgLib\PGSExceptions.h>
 #include <PgsExt\CatalogServer.h>
 #include "TemplateManager.h"
 #include "..\ConfigPackager\UnzipPgz.h"
@@ -247,7 +248,7 @@ BOOL PeekAndPump()
 	return TRUE;
 }
 
-static void ReportUnzipError(uzErrorType st, const CString& pgzCachedFile)
+static CString GetUnzipErrorText(uzErrorType st, const CString& pgzCachedFile)
 {
    CString msg;
    if (st==uzErrorOpeningFile)
@@ -262,8 +263,26 @@ static void ReportUnzipError(uzErrorType st, const CString& pgzCachedFile)
    {
       msg.Format(_T("Error - no files found in %s."),pgzCachedFile);
    }
+   return msg;
+}
 
-   ::AfxMessageBox(msg,MB_ICONEXCLAMATION | MB_OK);
+std::_tstring PGS::XCatalogServer::GetReasonText() const
+{
+   switch (GetReasonCode())
+   {
+   case Reason::NetworkConnection:  return _T("The configuration server can't be reached");
+   case Reason::GettingCatalogFile: return _T("The list of configurations can't be used");
+   case Reason::ParsingURL:         return _T("The address of the configuration server can't be used");
+   case Reason::FindingFile:        return _T("The configuration server doesn't have the file");
+   case Reason::DownloadingFile:    return _T("The configuration couldn't be downloaded, copied or unpacked");
+   case Reason::ServerNotFound:     return _T("The configuration server isn't in the settings");
+   }
+   return _T("Unknown reason");
+}
+
+WBFL::System::LogSeverity PGS::XCatalogServer::GetLogSeverity() const noexcept
+{
+   return WBFL::System::LogSeverity::Warning;
 }
 
 /////    CCatalogServer  ///////////
@@ -419,7 +438,7 @@ void CManifestCatalogServer::FetchCatalog(IProgressMonitor* pProgress) const
       bool bIsJson, bConnectionError;
       if (!LocateCatalog(m_strLocalCatalog, strFoundAddress, strCatalogURL, bIsJson, strError, bConnectionError))
       {
-         throw CCatalogServerException(CCatalogServerException::ceGettingCatalogFile, strError);
+         PGS_THROW(PGS::XCatalogServer, GettingCatalogFile, strError.GetString());
       }
 
       m_CatalogURL = strCatalogURL;
@@ -430,7 +449,7 @@ void CManifestCatalogServer::FetchCatalog(IProgressMonitor* pProgress) const
       {
          CString msg;
          msg.Format(_T("The list of configurations at %s could not be read.\n\n%s\n\nPlease contact the server owner."), strCatalogURL, strError);
-         throw CCatalogServerException(CCatalogServerException::ceGettingCatalogFile, msg);
+         PGS_THROW(PGS::XCatalogServer, GettingCatalogFile, msg.GetString());
       }
 
       m_bDoFetchCatalog = false;
@@ -499,13 +518,13 @@ bool CManifestCatalogServer::IsPackageDifferent(const CString& publisher, const 
    {
       CString strMessage;
       strMessage.Format(_T("The checksum file location, %s, for the %s configuration is not valid. Please contact the server owner."),strMd5URL,publisher);
-      throw CCatalogServerException(CCatalogServerException::ceParsingURL, strMessage);
+      PGS_THROW(PGS::XCatalogServer, ParsingURL, strMessage.GetString());
    }
    else if (result != gwOk)
    {
       CString msg;
       msg.Format(_T("The checksum for the %s configuration was not found on the server (%s). Please contact the server owner."),publisher,strMd5URL);
-      throw CCatalogServerException(CCatalogServerException::ceFindingFile, msg);
+      PGS_THROW(PGS::XCatalogServer, FindingFile, msg.GetString());
    }
 
    std::vector<std::wstring> hashes;
@@ -522,7 +541,7 @@ bool CManifestCatalogServer::CheckForUpdates(const CString& publisher, IProgress
    {
       CString msg;
       msg.Format(_T("The configuration %s is no longer published on the configuration server %s, or is not available for this version of %s."), publisher, GetServerName(), m_AppName);
-      throw CCatalogServerException(CCatalogServerException::ceGettingCatalogFile, msg);
+      PGS_THROW(PGS::XCatalogServer, GettingCatalogFile, msg.GetString());
    }
 
    if(pProgress!=nullptr)
@@ -534,7 +553,7 @@ bool CManifestCatalogServer::CheckForUpdates(const CString& publisher, IProgress
    return IsPackageDifferent(publisher, cachedPgzFile);
 }
 
-bool CManifestCatalogServer::PopulateCatalog(const CString& publisher, IProgressMonitor* pProgress,
+void CManifestCatalogServer::PopulateCatalog(const CString& publisher, IProgressMonitor* pProgress,
                                                const CString& cacheFolder) const
 {
    FetchCatalog(pProgress);
@@ -543,7 +562,7 @@ bool CManifestCatalogServer::PopulateCatalog(const CString& publisher, IProgress
    {
       CString msg;
       msg.Format(_T("The configuration %s is not published on the configuration server %s for this version of %s."), publisher, GetServerName(), m_AppName);
-      throw CCatalogServerException(CCatalogServerException::ceGettingCatalogFile, msg);
+      PGS_THROW(PGS::XCatalogServer, GettingCatalogFile, msg.GetString());
    }
 
    CString strPgzFile = ResolvePackageURL(m_Catalog.GetPackageURL(publisher));
@@ -572,7 +591,7 @@ bool CManifestCatalogServer::PopulateCatalog(const CString& publisher, IProgress
       {
          msg += _T("\n\n") + strError;
       }
-      throw CCatalogServerException(CCatalogServerException::ceFindingFile, msg);
+      PGS_THROW(PGS::XCatalogServer, FindingFile, msg.GetString());
    }
 
    // We now should have our file in the cache.
@@ -582,8 +601,7 @@ bool CManifestCatalogServer::PopulateCatalog(const CString& publisher, IProgress
       CString strMessage;
       strMessage.Format(_T("It appears that there was an error downloading the file \"%s\"  The md5 file hash does not match that on the server. Try updating again, and contact the server owner if this error persists"),strPgzFile);
 
-      ::MessageBox(EAFGetMainFrame()->GetSafeHwnd(),strMessage,_T("Error"), MB_OK );
-      return false;
+      PGS_THROW(PGS::XCatalogServer, DownloadingFile, strMessage.GetString());
    }
 
    // Now that we have a validated file - decompress it
@@ -598,11 +616,8 @@ bool CManifestCatalogServer::PopulateCatalog(const CString& publisher, IProgress
 
    if(uzst!=uzOk)
    {
-      ReportUnzipError(uzst, pgzCachedFile);
-      return false;
+      PGS_THROW(PGS::XCatalogServer, DownloadingFile, GetUnzipErrorText(uzst, pgzCachedFile).GetString());
    }
-
-   return true;
 }
 
 bool CManifestCatalogServer::IsNetworkError() const
@@ -613,8 +628,7 @@ bool CManifestCatalogServer::IsNetworkError() const
    }
    else
    {
-      CString msg;
-      return !TestServer(msg);
+      return FindServerProblem().has_value();
    }
 }
 
@@ -623,8 +637,9 @@ void CManifestCatalogServer::FakeNetworkError(bool bFake) const
    m_bFakeError = bFake;
 }
 
-bool CManifestCatalogServer::TestServer(CString& errorMessage) const
+std::optional<CString> CManifestCatalogServer::FindServerProblem() const
 {
+   CString errorMessage;
    // if we can get and read the catalog - good enough
    // copy to a harmless location
    CString strLocalFile = GetTempFolder() + m_AppName + _T("_ConfigurationPackagesTest.tmp");
@@ -633,7 +648,7 @@ bool CManifestCatalogServer::TestServer(CString& errorMessage) const
    bool bIsJson, bConnectionError;
    if (!LocateCatalog(strLocalFile, strFoundAddress, strCatalogURL, bIsJson, errorMessage, bConnectionError))
    {
-      return false;
+      return errorMessage;
    }
 
    CCatalog catalog;
@@ -641,10 +656,10 @@ bool CManifestCatalogServer::TestServer(CString& errorMessage) const
    if (!catalog.Init(strLocalFile, m_AppName, CCatalog::GetAppVersion(), bIsJson, strError))
    {
       errorMessage.Format(_T("The list of configurations at %s could not be read.\n\n%s"), strCatalogURL, strError);
-      return false;
+      return errorMessage;
    }
 
-   return true;
+   return std::nullopt;
 }
 
 /// CHttpCatalogServer ///
@@ -1053,7 +1068,7 @@ bool CFileSystemCatalogServer::CheckForUpdates(const CString& publisher, IProgre
    return !(bLibraryCurrent && bTemplatesCurrent);
 }
 
-bool CFileSystemCatalogServer::PopulateCatalog(const CString& publisher, IProgressMonitor* pProgress,
+void CFileSystemCatalogServer::PopulateCatalog(const CString& publisher, IProgressMonitor* pProgress,
                                                       const CString& cacheFolder) const
 {
 
@@ -1081,9 +1096,7 @@ bool CFileSystemCatalogServer::PopulateCatalog(const CString& publisher, IProgre
          CString strMessage;
          strMessage.Format(_T("Error opening Master library file from %s"),localMasterLibraryFile);
 
-         AfxMessageBox(strMessage,MB_ICONEXCLAMATION | MB_OK);
-
-         return false;
+         PGS_THROW(PGS::XCatalogServer, DownloadingFile, strMessage.GetString());
       }
       else
       {
@@ -1106,21 +1119,17 @@ bool CFileSystemCatalogServer::PopulateCatalog(const CString& publisher, IProgre
          pProgress->put_Message(0,CComBSTR(strMessage));
       }
 
-      AfxMessageBox(strMessage,MB_ICONEXCLAMATION | MB_OK);
-      return false;
+      PGS_THROW(PGS::XCatalogServer, DownloadingFile, strMessage.GetString());
    }
 
    CString localTemplateFolder = GetTemplateFolderPath();
    CFileTemplateManager templateMgr(GetTemplateFileExtension());
    templateMgr.GetTemplates(localTemplateFolder,cachedTemplateFolder,pProgress);
-
-   return true;
 }
 
 bool CFileSystemCatalogServer::IsNetworkError() const
 {
-   CString msg;
-   return !TestServer(msg);
+   return FindServerProblem().has_value();
 }
 
 void CFileSystemCatalogServer::FakeNetworkError(bool bFake) const
@@ -1128,11 +1137,12 @@ void CFileSystemCatalogServer::FakeNetworkError(bool bFake) const
    m_bFakeError = bFake;
 }
 
-bool CFileSystemCatalogServer::TestServer(CString& errorMessage) const
+std::optional<CString> CFileSystemCatalogServer::FindServerProblem() const
 {
+   CString errorMessage;
    if (m_bFakeError)
    {
-      return false;
+      return CString(_T("The server can't be reached (test)"));
    }
 
    CFileFind libfinder;
@@ -1143,7 +1153,7 @@ bool CFileSystemCatalogServer::TestServer(CString& errorMessage) const
       if (!bFound)
       {
          errorMessage.Format(_T("Error finding master library file at: %s"),GetLibraryFileName());
-         return false;
+         return errorMessage;
       }
    }
 
@@ -1156,10 +1166,10 @@ bool CFileSystemCatalogServer::TestServer(CString& errorMessage) const
    if (!bFound)
    {
       errorMessage.Format(_T("Error finding template folder at: %s"),GetTemplateFolderPath());
-      return false;
+      return errorMessage;
    }
 
-   return true;
+   return std::nullopt;
 }
 
 CString CFileSystemCatalogServer::CleanUpURL(const CString& strURL, bool isFile) const

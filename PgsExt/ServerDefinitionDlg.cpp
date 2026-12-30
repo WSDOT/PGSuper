@@ -259,14 +259,13 @@ void CServerDefinitionDlg::OnBnClickedTestServer()
          wndProgress->put_HasCancel(VARIANT_FALSE);
          wndProgress->Show(CComBSTR("Attempting to connect to and test server...."),GetSafeHwnd());
 
-         CString msg;
-         if ( pServer->TestServer(msg) )
+         if ( const auto problem = pServer->FindServerProblem() )
          {
-            AfxMessageBox(_T("Connected to server successfully"));
+            ::AfxMessageBox(*problem,MB_OK|MB_ICONEXCLAMATION);
          }
          else
          {
-            ::AfxMessageBox(msg,MB_OK|MB_ICONEXCLAMATION);
+            AfxMessageBox(_T("Connected to server successfully"));
          }
       }
 

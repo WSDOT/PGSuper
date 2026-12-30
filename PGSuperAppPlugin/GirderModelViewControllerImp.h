@@ -60,7 +60,7 @@ public:
    virtual void SyncWithBridgeModelView(bool bSync) override;
 
    virtual EventIndexType GetEvent() const override;
-   virtual bool SetEvent(EventIndexType eventIdx) override;
+   virtual void SetEvent(EventIndexType eventIdx) override;
 
    virtual Float64 GetCutLocation() const override;
    virtual void CutAt(Float64 Xg) override;

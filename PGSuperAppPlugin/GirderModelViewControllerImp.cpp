@@ -113,15 +113,11 @@ EventIndexType CGirderModelViewController::GetEvent() const
    }
 }
 
-bool CGirderModelViewController::SetEvent(EventIndexType eventIdx)
+void CGirderModelViewController::SetEvent(EventIndexType eventIdx)
 {
    if (IsOpen())
    {
-      return m_pFrame->SetEvent(eventIdx);
-   }
-   else
-   {
-      return false;
+      m_pFrame->SetEvent(eventIdx);
    }
 }
 

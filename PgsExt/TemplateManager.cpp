@@ -21,6 +21,9 @@
 ///////////////////////////////////////////////////////////////////////
 #include <PgsExt\PgsExtLib.h>
 #include "TemplateManager.h"
+#include <PgsExt\CatalogServer.h>
+#include <PsgLib\PGSExceptions.h>
+#include <memory>
 
 
 CTemplateManager::CTemplateManager(LPCTSTR strExt,CHAR chSep) :
@@ -82,32 +85,38 @@ void CTemplateManager::GetTemplateFiles(const CString& strSourcePath,const CStri
    CString strTemplateSuffix(m_strExt);
 
    // 
-   CFileFind* pTemplateFinder = CreateFileFinder();
+   std::unique_ptr<CFileFind> pTemplateFinder(CreateFileFinder());
    CString strTemplateFileSpec = strSourcePath + CString(m_cFolderSeparator) + CString(_T("*.*"));
 
    BOOL bWorkingOnFiles = pTemplateFinder->FindFile(strTemplateFileSpec);
    while ( bWorkingOnFiles )
    {
       bWorkingOnFiles = pTemplateFinder->FindNextFile();
+      if (pTemplateFinder->IsDirectory()) continue; // GetTemplates goes through the folders
+
       CString strRemoteFile = pTemplateFinder->GetFilePath();
 
       CString strLocalFile = strDestinationPath + _T("\\") + pTemplateFinder->GetFileName();
 
       CString strMessage;
       strMessage.Format(_T("Downloading %s"),pTemplateFinder->GetFileTitle());
-      pProgress->put_Message(0,CComBSTR(strMessage));
+      if (pProgress != nullptr)
+      {
+         pProgress->put_Message(0,CComBSTR(strMessage));
+      }
 
       BOOL bSuccess = GetFile(strRemoteFile,strLocalFile);
 
       if ( !bSuccess )
       {
-         strMessage.Format(_T("Failed to download %s"),pTemplateFinder->GetFileTitle());
-         pProgress->put_Message(0,CComBSTR(strMessage));
+         // Without this, the user would have a configuration with a file missing, and not know it.
+         // The caller puts the previous configuration back.
+         strMessage.Format(_T("Failed to copy the file %s"),strRemoteFile);
+         PGS_THROW(PGS::XCatalogServer, DownloadingFile, strMessage.GetString());
       }
    } // end of while
 
    pTemplateFinder->Close();
-   delete pTemplateFinder;
 }
 
 ////////////////////////////////////////////////////////////////////////

@@ -23,6 +23,8 @@
 #if !defined INCLUDED_CATALOGSERVER_H_
 #define INCLUDED_CATALOGSERVER_H_
 
+#include <EAF\EAFExceptions.h>
+#include <optional>
 #include "Catalog.h"
 #include <WBFLTools.h>
 
@@ -71,47 +73,29 @@ CCatalogServer* CreateCatalogServer(LPCTSTR strAppName,const CString& createStri
 CCatalogServer* CreateCatalogServer(LPCTSTR strAppName,const CString& strServerName,const CString& createString,const CString& strExt);
 CString GetCreationString(const CCatalogServer* pServer);
 
-// Exception class for catalog server errors
-class CCatalogServerException
+namespace PGS
 {
-public:
-   enum ErrorType
+   enum class CatalogServerReason
    {
-      ceNetworkConnection,
-      ceGettingCatalogFile,
-      ceParsingURL,
-      ceFindingFile,
-      ceDownloadingFile,
-      ceServerNotFound
+      NetworkConnection,  ///< The server can't be reached
+      GettingCatalogFile, ///< The list of configurations can't be read, or doesn't have the configuration
+      ParsingURL,         ///< The address can't be used
+      FindingFile,        ///< The server doesn't have the file
+      DownloadingFile,    ///< The configuration couldn't be downloaded, copied or unpacked
+      ServerNotFound      ///< The settings don't have a server with this name
    };
 
-   CCatalogServerException(ErrorType error, const CString& msg = CString()):
-   m_ErrorType(error),
-   m_ErrorMessage(msg)
+   /// A configuration server failed. The user message says why. The settings that were downloaded before can still be used.
+   class XCatalogServer : public WBFL::System::XBaseT<XCatalogServer, CatalogServerReason, WBFL::EAF::XUnwind>
    {
-   }
+   public:
+      using Reason = CatalogServerReason;
+      using XBaseT::XBaseT;
 
-   ErrorType GetErrorType()
-   {
-      return m_ErrorType;
-   }
-
-   CString GetErrorMessage()
-   {
-      return m_ErrorMessage;
-   }
-
-   void SetErrorMessage(const CString& error)
-   {
-      m_ErrorMessage = error;
-   }
-
-private:
-   ErrorType m_ErrorType;
-   CString m_ErrorMessage;
-
-   CCatalogServerException();
-};
+      std::_tstring GetReasonText() const override;
+      WBFL::System::LogSeverity GetLogSeverity() const noexcept override; // Warning: a server can be out of reach
+   };
+}
 
 // Semi-abstract Base class for all catalog servers
 class CCatalogServer
@@ -125,7 +109,7 @@ public:
 
    virtual CString GetTemplateFileExtension() const; // returns the file extension for template files
 
-   // ** Any below can throw a CCatalogServerException **
+   // ** Any below can throw PGS::XCatalogServer **
    //////////////////////////////////////////////////////
    // The catalogs associated with this server
    virtual std::vector<CString> GetPublishers() const=0;
@@ -139,16 +123,17 @@ public:
    virtual CString GetWebLink(const CString& publisher) const=0;
 
    // Check to see if updates are needed from server.
-   virtual bool CheckForUpdates(const CString& publisher, IProgressMonitor* pProgress,
+   [[nodiscard]] virtual bool CheckForUpdates(const CString& publisher, IProgressMonitor* pProgress,
                                 const CString& cacheFolder) const=0;
 
-   // Copy files from server to catalog cache
-   virtual bool PopulateCatalog(const CString& publisher, IProgressMonitor* pProgress,
+   // Copy files from server to catalog cache. Shows no messages: throws if the cache is not complete
+   virtual void PopulateCatalog(const CString& publisher, IProgressMonitor* pProgress,
                                 const CString& cacheFolder) const=0;
 
    // ** These do not throw **
    //////////////////////////////////////////////////////
-   virtual bool TestServer(CString& errorMessage) const=0;
+   // Returns what is wrong with the server, for the user, or nothing if it works
+   virtual std::optional<CString> FindServerProblem() const=0;
    virtual bool IsNetworkError() const=0;
    virtual void FakeNetworkError(bool bFake) const=0; // used for testing... causes IsNetworkError to always return true
 
@@ -183,11 +168,11 @@ public:
    virtual bool DoesPublisherExist(const CString& publisher) const override;
    virtual CString GetMasterLibraryURL(const CString& publisher) const override;
    virtual CString GetWebLink(const CString& publisher) const override;
-   virtual bool CheckForUpdates(const CString& publisher, IProgressMonitor* pProgress,
+   [[nodiscard]] virtual bool CheckForUpdates(const CString& publisher, IProgressMonitor* pProgress,
                                 const CString& cacheFolder) const override;
-   virtual bool PopulateCatalog(const CString& publisher, IProgressMonitor* pProgress,
+   virtual void PopulateCatalog(const CString& publisher, IProgressMonitor* pProgress,
                                 const CString& cacheFolder) const override;
-   virtual bool TestServer(CString& errorMessage) const override;
+   virtual std::optional<CString> FindServerProblem() const override;
    virtual bool IsNetworkError() const override;
    virtual void FakeNetworkError(bool bFake) const override; // used for testing... causes IsNetworkError to always return true
 
@@ -317,11 +302,11 @@ public:
    virtual bool DoesPublisherExist(const CString& publisher) const override;
    virtual CString GetMasterLibraryURL(const CString& publisher) const override;
    virtual CString GetWebLink(const CString& publisher) const override;
-   virtual bool CheckForUpdates(const CString& publisher, IProgressMonitor* pProgress,
+   [[nodiscard]] virtual bool CheckForUpdates(const CString& publisher, IProgressMonitor* pProgress,
                                 const CString& cacheFolder) const override;
-   virtual bool PopulateCatalog(const CString& publisher, IProgressMonitor* pProgress,
+   virtual void PopulateCatalog(const CString& publisher, IProgressMonitor* pProgress,
                                 const CString& cacheFolder) const override;
-   virtual bool TestServer(CString& errorMessage) const override;
+   virtual std::optional<CString> FindServerProblem() const override;
    virtual bool IsNetworkError() const override;
    virtual void FakeNetworkError(bool bFake) const override; // used for testing... causes IsNetworkError to always return true
    virtual CString CleanUpURL(const CString& strURL, bool isFile) const override;
