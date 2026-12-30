@@ -10706,6 +10706,28 @@ Float64 CAnalysisAgentImp::GetBearingProductReaction(IntervalIndexType intervalI
       // they don't cause external reactions
       return 0.0;
    }
+   else if ( location.Face != rftMid && (pfType == pgsTypes::pftCreep || pfType == pgsTypes::pftShrinkage || pfType == pgsTypes::pftRelaxation) )
+   {
+      // These product loads don't have loads of their own in the analysis model. The time-step analysis adds a restraining loading
+      // for each interval, see GetReaction. (At the middle of an interior pier, the bearing reaction is the reaction of the pier.)
+      Float64 R = 0;
+      GET_IFACE(ILossParameters,pLossParameters);
+      if ( pLossParameters->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
+      {
+         ComputeTimeDependentEffects(location.GirderKey,intervalIdx);
+         GET_IFACE(IIntervals,pIntervals);
+         GET_IFACE(ILosses,pLosses);
+         const IntervalIndexType firstIntervalIdx = (resultsType == rtCumulative ? pIntervals->GetFirstSegmentErectionInterval(location.GirderKey) : intervalIdx);
+         for ( IntervalIndexType iIdx = firstIntervalIdx; iIdx <= intervalIdx; iIdx++ )
+         {
+            if ( 0 < pIntervals->GetDuration(iIdx) )
+            {
+               R += m_pGirderModelManager->GetBearingLoadingReaction(iIdx,location,pLosses->GetRestrainingLoadName(iIdx,pfType - pgsTypes::pftCreep),bat,rtIncremental);
+            }
+         }
+      }
+      return R;
+   }
    else
    {
       return m_pGirderModelManager->GetBearingProductReaction(intervalIdx,location,pfType,bat,resultsType);
@@ -10759,6 +10781,13 @@ void CAnalysisAgentImp::GetBearingLimitStateReaction(IntervalIndexType intervalI
                                                      Float64* pRmin,Float64* pRmax) const
 {
    m_pGirderModelManager->GetBearingLimitStateReaction(intervalIdx,location,limitState,bat,bIncludeImpact,pRmin,pRmax);
+
+   // At the other faces, the girder model manager adds up the bearing reactions of the load combinations, including CR, SH and RE.
+   // At the middle of an interior pier, it uses the limit state of the analysis model, which doesn't have them.
+   if ( location.Face == rftMid )
+   {
+      AddRestraintReactions(intervalIdx,limitState,location.PierIdx,location.GirderKey,bat,pRmin,pRmax);
+   }
 }
 
 Float64 CAnalysisAgentImp::GetDeflectionAdjustmentFactor(const pgsPointOfInterest& poi,const GDRCONFIG* pConfig,IntervalIndexType intervalIdx) const
@@ -10803,9 +10832,12 @@ void CAnalysisAgentImp::ComputeTimeDependentEffects(const CGirderKey& girderKey,
       GET_IFACE(ILosses,pLosses);
       GET_IFACE(IPointOfInterest,pPoi);
 
-      pgsPointOfInterest poi( pPoi->GetPointOfInterest(CSegmentKey(girderKey,0),0.0) );
-      ATLASSERT(poi.GetID() != INVALID_ID);
-      pLosses->GetLossDetails(poi,intervalIdx);
+      // Any point of the girder will do. Don't use GetPointOfInterest(segmentKey,Xpoi): it doesn't create the points of interest, so it
+      // finds nothing if this is the first result that is requested.
+      PoiList vPoi;
+      pPoi->GetPointsOfInterest(CSegmentKey(girderKey,0),POI_START_FACE,&vPoi);
+      CHECK(!vPoi.empty());
+      pLosses->GetLossDetails(vPoi.front(),intervalIdx);
    }
 }
 

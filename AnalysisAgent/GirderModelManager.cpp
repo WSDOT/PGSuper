@@ -6772,6 +6772,15 @@ void CGirderModelManager::GetBearingLiveLoadRotation(IntervalIndexType intervalI
    }
 }
 
+Float64 CGirderModelManager::GetBearingLoadingReaction(IntervalIndexType intervalIdx,const ReactionLocation& location,LPCTSTR strLoadingName,pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const
+{
+   PRECONDITIONX(location.Face != rftMid,_T("Interior piers don't have separate bearings. Use IReactions."));
+
+   SupportIDType backID, aheadID;
+   GetPierSupportIDs(location, &backID, &aheadID);
+   return GetBearingReaction(intervalIdx, CComBSTR(strLoadingName), location.Face == rftBack ? backID : aheadID, location.GirderKey, bat, resultsType).Fy;
+}
+
 Float64 CGirderModelManager::GetBearingCombinedReaction(IntervalIndexType intervalIdx,const ReactionLocation& location,LoadingCombinationType combo,pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const
 {
    // Use lbam to get load case for this combination
@@ -6792,6 +6801,7 @@ Float64 CGirderModelManager::GetBearingCombinedReaction(IntervalIndexType interv
    load_case->get_LoadGroupCount(&nLoadGroups);
 
    // Cycle through load cases and sum reactions
+   GET_IFACE2(GetBroker(),IBearingDesign,pBearingDesign);
    Float64 R = 0;
    for (IndexType ldGroupIdx = 0; ldGroupIdx < nLoadGroups; ldGroupIdx++)
    {
@@ -6800,7 +6810,8 @@ Float64 CGirderModelManager::GetBearingCombinedReaction(IntervalIndexType interv
 
       pgsTypes::ProductForceType pfType = GetProductForceType(lg_name); 
 
-      Float64 r = GetBearingProductReaction(intervalIdx, location, pfType, bat, resultsType);
+      // Not this class's own function: creep, shrinkage and relaxation come from the time-step analysis, which only the agent can start
+      Float64 r = pBearingDesign->GetBearingProductReaction(intervalIdx, location, pfType, bat, resultsType);
 
       R += r;
    }

@@ -250,6 +250,9 @@ private:
 public:
    Float64 GetBearingProductReaction(IntervalIndexType intervalIdx,const ReactionLocation& location,pgsTypes::ProductForceType pfType,pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const;
 
+   // Reaction of a bearing at a boundary pier, for one loading. The loading isn't one of the product loads.
+   Float64 GetBearingLoadingReaction(IntervalIndexType intervalIdx,const ReactionLocation& location,LPCTSTR strLoadingName,pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const;
+
    void GetBearingLiveLoadReaction(IntervalIndexType intervalIdx,const ReactionLocation& location,pgsTypes::LiveLoadType llType,
                                 pgsTypes::BridgeAnalysisType bat,bool bIncludeImpact,bool bIncludeLLDF, 
                                 Float64* pRmin,Float64* pRmax,Float64* pTmin,Float64* pTmax,
@@ -517,6 +520,7 @@ private:
    void GetLinearLoadPointsOfInterest(const CSegmentKey& segmentKey, PoiList* pvPoi) const;
 
    REACTION GetBearingReaction(IntervalIndexType intervalIdx, pgsTypes::ProductForceType pfType, SupportIDType supportID, const CGirderKey& girderKey, pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const;
+   REACTION GetBearingReaction(IntervalIndexType intervalIdx, const CComBSTR& bstrLoadGroup, SupportIDType supportID, const CGirderKey& girderKey, pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const;
 
 #if defined _DEBUG
    void VerifyAnalysisType() const;

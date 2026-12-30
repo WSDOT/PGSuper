@@ -417,6 +417,96 @@ namespace PGSuperUnitTests
          Assert::AreEqual(W, left + right, 0.001 * W);
       }
 
+      // The reactions of the load combinations CR, SH and RE are those of the one product load that they consist of
+      TEST_METHOD(ReactionsOfTimeDependentCombinations_AreThoseOfTheirProductLoads)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         GET_IFACE2(session.GetBroker(), IReactions, pReactions);
+         GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         const CGirderKey girderKey(0, 0);
+         const IntervalIndexType lastIntervalIdx = pIntervals->GetIntervalCount() - 1;
+         const std::pair<LoadingCombinationType, pgsTypes::ProductForceType> cases[]{ {lcCR, pgsTypes::pftCreep}, {lcSH, pgsTypes::pftShrinkage}, {lcRE, pgsTypes::pftRelaxation} };
+         Float64 largest = 0;
+         for (const auto& [combo, pfType] : cases)
+         {
+            for (PierIndexType pierIdx = 0; pierIdx < pBridge->GetPierCount(); pierIdx++)
+            {
+               for (const auto resultsType : { rtIncremental, rtCumulative })
+               {
+                  const auto product = pReactions->GetReaction(girderKey, pierIdx, pgsTypes::stPier, lastIntervalIdx, pfType, pgsTypes::ContinuousSpan, resultsType);
+                  const auto combined = pReactions->GetReaction(girderKey, pierIdx, pgsTypes::stPier, lastIntervalIdx, combo, pgsTypes::ContinuousSpan, resultsType);
+                  const auto text = std::to_wstring(combo) + L", pier " + std::to_wstring(pierIdx) + L", " + std::to_wstring(resultsType) + L": product " + std::to_wstring(product.Fy) + L", combination " + std::to_wstring(combined.Fy);
+                  Logger::WriteMessage(text.c_str());
+                  Assert::AreEqual(product.Fy, combined.Fy, 0.001, text.c_str());
+                  Assert::AreEqual(product.Mz, combined.Mz, 0.001, text.c_str());
+                  if (resultsType == rtCumulative) largest = (std::max)(largest, fabs(product.Fy));
+               }
+            }
+         }
+         Assert::IsTrue(1.0 < largest, L"the test needs restraint reactions"); // N
+      }
+
+      // A limit state reaction is the factored sum of the reactions of its load combinations. In a time-step analysis these include
+      // creep, shrinkage and relaxation. The bearing at an abutment, or at an interior pier of a spliced girder, has the reaction of the pier.
+      TEST_METHOD(LimitStateReactions_IncludeTimeDependentCombinations)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         GET_IFACE2(session.GetBroker(), IReactions, pReactions);
+         GET_IFACE2(session.GetBroker(), IBearingDesign, pBearings);
+         GET_IFACE2(session.GetBroker(), ILimitStateForces, pLimitStates);
+         GET_IFACE2(session.GetBroker(), ILoadFactors, pLoadFactors);
+         GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         const CGirderKey girderKey(0, 0);
+         const auto bat = pgsTypes::ContinuousSpan;
+         const IntervalIndexType intervalIdx = pIntervals->GetLiveLoadInterval() - 1; // no live load yet
+         const PierIndexType nPiers = pBridge->GetPierCount();
+         const CLoadFactors* pFactors = pLoadFactors->GetLoadFactors();
+
+         for (PierIndexType pierIdx = 0; pierIdx < nPiers; pierIdx++)
+         {
+            ReactionLocation location;
+            location.PierIdx = pierIdx;
+            location.GirderKey = girderKey;
+            location.Face = pierIdx == 0 ? rftAhead : (pierIdx == nPiers - 1 ? rftBack : rftMid);
+
+            std::map<LoadingCombinationType, Float64> R;
+            for (const auto combo : { lcDC, lcDW, lcCR, lcSH, lcRE, lcPS })
+            {
+               const auto text = L"pier " + std::to_wstring(pierIdx) + L", combination " + std::to_wstring(combo);
+               for (const auto resultsType : { rtIncremental, rtCumulative })
+               {
+                  R[combo] = pReactions->GetReaction(girderKey, pierIdx, pgsTypes::stPier, intervalIdx, combo, bat, resultsType).Fy;
+                  Assert::AreEqual(R[combo], pBearings->GetBearingCombinedReaction(intervalIdx, location, combo, bat, resultsType), 0.01, text.c_str());
+               }
+            }
+            Assert::IsTrue(100.0 < fabs(R[lcCR]) + fabs(R[lcSH]), L"the test needs restraint reactions"); // N
+
+            for (const auto limitState : { pgsTypes::ServiceI, pgsTypes::StrengthI })
+            {
+               Float64 DCmin, DCmax, DWmin, DWmax, CRmin, CRmax, SHmin, SHmax, REmin, REmax, PSmin, PSmax;
+               pFactors->GetDC(limitState, &DCmin, &DCmax);
+               pFactors->GetDW(limitState, &DWmin, &DWmax);
+               pFactors->GetCR(limitState, &CRmin, &CRmax);
+               pFactors->GetSH(limitState, &SHmin, &SHmax);
+               pFactors->GetRE(limitState, &REmin, &REmax);
+               pFactors->GetPS(limitState, &PSmin, &PSmax);
+               const Float64 expected = DCmax * R[lcDC] + DWmax * R[lcDW] + CRmax * R[lcCR] + SHmax * R[lcSH] + REmax * R[lcRE] + PSmax * R[lcPS];
+
+               const auto text = L"pier " + std::to_wstring(pierIdx) + L", limit state " + std::to_wstring(limitState);
+               Float64 Rmin, Rmax;
+               pLimitStates->GetLSReaction(intervalIdx, limitState, pierIdx, girderKey, bat, true, &Rmin, &Rmax);
+               Assert::AreEqual(expected, Rmax, 1.0, text.c_str());
+
+               Float64 bearingMin, bearingMax;
+               pBearings->GetBearingLimitStateReaction(intervalIdx, location, limitState, bat, true, &bearingMin, &bearingMax);
+               Assert::AreEqual(Rmin, bearingMin, 1.0, text.c_str());
+               Assert::AreEqual(Rmax, bearingMax, 1.0, text.c_str());
+            }
+         }
+      }
+
       // A load that can't be created is never left out without notice
       TEST_METHOD(ExternalLoads_ThatCantBeCreated_AreRefused)
       {
