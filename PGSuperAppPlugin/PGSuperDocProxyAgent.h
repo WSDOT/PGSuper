@@ -367,6 +367,7 @@ private:
    void RemoveAcceleratorKeys();
 
    void CreateStatusBar();
+   void AddInputWindows(); // for the items of the Status Center
    void ResetStatusBar();
 
    CBridgeModelViewChildFrame* GetBridgeModelViewFrame();

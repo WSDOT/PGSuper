@@ -40,6 +40,7 @@
 #include <LRFD/LiveLoadDistributionFactorBase.h>
 #include <Units/Units.h>
 #include <System/LogSinks.h>
+#include <EAF/EAFStatusCenter.h>
 #include <AgentTools.h>
 #include <algorithm>
 #include <filesystem>
@@ -675,6 +676,96 @@ namespace PGSuperUnitTests
             GET_IFACE2(session.GetBroker(), IFabricationOptimization, pFabrication);
             Assert::IsTrue(pFabrication->GetFabricationOptimizationDetails(Segment).has_value());
          }
+      }
+
+      // The choices of an engineer when the distribution factor equations can't be used for a bridge, without a window
+      TEST_METHOD(DistributionFactorsOutOfRange_CanBeResolved)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         auto pBroker = session.GetBroker();
+         GET_IFACE2(pBroker, IBridgeDescription, pBridge);
+         GET_IFACE2(pBroker, ILiveLoads, pLiveLoads);
+         GET_IFACE2(pBroker, ILiveLoadDistributionFactors, pLLDF);
+         GET_IFACE2(pBroker, IDistributionFactorInput, pInput);
+         GET_IFACE2(pBroker, IEAFStatusCenter, pStatusCenter);
+         const CSpanKey span(0, 1);
+         const auto getFactor = [&] { return pLLDF->GetMomentDistFactor(span, pgsTypes::StrengthI); };
+
+         // the equations are for spans up to 240 ft
+         pInput->SetMethod(pgsTypes::Calculated, WBFL::LRFD::RangeOfApplicabilityAction::Enforce);
+         pBridge->SetSpanLength(0, WBFL::Units::ConvertToSysUnits(250.0, WBFL::Units::Measure::Feet));
+         const auto findItem = [&]() -> StatusItemIDType
+         {
+            for (auto id : pStatusCenter->GetItems()) if (pStatusCenter->GetEntry(id).Finding.Rule == _T("PGS.LiveLoad.RangeOfApplicability")) return id;
+            return INVALID_ID;
+         };
+         const auto makeItem = [&]
+         {
+            Assert::ExpectException<PGS::XUnwind>([&] { getFactor(); });
+            const auto id = findItem();
+            Assert::IsTrue(id != INVALID_ID, L"the factors can't be calculated");
+            return id;
+         };
+
+         auto id = makeItem();
+         const auto entry = pStatusCenter->GetEntry(id);
+         Assert::AreEqual(size_t(4), entry.Resolutions.size());
+         Assert::IsTrue(entry.Finding.Message.find(_T("for the following reason")) != std::_tstring::npos, entry.Finding.Message.c_str());
+         Assert::IsFalse(pStatusCenter->CanRemove(id));
+
+         // the lever rule, and Undo puts everything back
+         const auto txnCount = session.GetTxnManager().GetTxnCount();
+         pStatusCenter->Resolve(id, _T("LeverRule"));
+         Assert::AreEqual(txnCount + 1, session.GetTxnManager().GetTxnCount(), L"one step");
+         Assert::IsTrue(findItem() == INVALID_ID, L"the agent removed the item");
+         const auto leverRule = getFactor();
+         session.GetTxnManager().Undo();
+         id = makeItem();
+
+         // the values are calculated without a change of the project
+         const auto table = pInput->Calculate(pgsTypes::LeverRule, WBFL::LRFD::RangeOfApplicabilityAction::Ignore);
+         Assert::IsTrue(pgsTypes::Calculated == pBridge->GetBridgeDescription()->GetDistributionFactorMethod());
+         Assert::IsTrue(WBFL::LRFD::RangeOfApplicabilityAction::Enforce == pLiveLoads->GetRangeOfApplicabilityAction());
+         const auto row = std::ranges::find_if(table.Spans, [&](const auto& r) { return r.Span == span; });
+         Assert::AreEqual(leverRule, row->PositiveMoment.Strength, 0.00005);
+
+         // entered factors, filled in with the lever rule
+         id = makeItem();
+         pStatusCenter->Resolve(id, _T("DirectInput"), { { _T("fill"), _T("LeverRule") } });
+         Assert::IsTrue(pgsTypes::DirectlyInput == pBridge->GetBridgeDescription()->GetDistributionFactorMethod());
+         Assert::AreEqual(row->PositiveMoment.Strength, getFactor());
+         session.GetTxnManager().Undo();
+
+         // one value for all
+         id = makeItem();
+         Assert::ExpectException<PGS::XInput>([&] { pStatusCenter->Resolve(id, _T("DirectInput"), { { _T("fill"), _T("OneValue") } }); });
+         Assert::ExpectException<PGS::XInput>([&] { pStatusCenter->Resolve(id, _T("DirectInput"), { { _T("fill"), _T("OneValue") }, { _T("value"), _T("-1") } }); });
+         Assert::IsTrue(pgsTypes::Calculated == pBridge->GetBridgeDescription()->GetDistributionFactorMethod(), L"nothing changed");
+         pStatusCenter->Resolve(id, _T("DirectInput"), { { _T("fill"), _T("OneValue") }, { _T("value"), _T("0.65") } });
+         Assert::AreEqual(0.65, getFactor());
+         Assert::AreEqual(0.65, pLLDF->GetShearDistFactor(span, pgsTypes::FatigueI));
+         session.GetTxnManager().Undo();
+
+         // the equations, with and without the lever rule
+         for (auto resolution : { _T("IgnoreLimits"), _T("LeverRuleOutsideLimits") })
+         {
+            pStatusCenter->Resolve(makeItem(), resolution);
+            Assert::IsTrue(0 < getFactor());
+            session.GetTxnManager().Undo();
+         }
+      }
+
+      TEST_METHOD(DistributionFactorRows_OfGirdersThatDontExist_AreRemoved)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         GET_IFACE2(session.GetBroker(), IDistributionFactorInput, pInput);
+         DistributionFactorTable rows;
+         rows.Spans = { { CSpanKey(0, 99) }, { CSpanKey(0, 1) } }; // the first one used to shift the factors of the others by one row
+         const auto table = pInput->Calculate(pgsTypes::LeverRule, WBFL::LRFD::RangeOfApplicabilityAction::Ignore, rows);
+         Assert::AreEqual(size_t(1), table.Spans.size());
+         Assert::AreEqual(GirderIndexType(1), table.Spans.front().Span.girderIndex);
+         Assert::IsTrue(0 < table.Spans.front().Shear.Fatigue);
+         Assert::ExpectException<PGS::XInput>([&] { pInput->Enter(rows); });
       }
    };
 }

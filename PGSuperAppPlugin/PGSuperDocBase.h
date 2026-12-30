@@ -181,7 +181,8 @@ public:
    void UpdateProjectCriteriaIndicator();
    void UpdateAnalysisTypeStatusIndicator();
    void OnLoadsLldf();
-   void OnLoadsLldf(pgsTypes::DistributionFactorMethod method,WBFL::LRFD::RangeOfApplicabilityAction roaAction);
+   void OnLoadsLldf(pgsTypes::DistributionFactorMethod method,WBFL::LRFD::RangeOfApplicabilityAction roaAction, bool bFill = false);
+   void EnterLldf(); // direct input, after the user has chosen how to fill in the factors
    void OnLiveLoads();
 
    BOOL GetStatusBarMessageString(UINT nID,CString& rMessage) const override;

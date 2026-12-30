@@ -70,3 +70,17 @@ Select *View > Show Status Center* to open the Status Center window.
 > TIP: The Status Center can also be opened by pressing the status indicator on the toolbar or double clicking on the status indicator on the status bar.
 
 The Status Center window lists all the posted status items. Double click on a status item to get more information and possible remedies.
+
+When there are remedies, they are listed below the message. Select one to read what it does, and press *Apply* to make the change. You can use *Undo* to go back. If the item is about a certain part of the input, *Go to input* opens the window with that input.
+
+You can remove informational messages and warnings with the *Remove* button. Errors stay in the Status Center until their cause is corrected.
+
+### Live Load Distribution Factors
+If the bridge is outside of the range of applicability of the LRFD distribution factor equations, you have these choices:
+
+Choice | What it does
+-------|-------------
+Use the equations and ignore the limits | The equations are used for this bridge although it is outside of their range. You must decide if the results can be used
+Use the lever rule where a limit is exceeded | The equations are used, and the lever rule where the bridge is outside of their range
+Use the lever rule for all distribution factors | The equations aren't used
+Enter the distribution factors | You enter the factors, for example from a refined analysis. You can fill in the values with one of the methods above, or with one value, and change them before you press OK. Entered factors don't change when you change the bridge

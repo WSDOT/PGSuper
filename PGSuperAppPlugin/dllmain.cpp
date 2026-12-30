@@ -28,6 +28,7 @@
 #include "PGSuperApp.h"
 
 #include <initguid.h>
+#include <EAF\EAFInputWindows.h>
 #include <EAF\ApplicationComponentInfo.h>
 #include <EAF\EAFUIIntegration.h>
 #include <BridgeLinkCATID.h>

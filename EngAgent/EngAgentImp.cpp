@@ -40,6 +40,8 @@
 #include <IFace\GirderHandlingSpecCriteria.h>
 
 #include <PgsExt\StatusItem.h>
+#include <PgsExt\DistributionFactorStatus.h>
+#include "DistributionFactorInput.h"
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\GirderLabel.h>
 #include <PsgLib\LoadFactors.h>
@@ -266,7 +268,7 @@ void CEngAgentImp::ValidateLiveLoadDistributionFactors(const CGirderKey& girderK
          GET_IFACE(IEAFStatusCenter,pStatusCenter);
          std::_tstring str(_T("Live Load Distribution Factors were User-Input."));
 
-         pStatusCenter->Add(std::make_shared<pgsLldfWarningStatusItem>(m_StatusGroupID, m_scidLldfWarning, str.c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateDistributionFactorWarning(str));
       }
       else
       {
@@ -274,7 +276,7 @@ void CEngAgentImp::ValidateLiveLoadDistributionFactors(const CGirderKey& girderK
          {
             GET_IFACE(IEAFStatusCenter,pStatusCenter);
             std::_tstring str(_T("All Live Load Distribution Factors are computed using the Lever Rule."));
-            pStatusCenter->Add(std::make_shared<pgsLldfWarningStatusItem>(m_StatusGroupID, m_scidLldfWarning, str.c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateDistributionFactorWarning(str));
          }
          else
          {
@@ -284,13 +286,13 @@ void CEngAgentImp::ValidateLiveLoadDistributionFactors(const CGirderKey& girderK
             {
                GET_IFACE(IEAFStatusCenter,pStatusCenter);
                std::_tstring str(_T("Ranges of Applicability for Live Load Distribution Factor Equations have been ignored."));
-               pStatusCenter->Add(std::make_shared<pgsLldfWarningStatusItem>(m_StatusGroupID, m_scidLldfWarning, str.c_str()));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateDistributionFactorWarning(str));
             }
             else if (action == WBFL::LRFD::RangeOfApplicabilityAction::IgnoreUseLeverRule)
             {
                GET_IFACE(IEAFStatusCenter,pStatusCenter);
                std::_tstring str(_T("The Lever Rule has been used for all cases where Ranges of Applicability for Live Load Distribution Factor Equations are exceeded. Otherwise, factors are computed using the Equations."));
-               pStatusCenter->Add(std::make_shared<pgsLldfWarningStatusItem>(m_StatusGroupID, m_scidLldfWarning, str.c_str()));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateDistributionFactorWarning(str));
             }
          }
       }
@@ -902,6 +904,7 @@ bool CEngAgentImp::RegisterInterfaces()
    REGISTER_INTERFACE(ICrackedSection);
    REGISTER_INTERFACE(IBearingDesignParameters);
    REGISTER_INTERFACE(IHorizontalTensionTieChecks);
+   REGISTER_INTERFACE(IDistributionFactorInput);
 
    return true;
 }
@@ -924,9 +927,7 @@ bool CEngAgentImp::Init()
    // register the callback ID's we will be using
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
    m_scidUnknown                = pStatusCenter->RegisterCallback( std::make_shared<pgsUnknownErrorStatusCallback>() );
-   m_scidRefinedAnalysis        = pStatusCenter->RegisterCallback( std::make_shared<pgsRefinedAnalysisStatusCallback>() );
    m_scidBridgeDescriptionError = pStatusCenter->RegisterCallback( std::make_shared<pgsBridgeDescriptionStatusCallback>(WBFL::EAF::StatusSeverityType::Error));
-   m_scidLldfWarning            = pStatusCenter->RegisterCallback( std::make_shared<pgsLldfWarningStatusCallback>() );
    m_scidBearingStrainWarning  = pStatusCenter->RegisterCallback(std::make_shared<WBFL::EAF::StatusItemCallback>(WBFL::EAF::StatusSeverityType::Warning));
 
    //
@@ -2233,7 +2234,7 @@ Int32 CEngAgentImp::CheckCurvatureRequirements(const pgsPointOfInterest& poi) co
          os << _T("A refined method of analysis is required for this bridge") << std::endl;
 
          GET_IFACE(IEAFStatusCenter,pStatusCenter);
-         pStatusCenter->Add(std::make_shared<pgsRefinedAnalysisStatusItem>(m_StatusGroupID, m_scidRefinedAnalysis, os.str().c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateRefinedAnalysisStatus(m_pBroker, os.str()));
 
          os << _T("See Status Center for Details") << std::endl;
          PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
@@ -2325,7 +2326,7 @@ Int32 CEngAgentImp::CheckGirderStiffnessRequirements(const pgsPointOfInterest& p
          os << _T("Minimum stiffness ratio permitted by the Project Criteria = ") << (LPCTSTR)FormatScalar(minStiffnessRatio,pDisplayUnits->GetScalarFormat()) << std::endl;
          os << _T("A refined method of analysis is required for this bridge") << std::endl;
 
-         pStatusCenter->Add(std::make_shared<pgsRefinedAnalysisStatusItem>(m_StatusGroupID, m_scidRefinedAnalysis, os.str().c_str()));
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateRefinedAnalysisStatus(m_pBroker, os.str()));
 
          os << _T("See Status Center for Details") << std::endl;
          PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
@@ -2417,7 +2418,7 @@ Int32 CEngAgentImp::CheckParallelGirderRequirements(const pgsPointOfInterest& po
             os << _T("Maximum angular difference permitted the Project Criteria = ") << (LPCTSTR)FormatDimension(maxAllowableAngle,pDisplayUnits->GetAngleUnit(),true) << std::endl;
             os << _T("A refined method of analysis is required for this bridge.") << std::endl;
 
-            pStatusCenter->Add(std::make_shared<pgsRefinedAnalysisStatusItem>(m_StatusGroupID, m_scidRefinedAnalysis, os.str().c_str()));
+            pStatusCenter->Post(m_StatusGroupID, PGS::CreateRefinedAnalysisStatus(m_pBroker, os.str()));
 
             os << _T("See Status Center for Details") << std::endl;
             PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
@@ -4156,4 +4157,31 @@ HRESULT CEngAgentImp::OnLossParametersChanged()
 {
    InvalidateAll();
    return S_OK;
+}
+
+//////////////////////////////////////////////////////////////////////////////////////////
+// IDistributionFactorInput
+DistributionFactorTable CEngAgentImp::GetAllRows() const
+{
+   return PGS::DistributionFactorInput::GetAllRows(m_pBroker);
+}
+
+DistributionFactorTable CEngAgentImp::Calculate(pgsTypes::DistributionFactorMethod method, WBFL::LRFD::RangeOfApplicabilityAction action) const
+{
+   return PGS::DistributionFactorInput::Calculate(m_pBroker, method, action, PGS::DistributionFactorInput::GetAllRows(m_pBroker));
+}
+
+DistributionFactorTable CEngAgentImp::Calculate(pgsTypes::DistributionFactorMethod method, WBFL::LRFD::RangeOfApplicabilityAction action, DistributionFactorTable rows) const
+{
+   return PGS::DistributionFactorInput::Calculate(m_pBroker, method, action, std::move(rows));
+}
+
+void CEngAgentImp::Enter(const DistributionFactorTable& factors)
+{
+   PGS::DistributionFactorInput::Enter(m_pBroker, factors);
+}
+
+void CEngAgentImp::SetMethod(pgsTypes::DistributionFactorMethod method, WBFL::LRFD::RangeOfApplicabilityAction action)
+{
+   PGS::DistributionFactorInput::SetMethod(m_pBroker, method, action);
 }

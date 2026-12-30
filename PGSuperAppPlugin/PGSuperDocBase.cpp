@@ -3694,7 +3694,12 @@ void CPGSDocBase::OnLoadsLldf()
    OnLoadsLldf(method,roaAction);
 }
 
-void CPGSDocBase::OnLoadsLldf(pgsTypes::DistributionFactorMethod method,WBFL::LRFD::RangeOfApplicabilityAction roaAction) 
+void CPGSDocBase::EnterLldf()
+{
+   OnLoadsLldf(pgsTypes::DirectlyInput, WBFL::LRFD::RangeOfApplicabilityAction::Ignore, true);
+}
+
+void CPGSDocBase::OnLoadsLldf(pgsTypes::DistributionFactorMethod method,WBFL::LRFD::RangeOfApplicabilityAction roaAction, bool bFill)
 {
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
 
@@ -3706,6 +3711,7 @@ void CPGSDocBase::OnLoadsLldf(pgsTypes::DistributionFactorMethod method,WBFL::LR
    dlg.m_BridgeDesc.SetDistributionFactorMethod(method);
    dlg.m_RangeOfApplicabilityAction = roaAction;
    dlg.m_pBroker = m_pBroker;
+   dlg.m_bFill = bFill;
 
    if ( dlg.DoModal() == IDOK )
    {

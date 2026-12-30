@@ -23,6 +23,7 @@
 #include <PgsExt\PgsExtLib.h>
 
 #include <initguid.h>
+#include <IFace\DistributionFactors.h>
 
 #include <EAF\EAFStatusCenter.h>
 #include <EAF\EAFDisplayUnits.h>

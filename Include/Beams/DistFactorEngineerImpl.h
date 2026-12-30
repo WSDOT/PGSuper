@@ -35,6 +35,7 @@
 
 #include <PsgLib\PGSExceptions.h>
 #include <PgsExt\StatusItem.h>
+#include <PgsExt\DistributionFactorStatus.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <psgLib/LiveLoadDistributionCriteria.h>
 #include <psgLib/SpecLibraryEntry.h>
@@ -86,8 +87,6 @@ namespace PGS
          DistFactorEngineerImpl(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID) : 
             DistFactorEngineer(pBroker,statusGroupID)
          {
-            GET_IFACE2(pBroker.lock(), IEAFStatusCenter, pStatusCenter);
-            m_scidRefinedAnalysis = pStatusCenter->RegisterCallback(std::make_shared<pgsRefinedAnalysisStatusCallback>());
          }
          virtual ~DistFactorEngineerImpl() = default;
 
@@ -104,8 +103,6 @@ namespace PGS
          enum class DFParam { PierLeft, PierRight, Span, Reaction };
 
       protected:
-         StatusCallbackIDType m_scidRefinedAnalysis;
-
          struct PIERDETAILS : T
          {
             // Distribution factors for negative moment over pier
@@ -578,16 +575,15 @@ namespace PGS
       template <class T>
       void DistFactorEngineerImpl<T>::HandleRangeOfApplicabilityError(const WBFL::LRFD::XRangeOfApplicability& e)
       {
-         GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
-
-         LPCTSTR msg = _T("Live Load Distribution Factors could not be calculated");
-         pStatusCenter->Add(std::make_shared<pgsRefinedAnalysisStatusItem>(m_StatusGroupID, m_scidRefinedAnalysis, msg));
-
          std::_tostringstream os;
          std::_tstring errmsg = e.GetReasonText();
          os << _T("Live Load Distribution Factors could not be calculated for the following reason") << std::endl;
          os << errmsg << std::endl;
          os << _T("A refined method of analysis is required for this bridge") << std::endl;
+
+         GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
+         pStatusCenter->Post(m_StatusGroupID, PGS::CreateRefinedAnalysisStatus(GetBroker(), os.str()));
+
          os << _T("See Status Center for Details");
          PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
       }

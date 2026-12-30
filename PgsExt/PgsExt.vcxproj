@@ -279,6 +279,7 @@
     <ClCompile Include="SpanGirderRelatedStatusItem.cpp" />
     <ClCompile Include="SplittingCheckArtifact.cpp" />
     <ClCompile Include="StabilityAnalysisPoint.cpp" />
+    <ClCompile Include="DistributionFactorStatus.cpp" />
     <ClCompile Include="StatusItem.cpp" />
     <ClCompile Include="StirrupCheckArtifact.cpp" />
     <ClCompile Include="StirrupCheckAtPoisArtifact.cpp" />
@@ -366,6 +367,7 @@
     <ClInclude Include="..\Include\PgsExt\SpanGirderRelatedStatusItem.h" />
     <ClInclude Include="..\Include\PgsExt\SplittingCheckArtifact.h" />
     <ClInclude Include="..\Include\PgsExt\StabilityAnalysisPoint.h" />
+    <ClInclude Include="..\Include\PgsExt\DistributionFactorStatus.h" />
     <ClInclude Include="..\Include\PgsExt\StatusItem.h" />
     <ClInclude Include="..\Include\PgsExt\StirrupCheckArtifact.h" />
     <ClInclude Include="..\Include\PgsExt\StirrupCheckAtPoisArtifact.h" />

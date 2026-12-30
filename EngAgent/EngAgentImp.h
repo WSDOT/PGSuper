@@ -133,7 +133,8 @@ class CEngAgentImp : public WBFL::EAF::Agent,
    public IEnvironmentEventSink,
    public ILossParametersEventSink,
    public ICrackedSection,
-   public IHorizontalTensionTieChecks
+   public IHorizontalTensionTieChecks,
+   public IDistributionFactorInput
 {
 public:
    CEngAgentImp();
@@ -142,11 +143,16 @@ public:
    {
    }
 
+   // IDistributionFactorInput
+   DistributionFactorTable GetAllRows() const override;
+   DistributionFactorTable Calculate(pgsTypes::DistributionFactorMethod method, WBFL::LRFD::RangeOfApplicabilityAction action) const override;
+   DistributionFactorTable Calculate(pgsTypes::DistributionFactorMethod method, WBFL::LRFD::RangeOfApplicabilityAction action, DistributionFactorTable rows) const override;
+   void Enter(const DistributionFactorTable& factors) override;
+   void SetMethod(pgsTypes::DistributionFactorMethod method, WBFL::LRFD::RangeOfApplicabilityAction action) override;
+
    // callback id's
    StatusCallbackIDType m_scidUnknown;
-   StatusCallbackIDType m_scidRefinedAnalysis;
    StatusCallbackIDType m_scidBridgeDescriptionError;
-   StatusCallbackIDType m_scidLldfWarning;
    StatusCallbackIDType m_scidBearingStrainWarning;
 
 // IAgent

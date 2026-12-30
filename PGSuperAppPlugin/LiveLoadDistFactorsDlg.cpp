@@ -253,6 +253,8 @@ BOOL CLiveLoadDistFactorsDlg::OnInitDialog()
 
    OnMethod();
 
+   if (m_bFill) PostMessage(WM_COMMAND, MAKEWPARAM(IDC_LLDF_FILL2, BN_CLICKED), (LPARAM)GetDlgItem(IDC_LLDF_FILL2)->GetSafeHwnd()); // after this window is shown
+
 	return TRUE;  // return TRUE unless you set the focus to a control
 	              // EXCEPTION: OCX Property Pages should return FALSE
 }
@@ -327,131 +329,40 @@ void CLiveLoadDistFactorsDlg::OnBnClickedLldfFillButton()
       else
       {
          // Computed either by lever rule or LRFD
-         GET_IFACE(IBridgeDescription,pIBridgeDesc);
-         GET_IFACE(ILiveLoadDistributionFactors,pLLDF);
-         GET_IFACE_NOCHECK(ILiveLoads,pLiveLoads);
-         GET_IFACE(IEAFProgress,pProgress);
-         GET_IFACE(IProjectEdit, pProjectEdit);
+         DistributionFactorTable rows;
+         for (const auto& spanKey : spans) rows.Spans.push_back({ spanKey });
+         for (const auto& pg : piers) rows.Piers.push_back({ pg.Pier, pg.Girder });
 
          // This can take some time.
+         GET_IFACE(IEAFProgress,pProgress);
          WBFL::EAF::AutoProgress ap(pProgress,0);
          pProgress->UpdateMessage(_T("Computing Distribution Factors..."));
 
-         // The project has the method while the factors are computed, and is put back after that. The dialog keeps the values.
-         const auto useMethod = [&]
-         {
-            pIBridgeDesc->SetLiveLoadDistributionFactorMethod(method);
-
-            if (method==pgsTypes::Calculated)
-            {
-               pLiveLoads->SetRangeOfApplicabilityAction(dlg.GetRangeOfApplicabilityAction());
-            }
-         };
-
-         const auto compute = [&]
-         {
-            // First store all factors locally, then set them if we don't throw
-            std::vector<SpanLLDF> span_lldfs;
-
-            // Girders first
-            for (SpanKeyIterator sit=spans.begin(); sit!=spans.end(); sit++)
-            {
-               const CSpanKey& spanKey = *sit;
-               const CSpanData2* pSpan = m_BridgeDesc.GetSpan(spanKey.spanIndex);
-               const CGirderGroupData* pGroup = m_BridgeDesc.GetGirderGroup(pSpan);
-               GirderIndexType nGirders = pGroup->GetGirderCount();
-               if(spanKey.girderIndex < nGirders)
-               {
-                  SpanLLDF lldf;
-                  lldf.sgNMService= pLLDF->GetNegMomentDistFactor(spanKey, pgsTypes::ServiceI );
-                  lldf.sgPMService= pLLDF->GetMomentDistFactor(spanKey, pgsTypes::ServiceI );
-                  lldf.sgVService = pLLDF->GetShearDistFactor(spanKey, pgsTypes::ServiceI );
-                  lldf.sgNMFatigue= pLLDF->GetNegMomentDistFactor(spanKey, pgsTypes::FatigueI );
-                  lldf.sgPMFatigue= pLLDF->GetMomentDistFactor(spanKey, pgsTypes::FatigueI );
-                  lldf.sgVFatigue = pLLDF->GetShearDistFactor(spanKey, pgsTypes::FatigueI );
-
-                  span_lldfs.push_back(lldf);
-               }
-            }
-
-            // Piers
-            GirderIndexType npiers = m_BridgeDesc.GetPierCount();
-
-            std::vector<PierLLDF> pier_lldfs;
-
-            for (PierGirderIterator sit=piers.begin(); sit!=piers.end(); sit++)
-            {
-               const PierGirderType& pg = *sit;
-               const CPierData2* pPier = m_BridgeDesc.GetPier(pg.Pier);
-
-               // User-defined pier lldf's have no concept of ahead and back spans, so
-               // use max distribution factors from ahead and back spans
-               PierLLDF lldf_Back, lldf_Ahead;
-
-               const CSpanData2* pSpanBack  = pPier->GetSpan(pgsTypes::Back);
-               GirderIndexType nGirdersBack = INVALID_INDEX;
-               if ( pSpanBack )
-               {
-                  const CGirderGroupData* pGroup = m_BridgeDesc.GetGirderGroup(pSpanBack);
-                  nGirdersBack = pGroup->GetGirderCount();
-
-               }
-
-               const CSpanData2* pSpanAhead = pPier->GetSpan(pgsTypes::Ahead);
-               GirderIndexType nGirdersAhead = INVALID_INDEX;
-               if ( pSpanAhead )
-               {
-                  const CGirderGroupData* pGroup = m_BridgeDesc.GetGirderGroup(pSpanAhead);
-                  nGirdersAhead = pGroup->GetGirderCount();
-               }
-
-               if( pSpanBack != nullptr && pg.Girder < nGirdersBack)
-               {
-                  lldf_Back.pgNMService= pLLDF->GetNegMomentDistFactorAtPier(pg.Pier, pg.Girder, pgsTypes::ServiceI,pgsTypes::Back);
-                  lldf_Back.pgNMFatigue= pLLDF->GetNegMomentDistFactorAtPier(pg.Pier, pg.Girder, pgsTypes::FatigueI,pgsTypes::Back);
-               }
-
-               if( pSpanAhead != nullptr && pg.Girder < nGirdersAhead)
-               {
-                  lldf_Ahead.pgNMService= pLLDF->GetNegMomentDistFactorAtPier(pg.Pier, pg.Girder, pgsTypes::ServiceI,pgsTypes::Ahead);
-                  lldf_Ahead.pgNMFatigue= pLLDF->GetNegMomentDistFactorAtPier(pg.Pier, pg.Girder, pgsTypes::FatigueI,pgsTypes::Ahead);
-               }
-
-               PierLLDF lldf;
-               lldf.pgNMService= Max(lldf_Back.pgNMService, lldf_Ahead.pgNMService);
-               lldf.pgNMFatigue= Max(lldf_Back.pgNMFatigue, lldf_Ahead.pgNMFatigue);
-
-               pier_lldfs.push_back(lldf);
-
-            }
-
-            // Now that we've safely computed values, put them into the grids.
-            int icnt=0;
-            // Girders
-            for (SpanKeyIterator sit=spans.begin(); sit!=spans.end(); sit++)
-            {
-               const CSpanKey& spanKey = *sit;
-               CLLDFGrid* pGrid = m_GirderGrids[spanKey.spanIndex].get();
-               pGrid->SetGirderLLDF( spanKey.girderIndex, span_lldfs[icnt] );
-
-               icnt++;
-            }
-
-            // Piers
-            icnt = 0;
-            for (PierGirderIterator sit=piers.begin(); sit!=piers.end(); sit++)
-            {
-               const PierGirderType& sg = *sit;
-               CLLDFPierGrid* pGrid = m_PierGrids[sg.Pier].get();
-               pGrid->SetGirderLLDF( sg.Girder, pier_lldfs[icnt] );
-
-               icnt++;
-            }
-         };
-
          try
          {
-            pProjectEdit->TryOut(useMethod, compute);
+            // The project isn't changed. The grids keep the values. Rows of girders that a span doesn't have are gone after this.
+            GET_IFACE(IDistributionFactorInput,pInput);
+            rows = pInput->Calculate(method, dlg.GetRangeOfApplicabilityAction(), std::move(rows));
+
+            for (const auto& row : rows.Spans)
+            {
+               SpanLLDF lldf;
+               lldf.sgPMService = row.PositiveMoment.Strength;
+               lldf.sgNMService = row.NegativeMoment.Strength;
+               lldf.sgVService  = row.Shear.Strength;
+               lldf.sgPMFatigue = row.PositiveMoment.Fatigue;
+               lldf.sgNMFatigue = row.NegativeMoment.Fatigue;
+               lldf.sgVFatigue  = row.Shear.Fatigue;
+               m_GirderGrids[row.Span.spanIndex]->SetGirderLLDF(row.Span.girderIndex, lldf);
+            }
+
+            for (const auto& row : rows.Piers)
+            {
+               PierLLDF lldf;
+               lldf.pgNMService = row.NegativeMoment.Strength;
+               lldf.pgNMFatigue = row.NegativeMoment.Fatigue;
+               m_PierGrids[row.Pier]->SetGirderLLDF(row.Girder, lldf);
+            }
          }
          catch (const WBFL::EAF::XUnwind& e)
          {

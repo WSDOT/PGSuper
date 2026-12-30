@@ -22,6 +22,8 @@
 
 #include "stdafx.h"
 #include "PGSuperDocProxyAgent.h"
+#include <EAF\EAFInputWindows.h>
+#include <PgsExt\DistributionFactorStatus.h>
 #include "PGSuperDoc.h"
 #include "PGSpliceDoc.h"
 
@@ -483,6 +485,7 @@ void CPGSuperDocProxyAgent::IntegrateWithUI(bool bIntegrate)
       CreateToolBars();
       CreateAcceleratorKeys();
       CreateStatusBar();
+      AddInputWindows();
    }
    else
    {
@@ -491,6 +494,15 @@ void CPGSuperDocProxyAgent::IntegrateWithUI(bool bIntegrate)
       RemoveToolBars();
       UnregisterViews();
    }
+}
+
+void CPGSuperDocProxyAgent::AddInputWindows()
+{
+   GET_IFACE(IEAFInputWindows,pWindows);
+   VERIFY(pWindows->AddInputWindow(PGS::DistributionFactorsPart, [this](const auto&) { m_pMyDocument->OnLoadsLldf(); }));
+
+   // The user sees the calculated factors, and can change them, before the project has them
+   VERIFY(pWindows->AddResolutionWindow(PGS::RangeOfApplicabilityRule, PGS::DirectInputResolution, [this](auto) { m_pMyDocument->EnterLldf(); }));
 }
 
 ////////////////////////////////////////////////////////////////////

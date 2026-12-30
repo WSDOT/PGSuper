@@ -78,6 +78,7 @@ public:
    CBridgeDescription2 m_BridgeDesc;
    WBFL::LRFD::RangeOfApplicabilityAction m_RangeOfApplicabilityAction;
    std::shared_ptr<WBFL::EAF::Broker> m_pBroker;
+   bool m_bFill = false; // true if the window starts with the choice of how to fill in the factors
 
 // Overrides
 	// ClassWizard generated virtual function overrides

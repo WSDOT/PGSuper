@@ -196,6 +196,7 @@
     <ClCompile Include="DesignLog.cpp" />
     <ClCompile Include="DevelopmentLengthEngineer.cpp" />
     <ClCompile Include="dllmain.cpp" />
+    <ClCompile Include="DistributionFactorInput.cpp" />
     <ClCompile Include="EngAgentImp.cpp" />
     <ClCompile Include="GirderHandlingChecker.cpp" />
     <ClCompile Include="GirderLiftingChecker.cpp" />
@@ -244,6 +245,7 @@
     <ClInclude Include="DesignLog.h" />
     <ClInclude Include="DevelopmentLengthEngineer.h" />
     <ClInclude Include="EngAgent.h" />
+    <ClInclude Include="DistributionFactorInput.h" />
     <ClInclude Include="EngAgentImp.h" />
     <ClInclude Include="GirderHandlingChecker.h" />
     <ClInclude Include="GirderLiftingChecker.h" />

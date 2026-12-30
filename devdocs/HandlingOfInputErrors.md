@@ -67,8 +67,8 @@ The Status Center dialog is a modeless dialog that can be access by double click
 
 The Status Center dialog contains a list box of status items. Each status item represents an issue with the current input data. Issues are listed in order of relative importance (as determined by the system).
 
-The fix for some status items will be straightforward enough so that the cause can be edited directly. In this case, the issue can be double-clicked, or selected and then pressing the "Edit Cause" button. This will bring up the editing dialog for the data item with the item highlighted.
+Double click an item to see its details: the message and, for some items, what can be done about it. *Go to input* opens the window with the data, if the item has one. Information and warnings can be removed. An error stays until its cause is gone.
 
-The "View Details..." button will bring up a dialog showing the details of the current status item. This dialog contains a text field that can show additional information about how to reconcile the problem in question.
+Some problems have more than one solution, and the engineer has to choose. The most important example is a bridge that is outside of the range of applicability of the live load distribution factor equations. The choices are to ignore the limits, to use the lever rule where a limit is exceeded, to use the lever rule for all factors, or to enter the factors. The program never makes this choice.
 
-![Figure 3 - Status Item Details](InputErrors_StatusItemDetails.png)
+A script or another program without windows can read the same items and make the same choices. @ref WBFL_EAF_StatusCenter tells how to post an item. (Some items still have a window of their own. They are being changed.)
