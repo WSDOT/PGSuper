@@ -675,8 +675,7 @@ void CTogaGirderModelElevationView::BuildStrandDisplayObjects(CTxDOTOptionalDesi
    StrandIndexType nStrands = pStrandGeometry->GetStrandCount(segmentKey, pgsTypes::Straight);
    for (StrandIndexType strandIdx = 0; strandIdx < nStrands; strandIdx++)
    {
-      Float64 start, end;
-      if (pStrandGeometry->IsStrandDebonded(segmentKey, strandIdx, pgsTypes::Straight, nullptr, &start, &end))
+      if (const auto bond = pStrandGeometry->GetBondedRegion(segmentKey, strandIdx, pgsTypes::Straight, nullptr))
       {
          CComPtr<IPoint2dCollection> profilePoints;
          pStrandGeometry->GetStrandProfile(segmentKey, pgsTypes::Straight, strandIdx, &profilePoints);
@@ -684,7 +683,7 @@ void CTogaGirderModelElevationView::BuildStrandDisplayObjects(CTxDOTOptionalDesi
          IndexType nPoints;
          profilePoints->get_Count(&nPoints);
 
-         if (!IsZero(start))
+         if (!IsZero(bond->Start))
          {
             // Left debond point
             CComPtr<IPoint2d> left_debond;
@@ -699,7 +698,7 @@ void CTogaGirderModelElevationView::BuildStrandDisplayObjects(CTxDOTOptionalDesi
             BuildDebondTick(pDebondDL, 0.0, geomUtil::GetPoint(left_debond), DEBOND_FILL_COLOR);
          }
 
-         if (!IsEqual(end, segment_length))
+         if (!IsEqual(bond->End, segment_length))
          {
             CComPtr<IPoint2d> right_debond;
             profilePoints->get_Item(nPoints - 1, &right_debond);

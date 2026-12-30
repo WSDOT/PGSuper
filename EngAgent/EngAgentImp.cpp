@@ -2860,7 +2860,7 @@ void CEngAgentImp::ReportReactionDistributionFactors(const CGirderKey& girderKey
    }
 }
 
-bool CEngAgentImp::Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState limitState,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) const
+void CEngAgentImp::Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState limitState,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) const
 {
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -2870,7 +2870,7 @@ bool CEngAgentImp::Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState lim
    CGirderKey girderKey(pGroup->GetIndex(),spanKey.girderIndex);
    ValidateLiveLoadDistributionFactors(girderKey);
 
-   return m_pDistFactorEngineer->Run1250Tests(spanKey,limitState,pid,bridgeId,resultsFile,poiFile);
+   m_pDistFactorEngineer->Run1250Tests(spanKey,limitState,pid,bridgeId,resultsFile,poiFile);
 }
 
 LiveLoadDistributionFactors CEngAgentImp::GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState limitState) const
@@ -3372,20 +3372,22 @@ void CEngAgentImp::SetBearingDesignData(const CBearingData2& brgData, const Reac
 
 
 // IFabricationOptimization
-bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentKey,FABRICATIONOPTIMIZATIONDETAILS* pDetails) const
+std::optional<FABRICATIONOPTIMIZATIONDETAILS> CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentKey) const
 {
+   FABRICATIONOPTIMIZATIONDETAILS details;
+
    GET_IFACE(ILossParameters, pLossParams);
    if (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP)
    {
       // not doing this for time-step analysis
-      return false;
+      return std::nullopt;
    }
 
    GET_IFACE(IBridgeDescription, pBridgeDesc);
    if (pBridgeDesc->GetPrecastSegmentData(segmentKey)->Strands.GetStrandDefinitionType() == pgsTypes::sdtDirectStrandInput)
    {
       // Can't do a fab optimization analysis with direct strand input
-      return false;
+      return std::nullopt;
    }
 
    GET_IFACE(IBridge,pBridge);
@@ -3394,20 +3396,20 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
    // there is nothing to do if there aren't any strands
    if ( config.PrestressConfig.GetStrandCount(pgsTypes::Straight) == 0 && config.PrestressConfig.GetStrandCount(pgsTypes::Harped) == 0 )
    {
-      return true;
+      return details;
    }
 
-   pDetails->Nt = config.PrestressConfig.GetStrandCount(pgsTypes::Temporary);
-   pDetails->Pjack = config.PrestressConfig.Pjack[pgsTypes::Temporary];
+   details.Nt = config.PrestressConfig.GetStrandCount(pgsTypes::Temporary);
+   details.Pjack = config.PrestressConfig.Pjack[pgsTypes::Temporary];
 
    GET_IFACE(ISegmentData,pSegmentData);
    const CStrandData* pStrands = pSegmentData->GetStrandData(segmentKey);
-   pDetails->TempStrandUsage = pStrands->GetTemporaryStrandUsage();
+   details.TempStrandUsage = pStrands->GetTemporaryStrandUsage();
 
    pgsGirderLiftingChecker lifting_checker(m_pBroker,m_StatusGroupID);
 
    GET_IFACE(IStrandGeometry,pStrandGeom);
-   if ( 0 <  pStrandGeom->GetMaxStrands(segmentKey,pgsTypes::Temporary) && 0 < pDetails->Nt )
+   if ( 0 <  pStrandGeom->GetMaxStrands(segmentKey,pgsTypes::Temporary) && 0 < details.Nt )
    {
       // there are temp strands
 
@@ -3425,12 +3427,12 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       lift_config.GdrConfig = config;
       const WBFL::Stability::LiftingStabilityProblem* pStabilityProblem;
       auto [result,artifact1] = lifting_checker.DesignLifting(segmentKey,lift_config,pSegmentLiftingPointsOfInterest,&pStabilityProblem,AGENT_LOGGER_FOR_DESIGN_TOOLS);
-      pDetails->L[PS_TTS] = lift_config.LeftOverhang;
+      details.L[PS_TTS] = lift_config.LeftOverhang;
    
       Float64 fci;
 
       fci = artifact1->RequiredFc(); // negative if no strength is enough
-      pDetails->Fci[PS_TTS] = fci;
+      details.Fci[PS_TTS] = fci;
 
       // without TTS
       config.PrestressConfig.TempStrandUsage = pgsTypes::ttsPretensioned;
@@ -3442,10 +3444,10 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
 
       lift_config.GdrConfig = config;
       auto [result2,artifact2] = lifting_checker.DesignLifting(segmentKey,lift_config,pSegmentLiftingPointsOfInterest,&pStabilityProblem,AGENT_LOGGER_FOR_DESIGN_TOOLS);
-      pDetails->L[NO_TTS] = lift_config.LeftOverhang;
+      details.L[NO_TTS] = lift_config.LeftOverhang;
    
       fci = artifact2->RequiredFc(); // negative if no strength is enough
-      pDetails->Fci[NO_TTS] = fci;
+      details.Fci[NO_TTS] = fci;
 
 
       // post-tensioned TTS
@@ -3457,14 +3459,14 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       config.PrestressConfig.SetStrandFill(pgsTypes::Temporary, rfillvec);
 
       lift_config.GdrConfig = config;
-      lift_config.LeftOverhang = pDetails->L[NO_TTS];
-      lift_config.RightOverhang = pDetails->L[NO_TTS];
+      lift_config.LeftOverhang = details.L[NO_TTS];
+      lift_config.RightOverhang = details.L[NO_TTS];
 
       auto artifact3 = lifting_checker.AnalyzeLifting(segmentKey,lift_config,pSegmentLiftingPointsOfInterest);
-      pDetails->L[PT_TTS_OPTIONAL] = lift_config.LeftOverhang;
+      details.L[PT_TTS_OPTIONAL] = lift_config.LeftOverhang;
 
       fci = artifact3->RequiredFc(); // negative if no strength is enough
-      pDetails->Fci[PT_TTS_OPTIONAL] = fci;
+      details.Fci[PT_TTS_OPTIONAL] = fci;
 
       // lifting at location for PS_TTS (required TTS)
       config.PrestressConfig.TempStrandUsage = pgsTypes::ttsPTBeforeLifting;
@@ -3472,14 +3474,14 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       config.PrestressConfig.SetStrandFill(pgsTypes::Temporary, rfillvec);
 
       lift_config.GdrConfig = config;
-      lift_config.LeftOverhang = pDetails->L[PS_TTS];
-      lift_config.RightOverhang = pDetails->L[PS_TTS];
+      lift_config.LeftOverhang = details.L[PS_TTS];
+      lift_config.RightOverhang = details.L[PS_TTS];
 
       auto artifact4 = lifting_checker.AnalyzeLifting(segmentKey,lift_config,pSegmentLiftingPointsOfInterest);
-      pDetails->L[PT_TTS_REQUIRED] = lift_config.LeftOverhang;
+      details.L[PT_TTS_REQUIRED] = lift_config.LeftOverhang;
    
       fci = artifact4->RequiredFc(); // negative if no strength is enough
-      pDetails->Fci[PT_TTS_REQUIRED] = fci;
+      details.Fci[PT_TTS_REQUIRED] = fci;
    }
 
    /////////////////////////////////////////////////////////////
@@ -3553,11 +3555,11 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
 
    if ( fc_reqd_tension < 0 )
    {
-      pDetails->Fci_FormStripping_WithoutTTS = -1;
+      details.Fci_FormStripping_WithoutTTS = -1;
    }
    else
    {
-      pDetails->Fci_FormStripping_WithoutTTS = Max(fc_reqd_tension,fc_reqd_compression);
+      details.Fci_FormStripping_WithoutTTS = Max(fc_reqd_tension,fc_reqd_compression);
    }
 
    /////////////////////////////////////////////////////////////
@@ -3583,13 +3585,13 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
    if (hauling_artifact == nullptr)
    {
       ATLASSERT(false); // Should check that hauling analysis is WSDOT before we get here
-      return false;
+      return std::nullopt;
    }
 
    if ( !bResult )
    {
-      pDetails->bTempStrandsRequiredForShipping = true;
-      return true;
+      details.bTempStrandsRequiredForShipping = true;
+      return details;
    }
 
    GET_IFACE(IMaterials,pMaterial);
@@ -3667,8 +3669,8 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       fcReqd = Max(fc,fcReqd);
    }
 
-   pDetails->Lmin = haulConfig.RightOverhang;
-   pDetails->Lmax = L;
+   details.Lmin = haulConfig.RightOverhang;
+   details.Lmax = L;
 
    /////////////////////////////////////////////////////////////
    // Shipping with unequal cantilevers
@@ -3676,7 +3678,7 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
    Float64 FScrMin = pCriteria->GetHaulingCrackingFs();
    Float64 FSrMin  = pCriteria->GetHaulingRolloverFs();
 
-   Float64 overhang_sum = 2*pDetails->Lmin;
+   Float64 overhang_sum = 2*details.Lmin;
    bDone = false;
    bUsingBigInc = true;
    inc = bigInc;
@@ -3690,8 +3692,8 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       {
          // the trailing support is off the end of the girder so there isn't an unequal combination that is going to work
          // set the results to match the min overhang case and quit
-         leading_overhang  = pDetails->Lmin;
-         trailing_overhang = pDetails->Lmin;
+         leading_overhang  = details.Lmin;
+         trailing_overhang = details.Lmin;
          break;
       }
 
@@ -3707,7 +3709,7 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
       if (hauling_artifact2==nullptr)
       {
          ATLASSERT(false); // Should check that hauling analysis is WSDOT before we get here
-         return false;
+         return std::nullopt;
       }
 
       Float64 fc = hauling_artifact2->GetRequiredConcreteStrength(); // negative if no strength is enough
@@ -3747,25 +3749,25 @@ bool CEngAgentImp::GetFabricationOptimizationDetails(const CSegmentKey& segmentK
          leading_overhang += inc;
       }
 
-      if ( pDetails->Lmin < leading_overhang )
+      if ( details.Lmin < leading_overhang )
       {
          // there isn't an unequal combination that is going to work
          // set the results to match the min overhang case and quit
-         leading_overhang  = pDetails->Lmin;
-         trailing_overhang = pDetails->Lmin;
+         leading_overhang  = details.Lmin;
+         trailing_overhang = details.Lmin;
          bDone = true;
       }
 
       fcReqd = Max(fc,fcReqd);
    }
 
-   pDetails->LUmin = leading_overhang;
-   pDetails->LUmax = trailing_overhang;
-   pDetails->LUsum = overhang_sum;
+   details.LUmin = leading_overhang;
+   details.LUmax = trailing_overhang;
+   details.LUsum = overhang_sum;
 
-   pDetails->Fc = fcReqd;
+   details.Fc = fcReqd;
 
-   return true;
+   return details;
 }
 
 /////////////////////////////////////////////////////////////////////////////

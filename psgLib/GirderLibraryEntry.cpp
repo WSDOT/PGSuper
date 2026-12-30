@@ -690,10 +690,9 @@ std::_tstring GirderLibraryEntry::TranslateCLSID(const std::_tstring& strCLSID)
    // check third party translaters
    for (const auto& translator : ms_ExternalCLSIDTranslators)
    {
-      LPCTSTR newCLSID;
-      if ( translator->TranslateCLSID(strCLSID.c_str(),&newCLSID) )
+      if ( const auto newCLSID = translator->TranslateCLSID(strCLSID.c_str()) )
       {
-         return std::_tstring(newCLSID);
+         return *newCLSID;
       }
    }
 

@@ -63,7 +63,7 @@ namespace PGS
          virtual std::_tstring GetComputationDescription(const CGirderKey& girderKey,const std::_tstring& libraryEntryName,pgsTypes::SupportedDeckType decktype,pgsTypes::AdjacentTransverseConnectivity connect) = 0;
 
          // Runs NCHRP 12-50 Tests for live load distribution factors
-         virtual bool Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) = 0;
+         virtual void Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) = 0;
 
          // Get all types of factors
          virtual LiveLoadDistributionFactors GetDFResults(const CSpanKey& spanKey, pgsTypes::LimitState ls) = 0;

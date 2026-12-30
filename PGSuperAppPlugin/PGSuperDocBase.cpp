@@ -1601,17 +1601,10 @@ IDType CPGSDocBase::RegisterBridgePlanViewCallback(IBridgePlanViewEventCallback*
    return key;
 }
 
-bool CPGSDocBase::UnregisterBridgePlanViewCallback(IDType ID)
+void CPGSDocBase::UnregisterBridgePlanViewCallback(IDType ID)
 {
-   std::map<IDType,IBridgePlanViewEventCallback*>::iterator found = m_BridgePlanViewCallbacks.find(ID);
-   if ( found == m_BridgePlanViewCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_BridgePlanViewCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_BridgePlanViewCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_BridgePlanViewCallbacks.erase(ID);
 }
 
 const std::map<IDType,IBridgePlanViewEventCallback*>& CPGSDocBase::GetBridgePlanViewCallbacks()
@@ -1626,17 +1619,10 @@ IDType CPGSDocBase::RegisterBridgeSectionViewCallback(IBridgeSectionViewEventCal
    return key;
 }
 
-bool CPGSDocBase::UnregisterBridgeSectionViewCallback(IDType ID)
+void CPGSDocBase::UnregisterBridgeSectionViewCallback(IDType ID)
 {
-   std::map<IDType,IBridgeSectionViewEventCallback*>::iterator found = m_BridgeSectionViewCallbacks.find(ID);
-   if ( found == m_BridgeSectionViewCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_BridgeSectionViewCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_BridgeSectionViewCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_BridgeSectionViewCallbacks.erase(ID);
 }
 
 const std::map<IDType,IBridgeSectionViewEventCallback*>& CPGSDocBase::GetBridgeSectionViewCallbacks()
@@ -1651,17 +1637,10 @@ IDType CPGSDocBase::RegisterAlignmentPlanViewCallback(IAlignmentPlanViewEventCal
    return key;
 }
 
-bool CPGSDocBase::UnregisterAlignmentPlanViewCallback(IDType ID)
+void CPGSDocBase::UnregisterAlignmentPlanViewCallback(IDType ID)
 {
-   std::map<IDType,IAlignmentPlanViewEventCallback*>::iterator found = m_AlignmentPlanViewCallbacks.find(ID);
-   if ( found == m_AlignmentPlanViewCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_AlignmentPlanViewCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_AlignmentPlanViewCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_AlignmentPlanViewCallbacks.erase(ID);
 }
 
 const std::map<IDType,IAlignmentPlanViewEventCallback*>& CPGSDocBase::GetAlignmentPlanViewCallbacks()
@@ -1676,17 +1655,10 @@ IDType CPGSDocBase::RegisterAlignmentProfileViewCallback(IAlignmentProfileViewEv
    return key;
 }
 
-bool CPGSDocBase::UnregisterAlignmentProfileViewCallback(IDType ID)
+void CPGSDocBase::UnregisterAlignmentProfileViewCallback(IDType ID)
 {
-   std::map<IDType,IAlignmentProfileViewEventCallback*>::iterator found = m_AlignmentProfileViewCallbacks.find(ID);
-   if ( found == m_AlignmentProfileViewCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_AlignmentProfileViewCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_AlignmentProfileViewCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_AlignmentProfileViewCallbacks.erase(ID);
 }
 
 const std::map<IDType,IAlignmentProfileViewEventCallback*>& CPGSDocBase::GetAlignmentProfileViewCallbacks()
@@ -1701,17 +1673,10 @@ IDType CPGSDocBase::RegisterGirderElevationViewCallback(IGirderElevationViewEven
    return key;
 }
 
-bool CPGSDocBase::UnregisterGirderElevationViewCallback(IDType ID)
+void CPGSDocBase::UnregisterGirderElevationViewCallback(IDType ID)
 {
-   std::map<IDType,IGirderElevationViewEventCallback*>::iterator found = m_GirderElevationViewCallbacks.find(ID);
-   if ( found == m_GirderElevationViewCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_GirderElevationViewCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_GirderElevationViewCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_GirderElevationViewCallbacks.erase(ID);
 }
 
 const std::map<IDType,IGirderElevationViewEventCallback*>& CPGSDocBase::GetGirderElevationViewCallbacks()
@@ -1726,17 +1691,10 @@ IDType CPGSDocBase::RegisterGirderSectionViewCallback(IGirderSectionViewEventCal
    return key;
 }
 
-bool CPGSDocBase::UnregisterGirderSectionViewCallback(IDType ID)
+void CPGSDocBase::UnregisterGirderSectionViewCallback(IDType ID)
 {
-   std::map<IDType,IGirderSectionViewEventCallback*>::iterator found = m_GirderSectionViewCallbacks.find(ID);
-   if ( found == m_GirderSectionViewCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_GirderSectionViewCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_GirderSectionViewCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_GirderSectionViewCallbacks.erase(ID);
 }
 
 const std::map<IDType,IGirderSectionViewEventCallback*>& CPGSDocBase::GetGirderSectionViewCallbacks()
@@ -1757,17 +1715,10 @@ IDType CPGSDocBase::RegisterEditPierCallback(IEditPierCallback* pCallback, ICopy
    return key;
 }
 
-bool CPGSDocBase::UnregisterEditPierCallback(IDType ID)
+void CPGSDocBase::UnregisterEditPierCallback(IDType ID)
 {
-   std::map<IDType,IEditPierCallback*>::iterator found = m_EditPierCallbacks.find(ID);
-   if ( found == m_EditPierCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_EditPierCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_EditPierCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_EditPierCallbacks.erase(ID);
 }
 
 const std::map<IDType,IEditPierCallback*>& CPGSDocBase::GetEditPierCallbacks()
@@ -1793,17 +1744,10 @@ IDType CPGSDocBase::RegisterEditTemporarySupportCallback(IEditTemporarySupportCa
    return key;
 }
 
-bool CPGSDocBase::UnregisterEditTemporarySupportCallback(IDType ID)
+void CPGSDocBase::UnregisterEditTemporarySupportCallback(IDType ID)
 {
-   std::map<IDType,IEditTemporarySupportCallback*>::iterator found = m_EditTemporarySupportCallbacks.find(ID);
-   if ( found == m_EditTemporarySupportCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_EditTemporarySupportCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_EditTemporarySupportCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_EditTemporarySupportCallbacks.erase(ID);
 }
 
 const std::map<IDType,IEditTemporarySupportCallback*>& CPGSDocBase::GetEditTemporarySupportCallbacks()
@@ -1818,17 +1762,10 @@ IDType CPGSDocBase::RegisterEditSpanCallback(IEditSpanCallback* pCallback)
    return key;
 }
 
-bool CPGSDocBase::UnregisterEditSpanCallback(IDType ID)
+void CPGSDocBase::UnregisterEditSpanCallback(IDType ID)
 {
-   std::map<IDType,IEditSpanCallback*>::iterator found = m_EditSpanCallbacks.find(ID);
-   if ( found == m_EditSpanCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_EditSpanCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_EditSpanCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_EditSpanCallbacks.erase(ID);
 }
 
 const std::map<IDType,IEditSpanCallback*>& CPGSDocBase::GetEditSpanCallbacks()
@@ -1849,23 +1786,11 @@ IDType CPGSDocBase::RegisterEditGirderCallback(IEditGirderCallback* pCallback,IC
    return key;
 }
 
-bool CPGSDocBase::UnregisterEditGirderCallback(IDType ID)
+void CPGSDocBase::UnregisterEditGirderCallback(IDType ID)
 {
-   std::map<IDType,IEditGirderCallback*>::iterator foundCallback = m_EditGirderCallbacks.find(ID);
-   if ( foundCallback == m_EditGirderCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_EditGirderCallbacks.erase(foundCallback);
-
-   std::map<IDType,ICopyGirderPropertiesCallback*>::iterator foundCopyCallback = m_CopyGirderPropertiesCallbacks.find(ID);
-   if ( foundCopyCallback != m_CopyGirderPropertiesCallbacks.end() )
-   {
-      m_CopyGirderPropertiesCallbacks.erase(foundCopyCallback);
-   }
-
-   return true;
+   PRECONDITION_FOUND(m_EditGirderCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_EditGirderCallbacks.erase(ID);
+   m_CopyGirderPropertiesCallbacks.erase(ID); // only some callbacks are for copying too
 }
 
 const std::map<IDType,IEditGirderCallback*>& CPGSDocBase::GetEditGirderCallbacks()
@@ -1891,23 +1816,11 @@ IDType CPGSDocBase::RegisterEditSplicedGirderCallback(IEditSplicedGirderCallback
    return key;
 }
 
-bool CPGSDocBase::UnregisterEditSplicedGirderCallback(IDType ID)
+void CPGSDocBase::UnregisterEditSplicedGirderCallback(IDType ID)
 {
-   std::map<IDType,IEditSplicedGirderCallback*>::iterator found = m_EditSplicedGirderCallbacks.find(ID);
-   if ( found == m_EditSplicedGirderCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_EditSplicedGirderCallbacks.erase(found);
-
-   std::map<IDType,ICopyGirderPropertiesCallback*>::iterator foundCopyCallback = m_CopySplicedGirderPropertiesCallbacks.find(ID);
-   if ( foundCopyCallback != m_CopySplicedGirderPropertiesCallbacks.end() )
-   {
-      m_CopySplicedGirderPropertiesCallbacks.erase(foundCopyCallback);
-   }
-
-   return true;
+   PRECONDITION_FOUND(m_EditSplicedGirderCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_EditSplicedGirderCallbacks.erase(ID);
+   m_CopyGirderPropertiesCallbacks.erase(ID); // only some callbacks are for copying too
 }
 
 const std::map<IDType,IEditSplicedGirderCallback*>& CPGSDocBase::GetEditSplicedGirderCallbacks()
@@ -1927,17 +1840,10 @@ IDType CPGSDocBase::RegisterEditSegmentCallback(IEditSegmentCallback* pCallback)
    return key;
 }
 
-bool CPGSDocBase::UnregisterEditSegmentCallback(IDType ID)
+void CPGSDocBase::UnregisterEditSegmentCallback(IDType ID)
 {
-   std::map<IDType,IEditSegmentCallback*>::iterator found = m_EditSegmentCallbacks.find(ID);
-   if ( found == m_EditSegmentCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_EditSegmentCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_EditSegmentCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_EditSegmentCallbacks.erase(ID);
 }
 
 const std::map<IDType,IEditSegmentCallback*>& CPGSDocBase::GetEditSegmentCallbacks()
@@ -1952,17 +1858,10 @@ IDType CPGSDocBase::RegisterEditClosureJointCallback(IEditClosureJointCallback* 
    return key;
 }
 
-bool CPGSDocBase::UnregisterEditClosureJointCallback(IDType ID)
+void CPGSDocBase::UnregisterEditClosureJointCallback(IDType ID)
 {
-   std::map<IDType,IEditClosureJointCallback*>::iterator found = m_EditClosureJointCallbacks.find(ID);
-   if ( found == m_EditClosureJointCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_EditClosureJointCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_EditClosureJointCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_EditClosureJointCallbacks.erase(ID);
 }
 
 const std::map<IDType,IEditClosureJointCallback*>& CPGSDocBase::GetEditClosureJointCallbacks()
@@ -1977,17 +1876,10 @@ IDType CPGSDocBase::RegisterEditBridgeCallback(IEditBridgeCallback* pCallback)
    return key;
 }
 
-bool CPGSDocBase::UnregisterEditBridgeCallback(IDType ID)
+void CPGSDocBase::UnregisterEditBridgeCallback(IDType ID)
 {
-   std::map<IDType,IEditBridgeCallback*>::iterator found = m_EditBridgeCallbacks.find(ID);
-   if ( found == m_EditBridgeCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_EditBridgeCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_EditBridgeCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_EditBridgeCallbacks.erase(ID);
 }
 
 const std::map<IDType,IEditBridgeCallback*>& CPGSDocBase::GetEditBridgeCallbacks()
@@ -2002,17 +1894,10 @@ IDType CPGSDocBase::RegisterEditLoadRatingOptionsCallback(IEditLoadRatingOptions
    return key;
 }
 
-bool CPGSDocBase::UnregisterEditLoadRatingOptionsCallback(IDType ID)
+void CPGSDocBase::UnregisterEditLoadRatingOptionsCallback(IDType ID)
 {
-   std::map<IDType,IEditLoadRatingOptionsCallback*>::iterator found = m_EditLoadRatingOptionsCallbacks.find(ID);
-   if ( found == m_EditLoadRatingOptionsCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_EditLoadRatingOptionsCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_EditLoadRatingOptionsCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_EditLoadRatingOptionsCallbacks.erase(ID);
 }
 
 const std::map<IDType,IEditLoadRatingOptionsCallback*>& CPGSDocBase::GetEditLoadRatingOptionsCallbacks()
@@ -2027,17 +1912,10 @@ IDType CPGSDocBase::RegisterEditAlignmentCallback(IEditAlignmentCallback* pCallb
    return key;
 }
 
-bool CPGSDocBase::UnregisterEditAlignmentCallback(IDType ID)
+void CPGSDocBase::UnregisterEditAlignmentCallback(IDType ID)
 {
-   std::map<IDType,IEditAlignmentCallback*>::iterator found = m_EditAlignmentCallbacks.find(ID);
-   if ( found == m_EditAlignmentCallbacks.end() )
-   {
-      return false;
-   }
-
-   m_EditAlignmentCallbacks.erase(found);
-
-   return true;
+   PRECONDITION_FOUND(m_EditAlignmentCallbacks.contains(ID),ID); // unregister a callback once, with the ID from its registration
+   m_EditAlignmentCallbacks.erase(ID);
 }
 
 const std::map<IDType,IEditAlignmentCallback*>& CPGSDocBase::GetEditAlignmentCallbacks()
@@ -3736,7 +3614,16 @@ void CPGSDocBase::OnImportProjectLibrary()
 
       CString real_file_name; // name of actual file to be read may be different than lpszPathName
       HRESULT convert_status = ConvertTheDocument(rPath, &real_file_name);
-      // convert document. if file was converted, then we need to delete the converted file at the end
+
+      // A converted document is in a temporary file. Delete it when this is done, also when the import fails.
+      struct TempFile
+      {
+         CString Name;
+         ~TempFile() { if (!Name.IsEmpty()) ::DeleteFile(Name); }
+      } temp_file{ convert_status == S_OK ? real_file_name : CString() };
+
+      bool bImported = false;
+
       if ( FAILED(convert_status) )
       {
          HandleOpenDocumentError( PersistenceError::InvalidFormat, rPath );
@@ -3768,13 +3655,11 @@ void CPGSDocBase::OnImportProjectLibrary()
                   // advance the structured load pointer to the correct point for agent
                   WBFL::Tools::ThrowIfLoadFailed(pgslibReadProjectDocHeader(GetRootNodeName(),pStrLoad));
 
-                  if ( !pImport->ImportProjectLibraries( pStrLoad ) )
-                  {
-                     throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::Unspecified, _T(__FILE__), __LINE__);
-                  }
+                  pImport->ImportProjectLibraries( pStrLoad );
                }
 
                load.EndLoad();
+               bImported = true;
             }
             catch(WBFL::System::XStructuredLoad& e)
             {
@@ -3784,12 +3669,10 @@ void CPGSDocBase::OnImportProjectLibrary()
          }
       }
 
-      if (convert_status == S_OK)
+      if (!bImported)
       {
-         // file was converted and written to a temporary file. delete the temp file
-         CFile::Remove(real_file_name);
+         return; // the reason was reported above
       }
-
 
       SetModifiedFlag();
       AFX_MANAGE_STATE(AfxGetAppModuleState());

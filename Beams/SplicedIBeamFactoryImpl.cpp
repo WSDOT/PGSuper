@@ -326,7 +326,7 @@ const std::vector<const WBFL::Units::Length*>& SplicedIBeamFactory::GetDimension
    return m_DimUnits[ bSIUnits ? 0 : 1 ];
 }
 
-bool SplicedIBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,std::_tstring* strErrMsg) const
+void SplicedIBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,WBFL::System::ValidationReport& report) const
 {
    Float64 c1;
    Float64 d1,d2,d3,d4,d5,d6,d7;
@@ -353,130 +353,128 @@ bool SplicedIBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dime
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][1];
       std::_tostringstream os;
-      os << _T("D1 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D1 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d2 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("D2 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D2 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d3 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("D3 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D3 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d4 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][4];
       std::_tostringstream os;
-      os << _T("D4 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D4 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d5 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("D5 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D5 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d6 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("D6 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D6 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d7 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][7];
       std::_tostringstream os;
-      os << _T("D7 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D7 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( w1 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][10];
       std::_tostringstream os;
-      os << _T("W1 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W1 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    if ( w2 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W2 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W2 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( w3 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][12];
       std::_tostringstream os;
-      os << _T("W3 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W3 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    if ( w4 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W4 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W4 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
    
    if ( t1 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][8];
       std::_tostringstream os;
-      os << _T("T1 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T1 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
    
    if ( t2 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][9];
       std::_tostringstream os;
-      os << _T("T2 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T2 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    if ( c1 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("C1 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C1 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( c1 > d4 )
    {
       std::_tostringstream os;
-      os << _T("C1 must be greater than D4") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C1 must be greater than D4");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
-
-   return true;
 }
 
 void SplicedIBeamFactory::SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const
@@ -784,9 +782,9 @@ bool SplicedIBeamFactory::IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacing 
    return found == sbs.end() ? false : true;
 }
 
-bool SplicedIBeamFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const
+std::optional<BeamSpacing> SplicedIBeamFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const
 {
-   return false;
+   return std::nullopt;
 }
 
 pgsTypes::WorkPointLocations SplicedIBeamFactory::GetSupportedWorkPointLocations(pgsTypes::SupportedBeamSpacing spacingType) const

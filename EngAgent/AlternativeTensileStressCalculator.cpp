@@ -104,10 +104,9 @@ Float64 pgsAlternativeTensileStressCalculator::ComputeAlternativeStressRequireme
    Float64 Es, fy, fu;
    if ( m_bGirderStresses )
    {
-      CClosureKey closureKey;
-      if ( m_pPoi->IsInClosureJoint(poi,&closureKey) )
+      if ( const auto closureKey = m_pPoi->GetClosureJoint(poi) )
       {
-         m_pMaterials->GetClosureJointLongitudinalRebarProperties(closureKey,&Es,&fy,&fu);
+         m_pMaterials->GetClosureJointLongitudinalRebarProperties(*closureKey,&Es,&fy,&fu);
       }
       else
       {
@@ -251,13 +250,12 @@ Float64 pgsAlternativeTensileStressCalculator::ComputeAlternativeStressRequireme
          bool isfct;
          if ( pConfig == nullptr )
          {
-            CClosureKey closureKey;
-            if ( m_pPoi->IsInClosureJoint(poi,&closureKey) )
+            if ( const auto closureKey = m_pPoi->GetClosureJoint(poi) )
             {
-               fci       = m_pMaterials->GetClosureJointDesignFc(closureKey,m_IntervalIdx);
-               conc_type = m_pMaterials->GetClosureJointConcreteType(closureKey);
-               isfct     = m_pMaterials->DoesClosureJointConcreteHaveAggSplittingStrength(closureKey);
-               fct       = isfct ? m_pMaterials->GetClosureJointConcreteAggSplittingStrength(closureKey) : 0.0;
+               fci       = m_pMaterials->GetClosureJointDesignFc(*closureKey,m_IntervalIdx);
+               conc_type = m_pMaterials->GetClosureJointConcreteType(*closureKey);
+               isfct     = m_pMaterials->DoesClosureJointConcreteHaveAggSplittingStrength(*closureKey);
+               fct       = isfct ? m_pMaterials->GetClosureJointConcreteAggSplittingStrength(*closureKey) : 0.0;
             }
             else
             {

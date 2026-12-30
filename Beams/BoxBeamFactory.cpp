@@ -133,7 +133,7 @@ BoxBeamFactory::BoxBeamFactory() : BoxBeamFactoryImpl()
    m_DimUnits[1].emplace_back((const WBFL::Units::Length*)BFDIMUNITBOOLEAN); // FlushExteriorFace
 }
 
-bool BoxBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSI,std::_tstring* strErrMsg) const
+void BoxBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSI,WBFL::System::ValidationReport& report) const
 {
    Float64 H1, H2, H3, H4, H5, H6, H7, W1, W2, W3, W4, F1, F2, C1, J, shearKeyDepth, endBlockLength;
    bool bFlushExteriorFace;
@@ -142,204 +142,202 @@ bool BoxBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dimension
    if ( H1 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H1 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H1 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( H2 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H2 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H2 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( H3 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H3 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H3 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( H4 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H4 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H4 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( H5 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H5 must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H5 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( H5 == 0.0 && W1 > 0.0)
    {
       std::_tostringstream os;
-      os << _T("W1 must be zero if H5 is zero") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W1 must be zero if H5 is zero");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( W1 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W1 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W1 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( H6 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H6 must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H6 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( H6 == 0.0 && W4 > 0.0)
    {
       std::_tostringstream os;
-      os << _T("W4 must be zero if H6 is zero") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W4 must be zero if H6 is zero");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( W4 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W4 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W4 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( H7 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H7 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H7 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( W2 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W2 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W2 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( W3 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W3 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W3 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( W4 <= 0.0 && H6 > 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W4 must be a positive value if H6 is positive") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W4 must be a positive value if H6 is positive");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( F1 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("F1 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("F1 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( F2 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("F2 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("F2 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( C1 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("C1 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C1 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( C1 >= H7 )
    {
       std::_tostringstream os;
-      os << _T("C1 must be less than H7") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C1 must be less than H7");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( H1+H2+H3+TOLERANCE <= H4+H5+H6+H7 )
    {
       std::_tostringstream os;
-      os << _T("H1+H2+H3 must be greater than or equal to H4+H5+H6+H7") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H1+H2+H3 must be greater than or equal to H4+H5+H6+H7");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( F1 > W3/2 )
    {
       std::_tostringstream os;
-      os << _T("F1 must be less than W3/2") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("F1 must be less than W3/2");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( F1 > H2/2 )
    {
       std::_tostringstream os;
-      os << _T("F1 must be less than H2/2") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("F1 must be less than H2/2");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( F2 > W3/2 )
    {
       std::_tostringstream os;
-      os << _T("F2 must be less than W3/2") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("F2 must be less than W3/2");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( F2 > H2/2 )
    {
       std::_tostringstream os;
-      os << _T("F2 must be less than H2/2") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("F2 must be less than H2/2");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( J < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("Maximum joint size must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Maximum joint size must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( shearKeyDepth > H1+H2+H3+TOLERANCE )
    {
       std::_tostringstream os;
-      os << _T("Shear Key Depth must be less than total section depth") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Shear Key Depth must be less than total section depth");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
-
-   return true;
 }
 
 void BoxBeamFactory::SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const

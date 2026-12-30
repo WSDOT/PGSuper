@@ -253,7 +253,7 @@ const std::vector<const WBFL::Units::Length*>& UBeam2Factory::GetDimensionUnits(
    return m_DimUnits[ bSIUnits ? 0 : 1 ];
 }
 
-bool UBeam2Factory::ValidateDimensions(const Dimensions& dimensions,bool bSIUnits,std::_tstring* strErrMsg) const
+void UBeam2Factory::ValidateDimensions(const Dimensions& dimensions,bool bSIUnits,WBFL::System::ValidationReport& report) const
 {
    Float64 w1, w2, w3, w4, w5, w6, w7;
    Float64 d1, d2, d3, d4, d5, d6;
@@ -278,95 +278,95 @@ bool UBeam2Factory::ValidateDimensions(const Dimensions& dimensions,bool bSIUnit
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][1];
       std::_tostringstream os;
-      os << _T("D1 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D1 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d2 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][2];
       std::_tostringstream os;
-      os << _T("D2 must be greater than 0.0") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D2 must be greater than 0.0") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d3 < 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][3];
       std::_tostringstream os;
-      os << _T("D3 must be greater than or equal to 0.0") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D3 must be greater than or equal to 0.0") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d1 < d2+d3 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][1];
       std::_tostringstream os;
-      os << _T("D1 must be greater than or equal to D2 + D3 (") << WBFL::Units::ConvertFromSysUnits(d2+d3,*pUnit) << _T(" ") << pUnit->UnitTag() << _T(")") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D1 must be greater than or equal to D2 + D3 (") << WBFL::Units::ConvertFromSysUnits(d2+d3,*pUnit) << _T(" ") << pUnit->UnitTag() << _T(")");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( w1 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][7];
       std::_tostringstream os;
-      os << _T("W1 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W1 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    if ( w2 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W2 must be greater than 0.0") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W2 must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( w3 < 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][9];
       std::_tostringstream os;
-      os << _T("W3 must be greater than or equal to 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W3 must be greater than or equal to 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
    
    if ( c1 < 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][0];
       std::_tostringstream os;
-      os << _T("C1 must be greater than or equal to 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C1 must be greater than or equal to 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    if ( c1 > w5 )
    {
       std::_tostringstream os;
-      os << _T("C1 must be less than or equal to W5") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C1 must be less than or equal to W5");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    if ( c1 > d5 )
    {
       std::_tostringstream os;
-      os << _T("C1 must be less than or equal to D5") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C1 must be less than or equal to D5");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    if ( w1 > w2-2*(w4+w5) )
    {
       std::_tostringstream os;
-      os << _T("W1 must be less than w2 - 2 * (w4+w5)") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W1 must be less than w2 - 2 * (w4+w5)");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
 
@@ -378,13 +378,12 @@ bool UBeam2Factory::ValidateDimensions(const Dimensions& dimensions,bool bSIUnit
    if (beam.GetT() <= 0.0)
    {
       std::_tostringstream os;
-      os << _T("Dimensions are such that the web thickness is zero.") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Dimensions are such that the web thickness is zero.");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    
-   return true;
 }
 
 void UBeam2Factory::SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const
@@ -714,9 +713,9 @@ bool UBeam2Factory::IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacing spacin
    return found == sbs.end() ? false : true;
 }
 
-bool UBeam2Factory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const
+std::optional<BeamSpacing> UBeam2Factory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const
 {
-   return false;
+   return std::nullopt;
 }
 
 pgsTypes::WorkPointLocations UBeam2Factory::GetSupportedWorkPointLocations(pgsTypes::SupportedBeamSpacing spacingType) const

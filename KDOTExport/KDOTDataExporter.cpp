@@ -656,11 +656,10 @@ void CKDOTDataExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker,CStrin
 
          for(StrandIndexType istrand=0; istrand<sicnt; istrand++)
          {
-            Float64 dstart, dend;
-            if (pStrandGeom->IsStrandDebonded(segmentKey, istrand, pgsTypes::Straight, nullptr, &dstart, &dend))
+            if (const auto bond = pStrandGeom->GetBondedRegion(segmentKey, istrand, pgsTypes::Straight, nullptr))
             {
-               dstart = WBFL::Units::ConvertFromSysUnits(dstart, WBFL::Units::Measure::Inch);
-               dend   = WBFL::Units::ConvertFromSysUnits(dend,   WBFL::Units::Measure::Inch);
+               const Float64 dstart = WBFL::Units::ConvertFromSysUnits(bond->Start, WBFL::Units::Measure::Inch);
+               const Float64 dend   = WBFL::Units::ConvertFromSysUnits(pBridge->GetSegmentLength(segmentKey) - bond->End, WBFL::Units::Measure::Inch);
 
                ::KDOT::DebondDataType debond(istrand+1, dstart, dend);
                debonds.push_back(debond);

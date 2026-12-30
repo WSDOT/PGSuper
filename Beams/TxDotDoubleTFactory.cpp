@@ -246,7 +246,7 @@ const std::vector<const WBFL::Units::Length*>& TxDotDoubleTFactory::GetDimension
    return m_DimUnits[ bSIUnits ? 0 : 1 ];
 }
 
-bool TxDotDoubleTFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,std::_tstring* strErrMsg) const
+void TxDotDoubleTFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,WBFL::System::ValidationReport& report) const
 {
    Float64 h1,h2,h3;
    Float64 c1,c2;
@@ -272,126 +272,124 @@ bool TxDotDoubleTFactory::ValidateDimensions(const BeamFactory::Dimensions& dime
    if ( h1 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H1 must be greater than 0.0")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H1 must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( h3 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H3 must be greater than 0.0")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H3 must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( t2 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("T2 must be greater than 0.0")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T2 must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( w1 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W1 must be greater than 0.0")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W1 must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    // values that cant be negative
    if ( f1 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("F1 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("F1 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( h2 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H2 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H2 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( c1 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("C1 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C1 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( c2 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("C2 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C2 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( t1 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("T1 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T1 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( t3 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("T3 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T3 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( j < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("J must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("J must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    // relations
    if ( w1 < f1 )
    {
       std::_tostringstream os;
-      os << _T("W1 must be greater than F1")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W1 must be greater than F1");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( w2 < 2*f1 )
    {
       std::_tostringstream os;
-      os << _T("W2 must be greater than 2*F1")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W2 must be greater than 2*F1");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( c1 > t2/2.0 )
    {
       std::_tostringstream os;
-      os << _T("T2 must be greater than 2 * C1")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T2 must be greater than 2 * C1");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( c2 > h3 )
    {
       std::_tostringstream os;
-      os << _T("C2 must be less than H3")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C2 must be less than H3");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
-
-   return true;
 }
 
 void TxDotDoubleTFactory::SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const
@@ -709,16 +707,17 @@ bool TxDotDoubleTFactory::IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacing 
    return found == sbs.end() ? false : true;
 }
 
-bool TxDotDoubleTFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const
+std::optional<BeamSpacing> TxDotDoubleTFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const
 {
+   BeamSpacing converted;
    if (spacingType == pgsTypes::sbsUniform || spacingType == pgsTypes::sbsConstantAdjacent)
    {
-      *pNewSpacingType = pgsTypes::sbsUniformAdjacent;
-      *pNewSpacing = spacing;
-      *pNewTopWidth = 0.0;
-      return true;
+      converted.Type = pgsTypes::sbsUniformAdjacent;
+      converted.Spacing = spacing;
+      converted.TopWidth = 0.0;
+      return converted;
    }
-   return false;
+   return std::nullopt;
 }
 
 pgsTypes::WorkPointLocations TxDotDoubleTFactory::GetSupportedWorkPointLocations(pgsTypes::SupportedBeamSpacing spacingType) const

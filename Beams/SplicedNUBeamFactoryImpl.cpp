@@ -319,7 +319,7 @@ const std::vector<const WBFL::Units::Length*>& SplicedNUBeamFactory::GetDimensio
    return m_DimUnits[ bSIUnits ? 0 : 1 ];
 }
 
-bool SplicedNUBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,std::_tstring* strErrMsg) const
+void SplicedNUBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,WBFL::System::ValidationReport& report) const
 {
    Float64 d1,d2,d3,d4,d5;
    Float64 r1,r2,r3,r4;
@@ -346,121 +346,119 @@ bool SplicedNUBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dim
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][0];
       std::_tostringstream os;
-      os << _T("D1 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D1 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d2 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("D2 must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D2 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d3 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("D3 must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D3 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d4 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][3];
       std::_tostringstream os;
-      os << _T("D4 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D4 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d5 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("D5 must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D5 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( r1 < 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][5];
       std::_tostringstream os;
-      os << _T("R1 must be zero or greater") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("R1 must be zero or greater") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( r2 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("R2 must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("R2 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( r3 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("R3 must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("R3 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( r4 < 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][8];
       std::_tostringstream os;
-      os << _T("R4 must be zero or greater") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("R4 must be zero or greater") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( w1 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][10];
       std::_tostringstream os;
-      os << _T("W1 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W1 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    if ( w2 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W2 must be greater than 0.0") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W2 must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
    
    if ( t <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][9];
       std::_tostringstream os;
-      os << _T("T must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
    
    if ( d1 < r3 )
    {
       std::_tostringstream os;
-      os << _T("R3 must be less than or equal to D1") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("R3 must be less than or equal to D1");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    if ( d5 < r4 + c1 )
    {
       std::_tostringstream os;
-      os << _T("R4 + C1 must be less than or equal to D5") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("R4 + C1 must be less than or equal to D5");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
-
-   return true;
 }
 
 void SplicedNUBeamFactory::SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const
@@ -769,9 +767,9 @@ bool SplicedNUBeamFactory::IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacing
    return found == sbs.end() ? false : true;
 }
 
-bool SplicedNUBeamFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const
+std::optional<BeamSpacing> SplicedNUBeamFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const
 {
-   return false;
+   return std::nullopt;
 }
 
 

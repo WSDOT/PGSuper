@@ -545,8 +545,8 @@ std::vector<Float64> pgsMomentCapacityEngineer::GetStrandInitialStrain(IntervalI
    const auto* pStrand = pMaterial->GetStrandMaterial(segmentKey, pgsTypes::Straight); // we just want E so it's ok to use Straight
 
    GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
-   CClosureKey closureKey;
-   bool bIsInClosure = pPoi->IsInClosureJoint(poi, &closureKey);
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   const bool bIsInClosure = closureKey.has_value();
    bool bIsOnSegment = pPoi->IsOnSegment(poi);
    bool bIsOnGirder = pPoi->IsOnGirder(poi);
    bool bIsInBoundaryPierDiaphragm = pPoi->IsInBoundaryPierDiaphragm(poi);
@@ -1221,8 +1221,7 @@ MOMENTCAPACITYDETAILS pgsMomentCapacityEngineer::ComputeMomentCapacity(IntervalI
    // For now, this calculation is fine.
    mcd.et = (mcd.dt - mcd.c) * 0.003 / (mcd.c);
 
-   CClosureKey closureKey;
-   if (pPoi->IsInClosureJoint(poi, &closureKey))
+   if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
    {
       GET_IFACE2(GetBroker(), IResistanceFactors, pResistanceFactors);
       mcd.Phi = pResistanceFactors->GetClosureJointFlexureResistanceFactor(concreteType);
@@ -1823,9 +1822,9 @@ Float64 pgsMomentCapacityEngineer::GetModulusOfRupture(IntervalIndexType interva
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
    GET_IFACE2(GetBroker(), IPointOfInterest, pPoi);
-   CClosureKey closureKey;
    bool bOnSegment = pPoi->IsOnSegment(poi);
-   bool bInClosureJoint = pPoi->IsInClosureJoint(poi, &closureKey);
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   const bool bInClosureJoint = closureKey.has_value();
    bool bUHPC = (bOnSegment && IsUHPC(pMaterial->GetSegmentConcreteType(segmentKey)));
    
    GET_IFACE2(GetBroker(), IBridge, pBridge);
@@ -1865,7 +1864,7 @@ Float64 pgsMomentCapacityEngineer::GetModulusOfRupture(IntervalIndexType interva
          }
          else if (bInClosureJoint)
          {
-            fr = pMaterial->GetClosureJointFlexureFr(closureKey, intervalIdx);
+            fr = pMaterial->GetClosureJointFlexureFr(*closureKey, intervalIdx);
          }
          else
          {
@@ -1925,8 +1924,7 @@ void pgsMomentCapacityEngineer::GetSectionProperties(IntervalIndexType intervalI
       GET_IFACE2(GetBroker(), IPointOfInterest,pPoi);
 
       Sbc = pSectProp->GetS(intervalIdx,poi,pgsTypes::BottomGirder);
-      CClosureKey closureKey;
-      if ( pPoi->IsInClosureJoint(poi,&closureKey) || pPoi->IsInBoundaryPierDiaphragm(poi) )
+      if ( pPoi->GetClosureJoint(poi) || pPoi->IsInBoundaryPierDiaphragm(poi) )
       {
          Sb = Sbc;
       }
@@ -2139,14 +2137,14 @@ std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirder
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
-   CClosureKey closureKey;
-   bool bIsInClosure = pPoi->IsInClosureJoint(poi, &closureKey);
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   const bool bIsInClosure = closureKey.has_value();
    bool bIsOnSegment = pPoi->IsOnSegment(poi);
    bool bIsOnGirder = pPoi->IsOnGirder(poi);
    bool bIsInBoundaryPierDiaphragm = pPoi->IsInBoundaryPierDiaphragm(poi);
 
    GET_IFACE2(GetBroker(), IMaterials, pMaterial);
-   auto concreteType = (bIsOnSegment ? pMaterial->GetSegmentConcreteType(segmentKey) : bIsInClosure ? pMaterial->GetClosureJointConcreteType(closureKey) : pgsTypes::Normal);
+   auto concreteType = (bIsOnSegment ? pMaterial->GetSegmentConcreteType(segmentKey) : bIsInClosure ? pMaterial->GetClosureJointConcreteType(*closureKey) : pgsTypes::Normal);
 
    if (!bIsInBoundaryPierDiaphragm && concreteType == pgsTypes::PCI_UHPC)
    {
@@ -2210,11 +2208,11 @@ std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirder
             // poi is in a closure joint
             if (limit_state_concrete_strength_criteria.bUse90DayConcreteStrength)
             {
-               matGirder->SetFc(pMaterial->GetClosureJointFc28(closureKey));
+               matGirder->SetFc(pMaterial->GetClosureJointFc28(*closureKey));
             }
             else
             {
-               matGirder->SetFc(pMaterial->GetClosureJointDesignFc(closureKey, intervalIdx));
+               matGirder->SetFc(pMaterial->GetClosureJointDesignFc(*closureKey, intervalIdx));
             }
          }
          else if (bIsOnSegment)
@@ -2269,14 +2267,14 @@ std::shared_ptr<const StressStrainModel> pgsMomentCapacityEngineer::CreateGirder
    GET_IFACE2(GetBroker(), IPointOfInterest,pPoi);
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
-   CClosureKey closureKey;
-   bool bIsInClosure   = pPoi->IsInClosureJoint(poi,&closureKey);
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   const bool bIsInClosure = closureKey.has_value();
    bool bIsOnSegment   = pPoi->IsOnSegment(poi);
 
    Float64 E, Fy, Fu;
    if (bIsInClosure)
    {
-      pMaterial->GetClosureJointLongitudinalRebarProperties(closureKey, &E, &Fy, &Fu);
+      pMaterial->GetClosureJointLongitudinalRebarProperties(*closureKey, &E, &Fy, &Fu);
    }
    else if (bIsOnSegment)
    {
@@ -2362,8 +2360,8 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
 
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
-   CClosureKey closureKey;
-   bool bIsInClosure   = pPoi->IsInClosureJoint(poi,&closureKey);
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   const bool bIsInClosure = closureKey.has_value();
    bool bIsOnSegment   = pPoi->IsOnSegment(poi);
    bool bIsOnGirder    = pPoi->IsOnGirder(poi);
    bool bIsInBoundaryPierDiaphragm = pPoi->IsInBoundaryPierDiaphragm(poi);
@@ -2485,8 +2483,7 @@ pgsMomentCapacityEngineer::CapacityProblem pgsMomentCapacityEngineer::BuildCapac
                // if the transfer length is small (but non-zero) and the strand is debonded ignore it because the section capacity will be governed by debonding of these strands
                //    even though the capacity without these strands is greater - which is what we want
                bool bIsExtendedStrand = pStrandGeom->IsExtendedStrand(poi, strandIdx, strandType, pConfig);
-               Float64 bond_start, bond_end;
-               bool bIsDebonded = pStrandGeom->IsStrandDebonded(segmentKey, strandIdx, strandType, pConfig, &bond_start, &bond_end);
+               const bool bIsDebonded = pStrandGeom->GetBondedRegion(segmentKey, strandIdx, strandType, pConfig).has_value(); // debonded anywhere
                Float64 transfer_length_factor = bondTool.GetTransferLengthFactor(strandIdx, strandType);
                if ((bIsDebonded && transfer_length_factor < 0.5) || (IsZero(transfer_length_factor) && !bIsExtendedStrand)) continue;
 
@@ -3243,19 +3240,11 @@ Float64 pgsMomentCapacityEngineer::pgsBondTool::GetDevelopmentLengthFactor(Stran
 bool pgsMomentCapacityEngineer::pgsBondTool::IsDebonded(StrandIndexType strandIdx,pgsTypes::StrandType strandType) const
 {
    GET_IFACE(IStrandGeometry, pStrandGeom);
-   Float64 Lstart, Lend;
    const CSegmentKey& segmentKey = m_Poi.GetSegmentKey();
-   bool bIsDebonded = pStrandGeom->IsStrandDebonded(segmentKey, strandIdx, strandType, m_pConfig, &Lstart, &Lend);
-   if (bIsDebonded)
-   {
-      // the strand has debonding, but is it bonded at our location?
-      if (Lstart <= m_DistFromStart && m_DistFromStart <= Lend)
-      {
-         bIsDebonded = false;
-      }
-   }
+   const auto bond = pStrandGeom->GetBondedRegion(segmentKey, strandIdx, strandType, m_pConfig);
 
-   return bIsDebonded;
+   // if the strand has debonding, is it bonded at our location?
+   return bond && !(bond->Start <= m_DistFromStart && m_DistFromStart <= bond->End);
 }
 
 

@@ -260,7 +260,7 @@ const std::vector<const WBFL::Units::Length*>& MultiWeb2Factory::GetDimensionUni
    return m_DimUnits[ bSIUnits ? 0 : 1 ];
 }
 
-bool MultiWeb2Factory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,std::_tstring* strErrMsg) const
+void MultiWeb2Factory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,WBFL::System::ValidationReport& report) const
 {
    Float64 h1,h2,h3;
    Float64 c1,c2;
@@ -286,134 +286,132 @@ bool MultiWeb2Factory::ValidateDimensions(const BeamFactory::Dimensions& dimensi
    if ( h1 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H1 must be greater than 0.0")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H1 must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( h3 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H3 must be greater than 0.0")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H3 must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( t2 <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("T2 must be greater than 0.0")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T2 must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( wmin <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("Wmin must be greater than 0.0")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Wmin must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( wmax <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("Wmax must be greater than 0.0")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Wmax must be greater than 0.0");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    // values that cant be negative
    if ( f1 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("F1 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("F1 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( h2 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("H2 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("H2 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( c1 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("C1 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C1 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( c2 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("C2 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C2 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( t1 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("T1 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T1 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( t3 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("T3 must be zero or greater")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T3 must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    // relations
    if ( wmin < f1 )
    {
       std::_tostringstream os;
-      os << _T("Wmin must be greater than F1")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Wmin must be greater than F1");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( w2 < 2*f1 )
    {
       std::_tostringstream os;
-      os << _T("W2 must be greater than 2*F1")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W2 must be greater than 2*F1");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( wmax < wmin )
    {
       std::_tostringstream os;
-      os << _T("Wmax must be greater than Wmin")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Wmax must be greater than Wmin");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( c1 > t2/2.0 )
    {
       std::_tostringstream os;
-      os << _T("T2 must be greater than 2 * C1")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T2 must be greater than 2 * C1");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( c2 > h3 )
    {
       std::_tostringstream os;
-      os << _T("C2 must be less than H3")<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C2 must be less than H3");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
-
-   return true;
 }
 
 void MultiWeb2Factory::SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const
@@ -731,16 +729,17 @@ bool MultiWeb2Factory::IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacing spa
    return found == sbs.end() ? false : true;
 }
 
-bool MultiWeb2Factory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const
+std::optional<BeamSpacing> MultiWeb2Factory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const
 {
+   BeamSpacing converted;
    if (spacingType == pgsTypes::sbsUniform || spacingType == pgsTypes::sbsUniformAdjacent)
    {
-      *pNewSpacingType = pgsTypes::sbsConstantAdjacent;
-      *pNewSpacing = spacing;
-      *pNewTopWidth = 0.0;
-      return true;
+      converted.Type = pgsTypes::sbsConstantAdjacent;
+      converted.Spacing = spacing;
+      converted.TopWidth = 0.0;
+      return converted;
    }
-   return false;
+   return std::nullopt;
 }
 
 pgsTypes::WorkPointLocations MultiWeb2Factory::GetSupportedWorkPointLocations(pgsTypes::SupportedBeamSpacing spacingType) const

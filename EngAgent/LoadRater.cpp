@@ -868,11 +868,10 @@ void pgsLoadRater::ShearRating(const CGirderKey& girderKey,const PoiList& vPoi,p
          Float64 fcSlab = pMaterials->GetDeckFc(castingRegionIdx, loadRatingIntervalIdx);
          Float64 fcGirder;
          Float64 E, fy, fu;
-         CClosureKey closureKey;
-         if (pPoi->IsInClosureJoint(poi, &closureKey))
+         if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
          {
-            fcGirder = pMaterials->GetClosureJointFc(closureKey, loadRatingIntervalIdx);
-            pMaterials->GetClosureJointTransverseRebarProperties(closureKey, &E, &fy, &fu);
+            fcGirder = pMaterials->GetClosureJointFc(*closureKey, loadRatingIntervalIdx);
+            pMaterials->GetClosureJointTransverseRebarProperties(*closureKey, &E, &fy, &fu);
          }
          else
          {
@@ -1051,8 +1050,8 @@ void pgsLoadRater::CheckReinforcementYielding(const pgsPointOfInterest& poi, boo
    DuctIndexType nSegmentDucts = ratingParams.pSegmentTendonGeometry.lock()->GetDuctCount(segmentKey);
    DuctIndexType nGirderDucts = ratingParams.pGirderTendonGeometry.lock()->GetDuctCount(segmentKey);
 
-   CClosureKey closureKey;
-   bool bIsInClosureJoint = ratingParams.pPoi.lock()->IsInClosureJoint(poi, &closureKey);
+   const auto closureKey = ratingParams.pPoi.lock()->GetClosureJoint(poi);
+   const bool bIsInClosureJoint = closureKey.has_value();
    bool bIsOnSegment = ratingParams.pPoi.lock()->IsOnSegment(poi);
    bool bIsOnGirder = ratingParams.pPoi.lock()->IsOnGirder(poi);
 
@@ -1077,7 +1076,7 @@ void pgsLoadRater::CheckReinforcementYielding(const pgsPointOfInterest& poi, boo
       // extreme tension rebar is going to be in the girder
       if (bIsInClosureJoint)
       {
-         ratingParams.pMaterials.lock()->GetClosureJointLongitudinalRebarProperties(closureKey, &Eb, &fyb, &fu);
+         ratingParams.pMaterials.lock()->GetClosureJointLongitudinalRebarProperties(*closureKey, &Eb, &fyb, &fu);
       }
       else
       {

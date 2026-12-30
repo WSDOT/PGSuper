@@ -150,8 +150,8 @@ Float64 pgsDevelopmentLengthEngineer::GetDevelopmentLengthAdjustment(const pgsPo
    Float64 Xpoi = poi.GetDistFromStart();
 
    GET_IFACE2(GetBroker(),IStrandGeometry, pStrandGeom);
-   Float64 bond_start, bond_end;
-   bool bDebonded = pStrandGeom->IsStrandDebonded(segmentKey, strandIdx, strandType, pConfig, &bond_start, &bond_end);
+   const auto bond = pStrandGeom->GetBondedRegion(segmentKey, strandIdx, strandType, pConfig);
+   const bool bDebonded = bond.has_value();
    bool bExtendedStrand = pStrandGeom->IsExtendedStrand(poi, strandIdx, strandType, pConfig);
 
    // determine minimum bonded length from poi
@@ -159,8 +159,8 @@ Float64 pgsDevelopmentLengthEngineer::GetDevelopmentLengthAdjustment(const pgsPo
    if (bDebonded)
    {
       // measure bonded length
-      left_bonded_length = Xpoi - bond_start;
-      right_bonded_length = bond_end - Xpoi;
+      left_bonded_length = Xpoi - bond->Start;
+      right_bonded_length = bond->End - Xpoi;
    }
    else if (bExtendedStrand)
    {

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #pragma once
+#include <optional>
 
 /*****************************************************************************
    This group of interfaces provides access to constructability information.
@@ -64,7 +65,7 @@ DEFINE_GUID(IID_IFabricationOptimization,
 class IFabricationOptimization
 {
 public:
-   /// Returns true if successful. There are a number of different input types and settings that prevent fabrication optimization analysis
-   /// to occur. When these conditions are true, the analysis cannot be performed and this function returns false
-   virtual bool GetFabricationOptimizationDetails(const CSegmentKey& segmentKey,FABRICATIONOPTIMIZATIONDETAILS* pDetails) const = 0;
+   /// There are a number of different input types and settings that prevent fabrication optimization analysis: time-step losses,
+   /// strands defined one by one, and a hauling analysis method other than WSDOT's. There are no details then.
+   [[nodiscard]] virtual std::optional<FABRICATIONOPTIMIZATIONDETAILS> GetFabricationOptimizationDetails(const CSegmentKey& segmentKey) const = 0;
 };

@@ -2795,9 +2795,9 @@ std::vector<pgsPointOfInterest> CBridgeSectionView::GetPointsOfInterest()
       for (const auto& gdrIdx : vMissingGirders)
       {
          CGirderKey girderKey(grpIdx, gdrIdx);
-         pgsPointOfInterest poi;
-         VERIFY(pPoi->GetPointOfInterest(girderKey, cut_station, dirAlignmentNormal, true, &poi));
-         vPoi.push_back(poi);
+         const auto poi = pPoi->GetPointOfInterest(girderKey, cut_station, dirAlignmentNormal, true);
+         PRECONDITIONX(poi.has_value(),_T("The section cut must be at a location where the girder has segments"));
+         vPoi.push_back(*poi);
       }
    }
 

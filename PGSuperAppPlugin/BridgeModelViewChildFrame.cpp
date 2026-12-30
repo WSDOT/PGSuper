@@ -527,14 +527,14 @@ Float64 CBridgeModelViewChildFrame::GetNextCutStation(Float64 direction)
 
    Float64 station = GetCurrentCutLocation();
 
-   SpanIndexType spanIdx;
-   if ( !pBridge->GetSpan(station,&spanIdx) )
+   const auto spanIdx = pBridge->GetSpan(station);
+   if ( !spanIdx )
    {
       return station;
    }
 
-   Float64 back_pier = pBridge->GetPierStation(spanIdx);
-   Float64 ahead_pier = pBridge->GetPierStation(spanIdx+1);
+   Float64 back_pier = pBridge->GetPierStation(*spanIdx);
+   Float64 ahead_pier = pBridge->GetPierStation(*spanIdx+1);
    Float64 span_length = ahead_pier - back_pier;
    Float64 inc = span_length/10;
 

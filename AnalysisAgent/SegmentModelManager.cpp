@@ -2487,8 +2487,7 @@ void CSegmentModelManager::GetSectionStresses(IntervalIndexType intervalIdx,Load
       const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
       Float64 fTop,fBot;
-      CClosureKey closureKey;
-      if ( pPoi->IsInClosureJoint(poi,&closureKey) || poi.HasAttribute(POI_BOUNDARY_PIER) || (poi.GetDistFromStart() < 0 && poi.IsTenthPoint(POI_SPAN) == 1) )
+      if ( pPoi->GetClosureJoint(poi) || poi.HasAttribute(POI_BOUNDARY_PIER) || (poi.GetDistFromStart() < 0 && poi.IsTenthPoint(POI_SPAN) == 1) )
       {
          // the POI is at a closure joint... closures have not been installed yet so
          // use 0 for the results
@@ -3171,10 +3170,9 @@ LoadCaseIDType CSegmentModelManager::GetLoadCaseID(CSegmentModelData* pModelData
 void CSegmentModelManager::GetMemberLocation(const pgsPointOfInterest& poi,CSegmentModelData* pModelData,MemberIDType* pMbrID,Float64* pLocation)
 {
    GET_IFACE2(GetBroker(),IPointOfInterest,pPoi);
-   CClosureKey closureKey;
-   if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+   if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
    {
-      if ( poi.GetSegmentKey().IsEqual(closureKey) )
+      if ( poi.GetSegmentKey().IsEqual(*closureKey) )
       {
          // poi is at the end of the model
          IndexType nMembers = pModelData->Model->GetMemberCount();
@@ -3185,7 +3183,7 @@ void CSegmentModelManager::GetMemberLocation(const pgsPointOfInterest& poi,CSegm
       else
       {
          // poi is at the start of the mode
-         ATLASSERT(poi.GetSegmentKey().segmentIndex == closureKey.segmentIndex+1);
+         ATLASSERT(poi.GetSegmentKey().segmentIndex == closureKey->segmentIndex+1);
          WBFL::FEA2D::Member* member = pModelData->Model->GetMemberByIndex(0);
          *pMbrID = member->GetID();
          *pLocation = 0;

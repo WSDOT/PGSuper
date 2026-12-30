@@ -186,11 +186,10 @@ void CStrandLocations::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
          if ( 0 < nDebonded ) 
          {
-            Float64 start,end;
-            if ( pStrandGeometry->IsStrandDebonded(segmentKey,is,pgsTypes::Straight,nullptr,&start,&end) )
+            if ( const auto bond = pStrandGeometry->GetBondedRegion(segmentKey,is,pgsTypes::Straight,nullptr) )
             {
-               (*p_table)(row,col++) << len.SetValue(start);
-               (*p_table)(row,col++) << len.SetValue(Lg - end);
+               (*p_table)(row,col++) << len.SetValue(bond->Start);
+               (*p_table)(row,col++) << len.SetValue(Lg - bond->End);
             }
             else
             {
@@ -298,11 +297,10 @@ void CStrandLocations::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
          if ( 0 < nDebonded ) 
          {
-            Float64 start,end;
-            if ( pStrandGeometry->IsStrandDebonded(segmentKey,is,pgsTypes::Temporary,nullptr,&start,&end) )
+            if ( const auto bond = pStrandGeometry->GetBondedRegion(segmentKey,is,pgsTypes::Temporary,nullptr) )
             {
-               (*p_table)(row,col++) << len.SetValue(start);
-               (*p_table)(row,col++) << len.SetValue(end);
+               (*p_table)(row,col++) << len.SetValue(bond->Start);
+               (*p_table)(row,col++) << len.SetValue(Lg - bond->End);
             }
             else
             {
@@ -447,8 +445,8 @@ void CStrandLocations::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
          if ( 0 < nDebonded )
          {
-            (*p_table)(0,3) << COLHDR(_T("Left End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
-            (*p_table)(0,4) << COLHDR(_T("Right End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,3) << COLHDR(_T("Debonded from") << rptNewLine << _T("Left End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
+            (*p_table)(0,4) << COLHDR(_T("Debonded from") << rptNewLine << _T("Right End"),LengthUnitTag, pDisplayUnits->GetSpanLengthUnit() );
          }
 
          CComPtr<IPoint2dCollection> spts;
@@ -468,11 +466,10 @@ void CStrandLocations::Build(Chapter* pChapter,std::shared_ptr<WBFL::EAF::Broker
 
             if ( 0 < nDebonded ) 
             {
-               Float64 start,end;
-               if ( pStrandGeometry->IsStrandDebonded(segmentKey,is,pgsTypes::Harped,nullptr,&start,&end) )
+               if ( const auto bond = pStrandGeometry->GetBondedRegion(segmentKey,is,pgsTypes::Harped,nullptr) )
                {
-                  (*p_table)(row,3) << len.SetValue(start);
-                  (*p_table)(row,4) << len.SetValue(end);
+                  (*p_table)(row,3) << len.SetValue(bond->Start);
+                  (*p_table)(row,4) << len.SetValue(Lg - bond->End);
                }
                else
                {

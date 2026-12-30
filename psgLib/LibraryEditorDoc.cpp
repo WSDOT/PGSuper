@@ -391,10 +391,7 @@ void CLibraryEditorDoc::OnImport()
                      WBFL::Tools::ThrowIfLoadFailed(pStrLoad->get_Property(_T("CLSID"),&var));
                   }
 
-                  if ( !psglibImportEntries(pStrLoad,&m_LibraryManager,EAFGetApp()->GetNotificationService()) )
-                  {
-                     throw WBFL::System::XStructuredLoad(WBFL::System::XStructuredLoad::Reason::Unspecified, _T(__FILE__), __LINE__);
-                  }
+                  psglibImportEntries(pStrLoad,&m_LibraryManager,EAFGetApp()->GetNotificationService());
                }
 
                load.EndLoad();

@@ -505,12 +505,12 @@ void CBridgeDescGeneralPage::UpdateBridgeDescription()
    if (!m_Factory->IsSupportedBeamSpacing(m_GirderSpacingType))
    {
       const auto& dimensions = pParent->m_BridgeDesc.GetGirderLibraryEntry()->GetDimensions();
-      pgsTypes::SupportedBeamSpacing newSpacingType;
-      Float64 newSpacing, topWidth;
-      VERIFY(m_Factory->ConvertBeamSpacing(dimensions, m_GirderSpacingType, m_GirderSpacing, &newSpacingType, &newSpacing, &topWidth));
-      m_GirderSpacingType = newSpacingType;
-      m_GirderSpacing = newSpacing;
-      m_LeftTopWidth = topWidth;
+      // The list of spacing types has only those that the girder can have, so an unsupported type is an old one that can be converted
+      const auto converted = m_Factory->ConvertBeamSpacing(dimensions, m_GirderSpacingType, m_GirderSpacing);
+      PRECONDITIONX(converted.has_value(), _T("The girder spacing can't be changed to one that this type of girder can have"));
+      m_GirderSpacingType = converted->Type;
+      m_GirderSpacing = converted->Spacing;
+      m_LeftTopWidth = converted->TopWidth;
       m_RightTopWidth = 0.0;
 
       GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);

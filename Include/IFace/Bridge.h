@@ -440,8 +440,8 @@ public:
    // Returns true if the girder segment has a roughened surface
    virtual bool AreGirderTopFlangesRoughened(const CSegmentKey& segmentKey) const = 0;
 
-   // Gets the span index for a given station. Returns false is the station is before or after the bridge
-   virtual bool GetSpan(Float64 station,SpanIndexType* pSpanIdx) const = 0;
+   // Gets the span index for a given station. There is no span if the station is before or after the bridge
+   [[nodiscard]] virtual std::optional<SpanIndexType> GetSpan(Float64 station) const = 0;
 
    // clear distance between girders. If poi is on an exterior girder, the left/right parameter will
    // be zero
@@ -1193,6 +1193,13 @@ public:
    virtual bool AreStirrupZoneLengthsCompatible(const CGirderKey& girderKey) const = 0;
 };
 
+// The part of a debonded strand that is bonded to the concrete, measured from the start of the segment
+struct BondedRegion
+{
+   Float64 Start = 0; // end of the debonding at the start of the segment
+   Float64 End = 0;   // start of the debonding at the end of the segment
+};
+
 /*****************************************************************************
 INTERFACE
    IStrandGeometry
@@ -1347,7 +1354,11 @@ public:
    virtual bool IsExtendedStrand(const CSegmentKey& segmentKey,pgsTypes::MemberEndType end,StrandIndexType strandIdx,pgsTypes::StrandType strandType,const GDRCONFIG* pConfig=nullptr) const = 0;
    virtual bool IsExtendedStrand(const pgsPointOfInterest& poi,StrandIndexType strandIdx,pgsTypes::StrandType strandType,const GDRCONFIG* pConfig=nullptr) const = 0;
 
-   virtual bool IsStrandDebonded(const CSegmentKey& segmentKey,StrandIndexType strandIdx,pgsTypes::StrandType strandType,const GDRCONFIG* pConfig,Float64* pStart,Float64* pEnd) const = 0;
+   // Returns where the bond of a debonded strand starts and ends. There is no region if the strand isn't debonded. It is bonded over
+   // the full length of the segment then.
+   [[nodiscard]] virtual std::optional<BondedRegion> GetBondedRegion(const CSegmentKey& segmentKey,StrandIndexType strandIdx,pgsTypes::StrandType strandType,const GDRCONFIG* pConfig) const = 0;
+
+   // Returns true if the strand is debonded at the point of interest
    virtual bool IsStrandDebonded(const pgsPointOfInterest& poi,StrandIndexType strandIdx,pgsTypes::StrandType strandType, const GDRCONFIG* pConfig=nullptr) const = 0;
    virtual StrandIndexType GetNumDebondedStrands(const CSegmentKey& segmentKey,pgsTypes::StrandType strandType, pgsTypes::DebondMemberEndType dbendType, const GDRCONFIG* pConfig=nullptr) const = 0;
    virtual RowIndexType GetNumRowsWithStrand(const pgsPointOfInterest& poi,pgsTypes::StrandType strandType ) const = 0;

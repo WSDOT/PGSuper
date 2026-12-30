@@ -1302,34 +1302,34 @@ IDType CPGSuperDocProxyAgent::RegisterGirderSectionViewCallback(IGirderSectionVi
    return m_pMyDocument->RegisterGirderSectionViewCallback(pCallback);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterBridgePlanViewCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterBridgePlanViewCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterBridgePlanViewCallback(ID);
+   m_pMyDocument->UnregisterBridgePlanViewCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterBridgeSectionViewCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterBridgeSectionViewCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterBridgeSectionViewCallback(ID);
+   m_pMyDocument->UnregisterBridgeSectionViewCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterAlignmentPlanViewCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterAlignmentPlanViewCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterAlignmentPlanViewCallback(ID);
+   m_pMyDocument->UnregisterAlignmentPlanViewCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterAlignmentProfileViewCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterAlignmentProfileViewCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterAlignmentProfileViewCallback(ID);
+   m_pMyDocument->UnregisterAlignmentProfileViewCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterGirderElevationViewCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterGirderElevationViewCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterGirderElevationViewCallback(ID);
+   m_pMyDocument->UnregisterGirderElevationViewCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterGirderSectionViewCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterGirderSectionViewCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterGirderSectionViewCallback(ID);
+   m_pMyDocument->UnregisterGirderSectionViewCallback(ID);
 }
 
 IDType CPGSuperDocProxyAgent::RegisterEditPierCallback(IEditPierCallback* pCallback,ICopyPierPropertiesCallback* pCopyCallback)
@@ -1382,54 +1382,54 @@ IDType CPGSuperDocProxyAgent::RegisterEditAlignmentCallback(IEditAlignmentCallba
    return m_pMyDocument->RegisterEditAlignmentCallback(pCallback);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterEditPierCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterEditPierCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterEditPierCallback(ID);
+   m_pMyDocument->UnregisterEditPierCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterEditTemporarySupportCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterEditTemporarySupportCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterEditTemporarySupportCallback(ID);
+   m_pMyDocument->UnregisterEditTemporarySupportCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterEditSpanCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterEditSpanCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterEditSpanCallback(ID);
+   m_pMyDocument->UnregisterEditSpanCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterEditGirderCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterEditGirderCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterEditGirderCallback(ID);
+   m_pMyDocument->UnregisterEditGirderCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterEditSplicedGirderCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterEditSplicedGirderCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterEditSplicedGirderCallback(ID);
+   m_pMyDocument->UnregisterEditSplicedGirderCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterEditSegmentCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterEditSegmentCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterEditSegmentCallback(ID);
+   m_pMyDocument->UnregisterEditSegmentCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterEditClosureJointCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterEditClosureJointCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterEditClosureJointCallback(ID);
+   m_pMyDocument->UnregisterEditClosureJointCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterEditBridgeCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterEditBridgeCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterEditBridgeCallback(ID);
+   m_pMyDocument->UnregisterEditBridgeCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterEditLoadRatingOptionsCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterEditLoadRatingOptionsCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterEditLoadRatingOptionsCallback(ID);
+   m_pMyDocument->UnregisterEditLoadRatingOptionsCallback(ID);
 }
 
-bool CPGSuperDocProxyAgent::UnregisterEditAlignmentCallback(IDType ID)
+void CPGSuperDocProxyAgent::UnregisterEditAlignmentCallback(IDType ID)
 {
-   return m_pMyDocument->UnregisterEditAlignmentCallback(ID);
+   m_pMyDocument->UnregisterEditAlignmentCallback(ID);
 }
 
 bool CPGSuperDocProxyAgent::IsPGSuperDocument() const

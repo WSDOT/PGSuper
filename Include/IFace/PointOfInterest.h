@@ -20,6 +20,7 @@
 // Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 #pragma once
+#include <optional>
 
 #include <PGSuperTypes.h>
 #include <PsgLib\PointOfInterest.h>
@@ -78,13 +79,13 @@ public:
    virtual pgsPointOfInterest GetPointOfInterest(const CSegmentKey& segmentKey,Float64 Xpoi) const = 0;
 
    // Gets the point of interest where a line defined by station and direction intersects a segment
-   // Returns true if the poi is found.
-   virtual bool GetPointOfInterest(const CSegmentKey& segmentKey,Float64 station,IDirection* pDirection,pgsPointOfInterest* pPoi) const = 0;
+   // There is no poi if the line doesn't intersect the segment.
+   [[nodiscard]] virtual std::optional<pgsPointOfInterest> GetPointOfInterest(const CSegmentKey& segmentKey,Float64 station,IDirection* pDirection) const = 0;
 
    // Gets the point of interest where a line defined by station and direction intersects a girder.
    // if bProjectSegmentEnds is true and the line does not intersect a segment, nearest segment end is found
-   // Returns true if the poi is found.
-   virtual bool GetPointOfInterest(const CGirderKey& girderKey,Float64 station,IDirection* pDirection,bool bProjectSegmentEnds,pgsPointOfInterest* pPoi) const = 0;
+   // There is no poi if the line doesn't intersect a segment and bProjectSegmentEnds is false.
+   [[nodiscard]] virtual std::optional<pgsPointOfInterest> GetPointOfInterest(const CGirderKey& girderKey,Float64 station,IDirection* pDirection,bool bProjectSegmentEnds) const = 0;
 
    // Returns the poi that is nearest to the specified location on a segment
    virtual const pgsPointOfInterest& GetNearestPointOfInterest(const CSegmentKey& segmentKey,Float64 Xpoi) const = 0;
@@ -142,11 +143,10 @@ public:
    // is not on the girder
    virtual void RemovePointsOfInterestOffGirder(PoiList& vPoi) const = 0;
 
-   // Returns true if the poi is in the closure joint. This includes points with the POI_CLOSURE attribute and
-   // points that simply fall between the end face of segments. Returns false if the poi is not within
-   // the closure joint or exactly on the end faces of the segment. pClosureKey will return the closure key
-   // for the closure joint that the poi falls in.
-   virtual bool IsInClosureJoint(const pgsPointOfInterest& poi,CClosureKey* pClosureKey) const = 0;
+   // Returns the closure joint that the poi is in. This includes points with the POI_CLOSURE attribute and
+   // points that simply fall between the end faces of segments. There is no closure joint if the poi is on a segment
+   // or exactly on the end face of a segment.
+   [[nodiscard]] virtual std::optional<CClosureKey> GetClosureJoint(const pgsPointOfInterest& poi) const = 0;
 
    // returns true if the poi is on/off the segment. This determination is made based solely on
    // the location of the poi and the length of the segment

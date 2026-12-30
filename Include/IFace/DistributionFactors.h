@@ -80,7 +80,7 @@ public:
 
    virtual void ReportDistributionFactors(const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const = 0;
    virtual void ReportReactionDistributionFactors(const CGirderKey& girderKey, WBFL::Reporter::Chapter* pChapter, bool bSubHeading) const = 0;
-   virtual bool Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) const = 0;
+   virtual void Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) const = 0;
    virtual Uint32 GetNumberOfDesignLanes(SpanIndexType spanIdx) const = 0;
    virtual Uint32 GetNumberOfDesignLanesEx(SpanIndexType spanIdx,Float64* pDistToSection,Float64* pCurbToCurb) const = 0;
    //---------------------------------------------------------------------

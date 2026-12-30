@@ -122,6 +122,10 @@ same header.
 
 Dimensions that can't be built are reported by an exception (`XGenericBridge`). Don't return a null
 pointer. `ValidateDimensions` is where the user is told about bad dimensions, before that happens.
+It adds an error with the rule `PGS.Beams.Dimensions` to the `ValidationReport` for each problem, and returns nothing.
+
+`ConvertBeamSpacing` returns the spacing type, spacing and top width that your beam uses in place of a type that it
+doesn't support, or `std::nullopt` if there is no equivalent.
 
 If your beam was written for an earlier version, its COM classes for the section and the segment are
 replaced by these C++ classes. `ConfigureSegment` and `CreateSegmentShape` are gone: the segment is

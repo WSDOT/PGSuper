@@ -40,7 +40,7 @@ namespace PGS
 
       public:
          // BeamFactory
-         bool ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,std::_tstring* strErrMsg) const override;
+         void ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,WBFL::System::ValidationReport& report) const override;
          void SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const override;
          BeamFactory::Dimensions LoadSectionDimensions(WBFL::System::IStructuredLoad* pLoad) const override;
          std::shared_ptr<const WBFL::GenericBridge::HarpedStrandMover> CreateHarpedStrandMover(const BeamFactory::Dimensions& dimensions, Float64 Hg) const override;

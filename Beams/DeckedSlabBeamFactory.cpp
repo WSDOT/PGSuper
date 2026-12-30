@@ -228,7 +228,7 @@ const std::vector<const WBFL::Units::Length*>& DeckedSlabBeamFactory::GetDimensi
    return m_DimUnits[ bSIUnits ? 0 : 1 ];
 }
 
-bool DeckedSlabBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSI,std::_tstring* strErrMsg) const
+void DeckedSlabBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSI,WBFL::System::ValidationReport& report) const
 {
    Float64 A,B,C,F,W,Tt,Tb,J,EndBlockLength;
    GetDimensions(dimensions,A,B,C,F,W,Tt,Tb,J,EndBlockLength);
@@ -236,68 +236,66 @@ bool DeckedSlabBeamFactory::ValidateDimensions(const BeamFactory::Dimensions& di
    if ( B <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("B must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("B must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( W <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("W must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( A < 2*(B+W) )
    {
       std::_tostringstream os;
-      os << _T("A must be greater or equal to 2*(B+W)") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("A must be greater or equal to 2*(B+W)");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( C <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("C must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( Tt <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("Tt must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Tt must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( C < Tb )
    {
       std::_tostringstream os;
-      os << _T("C must be a greater or equal to Tb") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("C must be a greater or equal to Tb");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( F < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("F must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("F must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( J < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("Maximum joint size must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Maximum joint size must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
-
-   return true;
 }
 
 void DeckedSlabBeamFactory::SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const
@@ -613,9 +611,9 @@ bool DeckedSlabBeamFactory::IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacin
    return found == sbs.end() ? false : true;
 }
 
-bool DeckedSlabBeamFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions, pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const
+std::optional<BeamSpacing> DeckedSlabBeamFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions, pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const
 {
-   return false;
+   return std::nullopt;
 }
 
 pgsTypes::WorkPointLocations DeckedSlabBeamFactory::GetSupportedWorkPointLocations(pgsTypes::SupportedBeamSpacing spacingType) const

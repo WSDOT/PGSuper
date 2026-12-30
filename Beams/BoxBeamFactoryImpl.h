@@ -62,7 +62,7 @@ namespace PGS
          bool IsSupportedDeckType(pgsTypes::SupportedDeckType deckType, pgsTypes::SupportedBeamSpacing sbs) const override { return PGS::Beams::IsSupportedDeckType(deckType, this, sbs); }
          pgsTypes::SupportedBeamSpacings GetSupportedBeamSpacings() const override;
          bool IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacing spacingType) const override;
-         bool ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions, pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const override;
+         std::optional<BeamSpacing> ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions, pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const override;
          pgsTypes::WorkPointLocations GetSupportedWorkPointLocations(pgsTypes::SupportedBeamSpacing spacingType) const override;
          bool IsSupportedWorkPointLocation(pgsTypes::SupportedBeamSpacing spacingType, pgsTypes::WorkPointLocation workPointType) const override;
          std::vector<pgsTypes::GirderOrientationType> GetSupportedGirderOrientation() const override;

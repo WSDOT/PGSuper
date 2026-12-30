@@ -30,6 +30,7 @@
 #include <IFace/AnalysisResults.h>
 #include <IFace/Artifact.h>
 #include <IFace/Bridge.h>
+#include <IFace/Constructability.h>
 #include <IFace/DistributionFactors.h>
 #include <IFace/Intervals.h>
 #include <IFace/PointOfInterest.h>
@@ -580,6 +581,100 @@ namespace PGSuperUnitTests
          Assert::AreEqual(pFactors->GetShearDistFactor(spanKey, pgsTypes::StrengthI), factors.Shear.Controlling, 1e-9);
          Assert::AreNotEqual(factors.PositiveMoment.SingleLane, factors.PositiveMoment.MultipleLanes);
          Assert::AreEqual((std::max)(factors.PositiveMoment.SingleLane, factors.PositiveMoment.MultipleLanes), factors.PositiveMoment.Controlling, 1e-9);
+      }
+
+      TEST_METHOD(ASpan_IsFoundByItsStation)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         const Float64 first = pBridge->GetPierStation(0), last = pBridge->GetPierStation(1);
+         Assert::IsTrue(pBridge->GetSpan((first + last) / 2) == SpanIndexType(0));
+         Assert::IsFalse(pBridge->GetSpan(first - 1).has_value());
+         Assert::IsFalse(pBridge->GetSpan(last + 1).has_value());
+      }
+
+      TEST_METHOD(APointOfInterest_IsFoundByItsStation)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         GET_IFACE2(session.GetBroker(), IPointOfInterest, pPoi);
+         const auto [start, middle, end] = GetStartMiddleAndEnd(session, POI_ERECTED_SEGMENT);
+         Float64 station, offset;
+         pBridge->GetStationAndOffset(middle, &station, &offset);
+
+         const auto onSegment = pPoi->GetPointOfInterest(Segment, station, nullptr);
+         Assert::IsTrue(onSegment.has_value());
+         Assert::AreEqual(middle.GetDistFromStart(), onSegment->GetDistFromStart(), 0.001);
+         const auto onGirder = pPoi->GetPointOfInterest(CGirderKey(Segment), station, nullptr, false);
+         Assert::IsTrue(onGirder && onGirder->GetSegmentKey().IsEqual(Segment));
+
+         const Float64 beyond = pBridge->GetPierStation(1) + 10;
+         Assert::IsFalse(pPoi->GetPointOfInterest(Segment, beyond, nullptr).has_value());
+         Assert::IsFalse(pPoi->GetPointOfInterest(CGirderKey(Segment), beyond, nullptr, false).has_value());
+      }
+
+      TEST_METHOD(AClosureJoint_IsFoundByAPointOfInterest)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         GET_IFACE2(session.GetBroker(), IPointOfInterest, pPoi);
+         PoiList vPoi;
+         pPoi->GetPointsOfInterest(CSegmentKey(0, 0, ALL_SEGMENTS), &vPoi);
+         IndexType nInJoint = 0, nOnSegment = 0;
+         for (const pgsPointOfInterest& poi : vPoi)
+         {
+            const auto closureKey = pPoi->GetClosureJoint(poi);
+            if (poi.HasAttribute(POI_CLOSURE)) Assert::IsTrue(closureKey.has_value());
+            if (closureKey)
+            {
+               nInJoint++;
+               Assert::IsTrue(closureKey->IsEqual(poi.GetSegmentKey()), L"a joint has the key of the segment before it");
+            }
+            else
+            {
+               nOnSegment++;
+            }
+         }
+         Assert::IsTrue(0 < nInJoint && 0 < nOnSegment);
+      }
+
+      // The bonded region is where the bond is, measured from the start of the segment. It isn't the debonded lengths.
+      TEST_METHOD(ADebondedStrand_HasItsBondedRegion)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         GET_IFACE2(session.GetBroker(), IStrandGeometry, pStrands);
+         GET_IFACE2(session.GetBroker(), ISegmentData, pSegmentData);
+         auto strands = *pSegmentData->GetStrandData(Segment);
+         strands.SetHarpedStraightNstrands(4, 0);
+         strands.SetDebonding(pgsTypes::Straight, {});
+         pSegmentData->SetStrandData(Segment, strands);
+         Assert::IsFalse(pStrands->GetBondedRegion(Segment, 0, pgsTypes::Straight, nullptr).has_value());
+
+         CDebondData debond;
+         debond.strandTypeGridIdx = 0;
+         debond.Length = { 2.0, 3.0 };
+         strands.IsSymmetricDebond(false);
+         strands.SetDebonding(pgsTypes::Straight, { debond });
+         pSegmentData->SetStrandData(Segment, strands);
+         const auto bond = pStrands->GetBondedRegion(Segment, 0, pgsTypes::Straight, nullptr);
+         Assert::IsTrue(bond.has_value());
+         Assert::AreEqual(2.0, bond->Start, 1e-9);
+         Assert::AreEqual(pBridge->GetSegmentLength(Segment) - 3.0, bond->End, 1e-9);
+         Assert::IsFalse(pStrands->GetBondedRegion(Segment, pStrands->GetStrandCount(Segment, pgsTypes::Straight) - 1, pgsTypes::Straight, nullptr).has_value());
+      }
+
+      TEST_METHOD(FabricationOptimization_HasNoDetailsWhenItCantBeDone)
+      {
+         {
+            ProjectSession session(ProjectSession::GetModelFolder() / L"TimeStep.pgs");
+            GET_IFACE2(session.GetBroker(), IFabricationOptimization, pFabrication);
+            Assert::IsFalse(pFabrication->GetFabricationOptimizationDetails(CSegmentKey(0, 0, 0)).has_value(), L"time-step losses");
+         }
+         {
+            ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+            GET_IFACE2(session.GetBroker(), IFabricationOptimization, pFabrication);
+            Assert::IsTrue(pFabrication->GetFabricationOptimizationDetails(Segment).has_value());
+         }
       }
    };
 }

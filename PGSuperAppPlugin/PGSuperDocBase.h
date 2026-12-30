@@ -196,71 +196,71 @@ public:
 #endif
 
    IDType RegisterBridgePlanViewCallback(IBridgePlanViewEventCallback* pCallback);
-   bool UnregisterBridgePlanViewCallback(IDType ID);
+   void UnregisterBridgePlanViewCallback(IDType ID);
    const std::map<IDType, IBridgePlanViewEventCallback*>& GetBridgePlanViewCallbacks();
 
    IDType RegisterBridgeSectionViewCallback(IBridgeSectionViewEventCallback* pCallback);
-   bool UnregisterBridgeSectionViewCallback(IDType ID);
+   void UnregisterBridgeSectionViewCallback(IDType ID);
    const std::map<IDType, IBridgeSectionViewEventCallback*>& GetBridgeSectionViewCallbacks();
 
    IDType RegisterAlignmentPlanViewCallback(IAlignmentPlanViewEventCallback* pCallback);
-   bool UnregisterAlignmentPlanViewCallback(IDType ID);
+   void UnregisterAlignmentPlanViewCallback(IDType ID);
    const std::map<IDType, IAlignmentPlanViewEventCallback*>& GetAlignmentPlanViewCallbacks();
 
    IDType RegisterAlignmentProfileViewCallback(IAlignmentProfileViewEventCallback* pCallback);
-   bool UnregisterAlignmentProfileViewCallback(IDType ID);
+   void UnregisterAlignmentProfileViewCallback(IDType ID);
    const std::map<IDType, IAlignmentProfileViewEventCallback*>& GetAlignmentProfileViewCallbacks();
 
    IDType RegisterGirderElevationViewCallback(IGirderElevationViewEventCallback* pCallback);
-   bool UnregisterGirderElevationViewCallback(IDType ID);
+   void UnregisterGirderElevationViewCallback(IDType ID);
    const std::map<IDType, IGirderElevationViewEventCallback*>& GetGirderElevationViewCallbacks();
 
    IDType RegisterGirderSectionViewCallback(IGirderSectionViewEventCallback* pCallback);
-   bool UnregisterGirderSectionViewCallback(IDType ID);
+   void UnregisterGirderSectionViewCallback(IDType ID);
    const std::map<IDType, IGirderSectionViewEventCallback*>& GetGirderSectionViewCallbacks();
 
    IDType RegisterEditPierCallback(IEditPierCallback* pCallback, ICopyPierPropertiesCallback* pCopyCallback);
-   bool UnregisterEditPierCallback(IDType ID);
+   void UnregisterEditPierCallback(IDType ID);
    const std::map<IDType, IEditPierCallback*>& GetEditPierCallbacks();
    const std::map<IDType, ICopyPierPropertiesCallback*>& GetCopyPierPropertiesCallbacks();
 
 
    IDType RegisterEditTemporarySupportCallback(IEditTemporarySupportCallback* pCallback, ICopyTemporarySupportPropertiesCallback* pCopyCallBack);
-   bool UnregisterEditTemporarySupportCallback(IDType ID);
+   void UnregisterEditTemporarySupportCallback(IDType ID);
    const std::map<IDType, IEditTemporarySupportCallback*>& GetEditTemporarySupportCallbacks();
 
    IDType RegisterEditSpanCallback(IEditSpanCallback* pCallback);
-   bool UnregisterEditSpanCallback(IDType ID);
+   void UnregisterEditSpanCallback(IDType ID);
    const std::map<IDType, IEditSpanCallback*>& GetEditSpanCallbacks();
 
    IDType RegisterEditGirderCallback(IEditGirderCallback* pCallback, ICopyGirderPropertiesCallback* pCopyCallback);
-   bool UnregisterEditGirderCallback(IDType ID);
+   void UnregisterEditGirderCallback(IDType ID);
    const std::map<IDType, IEditGirderCallback*>& GetEditGirderCallbacks();
    const std::map<IDType, ICopyGirderPropertiesCallback*>& GetCopyGirderPropertiesCallbacks();
 
    IDType RegisterEditSplicedGirderCallback(IEditSplicedGirderCallback* pCallback, ICopyGirderPropertiesCallback* pCopyCallback);
-   bool UnregisterEditSplicedGirderCallback(IDType ID);
+   void UnregisterEditSplicedGirderCallback(IDType ID);
    const std::map<IDType, IEditSplicedGirderCallback*>& GetEditSplicedGirderCallbacks();
    const std::map<IDType, ICopyGirderPropertiesCallback*>& GetCopySplicedGirderPropertiesCallbacks();
 
    IDType RegisterEditSegmentCallback(IEditSegmentCallback* pCallback);
-   bool UnregisterEditSegmentCallback(IDType ID);
+   void UnregisterEditSegmentCallback(IDType ID);
    const std::map<IDType, IEditSegmentCallback*>& GetEditSegmentCallbacks();
 
    IDType RegisterEditClosureJointCallback(IEditClosureJointCallback* pCallback);
-   bool UnregisterEditClosureJointCallback(IDType ID);
+   void UnregisterEditClosureJointCallback(IDType ID);
    const std::map<IDType, IEditClosureJointCallback*>& GetEditClosureJointCallbacks();
 
    IDType RegisterEditBridgeCallback(IEditBridgeCallback* pCallback);
-   bool UnregisterEditBridgeCallback(IDType ID);
+   void UnregisterEditBridgeCallback(IDType ID);
    const std::map<IDType, IEditBridgeCallback*>& GetEditBridgeCallbacks();
 
    IDType RegisterEditLoadRatingOptionsCallback(IEditLoadRatingOptionsCallback* pCallback);
-   bool UnregisterEditLoadRatingOptionsCallback(IDType ID);
+   void UnregisterEditLoadRatingOptionsCallback(IDType ID);
    const std::map<IDType, IEditLoadRatingOptionsCallback*>& GetEditLoadRatingOptionsCallbacks();
 
    IDType RegisterEditAlignmentCallback(IEditAlignmentCallback* pCallback);
-   bool UnregisterEditAlignmentCallback(IDType ID);
+   void UnregisterEditAlignmentCallback(IDType ID);
    const std::map<IDType, IEditAlignmentCallback*>& GetEditAlignmentCallbacks();
 
    // ISupportLibraryManager

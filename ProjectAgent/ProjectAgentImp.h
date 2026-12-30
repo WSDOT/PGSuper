@@ -596,7 +596,7 @@ public:
 
 // IImportProjectLibrary
 public:
-   bool ImportProjectLibraries(IStructuredLoad* pLoad) override;
+   void ImportProjectLibraries(IStructuredLoad* pLoad) override;
 
 // IUserDefinedLoadData
 public:

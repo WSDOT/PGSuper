@@ -1491,9 +1491,9 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
    IntervalIndexType compositeDeckIntervalIdx = m_pIntervals->GetCompositeDeckInterval(deckCastingRegionIdx);
    IntervalIndexType liveLoadIntervalIdx      = m_pIntervals->GetLiveLoadInterval();
 
-   CClosureKey closureKey;
-   bool bIsInClosure = m_pPoi->IsInClosureJoint(poi,&closureKey);
-   IntervalIndexType compositeClosureIntervalIdx = (bIsInClosure ? m_pIntervals->GetCompositeClosureJointInterval(closureKey) : INVALID_INDEX);
+   const auto closureKey = m_pPoi->GetClosureJoint(poi);
+   const bool bIsInClosure = closureKey.has_value();
+   IntervalIndexType compositeClosureIntervalIdx = (bIsInClosure ? m_pIntervals->GetCompositeClosureJointInterval(*closureKey) : INVALID_INDEX);
    bool bIsOnSegment = m_pPoi->IsOnSegment(poi);
 
    bool bIsOnGirder = m_pPoi->IsOnGirder(poi);
@@ -1509,8 +1509,8 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
    }
    else if (bIsInClosure)
    {
-      EGirder = m_pMaterials->GetClosureJointEc(closureKey, intervalIdx);
-      EaGirder = m_pMaterials->GetClosureJointAgeAdjustedEc(closureKey, intervalIdx);
+      EGirder = m_pMaterials->GetClosureJointEc(*closureKey, intervalIdx);
+      EaGirder = m_pMaterials->GetClosureJointAgeAdjustedEc(*closureKey, intervalIdx);
    }
    else
    {
@@ -1530,7 +1530,7 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
 
    if ( bIsInClosure )
    {
-      m_pMaterials->GetClosureJointLongitudinalRebarProperties(closureKey,&EGirderRebar,&Fy,&Fu);
+      m_pMaterials->GetClosureJointLongitudinalRebarProperties(*closureKey,&EGirderRebar,&Fy,&Fu);
    }
    else
    {
@@ -2127,8 +2127,8 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
          {
             if (bIsInClosure)
             {
-               girderCreepDetails.pStartDetails = m_pMaterials->GetClosureJointCreepCoefficientDetails(closureKey, i, pgsTypes::Middle, intervalIdx, pgsTypes::Start);
-               girderCreepDetails.pEndDetails = m_pMaterials->GetClosureJointCreepCoefficientDetails(closureKey, i, pgsTypes::Middle, intervalIdx, pgsTypes::End);
+               girderCreepDetails.pStartDetails = m_pMaterials->GetClosureJointCreepCoefficientDetails(*closureKey, i, pgsTypes::Middle, intervalIdx, pgsTypes::Start);
+               girderCreepDetails.pEndDetails = m_pMaterials->GetClosureJointCreepCoefficientDetails(*closureKey, i, pgsTypes::Middle, intervalIdx, pgsTypes::End);
             }
             else
             {
@@ -2138,8 +2138,8 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
             Cs = girderCreepDetails.pStartDetails->Ct;
             Ce = girderCreepDetails.pEndDetails->Ct;
 
-            Xs = (bIsInClosure ? m_pMaterials->GetClosureJointAgingCoefficient(closureKey, intervalIdx) : m_pMaterials->GetSegmentAgingCoefficient(segmentKey, intervalIdx));
-            Xe = (bIsInClosure ? m_pMaterials->GetClosureJointAgingCoefficient(closureKey, intervalIdx) : m_pMaterials->GetSegmentAgingCoefficient(segmentKey, intervalIdx));
+            Xs = (bIsInClosure ? m_pMaterials->GetClosureJointAgingCoefficient(*closureKey, intervalIdx) : m_pMaterials->GetSegmentAgingCoefficient(segmentKey, intervalIdx));
+            Xe = (bIsInClosure ? m_pMaterials->GetClosureJointAgingCoefficient(*closureKey, intervalIdx) : m_pMaterials->GetSegmentAgingCoefficient(segmentKey, intervalIdx));
          }
          tsDetails.Girder.Creep.emplace_back(girderCreepDetails);
 
@@ -2159,7 +2159,7 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
          }
 
          // Modulus in interval i (not age adjusted because we apply the creep coefficients Ce and Cs)
-         Float64 EiGirder = (bIsInClosure ? m_pMaterials->GetClosureJointEc(closureKey, i) : m_pMaterials->GetSegmentEc(segmentKey, i));
+         Float64 EiGirder = (bIsInClosure ? m_pMaterials->GetClosureJointEc(*closureKey, i) : m_pMaterials->GetSegmentEc(segmentKey, i));
          Float64 EiAGirder = EiGirder*iTimeStepDetails.Girder.An;
          Float64 EiIGirder = EiGirder*iTimeStepDetails.Girder.In;
          Float64 e = IsZero(EiAGirder) ? 0 : (Xe*Ce - Xs*Cs)*dP_Girder / EiAGirder;
@@ -2247,8 +2247,8 @@ void TimeStepLossEngineer::InitializeTimeStepAnalysis(IntervalIndexType interval
       // AKA Compute initial strain conditions due to creep and shrinkage
       if ( !bIgnoreShrinkageEffects )
       {
-         tsDetails.Girder.Shrinkage.pStartDetails = (bIsInClosure ? m_pMaterials->GetTotalClosureJointFreeShrinkageStrainDetails(closureKey,intervalIdx,pgsTypes::Start) : m_pMaterials->GetTotalSegmentFreeShrinkageStrainDetails(segmentKey,intervalIdx,pgsTypes::Start));
-         tsDetails.Girder.Shrinkage.pEndDetails   = (bIsInClosure ? m_pMaterials->GetTotalClosureJointFreeShrinkageStrainDetails(closureKey,intervalIdx,pgsTypes::End) : m_pMaterials->GetTotalSegmentFreeShrinkageStrainDetails(segmentKey,intervalIdx,pgsTypes::End));
+         tsDetails.Girder.Shrinkage.pStartDetails = (bIsInClosure ? m_pMaterials->GetTotalClosureJointFreeShrinkageStrainDetails(*closureKey,intervalIdx,pgsTypes::Start) : m_pMaterials->GetTotalSegmentFreeShrinkageStrainDetails(segmentKey,intervalIdx,pgsTypes::Start));
+         tsDetails.Girder.Shrinkage.pEndDetails   = (bIsInClosure ? m_pMaterials->GetTotalClosureJointFreeShrinkageStrainDetails(*closureKey,intervalIdx,pgsTypes::End) : m_pMaterials->GetTotalSegmentFreeShrinkageStrainDetails(segmentKey,intervalIdx,pgsTypes::End));
          tsDetails.Girder.Shrinkage.esi = tsDetails.Girder.Shrinkage.pEndDetails->esh - tsDetails.Girder.Shrinkage.pStartDetails->esh;
       }
 
@@ -2371,17 +2371,17 @@ void TimeStepLossEngineer::AnalyzeInitialStrains(IntervalIndexType intervalIdx,c
       const CSegmentKey& segmentKey1(poi1.GetSegmentKey());
       LOSSDETAILS& details1(iter1->second);
 
-      CClosureKey closureKey1;
-      bool bIsInClosure1 = m_pPoi->IsInClosureJoint(poi1,&closureKey1);
-      bool bIsClosure1Effective = (bIsInClosure1 ? m_pIntervals->GetCompositeClosureJointInterval(closureKey1) <= intervalIdx : false);
+      const auto closureKey1 = m_pPoi->GetClosureJoint(poi1);
+      const bool bIsInClosure1 = closureKey1.has_value();
+      bool bIsClosure1Effective = (bIsInClosure1 ? m_pIntervals->GetCompositeClosureJointInterval(*closureKey1) <= intervalIdx : false);
       bool bIsOnSegment1 = m_pPoi->IsOnSegment(poi1);
       
       const pgsPointOfInterest& poi2(iter2->first);
       const CSegmentKey& segmentKey2(poi2.GetSegmentKey());
       LOSSDETAILS& details2(iter2->second);
-      CClosureKey closureKey2;
-      bool bIsInClosure2 = m_pPoi->IsInClosureJoint(poi2,&closureKey2);
-      bool bIsClosure2Effective = (bIsInClosure2 ? m_pIntervals->GetCompositeClosureJointInterval(closureKey2) <= intervalIdx : false);
+      const auto closureKey2 = m_pPoi->GetClosureJoint(poi2);
+      const bool bIsInClosure2 = closureKey2.has_value();
+      bool bIsClosure2Effective = (bIsInClosure2 ? m_pIntervals->GetCompositeClosureJointInterval(*closureKey2) <= intervalIdx : false);
       bool bIsOnSegment2 = m_pPoi->IsOnSegment(poi2);
 
       if ( (!bIsClosure1Effective && !bIsOnSegment1) || (!bIsClosure2Effective && !bIsOnSegment2) )
@@ -2397,13 +2397,13 @@ void TimeStepLossEngineer::AnalyzeInitialStrains(IntervalIndexType intervalIdx,c
 
       Float64 Atr1 = tsDetails1.Atr;
       Float64 Itr1 = tsDetails1.Itr;
-      Float64 E1 = (bIsInClosure1 ? m_pMaterials->GetClosureJointAgeAdjustedEc(closureKey1,intervalIdx) : m_pMaterials->GetSegmentAgeAdjustedEc(segmentKey1,intervalIdx));
+      Float64 E1 = (bIsInClosure1 ? m_pMaterials->GetClosureJointAgeAdjustedEc(*closureKey1,intervalIdx) : m_pMaterials->GetSegmentAgeAdjustedEc(segmentKey1,intervalIdx));
       Float64 EA1 = Atr1*E1;
       Float64 EI1 = Itr1*E1;
 
       Float64 Atr2 = tsDetails2.Atr;
       Float64 Itr2 = tsDetails2.Itr;
-      Float64 E2 = (bIsInClosure2 ? m_pMaterials->GetClosureJointAgeAdjustedEc(closureKey2,intervalIdx) : m_pMaterials->GetSegmentAgeAdjustedEc(segmentKey2,intervalIdx));
+      Float64 E2 = (bIsInClosure2 ? m_pMaterials->GetClosureJointAgeAdjustedEc(*closureKey2,intervalIdx) : m_pMaterials->GetSegmentAgeAdjustedEc(segmentKey2,intervalIdx));
       Float64 EA2 = Atr2*E2;
       Float64 EI2 = Itr2*E2;
 
@@ -2474,8 +2474,8 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
    const CGirderKey& girderKey(segmentKey);
 
-   CClosureKey closureKey;
-   bool bIsInClosure = m_pPoi->IsInClosureJoint(poi,&closureKey);
+   const auto closureKey = m_pPoi->GetClosureJoint(poi);
+   const bool bIsInClosure = closureKey.has_value();
    bool bIsOnSegment = m_pPoi->IsOnSegment(poi);
 
    IndexType deckCastingRegionIdx = m_pPoi->GetDeckCastingRegion(poi);
@@ -2595,8 +2595,8 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
       }
       else if (bIsInClosure)
       {
-         EaGirder = m_pMaterials->GetClosureJointAgeAdjustedEc(closureKey, intervalIdx);
-         EcGirder = m_pMaterials->GetClosureJointEc(closureKey, intervalIdx);
+         EaGirder = m_pMaterials->GetClosureJointAgeAdjustedEc(*closureKey, intervalIdx);
+         EcGirder = m_pMaterials->GetClosureJointEc(*closureKey, intervalIdx);
       }
       else
       {
@@ -2618,7 +2618,7 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
 
       if (bIsInClosure)
       {
-         m_pMaterials->GetClosureJointLongitudinalRebarProperties(closureKey, &EGirderRebar, &Fy, &Fu);
+         m_pMaterials->GetClosureJointLongitudinalRebarProperties(*closureKey, &EGirderRebar, &Fy, &Fu);
       }
       else
       {
@@ -2811,7 +2811,7 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
 #endif // !_DEBUG
 #endif // _BETA_VERSION
 
-      IntervalIndexType compositeClosureIntervalIdx = (bIsInClosure ? m_pIntervals->GetCompositeClosureJointInterval(closureKey) : INVALID_INDEX);
+      IntervalIndexType compositeClosureIntervalIdx = (bIsInClosure ? m_pIntervals->GetCompositeClosureJointInterval(*closureKey) : INVALID_INDEX);
 
       //
       // Compute total change of force on the section during this interval
@@ -4869,8 +4869,8 @@ std::vector<pgsTypes::ProductForceType> TimeStepLossEngineer::GetApplicableProdu
       bIsTempSupportRemovalInterval = (found == vTSRemovalIntervals.end() ? false : true);
    }
 
-   CClosureKey closureKey;
-   bool bIsInClosure = m_pPoi->IsInClosureJoint(poi,&closureKey);
+   const auto closureKey = m_pPoi->GetClosureJoint(poi);
+   const bool bIsInClosure = closureKey.has_value();
    IntervalIndexType compositeClosureIntervalIdx = m_pIntervals->GetCompositeClosureJointInterval(segmentKey);
 
    // Force effects due to girder self weight occur at prestress release, storage, lifting, hauling, and erection,
@@ -5192,11 +5192,11 @@ void TimeStepLossEngineer::ComputePrincipalStressInWeb(IntervalIndexType interva
    IntervalIndexType cjCompsiteIntervalIdx = INVALID_INDEX;
 
    // Section properties
-   CClosureKey closureKey;
-   bool bInClosureJoint = m_pPoi->IsInClosureJoint(poi, &closureKey);
+   const auto closureKey = m_pPoi->GetClosureJoint(poi);
+   const bool bInClosureJoint = closureKey.has_value();
    if (bInClosureJoint)
    {
-      cjCompsiteIntervalIdx = m_pIntervals->GetCompositeClosureJointInterval(closureKey);
+      cjCompsiteIntervalIdx = m_pIntervals->GetCompositeClosureJointInterval(*closureKey);
       PsDetails.Hg = m_pSectProp->GetHg(spType, cjCompsiteIntervalIdx, poi);
       PsDetails.I = m_pSectProp->GetIxx(spType, cjCompsiteIntervalIdx, poi);
    }

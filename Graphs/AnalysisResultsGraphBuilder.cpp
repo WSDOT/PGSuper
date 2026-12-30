@@ -1476,7 +1476,7 @@ void CAnalysisResultsGraphBuilder::UpdateGraphData()
                else if(actionType == actionStress)
                {
                   // POIs off segments or closures don't apply
-                  vPoi.erase(std::remove_if(vPoi.begin(), vPoi.end(), [pIPoi](const auto& poi) {CClosureKey key; return pIPoi->IsOffSegment(poi) && !pIPoi->IsInClosureJoint(poi, &key); }), vPoi.end());
+                  vPoi.erase(std::remove_if(vPoi.begin(), vPoi.end(), [pIPoi](const auto& poi) {return pIPoi->IsOffSegment(poi) && !pIPoi->GetClosureJoint(poi); }), vPoi.end());
                }
             }
 
@@ -2229,10 +2229,10 @@ void CAnalysisResultsGraphBuilder::LimitStateLoadGraph(IndexType graphIdx,const 
                GET_IFACE_NOCHECK(IPointOfInterest, pPoi);
                bool bHasWithRebarOption = std::any_of(vPoi.cbegin(), vPoi.cend(), [pPoi, pLimits, intervalIdx](const pgsPointOfInterest& poi)
                   {
-                     CClosureKey closureKey;
-                     bool bIsInClosure = pPoi->IsInClosureJoint(poi, &closureKey);
-                     return pLimits->HasConcreteTensionStressLimitWithRebarOption(intervalIdx, false/*not in PTZ*/, !bIsInClosure, bIsInClosure ? closureKey : poi.GetSegmentKey()) ||
-                            pLimits->HasConcreteTensionStressLimitWithRebarOption(intervalIdx, true/*in PTZ*/,  !bIsInClosure, bIsInClosure ? closureKey : poi.GetSegmentKey());
+                     const auto closureKey = pPoi->GetClosureJoint(poi);
+                     const bool bIsInClosure = closureKey.has_value();
+                     return pLimits->HasConcreteTensionStressLimitWithRebarOption(intervalIdx, false/*not in PTZ*/, !bIsInClosure, bIsInClosure ? *closureKey : poi.GetSegmentKey()) ||
+                            pLimits->HasConcreteTensionStressLimitWithRebarOption(intervalIdx, true/*in PTZ*/,  !bIsInClosure, bIsInClosure ? *closureKey : poi.GetSegmentKey());
                   });
 
                if (bHasWithRebarOption)

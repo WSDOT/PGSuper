@@ -238,11 +238,7 @@ void CPGSPluginAppBase::Process1250Testing(const CPGSBaseCommandLineInfo& rCmdIn
       CString strHeader(_T("Error running test for input file: ") + rCmdInfo.m_strFileName);
       WBFL::EAF::CommandLine::Run((LPCTSTR)errfile, (LPCTSTR)strHeader, _T("1250 test"), [&]
          {
-            if (!ptst->RunTest(rCmdInfo.m_SubdomainId, std::_tstring(resultsfile), std::_tstring(poifile)))
-            {
-               CString msg = CString(_T("Error - Running test on file"))+rCmdInfo.m_strFileName;
-               ::AfxMessageBox(msg);
-            }
+            ptst->RunTest(rCmdInfo.m_SubdomainId, std::_tstring(resultsfile), std::_tstring(poifile));
          });
    }
 }

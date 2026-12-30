@@ -601,28 +601,28 @@ public:
    /// @brief Unregistered a callback that extends the Edit Pier dialog
    /// @param ID ID of the callback
    /// @return true if successful
-   virtual bool UnregisterEditPierCallback(IDType ID) = 0;
+   virtual void UnregisterEditPierCallback(IDType ID) = 0;
 
    /// @brief Unregistered a callback that extends the Edit Span dialog
    /// @param ID ID of the callback
    /// @return true if successful
-   virtual bool UnregisterEditSpanCallback(IDType ID) = 0;
+   virtual void UnregisterEditSpanCallback(IDType ID) = 0;
 
    /// @brief Unregistered a callback that extends the Edit Bridge dialog
    /// @param ID ID of the callback
    /// @return true if successful
-   virtual bool UnregisterEditBridgeCallback(IDType ID) = 0;
+   virtual void UnregisterEditBridgeCallback(IDType ID) = 0;
 
 
    /// @brief Unregistered a callback that extends the Edit Load Rating Options dialog
    /// @param ID ID of the callback
    /// @return true if successful
-   virtual bool UnregisterEditLoadRatingOptionsCallback(IDType ID) = 0;
+   virtual void UnregisterEditLoadRatingOptionsCallback(IDType ID) = 0;
 
    /// @brief Unregisters a callback that extends the Edit Alignment Description dialog
    /// @param ID ID of the callback
    /// @return true if successful
-   virtual bool UnregisterEditAlignmentCallback(IDType ID) = 0;
+   virtual void UnregisterEditAlignmentCallback(IDType ID) = 0;
 };
 
 // {D3CF52A4-A37E-4e9b-A71C-F9B37A045B8A}
@@ -641,7 +641,7 @@ public:
    /// @brief Unregisters a callback that extends the Edit Girder dialog
    /// @param ID ID of the callback
    /// @return true if successful
-   virtual bool UnregisterEditGirderCallback(IDType ID) = 0;
+   virtual void UnregisterEditGirderCallback(IDType ID) = 0;
 };
 
 
@@ -677,22 +677,22 @@ public:
    /// @brief Unregisters callback extending the Edit Temporary Support Dialog
    /// @param ID ID of the callback
    /// @return true if successful
-   virtual bool UnregisterEditTemporarySupportCallback(IDType ID) = 0;
+   virtual void UnregisterEditTemporarySupportCallback(IDType ID) = 0;
 
    /// @brief Unregisters callback extending the Edit Spliced Girder Dialog
    /// @param ID ID of the callback
    /// @return true if successful
-   virtual bool UnregisterEditSplicedGirderCallback(IDType ID) = 0;
+   virtual void UnregisterEditSplicedGirderCallback(IDType ID) = 0;
 
    /// @brief Unregisters callback extending the Edit Segment Dialog
    /// @param ID ID of the callback
    /// @return true if successful
-   virtual bool UnregisterEditSegmentCallback(IDType ID) = 0;
+   virtual void UnregisterEditSegmentCallback(IDType ID) = 0;
 
    /// @brief Unregisters callback extending the Edit Closure Joint Dialog
    /// @param ID ID of the callback
    /// @return true if successful
-   virtual bool UnregisterEditClosureJointCallback(IDType ID) = 0;
+   virtual void UnregisterEditClosureJointCallback(IDType ID) = 0;
 };
 
 // {7FB4E6EF-0639-47dc-AE76-0948F9184291}

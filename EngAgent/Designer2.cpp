@@ -2329,8 +2329,7 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	            ATLASSERT(IsGirderStressLocation(botStressLocation));
 	
 	            // Stress check in Girder Segment or Closure Joint (not in deck)
-	            CClosureKey closureKey;
-	            if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+	            if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
 	            {
 	               // Stress check in Closure Joint
 	
@@ -2654,14 +2653,14 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	         // compute the "with rebar" allowable tensile stress
             //
 
-            CClosureKey closureKey;
-            bool bIsInClosure = pPoi->IsInClosureJoint(poi, &closureKey);
+            const auto closureKey = pPoi->GetClosureJoint(poi);
+            const bool bIsInClosure = closureKey.has_value();
             WBFL::Materials::ConcreteType concreteType;
             if (i == 0)
             {
                if (bIsInClosure)
                {
-                  concreteType = (WBFL::Materials::ConcreteType)pMaterials->GetClosureJointConcreteType(closureKey);
+                  concreteType = (WBFL::Materials::ConcreteType)pMaterials->GetClosureJointConcreteType(*closureKey);
                }
                else
                {
@@ -2711,12 +2710,12 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	            {
 	               if (bIsInClosure)
 	               {
-	                  altTensionRequirements.concreteType = (WBFL::Materials::ConcreteType)pMaterials->GetClosureJointConcreteType(closureKey);
-	                  altTensionRequirements.bHasFct = pMaterials->DoesClosureJointConcreteHaveAggSplittingStrength(closureKey);
-	                  altTensionRequirements.Fct = altTensionRequirements.bHasFct ? pMaterials->GetClosureJointConcreteAggSplittingStrength(closureKey) : 0.0;
-	                  altTensionRequirements.fc = pMaterials->GetClosureJointFc(closureKey, task.intervalIdx);
-	                  altTensionRequirements.density = pMaterials->GetClosureJointStrengthDensity(closureKey);
-	                  pMaterials->GetClosureJointLongitudinalRebarProperties(closureKey, &Es, &altTensionRequirements.fy, &fu);
+	                  altTensionRequirements.concreteType = (WBFL::Materials::ConcreteType)pMaterials->GetClosureJointConcreteType(*closureKey);
+	                  altTensionRequirements.bHasFct = pMaterials->DoesClosureJointConcreteHaveAggSplittingStrength(*closureKey);
+	                  altTensionRequirements.Fct = altTensionRequirements.bHasFct ? pMaterials->GetClosureJointConcreteAggSplittingStrength(*closureKey) : 0.0;
+	                  altTensionRequirements.fc = pMaterials->GetClosureJointFc(*closureKey, task.intervalIdx);
+	                  altTensionRequirements.density = pMaterials->GetClosureJointStrengthDensity(*closureKey);
+	                  pMaterials->GetClosureJointLongitudinalRebarProperties(*closureKey, &Es, &altTensionRequirements.fy, &fu);
 	               }
 	               else
 	               {
@@ -2744,7 +2743,7 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
 	            CSegmentKey thisSegmentKey = segmentKey;
 	            if ( bIsInClosure )
 	            {
-	               thisSegmentKey = closureKey;
+	               thisSegmentKey = *closureKey;
 	            }
 	
                // These parameters don't depend on the stress location. Set them here so they apply to both
@@ -2757,7 +2756,7 @@ void pgsDesigner2::CheckSegmentStresses(const CSegmentKey& segmentKey,const PoiL
                   if (bIsInClosure)
                   {
                      // poi is in a closure joint.... it can only anchor when it is composite
-                     anchoringIntervalIdx = pIntervals->GetCompositeClosureJointInterval(closureKey);
+                     anchoringIntervalIdx = pIntervals->GetCompositeClosureJointInterval(*closureKey);
                   }
                   else
                   {
@@ -3720,10 +3719,9 @@ void pgsDesigner2::CheckHorizontalShear(pgsTypes::LimitState limitState, const p
    GET_IFACE2(GetBroker(),IResistanceFactors,pResistanceFactors);
    GET_IFACE2(GetBroker(),IPointOfInterest,pPoi);
    Float64 phiGirder;
-   CClosureKey closureKey;
-   if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+   if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
    {
-      pgsTypes::ConcreteType cjConcType = pMaterial->GetClosureJointConcreteType(closureKey);
+      pgsTypes::ConcreteType cjConcType = pMaterial->GetClosureJointConcreteType(*closureKey);
       phiGirder = pResistanceFactors->GetClosureJointShearResistanceFactor(cjConcType);
    }
    else
@@ -4032,12 +4030,12 @@ void pgsDesigner2::CheckFullStirrupDetailing(const pgsPointOfInterest& poi,
 
    GET_IFACE2_NOCHECK(GetBroker(),ITransverseReinforcementSpec, pTransverseReinforcementSpec);// not used for UHPC
 
-   CClosureKey closureKey;
    GET_IFACE2(GetBroker(),IPointOfInterest, pPoi);
-   bool bIsInClosure = pPoi->IsInClosureJoint(poi, &closureKey);
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   const bool bIsInClosure = closureKey.has_value();
 
    GET_IFACE2(GetBroker(),IMaterials, pMaterials);
-   if ((bIsInClosure && pMaterials->GetClosureJointConcreteType(closureKey) == pgsTypes::UHPC)
+   if ((bIsInClosure && pMaterials->GetClosureJointConcreteType(*closureKey) == pgsTypes::UHPC)
       || 
       pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::UHPC)
    {
@@ -4097,13 +4095,13 @@ void pgsDesigner2::CheckFullStirrupDetailing(const pgsPointOfInterest& poi,
 
    // min bar spacing
    Float64 s_min = 0.0;
-   if ((bIsInClosure && pMaterials->GetClosureJointConcreteType(closureKey) == pgsTypes::UHPC)
+   if ((bIsInClosure && pMaterials->GetClosureJointConcreteType(*closureKey) == pgsTypes::UHPC)
       ||
       pMaterials->GetSegmentConcreteType(segmentKey) == pgsTypes::UHPC)
    {
       // UHPC GS 1.10.3
       ATLASSERT(!bIsInClosure); // closures can't be UHPC yet
-      Float64 fiber_length = (bIsInClosure ? pMaterials->GetClosureJointConcreteFiberLength(closureKey) : pMaterials->GetSegmentConcreteFiberLength(segmentKey));
+      Float64 fiber_length = (bIsInClosure ? pMaterials->GetClosureJointConcreteFiberLength(*closureKey) : pMaterials->GetSegmentConcreteFiberLength(segmentKey));
       Float64 limit = WBFL::Units::ConvertToSysUnits(0.75, WBFL::Units::Measure::Inch);
       s_min = Max(1.5 * fiber_length, limit);
    }
@@ -4116,7 +4114,7 @@ void pgsDesigner2::CheckFullStirrupDetailing(const pgsPointOfInterest& poi,
 
          if (bIsInClosure)
          {
-            pMaterials->GetClosureJointTransverseRebarMaterial(closureKey, &type, &grade);
+            pMaterials->GetClosureJointTransverseRebarMaterial(*closureKey, &type, &grade);
          }
          else
          {
@@ -4130,7 +4128,7 @@ void pgsDesigner2::CheckFullStirrupDetailing(const pgsPointOfInterest& poi,
          Float64 as;
          if (bIsInClosure)
          {
-            as = pMaterials->GetClosureJointMaxAggrSize(closureKey);
+            as = pMaterials->GetClosureJointMaxAggrSize(*closureKey);
          }
          else
          {
@@ -5021,11 +5019,10 @@ void pgsDesigner2::CheckShear(bool bDesign,const CSegmentKey& segmentKey,Interva
       // Take max absolute value for demand
       Float64 Vu = Max(abs(Vmin.Left()),abs(Vmax.Left()),abs(Vmin.Right()),abs(Vmax.Right()));
 
-      CClosureKey closureKey;
-      if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+      if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
       {
-         fc_girder = pMaterials->GetClosureJointFc(closureKey,intervalIdx);
-         pMaterials->GetClosureJointTransverseRebarProperties(closureKey,&Es,&fy,&fu);
+         fc_girder = pMaterials->GetClosureJointFc(*closureKey,intervalIdx);
+         pMaterials->GetClosureJointTransverseRebarProperties(*closureKey,&Es,&fy,&fu);
       }
 
       pgsStirrupCheckAtPoisArtifact artifact;

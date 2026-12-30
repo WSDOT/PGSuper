@@ -127,8 +127,8 @@ void CPointOfInterestChapterBuilder::ReportPoi(LPCTSTR strName,PoiAttributeType 
 
       bool bIsOnGirder = pPoi->IsOnGirder(poi);
       bool bIsOnSegment = pPoi->IsOnSegment(poi);
-      CClosureKey closureKey;
-      bool bIsOnClosure = pPoi->IsInClosureJoint(poi,&closureKey);
+      const auto closureKey = pPoi->GetClosureJoint(poi);
+      const bool bIsOnClosure = closureKey.has_value();
       std::_tstring strBoolean[2] = { _T("true"), _T("false") };
       (*pTable)(row, col++) << strBoolean[bIsOnGirder ? 0 : 1].c_str();
       (*pTable)(row, col++) << strBoolean[bIsOnSegment ? 0 : 1].c_str();

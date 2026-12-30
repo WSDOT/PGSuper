@@ -132,8 +132,10 @@ Chapter* COptimizedFabricationChapterBuilder::Build(const std::shared_ptr<const 
          continue;
       }
 
-      FABRICATIONOPTIMIZATIONDETAILS details;
-      pFabOp->GetFabricationOptimizationDetails(segmentKey,&details);
+      // the reasons that prevent the analysis are reported above
+      const auto fabrication_details = pFabOp->GetFabricationOptimizationDetails(segmentKey);
+      PRECONDITIONX(fabrication_details.has_value(),_T("Fabrication optimization can't be done, and the report doesn't say why"));
+      const FABRICATIONOPTIMIZATIONDETAILS& details = *fabrication_details;
 
 
       pPara = new Paragraph(StyleManager::GetHeadingStyle());

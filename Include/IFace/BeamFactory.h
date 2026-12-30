@@ -36,9 +36,10 @@
 
 #pragma once
 
+#include <optional>
+#include <System\ValidationReport.h>
 #include <Units\Units.h>
 #include <memory>
-#include <optional>
 #include <vector>
 #include <PGSuperTypes.h>
 
@@ -76,7 +77,16 @@ namespace PGS
       class BeamFactoryCLSIDTranslator : public WBFL::EAF::ComponentObject
       {
       public:
-         virtual bool TranslateCLSID(LPCTSTR oldCLSID,LPCTSTR* newCLSID) = 0;
+         /// @return the current CLSID, or nothing if this translator doesn't know the old one
+         [[nodiscard]] virtual std::optional<std::_tstring> TranslateCLSID(LPCTSTR oldCLSID) = 0;
+      };
+
+      /// @brief How the beams of a bridge are spaced
+      struct BeamSpacing
+      {
+         pgsTypes::SupportedBeamSpacing Type = pgsTypes::sbsUniform;
+         Float64 Spacing = 0.0;  ///< Spacing of the beams, or the joint width, depending on the type
+         Float64 TopWidth = 0.0; ///< Width of the top flange, for the types with a top width. Otherwise zero.
       };
 
       // Note that we play a game here to allow scalars and booleans into the system if the values are: 
@@ -180,11 +190,10 @@ namespace PGS
          // GetDimensionNames
          virtual const std::vector<Float64>& GetDefaultDimensions() const = 0;
 
-         // Validates the dimensions. Return true if the dimensions are OK, otherwise false.
-         // Return an error message through the strErrMsg pointer. If the error message
-         // contains values, use the unit object to convert the value to display units and
+         // Validates the dimensions. Adds an error to the report if a beam can't have them; adds nothing if they are OK.
+         // If the error message contains values, use the unit object to convert the value to display units and
          // append the appropriate unit tag
-         virtual bool ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,std::_tstring* strErrMsg) const = 0;
+         virtual void ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,WBFL::System::ValidationReport& report) const = 0;
 
          // Saves the section dimensions to the storage unit
          virtual void SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const = 0;
@@ -267,9 +276,9 @@ namespace PGS
          // Returns true if spacingType is supported by this beam
          virtual bool IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacing spacingType) const = 0;
 
-         // Converts an unsupported spacing type and spacing to a supported type. Returns true if successful.
+         // Converts an unsupported spacing type and spacing to a supported type. Returns nothing if this beam has no equivalent spacing.
          // This method is generally used to convert spacing type and spacing when a beam type is updated (this happened with Bulb Tee girders)
-         virtual bool ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const = 0;
+         [[nodiscard]] virtual std::optional<BeamSpacing> ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const = 0;
 
          // Returns all of methods of work point location supported by this beam for the given spacing type
          // Generally, variable depth girders only allow the work point at girder top

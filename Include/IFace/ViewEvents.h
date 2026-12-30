@@ -179,30 +179,30 @@ public:
    /// @brief Unregisters a callback from the Bridge Plan View
    /// @param ID The callback ID
    /// @return true if successful
-   virtual bool UnregisterBridgePlanViewCallback(IDType ID) = 0;
+   virtual void UnregisterBridgePlanViewCallback(IDType ID) = 0;
 
    /// @brief Unregisters a callback from the Bridge Section View
    /// @param ID The callback ID
    /// @return true if successful
-   virtual bool UnregisterBridgeSectionViewCallback(IDType ID) = 0;
+   virtual void UnregisterBridgeSectionViewCallback(IDType ID) = 0;
 
    /// @brief Unregisters a callback from the Alignment Plan View
    /// @param ID The callback ID
    /// @return true if successful
-   virtual bool UnregisterAlignmentPlanViewCallback(IDType ID) = 0;
+   virtual void UnregisterAlignmentPlanViewCallback(IDType ID) = 0;
 
    /// @brief Unregisters a callback from the Alignment Element View
    /// @param ID The callback ID
    /// @return true if successful
-   virtual bool UnregisterAlignmentProfileViewCallback(IDType ID) = 0;
+   virtual void UnregisterAlignmentProfileViewCallback(IDType ID) = 0;
 
    /// @brief Unregisters a callback from the Girder Elevation View
    /// @param ID The callback ID
    /// @return true if successful
-   virtual bool UnregisterGirderElevationViewCallback(IDType ID) = 0;
+   virtual void UnregisterGirderElevationViewCallback(IDType ID) = 0;
 
    /// @brief Unregisters a callback from the Girder Section View
    /// @param ID The callback ID
    /// @return true if successful
-   virtual bool UnregisterGirderSectionViewCallback(IDType ID) = 0;
+   virtual void UnregisterGirderSectionViewCallback(IDType ID) = 0;
 };

@@ -166,10 +166,14 @@ void CProjectAgentImp::SetGirderFamily(LPCTSTR strGirderName)
    {
       const auto oldType = spacingType;
       const auto oldSpacing = spacing;
-      if (!factory.ConvertBeamSpacing(pEntry->GetDimensions(), oldType, oldSpacing, &spacingType, &spacing, &topWidth))
+      const auto converted = factory.ConvertBeamSpacing(pEntry->GetDimensions(), oldType, oldSpacing);
+      if (!converted)
       {
          PGS_THROW_INPUT(InvalidValue, _T("The girder spacing can't be changed to one that this type of girder can have."), { {_T("name"), std::_tstring(strGirderName)} });
       }
+      spacingType = converted->Type;
+      spacing = converted->Spacing;
+      topWidth = converted->TopWidth;
    }
 
    const auto deckType = m_BridgeDescription.GetDeckDescription()->GetDeckType();

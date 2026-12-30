@@ -219,11 +219,11 @@ void CGirderMainSheet::ExchangeDimensionData(CDataExchange* pDX)
          nRow++;
       }
 
-      std::_tstring strErrMsg;
-      bool bValid = m_Entry.m_pBeamFactory->ValidateDimensions(m_Entry.m_Dimensions,bUnitsSI,&strErrMsg);
-      if ( !bValid )
+      WBFL::System::ValidationReport report;
+      m_Entry.m_pBeamFactory->ValidateDimensions(m_Entry.m_Dimensions,bUnitsSI,report);
+      if ( report.HasErrors() )
       {
-         AfxMessageBox( strErrMsg.c_str(), MB_ICONEXCLAMATION );
+         AfxMessageBox( report.GetEntries().front().Message.c_str(), MB_ICONEXCLAMATION );
          pDX->Fail();
       }
    }

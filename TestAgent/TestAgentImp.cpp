@@ -22,6 +22,8 @@
 
 // TestAgentImp.cpp : Implementation of CTestAgentImp
 #include "stdafx.h"
+#include <format>
+#include <PsgLib/PGSExceptions.h>
 #include <EAF\EAFExceptions.h>
 #include <System\Logger.h>
 #include "TestAgent.h"
@@ -143,7 +145,28 @@ bool CTestAgentImp::ShutDown()
 }
 
 // ITest1250
-bool CTestAgentImp::RunTest(long type,
+namespace
+{
+   std::_tofstream OpenTestFile(const std::_tstring& fileName)
+   {
+      std::_tofstream file(fileName.c_str());
+      if (!file)
+      {
+         PGS_THROW_UNWIND(ExportFailed, std::format(_T("The test results can't be written. {} can't be created."), fileName));
+      }
+      return file;
+   }
+
+   void CheckTestResult(bool bSuccess, long type)
+   {
+      if (!bSuccess)
+      {
+         PGS_THROW_UNWIND(ExportFailed, std::format(_T("Test {} doesn't exist, or its results are incomplete. The result file has the last results that were written."), type));
+      }
+   }
+}
+
+void CTestAgentImp::RunTest(long type,
                             const std::_tstring& outputFileName,
                             const std::_tstring& poiFileName)
 {
@@ -167,15 +190,8 @@ bool CTestAgentImp::RunTest(long type,
    pgsAutoPierLabel auto_plabel;
 
    // open poi file and results file
-   std::_tofstream resf;
-   resf.open(outputFileName.c_str());
-
-   std::_tofstream poif;
-   poif.open(poiFileName.c_str());
-   if (!resf || !poif)
-   {
-      return false;
-   }
+   std::_tofstream resf = OpenTestFile(outputFileName);
+   std::_tofstream poif = OpenTestFile(poiFileName);
 
    // create progress window
    GET_IFACE(IEAFProgress,pProgress);
@@ -186,6 +202,11 @@ bool CTestAgentImp::RunTest(long type,
       RunAlignmentTest(resf);
    }
 
+   CheckTestResult(RunTest(type, outputFileName, resf, poif), type);
+}
+
+bool CTestAgentImp::RunTest(long type, const std::_tstring& outputFileName, std::_tofstream& resf, std::_tofstream& poif)
+{
    GET_IFACE_NOCHECK(IDocumentType, pDocType);
    GET_IFACE(IBridge,pBridge);
    GroupIndexType nGroups = pBridge->GetGirderGroupCount();
@@ -320,7 +341,8 @@ bool CTestAgentImp::RunTest(long type,
             break;
 
          case RUN_REGRESSION:
-
+            // The regression goes on when one of its tests has no results, for example when the design of a girder isn't successful.
+            // The result file says so, and the comparison with the earlier results finds it.
             VERIFY( RunGeometryTest(resf, poif, extSegmentKey) );
             VERIFY( RunGeometryTest(resf, poif, intSegmentKey) );
             VERIFY( RunDistFactorTest(resf, poif, extSegmentKey) );
@@ -360,12 +382,11 @@ bool CTestAgentImp::RunTest(long type,
 
             std::_tstring testFileName(outputFileName);
             testFileName.replace(testFileName.begin()+testFileName.find(_T(".")),testFileName.end(),_T(".Test"));
-        	   FILE	*fp = nullptr;
+            FILE* fp = nullptr;
             if (_tfopen_s(&fp,testFileName.c_str(), _T("w+")) != 0 || fp == nullptr)
             {
-			      AfxMessageBox (_T("Warning: File Cannot be Created."));
-			      return S_OK;
-		      }
+               PGS_THROW_UNWIND(ExportFailed, std::format(_T("The test results can't be written. {} can't be created."), testFileName));
+            }
 
             {
                TEST_TIMING_BRIDGE_STEP("CADData");
@@ -384,7 +405,7 @@ bool CTestAgentImp::RunTest(long type,
    return false;
 }
 
-bool CTestAgentImp::RunTestEx(long type, const std::vector<SpanGirderHashType>& girderList,
+void CTestAgentImp::RunTestEx(long type, const std::vector<SpanGirderHashType>& girderList,
                             const std::_tstring& outputFileName,
                             const std::_tstring& poiFileName)
 {
@@ -393,15 +414,8 @@ bool CTestAgentImp::RunTestEx(long type, const std::vector<SpanGirderHashType>& 
    pgsAutoPierLabel auto_plabel;
 
    // open poi file and results file
-   std::_tofstream resf;
-   resf.open(outputFileName.c_str());
-
-   std::_tofstream poif;
-   poif.open(poiFileName.c_str());
-   if (!resf || !poif)
-   {
-      return false;
-   }
+   std::_tofstream resf = OpenTestFile(outputFileName);
+   std::_tofstream poif = OpenTestFile(poiFileName);
 
    // create progress window
    GET_IFACE(IEAFProgress,pProgress);
@@ -412,6 +426,11 @@ bool CTestAgentImp::RunTestEx(long type, const std::vector<SpanGirderHashType>& 
       RunAlignmentTest(resf);
    }
 
+   CheckTestResult(RunTestEx(type, girderList, resf, poif), type);
+}
+
+bool CTestAgentImp::RunTestEx(long type, const std::vector<SpanGirderHashType>& girderList, std::_tofstream& resf, std::_tofstream& poif)
+{
    GET_IFACE(IBridge,pBridge);
    SpanIndexType nspans = pBridge->GetSpanCount();
 
@@ -900,14 +919,14 @@ bool CTestAgentImp::RunDistFactorTest(std::_tofstream& resultsFile, std::_tofstr
    // write to poi file
    poiFile<<_T(" 1, ")<< bridgeId<< _T(", 3, 1, 0.0000, 2, -1, -1, -1,  0,  0,  0, -1,  0,  0,  0,  0,  0,  0,  0")<<std::endl;
 
-   bool bResult1 = pDf->Run1250Tests(spanKey,pgsTypes::StrengthI,pid.c_str(),bridgeId.c_str(),resultsFile,poiFile);
+   pDf->Run1250Tests(spanKey,pgsTypes::StrengthI,pid.c_str(),bridgeId.c_str(),resultsFile,poiFile);
 
    if ( WBFL::LRFD::BDSManager::Edition::FourthEditionWith2009Interims <= WBFL::LRFD::BDSManager::GetEdition() )
    {
-      bResult1 = pDf->Run1250Tests(spanKey,pgsTypes::FatigueI,pid.c_str(),bridgeId.c_str(),resultsFile,poiFile);
+      pDf->Run1250Tests(spanKey,pgsTypes::FatigueI,pid.c_str(),bridgeId.c_str(),resultsFile,poiFile);
    }
 
-   return bResult1;
+   return true;
 }
 
 bool CTestAgentImp::RunHL93Test(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey)
@@ -2893,30 +2912,30 @@ bool CTestAgentImp::RunFabOptimizationTest(std::_tofstream& resultsFile, std::_t
    {
 	   GET_IFACE(IFabricationOptimization,pFabOp);
 
-	   FABRICATIONOPTIMIZATIONDETAILS details;
-      if (pFabOp->GetFabricationOptimizationDetails(segmentKey, &details) == false)
+      const auto fabrication_details = pFabOp->GetFabricationOptimizationDetails(segmentKey);
+      if (!fabrication_details)
          return true; // analysis could not be done so just return with true so the testing keeps going
 
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155000, ") << WBFL::Units::ConvertFromSysUnits(details.Fci[NO_TTS],WBFL::Units::Measure::MPa) << _T(", ") << SEGMENT(segmentKey) << std::endl;
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155001, ") << WBFL::Units::ConvertFromSysUnits(details.L[NO_TTS],WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155000, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->Fci[NO_TTS],WBFL::Units::Measure::MPa) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155001, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->L[NO_TTS],WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
 
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155002, ") << WBFL::Units::ConvertFromSysUnits(details.Fci[PS_TTS],WBFL::Units::Measure::MPa) << _T(", ") << SEGMENT(segmentKey) << std::endl;
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155003, ") << WBFL::Units::ConvertFromSysUnits(details.L[PS_TTS],WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155002, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->Fci[PS_TTS],WBFL::Units::Measure::MPa) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155003, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->L[PS_TTS],WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
 
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155004, ") << WBFL::Units::ConvertFromSysUnits(details.Fci[PT_TTS_OPTIONAL],WBFL::Units::Measure::MPa) << _T(", ") << SEGMENT(segmentKey) << std::endl;
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155005, ") << WBFL::Units::ConvertFromSysUnits(details.L[PT_TTS_OPTIONAL],WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155004, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->Fci[PT_TTS_OPTIONAL],WBFL::Units::Measure::MPa) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155005, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->L[PT_TTS_OPTIONAL],WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
 
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155006, ") << WBFL::Units::ConvertFromSysUnits(details.Fci[PT_TTS_REQUIRED],WBFL::Units::Measure::MPa) << _T(", ") << SEGMENT(segmentKey) << std::endl;
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155007, ") << WBFL::Units::ConvertFromSysUnits(details.L[PT_TTS_REQUIRED],WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155006, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->Fci[PT_TTS_REQUIRED],WBFL::Units::Measure::MPa) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155007, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->L[PT_TTS_REQUIRED],WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
 
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155008, ") << WBFL::Units::ConvertFromSysUnits(details.Fci_FormStripping_WithoutTTS,WBFL::Units::Measure::MPa) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155008, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->Fci_FormStripping_WithoutTTS,WBFL::Units::Measure::MPa) << _T(", ") << SEGMENT(segmentKey) << std::endl;
 
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155009, ") << WBFL::Units::ConvertFromSysUnits(details.Lmin,WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155010, ") << WBFL::Units::ConvertFromSysUnits(details.Lmax,WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155009, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->Lmin,WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155010, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->Lmax,WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
 
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155011, ") << WBFL::Units::ConvertFromSysUnits(details.LUmin,WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155012, ") << WBFL::Units::ConvertFromSysUnits(details.LUmax,WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
-	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155013, ") << WBFL::Units::ConvertFromSysUnits(details.LUsum,WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155011, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->LUmin,WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155012, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->LUmax,WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
+	   resultsFile << bridgeId << _T(", ") << pid << _T(", 155013, ") << WBFL::Units::ConvertFromSysUnits(fabrication_details->LUsum,WBFL::Units::Measure::Millimeter) << _T(", ") << SEGMENT(segmentKey) << std::endl;
    }
 
    return true;
@@ -3433,11 +3452,7 @@ bool CTestAgentImp::DoTestReport(const CString& outputFileName, const CString& e
 
          try
          {
-            if (!ptst->RunTestEx(RUN_GEOMTEST, spn_grd_list, std::_tstring(resultsfile), std::_tstring(poifile)))
-            {
-               CString msg = CString(_T("Error - Running geometry test on file")) + txInfo.m_strFileName;
-               ::AfxMessageBox(msg);
-            }
+            ptst->RunTestEx(RUN_GEOMTEST, spn_grd_list, std::_tstring(resultsfile), std::_tstring(poifile));
          }
          catch (...)
          {
@@ -3562,11 +3577,7 @@ bool CTestAgentImp::DoTestReport(const CString& outputFileName, const CString& e
 
          try
          {
-            if (!ptst->RunTestEx(RUN_CADTEST, spn_grd_list, std::_tstring(resultsfile), std::_tstring(poifile)))
-            {
-               CString msg = CString(_T("Error - Running test on file"))+txInfo.m_strFileName;
-               ::AfxMessageBox(msg);
-            }
+            ptst->RunTestEx(RUN_CADTEST, spn_grd_list, std::_tstring(resultsfile), std::_tstring(poifile));
          }
          catch(...)
          {

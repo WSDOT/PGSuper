@@ -549,10 +549,9 @@ void CGirderPropertiesGraphBuilder::UpdateGraphData(const CGirderKey& girderKey,
          {
          GET_IFACE(IMaterials,pMaterials);
          GET_IFACE(IPointOfInterest,pPoi);
-         CClosureKey closureKey;
-         if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+         if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
          {
-            value1 = pMaterials->GetClosureJointFc(closureKey,intervalIdx);
+            value1 = pMaterials->GetClosureJointFc(*closureKey,intervalIdx);
          }
          else
          {
@@ -577,10 +576,9 @@ void CGirderPropertiesGraphBuilder::UpdateGraphData(const CGirderKey& girderKey,
          {
          GET_IFACE(IMaterials,pMaterials);
          GET_IFACE(IPointOfInterest,pPoi);
-         CClosureKey closureKey;
-         if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+         if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
          {
-            value1 = pMaterials->GetClosureJointEc(closureKey,intervalIdx);
+            value1 = pMaterials->GetClosureJointEc(*closureKey,intervalIdx);
          }
          else
          {

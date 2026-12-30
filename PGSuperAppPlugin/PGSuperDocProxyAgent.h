@@ -276,12 +276,12 @@ public:
    IDType RegisterAlignmentProfileViewCallback(IAlignmentProfileViewEventCallback* pCallback) override;
    IDType RegisterGirderElevationViewCallback(IGirderElevationViewEventCallback* pCallback) override;
    IDType RegisterGirderSectionViewCallback(IGirderSectionViewEventCallback* pCallback) override;
-   bool UnregisterBridgePlanViewCallback(IDType ID) override;
-   bool UnregisterBridgeSectionViewCallback(IDType ID) override;
-   bool UnregisterAlignmentPlanViewCallback(IDType ID) override;
-   bool UnregisterAlignmentProfileViewCallback(IDType ID) override;
-   bool UnregisterGirderElevationViewCallback(IDType ID) override;
-   bool UnregisterGirderSectionViewCallback(IDType ID) override;
+   void UnregisterBridgePlanViewCallback(IDType ID) override;
+   void UnregisterBridgeSectionViewCallback(IDType ID) override;
+   void UnregisterAlignmentPlanViewCallback(IDType ID) override;
+   void UnregisterAlignmentProfileViewCallback(IDType ID) override;
+   void UnregisterGirderElevationViewCallback(IDType ID) override;
+   void UnregisterGirderSectionViewCallback(IDType ID) override;
 
 // IExtendUI
 public:
@@ -290,16 +290,16 @@ public:
    IDType RegisterEditBridgeCallback(IEditBridgeCallback* pCallback) override;
    IDType RegisterEditLoadRatingOptionsCallback(IEditLoadRatingOptionsCallback* pCallback) override;
    IDType RegisterEditAlignmentCallback(IEditAlignmentCallback* pCallback) override;
-   bool UnregisterEditPierCallback(IDType ID) override;
-   bool UnregisterEditSpanCallback(IDType ID) override;
-   bool UnregisterEditBridgeCallback(IDType ID) override;
-   bool UnregisterEditLoadRatingOptionsCallback(IDType ID) override;
-   bool UnregisterEditAlignmentCallback(IDType ID) override;
+   void UnregisterEditPierCallback(IDType ID) override;
+   void UnregisterEditSpanCallback(IDType ID) override;
+   void UnregisterEditBridgeCallback(IDType ID) override;
+   void UnregisterEditLoadRatingOptionsCallback(IDType ID) override;
+   void UnregisterEditAlignmentCallback(IDType ID) override;
 
 // IExtendPGSuperUI
 public:
    IDType RegisterEditGirderCallback(IEditGirderCallback* pCallback,ICopyGirderPropertiesCallback* pCopyCallback) override;
-   bool UnregisterEditGirderCallback(IDType ID) override;
+   void UnregisterEditGirderCallback(IDType ID) override;
 
 // IExtendPGSpliceUI
 public:
@@ -307,10 +307,10 @@ public:
    IDType RegisterEditSplicedGirderCallback(IEditSplicedGirderCallback* pCallback,ICopyGirderPropertiesCallback* pCopyCallback) override;
    IDType RegisterEditSegmentCallback(IEditSegmentCallback* pCallback) override;
    IDType RegisterEditClosureJointCallback(IEditClosureJointCallback* pCallback) override;
-   bool UnregisterEditTemporarySupportCallback(IDType ID) override;
-   bool UnregisterEditSplicedGirderCallback(IDType ID) override;
-   bool UnregisterEditSegmentCallback(IDType ID) override;
-   bool UnregisterEditClosureJointCallback(IDType ID) override;
+   void UnregisterEditTemporarySupportCallback(IDType ID) override;
+   void UnregisterEditSplicedGirderCallback(IDType ID) override;
+   void UnregisterEditSegmentCallback(IDType ID) override;
+   void UnregisterEditClosureJointCallback(IDType ID) override;
 
 // IDocumentType
 public:

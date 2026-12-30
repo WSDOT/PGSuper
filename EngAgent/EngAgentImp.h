@@ -278,7 +278,7 @@ public:
    void GetDistributionFactors(const pgsPointOfInterest& poi,pgsTypes::LimitState limitState,Float64* pM,Float64* nM,Float64* V,const GDRCONFIG* pConfig = nullptr) const override;
    void ReportDistributionFactors(const CGirderKey& girderKey,WBFL::Reporter::Chapter* pChapter,std::shared_ptr<IEAFDisplayUnits> pDisplayUnits) const override;
    void ReportReactionDistributionFactors(const CGirderKey& girderKey, WBFL::Reporter::Chapter* pChapter, bool bSubHeading) const override;
-   bool Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState limitState,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) const override;
+   void Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState limitState,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) const override;
    Uint32 GetNumberOfDesignLanes(SpanIndexType spanIdx) const override;
    Uint32 GetNumberOfDesignLanesEx(SpanIndexType spanIdx,Float64* pDistToSection,Float64* pCurbToCurb) const override;
    LiveLoadDistributionFactors GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState limitState) const override;
@@ -365,7 +365,7 @@ private:
 
 // IFabricationOptimization
 public:
-   bool GetFabricationOptimizationDetails(const CSegmentKey& segmentKey,FABRICATIONOPTIMIZATIONDETAILS* pDetails) const override;
+   std::optional<FABRICATIONOPTIMIZATIONDETAILS> GetFabricationOptimizationDetails(const CSegmentKey& segmentKey) const override;
 
 // IArtifact
 public:

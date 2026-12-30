@@ -33,6 +33,7 @@
 #include <EAF/NotificationService.h>
 #include <IFace/Artifact.h>
 #include <IFace/Bridge.h>
+#include <IFace/Constructability.h>
 #include <IFace/DistributionFactors.h>
 #include <IFace/DocumentType.h>
 #include <IFace/GirderHandling.h>

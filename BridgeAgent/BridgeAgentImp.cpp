@@ -8119,7 +8119,7 @@ void CBridgeAgentImp::GetSpansForSegment(const CSegmentKey& segmentKey,SpanIndex
 }
 
 //-----------------------------------------------------------------------------
-bool CBridgeAgentImp::GetSpan(Float64 station,SpanIndexType* pSpanIdx) const
+std::optional<SpanIndexType> CBridgeAgentImp::GetSpan(Float64 station) const
 {
    PierIndexType nPiers = GetPierCount();
    Float64 prev_pier = GetPierStation(0);
@@ -8130,14 +8130,13 @@ bool CBridgeAgentImp::GetSpan(Float64 station,SpanIndexType* pSpanIdx) const
 
       if ( IsLE(prev_pier,station) && IsLE(station,next_pier) )
       {
-         *pSpanIdx = SpanIndexType(pierIdx-1);
-         return true;
+         return SpanIndexType(pierIdx-1);
       }
 
       prev_pier = next_pier;
    }
 
-   return false; // not found
+   return std::nullopt; // before or after the bridge
 }
 
 //-----------------------------------------------------------------------------
@@ -13985,14 +13984,12 @@ Float64 CBridgeAgentImp::GetDevLengthFactor(const pgsPointOfInterest& poi,const 
    bool isFct;
    Float64 fct;
 
-   CClosureKey closureKey;
-   Float64 bIsInClosureJoint = IsInClosureJoint(poi,&closureKey);
-   if ( bIsInClosureJoint )
+   if ( const auto closureKey = GetClosureJoint(poi) )
    {
-      fc = GetClosureJointFc28(closureKey);
-      type = GetClosureJointConcreteType(closureKey);
-      isFct = DoesClosureJointConcreteHaveAggSplittingStrength(closureKey);
-      fct = isFct ? GetClosureJointConcreteAggSplittingStrength(closureKey) : 0.0;
+      fc = GetClosureJointFc28(*closureKey);
+      type = GetClosureJointConcreteType(*closureKey);
+      isFct = DoesClosureJointConcreteHaveAggSplittingStrength(*closureKey);
+      fct = isFct ? GetClosureJointConcreteAggSplittingStrength(*closureKey) : 0.0;
    }
    else
    {
@@ -14010,8 +14007,6 @@ Float64 CBridgeAgentImp::GetDevLengthFactor(const pgsPointOfInterest& poi,const 
 {
    Float64 fra = 1.0;
 
-   CClosureKey closureKey;
-   Float64 bIsInClosureJoint = IsInClosureJoint(poi,&closureKey);
    CSegmentKey segmentKey(poi.GetSegmentKey());
 
    // distances from section cut to ends of bar
@@ -14076,10 +14071,9 @@ Float64 CBridgeAgentImp::GetPPRTopHalf(const pgsPointOfInterest& poi,const GDRCO
    ATLASSERT(fps>0.0);
 
    Float64 E,fs,fu;
-   CClosureKey closureKey;
-   if ( IsInClosureJoint(poi,&closureKey) )
+   if ( const auto closureKey = GetClosureJoint(poi) )
    {
-      GetClosureJointLongitudinalRebarProperties(closureKey,&E,&fs,&fu);
+      GetClosureJointLongitudinalRebarProperties(*closureKey,&E,&fs,&fu);
    }
    else
    {
@@ -14110,10 +14104,9 @@ Float64 CBridgeAgentImp::GetPPRBottomHalf(const pgsPointOfInterest& poi,const GD
    ATLASSERT(0.0 < fpy);
 
    Float64 E,fs,fu;
-   CClosureKey closureKey;
-   if ( IsInClosureJoint(poi,&closureKey) )
+   if ( const auto closureKey = GetClosureJoint(poi) )
    {
-      GetClosureJointLongitudinalRebarProperties(closureKey,&E,&fs,&fu);
+      GetClosureJointLongitudinalRebarProperties(*closureKey,&E,&fs,&fu);
    }
    else
    {
@@ -14158,10 +14151,9 @@ bool CBridgeAgentImp::IsAnchored(const pgsPointOfInterest& poi) const
 {
    GET_IFACE(ILongitudinalRebar, pLongRebar);
    const CLongitudinalRebarData* pLRD = nullptr;
-   CClosureKey closureKey;
-   if (IsInClosureJoint(poi, &closureKey))
+   if ( const auto closureKey = GetClosureJoint(poi) )
    {
-      pLRD = pLongRebar->GetClosureJointLongitudinalRebarData(closureKey);
+      pLRD = pLongRebar->GetClosureJointLongitudinalRebarData(*closureKey);
    }
    else
    {
@@ -14724,11 +14716,10 @@ Float64 CBridgeAgentImp::GetVertStirrupAvs(const pgsPointOfInterest& poi, WBFL::
    Float64 spacing(0.0);
 
    const CShearData2* pShearData;
-   CClosureKey closureKey;
-   if ( IsInClosureJoint(poi,&closureKey) )
+   if ( const auto closureKey = GetClosureJoint(poi) )
    {
       GET_IFACE(IShear,pShear);
-      pShearData = pShear->GetClosureJointShearData(closureKey);
+      pShearData = pShear->GetClosureJointShearData(*closureKey);
    }
    else
    {
@@ -15496,10 +15487,9 @@ ZoneIndexType CBridgeAgentImp::GetPrimaryShearZoneIndexAtPoi(const pgsPointOfInt
    }
 
    Float64 location, length, left_bearing_location, right_bearing_location;
-   CClosureKey closureKey;
-   if ( IsInClosureJoint(poi,&closureKey) )
+   if ( const auto closureKey = GetClosureJoint(poi) )
    {
-      length = GetClosureJointLength(closureKey);
+      length = GetClosureJointLength(*closureKey);
       if ( poi.GetDistFromStart() < 0 )
       {
          // poi is beyond the CL of the closure so it is measured in segment coordinates for the
@@ -15522,7 +15512,7 @@ ZoneIndexType CBridgeAgentImp::GetPrimaryShearZoneIndexAtPoi(const pgsPointOfInt
       else
       {
          // poi is before the CL Closure
-         location = poi.GetDistFromStart() - GetSegmentLength(closureKey);
+         location = poi.GetDistFromStart() - GetSegmentLength(*closureKey);
       }
       left_bearing_location  = 0;
       right_bearing_location = 0;
@@ -15577,11 +15567,10 @@ ZoneIndexType CBridgeAgentImp::GetHorizInterfaceShearZoneIndexAtPoi(const pgsPoi
    }
 
    Float64 location, length, left_bearing_location, right_bearing_location;
-   CClosureKey closureKey;
-   if ( IsInClosureJoint(poi,&closureKey) )
+   if ( const auto closureKey = GetClosureJoint(poi) )
    {
-      length = GetClosureJointLength(closureKey);
-      location = poi.GetDistFromStart() - GetSegmentLength(closureKey);
+      length = GetClosureJointLength(*closureKey);
+      location = poi.GetDistFromStart() - GetSegmentLength(*closureKey);
       left_bearing_location  = 0;
       right_bearing_location = 0;
    }
@@ -16940,7 +16929,7 @@ bool CBridgeAgentImp::IsExtendedStrand(const pgsPointOfInterest& poi,StrandIndex
    return IsExtendedStrand(poi.GetSegmentKey(),end,strandIdx,strandType,pConfig);
 }
 
-bool CBridgeAgentImp::IsStrandDebonded(const CSegmentKey& segmentKey,StrandIndexType strandIdx,pgsTypes::StrandType strandType,const GDRCONFIG* pConfig,Float64* pStart,Float64* pEnd) const
+std::optional<BondedRegion> CBridgeAgentImp::GetBondedRegion(const CSegmentKey& segmentKey,StrandIndexType strandIdx,pgsTypes::StrandType strandType,const GDRCONFIG* pConfig) const
 {
    ATLASSERT(strandType != pgsTypes::Permanent);
 
@@ -16949,8 +16938,7 @@ bool CBridgeAgentImp::IsStrandDebonded(const CSegmentKey& segmentKey,StrandIndex
    Float64 length = GetSegmentLength(segmentKey);
 
    bool bDebonded = false;
-   *pStart = 0.0;
-   *pEnd   = length;
+   BondedRegion bond{0.0, length};
 
    GET_IFACE(IBridgeDescription, pIBridgeDesc);
    const auto* pSegment = pIBridgeDesc->GetPrecastSegmentData(segmentKey);
@@ -16964,12 +16952,12 @@ bool CBridgeAgentImp::IsStrandDebonded(const CSegmentKey& segmentKey,StrandIndex
       {
          if (pStrandRow->m_bIsDebonded[etStart])
          {
-            *pStart = pStrandRow->m_DebondLength[etStart];
+            bond.Start = pStrandRow->m_DebondLength[etStart];
          }
 
          if (pStrandRow->m_bIsDebonded[etEnd])
          {
-            *pEnd = length - pStrandRow->m_DebondLength[etEnd];
+            bond.End = length - pStrandRow->m_DebondLength[etEnd];
          }
          bDebonded = true;
       }
@@ -16982,32 +16970,23 @@ bool CBridgeAgentImp::IsStrandDebonded(const CSegmentKey& segmentKey,StrandIndex
       {
          if (strandIdx == di.strandIdx)
          {
-            *pStart = di.DebondLength[pgsTypes::metStart];
-            *pEnd = length - di.DebondLength[pgsTypes::metEnd];
+            bond.Start = di.DebondLength[pgsTypes::metStart];
+            bond.End = length - di.DebondLength[pgsTypes::metEnd];
             bDebonded = true;
             break;
          }
       }
    }
 
-   if ( bDebonded && (length < *pStart) )
-   {
-      *pStart = length;
-   }
-
-   if ( bDebonded && (length < *pEnd) )
-   {
-      *pEnd = length;
-   }
-
-   // if not debonded, bond starts at 0 and ends at the other end of the girder
    if ( !bDebonded )
    {
-      *pStart = 0;
-      *pEnd = length;
+      return std::nullopt;
    }
 
-   return bDebonded;
+   // the debonded length can be more than the length of the segment
+   bond.Start = Min(bond.Start, length);
+   bond.End   = Min(bond.End, length);
+   return bond;
 }
 
 //-----------------------------------------------------------------------------
@@ -17037,8 +17016,8 @@ bool CBridgeAgentImp::IsStrandDebonded(const pgsPointOfInterest& poi, StrandInde
       }
    }
 
-   Float64 debond_left, debond_right;
-   if ( !IsStrandDebonded(segmentKey,strandIdx,strandType,pConfig,&debond_left,&debond_right) )
+   const auto bond = GetBondedRegion(segmentKey,strandIdx,strandType,pConfig);
+   if ( !bond )
    {
       // this strand is not at all debonded
       return false;
@@ -17046,7 +17025,7 @@ bool CBridgeAgentImp::IsStrandDebonded(const pgsPointOfInterest& poi, StrandInde
 
    Float64 location = poi.GetDistFromStart();
 
-   if ( !IsZero(debond_left) && ::IsLT(location, debond_left))
+   if ( !IsZero(bond->Start) && ::IsLT(location, bond->Start))
    {
       // there is debonding on the left, and the poi is before bonding begins
       return true;
@@ -17054,7 +17033,7 @@ bool CBridgeAgentImp::IsStrandDebonded(const pgsPointOfInterest& poi, StrandInde
 
    Float64 length = GetSegmentLength(segmentKey);
 
-   if ( !IsEqual(debond_right,length) && ::IsLT(debond_right,location) )
+   if ( !IsEqual(bond->End,length) && ::IsLT(bond->End,location) )
    {
       // there is debonding on the right and the poi is after the point where bonding ends
       return true;
@@ -17500,10 +17479,8 @@ bool CBridgeAgentImp::IsDebondingSymmetric(const CSegmentKey& segmentKey, const 
       StrandIndexType n = GetStrandCount(segmentKey,strandType, pConfig);
       for ( StrandIndexType strandIdx = 0; strandIdx < n; strandIdx++ )
       {
-         Float64 start, end;
-
-         bool bIsDebonded = IsStrandDebonded(segmentKey,strandIdx,strandType,pConfig,&start,&end);
-         if ( bIsDebonded && !IsEqual(start,length-end) )
+         const auto bond = GetBondedRegion(segmentKey,strandIdx,strandType,pConfig);
+         if ( bond && !IsEqual(bond->Start,length-bond->End) )
          {
             return false;
          }
@@ -18020,10 +17997,9 @@ void CBridgeAgentImp::GetPointsOfInterest(Float64 station,IDirection* pDirection
          for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
          {
             CSegmentKey segmentKey(grpIdx,gdrIdx,segIdx);
-            pgsPointOfInterest poi;
-            if ( GetPointOfInterest(segmentKey,station,pDirection,&poi) )
+            if ( const auto poi = GetPointOfInterest(segmentKey,station,pDirection) )
             {
-               pvPoi->push_back(poi);
+               pvPoi->push_back(*poi);
             }
          }
       }
@@ -18075,11 +18051,11 @@ pgsPointOfInterest CBridgeAgentImp::GetPointOfInterest(const CSegmentKey& segmen
    return m_pPoiMgr->GetPointOfInterest(segmentKey,Xpoi);
 }
 
-bool CBridgeAgentImp::GetPointOfInterest(const CSegmentKey& segmentKey,Float64 station,IDirection* pDirection,pgsPointOfInterest* pPoi) const
+std::optional<pgsPointOfInterest> CBridgeAgentImp::GetPointOfInterest(const CSegmentKey& segmentKey,Float64 station,IDirection* pDirection) const
 {
    VALIDATE( GIRDER );
    const auto pointOnSegment = GetPlanGeometry().FindSegmentPoint(::GetSuperstructureMemberID(segmentKey), segmentKey.segmentIndex, station, GetCutDirection(pDirection), false);
-   if (!pointOnSegment) return false;
+   if (!pointOnSegment) return std::nullopt;
    CComPtr<IPoint2d> pntOnSegment;
    CreatePoint(*pointOnSegment, &pntOnSegment);
    
@@ -18089,12 +18065,10 @@ bool CBridgeAgentImp::GetPointOfInterest(const CSegmentKey& segmentKey,Float64 s
    Float64 Xpoi;
    pntEnd1->DistanceEx(pntOnSegment,&Xpoi);
 
-   *pPoi = GetPointOfInterest(segmentKey, Xpoi);
-
-   return true;
+   return GetPointOfInterest(segmentKey, Xpoi);
 }
 
-bool CBridgeAgentImp::GetPointOfInterest(const CGirderKey& girderKey,Float64 station,IDirection* pDirection,bool bProjectSegmentEnds,pgsPointOfInterest* pPoi) const
+std::optional<pgsPointOfInterest> CBridgeAgentImp::GetPointOfInterest(const CGirderKey& girderKey,Float64 station,IDirection* pDirection,bool bProjectSegmentEnds) const
 {
    VALIDATE( GIRDER );
 
@@ -18120,8 +18094,7 @@ bool CBridgeAgentImp::GetPointOfInterest(const CGirderKey& girderKey,Float64 sta
             Float64 Xpoi;
             pntEnd1->DistanceEx(pntOnSegment,&Xpoi);
 
-            *pPoi = pgsPointOfInterest(segmentKey,Xpoi);
-            return true;
+            return pgsPointOfInterest(segmentKey,Xpoi);
          }
          else
          {
@@ -18134,7 +18107,7 @@ bool CBridgeAgentImp::GetPointOfInterest(const CGirderKey& girderKey,Float64 sta
    if ( vSegments.size() == 0 )
    {
       ATLASSERT(bProjectSegmentEnds == false); // not projecting segment ends and no intersections found.... 
-      return false;
+      return std::nullopt;
    }
 
    Float64 Xpoi = DBL_MAX;
@@ -18179,8 +18152,7 @@ bool CBridgeAgentImp::GetPointOfInterest(const CGirderKey& girderKey,Float64 sta
          }
       }
    }
-   *pPoi = poi;
-   return true;
+   return poi;
 }
 
 const pgsPointOfInterest& CBridgeAgentImp::GetNearestPointOfInterest(const CSegmentKey& segmentKey,Float64 Xpoi) const
@@ -19333,14 +19305,13 @@ void CBridgeAgentImp::RemovePointsOfInterestOffGirder(PoiList& vPoi) const
    vPoi.erase(iter, vPoi.end());
 }
 
-bool CBridgeAgentImp::IsInClosureJoint(const pgsPointOfInterest& poi,CClosureKey* pClosureKey) const
+std::optional<CClosureKey> CBridgeAgentImp::GetClosureJoint(const pgsPointOfInterest& poi) const
 {
    CSegmentKey segmentKey(poi.GetSegmentKey());
 
    if (IsOnSegment(poi))
    {
-      *pClosureKey = CClosureKey(INVALID_INDEX, INVALID_INDEX, INVALID_INDEX);
-      return false;
+      return std::nullopt;
    }
 
    Float64 Xpoi = poi.GetDistFromStart();
@@ -19390,17 +19361,12 @@ bool CBridgeAgentImp::IsInClosureJoint(const pgsPointOfInterest& poi,CClosureKey
    // NOTE: don't use <= , ::InRange(), or ::LE() because if Xpoi is exactly
    // at the interface between the segment and the closure, we consider this
    // being in the segment.
-   bool bIsInClosure = (Ls < Xpoi && Xpoi < Ls+Lc) ? true : false;
-   if ( bIsInClosure )
+   if ( Ls < Xpoi && Xpoi < Ls+Lc )
    {
-      *pClosureKey = closureKey;
-   }
-   else
-   {
-      *pClosureKey = CClosureKey(INVALID_INDEX,INVALID_INDEX,INVALID_INDEX);
+      return closureKey;
    }
 
-   return bIsInClosure;
+   return std::nullopt;
 }
 
 bool CBridgeAgentImp::IsOnSegment(const pgsPointOfInterest& poi) const
@@ -20217,8 +20183,8 @@ Float64 CBridgeAgentImp::GetS(pgsTypes::SectionPropertyType spType,IntervalIndex
             GET_IFACE(ILossParameters, pLossParams);
             bool bIsTimeStepAnalysis = (pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP ? true : false);
 
-            CClosureKey closureKey;
-            bool bIsInClosureJoint = IsInClosureJoint(poi, &closureKey);
+            const auto closureKey = GetClosureJoint(poi);
+            const bool bIsInClosureJoint = closureKey.has_value();
             bool bIsOnSegment = IsOnSegment(poi);
             bool bIsInBoundaryPierDiaphragm = IsInBoundaryPierDiaphragm(poi);
 
@@ -20229,7 +20195,7 @@ Float64 CBridgeAgentImp::GetS(pgsTypes::SectionPropertyType spType,IntervalIndex
             }
             else if (bIsInClosureJoint)
             {
-               Eg = (bIsTimeStepAnalysis ? GetClosureJointAgeAdjustedEc(closureKey, intervalIdx) : GetClosureJointEc(closureKey, intervalIdx));
+               Eg = (bIsTimeStepAnalysis ? GetClosureJointAgeAdjustedEc(*closureKey, intervalIdx) : GetClosureJointEc(*closureKey, intervalIdx));
             }
             else if (bIsInBoundaryPierDiaphragm)
             {
@@ -20769,10 +20735,9 @@ Float64 CBridgeAgentImp::GetPerimeter(const pgsPointOfInterest& poi) const
 {
    // want the perimeter of the plain girder...
    IntervalIndexType intervalIdx;
-   CClosureKey closureKey;
-   if ( IsInClosureJoint(poi,&closureKey) )
+   if ( const auto closureKey = GetClosureJoint(poi) )
    {
-      intervalIdx = GetCompositeClosureJointInterval(closureKey);
+      intervalIdx = GetCompositeClosureJointInterval(*closureKey);
    }
    else
    {
@@ -20920,8 +20885,8 @@ Float64 CBridgeAgentImp::GetSegmentHeight(const CPrecastSegmentData* pSegment, F
 bool CBridgeAgentImp::IsStructuralSection(const pgsPointOfInterest& poi, IntervalIndexType intervalIdx) const
 {
    // figure out where the poi is located and if the concrete is cured enought to make the section act as a structural member
-   CClosureKey closureKey;
-   bool bIsInClosureJoint = IsInClosureJoint(poi, &closureKey);
+   const auto closureKey = GetClosureJoint(poi);
+   const bool bIsInClosureJoint = closureKey.has_value();
    bool bIsOnSegment = IsOnSegment(poi);
    bool bIsInBoundaryPierDiaphragm = IsInBoundaryPierDiaphragm(poi);
 
@@ -20943,7 +20908,7 @@ bool CBridgeAgentImp::IsStructuralSection(const pgsPointOfInterest& poi, Interva
 
    bool bIsSection = true;
    if (
-      (bIsInClosureJoint && intervalIdx < GetCompositeClosureJointInterval(closureKey)) // in closure and closure concrete isn't cured yet
+      (bIsInClosureJoint && intervalIdx < GetCompositeClosureJointInterval(*closureKey)) // in closure and closure concrete isn't cured yet
       ||                                                             // OR
       (bIsOnSegment && intervalIdx < releaseIntervalIdx) // on segment and segment concrete isn't cured yet
       ||                                                             // OR
@@ -27913,8 +27878,8 @@ const SectProp& CBridgeAgentImp::GetSectionProperties(IntervalIndexType ivalIdx,
 
 
    // figure out where the poi is located and if the concrete is cured enough to make the section act as a structural member
-   CClosureKey closureKey;
-   bool bIsInClosureJoint          = IsInClosureJoint(poi,&closureKey);
+   const auto closureKey = GetClosureJoint(poi);
+   const bool bIsInClosureJoint = closureKey.has_value();
    bool bIsOnSegment               = IsOnSegment(poi);
    bool bIsInBoundaryPierDiaphragm = IsInBoundaryPierDiaphragm(poi);
    bool bIsSection                 = IsStructuralSection(poi,intervalIdx);
@@ -27953,7 +27918,7 @@ const SectProp& CBridgeAgentImp::GetSectionProperties(IntervalIndexType ivalIdx,
          }
          else if (bIsInClosureJoint)
          {
-            Egdr = (bIsTimeStepAnalysis ? GetClosureJointAgeAdjustedEc(closureKey, intervalIdx) : GetClosureJointEc(closureKey, intervalIdx));
+            Egdr = (bIsTimeStepAnalysis ? GetClosureJointAgeAdjustedEc(*closureKey, intervalIdx) : GetClosureJointEc(*closureKey, intervalIdx));
          }
          else if (bIsInBoundaryPierDiaphragm)
          {
@@ -28650,11 +28615,10 @@ Float64 CBridgeAgentImp::GetAverageTransferApsHalfDepth(const pgsPointOfInterest
 
                 // Full adjustment for development
 
-                Float64 bond_start, bond_end;
-                bool bDebonded = IsStrandDebonded(segmentKey, strandIdx, pgsTypes::Straight, pConfig, &bond_start, &bond_end);
+                // a strand that isn't debonded is bonded from end to end
+                const BondedRegion bond = GetBondedRegion(segmentKey, strandIdx, pgsTypes::Straight, pConfig).value_or(BondedRegion{ 0.0, GetSegmentLength(segmentKey) });
 
-                
-                if ((bond_start < dist_from_start) && (dist_from_start < bond_end))
+                if ((bond.Start < dist_from_start) && (dist_from_start < bond.End))
                 {
                     GET_IFACE(IPretensionForce, pPSForce);
                     transfer_factor = pPSForce->GetTransferLengthAdjustment(poi, pgsTypes::Straight,
@@ -28757,12 +28721,11 @@ Float64 CBridgeAgentImp::GetApsInHalfDepth(const pgsPointOfInterest& poi, Develo
             {
                 // Use mid-span development length details to approximate debond factor
                 // determine minimum bonded length from poi
-                Float64 bond_start, bond_end;
-                bool bDebonded = IsStrandDebonded(segmentKey, strandIdx, pgsTypes::Straight, pConfig, &bond_start, &bond_end);
+                const auto bond = GetBondedRegion(segmentKey, strandIdx, pgsTypes::Straight, pConfig);
 
                 if (devAdjust == dlaNone)
                 {
-                    debond_factor = (bDebonded && !InRange(bond_start, dist_from_start, bond_end)) ? 0.0 : 1.0;
+                    debond_factor = (bond && !InRange(bond->Start, dist_from_start, bond->End)) ? 0.0 : 1.0;
                 }
                 else
                 {

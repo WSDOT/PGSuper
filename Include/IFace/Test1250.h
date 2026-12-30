@@ -69,11 +69,12 @@ DEFINE_GUID(IID_ITest1250,
 class ITest1250
 {
 public:
-   virtual bool RunTest(long  type,
+   // Throws an exception if a file can't be written, the test doesn't exist, or its results are incomplete
+   virtual void RunTest(long  type,
                         const std::_tstring& outputFileName,
                         const std::_tstring& poiFileName) = 0;
 
-   virtual bool RunTestEx(long  type, const std::vector<SpanGirderHashType>& girderList,
+   virtual void RunTestEx(long  type, const std::vector<SpanGirderHashType>& girderList,
                           const std::_tstring& outputFileName,
                           const std::_tstring& poiFileName) = 0;
 

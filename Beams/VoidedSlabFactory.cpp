@@ -241,7 +241,7 @@ const std::vector<const WBFL::Units::Length*>& VoidedSlabFactory::GetDimensionUn
    return m_DimUnits[ bSIUnits ? 0 : 1 ];
 }
 
-bool VoidedSlabFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSI,std::_tstring* strErrMsg) const
+void VoidedSlabFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSI,WBFL::System::ValidationReport& report) const
 {
    Float64 H,W,D,S,J;
    WebIndexType N;
@@ -250,42 +250,42 @@ bool VoidedSlabFactory::ValidateDimensions(const BeamFactory::Dimensions& dimens
    if ( H <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("Height must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Height must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( W <= 0.0 )
    {
       std::_tostringstream os;
-      os << _T("Width must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Width must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( N < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("Invalid Number of Voids") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Invalid Number of Voids");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
    else if (N == 0)
    {
       if ( D != 0.0 )
       {
          std::_tostringstream os;
-         os << _T("Void Diameter Must Be Zero If No Voids") << std::ends;
-         *strErrMsg = os.str();
-         return false;
+         os << _T("Void Diameter Must Be Zero If No Voids");
+         report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+         return;
       }
 
       if ( S != 0.0 )
       {
          std::_tostringstream os;
-         os << _T("Invalid - Void Spacing Must Be Zero If No Voids") << std::ends;
-         *strErrMsg = os.str();
-         return false;
+         os << _T("Invalid - Void Spacing Must Be Zero If No Voids");
+         report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+         return;
       }
    }
    else // (N > 0)
@@ -293,17 +293,17 @@ bool VoidedSlabFactory::ValidateDimensions(const BeamFactory::Dimensions& dimens
       if ( D <= 0.0 )
       {
          std::_tostringstream os;
-         os << _T("Void Diameter Must Be Greater Than Zero") << std::ends;
-         *strErrMsg = os.str();
-         return false;
+         os << _T("Void Diameter Must Be Greater Than Zero");
+         report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+         return;
       }
 
       if ( D >= H )
       {
          std::_tostringstream os;
-         os << _T("Void Diameter must be less than slab height") << std::ends;
-         *strErrMsg = os.str();
-         return false;
+         os << _T("Void Diameter must be less than slab height");
+         report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+         return;
       }
 
       if (N == 1)
@@ -311,17 +311,17 @@ bool VoidedSlabFactory::ValidateDimensions(const BeamFactory::Dimensions& dimens
          if ( S != 0.0 )
          {
             std::_tostringstream os;
-            os << _T("Invalid - Void Spacing Must Be Zero If Only One Void") << std::ends;
-            *strErrMsg = os.str();
-            return false;
+            os << _T("Invalid - Void Spacing Must Be Zero If Only One Void");
+            report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+            return;
          }
 
          if ( D >= W )
          {
             std::_tostringstream os;
-            os << _T("Void Diameter must be less than slab width") << std::ends;
-            *strErrMsg = os.str();
-            return false;
+            os << _T("Void Diameter must be less than slab width");
+            report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+            return;
          }
 
       }
@@ -330,17 +330,17 @@ bool VoidedSlabFactory::ValidateDimensions(const BeamFactory::Dimensions& dimens
          if ( S < D )
          {
             std::_tostringstream os;
-            os << _T("Void Spacing must be greater than Void Diameter") << std::ends;
-            *strErrMsg = os.str();
-            return false;
+            os << _T("Void Spacing must be greater than Void Diameter");
+            report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+            return;
          }
 
          if ( W <= (N-1)*S + D)
          {
             std::_tostringstream os;
-            os << _T("Slab must be wider than width occupied by voids") << std::ends;
-            *strErrMsg = os.str();
-            return false;
+            os << _T("Slab must be wider than width occupied by voids");
+            report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+            return;
          }
       }
    }
@@ -348,12 +348,10 @@ bool VoidedSlabFactory::ValidateDimensions(const BeamFactory::Dimensions& dimens
    if ( J < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("Maximum joint size must be zero or greater") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Maximum joint size must be zero or greater");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
-
-   return true;
 }
 
 void VoidedSlabFactory::SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const
@@ -751,25 +749,26 @@ bool VoidedSlabFactory::IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacing sp
    return found == sbs.end() ? false : true;
 }
 
-bool VoidedSlabFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const
+std::optional<BeamSpacing> VoidedSlabFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const
 {
+   BeamSpacing converted;
    if (spacingType == pgsTypes::sbsUniform)
    {
       // we have uniform spacing, but can only get here if there no deck... we actually want uniform adjacent
-      *pNewSpacingType = pgsTypes::sbsUniformAdjacent;
-      *pNewSpacing = spacing;
-      *pNewTopWidth = 0.0;
-      return true;
+      converted.Type = pgsTypes::sbsUniformAdjacent;
+      converted.Spacing = spacing;
+      converted.TopWidth = 0.0;
+      return converted;
    }
    else if (spacingType == pgsTypes::sbsGeneral)
    {
       // we have general spacing, but can only get here if there no deck... we actually want general adjacent
-      *pNewSpacingType = pgsTypes::sbsGeneralAdjacent;
-      *pNewSpacing = spacing;
-      *pNewTopWidth = 0.0;
-      return true;
+      converted.Type = pgsTypes::sbsGeneralAdjacent;
+      converted.Spacing = spacing;
+      converted.TopWidth = 0.0;
+      return converted;
    }
-   return false;
+   return std::nullopt;
 }
 
 pgsTypes::WorkPointLocations VoidedSlabFactory::GetSupportedWorkPointLocations(pgsTypes::SupportedBeamSpacing spacingType) const

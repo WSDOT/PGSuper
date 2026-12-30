@@ -34,6 +34,7 @@
 #include <WBFLTools\StructuredStorageComAdapter.h>
 #include <WBFLTools\StructuredStorageShim.h>
 #include <PsgLib\DifferenceItem.h>
+#include <PsgLib\PGSExceptions.h>
 #include "LibraryEntryConflict.h"
 #include <algorithm>
 #include <format>
@@ -517,29 +518,20 @@ LibConflictOutcome psglibResolveLibraryEntryConflict(const std::_tstring& strPub
    return result;
 }
 
-bool psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::INotificationService& notifications)
+void psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::INotificationService& notifications)
 {
    // Load the library data into a temporary library. Then deal with entry
    // conflict resolution.
    psgLibraryManager temp_manager;
-   try
-   {
-      CStructuredLoad load( pStrLoad );
-      temp_manager.LoadMe( &load );
-   }
-   catch(...)
-   {
-      return false;
-   }
+   CStructuredLoad load( pStrLoad );
+   temp_manager.LoadMe( &load );
 
    // merge project library into master library and deal with conflicts
    ConflictList the_conflict_list;
    if (!psglibDealWithLibraryConflicts(&the_conflict_list, pLibMgr, temp_manager,true,false,notifications))
    {
-      return false;
+      PGS_THROW_UNWIND(ImportFailed, _T("The library entries weren't imported. One of them has a name that can't be used."));
    }
-
-   return true;
 }
 
 HRESULT pgslibReadProjectDocHeader(LPCTSTR lpszRootNodeName,IStructuredLoad* pStrLoad)

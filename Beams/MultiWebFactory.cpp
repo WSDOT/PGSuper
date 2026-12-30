@@ -229,7 +229,7 @@ const std::vector<const WBFL::Units::Length*>& MultiWebFactory::GetDimensionUnit
    return m_DimUnits[ bSIUnits ? 0 : 1 ];
 }
 
-bool MultiWebFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,std::_tstring* strErrMsg) const
+void MultiWebFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensions,bool bSIUnits,WBFL::System::ValidationReport& report) const
 {
    Float64 d1,d2;
    Float64 w1,wmin,wmax;
@@ -249,26 +249,26 @@ bool MultiWebFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensio
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][0];
       std::_tostringstream os;
-      os << _T("D1 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D1 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( d2 < 0.0 )
    {
       std::_tostringstream os;
-      os << _T("D2 must be a positive value") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("D2 must be a positive value");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }
 
    if ( w1 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][4];
       std::_tostringstream os;
-      os << _T("W1 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("W1 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    
@@ -276,18 +276,18 @@ bool MultiWebFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensio
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][2];
       std::_tostringstream os;
-      os << _T("T1 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T1 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
    
    if ( t2 <= 0.0 )
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][3];
       std::_tostringstream os;
-      os << _T("T2 must be greater than 0.0 ") << pUnit->UnitTag() << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("T2 must be greater than 0.0 ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    Float64 web_wid = nWebs*t1 + (nWebs-1)*w1;
@@ -295,20 +295,18 @@ bool MultiWebFactory::ValidateDimensions(const BeamFactory::Dimensions& dimensio
    {
       const WBFL::Units::Length* pUnit = m_DimUnits[bSIUnits ? 0 : 1][5];
       std::_tostringstream os;
-      os << _T("Wmin must be greater than the width of the webs, which is ")<< WBFL::Units::ConvertFromSysUnits(web_wid,*pUnit) << _T(" ") << pUnit->UnitTag()<< std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Wmin must be greater than the width of the webs, which is ")<< WBFL::Units::ConvertFromSysUnits(web_wid,*pUnit) << _T(" ") << pUnit->UnitTag();
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
 
    if (wmin > wmax)
    {
       std::_tostringstream os;
-      os << _T("Wmin must be less than or equal to Wmax") << std::ends;
-      *strErrMsg = os.str();
-      return false;
+      os << _T("Wmin must be less than or equal to Wmax");
+      report.AddError(_T("PGS.Beams.Dimensions"), os.str());
+      return;
    }   
-
-   return true;
 }
 
 void MultiWebFactory::SaveSectionDimensions(WBFL::System::IStructuredSave* pSave,const BeamFactory::Dimensions& dimensions) const
@@ -599,16 +597,17 @@ bool MultiWebFactory::IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacing spac
    return found == sbs.end() ? false : true;
 }
 
-bool MultiWebFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions, pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const
+std::optional<BeamSpacing> MultiWebFactory::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions, pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const
 {
+   BeamSpacing converted;
    if (spacingType == pgsTypes::sbsUniform || spacingType == pgsTypes::sbsUniformAdjacent)
    {
-      *pNewSpacingType = pgsTypes::sbsConstantAdjacent;
-      *pNewSpacing = spacing;
-      *pNewTopWidth = 0.0;
-      return true;
+      converted.Type = pgsTypes::sbsConstantAdjacent;
+      converted.Spacing = spacing;
+      converted.TopWidth = 0.0;
+      return converted;
    }
-   return false;
+   return std::nullopt;
 }
 
 pgsTypes::WorkPointLocations MultiWebFactory::GetSupportedWorkPointLocations(pgsTypes::SupportedBeamSpacing spacingType) const

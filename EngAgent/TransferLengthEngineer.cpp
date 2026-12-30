@@ -384,16 +384,15 @@ Float64 pgsTransferLengthEngineer::GetTransferLengthAdjustment(const pgsPointOfI
    else
    {
       GET_IFACE2(GetBroker(),IStrandGeometry, pStrandGeom);
-      Float64 debond_left, debond_right;
-      if (pStrandGeom->IsStrandDebonded(segmentKey, strandIdx, strandType, pConfig, &debond_left, &debond_right))
+      if (const auto bond = pStrandGeom->GetBondedRegion(segmentKey, strandIdx, strandType, pConfig))
       {
          // this is the debonding information for the strand we are interested in
-         if (debond_left < Xpoi_from_left_end && Xpoi_from_left_end < debond_right)
+         if (bond->Start < Xpoi_from_left_end && Xpoi_from_left_end < bond->End)
          {
             // poi is at a section where the strands are bonded (not in a debond region)
 
-            Float64 left_distance = Xpoi_from_left_end - debond_left; // distance from start of bonding on left end to the poi
-            Float64 right_distance = debond_right - Xpoi_from_left_end; // distance from start of bonding on right end to the poi
+            Float64 left_distance = Xpoi_from_left_end - bond->Start; // distance from start of bonding on left end to the poi
+            Float64 right_distance = bond->End - Xpoi_from_left_end; // distance from start of bonding on right end to the poi
 
             if (left_distance < xfer_length)
             {

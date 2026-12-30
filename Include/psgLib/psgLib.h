@@ -134,7 +134,8 @@ bool PSGLIBFUNC WINAPI psglibMakeSaveableCopy(const psgLibraryManager& libMgr, p
 
 LibConflictOutcome PSGLIBFUNC WINAPI psglibResolveLibraryEntryConflict(const std::_tstring& strPublisher, const std::_tstring& strConfiguration, const std::_tstring& entryName, const std::_tstring& libName, const std::vector<std::_tstring>& keylists, bool isImported, const std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bMustRename, std::_tstring* pNewName);
 
-bool PSGLIBFUNC WINAPI psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::INotificationService& notifications);
+// Adds the library entries of a file to the library. Throws if the file can't be read or an entry can't be added. Nothing is added then.
+void PSGLIBFUNC WINAPI psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::INotificationService& notifications);
 
 // Use this function when reading library information from a project file. This function advances
 // the structured load pointer to the beginning of the library information

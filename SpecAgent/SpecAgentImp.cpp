@@ -789,8 +789,7 @@ Float64 CSpecAgentImp::GetConcreteCompressionStressLimit(const pgsPointOfInteres
    if ( IsGirderStressLocation(stressLocation) )
    {
       GET_IFACE(IPointOfInterest,pPoi);
-      CClosureKey closureKey;
-      if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+      if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
       {
          return GetClosureJointConcreteCompressionStressLimit(poi,task);
       }
@@ -813,8 +812,7 @@ Float64 CSpecAgentImp::GetConcreteTensionStressLimit(const pgsPointOfInterest& p
    if ( IsGirderStressLocation(stressLocation) )
    {
       GET_IFACE(IPointOfInterest,pPoi);
-      CClosureKey closureKey;
-      if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+      if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
       {
          return GetClosureJointConcreteTensionStressLimit(poi,task,bWithBondedReinforcement,bInPrecompressedTensileZone);
       }
@@ -1119,12 +1117,11 @@ Float64 CSpecAgentImp::GetConcreteTensionStressLimit(pgsTypes::LoadRatingType ra
    if ( IsGirderStressLocation(stressLocation) )
    {
       GET_IFACE(IPointOfInterest,pPoi);
-      CClosureKey closureKey;
-      if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+      if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
       {
-         fc = pMaterials->GetClosureJointDesignFc(closureKey,ratingIntervalIdx);
-         lambda = pMaterials->GetClosureJointLambda(closureKey);
-         ATLASSERT(!IsUHPC(pMaterials->GetClosureJointConcreteType(closureKey))); // not support UHPC spliced girders with UHPC joints yet
+         fc = pMaterials->GetClosureJointDesignFc(*closureKey,ratingIntervalIdx);
+         lambda = pMaterials->GetClosureJointLambda(*closureKey);
+         ATLASSERT(!IsUHPC(pMaterials->GetClosureJointConcreteType(*closureKey))); // not support UHPC spliced girders with UHPC joints yet
       }
       else
       {
@@ -1179,8 +1176,7 @@ Float64 CSpecAgentImp::GetConcreteCompressionStressLimitCoefficient(const pgsPoi
    if ( IsGirderStressLocation(stressLocation) )
    {
       GET_IFACE(IPointOfInterest,pPoi);
-      CClosureKey closureKey;
-      if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+      if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
       {
          return GetClosureJointConcreteCompressionStressLimitCoefficient(poi,task);
       }
@@ -1205,8 +1201,7 @@ TensionStressLimit CSpecAgentImp::GetConcreteTensionStressLimitParameters(const 
    if ( IsGirderStressLocation(stressLocation) )
    {
       GET_IFACE(IPointOfInterest,pPoi);
-      CClosureKey closureKey;
-      if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+      if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
       {
          tension_stress_limit = GetClosureJointConcreteTensionStressLimitParameters(poi,task,bWithBondedReinforcement,bInPrecompressedTensileZone);
       }
@@ -1245,14 +1240,14 @@ Float64 CSpecAgentImp::GetClosureJointConcreteCompressionStressLimit(const pgsPo
    ATLASSERT(task.stressType == pgsTypes::Compression);
 
    GET_IFACE(IPointOfInterest,pPoi);
-   CClosureKey closureKey;
-   VERIFY(pPoi->IsInClosureJoint(poi,&closureKey));
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   PRECONDITIONX(closureKey.has_value(),_T("The point of interest must be in a closure joint"));
 
-   ATLASSERT(IsConcreteStressLimitApplicable(closureKey,task));
+   ATLASSERT(IsConcreteStressLimitApplicable(*closureKey,task));
 
    // This is a design/check case, so use the regular specifications
    GET_IFACE(IMaterials,pMaterials);
-   Float64 fc = pMaterials->GetClosureJointDesignFc(closureKey,task.intervalIdx);
+   Float64 fc = pMaterials->GetClosureJointDesignFc(*closureKey,task.intervalIdx);
 
    Float64 fLimit = GetClosureJointConcreteCompressionStressLimit(poi,task,fc);
    return fLimit;
@@ -1322,11 +1317,11 @@ Float64 CSpecAgentImp::GetClosureJointConcreteTensionStressLimit(const pgsPointO
 
    // This is a design/check case, so use the regular specifications
    GET_IFACE(IPointOfInterest, pPoi);
-   CClosureKey closureKey;
-   VERIFY(pPoi->IsInClosureJoint(poi, &closureKey));
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   PRECONDITIONX(closureKey.has_value(),_T("The point of interest must be in a closure joint"));
 
    GET_IFACE(IMaterials,pMaterials);
-   Float64 fc = pMaterials->GetClosureJointDesignFc(closureKey,task.intervalIdx);
+   Float64 fc = pMaterials->GetClosureJointDesignFc(*closureKey,task.intervalIdx);
 
    Float64 fLimit = GetClosureJointConcreteTensionStressLimit(poi,task,fc,bWithBondedReinforcement,bInPrecompressedTensileZone);
    return fLimit;
@@ -1371,8 +1366,7 @@ std::vector<Float64> CSpecAgentImp::GetGirderConcreteCompressionStressLimit(cons
    vStress.reserve(vPoi.size());
    for (const pgsPointOfInterest& poi : vPoi)
    {
-      CClosureKey closureKey;
-      if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+      if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
       {
          vStress.push_back( GetClosureJointConcreteCompressionStressLimit(poi,task));
       }
@@ -1413,8 +1407,7 @@ std::vector<Float64> CSpecAgentImp::GetGirderConcreteTensionStressLimit(const Po
    vStress.reserve(vPoi.size());
    for (const pgsPointOfInterest& poi : vPoi)
    {
-      CClosureKey closureKey;
-      if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+      if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
       {
          vStress.push_back( GetClosureJointConcreteTensionStressLimit(poi,task,bWithBondededReinforcement,bInPrecompressedTensileZone));
       }
@@ -1456,8 +1449,8 @@ Float64 CSpecAgentImp::GetClosureJointConcreteCompressionStressLimit(const pgsPo
    Float64 x = GetClosureJointConcreteCompressionStressLimitCoefficient(poi,task);
 
    GET_IFACE(IPointOfInterest,pPoi);
-   CClosureKey closureKey;
-   VERIFY( pPoi->IsInClosureJoint(poi,&closureKey) );
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   PRECONDITIONX(closureKey.has_value(),_T("The point of interest must be in a closure joint"));
 
    // Add a minus sign because compression is negative
    return -x*fc;
@@ -1530,14 +1523,14 @@ Float64 CSpecAgentImp::GetClosureJointConcreteTensionStressLimit(const pgsPointO
    auto tension_stress_limit = GetClosureJointConcreteTensionStressLimitParameters(poi,task,bWithBondedReinforcement,bInPrecompressedTensileZone);
 
    GET_IFACE(IPointOfInterest,pPoi);
-   CClosureKey closureKey;
-   VERIFY( pPoi->IsInClosureJoint(poi,&closureKey) );
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   PRECONDITIONX(closureKey.has_value(),_T("The point of interest must be in a closure joint"));
 
    Float64 f = 0;
    GET_IFACE(IMaterials, pMaterials);
-   ASSERT(!IsUHPC(pMaterials->GetClosureJointConcreteType(closureKey)));
+   ASSERT(!IsUHPC(pMaterials->GetClosureJointConcreteType(*closureKey)));
 
-   Float64 lambda = pMaterials->GetClosureJointLambda(closureKey);
+   Float64 lambda = pMaterials->GetClosureJointLambda(*closureKey);
    f = tension_stress_limit.GetStressLimit(lambda, fc);
    return f;
 }
@@ -2495,10 +2488,9 @@ void CSpecAgentImp::ReportClosureJointConcreteWebPrincipalTensionStressLimit(con
 Float64 CSpecAgentImp::GetConcreteWebPrincipalTensionStressLimit(const pgsPointOfInterest& poi) const
 {
    GET_IFACE(IPointOfInterest, pPoi);
-   CClosureKey closureKey;
-   if (pPoi->IsInClosureJoint(poi, &closureKey))
+   if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
    {
-      return GetClosureJointConcreteWebPrincipalTensionStressLimit(closureKey);
+      return GetClosureJointConcreteWebPrincipalTensionStressLimit(*closureKey);
    }
    else
    {
@@ -2527,12 +2519,11 @@ Float64 CSpecAgentImp::GetPrincipalTensileStressRequiredConcreteStrength(const p
    GET_IFACE(IPointOfInterest, pPoi);
    pgsTypes::ConcreteType concreteType = pgsTypes::Normal;
    Float64 lambda;
-   CClosureKey closureKey;
 
-   if (pPoi->IsInClosureJoint(poi, &closureKey))
+   if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
    {
-      ATLASSERT(!IsUHPC(pMaterials->GetClosureJointConcreteType(closureKey)));
-      lambda = pMaterials->GetClosureJointLambda(closureKey);
+      ATLASSERT(!IsUHPC(pMaterials->GetClosureJointConcreteType(*closureKey)));
+      lambda = pMaterials->GetClosureJointLambda(*closureKey);
    }
    else
    {
@@ -2599,17 +2590,17 @@ Float64 CSpecAgentImp::ComputeRequiredConcreteStrength(const pgsPointOfInterest&
       ASSERT(task.stressType == pgsTypes::Tension);
 
       bool bIsInClosureJoint = false;
-      CClosureKey closureKey;
 
       GET_IFACE(IMaterials, pMaterials);
       Float64 lambda = 1.0;
       if (::IsGirderStressLocation(stressLocation))
       {
          GET_IFACE(IPointOfInterest, pPoi);
-         bIsInClosureJoint = pPoi->IsInClosureJoint(poi, &closureKey);
+         const auto closureKey = pPoi->GetClosureJoint(poi);
+         bIsInClosureJoint = closureKey.has_value();
          if (bIsInClosureJoint)
          {
-            lambda = pMaterials->GetClosureJointLambda(closureKey);
+            lambda = pMaterials->GetClosureJointLambda(*closureKey);
          }
          else
          {

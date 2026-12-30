@@ -283,8 +283,8 @@ bool pgsSegmentArtifact::WasWithRebarAllowableStressUsed(const StressCheckTask& 
    for ( const auto& artifact : vArtifacts)
    {
       const pgsPointOfInterest& poi(artifact.GetPointOfInterest());
-      CClosureKey closureKey;
-      bool bIsClosure = pPoi->IsInClosureJoint(poi,&closureKey);
+      const auto closureKey = pPoi->GetClosureJoint(poi);
+      const bool bIsClosure = closureKey.has_value();
       if ( (attribute == POI_CLOSURE &&  bIsClosure) || // test if attribute is POI_CLOSURE and artifact is for a closure -OR-
            (attribute == 0           && !bIsClosure)    // test if attribute is 0 and artifact is not for a closure
           )
@@ -314,8 +314,8 @@ bool pgsSegmentArtifact::WasSegmentWithRebarAllowableStressUsed(const StressChec
    for ( const auto& artifact : vArtifacts)
    {
       const pgsPointOfInterest& poi(artifact.GetPointOfInterest());
-      CClosureKey closureKey;
-      bool bIsClosure = pPoi->IsInClosureJoint(poi,&closureKey);
+      const auto closureKey = pPoi->GetClosureJoint(poi);
+      const bool bIsClosure = closureKey.has_value();
       if ( !bIsClosure )
       {
          if ( artifact.WasWithRebarAllowableStressUsed(pgsTypes::TopGirder) ||
@@ -344,8 +344,8 @@ bool pgsSegmentArtifact::WasClosureJointWithRebarAllowableStressUsed(const Stres
    for ( const auto& artifact : vArtifacts)
    {
       const pgsPointOfInterest& poi(artifact.GetPointOfInterest());
-      CClosureKey closureKey;
-      bool bIsClosure = pPoi->IsInClosureJoint(poi,&closureKey);
+      const auto closureKey = pPoi->GetClosureJoint(poi);
+      const bool bIsClosure = closureKey.has_value();
       if ( bIsClosure )
       {
          if ( (artifact.IsInPrecompressedTensileZone(pgsTypes::TopGirder) == bIsInPTZ && // PTZ status of top matches bIsInPTZ
@@ -400,8 +400,8 @@ bool pgsSegmentArtifact::IsWithRebarAllowableStressApplicable(const StressCheckT
    for( const auto& artifact : vArtifacts)
    {
       const pgsPointOfInterest& poi(artifact.GetPointOfInterest());
-      CClosureKey closureKey;
-      bool bIsClosure = pPoi->IsInClosureJoint(poi,&closureKey);
+      const auto closureKey = pPoi->GetClosureJoint(poi);
+      const bool bIsClosure = closureKey.has_value();
       if ( (attribute == POI_CLOSURE &&  bIsClosure) || // test if attribute is POI_CLOSURE and artifact is for a closure -OR-
            (attribute == 0           && !bIsClosure)    // test if attribute is 0 and artifact is not for a closure
           )
@@ -431,8 +431,8 @@ bool pgsSegmentArtifact::IsSegmentWithRebarAllowableStressApplicable(const Stres
    for( const auto& artifact : vArtifacts)
    {
       const pgsPointOfInterest& poi(artifact.GetPointOfInterest());
-      CClosureKey closureKey;
-      bool bIsClosure = pPoi->IsInClosureJoint(poi,&closureKey);
+      const auto closureKey = pPoi->GetClosureJoint(poi);
+      const bool bIsClosure = closureKey.has_value();
       if ( !bIsClosure )
       {
          if ( artifact.IsWithRebarAllowableStressApplicable(pgsTypes::TopGirder) ||
@@ -461,8 +461,8 @@ bool pgsSegmentArtifact::IsClosureJointWithRebarAllowableStressApplicable(const 
    for( const auto& artifact : vArtifacts)
    {
       const pgsPointOfInterest& poi(artifact.GetPointOfInterest());
-      CClosureKey closureKey;
-      bool bIsClosure = pPoi->IsInClosureJoint(poi,&closureKey);
+      const auto closureKey = pPoi->GetClosureJoint(poi);
+      const bool bIsClosure = closureKey.has_value();
       if ( bIsClosure )
       {
          if ( (artifact.IsInPrecompressedTensileZone(pgsTypes::TopGirder) == bIsInPTZ && // PTZ status of top matches bIsInPTZ
@@ -680,8 +680,7 @@ Float64 pgsSegmentArtifact::GetRequiredSegmentConcreteStrength(const StressCheck
          for( const auto& artifact : item.second)
          {
             const pgsPointOfInterest& poi(artifact.GetPointOfInterest());
-            CClosureKey closureKey;
-            if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+            if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
             {
                continue;
             }
@@ -727,8 +726,7 @@ Float64 pgsSegmentArtifact::GetRequiredClosureJointConcreteStrength(const Stress
          for (const auto& artifact : item.second)
          {
             const pgsPointOfInterest& poi(artifact.GetPointOfInterest());
-            CClosureKey closureKey;
-            if ( !pPoi->IsInClosureJoint(poi,&closureKey) )
+            if ( !pPoi->GetClosureJoint(poi) )
             {
                continue;
             }
@@ -817,8 +815,7 @@ Float64 pgsSegmentArtifact::GetRequiredSegmentConcreteStrength() const
       for( const auto& artifact : item.second)
       {
          const pgsPointOfInterest& poi(artifact.GetPointOfInterest());
-         CClosureKey closureKey;
-         if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+         if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
          {
             continue;
          }
@@ -871,8 +868,7 @@ Float64 pgsSegmentArtifact::GetRequiredClosureJointConcreteStrength() const
       for( const auto& artifact : item.second)
       {
          const pgsPointOfInterest& poi(artifact.GetPointOfInterest());
-         CClosureKey closureKey;
-         if ( pPoi->IsInClosureJoint(poi,&closureKey) )
+         if ( const auto closureKey = pPoi->GetClosureJoint(poi) )
          {
             Float64 fc = artifact.GetRequiredBeamConcreteStrength();
             if ( fc < 0 ) // there is no concrete strength that will work

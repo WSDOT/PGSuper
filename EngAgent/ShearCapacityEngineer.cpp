@@ -497,11 +497,11 @@ bool pgsShearCapacityEngineer::GetGeneralInformation(IntervalIndexType intervalI
    GET_IFACE2(GetBroker(),IMaterials,         pMaterial);
    GET_IFACE2(GetBroker(),IPointOfInterest,   pPoi);
 
-   CClosureKey closureKey;
-   bool bIsInClosureJoint = pPoi->IsInClosureJoint(poi,&closureKey);
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   const bool bIsInClosureJoint = closureKey.has_value();
    if ( bIsInClosureJoint )
    {
-      pscd->Phi = pResistanceFactors->GetClosureJointShearResistanceFactor( pMaterial->GetClosureJointConcreteType(closureKey) );
+      pscd->Phi = pResistanceFactors->GetClosureJointShearResistanceFactor( pMaterial->GetClosureJointConcreteType(*closureKey) );
    }
    else
    {
@@ -527,8 +527,8 @@ bool pgsShearCapacityEngineer::GetGeneralInformation(IntervalIndexType intervalI
          // so use 28day properties
           if (bIsInClosureJoint)
           {
-			  pscd->fc = pMaterial->GetClosureJointFc28(closureKey);
-			  pscd->Ec = pMaterial->GetClosureJointEc28(closureKey);
+			  pscd->fc = pMaterial->GetClosureJointFc28(*closureKey);
+			  pscd->Ec = pMaterial->GetClosureJointEc28(*closureKey);
           }
           else
           {
@@ -540,8 +540,8 @@ bool pgsShearCapacityEngineer::GetGeneralInformation(IntervalIndexType intervalI
       {
 		  if (bIsInClosureJoint)
           {
-			  pscd->fc = pMaterial->GetClosureJointDesignFc(closureKey, intervalIdx);
-			  pscd->Ec = pMaterial->GetClosureJointAgeAdjustedEc(closureKey, intervalIdx);
+			  pscd->fc = pMaterial->GetClosureJointDesignFc(*closureKey, intervalIdx);
+			  pscd->Ec = pMaterial->GetClosureJointAgeAdjustedEc(*closureKey, intervalIdx);
           }
           else
           {
@@ -591,7 +591,7 @@ bool pgsShearCapacityEngineer::GetGeneralInformation(IntervalIndexType intervalI
    Float64 Es, fy, fu;
    if ( bIsInClosureJoint )
    {
-      pMaterial->GetClosureJointTransverseRebarProperties(closureKey,&Es,&fy,&fu);
+      pMaterial->GetClosureJointTransverseRebarProperties(*closureKey,&Es,&fy,&fu);
    }
    else
    {
@@ -640,7 +640,7 @@ bool pgsShearCapacityEngineer::GetGeneralInformation(IntervalIndexType intervalI
 
    if ( bIsInClosureJoint )
    {
-      pMaterial->GetClosureJointLongitudinalRebarProperties(closureKey,&Es,&fy,&fu);
+      pMaterial->GetClosureJointLongitudinalRebarProperties(*closureKey,&Es,&fy,&fu);
    }
    else
    {
@@ -668,8 +668,8 @@ bool pgsShearCapacityEngineer::GetInformation(IntervalIndexType intervalIdx,pgsT
    const CSegmentKey& segmentKey = poi.GetSegmentKey();
 
    GET_IFACE2(GetBroker(),IPointOfInterest,pPoi);
-   CClosureKey closureKey;
-   bool bIsInClosureJoint = pPoi->IsInClosureJoint(poi,&closureKey);
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   const bool bIsInClosureJoint = closureKey.has_value();
 
    GET_IFACE2(GetBroker(),IPretensionForce,pPsForce);
    GET_IFACE2_NOCHECK(GetBroker(),IPosttensionForce,pPTForce); // not used when designing
@@ -883,7 +883,7 @@ bool pgsShearCapacityEngineer::GetInformation(IntervalIndexType intervalIdx,pgsT
 
    if ( bIsInClosureJoint )
    {
-      pscd->ConcreteType = pMaterial->GetClosureJointConcreteType(closureKey);
+      pscd->ConcreteType = pMaterial->GetClosureJointConcreteType(*closureKey);
       switch( pscd->ConcreteType )
       {
       case pgsTypes::Normal:
@@ -894,10 +894,10 @@ bool pgsShearCapacityEngineer::GetInformation(IntervalIndexType intervalIdx,pgsT
          break;
 
       case pgsTypes::AllLightweight:
-         if ( pMaterial->DoesClosureJointConcreteHaveAggSplittingStrength(closureKey) )
+         if ( pMaterial->DoesClosureJointConcreteHaveAggSplittingStrength(*closureKey) )
          {
             pscd->bHasFct = true;
-            pscd->fct = pMaterial->GetClosureJointConcreteAggSplittingStrength(closureKey);
+            pscd->fct = pMaterial->GetClosureJointConcreteAggSplittingStrength(*closureKey);
          }
          else
          {
@@ -907,10 +907,10 @@ bool pgsShearCapacityEngineer::GetInformation(IntervalIndexType intervalIdx,pgsT
          break;
 
       case pgsTypes::SandLightweight:
-         if ( pMaterial->DoesClosureJointConcreteHaveAggSplittingStrength(closureKey) )
+         if ( pMaterial->DoesClosureJointConcreteHaveAggSplittingStrength(*closureKey) )
          {
             pscd->bHasFct = true;
-            pscd->fct = pMaterial->GetClosureJointConcreteAggSplittingStrength(closureKey);
+            pscd->fct = pMaterial->GetClosureJointConcreteAggSplittingStrength(*closureKey);
          }
          else
          {

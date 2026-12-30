@@ -789,15 +789,15 @@ Chapter* CSectionPropertiesChapterBuilder::Build(const std::shared_ptr<const WBF
        (*pParentLayoutTable)(0, 5) << Bold(_T("Longitudinal Rebar"));
        (*pParentLayoutTable)(0, 5) << pRebarPropertiesTable;
 
-       CClosureKey closureKey;
-       bool bIsInClosure = pPoi->IsInClosureJoint(poi, &closureKey);
+       const auto closureKey = pPoi->GetClosureJoint(poi);
+       const bool bIsInClosure = closureKey.has_value();
 
        Float64 EDeckRebar, EGirderRebar, Fy, Fu;
        pMaterials->GetDeckRebarProperties(&EDeckRebar, &Fy, &Fu);
 
        if (bIsInClosure)
        {
-           pMaterials->GetClosureJointLongitudinalRebarProperties(closureKey, &EGirderRebar, &Fy, &Fu);
+           pMaterials->GetClosureJointLongitudinalRebarProperties(*closureKey, &EGirderRebar, &Fy, &Fu);
        }
        else
        {

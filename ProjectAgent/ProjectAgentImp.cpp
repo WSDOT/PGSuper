@@ -101,6 +101,16 @@
 #include <System\Flags.h>
 #include <GenericBridgeModel/GirderSection.h>
 
+namespace
+{
+   // The spacing of the girders in a file, changed to one that the girders can have. A file saved by the program always has one.
+   PGS::Beams::BeamSpacing RequireSpacing(const std::optional<PGS::Beams::BeamSpacing>& spacing)
+   {
+      if (!spacing) PGS_THROW_INPUT(InvalidValue, _T("The girder spacing can't be changed to one that this type of girder can have."));
+      return *spacing;
+   }
+}
+
 
 // set a tolerance for IsEqual's in this class. Main reason for having the 
 // IsEqual's is to prevent errant data changes from conversion round-off in dialogs.
@@ -3327,12 +3337,10 @@ HRESULT CProjectAgentImp::XSectionDataProc2(IStructuredSave* pSave,IStructuredLo
       }
       else
       {
-         Float64 spacing, topWidth;
-         pgsTypes::SupportedBeamSpacing spacingType;
-         VERIFY(factory->ConvertBeamSpacing(pGdrEntry->GetDimensions(), pgsTypes::sbsUniform, xSectionData.GdrSpacing, &spacingType, &spacing, &topWidth));
-         pObj->m_BridgeDescription.SetGirderSpacingType(spacingType);
-         pObj->m_BridgeDescription.SetGirderSpacing(spacing);
-         pObj->m_BridgeDescription.SetGirderTopWidth(pgsTypes::twtSymmetric,topWidth,0.0);
+         const auto converted = RequireSpacing(factory->ConvertBeamSpacing(pGdrEntry->GetDimensions(), pgsTypes::sbsUniform, xSectionData.GdrSpacing));
+         pObj->m_BridgeDescription.SetGirderSpacingType(converted.Type);
+         pObj->m_BridgeDescription.SetGirderSpacing(converted.Spacing);
+         pObj->m_BridgeDescription.SetGirderTopWidth(pgsTypes::twtSymmetric,converted.TopWidth,0.0);
       }
 
       pObj->m_BridgeDescription.SetMeasurementType(xSectionData.GdrSpacingMeasurement == CXSectionData::Normal ? pgsTypes::NormalToItem : pgsTypes::AlongItem);
@@ -6096,15 +6104,12 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
       // we don't have a valid spacing type, convert it
       if (m_BridgeDescription.UseSameGirderForEntireBridge())
       {
-         pgsTypes::SupportedBeamSpacing newSpacingType;
-         Float64 newSpacing, topWidth;
-
          GirderLibraryEntry::Dimensions dimensions = m_BridgeDescription.GetGirderLibraryEntry()->GetDimensions();
 
-         VERIFY(beamFactory->ConvertBeamSpacing(dimensions, spacingType, m_BridgeDescription.GetGirderSpacing(), &newSpacingType, &newSpacing, &topWidth));
-         m_BridgeDescription.SetGirderSpacingType(newSpacingType);
-         m_BridgeDescription.SetGirderSpacing(newSpacing);
-         m_BridgeDescription.SetGirderTopWidth(pgsTypes::twtSymmetric, topWidth, 0.0);
+         const auto converted = RequireSpacing(beamFactory->ConvertBeamSpacing(dimensions, spacingType, m_BridgeDescription.GetGirderSpacing()));
+         m_BridgeDescription.SetGirderSpacingType(converted.Type);
+         m_BridgeDescription.SetGirderSpacing(converted.Spacing);
+         m_BridgeDescription.SetGirderTopWidth(pgsTypes::twtSymmetric, converted.TopWidth, 0.0);
       }
       else
       {
@@ -6118,28 +6123,25 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
                CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
                GirderLibraryEntry::Dimensions dimensions = pGirder->GetGirderLibraryEntry()->GetDimensions();
 
-               pgsTypes::SupportedBeamSpacing newSpacingType;
-               Float64 newSpacing, topWidth;
-
-               VERIFY(beamFactory->ConvertBeamSpacing(dimensions, spacingType, m_BridgeDescription.GetGirderSpacing(), &newSpacingType, &newSpacing, &topWidth));
+               const auto converted = RequireSpacing(beamFactory->ConvertBeamSpacing(dimensions, spacingType, m_BridgeDescription.GetGirderSpacing()));
                if (grpIdx == 0 && gdrIdx == 0)
                {
-                  m_BridgeDescription.SetGirderSpacingType(newSpacingType);
-                  m_BridgeDescription.SetGirderSpacing(newSpacing);
-                  m_BridgeDescription.SetGirderTopWidth(pgsTypes::twtSymmetric, topWidth, 0.0);
+                  m_BridgeDescription.SetGirderSpacingType(converted.Type);
+                  m_BridgeDescription.SetGirderSpacing(converted.Spacing);
+                  m_BridgeDescription.SetGirderTopWidth(pgsTypes::twtSymmetric, converted.TopWidth, 0.0);
                }
 
                if (gdrIdx != nGirders - 1)
                {
                   CGirderSpacingData2* pStartSpacing = pGroup->GetPier(pgsTypes::metStart)->GetGirderSpacing(pgsTypes::Ahead);
                   GroupIndexType spacingGrpIdx = pStartSpacing->GetSpacingGroupIndex(gdrIdx);
-                  pStartSpacing->SetGirderSpacing(spacingGrpIdx, newSpacing);
+                  pStartSpacing->SetGirderSpacing(spacingGrpIdx, converted.Spacing);
 
                   CGirderSpacingData2* pEndSpacing = pGroup->GetPier(pgsTypes::metEnd)->GetGirderSpacing(pgsTypes::Back);
                   spacingGrpIdx = pEndSpacing->GetSpacingGroupIndex(gdrIdx);
-                  pEndSpacing->SetGirderSpacing(spacingGrpIdx, newSpacing);
+                  pEndSpacing->SetGirderSpacing(spacingGrpIdx, converted.Spacing);
                }
-               pGirder->SetTopWidth(pgsTypes::twtSymmetric, topWidth, 0, topWidth, 0);
+               pGirder->SetTopWidth(pgsTypes::twtSymmetric, converted.TopWidth, 0, converted.TopWidth, 0);
             }
          }
       }
@@ -11538,10 +11540,10 @@ ILoadModifiers::Level CProjectAgentImp::GetRedundancyLevel() const
 
 ////////////////////////////////////////////////////////////////////////
 // IImportProjectLibrary
-bool CProjectAgentImp::ImportProjectLibraries(IStructuredLoad* pStrLoad)
+void CProjectAgentImp::ImportProjectLibraries(IStructuredLoad* pStrLoad)
 {
    GET_IFACE(IEAFNotification, pNotification);
-   return psglibImportEntries(pStrLoad,m_pLibMgr,pNotification->GetNotificationService());
+   psglibImportEntries(pStrLoad,m_pLibMgr,pNotification->GetNotificationService());
 }
 
 //////////////////////////////////////////////////////////////////

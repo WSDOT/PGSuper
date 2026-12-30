@@ -425,18 +425,13 @@ PRINCIPALSTRESSINWEBDETAILS pgsPrincipalWebStressEngineer::ComputePrincipalStres
    pgsTypes::SectionPropertyType spType = pSectProps->GetSectionPropertiesMode() == pgsTypes::spmGross ? pgsTypes::sptGross : pgsTypes::sptTransformed;
 
    GET_IFACE2(GetBroker(),IPointOfInterest, pPoi);
-   bool bInClosureJoint = false;
-   CClosureKey closureKey;
-   if (pPoi->IsInClosureJoint(poi, &closureKey))
-   {
-      bInClosureJoint = true;
-   }
+   const auto closureKey = pPoi->GetClosureJoint(poi);
 
    Float64 stress_limit = pLimits->GetConcreteWebPrincipalTensionStressLimit(poi);
 
-   if (bInClosureJoint)
+   if (closureKey)
    {
-      cjCompsiteIntervalIdx = pIntervals->GetCompositeClosureJointInterval(closureKey);
+      cjCompsiteIntervalIdx = pIntervals->GetCompositeClosureJointInterval(*closureKey);
       details.Hg = pSectProps->GetHg(spType, cjCompsiteIntervalIdx, poi);
       details.Inc = pSectProps->GetIxx(spType, cjCompsiteIntervalIdx, poi);
    }
@@ -457,7 +452,7 @@ PRINCIPALSTRESSINWEBDETAILS pgsPrincipalWebStressEngineer::ComputePrincipalStres
    auto vWebFlangeInterfaces = pGirder->GetWebSections(poi);
 
    Float64 Ytnc;
-   if (bInClosureJoint)
+   if (closureKey)
    {
       Ytnc = pSectProps->GetY(spType, cjCompsiteIntervalIdx, poi, pgsTypes::TopGirder);
    }
@@ -618,7 +613,7 @@ PRINCIPALSTRESSINWEBDETAILS pgsPrincipalWebStressEngineer::ComputePrincipalStres
       }
       else
       {
-         if (bInClosureJoint)
+         if (closureKey)
          {
             Qnc = pSectProps->GetQ(spType, cjCompsiteIntervalIdx, poi, YwebSection);
          }

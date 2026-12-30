@@ -1791,13 +1791,12 @@ DebondComparison::DebondStatus DebondComparison::Init(std::shared_ptr<IBridge> p
 
             for (StrandIndexType istrand = 0; istrand < num_strands; istrand++)
             {
-               Float64 dist_start, dist_end;
-               if (pStrandGeometry->IsStrandDebonded(segmentKey, istrand, pgsTypes::Straight, nullptr, &dist_start, &dist_end))
+               if (const auto bond = pStrandGeometry->GetBondedRegion(segmentKey, istrand, pgsTypes::Straight, nullptr))
                {
                   total_num_debonded++;
 
                   // blindly insert section location
-                  m_SectionLocations.insert(dist_start);
+                  m_SectionLocations.insert(bond->Start);
 
                   // Get to building row data
                   Float64 elev;
@@ -1809,7 +1808,7 @@ DebondComparison::DebondStatus DebondComparison::Init(std::shared_ptr<IBridge> p
                   if (row_iter != row_data_set.end())
                   {
                      // found row, now look for end distance
-                     DebondSectionData section_data(dist_start);
+                     DebondSectionData section_data(bond->Start);
                      DebondSectionSetIter section_iter = row_iter->m_DebondSections.find(section_data);
                      if (section_iter != row_iter->m_DebondSections.end())
                      {
@@ -1828,7 +1827,7 @@ DebondComparison::DebondStatus DebondComparison::Init(std::shared_ptr<IBridge> p
                   {
                      // create a new row
                      DebondRowData row_data(elev);
-                     row_data.m_DebondSections.insert(DebondSectionData(dist_start));
+                     row_data.m_DebondSections.insert(DebondSectionData(bond->Start));
                      row_data_set.insert(row_data);
                   }
                }

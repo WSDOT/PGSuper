@@ -1280,8 +1280,7 @@ void CGirderModelElevationView::BuildStrandDisplayObjects(CPGSDocBase* pDoc, std
             StrandIndexType nStrands = pStrandGeometry->GetStrandCount(segmentKey, pgsTypes::Straight);
             for (StrandIndexType strandIdx = 0; strandIdx < nStrands; strandIdx++)
             {
-               Float64 start, end;
-               if (pStrandGeometry->IsStrandDebonded(segmentKey, strandIdx, pgsTypes::Straight, nullptr, &start, &end))
+               if (const auto bond = pStrandGeometry->GetBondedRegion(segmentKey, strandIdx, pgsTypes::Straight, nullptr))
                {
                   CComPtr<IPoint2dCollection> profilePoints;
                   pStrandGeometry->GetStrandProfile(segmentKey, pgsTypes::Straight, strandIdx, &profilePoints);
@@ -1291,7 +1290,7 @@ void CGirderModelElevationView::BuildStrandDisplayObjects(CPGSDocBase* pDoc, std
 
                   profilePoints->Offset(group_offset + running_segment_length - start_offset, 0);
 
-                  if (!IsZero(start))
+                  if (!IsZero(bond->Start))
                   {
                      // Left debond point
                      CComPtr<IPoint2d> left_debond;
@@ -1306,7 +1305,7 @@ void CGirderModelElevationView::BuildStrandDisplayObjects(CPGSDocBase* pDoc, std
                      BuildDebondTick(pDebondDL, geomUtil::GetPoint(left_debond), DEBOND_FILL_COLOR);
                   }
 
-                  if (!IsEqual(end, segment_length))
+                  if (!IsEqual(bond->End, segment_length))
                   {
                      CComPtr<IPoint2d> right_debond;
                      profilePoints->get_Item(nPoints - 1, &right_debond);

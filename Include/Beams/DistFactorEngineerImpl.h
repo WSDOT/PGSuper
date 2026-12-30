@@ -96,7 +96,7 @@ namespace PGS
          Float64 GetMomentDF(const CSpanKey& spanKey,pgsTypes::LimitState ls,const GDRCONFIG* pConfig = nullptr) override;
          Float64 GetNegMomentDF(PierIndexType pierIdx,GirderIndexType gdrIdx,pgsTypes::LimitState ls,pgsTypes::PierFaceType pierFace, const GDRCONFIG* pConfig = nullptr) override;
          Float64 GetShearDF(const CSpanKey& spanKey,pgsTypes::LimitState ls, const GDRCONFIG* pConfig = nullptr) override;
-         bool Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) override;
+         void Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) override;
          LiveLoadDistributionFactors GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState ls) override;
          Float64 GetSkewCorrectionFactorForMoment(const CSpanKey& spanKey,pgsTypes::LimitState ls) override;
          Float64 GetSkewCorrectionFactorForShear(const CSpanKey& spanKey,pgsTypes::LimitState ls) override;
@@ -698,8 +698,8 @@ namespace PGS
          if (!pPoi->IsOnSegment(ctrl_poi))
          {
       #if defined _DEBUG
-            CClosureKey closureKey;
-            bool bIsInClosureJoint = pPoi->IsInClosureJoint(ctrl_poi, &closureKey);
+            const auto closureKey = pPoi->GetClosureJoint(ctrl_poi);
+            const bool bIsInClosureJoint = closureKey.has_value();
             bool bIsInBoundaryPierDiaphragm = pPoi->IsInBoundaryPierDiaphragm(ctrl_poi);
             ATLASSERT(bIsInClosureJoint || bIsInBoundaryPierDiaphragm);
       #endif
@@ -930,7 +930,7 @@ namespace PGS
       }
 
       template <class T>
-      bool DistFactorEngineerImpl<T>::Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile)
+      void DistFactorEngineerImpl<T>::Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile)
       {
          GET_IFACE2(GetBroker(),IBridgeDescription,pIBridgeDesc);
          const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -1004,7 +1004,6 @@ namespace PGS
             }
          }
 
-         return true;
       }
       template <class T>
       LiveLoadDistributionFactors DistFactorEngineerImpl<T>::GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState ls)

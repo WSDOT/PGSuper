@@ -39,5 +39,5 @@ public:
    /// @brief Performs a haunch design - only valid with Time-step analysis (PGSplice)
    /// Always brings up dialog prompt. 
    /// @return true if design is done, otherwise false (if design is cancelled)
-   virtual bool DesignHaunch(const CGirderKey& girderKey) = 0;
+   [[nodiscard]] virtual bool DesignHaunch(const CGirderKey& girderKey) = 0;
 };

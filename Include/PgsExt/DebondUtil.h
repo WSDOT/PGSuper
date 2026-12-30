@@ -166,10 +166,9 @@ inline void TxDOTDebondTool::Compute()
       RowData& rowData(const_cast<RowData&>(*curr_row_it));
       rowData.m_NumTotalStrands++; // add our strand to row
 
-      Float64 startLoc, endLoc;
-      if( m_pStrandGeometry.lock()->IsStrandDebonded(m_SegmentKey, idx, pgsTypes::Straight, nullptr, &startLoc, &endLoc))
+      if (const auto bond = m_pStrandGeometry.lock()->GetBondedRegion(m_SegmentKey, idx, pgsTypes::Straight, nullptr))
       {
-         if (!IsEqual(startLoc,m_GirderLength-endLoc))
+         if (!IsEqual(bond->Start,m_GirderLength-bond->End))
          {
             // TxDOT expects even debonding all around
             m_OutCome = SectionsNotSymmetrical;
@@ -180,18 +179,18 @@ inline void TxDOTDebondTool::Compute()
             // fill row's debond information
             // try to find section in row
             SectionData bogus_section;
-            bogus_section.m_XLoc = startLoc;
+            bogus_section.m_XLoc = bond->Start;
             RowData& row = const_cast<RowData&>(*curr_row_it);
             SectionListIter sit = row.m_Sections.find(bogus_section);
             if (sit==row.m_Sections.end())
             {
                SectionData section;
-               section.m_XLoc = startLoc;
+               section.m_XLoc = bond->Start;
                section.m_NumDebonds = 1;
 
                row.m_Sections.insert(section);
 
-               section_spacings.insert(startLoc);
+               section_spacings.insert(bond->Start);
             }
             else
             {

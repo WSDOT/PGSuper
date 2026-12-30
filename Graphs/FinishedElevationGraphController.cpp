@@ -218,7 +218,7 @@ void CFinishedElevationGraphController::OnFillHaunchData()
       const CGirderKey& girderKey = GetGirderKey();
 
       GET_IFACE(IDesign,pDesign);
-      pDesign->DesignHaunch(girderKey);
+      std::ignore = pDesign->DesignHaunch(girderKey); // there is nothing to do here if the user cancels
    }
 }
 

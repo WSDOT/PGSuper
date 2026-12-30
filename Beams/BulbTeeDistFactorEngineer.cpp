@@ -59,9 +59,9 @@ void BulbTeeDistFactorEngineer::BuildReport(const CGirderKey& girderKey,Chapter*
    m_pImpl->BuildReport(girderKey,pChapter,pDisplayUnits);
 }
 
-bool BulbTeeDistFactorEngineer::Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile)
+void BulbTeeDistFactorEngineer::Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile)
 {
-   return m_pImpl->Run1250Tests(spanKey,ls,pid,bridgeId,resultsFile,poiFile);
+   m_pImpl->Run1250Tests(spanKey,ls,pid,bridgeId,resultsFile,poiFile);
 }
 
 LiveLoadDistributionFactors BulbTeeDistFactorEngineer::GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState ls)

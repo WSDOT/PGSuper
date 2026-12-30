@@ -59,11 +59,11 @@ public:
    CLSID GetCLSID() const override;
 
 // ITest1250
-   bool RunTest(long  type,
+   void RunTest(long  type,
                         const std::_tstring& outputFileName,
                         const std::_tstring& poiFileName) override;
 
-   bool RunTestEx(long  type,const std::vector<SpanGirderHashType>& girderList,
+   void RunTestEx(long  type,const std::vector<SpanGirderHashType>& girderList,
                           const std::_tstring& outputFileName,
                           const std::_tstring& poiFileName) override;
 
@@ -84,6 +84,10 @@ private:
 
    std::_tstring GetBridgeID();
    std::_tstring GetProcessID();
+
+   // These return false if there is no such test, or it has no complete results
+   bool RunTest(long type, const std::_tstring& outputFileName, std::_tofstream& resf, std::_tofstream& poif);
+   bool RunTestEx(long type, const std::vector<SpanGirderHashType>& girderList, std::_tofstream& resf, std::_tofstream& poif);
 
    bool RunHaunchTest(std::_tofstream& resultsFile, std::_tofstream& poiFile,const CSegmentKey& segmentKey);
    bool RunBearingTest(std::_tofstream& resultsFile, std::_tofstream& poiFile, const CSegmentKey& segmentKey);

@@ -12274,14 +12274,14 @@ void CGirderModelManager::GetPostTensionDeformationLoads(const CGirderKey& girde
       ecc = pTendonGeometry->GetGirderTendonEccentricity(stressTendonIntervalIdx,poi2,ductIdx);
       Float64 M2 = -P2*ecc.Y();
 
-      CClosureKey closureKey1;
-      bool bIsInClosure1 = pPoi->IsInClosureJoint(poi1,&closureKey1);
+      const auto closureKey1 = pPoi->GetClosureJoint(poi1);
+      const bool bIsInClosure1 = closureKey1.has_value();
       
-      CClosureKey closureKey2;
-      bool bIsInClosure2 = pPoi->IsInClosureJoint(poi2,&closureKey2);
+      const auto closureKey2 = pPoi->GetClosureJoint(poi2);
+      const bool bIsInClosure2 = closureKey2.has_value();
 
-      Float64 E1 = (bIsInClosure1 ? pMaterials->GetClosureJointAgeAdjustedEc(closureKey1,stressTendonIntervalIdx) : pMaterials->GetSegmentAgeAdjustedEc(segmentKey1,stressTendonIntervalIdx));
-      Float64 E2 = (bIsInClosure2 ? pMaterials->GetClosureJointAgeAdjustedEc(closureKey2,stressTendonIntervalIdx) : pMaterials->GetSegmentAgeAdjustedEc(segmentKey2,stressTendonIntervalIdx));
+      Float64 E1 = (bIsInClosure1 ? pMaterials->GetClosureJointAgeAdjustedEc(*closureKey1,stressTendonIntervalIdx) : pMaterials->GetSegmentAgeAdjustedEc(segmentKey1,stressTendonIntervalIdx));
+      Float64 E2 = (bIsInClosure2 ? pMaterials->GetClosureJointAgeAdjustedEc(*closureKey2,stressTendonIntervalIdx) : pMaterials->GetSegmentAgeAdjustedEc(segmentKey2,stressTendonIntervalIdx));
 
       Float64 A1 = pSectProps->GetAg(stressTendonIntervalIdx,poi1);
       Float64 A2 = pSectProps->GetAg(stressTendonIntervalIdx,poi2);
@@ -12326,7 +12326,6 @@ PoiIDType CGirderModelManager::AddPointOfInterest(CGirderModelData* pModelData,c
    Float64 start_dist     = pBridge->GetSegmentStartEndDistance(segmentKey);
    Float64 end_dist       = pBridge->GetSegmentEndEndDistance(segmentKey);
 
-   CClosureKey closureKey;
 
    // Closure POI's and POIs in the CIP diaphragms at boundary piers are between groups are actually beyond the end of the segment
    // adjust the member ID and the location
@@ -12340,7 +12339,7 @@ PoiIDType CGirderModelManager::AddPointOfInterest(CGirderModelData* pModelData,c
       mbrID--;
       location = brg_offset - start_dist + poi.GetDistFromStart();
    }
-   else if ( pPoi->IsInClosureJoint(poi,&closureKey) || pPoi->IsInBoundaryPierDiaphragm(poi) )
+   else if ( pPoi->GetClosureJoint(poi) || pPoi->IsInBoundaryPierDiaphragm(poi) )
    {
       if ( poi.GetDistFromStart() < 0 )
       {

@@ -2452,8 +2452,8 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(Chapter* pChapter,std::s
 
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
-   CClosureKey closureKey;
-   bool bIsInClosure = pPoi->IsInClosureJoint(poi,&closureKey);
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   const bool bIsInClosure = closureKey.has_value();
 
    IndexType deckCastingRegionIdx = pPoi->GetDeckCastingRegion(poi);
    ATLASSERT(deckCastingRegionIdx != INVALID_INDEX);
@@ -2540,7 +2540,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(Chapter* pChapter,std::s
       {
          if ( bIsInClosure )
          {
-            pSectProps->GetClosureJointVolumeAndSurfaceArea(closureKey, &V, &S);
+            pSectProps->GetClosureJointVolumeAndSurfaceArea(*closureKey, &V, &S);
          }
          else
          {
@@ -2559,7 +2559,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(Chapter* pChapter,std::s
          {
             if ( bIsInClosure )
             {
-               *pPara << _T("Curing: ") << WBFL::Materials::ConcreteBase::GetCuringType(pMaterials->GetClosureJointConcrete(closureKey)->GetCuringType()) << rptNewLine;
+               *pPara << _T("Curing: ") << WBFL::Materials::ConcreteBase::GetCuringType(pMaterials->GetClosureJointConcrete(*closureKey)->GetCuringType()) << rptNewLine;
             }
             else
             {
@@ -2696,7 +2696,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(Chapter* pChapter,std::s
             {
                if (bIsInClosure)
                {
-                  pCreep = pMaterials->GetClosureJointCreepCoefficientDetails(closureKey, intervalIdx, pgsTypes::Middle, intervalIdx, pgsTypes::End);
+                  pCreep = pMaterials->GetClosureJointCreepCoefficientDetails(*closureKey, intervalIdx, pgsTypes::Middle, intervalIdx, pgsTypes::End);
                }
                else
                {
@@ -2715,7 +2715,7 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(Chapter* pChapter,std::s
             {
                if (bIsInClosure)
                {
-                  endAge = pMaterials->GetClosureJointConcreteAge(closureKey, intervalIdx, pgsTypes::End);
+                  endAge = pMaterials->GetClosureJointConcreteAge(*closureKey, intervalIdx, pgsTypes::End);
                }
                else
                {
@@ -2934,8 +2934,8 @@ void CTimeStepDetailsChapterBuilder::ReportCreepDetails(Chapter* pChapter,std::s
             {
                if (bIsInClosure)
                {
-                  startAge = pMaterials->GetClosureJointConcreteAge(closureKey, intervalIdx, pgsTypes::Start);
-                  endAge = pMaterials->GetClosureJointConcreteAge(closureKey, intervalIdx, pgsTypes::End);
+                  startAge = pMaterials->GetClosureJointConcreteAge(*closureKey, intervalIdx, pgsTypes::Start);
+                  endAge = pMaterials->GetClosureJointConcreteAge(*closureKey, intervalIdx, pgsTypes::End);
                }
                else
                {
@@ -3069,8 +3069,8 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(Chapter* pChapter,st
 
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
 
-   CClosureKey closureKey;
-   bool bIsInClosure = pPoi->IsInClosureJoint(poi,&closureKey);
+   const auto closureKey = pPoi->GetClosureJoint(poi);
+   const bool bIsInClosure = closureKey.has_value();
 
    IndexType deckCastingRegionIdx = pPoi->GetDeckCastingRegion(poi);
    ATLASSERT(deckCastingRegionIdx != INVALID_INDEX);
@@ -3154,7 +3154,7 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(Chapter* pChapter,st
       {
          if ( bIsInClosure )
          {
-            pSectProps->GetClosureJointVolumeAndSurfaceArea(closureKey, &V, &S);
+            pSectProps->GetClosureJointVolumeAndSurfaceArea(*closureKey, &V, &S);
          }
          else
          {
@@ -3173,7 +3173,7 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(Chapter* pChapter,st
          {
             if ( bIsInClosure )
             {
-               *pPara << _T("Curing: ") << WBFL::Materials::ConcreteBase::GetCuringType(pMaterials->GetClosureJointConcrete(closureKey)->GetCuringType()) << rptNewLine;
+               *pPara << _T("Curing: ") << WBFL::Materials::ConcreteBase::GetCuringType(pMaterials->GetClosureJointConcrete(*closureKey)->GetCuringType()) << rptNewLine;
             }
             else
             {
@@ -3192,8 +3192,8 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(Chapter* pChapter,st
          {
             if ( bIsInClosure )
             {
-               IntervalIndexType compositeClosureIntervalIdx = pIntervals->GetCompositeClosureJointInterval(closureKey);
-               Float64 fci = pMaterials->GetClosureJointFc(closureKey,compositeClosureIntervalIdx,pgsTypes::Start);
+               IntervalIndexType compositeClosureIntervalIdx = pIntervals->GetCompositeClosureJointInterval(*closureKey);
+               Float64 fci = pMaterials->GetClosureJointFc(*closureKey,compositeClosureIntervalIdx,pgsTypes::Start);
                (*pPara) << RPT_FCI << _T(" = ") << stress.SetValue(fci) << rptNewLine;
             }
             else
@@ -3215,7 +3215,7 @@ void CTimeStepDetailsChapterBuilder::ReportShrinkageDetails(Chapter* pChapter,st
          {
             if ( bIsInClosure )
             {
-               (*pPara) << _T("(") << RPT_FC << Sub2(_T(")"),_T("28")) << _T(" = ") << stress.SetValue(pMaterials->GetClosureJointFc28(closureKey));
+               (*pPara) << _T("(") << RPT_FC << Sub2(_T(")"),_T("28")) << _T(" = ") << stress.SetValue(pMaterials->GetClosureJointFc28(*closureKey));
             }
             else
             {

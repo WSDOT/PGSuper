@@ -729,7 +729,8 @@ DEFINE_GUID(IID_IImportProjectLibrary,
 class IImportProjectLibrary
 {
 public:
-   virtual bool ImportProjectLibraries(IStructuredLoad* pLoad) = 0;
+   // Throws if the file can't be read or an entry can't be added. Nothing is added then.
+   virtual void ImportProjectLibraries(IStructuredLoad* pLoad) = 0;
 };
 
 /*****************************************************************************

@@ -829,6 +829,53 @@ namespace PGSuperUnitTests
          Assert::AreEqual(0.17, depth);
       }
 
+      TEST_METHOD(EachBeam_ReportsWrongDimensions_AndConvertsToASpacingItHas)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs"); // the families need the program's components
+         std::wstring failures;
+         IndexType nConverted = 0, nNotConverted = 0;
+         for (const auto& familyName : PGS::Library::BeamFamilyManager::GetBeamFamilyNames())
+         {
+            const auto pFamily = PGS::Library::BeamFamilyManager::GetBeamFamily(familyName);
+            for (const auto& factoryName : pFamily->GetFactoryNames())
+            {
+               const std::_tstring name(factoryName);
+               const auto pFactory = pFamily->CreateFactory(factoryName);
+               PGS::Beams::BeamFactory::Dimensions dimensions;
+               const auto& names = pFactory->GetDimensionNames();
+               const auto& defaults = pFactory->GetDefaultDimensions();
+               for (size_t i = 0; i < names.size(); i++) dimensions.emplace_back(names[i], defaults[i]);
+
+               WBFL::System::ValidationReport report;
+               pFactory->ValidateDimensions(dimensions, false, report);
+               if (!report.IsEmpty()) failures += L"\nthe default dimensions of " + name + L": " + report.GetText();
+
+               auto wrong = dimensions;
+               for (auto& dimension : wrong) dimension.second = -1;
+               report.Clear();
+               pFactory->ValidateDimensions(wrong, false, report);
+               // The dimensions of these two were never checked. Which of them can be zero is still an open question.
+               const bool isChecked = name != _T("NU Decked Bulb Tee Girder") && name != _T("PCI Decked Bulb Tee Girder");
+               if (isChecked && !report.HasErrors()) failures += L"\nno error for " + name;
+               for (const auto& entry : report.GetEntries()) if (entry.Message.empty() || entry.Message.back() == 0) failures += L"\nmessage of " + name;
+
+               for (const auto type : { pgsTypes::sbsUniform, pgsTypes::sbsGeneral, pgsTypes::sbsUniformAdjacent, pgsTypes::sbsGeneralAdjacent, pgsTypes::sbsConstantAdjacent })
+               {
+                  if (pFactory->IsSupportedBeamSpacing(type)) continue;
+                  std::optional<PGS::Beams::BeamSpacing> converted;
+                  try { converted = pFactory->ConvertBeamSpacing(dimensions, type, 2.0); }
+                  catch (const WBFL::System::XBase&) { continue; } // an ATLASSERT for a type that never was one of this beam's
+                  if (!converted) { nNotConverted++; continue; }
+                  nConverted++;
+                  if (!pFactory->IsSupportedBeamSpacing(converted->Type)) failures += L"\nspacing of " + name + L" from type " + std::to_wstring(type) + L" to " + std::to_wstring(converted->Type);
+               }
+            }
+         }
+         Logger::WriteMessage(std::format(L"converted {} not converted {}\n", nConverted, nNotConverted).c_str());
+         Assert::IsTrue(failures.empty(), failures.c_str());
+         Assert::IsTrue(0 < nConverted && 0 < nNotConverted);
+      }
+
       TEST_METHOD(TheGirderFamily_CanBeChangedToEachFamily)
       {
          ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");

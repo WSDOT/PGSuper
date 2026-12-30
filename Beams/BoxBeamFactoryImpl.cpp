@@ -284,25 +284,26 @@ bool BoxBeamFactoryImpl::IsSupportedBeamSpacing(pgsTypes::SupportedBeamSpacing s
    return found == sbs.end() ? false : true;
 }
 
-bool BoxBeamFactoryImpl::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing, pgsTypes::SupportedBeamSpacing* pNewSpacingType, Float64* pNewSpacing, Float64* pNewTopWidth) const
+std::optional<BeamSpacing> BoxBeamFactoryImpl::ConvertBeamSpacing(const BeamFactory::Dimensions& dimensions,pgsTypes::SupportedBeamSpacing spacingType, Float64 spacing) const
 {
+   BeamSpacing converted;
    if (spacingType == pgsTypes::sbsUniform)
    {
       // we have uniform spacing, but can only get here if there no deck... we actually want uniform adjacent
-      *pNewSpacingType = pgsTypes::sbsUniformAdjacent;
-      *pNewSpacing = spacing;
-      *pNewTopWidth = 0.0;
-      return true;
+      converted.Type = pgsTypes::sbsUniformAdjacent;
+      converted.Spacing = spacing;
+      converted.TopWidth = 0.0;
+      return converted;
    }
    else if (spacingType == pgsTypes::sbsGeneral)
    {
       // we have general spacing, but can only get here if there no deck... we actually want general adjacent
-      *pNewSpacingType = pgsTypes::sbsGeneralAdjacent;
-      *pNewSpacing = spacing;
-      *pNewTopWidth = 0.0;
-      return true;
+      converted.Type = pgsTypes::sbsGeneralAdjacent;
+      converted.Spacing = spacing;
+      converted.TopWidth = 0.0;
+      return converted;
    }
-   return false;
+   return std::nullopt;
 }
 
 pgsTypes::WorkPointLocations BoxBeamFactoryImpl::GetSupportedWorkPointLocations(pgsTypes::SupportedBeamSpacing spacingType) const
