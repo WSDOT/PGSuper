@@ -63,6 +63,10 @@ To import Project Entries into your current project:
 2. Using the Open dialog, find the project file that contains the entries you wish to import
 3. Select the file and press [Open]. The entries will be imported into your project.
 
+### Undoing Changes ###
+
+Every change to the library can be undone: creating, copying, renaming, editing, deleting, and importing entries. Select *Edit > Undo* to go back one step and *Edit > Redo* to make the change again.
+
 Library Entry Conflicts 
 --------------------------
 When importing library entries from an external source the possibility exists that the external source has a library entry with the same name, but different values, than an entry in your Master Library file. When that happens a Library Entry Conflict has occured. You are presented with the Library Entry Conflict window and you must decide how to resolve the conflict.

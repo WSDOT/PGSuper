@@ -23,6 +23,7 @@
 #pragma once
 
 #include <System/ValidationReport.h>
+#include <limits>
 
 /// The number of the set of input rules that a file was saved with. It tells an old file from a file that was changed outside of the program.
 ///
@@ -37,7 +38,11 @@
 namespace PGS::InputRuleSet
 {
    inline constexpr Uint32 None = 0;    // before there were rules
-   inline constexpr Uint32 Current = 2; // 1: the first rules, 2: the curing time of the segments
+   inline constexpr Uint32 Current = 3; // 1: the first rules, 2: the curing time of the segments, 3: the project criteria
+
+   // For a rule that a file can break without being changed. Example: project criteria for the latest edition get a new edition with a new
+   // version of the program, and it doesn't have the shear method that was selected.
+   inline constexpr Uint32 NotFromFile = (std::numeric_limits<Uint32>::max)();
 
    /// Returns the first set with this rule as strict as it is now
    Uint32 GetSetOfRule(const std::_tstring& rule);

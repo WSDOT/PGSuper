@@ -29,6 +29,7 @@
 #include "SpecMainSheet.h"
 #include <EAF\EAFDocument.h>
 #include <PsgLib/SpecificationCriteria.h>
+#include <PsgLib/ShearCapacityCriteria.h>
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -150,84 +151,28 @@ void CSpecShearPage::FillShearMethodList()
 
    WBFL::LRFD::BDSManager::Edition version = pDad->GetSpecVersion();
 
-   int idxGeneral, idxVciVcw, idxAppendixB, idxWSDOT2001, idxWSDOT2007;
-
-   idxGeneral = pCB->AddString(CString(_T("Compute in accordance with LRFD ")) +  CString(WBFL::LRFD::LrfdCw8th(_T("5.8.3.4.2"),_T("5.7.3.4.2"))) + CString(_T(" (General method)")));
-   if ( version <= WBFL::LRFD::BDSManager::Edition::FourthEdition2007 )
-      pCB->SetItemData(idxGeneral,(DWORD)pgsTypes::scmBTTables); // 4th Edition and earlier, general method is Beta-Theta tables
-   else
-      pCB->SetItemData(idxGeneral,(DWORD)pgsTypes::scmBTEquations); // After 4th Edition, general method is Beta-Theta equations
-
-   if ( WBFL::LRFD::BDSManager::Edition::FourthEdition2007 <= version  && WBFL::LRFD::BDSManager::Edition::EighthEdition2017 > version)
+   const auto methods = ShearCapacityCriteria::GetAvailableMethods(version);
+   for (const auto method : methods)
    {
-      idxVciVcw = pCB->AddString(_T("Compute in accordance with LRFD 5.8.3.4.3 (Vci and Vcw method)"));
-      pCB->SetItemData(idxVciVcw,(DWORD)pgsTypes::scmVciVcw);
+      CString strMethod;
+      if (method == methods.front())
+         strMethod = CString(_T("Compute in accordance with LRFD ")) + CString(WBFL::LRFD::LrfdCw8th(_T("5.8.3.4.2"),_T("5.7.3.4.2"))) + CString(_T(" (General method)"));
+      else if (method == pgsTypes::scmVciVcw)
+         strMethod = _T("Compute in accordance with LRFD 5.8.3.4.3 (Vci and Vcw method)");
+      else if (method == pgsTypes::scmBTTables)
+         strMethod = _T("Compute in accordance with LRFD B5.1 (Beta-Theta Tables)");
+      else if (method == pgsTypes::scmWSDOT2001)
+         strMethod = _T("Compute in accordance with WSDOT Bridge Design Manual (June 2001)");
+      else if (method == pgsTypes::scmWSDOT2007)
+         strMethod = _T("Compute in accordance with WSDOT Bridge Design Manual (August 2007)");
+      pCB->SetItemData(pCB->AddString(strMethod),(DWORD)method);
    }
 
-   if ( WBFL::LRFD::BDSManager::Edition::FourthEditionWith2008Interims <= version )
+   // the selected method may not be available any more
+   shear_capacity_method = ShearCapacityCriteria::GetReplacementMethod(shear_capacity_method,version);
+   for (int idx = 0; idx < pCB->GetCount(); idx++)
    {
-      idxAppendixB = pCB->AddString(_T("Compute in accordance with LRFD B5.1 (Beta-Theta Tables)"));
-      pCB->SetItemData(idxAppendixB,(DWORD)pgsTypes::scmBTTables);
-   }
-
-   if ( WBFL::LRFD::BDSManager::Edition::SecondEditionWith2000Interims <= version )
-   {
-      idxWSDOT2001 = pCB->AddString(_T("Compute in accordance with WSDOT Bridge Design Manual (June 2001)"));
-      pCB->SetItemData(idxWSDOT2001,(DWORD)pgsTypes::scmWSDOT2001);
-   }
-
-   if ( WBFL::LRFD::BDSManager::Edition::FourthEdition2007 <= version && version < WBFL::LRFD::BDSManager::Edition::FourthEditionWith2008Interims )
-   {
-      idxWSDOT2007 = pCB->AddString(_T("Compute in accordance with WSDOT Bridge Design Manual (August 2007)"));
-      pCB->SetItemData(idxWSDOT2007,(DWORD)pgsTypes::scmWSDOT2007);
-   }
-
-   // select the right item
-   switch(shear_capacity_method)
-   {
-   case pgsTypes::scmBTEquations:
-      pCB->SetCurSel(idxGeneral); // general method
-      break;
-
-   case pgsTypes::scmVciVcw:
-      if ( WBFL::LRFD::BDSManager::Edition::FourthEdition2007 <= pDad->GetSpecVersion() )
-         pCB->SetCurSel(idxVciVcw); // 4th and later, select Vci Vcw
-      else
-         pCB->SetCurSel(idxGeneral); // otherwise, select general
-      break;
-
-   case pgsTypes::scmBTTables:
-      if ( pDad->GetSpecVersion() <= WBFL::LRFD::BDSManager::Edition::FourthEdition2007 )
-         pCB->SetCurSel(idxGeneral); // 4th and earlier, tables is the general method
-      else
-         pCB->SetCurSel(idxAppendixB); // after 4th, this is Appendix B5.1
-      break;
-
-   case pgsTypes::scmWSDOT2001:
-      if ( WBFL::LRFD::BDSManager::Edition::SecondEditionWith2000Interims <= pDad->GetSpecVersion() )
-      {
-         pCB->SetCurSel(idxWSDOT2001); // 2nd + 2000 and later, use 2001 BDM
-      }
-      else
-      {
-         pCB->SetCurSel(idxGeneral); // before 2nd+2000, use general method
-      }
-      break;
-
-   case pgsTypes::scmWSDOT2007:
-      if ( WBFL::LRFD::BDSManager::Edition::FourthEdition2007 <= pDad->GetSpecVersion() )
-      {
-         pCB->SetCurSel(idxWSDOT2007); // 4th and later, 2007 method ok
-      }
-      else if ( WBFL::LRFD::BDSManager::Edition::SecondEditionWith2000Interims <= pDad->GetSpecVersion() )
-      {
-         pCB->SetCurSel(idxWSDOT2001); // 2nd + 2000 and later (but not 4th and later), use 2001 BDM
-      }
-      else
-      {
-         pCB->SetCurSel(idxGeneral); // before 2nd+2000, use general method
-      }
-      break;
+      if (pCB->GetItemData(idx) == (DWORD)shear_capacity_method) pCB->SetCurSel(idx);
    }
 
    if ( WBFL::LRFD::BDSManager::Edition::SecondEditionWith2000Interims <= pDad->GetSpecVersion() )

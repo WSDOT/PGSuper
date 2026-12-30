@@ -191,8 +191,27 @@ void CLibEditorListView::RedrawAllEntries()
    }
 }
 
+namespace
+{
+   /// This view shows its own changes itself. A change also updates all views of the document (CLibEditorListView::OnUpdate), and
+   /// this view can't fill its list again in the middle of what it is doing, such as ending the edit of a label.
+   class OwnChange
+   {
+   public:
+      explicit OwnChange(bool& bFlag) : m_bFlag(bFlag), m_bBefore(bFlag) { m_bFlag = true; }
+      ~OwnChange() { m_bFlag = m_bBefore; }
+      OwnChange(const OwnChange&) = delete;
+      OwnChange& operator=(const OwnChange&) = delete;
+
+   private:
+      bool& m_bFlag;
+      const bool m_bBefore;
+   };
+}
+
 bool CLibEditorListView::AddNewEntry()
 {
+   OwnChange change(m_bIsChanging);
    CDocument* pDoc = GetDocument();
    libISupportLibraryManager* pLibMgr = dynamic_cast<libISupportLibraryManager*>(pDoc);
    WBFL::Library::LibraryManager* plib_man = pLibMgr->GetTargetLibraryManager();
@@ -291,6 +310,7 @@ void CLibEditorListView::OnRButtonDown(UINT nFlags, CPoint point)
 bool CLibEditorListView::EditEntry(WBFL::Library::ILibrary* plib, LPCTSTR entryName)
 {
    ASSERT(plib);
+   OwnChange change(m_bIsChanging);
    CDocument* pDoc = GetDocument();
    libISupportLibraryManager* pLibMgrDoc = dynamic_cast<libISupportLibraryManager*>(pDoc);
 
@@ -340,6 +360,7 @@ void CLibEditorListView::DeleteEntry(WBFL::Library::ILibrary* plib, LPCTSTR entr
 
    if (st==IDYES)
    {
+      OwnChange change(m_bIsChanging);
       WBFL::Library::ILibrary::EntryRemoveOutcome ro = plib->RemoveEntry(entryName);
       switch(ro)
       {
@@ -381,25 +402,33 @@ void CLibEditorListView::DuplicateEntry(WBFL::Library::ILibrary* plib, LPCTSTR e
       the_name.Format(_T("%s (Copy %d)"),entryName,i++);
    }
 
-   if (plib==ptarget_lib)
+   OwnChange change(m_bIsChanging);
+   bool bCopied = false;
+   plib_man->Change(std::_tstring(_T("Copy library entry ")) + entryName, [&] // the copy, and that it can be edited, are one step in the Undo list
    {
-      // entry to be copied is in target library - do intralibrary copy
-      if(!plib->CloneEntry(entryName, the_name))
+      if (plib==ptarget_lib)
       {
-         ASSERT(0);
-         AfxMessageBox(_T("An Error occurred trying to duplicate the entry"));
+         // entry to be copied is in target library - do intralibrary copy
+         bCopied = plib->CloneEntry(entryName, the_name);
       }
-   }
-   else
-   {
-       //entry exists in other than target library - must  copy across library bounds
-      std::unique_ptr<WBFL::Library::LibraryEntry> pent(plib->CreateEntryClone(entryName));
-      ASSERT(pent.get() != nullptr);
-      VERIFY(ptarget_lib->AddEntry(*pent, the_name));
-   }
+      else
+      {
+          //entry exists in other than target library - must  copy across library bounds
+         std::unique_ptr<WBFL::Library::LibraryEntry> pent(plib->CreateEntryClone(entryName));
+         ASSERT(pent.get() != nullptr);
+         bCopied = ptarget_lib->AddEntry(*pent, the_name);
+      }
 
-   // make the new entry so we can edit it
-   ptarget_lib->EnableEditing(the_name,true);
+      // make the new entry so we can edit it
+      if (bCopied) ptarget_lib->EnableEditing(the_name,true);
+   });
+
+   if (!bCopied)
+   {
+      ASSERT(0);
+      AfxMessageBox(_T("An Error occurred trying to duplicate the entry"));
+      return;
+   }
 
    // document was changed-update.
    pDoc->SetModifiedFlag(true);
@@ -408,8 +437,11 @@ void CLibEditorListView::DuplicateEntry(WBFL::Library::ILibrary* plib, LPCTSTR e
 
 void CLibEditorListView::OnUpdate(CView* pSender, LPARAM lHint, CObject* pHint) 
 {
-   if (IsLibrarySelected())
+   if (IsLibrarySelected() && !m_bIsChanging)
+   {
       this->RedrawAllEntries();
+      m_ItemSelected = -1; // Undo can have removed the entry that was selected
+   }
 }
 
 void CLibEditorListView::OnSize(UINT nType, int cx, int cy)
@@ -652,6 +684,7 @@ void CLibEditorListView::OnEndEditLabel(NMHDR* pNMHDR, LRESULT* pResult)
 
    // assume the worst
 	*pResult = FALSE;
+   OwnChange change(m_bIsChanging);
 
    // get the new name and the old name
    if (pDispInfo->item.pszText!=0)

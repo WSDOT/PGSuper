@@ -25,13 +25,10 @@
 #include <EAF/EAFStatusCenter.h>
 #include "ProjectAgent.h"
 #include "ProjectAgentImp.h"
-#include <EAF\EAFUIIntegration.h>
 #include <algorithm>
+#include <utility>
 #include <System\Flags.h>
-
-#if defined _USE_MULTITHREADING
-#include <future>
-#endif
+#include <System\Logger.h>
 
 /****************************************************************************
 CLASS
@@ -53,30 +50,77 @@ pgsLibraryEntryObserver::~pgsLibraryEntryObserver()
 
 //======================== OPERATORS  =======================================
 //======================== OPERATIONS =======================================
+
+// The entries are changed in an edit of the project (CProjectAgentImp::ChangeLibraries). So what these functions change in the project is
+// put back with the entry if something fails, and is in the same step of the Undo list: the project has the names of the entries it uses.
+// The edit marks the document as modified. It fires the events when it is committed.
+
+namespace
+{
+   /// Holds the events while an entry is handled. An exception cancels them, so the count of the holds is right again.
+   class HeldEvents
+   {
+   public:
+      explicit HeldEvents(CProjectAgentImp* pAgent) : m_pAgent(pAgent) { m_pAgent->HoldEvents(); }
+      ~HeldEvents()
+      {
+         if (m_pAgent)
+         {
+            try
+            {
+               m_pAgent->CancelPendingEvents();
+            }
+            catch (...) // conformance: another exception is on its way, and the edit is going to be rolled back
+            {
+               WBFL::System::Logger::Exception(_T("PGS.Edits"), std::current_exception(), WBFL::System::LogSeverity::Error);
+            }
+         }
+      }
+      HeldEvents(const HeldEvents&) = delete;
+      HeldEvents& operator=(const HeldEvents&) = delete;
+
+      void Fire() { std::exchange(m_pAgent, nullptr)->FirePendingEvents(); }
+
+   private:
+      CProjectAgentImp* m_pAgent;
+   };
+
+   bool IsRenamed(Int32 hint) { return WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed); }
+   bool IsEdited(Int32 hint) { return WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited); }
+
+   template <class Function>
+   void ForEachGirder(CBridgeDescription2& bridge, Function function)
+   {
+      for (GroupIndexType grpIdx = 0; grpIdx < bridge.GetGirderGroupCount(); grpIdx++)
+      {
+         auto* pGroup = bridge.GetGirderGroup(grpIdx);
+         for (GirderIndexType gdrIdx = 0; gdrIdx < pGroup->GetGirderCount(); gdrIdx++)
+         {
+            function(*pGroup->GetGirder(gdrIdx));
+         }
+      }
+   }
+}
+
 void pgsLibraryEntryObserver::Update(ConcreteLibraryEntry& subject, Int32 hint)
 {
-   // no action required
-   GET_IFACE2(m_pAgent->m_pBroker,IEAFDocument,pDoc);
-   pDoc->SetModified();
+   // no action required: the project copies the values of a concrete entry when it is selected
 }
 
 void pgsLibraryEntryObserver::Update(GirderLibraryEntry& subject, Int32 hint)
 {
-   m_pAgent->HoldEvents();
-   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed))
+   HeldEvents events(m_pAgent);
+   if (IsRenamed(hint))
    {
-      if (m_pAgent->m_BridgeDescription.GetGirderLibraryEntry() == &subject)
+      auto& bridge = m_pAgent->m_BridgeDescription;
+      if (bridge.GetGirderLibraryEntry() == &subject)
       {
-         m_pAgent->m_BridgeDescription.RenameGirder(subject.GetName().c_str());
+         bridge.RenameGirder(subject.GetName().c_str());
       }
 
-#if defined _USE_MULTITHREADING
-      std::vector<std::future<void>> vFutures;
-#endif
-      GroupIndexType nGroups = m_pAgent->m_BridgeDescription.GetGirderGroupCount();
-      for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
+      for (GroupIndexType grpIdx = 0; grpIdx < bridge.GetGirderGroupCount(); grpIdx++)
       {
-         CGirderGroupData* pGirderGroup = m_pAgent->m_BridgeDescription.GetGirderGroup(grpIdx);
+         CGirderGroupData* pGirderGroup = bridge.GetGirderGroup(grpIdx);
          GroupIndexType nGirderTypeGroups = pGirderGroup->GetGirderTypeGroupCount();
          for ( GroupIndexType gdrGroupIdx = 0; gdrGroupIdx < nGirderTypeGroups; gdrGroupIdx++ )
          {
@@ -86,32 +130,17 @@ void pgsLibraryEntryObserver::Update(GirderLibraryEntry& subject, Int32 hint)
 
             if (pGirderGroup->GetGirderLibraryEntry(firstGdrIdx) == &subject )
             {
-#if defined _USE_MULTITHREADING
-               // must capture by value into the lambda expression... as the loop progresses
-               // pGirderGroup and gdrGroupIdx change values. If we capture by reference the values
-               // will get changed when they should be constant during each async call.
-               std::future<void> f(std::async([=]{pGirderGroup->RenameGirder(gdrGroupIdx, subject.GetName().c_str());}));
-               vFutures.push_back(std::move(f));
-#else
                pGirderGroup->RenameGirder(gdrGroupIdx, subject.GetName().c_str());
-#endif
             }
          }
       }
-
-#if defined _USE_MULTITHREADING
-      for (auto& f : vFutures)
-      {
-         f.wait(); // wait until the threads are done running (use f.get() if there is a return value)
-      }
-#endif
 
       m_pAgent->Fire_BridgeChanged(); // if we had a lessor event, we should fire that
                                       // need to fire something so that the bridge view tooltips
                                       // are updated to display the correct name
    }
 
-   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited))
+   if (IsEdited(hint))
    {
       ClearStatusItems();
 
@@ -120,235 +149,153 @@ void pgsLibraryEntryObserver::Update(GirderLibraryEntry& subject, Int32 hint)
 
       m_pAgent->Fire_BridgeChanged();
    }
-   m_pAgent->FirePendingEvents();
-
-   GET_IFACE2(m_pAgent->m_pBroker,IEAFDocument,pDoc);
-   pDoc->SetModified();
+   events.Fire();
 }
 
 void pgsLibraryEntryObserver::Update(SpecLibraryEntry& subject, Int32 hint)
 {
-   m_pAgent->HoldEvents();
-   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed))
+   HeldEvents events(m_pAgent);
+   if (IsRenamed(hint))
    {
       m_pAgent->m_Specification.Name = subject.GetName();
       m_pAgent->SpecificationRenamed();
    }
 
-   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited))
+   if (IsEdited(hint))
    {
       ClearStatusItems();
       m_pAgent->SpecificationChanged(true);
    }
-   m_pAgent->FirePendingEvents();
-
-   GET_IFACE2(m_pAgent->m_pBroker,IEAFDocument,pDoc);
-   pDoc->SetModified();
+   events.Fire();
 }
 
 void pgsLibraryEntryObserver::Update(RatingLibraryEntry& subject, Int32 hint)
 {
-   m_pAgent->HoldEvents();
-   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed))
+   HeldEvents events(m_pAgent);
+   if (IsRenamed(hint))
+   {
       m_pAgent->m_Rating.Name = subject.GetName();
+   }
 
-   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited))
+   if (IsEdited(hint))
    {
       ClearStatusItems();
+      m_pAgent->UseRatingEdition(); // the user can have selected another edition
       m_pAgent->RatingSpecificationChanged(true);
    }
-   m_pAgent->FirePendingEvents();
-
-   GET_IFACE2(m_pAgent->m_pBroker,IEAFDocument,pDoc);
-   pDoc->SetModified();
+   events.Fire();
 }
 
 void pgsLibraryEntryObserver::Update(TrafficBarrierEntry& subject, Int32 hint)
 {
-   m_pAgent->HoldEvents();
-   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed))
+   HeldEvents events(m_pAgent);
+   if (IsRenamed(hint))
    {
-      if ( m_pAgent->m_BridgeDescription.GetLeftRailingSystem()->GetExteriorRailing() == &subject )
-         m_pAgent->m_BridgeDescription.GetLeftRailingSystem()->strExteriorRailing = subject.GetName();
-
-      if ( m_pAgent->m_BridgeDescription.GetLeftRailingSystem()->GetInteriorRailing() == &subject )
-         m_pAgent->m_BridgeDescription.GetLeftRailingSystem()->strInteriorRailing = subject.GetName();
-
-      if ( m_pAgent->m_BridgeDescription.GetRightRailingSystem()->GetExteriorRailing() == &subject )
-         m_pAgent->m_BridgeDescription.GetRightRailingSystem()->strExteriorRailing = subject.GetName();
-
-      if ( m_pAgent->m_BridgeDescription.GetRightRailingSystem()->GetInteriorRailing() == &subject )
-         m_pAgent->m_BridgeDescription.GetRightRailingSystem()->strInteriorRailing = subject.GetName();
+      for (auto* pRailing : { m_pAgent->m_BridgeDescription.GetLeftRailingSystem(), m_pAgent->m_BridgeDescription.GetRightRailingSystem() })
+      {
+         if (pRailing->GetExteriorRailing() == &subject) pRailing->strExteriorRailing = subject.GetName();
+         if (pRailing->GetInteriorRailing() == &subject) pRailing->strInteriorRailing = subject.GetName();
+      }
    }
 
-   if (WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited))
+   if (IsEdited(hint))
    {
       ClearStatusItems();
       m_pAgent->Fire_BridgeChanged();
    }
-   m_pAgent->FirePendingEvents();
-
-   GET_IFACE2(m_pAgent->m_pBroker,IEAFDocument,pDoc);
-   pDoc->SetModified();
+   events.Fire();
 }
 
 void pgsLibraryEntryObserver::Update(LiveLoadLibraryEntry& subject, Int32 hint)
 {
-   m_pAgent->HoldEvents();
-   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed) )
+   HeldEvents events(m_pAgent);
+   if (IsRenamed(hint))
    {
-      bool bWasEntryUsed = false;
       std::_tstring strOldName;
-
-      for ( int i = 0; i < (int)pgsTypes::lltLiveLoadTypeCount; i++ )
+      for (auto& selections : m_pAgent->m_LiveLoads.SelectedLiveLoads)
       {
-         pgsTypes::LiveLoadType llType = (pgsTypes::LiveLoadType)i;
-
-         CProjectAgentImp::LiveLoadSelectionIterator begin = m_pAgent->m_LiveLoads.SelectedLiveLoads[llType].begin();
-         CProjectAgentImp::LiveLoadSelectionIterator end   = m_pAgent->m_LiveLoads.SelectedLiveLoads[llType].end();
-
-         CProjectAgentImp::LiveLoadSelection key;
-         key.pEntry = &subject;
-         CProjectAgentImp::LiveLoadSelectionIterator found = std::find(begin,end,key);
-
-         if ( found != end )
+         auto found = std::find_if(selections.begin(), selections.end(), [&subject](const auto& selection) { return selection.pEntry == &subject; });
+         if (found != selections.end())
          {
-            CProjectAgentImp::LiveLoadSelection ll = *found;
+            auto selection = *found;
+            strOldName = selection.EntryName;
 
-            bWasEntryUsed = true;
-            std::_tstring strOldName = ll.EntryName;
-            
-            ll.EntryName = subject.GetName(); // this changes the value of the key that the collection is sorted on... we have to remove and re-insert to ensure proper sorting
-            ll.pEntry = &subject;
-
-            m_pAgent->m_LiveLoads.SelectedLiveLoads[llType].erase(found);
-            m_pAgent->m_LiveLoads.SelectedLiveLoads[llType].insert(ll);
-
+            selections.erase(found); // the live loads are sorted by their names, so it is removed and inserted again
+            selection.EntryName = subject.GetName();
+            selections.insert(selection);
          }
       }
 
-      if (bWasEntryUsed)
+      if (!strOldName.empty())
       {
          m_pAgent->Fire_LiveLoadNameChanged(strOldName.c_str(), subject.GetName().c_str());
       }
    }
 
-   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited) )
+   if (IsEdited(hint))
    {
       ClearStatusItems();
       m_pAgent->Fire_LiveLoadChanged();
    }
-   m_pAgent->FirePendingEvents();
-
-   GET_IFACE2(m_pAgent->m_pBroker,IEAFDocument,pDoc);
-   pDoc->SetModified();
+   events.Fire();
 }
 
 void pgsLibraryEntryObserver::Update(DuctLibraryEntry& subject,Int32 hint)
 {
-   m_pAgent->HoldEvents();
-   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed) )
+   HeldEvents events(m_pAgent);
+   if (IsRenamed(hint))
    {
-      GroupIndexType nGroups = m_pAgent->m_BridgeDescription.GetGirderGroupCount();
-      for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
+      ForEachGirder(m_pAgent->m_BridgeDescription, [&subject](CSplicedGirderData& girder)
       {
-         CGirderGroupData* pGroup = m_pAgent->m_BridgeDescription.GetGirderGroup(grpIdx);
-         GirderIndexType nGirders = pGroup->GetGirderCount();
-         for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
+         CPTData* pPTData = girder.GetPostTensioning();
+         for (DuctIndexType ductIdx = 0; ductIdx < pPTData->GetDuctCount(); ductIdx++)
          {
-            CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
-            CPTData* pPTData = pGirder->GetPostTensioning();
-            DuctIndexType nDucts = pPTData->GetDuctCount();
-            for ( DuctIndexType ductIdx = 0; ductIdx < nDucts; ductIdx++ )
+            CDuctData* pDuct = pPTData->GetDuct(ductIdx);
+            if (pDuct->pDuctLibEntry == &subject) pDuct->Name = subject.GetName();
+         }
+
+         // the ducts of the tendons that are installed in the segments at the plant
+         for (SegmentIndexType segIdx = 0; segIdx < girder.GetSegmentCount(); segIdx++)
+         {
+            auto& tendons = girder.GetSegment(segIdx)->Tendons;
+            for (DuctIndexType ductIdx = 0; ductIdx < tendons.GetDuctCount(); ductIdx++)
             {
-               CDuctData* pDuct = pPTData->GetDuct(ductIdx);
-               if ( pDuct->pDuctLibEntry == &subject )
-               {
-                  pDuct->Name = subject.GetName();
-               }
+               auto* pDuct = tendons.GetDuct(ductIdx);
+               if (pDuct->pDuctLibEntry == &subject) pDuct->Name = subject.GetName();
             }
          }
-      }
+      });
    }
 
-   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited) )
+   if (IsEdited(hint))
    {
       ClearStatusItems();
       m_pAgent->Fire_BridgeChanged();
    }
-   m_pAgent->FirePendingEvents();
-
-   GET_IFACE2(m_pAgent->m_pBroker,IEAFDocument,pDoc);
-   pDoc->SetModified();
+   events.Fire();
 }
 
 void pgsLibraryEntryObserver::Update(HaulTruckLibraryEntry& subject,Int32 hint)
 {
-   m_pAgent->HoldEvents();
-   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryRenamed) )
+   HeldEvents events(m_pAgent);
+   if (IsRenamed(hint))
    {
-#if defined _USE_MULTITHREADING
-      std::vector<std::future<void>> vFutures;
-#endif
-
-      GroupIndexType nGroups = m_pAgent->m_BridgeDescription.GetGirderGroupCount();
-      for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
+      ForEachGirder(m_pAgent->m_BridgeDescription, [&subject](CSplicedGirderData& girder)
       {
-         CGirderGroupData* pGroup = m_pAgent->m_BridgeDescription.GetGirderGroup(grpIdx);
-#if defined _USE_MULTITHREADING
-         // do the renaming for each group/span in its own asyncronous operation
-         std::future<void> f(std::async([=] {
-            GirderIndexType nGirders = pGroup->GetGirderCount();
-            for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
-            {
-               CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
-               SegmentIndexType nSegments = pGirder->GetSegmentCount();
-               for (SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++)
-               {
-                  CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
-                  if (pSegment->HandlingData.pHaulTruckLibraryEntry == &subject)
-                  {
-                     pSegment->HandlingData.HaulTruckName = subject.GetName();
-                  }
-               }
-            }
-         }));
-         vFutures.push_back(std::move(f));
-#else
-         GirderIndexType nGirders = pGroup->GetGirderCount();
-         for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
+         for (SegmentIndexType segIdx = 0; segIdx < girder.GetSegmentCount(); segIdx++)
          {
-            CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
-            SegmentIndexType nSegments = pGirder->GetSegmentCount();
-            for (SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++)
-            {
-               CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
-               if (pSegment->HandlingData.pHaulTruckLibraryEntry == pSubject)
-               {
-                  pSegment->HandlingData.HaulTruckName = subject.GetName();
-               }
-            }
+            auto& handling = girder.GetSegment(segIdx)->HandlingData;
+            if (handling.pHaulTruckLibraryEntry == &subject) handling.HaulTruckName = subject.GetName();
          }
-#endif
-      }
-
-#if defined _USE_MULTITHREADING
-      for (auto& f : vFutures)
-      {
-         f.wait(); // wait until the threads are done running (use f.get() if there is a return value)
-      }
-#endif
+      });
    }
 
-   if ( WBFL::System::IsAnySet(hint, WBFL::Library::Hint_EntryEdited) )
+   if (IsEdited(hint))
    {
       ClearStatusItems();
       m_pAgent->Fire_BridgeChanged();
    }
-   m_pAgent->FirePendingEvents();
-
-   GET_IFACE2(m_pAgent->m_pBroker,IEAFDocument,pDoc);
-   pDoc->SetModified();
+   events.Fire();
 }
 
 //======================== ACCESS     =======================================

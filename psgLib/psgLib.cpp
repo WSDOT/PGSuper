@@ -37,6 +37,7 @@
 #include "LibraryEntryConflict.h"
 #include <algorithm>
 #include <format>
+#include <functional>
 
 #include <WBFLCOGO_i.c>
 #include <WBFLGeometry_i.c>
@@ -210,8 +211,12 @@ LibraryConflictChoice WINAPI psglibSetLibraryConflictChoice(WBFL::EAF::INotifica
    return previous;
 }
 
+// What adds the new entries to the master library, after the user has answered all questions about conflicts. Then an import is one step
+// in the Undo list, and no edit is open while a window waits for the user. The entries of the project library must stay until then.
+using NewEntries = std::vector<std::function<bool()>>;
+
 template <class EntryType, class LibType>
-bool do_deal_with_library_conflicts(ConflictList* pList, LibType* pMasterLib, const LibType& projectLib, const std::_tstring& publisher, const std::_tstring& configuration, const std::_tstring& libName, const EntryType& dummy, bool isImported,bool bForceUpdate, WBFL::EAF::INotificationService& notifications)
+bool do_deal_with_library_conflicts(ConflictList* pList, LibType* pMasterLib, const LibType& projectLib, const std::_tstring& publisher, const std::_tstring& configuration, const std::_tstring& libName, const EntryType& dummy, bool isImported,bool bForceUpdate, WBFL::EAF::INotificationService& notifications, NewEntries& newEntries)
 {
    // loop over entries in project library and check to see if names are the same
    WBFL::Library::KeyListType project_keys;
@@ -275,10 +280,11 @@ bool do_deal_with_library_conflicts(ConflictList* pList, LibType* pMasterLib, co
             if (res==Rename)
             {
                // user wants to rename entry - add renamed entry to list
-               if (!pMasterLib->AddEntry(*pproject, new_name.c_str(),false))
+               if (pMasterLib->IsReservedName(new_name.c_str()) || pMasterLib->IsEntry(new_name.c_str()))
                {
                   return false;
                }
+               newEntries.push_back([pMasterLib, pproject, new_name] { return pMasterLib->AddEntry(*pproject, new_name.c_str(), false); });
 
                master_keys.push_back(new_name);
 
@@ -303,10 +309,11 @@ bool do_deal_with_library_conflicts(ConflictList* pList, LibType* pMasterLib, co
          // Project entry is totally unique. copy it into master library
          const EntryType* pproject = projectLib.LookupEntry(name.c_str());
          ATLASSERT(pproject!=0);
-         if (!pMasterLib->AddEntry(*pproject, pproject->GetName().c_str(),false))
+         if (pMasterLib->IsReservedName(name.c_str()))
          {
             return false;
          }
+         newEntries.push_back([pMasterLib, pproject, name] { return pMasterLib->AddEntry(*pproject, name.c_str(), false); });
 
          pproject->Release();
       }
@@ -324,58 +331,65 @@ bool psglibDealWithLibraryConflicts(ConflictList* pList, psgLibraryManager* pMas
    std::_tstring strServer, strConfiguration, strLibFile;
    pMasterMgr->GetMasterLibraryInfo(strServer, strConfiguration, strLibFile);
 
+   NewEntries newEntries;
 
-     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetConcreteLibrary()), projectMgr.GetConcreteLibrary(), strServer, strConfiguration, _T("Concrete Library"), ConcreteLibraryEntry(),isImported,bForceUpdate,notifications))
+
+     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetConcreteLibrary()), projectMgr.GetConcreteLibrary(), strServer, strConfiguration, _T("Concrete Library"), ConcreteLibraryEntry(),isImported,bForceUpdate,notifications,newEntries))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetConnectionLibrary()), projectMgr.GetConnectionLibrary(), strServer, strConfiguration, _T("Connection Library"), ConnectionLibraryEntry(),isImported,bForceUpdate,notifications))
+     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetConnectionLibrary()), projectMgr.GetConnectionLibrary(), strServer, strConfiguration, _T("Connection Library"), ConnectionLibraryEntry(),isImported,bForceUpdate,notifications,newEntries))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetGirderLibrary()),  projectMgr.GetGirderLibrary(), strServer, strConfiguration, _T("Girder Library"), GirderLibraryEntry(),isImported,bForceUpdate,notifications))
+     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetGirderLibrary()),  projectMgr.GetGirderLibrary(), strServer, strConfiguration, _T("Girder Library"), GirderLibraryEntry(),isImported,bForceUpdate,notifications,newEntries))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetDiaphragmLayoutLibrary()), projectMgr.GetDiaphragmLayoutLibrary(), strServer, strConfiguration, _T("Diaphragm Library"), DiaphragmLayoutEntry(),isImported,bForceUpdate,notifications))
+     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetDiaphragmLayoutLibrary()), projectMgr.GetDiaphragmLayoutLibrary(), strServer, strConfiguration, _T("Diaphragm Library"), DiaphragmLayoutEntry(),isImported,bForceUpdate,notifications,newEntries))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetTrafficBarrierLibrary()), projectMgr.GetTrafficBarrierLibrary(), strServer, strConfiguration, _T("Traffic Barrier Library"), TrafficBarrierEntry(),isImported,bForceUpdate,notifications))
+     if (!do_deal_with_library_conflicts( pList, &(pMasterMgr->GetTrafficBarrierLibrary()), projectMgr.GetTrafficBarrierLibrary(), strServer, strConfiguration, _T("Traffic Barrier Library"), TrafficBarrierEntry(),isImported,bForceUpdate,notifications,newEntries))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetSpecLibrary(), *(projectMgr.GetSpecLibrary()), strServer, strConfiguration, _T("Project Criteria Library"), SpecLibraryEntry(),isImported,bForceUpdate,notifications))
+     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetSpecLibrary(), *(projectMgr.GetSpecLibrary()), strServer, strConfiguration, _T("Project Criteria Library"), SpecLibraryEntry(),isImported,bForceUpdate,notifications,newEntries))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetLiveLoadLibrary(), *(projectMgr.GetLiveLoadLibrary()), strServer, strConfiguration, _T("User Defined Live Load Library"), LiveLoadLibraryEntry(),isImported,bForceUpdate,notifications))
+     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetLiveLoadLibrary(), *(projectMgr.GetLiveLoadLibrary()), strServer, strConfiguration, _T("User Defined Live Load Library"), LiveLoadLibraryEntry(),isImported,bForceUpdate,notifications,newEntries))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetRatingLibrary(), *(projectMgr.GetRatingLibrary()), strServer, strConfiguration, _T("Rating Criteria Library"), RatingLibraryEntry(),isImported,bForceUpdate,notifications))
+     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetRatingLibrary(), *(projectMgr.GetRatingLibrary()), strServer, strConfiguration, _T("Rating Criteria Library"), RatingLibraryEntry(),isImported,bForceUpdate,notifications,newEntries))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetDuctLibrary(), *(projectMgr.GetDuctLibrary()), strServer, strConfiguration, _T("Duct Library"), DuctLibraryEntry(),isImported,bForceUpdate,notifications))
+     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetDuctLibrary(), *(projectMgr.GetDuctLibrary()), strServer, strConfiguration, _T("Duct Library"), DuctLibraryEntry(),isImported,bForceUpdate,notifications,newEntries))
      {
         return false;
      }
 
-     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetHaulTruckLibrary(), *(projectMgr.GetHaulTruckLibrary()), strServer, strConfiguration, _T("Haul Truck Library"), HaulTruckLibraryEntry(),isImported,bForceUpdate,notifications))
+     if (!do_deal_with_library_conflicts( pList, pMasterMgr->GetHaulTruckLibrary(), *(projectMgr.GetHaulTruckLibrary()), strServer, strConfiguration, _T("Haul Truck Library"), HaulTruckLibraryEntry(),isImported,bForceUpdate,notifications,newEntries))
      {
         return false;
      }
 
-   return true;
+   bool bAdded = true;
+   if (!newEntries.empty())
+   {
+      pMasterMgr->Change(_T("Import library entries"), [&] { bAdded = std::all_of(newEntries.begin(), newEntries.end(), [](const auto& add) { return add(); }); });
+   }
+   return bAdded;
 }
 
 bool do_make_saveable_copy(const WBFL::Library::ILibrary& lib, WBFL::Library::ILibrary* ptempLib)

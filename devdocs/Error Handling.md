@@ -95,6 +95,7 @@ In every case that is put back, the other agents aren't told of a change, becaus
 - **Only input is put back.** Results are cleared and calculated again when they are needed.
 - **A new edit empties the Redo list.** What was undone belongs to a project that no longer exists.
 - **Undo never skips a step.** That is why there is no edit "without Undo": Undo couldn't go back past it, and all the older steps would be lost. A large import is one step like any other.
+- **Library entries are input of the project.** Creating, copying, editing, renaming, deleting and importing entries are edits, whoever does it: `Library` calls the change handler that `CProjectAgentImp::Load` sets (`LibraryManager::SetChangeHandler`), and the handler runs the change in an edit. What the project changes because of the entry is in the same step. Undo puts the old values back into the same entry object, because the bridge points to it. Change an entry with the functions of `Library`, such as `UpdateEntry`, and never through a pointer to it.
 - **Undo and Redo aren't possible while an edit is open.** A script that calls Undo inside an edit gets an error.
 - **Opening a file starts with empty lists.** Saving doesn't change them.
 

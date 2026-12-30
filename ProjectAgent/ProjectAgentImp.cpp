@@ -5156,6 +5156,7 @@ bool CProjectAgentImp::Reset()
 
    if ( m_pLibMgr )
    {
+      m_pLibMgr->SetChangeHandler(nullptr); // the document has the libraries, and they are there longer than this agent
       ReleaseBridgeLibraryEntries();
 
       // Spec Library
@@ -6637,6 +6638,10 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    RequireInputFromProgram();
 
    Fire_BridgeChanged();
+
+   // From here on a change to a library entry is an edit of the project. It can't be one while the project is loaded: an edit checks the
+   // bridge and tells the agents of it, and the bridge isn't complete before this.
+   m_pLibMgr->SetChangeHandler([this](const auto& name, const auto& change) { ChangeLibraries(name, change); });
 
    return (the_conflict_list.AreThereAnyConflicts() ? WBFL::EAF::Broker::LoadResult::Modified : WBFL::EAF::Broker::LoadResult::Success);
 }
@@ -11563,7 +11568,14 @@ void CProjectAgentImp::SpecificationChanged(bool bFireEvent)
    if ( m_Specification.pEntry->GetPrestressLossCriteria().LossMethod != PrestressLossCriteria::LossMethodType::TIME_STEP )
    {
       // the timeline is based on settings in the project criteria for non-time-step loss methods (using the Creep and Camber timing parameters)
-      CreatePrecastGirderBridgeTimelineEvents();
+      if (bFireEvent)
+      {
+         UpdatePrecastGirderBridgeTimelineEvents();
+      }
+      else
+      {
+         CreatePrecastGirderBridgeTimelineEvents(); // the project is being loaded
+      }
    }
 
    if ( bFireEvent )

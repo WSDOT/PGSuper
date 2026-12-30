@@ -26,7 +26,9 @@
 #include "PsgLibLib.h"
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
+#include <LRFD\BDSManager.h>
 #include <array>
+#include <vector>
 
 namespace WBFL::Reporter { class Chapter; }
 class IEAFDisplayUnits;
@@ -53,6 +55,16 @@ struct PSGLIBCLASS ShearCapacityCriteria
    bool bIncludeRebar;
 
    ShearCapacityCriteria();
+
+   /// Returns the methods that can be used with an edition of the specification. The first one is the general method of that edition.
+   /// The project criteria dialog lists these, and SpecLibraryEntry::Validate checks with them, so they can't disagree.
+   static std::vector<pgsTypes::ShearCapacityMethod> GetAvailableMethods(WBFL::LRFD::BDSManager::Edition edition);
+
+   /// Returns true if the method can be used with the edition
+   static bool IsMethodAvailable(pgsTypes::ShearCapacityMethod method, WBFL::LRFD::BDSManager::Edition edition);
+
+   /// Returns the method itself if it can be used with the edition, otherwise the one that takes its place
+   static pgsTypes::ShearCapacityMethod GetReplacementMethod(pgsTypes::ShearCapacityMethod method, WBFL::LRFD::BDSManager::Edition edition);
 
    bool Compare(const ShearCapacityCriteria& other, const SpecLibraryEntryImpl& impl, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences,bool bReturnOnFirstDifference) const;
 

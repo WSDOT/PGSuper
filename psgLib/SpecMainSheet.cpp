@@ -177,6 +177,7 @@ void CSpecMainSheet::ExchangeDescriptionData(CDataExchange* pDX)
    if ( pDX->m_bSaveAndValidate )
    {
       CheckShearCapacityMethod();
+      CheckSectionProperties(pDX,IDC_GROSS);
    }
 }
 
@@ -763,45 +764,26 @@ void CSpecMainSheet::ExchangeMomentCapacityData(CDataExchange* pDX)
 void CSpecMainSheet::CheckShearCapacityMethod()
 {
    // makes sure the shear capacity method is consistent with the specification version that is selected
-   if ( GetSpecVersion() < WBFL::LRFD::BDSManager::Edition::FourthEdition2007 &&  // if we are before 4th Edition
-        m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod == pgsTypes::scmVciVcw ) // Vci/Vcw is not a valid option
+   auto& method = m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod;
+   method = ShearCapacityCriteria::GetReplacementMethod(method, GetSpecVersion());
+}
+
+void CSpecMainSheet::CheckSectionProperties(CDataExchange* pDX,int nIDC)
+{
+   // The loss method and the section properties are on different pages, so both pages check. It was only done on the page of the loss method,
+   // and gross section properties could be selected after it.
+   if (m_Entry.m_pImpl->m_SectionPropertiesCriteria.SectionPropertyMode == pgsTypes::spmGross && m_Entry.m_pImpl->m_PrestressLossCriteria.LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP )
    {
-      // force to the general method
-      if ( GetSpecVersion() <= WBFL::LRFD::BDSManager::Edition::FourthEdition2007 )
+      int result = AfxMessageBox(_T("Time-step method can only be used with transformed section properties.\n\nWould you like to change the section properties to transformed?"),MB_YESNO);
+      if (result == IDYES )
       {
-         m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod = pgsTypes::scmBTTables;
+         m_Entry.m_pImpl->m_SectionPropertiesCriteria.SectionPropertyMode = pgsTypes::spmTransformed;
       }
       else
       {
-         m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod = pgsTypes::scmBTEquations;
+         pDX->PrepareCtrl(nIDC);
+         pDX->Fail();
       }
-   }
-
-   // The general method from the 2007 spec becomes the tables method in the 2008 spec
-   // make that adjustment here
-   if ( GetSpecVersion() < WBFL::LRFD::BDSManager::Edition::FourthEditionWith2008Interims && m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod == pgsTypes::scmBTEquations )
-   {
-      m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod = pgsTypes::scmBTTables;
-   }
-
-   if ( GetSpecVersion() < WBFL::LRFD::BDSManager::Edition::SecondEditionWith2000Interims &&  // if we are before 2nd Edition + 2000
-        m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod == pgsTypes::scmWSDOT2001 ) // WSDOT 2001 is not a valid option
-   {
-      // force to the general method
-      if ( GetSpecVersion() <= WBFL::LRFD::BDSManager::Edition::FourthEdition2007 )
-      {
-         m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod = pgsTypes::scmBTTables;
-      }
-      else
-      {
-         m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod = pgsTypes::scmBTEquations;
-      }
-   }
-
-   if ( GetSpecVersion() < WBFL::LRFD::BDSManager::Edition::FourthEdition2007 &&  // if we are before 4th Edition
-        m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod == pgsTypes::scmWSDOT2007 ) // WSDOT 2007 is not a valid option
-   {
-      m_Entry.m_pImpl->m_ShearCapacityCriteria.CapacityMethod = pgsTypes::scmWSDOT2001; // force to WSDOT 2001
    }
 }
 
@@ -1019,19 +1001,7 @@ void CSpecMainSheet::ExchangeLossData(CDataExchange* pDX)
          }
       }
 
-      if (m_Entry.m_pImpl->m_SectionPropertiesCriteria.SectionPropertyMode == pgsTypes::spmGross && m_Entry.m_pImpl->m_PrestressLossCriteria.LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP )
-      {
-         int result = AfxMessageBox(_T("Time-step method can only be used with transformed section properties.\n\nWould you like to change the section properties to transformed?"),MB_YESNO);
-         if (result == IDYES )
-         {
-            m_Entry.m_pImpl->m_SectionPropertiesCriteria.SectionPropertyMode = pgsTypes::spmTransformed;
-         }
-         else
-         {
-            pDX->PrepareCtrl(IDC_LOSS_METHOD);
-            pDX->Fail();
-         }
-      }
+      CheckSectionProperties(pDX,IDC_LOSS_METHOD);
 
       if ( m_Entry.m_pImpl->m_PrestressLossCriteria.LossMethod == PrestressLossCriteria::LossMethodType::AASHTO_REFINED || m_Entry.m_pImpl->m_PrestressLossCriteria.LossMethod == PrestressLossCriteria::LossMethodType::WSDOT_REFINED ||
          m_Entry.m_pImpl->m_PrestressLossCriteria.LossMethod == PrestressLossCriteria::LossMethodType::AASHTO_LUMPSUM || m_Entry.m_pImpl->m_PrestressLossCriteria.LossMethod == PrestressLossCriteria::LossMethodType::WSDOT_LUMPSUM ||

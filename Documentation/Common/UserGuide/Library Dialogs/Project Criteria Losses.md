@@ -22,6 +22,8 @@ The LRFD specification does not explicitly provide a method of estimating losses
 
 For approximate methods (LRFD 5.9.3.3 (*pre-2017: 5.9.5.3*)) the shipping losses can be described as a lump sum value or a percentage of the final losses. Use the drop down list to select the method for shipping losses and enter an appropriate value. 
 
+> NOTE: The Time-Step Method can only be used with transformed section properties. You are asked to change them if gross section properties are selected on the General tab. The Time-Step Method must be used for spliced girder bridges.
+
 For the Time-Step Method, select the time dependent concrete model. Choose from AASHTO LRFD, ACI 209R-92 or CEB-FIB 1990.
 
 For refined estimates (LRFD 5.9.3.4 (*pre-2017: 5.9.5.4*)), for LRFD 2005 and later, select the method for computing relaxation losses.

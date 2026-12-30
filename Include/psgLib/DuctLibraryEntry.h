@@ -73,7 +73,6 @@ public:
    // Get the icon for this entry
    virtual HICON GetIcon() const;
 
-   virtual void Notify(int hint) override {};
 
    //------------------------------------------------------------------------
    // Save to structured storage

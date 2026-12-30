@@ -155,7 +155,8 @@ Table* CBearingShearDeformationTable::BuildThermalDeformationTable(std::shared_p
         (*p_table)(row, col++) << bearing.percentExpansion;
         if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
         {
-            (*p_table)(row, col++) << 1.0 / ((1.0 / bearing.thermal_expansion_coefficient) * 9.0 / 5.0 + 32.0);
+            // per degree Celsius to per degree Fahrenheit: a change of temperature, so without the 32 degrees between the zeros of the scales
+            (*p_table)(row, col++) << bearing.thermal_expansion_coefficient * 5.0 / 9.0;
         }
         else
         {
@@ -714,7 +715,8 @@ Table* CBearingShearDeformationTable::BuildBearingShearDeformationTable(std::sha
             (*p_table)(row, col++) << bearing.percentExpansion;
             if (pDisplayUnits->GetUnitMode() == WBFL::EAF::UnitMode::US)
             {
-                (*p_table)(row, col++) << 1.0 / ((1.0 / bearing.thermal_expansion_coefficient) * 9.0 / 5.0 + 32.0);
+                // per degree Celsius to per degree Fahrenheit: a change of temperature, so without the 32 degrees between the zeros of the scales
+                (*p_table)(row, col++) << bearing.thermal_expansion_coefficient * 5.0 / 9.0;
             }
             else
             {

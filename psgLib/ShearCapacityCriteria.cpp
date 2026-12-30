@@ -24,8 +24,46 @@
 #include <PsgLib/DifferenceItem.h>
 #include "SpecLibraryEntryImpl.h"
 #include <EAF/EAFDisplayUnits.h>
+#include <algorithm>
 
 using namespace WBFL::Reporter;
+
+std::vector<pgsTypes::ShearCapacityMethod> ShearCapacityCriteria::GetAvailableMethods(WBFL::LRFD::BDSManager::Edition edition)
+{
+   using Edition = WBFL::LRFD::BDSManager::Edition;
+   std::vector<pgsTypes::ShearCapacityMethod> methods;
+
+   // The general method used the Beta-Theta tables until the equations took their place in the 2008 interims. The tables went to Appendix B5.
+   const bool bHasEquations = Edition::FourthEditionWith2008Interims <= edition;
+   methods.push_back(bHasEquations ? pgsTypes::scmBTEquations : pgsTypes::scmBTTables);
+
+   if (Edition::FourthEdition2007 <= edition && edition < Edition::EighthEdition2017) methods.push_back(pgsTypes::scmVciVcw);
+   if (bHasEquations) methods.push_back(pgsTypes::scmBTTables);
+   if (Edition::SecondEditionWith2000Interims <= edition) methods.push_back(pgsTypes::scmWSDOT2001);
+
+   // WSDOT adopted the equations of the 2008 interims before they were published. From then on this is the general method.
+   if (edition == Edition::FourthEdition2007) methods.push_back(pgsTypes::scmWSDOT2007);
+
+   return methods;
+}
+
+bool ShearCapacityCriteria::IsMethodAvailable(pgsTypes::ShearCapacityMethod method, WBFL::LRFD::BDSManager::Edition edition)
+{
+   const auto methods = GetAvailableMethods(edition);
+   return std::find(methods.begin(), methods.end(), method) != methods.end();
+}
+
+pgsTypes::ShearCapacityMethod ShearCapacityCriteria::GetReplacementMethod(pgsTypes::ShearCapacityMethod method, WBFL::LRFD::BDSManager::Edition edition)
+{
+   if (IsMethodAvailable(method, edition)) return method;
+
+   // Before the 2007 method of WSDOT there was the one of 2001
+   if (method == pgsTypes::scmWSDOT2007 && edition < WBFL::LRFD::BDSManager::Edition::FourthEdition2007 && IsMethodAvailable(pgsTypes::scmWSDOT2001, edition))
+   {
+      return pgsTypes::scmWSDOT2001;
+   }
+   return GetAvailableMethods(edition).front();
+}
 
 ShearCapacityCriteria::ShearCapacityCriteria()
 {

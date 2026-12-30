@@ -139,83 +139,41 @@ IndexType LimitStateToShearIndex(pgsTypes::LimitState limitState)
 }
 
 //-----------------------------------------------------------------------------
-// Simple exception safe class to override transformed and non-prismatic haunch properties during design 
-// if needed and reset them back afterward
-class DesignOverrider
+/// Selects a copy of the project criteria for a design, with gross section properties and/or a haunch of constant depth.
+///
+/// Call it in IProjectEdit::TryOut, which puts back the project criteria and takes the copy out of the library: a design doesn't change
+/// the project, and isn't in the Undo list.
+void UseDesignCriteria(std::shared_ptr<WBFL::EAF::Broker> pBroker, bool bGrossProperties, bool bConstantHaunch)
 {
-public:
-   DesignOverrider() = delete;
-   DesignOverrider(const DesignOverrider&) = delete;
+   GET_IFACE2(pBroker, ILibrary, pLib);
+   GET_IFACE2(pBroker, ISpecification, pSpec);
+   const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry(pSpec->GetSpecification().c_str());
 
-   DesignOverrider(bool overTransf, bool overHaunch, std::weak_ptr<WBFL::EAF::Broker> pBroker) :
-      m_bOverTransf(overTransf),
-      m_bOverHaunch(overHaunch),
-      m_pBroker(pBroker)
+   SpecLibraryEntry clone(*pSpecEntry);
+
+   // Designer does not handle transformed section properties well - set to gross
+   if (bGrossProperties)
    {
-      if (m_bOverTransf || m_bOverHaunch)
-      {
-         GET_IFACE2(GetBroker(),ILibrary, pLib );
-         GET_IFACE2(GetBroker(),ISpecification,pSpec);
-         const SpecLibraryEntry* pSpecEntry = pLib->GetSpecEntry( pSpec->GetSpecification().c_str() );
-
-         SpecLibraryEntry clone(*pSpecEntry);
-
-         // Designer does not handle transformed section properties well - set to gross
-         if (m_bOverTransf)
-         {
-            auto section_properties_criteria = clone.GetSectionPropertiesCriteria();
-            section_properties_criteria.SectionPropertyMode = pgsTypes::spmGross;
-            clone.SetSectionPropertiesCriteria(section_properties_criteria);
-         }
-
-         if (m_bOverHaunch)
-         {
-            auto haunch_criteria = clone.GetHaunchCriteria();
-            haunch_criteria.HaunchAnalysisSectionPropertiesType = pgsTypes::hspConstFilletDepth;
-            clone.SetHaunchCriteria(haunch_criteria);
-         }
-
-         // We've made changes to clone, now add it to library
-         SpecLibrary* pLibrary = pLib->GetSpecLibrary();
-
-         m_OriginalSpecEntryName = pSpecEntry->GetName();
-         m_CloneSpecEntryName = pSpecEntry->GetName() + std::_tstring(_T("_clone"));
- 
-         while(!pLibrary->AddEntry(clone, m_CloneSpecEntryName.c_str()))
-         {
-            // Name not accepted - create a new one (not pretty)
-            m_CloneSpecEntryName += _T("x");
-         }
-
-         // Set to new specification until we go out of scope
-         pSpec->SetSpecification(m_CloneSpecEntryName);
-      }
+      auto section_properties_criteria = clone.GetSectionPropertiesCriteria();
+      section_properties_criteria.SectionPropertyMode = pgsTypes::spmGross;
+      clone.SetSectionPropertiesCriteria(section_properties_criteria);
    }
 
-   ~DesignOverrider()
+   if (bConstantHaunch)
    {
-      if (m_bOverTransf || m_bOverHaunch)
-      {
-         GET_IFACE2(GetBroker(),ILibrary, pLib );
-         GET_IFACE2(GetBroker(),ISpecification,pSpec);
-
-         // Set things back to where we started
-         pSpec->SetSpecification(m_OriginalSpecEntryName);
-
-         SpecLibrary* pLibrary = pLib->GetSpecLibrary();
-         WBFL::Library::ILibrary::EntryRemoveOutcome outcome = pLibrary->RemoveEntry(m_CloneSpecEntryName.c_str());
-         ATLASSERT(WBFL::Library::ILibrary::EntryRemoveOutcome::Ok == outcome);
-      }
+      auto haunch_criteria = clone.GetHaunchCriteria();
+      haunch_criteria.HaunchAnalysisSectionPropertiesType = pgsTypes::hspConstFilletDepth;
+      clone.SetHaunchCriteria(haunch_criteria);
    }
 
-private:
-   std::weak_ptr<WBFL::EAF::Broker> m_pBroker;
-   inline std::shared_ptr<WBFL::EAF::Broker> GetBroker() const { return m_pBroker.lock(); }
-   bool m_bOverTransf;
-   bool m_bOverHaunch;
-   std::_tstring m_OriginalSpecEntryName;
-   std::_tstring m_CloneSpecEntryName;
-};
+   SpecLibrary* pLibrary = pLib->GetSpecLibrary();
+   std::_tstring name = pSpecEntry->GetName() + _T("_clone");
+   while (!pLibrary->AddEntry(clone, name.c_str()))
+   {
+      name += _T("x"); // Name not accepted - create a new one (not pretty)
+   }
+   pSpec->SetSpecification(name);
+}
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -3907,10 +3865,17 @@ const pgsGirderDesignArtifact* CEngAgentImp::CreateDesignArtifact(const CGirderK
       bool doTrans = pSectProp->GetSectionPropertiesMode() == pgsTypes::spmTransformed;
       bool doHaunch = pSectProp->GetHaunchAnalysisSectionPropertiesType() == pgsTypes::hspDetailedDescription && IsStructuralDeck(pBridge->GetDeckType());
 
-      // Use the class below to temporarly set transformed and prismatic haunch properties in library and then reset them back
-      DesignOverrider overrider(doTrans, doHaunch, m_pBroker);
-
-      pgsGirderDesignArtifact gdrDesignArtifact = m_Designer->Design(girderKey, designOptions);
+      pgsGirderDesignArtifact gdrDesignArtifact(girderKey);
+      const auto design = [&] { gdrDesignArtifact = m_Designer->Design(girderKey, designOptions); };
+      if (doTrans || doHaunch)
+      {
+         GET_IFACE(IProjectEdit, pProjectEdit);
+         pProjectEdit->TryOut([&] { UseDesignCriteria(m_pBroker, doTrans, doHaunch); }, design);
+      }
+      else
+      {
+         design();
+      }
 
       // NOTE: girder artifact should have an overall outcome for the design of all segments
       // we want to know if design was cancelled... all segment artifacts will have the DesignCancelled

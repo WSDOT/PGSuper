@@ -132,4 +132,7 @@ public:
 private:
    void Init();
    void CheckShearCapacityMethod();
+
+   // Time-step losses need transformed section properties. Offers to change them. nIDC is the control to go to if the user doesn't want that
+   void CheckSectionProperties(CDataExchange* pDX,int nIDC);
 };

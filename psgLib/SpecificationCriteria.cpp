@@ -46,7 +46,8 @@ bool SpecificationCriteria::Compare(const SpecificationCriteria& other, const Sp
       if (bReturnOnFirstDifference) return false;
    }
 
-   if (WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2006Interims < Edition && Units != other.Units)
+   // only editions through the 2006 interims were published in SI units; the units aren't used with a later one
+   if (GetEdition() <= WBFL::LRFD::BDSManager::Edition::ThirdEditionWith2006Interims && Units != other.Units)
    {
       bSame = false;
       vDifferences.emplace_back(std::make_unique<PGS::Library::DifferenceStringItem>(_T("Specification Units Systems are different"), _T(""), _T("")));

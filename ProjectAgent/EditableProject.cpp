@@ -34,6 +34,9 @@
 #include <PsgLib/PTData.h>
 #include <PgsExt/StatusItem.h>
 #include <EAF/EAFStatusCenter.h>
+#include <EAF/EAFUIIntegration.h>
+#include <Hints.h>
+#include <IFace/DocumentType.h>
 #include <AgentTools.h>
 #include <LRFD/BDSManager.h>
 #include <LRFD/MBEManager.h>
@@ -56,6 +59,7 @@ namespace
 // How each part is put back, for a rollback, Undo and Redo. The events are held, and are cancelled if this is a rollback.
 CEditableProject::CEditableProject(CProjectAgentImp& agent) :
    m_Agent(agent),
+   m_Libraries(*this, agent.m_pLibMgr, [&agent](const auto& entries, bool bIsRollback) { agent.LibraryEntriesRestored(entries, bIsRollback); }),
    m_Specification(*this, agent.m_Specification, [&agent](auto&, const auto& value) { agent.RestoreSpecification(value); }),
    m_Rating(*this, agent.m_Rating, [&agent](auto&, const auto& value) { agent.RestoreRating(value); }),
    m_Bridge(*this, agent.m_BridgeDescription, [&agent](auto&, const auto& value) { agent.RestoreBridge(value); }),
@@ -123,13 +127,7 @@ void CEditableProject::CompleteEdit()
    // Without a time-step analysis the user doesn't define the timeline. It is made from the bridge and the project criteria.
    if (m_Agent.m_Specification.pEntry && !IsTimeStep(m_Agent.m_Specification.pEntry))
    {
-      auto& timeline = *m_Agent.m_BridgeDescription.GetTimelineManager();
-      const CTimelineManager before(timeline);
-      m_Agent.CreatePrecastGirderBridgeTimelineEvents();
-      if (timeline == before)
-      {
-         timeline = before; // with the IDs that the events had, which others may have
-      }
+      m_Agent.UpdatePrecastGirderBridgeTimelineEvents();
    }
    else if (m_Agent.m_Specification.pEntry)
    {
@@ -144,6 +142,15 @@ void CEditableProject::Validate(ValidationReport& report) const
    if (pEntry == nullptr)
    {
       return; // the project doesn't have its libraries yet
+   }
+
+   // Only the selected criteria matter. An entry that isn't used can wait until somebody wants to use it
+   pEntry->Validate(report);
+   GET_IFACE2(m_Agent.m_pBroker, IDocumentType, pDocType);
+   if (pDocType->IsPGSpliceDocument() && !IsTimeStep(pEntry))
+   {
+      report.AddError(_T("PGS.Criteria.SplicedGirdersNeedTimeStep"),
+         _T("The project criteria \"") + pEntry->GetName() + _T("\" doesn't use the time-step method for losses. It must be used for spliced girder bridges."), { {_T("project criteria"), pEntry->GetName()} });
    }
 
    const bool isStrengthAtTimeOfLoadingUsed = IsTimeStep(pEntry)
@@ -206,7 +213,7 @@ void CEditableProject::HoldEvents()
    m_Agent.HoldEvents();
 }
 
-void CEditableProject::FireHeldEvents(const std::vector<const WBFL::EAF::EditPartBase*>&)
+void CEditableProject::FireHeldEvents(const std::vector<const WBFL::EAF::EditPartBase*>& changed)
 {
    struct Firing
    {
@@ -220,6 +227,14 @@ void CEditableProject::FireHeldEvents(const std::vector<const WBFL::EAF::EditPar
    pgsPierLabel::SetPierLabelSettings(bridge.GetDisplayStartSupportType(), bridge.GetDisplayEndSupportType(), bridge.GetDisplayStartingPierNumber());
 
    m_Agent.FirePendingEvents();
+
+   // No event tells of an entry that isn't used. The project has changed nevertheless, and a library window can show the entry
+   if (std::find(changed.begin(), changed.end(), &m_Libraries) != changed.end())
+   {
+      GET_IFACE2(m_Agent.m_pBroker, IEAFDocument, pDocument);
+      pDocument->SetModified();
+      pDocument->UpdateAllViews(nullptr, HINT_LIBRARYCHANGED);
+   }
 }
 
 void CEditableProject::UpdateAgents()
@@ -324,6 +339,78 @@ void CBridgeLibraryEntryScope::UseAgain()
 
 // The functions of the project agent that put back data with library entries. They are here because only edits use them.
 
+void CProjectAgentImp::LibraryEntriesRestored(const std::vector<const WBFL::Library::LibraryEntry*>& entries, bool bIsRollback)
+{
+   // The names that the project has are put back with the project's data. This is for the values of the entries
+   const auto isUsed = [&entries](const auto* pType)
+   {
+      using Entry = std::remove_pointer_t<decltype(pType)>;
+      return std::any_of(entries.begin(), entries.end(), [](const auto* pEntry) { return 0 < pEntry->GetRefCount() && dynamic_cast<const Entry*>(pEntry); });
+   };
+
+   bool bIsAnyUsed = false;
+   if (isUsed(static_cast<const SpecLibraryEntry*>(nullptr)))
+   {
+      UseSpecificationEdition();
+      Fire_SpecificationChanged();
+      bIsAnyUsed = true;
+   }
+   if (isUsed(static_cast<const RatingLibraryEntry*>(nullptr)))
+   {
+      UseRatingEdition();
+      Fire_RatingSpecificationChanged();
+      bIsAnyUsed = true;
+   }
+   if (isUsed(static_cast<const LiveLoadLibraryEntry*>(nullptr)))
+   {
+      Fire_LiveLoadChanged();
+      bIsAnyUsed = true;
+   }
+   if (isUsed(static_cast<const GirderLibraryEntry*>(nullptr)) || isUsed(static_cast<const TrafficBarrierEntry*>(nullptr))
+      || isUsed(static_cast<const DuctLibraryEntry*>(nullptr)) || isUsed(static_cast<const HaulTruckLibraryEntry*>(nullptr)))
+   {
+      Fire_BridgeChanged();
+      bIsAnyUsed = true;
+   }
+
+   // The items are about the entries as they were, as when an entry is edited (pgsLibraryEntryObserver). A rollback doesn't come here with
+   // other items than there were before the edit, and must not throw.
+   if (bIsAnyUsed && !bIsRollback)
+   {
+      m_LibObserver.ClearStatusItems();
+   }
+}
+
+void CProjectAgentImp::UpdatePrecastGirderBridgeTimelineEvents()
+{
+   auto& timeline = *m_BridgeDescription.GetTimelineManager();
+   const CTimelineManager before(timeline);
+   CreatePrecastGirderBridgeTimelineEvents();
+   if (timeline == before)
+   {
+      timeline = before; // with the IDs that the events had, which others may have
+   }
+}
+
+void CProjectAgentImp::UseSpecificationEdition()
+{
+   const auto& criteria = m_Specification.pEntry->GetSpecificationCriteria();
+   WBFL::LRFD::BDSManager::SetEdition(criteria.GetEdition());
+   WBFL::LRFD::BDSManager::SetUnits(criteria.Units);
+}
+
+void CProjectAgentImp::UseRatingEdition()
+{
+   WBFL::LRFD::MBEManager::SetEdition(m_Rating.pEntry->GetSpecificationVersion());
+}
+
+void CProjectAgentImp::ChangeLibraries(const std::_tstring& name, const std::function<void()>& change)
+{
+   WBFL::EAF::EditScope edit(m_Edits, name);
+   change();
+   edit.Commit();
+}
+
 void CProjectAgentImp::RestoreBridge(const CBridgeDescription2& bridge)
 {
    CBridgeLibraryEntryScope entries(*this);
@@ -344,8 +431,7 @@ void CProjectAgentImp::RestoreSpecification(const ProjectSpecification& specific
    use_library_entry(&m_LibObserver, m_Specification.Name, &m_Specification.pEntry, library);
    release_library_entry(&m_LibObserver, pOldEntry, library);
 
-   WBFL::LRFD::BDSManager::SetEdition(m_Specification.pEntry->GetSpecificationCriteria().GetEdition());
-   WBFL::LRFD::BDSManager::SetUnits(m_Specification.pEntry->GetSpecificationCriteria().Units);
+   UseSpecificationEdition();
 
    Fire_SpecificationChanged();
    Fire_BridgeChanged(); // the option for the effective flange width is about the bridge
@@ -361,7 +447,7 @@ void CProjectAgentImp::RestoreRating(const ProjectRating& rating)
    use_library_entry(&m_LibObserver, m_Rating.Name, &m_Rating.pEntry, library);
    release_library_entry(&m_LibObserver, pOldEntry, library);
 
-   WBFL::LRFD::MBEManager::SetEdition(m_Rating.pEntry->GetSpecificationVersion());
+   UseRatingEdition();
 
    Fire_RatingSpecificationChanged();
 }

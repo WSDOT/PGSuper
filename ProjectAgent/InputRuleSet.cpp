@@ -30,6 +30,9 @@ Uint32 PGS::InputRuleSet::GetSetOfRule(const std::_tstring& rule)
    static const std::map<std::_tstring, Uint32> laterRules
    {
       { _T("PGS.Timeline.CuringTime"), 2 },
+      { _T("PGS.Criteria.ShearMethodOfEdition"), NotFromFile },
+      { _T("PGS.Criteria.TimeStepNeedsTransformed"), 3 },
+      { _T("PGS.Criteria.SplicedGirdersNeedTimeStep"), 3 },
    };
    const auto found = laterRules.find(rule);
    return found == laterRules.end() ? 1 : found->second;

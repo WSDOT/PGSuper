@@ -111,6 +111,7 @@ private:
    CString             m_LibName;
    int           m_LibIndex; // currently select library, -1 if none
    mutable int   m_ItemSelected;// current item selected. -1 if none
+   bool m_bIsChanging = false; // true while this view changes the library and updates its own list
 
 	CImageList          m_NormalEntryImages;    // images for entries
 	CImageList          m_SmallEntryImages; 

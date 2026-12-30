@@ -26,6 +26,7 @@
 #include <IFace/RoadwayData.h>
 #include <PsgLib/BridgeDescription2.h>
 #include <PsgLib/LoadFactors.h>
+#include <PsgLib/LibraryEditPart.h>
 #include <PsgLib/LoadManager.h>
 #include <EAF/EditableInput.h>
 
@@ -91,6 +92,9 @@ private:
    void RequireAgentsUpToDate() const;
 
    template <class T> using Part = WBFL::EAF::WatchedPart<T>;
+
+   // The libraries are first, because the others find the entries they use by name
+   CLibraryEditPart m_Libraries;
 
    // The specification is before the bridge, because the strands of the bridge depend on its units
    Part<ProjectSpecification> m_Specification;

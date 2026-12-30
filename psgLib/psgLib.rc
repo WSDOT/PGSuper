@@ -2681,6 +2681,9 @@ BEGIN
     END
     POPUP "&Edit"
     BEGIN
+        MENUITEM "&Undo\tCtrl+Z",               ID_EDIT_UNDO
+        MENUITEM "Red&o\tCtrl+Y",               ID_EDIT_REDO
+        MENUITEM SEPARATOR
         MENUITEM "&Add New Entry",              IDM_ADD_ENTRY
         MENUITEM "&Edit Entry",                 IDM_EDIT_ENTRY
         MENUITEM "&Delete Entry",               IDM_DELETE_ENTRY

@@ -858,6 +858,11 @@ Table* CRatingSummaryTable::BuildEmergencyVehicleLoadPosting(std::shared_ptr<WBF
    if (1.0 <= RF3)
    {
       // if RF for Type EV3 is OK, no load posting required
+      //
+      // This is Figure 5 (Posting Value Flowchart) of question 31 in FHWA's "Questions and Answers, Load Rating for the FAST Act's
+      // Emergency Vehicles", Revision R01, March 16, 2018. It doesn't look at EV2 here, and it doesn't have to: the front axles are the same, and
+      // the tandem of EV3 (2 x 31 kip, 4 ft apart) has a larger effect than the axle of EV2 (33.5 kip) unless the loaded length is less than
+      // about 8 ft. The MBE doesn't have the emergency vehicles.
       return nullptr;
    }
 

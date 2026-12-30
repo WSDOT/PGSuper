@@ -119,6 +119,28 @@ bool SpecLibraryEntry::IsEqual(const SpecLibraryEntry& rOther,bool bConsiderName
    return Compare(rOther,vDifferences,bMustRename,true,bConsiderName);
 }
 
+void SpecLibraryEntry::Validate(WBFL::System::ValidationReport& report) const
+{
+   // Not checked, because they aren't used: SI units and the tributary width option with later editions, elastic gains with transformed
+   // section properties, and the concrete strength at the time of loading without the time-step method.
+   const auto edition = GetSpecificationCriteria().GetEdition(); // with "use current", the latest edition of this version of the program
+   const auto method = GetShearCapacityCriteria().CapacityMethod;
+   if (!ShearCapacityCriteria::IsMethodAvailable(method, edition))
+   {
+      const std::_tstring name(WBFL::LRFD::BDSManager::GetEditionAsString(edition));
+      report.AddError(_T("PGS.Criteria.ShearMethodOfEdition"),
+         _T("The project criteria \"") + GetName() + _T("\" uses a method for the shear capacity that isn't available with the ") + name + _T(". Select another method or another edition."),
+         { {_T("project criteria"), GetName()}, {_T("shear method"), static_cast<Int32>(method)}, {_T("edition"), name} });
+   }
+
+   if (GetPrestressLossCriteria().LossMethod == PrestressLossCriteria::LossMethodType::TIME_STEP && GetSectionPropertiesCriteria().SectionPropertyMode != pgsTypes::spmTransformed)
+   {
+      report.AddError(_T("PGS.Criteria.TimeStepNeedsTransformed"),
+         _T("The project criteria \"") + GetName() + _T("\" uses the time-step method for losses with gross section properties. The time-step method can only be used with transformed section properties."),
+         { {_T("project criteria"), GetName()} });
+   }
+}
+
 bool SpecLibraryEntry::Compare(const SpecLibraryEntry& rOther, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool& bMustRename, bool bReturnOnFirstDifference, bool considerName) const
 {
    bMustRename = false;

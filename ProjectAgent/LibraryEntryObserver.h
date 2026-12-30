@@ -96,6 +96,9 @@ public:
    virtual void Update(DuctLibraryEntry& subject,Int32 hint) override;
    virtual void Update(HaulTruckLibraryEntry& subject,Int32 hint) override;
 
+   /// Removes the project agent's items from the Status Center: they can be about an entry as it was before it changed
+   void ClearStatusItems();
+
    // GROUP: ACCESS
    void SetAgent(CProjectAgentImp* pAgent);
 
@@ -108,7 +111,6 @@ protected:
    // GROUP: OPERATIONS
    // GROUP: ACCESS
    // GROUP: INQUIRY
-   void ClearStatusItems();
 
 private:
    // GROUP: DATA MEMBERS

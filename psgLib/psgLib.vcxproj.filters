@@ -252,6 +252,9 @@
     <ClCompile Include="LibraryEditorDoc.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="LibraryEditPart.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="LibraryEditorStatusBar.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -886,6 +889,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\psgLib\LibraryEditorDoc.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Include\psgLib\LibraryEditPart.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="LibraryEditorStatusBar.h">

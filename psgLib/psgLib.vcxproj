@@ -324,6 +324,7 @@
     <ClCompile Include="LibraryDocTemplate.cpp" />
     <ClCompile Include="LibraryEditorChildFrm.cpp" />
     <ClCompile Include="LibraryEditorDoc.cpp" />
+    <ClCompile Include="LibraryEditPart.cpp" />
     <ClCompile Include="LibraryEditorStatusBar.cpp" />
     <ClCompile Include="libraryEditorView.cpp" />
     <ClCompile Include="LibraryEntryConflict.cpp" />
@@ -490,6 +491,7 @@
     <ClInclude Include="..\Include\psgLib\LibraryDocTemplate.h" />
     <ClInclude Include="..\Include\psgLib\LibraryEditorChildFrm.h" />
     <ClInclude Include="..\Include\psgLib\LibraryEditorDoc.h" />
+    <ClInclude Include="..\Include\psgLib\LibraryEditPart.h" />
     <ClInclude Include="..\Include\psgLib\libraryEditorView.h" />
     <ClInclude Include="..\Include\PsgLib\LibraryManager.h" />
     <ClInclude Include="..\Include\psgLib\LiftingCriteria.h" />

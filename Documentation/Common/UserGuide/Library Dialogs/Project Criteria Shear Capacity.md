@@ -4,7 +4,7 @@ Define project criteria for shear capacity analysis.
 
 Shear Capacity
 ---------------
-Select the method for computing shear capacity.
+Select the method for computing shear capacity. The list has the methods that are available with the edition of the LRFD Specifications selected on the General tab. If you change the edition and the selected method isn't available with it, the General method is selected.
 
 Limit net longitudinal strain in the section at the centroid of the tension reinforcement (es) to positive values (LRFD 5.7.3.4.2). When this option is checked, the strain computed by LRFD Equation 5.7.3.4.2-4 (pre-2017: 5.8.3.4.2-4) is taken to be zero if the computed value is negative.
 

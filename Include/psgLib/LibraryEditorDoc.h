@@ -34,8 +34,27 @@
 
 #include <PsgLib\ISupportLibraryManager.h>
 #include <PsgLib\LibraryManager.h>
+#include <PsgLib\LibraryEditPart.h>
 
 #include <EAF\EAFDocument.h>
+
+class CLibraryEditorDoc;
+
+/// The input of a library document: its libraries. Every change to an entry is an edit of it, so it can be undone.
+/// There are no rules about the libraries as a whole: the dialogs check the entries.
+class CEditableLibrary : public WBFL::EAF::EditableInput
+{
+public:
+   CEditableLibrary(CLibraryEditorDoc& document, psgLibraryManager* const& pLibraries) : m_Document(document), m_Libraries(*this, pLibraries) {}
+
+protected:
+   void Validate(WBFL::System::ValidationReport& report) const override {}
+   void FireHeldEvents(const std::vector<const WBFL::EAF::EditPartBase*>& changed) override;
+
+private:
+   CLibraryEditorDoc& m_Document;
+   CLibraryEditPart m_Libraries;
+};
 
 class PSGLIBCLASS CLibraryEditorDoc  : public CEAFDocument , public libISupportLibraryManager
 {
@@ -97,6 +116,12 @@ private:
 
 protected:
    psgLibraryManager m_LibraryManager;
+
+private:
+   psgLibraryManager* const m_pLibraryManager = &m_LibraryManager;
+   CEditableLibrary m_Edits{ *this, m_pLibraryManager }; // after the libraries, whose earlier contents are in the Undo list
+
+protected:
 
    virtual CString GetToolbarSectionName() override;
    virtual void DoIntegrateWithUI(BOOL bIntegrate);

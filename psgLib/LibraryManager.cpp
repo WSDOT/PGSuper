@@ -80,10 +80,7 @@ bool GirderLibrary::NewEntry(LPCTSTR key)
 
          createType = (result == 0 ? GirderLibraryEntry::PRECAST : GirderLibraryEntry::SPLICED);
       }
-      LibItem apentry( new GirderLibraryEntry(createType) );
-      apentry->SetName(key);
-      apentry->SetLibrary(this);
-      m_EntryList.insert(EntryList::value_type(key, apentry));
+      Change(_T("Add"), key, [&] { Insert(key, std::make_shared<GirderLibraryEntry>(createType)); });
       return true;
    }
    else

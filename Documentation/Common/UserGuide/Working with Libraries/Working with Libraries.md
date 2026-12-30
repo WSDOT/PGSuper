@@ -107,6 +107,11 @@ To import Project Entries into your current project:
 
 > NOTE: When importing library entries from an existing file, you might get a message stating that an imported entry conflicts with an existing entry in your project file. This means that an entry exists in the import file that has the same name, but not the same data values, as an entry in your current project. At this point, you have two options: You can elect to import the entry and give it a new name so you can use it later in your project, or you can elect not to import the entry at all.
 
+### Undoing Changes ###
+Every change to a library entry can be undone: creating, copying, renaming, editing, deleting, and importing entries. Select *Edit > Undo* to go back one step and *Edit > Redo* to make the change again. Library changes are in the same list as the other changes to your project. If your project uses the entry, everything that the change did to your project is undone with it. For example, when you undo renaming a girder, the girders in your bridge get the old name back.
+
+> NOTE: A change to an entry that your project uses must be valid for your project. If it isn't, you get a message with the reason and nothing is changed.
+
 Library Entry Conflicts
 -----------------------
 We said earlier that when your project uses a referenced library entry from the Master Library, it is referencing the entry from the current Configuration. If you change the configuration or if you share your project file with someone that is using a different configuration, your project files can still be opened as if the original configuration was available. Your project file contains copies of all the referenced Master Library entries. This makes your project file self-contained and it does not depend on the existence of a particular configuration.

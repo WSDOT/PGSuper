@@ -7767,7 +7767,7 @@ void pgsDesigner2::DesignSlabOffset(std::shared_ptr<IEAFProgress> pProgress) con
          // nearly always passed that check, but it often did not converge.
          //
          // The exposure is worst where the specification check computes the camber with different
-         // section properties than this loop. During design, DesignOverrider
+         // section properties than this loop. During design, UseDesignCriteria
          // (CEngAgentImp::CreateDesignArtifact) changes HaunchAnalysisSectionPropertiesType ==
          // hspDetailedDescription to hspConstFilletDepth and transformed section properties to gross,
          // so the assumed camber doesn't change the composite section properties here. The

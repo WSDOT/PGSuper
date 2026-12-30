@@ -889,6 +889,10 @@ private:
    std::set<std::pair<std::_tstring, std::_tstring>> m_EntriesMissingInFile; ///< library and name of the entries that were missing when the file was opened
 
    // Put back an earlier value of the input, for a rollback, Undo and Redo (EditableProject.cpp)
+   void LibraryEntriesRestored(const std::vector<const WBFL::Library::LibraryEntry*>& entries, bool bIsRollback); // after a rollback, Undo or Redo
+   void UseSpecificationEdition(); // the edition and units of the LRFD specification are global
+   void UseRatingEdition();        // so is the edition of the MBE
+   void ChangeLibraries(const std::_tstring& name, const std::function<void()>& change); // makes a change to library entries an edit of the project
    void RestoreBridge(const CBridgeDescription2& bridge);
    void RestoreSpecification(const ProjectSpecification& specification);
    void RestoreRating(const ProjectRating& rating);
@@ -933,6 +937,10 @@ private:
    // when loading old files and maps the old fixed stage model into the current
    // user defined staging model
    void CreatePrecastGirderBridgeTimelineEvents();
+
+   // Makes the timeline again after an edit. If it is the same as before, its events keep their IDs: an edit that is put back
+   // compares the bridge without the IDs, so it wouldn't put them back.
+   void UpdatePrecastGirderBridgeTimelineEvents();
 
    CPrecastSegmentData* GetSegment(const CSegmentKey& segmentKey);
    const CPrecastSegmentData* GetSegment(const CSegmentKey& segmentKey) const;

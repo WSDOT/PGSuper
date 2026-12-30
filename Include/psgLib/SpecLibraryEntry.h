@@ -28,6 +28,7 @@
 #include <libraryFw\LibraryEntry.h>
 
 #include <System\SubjectT.h>
+#include <System\ValidationReport.h>
 
 #include <type_traits>
 
@@ -182,6 +183,10 @@ public:
    bool Compare(const SpecLibraryEntry& rOther, std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool& bMustRename, bool bReturnOnFirstDifference=false,bool considerName=false) const;
 
    bool IsEqual(const SpecLibraryEntry& rOther,bool bConsiderName=false) const;
+
+   /// Adds the settings that can't be used together to the report. A setting that isn't used because of another one isn't a problem:
+   /// it is kept, so it is there again when the other one is changed back.
+   void Validate(WBFL::System::ValidationReport& report) const;
 
    // Get the icon for this entry
    virtual HICON GetIcon() const;

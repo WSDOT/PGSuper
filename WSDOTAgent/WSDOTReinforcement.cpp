@@ -48,7 +48,7 @@ int CWSDOTReinforcement::GetWSDOTReinforcementDetails(std::shared_ptr<WBFL::EAF:
         return STIRRUP_ERROR_ZONES;
     }
 
-    // Check first zone... it must be 1-1/2" long with 1-1/2" spacing... one space
+    // Check first zone... it must be 1-1/2" long with 1-1/2" spacing... one space. Nothing else is correct (WSDOT)
     WBFL::Materials::Rebar::Size barSize;
     Float64 count, spacing;
     pStirrupGeometry->GetPrimaryVertStirrupBarInfo(segmentKey, 0, &barSize, &count, &spacing);
@@ -64,7 +64,7 @@ int CWSDOTReinforcement::GetWSDOTReinforcementDetails(std::shared_ptr<WBFL::EAF:
         return STIRRUP_ERROR_BARSIZE;
     }
 
-    if (!IsEqual(v, 1.0) && !IsEqual(spacing, WBFL::Units::ConvertToSysUnits(1.5, WBFL::Units::Measure::Inch)))
+    if (!IsEqual(v, 1.0) || !IsEqual(spacing, WBFL::Units::ConvertToSysUnits(1.5, WBFL::Units::Measure::Inch)))
     {
         return STIRRUP_ERROR_STARTZONE;
     }

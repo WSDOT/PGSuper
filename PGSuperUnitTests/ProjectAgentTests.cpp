@@ -45,6 +45,9 @@
 #include <PsgLib/DifferenceItem.h>
 #include <PsgLib/DuctLibraryEntry.h>
 #include <PsgLib/PointLoadData.h>
+#include <PsgLib/SectionPropertiesCriteria.h>
+#include <PsgLib/ShearCapacityCriteria.h>
+#include <PsgLib/SpecificationCriteria.h>
 #include <PsgLib/DistributedLoadData.h>
 #include <PsgLib/MomentLoadData.h>
 #include <PsgLib/PTData.h>
@@ -52,6 +55,7 @@
 #include <PgsExt/GirderDesignArtifact.h>
 #include <PgsExt/IgnoreRangeOfApplicability.h>
 #include <System/XStructuredLoad.h>
+#include <LRFD/MBEManager.h>
 #include <LRFD/StrandPool.h>
 #include <AgentTools.h>
 #include <algorithm>
@@ -395,13 +399,13 @@ namespace PGSuperUnitTests
             std::stringstream original;
             original << stream.rdbuf();
 
-            // The header has the version of the program and the time. The events of a project without time steps are made again each time
+            // The header has the version of the program and the time. The number of the rule set goes up with every new rule. The events of a project without time steps are made again each time
             // it is opened, and get the next numbers that no other bridge of this process has.
             const auto withoutHeader = [](std::string text)
             {
                text = std::regex_replace(text, std::regex("(<TimelineEvent version=\"[0-9]+\">\\s*)<ID>[0-9]+</ID>"), "$1");
                text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
-               return std::regex_replace(text, std::regex("<TimeStamp>[^<]*(</TimeStamp>)?|<Version>[^<]*</Version>|</TimeStamp>"), "");
+               return std::regex_replace(text, std::regex("<TimeStamp>[^<]*(</TimeStamp>)?|<InputRuleSet>[0-9]+</InputRuleSet>|<Version>[^<]*</Version>|</TimeStamp>"), "");
             };
             ProjectSession session(path);
             const auto difference = GetDifference(withoutHeader(original.str()), withoutHeader(GetFile(session)));
@@ -691,7 +695,7 @@ namespace PGSuperUnitTests
                for (GirderIndexType i = 0; i < bridge.GetGirderGroup(g)->GetGirderCount(); i++)
                   bridge.GetGirderGroup(g)->GetGirder(i)->GetSegment(0)->Material.Concrete.Fci = 20000000;
             pBridge->SetBridgeDescription(bridge);
-            Assert::IsTrue(GetFile(again).find("<InputRuleSet>2<") != std::string::npos);
+            Assert::IsTrue(GetFile(again).find("<InputRuleSet>3<") != std::string::npos);
          }
          std::filesystem::remove(path);
       }
@@ -1326,12 +1330,340 @@ namespace PGSuperUnitTests
                auto losses = entry.GetPrestressLossCriteria();
                losses.LossMethod = PrestressLossCriteria::LossMethodType::TIME_STEP;
                entry.SetPrestressLossCriteria(losses);
+               auto properties = entry.GetSectionPropertiesCriteria();
+               properties.SectionPropertyMode = pgsTypes::spmTransformed; // the time-step method needs them
+               entry.SetSectionPropertiesCriteria(properties);
                specs.UpdateEntry(entry, _T("Time step"));
             });
          GET_IFACE2(session.GetBroker(), ISpecification, pSpecification);
          pSpecification->SetSpecification(_T("Time step"));
          Assert::AreEqual(3.0, GetConcrete(session).ACIFitAge);
          Assert::AreEqual(3.0, GetConcrete(session).CEBFIPFitAge);
+      }
+
+      // The library entries are a part of the project's input: a change to one is a step in the Undo list, as any other change
+
+      TEST_METHOD(AnOlderEdit_CanBeUndone_AfterAnEntryIsRenamed)
+      {
+         // The step of the older edit has the bridge with the entry's old name
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         MakeFirstEdit(session);
+         session.GetTxnManager().Clear();
+         GET_IFACE2(session.GetBroker(), IBridgeDescription, pBridge);
+         GET_IFACE2(session.GetBroker(), ILibrary, pLibrary);
+         const auto original = GetFile(session);
+
+         pBridge->SetSpanLength(0, pBridge->GetBridgeDescription()->GetSpan(0)->GetSpanLength() + 0.5);
+         const auto longer = GetFile(session);
+
+         const std::_tstring name(pBridge->GetGirder(CGirderKey(0, 0))->GetGirderName());
+         Assert::IsTrue(pLibrary->GetGirderLibrary().RenameEntry(name.c_str(), _T("Renamed")));
+         const auto renamed = GetFile(session);
+         Assert::AreEqual(std::_tstring(_T("Renamed")), std::_tstring(pBridge->GetGirder(CGirderKey(0, 0))->GetGirderName()));
+         Assert::AreEqual(std::_tstring(_T("Rename library entry ") + name), session.GetTxnManager().UndoName());
+
+         session.GetTxnManager().Undo();
+         Assert::AreEqual(std::wstring(), GetDifference(longer, GetFile(session)));
+         session.GetTxnManager().Undo();
+         Assert::AreEqual(std::wstring(), GetDifference(original, GetFile(session)));
+         Assert::IsFalse(session.GetTxnManager().CanUndo());
+         session.GetTxnManager().Redo();
+         Assert::AreEqual(std::wstring(), GetDifference(longer, GetFile(session)));
+         session.GetTxnManager().Redo();
+         Assert::AreEqual(std::wstring(), GetDifference(renamed, GetFile(session)));
+      }
+
+      TEST_METHOD(EachUsedEntry_IsRenamedInTheProject_AndTheRenameIsUndone)
+      {
+         for (const auto* model : { L"TimeStep.pgs", L"SplicedGirder.spl" })
+         {
+            ProjectSession session(ProjectSession::GetModelFolder() / model);
+            MakeFirstEdit(session);
+            session.GetTxnManager().Clear();
+            GET_IFACE2(session.GetBroker(), ILibrary, pLibrary);
+            auto& libraries = *pLibrary->GetLibraryManager();
+            {
+               GET_IFACE2(session.GetBroker(), ILiveLoads, pLiveLoads); // so a live load entry is used too
+               libraries.GetLiveLoadLibrary()->NewEntry(_T("Test truck"));
+               auto names = pLiveLoads->GetLiveLoadNames(pgsTypes::lltDesign);
+               names.push_back(_T("Test truck"));
+               pLiveLoads->SetLiveLoadNames(pgsTypes::lltDesign, names);
+               session.GetTxnManager().Clear();
+            }
+
+            const auto original = GetFile(session);
+            IndexType nRenamed = 0;
+            for (const auto& use : libraries.GetInUseLibraryEntries())
+            {
+               auto& library = *libraries.FindLibrary(use.LibName.c_str());
+               const auto message = std::wstring(model) + L" " + use.LibName + L" " + use.EntryName;
+               const auto* pEntry = library.FindEntry(use.EntryName.c_str());
+               const auto nUses = pEntry->GetRefCount();
+               Assert::IsTrue(library.RenameEntry(use.EntryName.c_str(), _T("Renamed")), message.c_str());
+               const auto renamed = GetFile(session);
+               // The name of the entry in the library, and at least one use of it. Other libraries can have an entry with the same name
+               const auto count = [](const std::string& text, const std::string& value) { IndexType n = 0; for (auto i = text.find(value); i != std::string::npos; i = text.find(value, i + 1)) n++; return n; };
+               Assert::IsTrue(3 <= count(renamed, ">Renamed<"), (message + L": the project doesn't have the new name").c_str()); // the key, the name and a use
+               for (int i = 0; i < 2; i++)
+               {
+                  session.GetTxnManager().Undo();
+                  Assert::AreEqual(std::wstring(), GetDifference(original, GetFile(session)), message.c_str());
+                  Assert::IsTrue(pEntry == library.FindEntry(use.EntryName.c_str()), message.c_str()); // others have pointers to it
+                  Assert::AreEqual(nUses, pEntry->GetRefCount(), message.c_str());
+                  session.GetTxnManager().Redo();
+                  Assert::AreEqual(std::wstring(), GetDifference(renamed, GetFile(session)), message.c_str());
+                  Assert::AreEqual(nUses, pEntry->GetRefCount(), message.c_str());
+               }
+               session.GetTxnManager().Undo();
+               nRenamed++;
+            }
+            Assert::IsTrue(5 <= nRenamed); // girder, project criteria, rating criteria, traffic barrier, haul truck or duct, live load
+         }
+      }
+
+      TEST_METHOD(AnEditedDuct_IsHeardOf)
+      {
+         // The project heard nothing of its ducts: the results stayed as they were, and a renamed duct wasn't found in the saved file
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         GET_IFACE2(session.GetBroker(), ILibrary, pLibrary);
+         GET_IFACE2(session.GetBroker(), IBridgeDescription, pBridge);
+         GET_IFACE2(session.GetBroker(), IGirderTendonGeometry, pTendons);
+         const CGirderKey girderKey(0, 0);
+         const auto name = pBridge->GetGirder(girderKey)->GetPostTensioning()->GetDuct(0)->Name;
+         const auto diameter = pTendons->GetInsideDiameter(girderKey, 0);
+
+         DuctLibraryEntry duct(*pLibrary->GetDuctEntry(name.c_str()));
+         duct.SetID(1.1 * duct.GetID());
+         duct.SetOD(1.1 * duct.GetOD());
+         Assert::IsTrue(pLibrary->GetDuctLibrary()->UpdateEntry(duct, name.c_str()));
+         Assert::AreEqual(1.1 * diameter, pTendons->GetInsideDiameter(girderKey, 0), 1e-9);
+         session.GetTxnManager().Undo();
+         Assert::AreEqual(diameter, pTendons->GetInsideDiameter(girderKey, 0), 1e-9);
+      }
+
+      TEST_METHOD(NewCopiedEditedAndDeletedEntries_AreUndone)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         MakeFirstEdit(session);
+         session.GetTxnManager().Clear();
+         GET_IFACE2(session.GetBroker(), ILibrary, pLibrary);
+         auto& library = pLibrary->GetConcreteLibrary();
+         const auto original = GetFile(session);
+
+         Assert::IsTrue(library.NewEntry(_T("New")));
+         const auto* pNew = library.FindEntry(_T("New"));
+         ConcreteLibraryEntry values;
+         values.SetFc(12345678);
+         Assert::IsTrue(library.UpdateEntry(values, _T("New")));
+         Assert::IsTrue(library.CloneEntry(_T("New"), _T("Copy")));
+         const auto complete = GetFile(session);
+         Assert::IsTrue(WBFL::Library::ILibrary::EntryRemoveOutcome::Ok == library.RemoveEntry(_T("New")));
+         const auto deleted = GetFile(session);
+
+         auto& transactions = session.GetTxnManager();
+         transactions.Undo();
+         Assert::IsTrue(pNew == library.FindEntry(_T("New"))); // the same object is there again
+         Assert::AreEqual(std::wstring(), GetDifference(complete, GetFile(session)));
+         transactions.Undo();
+         transactions.Undo();
+         transactions.Undo();
+         Assert::IsFalse(transactions.CanUndo());
+         Assert::AreEqual(std::wstring(), GetDifference(original, GetFile(session)));
+         while (transactions.CanRedo()) transactions.Redo();
+         Assert::AreEqual(std::wstring(), GetDifference(deleted, GetFile(session)));
+      }
+
+      TEST_METHOD(AnEditOfAUsedEntry_IsUndoneWithWhatItChangedInTheProject)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         MakeFirstEdit(session);
+         session.GetTxnManager().Clear();
+         GET_IFACE2(session.GetBroker(), ILibrary, pLibrary);
+         GET_IFACE2(session.GetBroker(), ISpecification, pSpecification);
+         GET_IFACE2(session.GetBroker(), IRatingSpecification, pRating);
+         GET_IFACE2(session.GetBroker(), ISectionProperties, pProperties);
+         const auto original = GetFile(session);
+         const auto specName = pSpecification->GetSpecification();
+         const auto mode = pProperties->GetSectionPropertiesMode();
+
+         // the time-step method makes the analysis type "continuous", which is in the project
+         pSpecification->SetAnalysisType(pgsTypes::Simple);
+         const auto simple = GetFile(session);
+         auto* pSpecs = pLibrary->GetSpecLibrary();
+         SpecLibraryEntry spec(*pLibrary->GetSpecEntry(specName.c_str()));
+         auto losses = spec.GetPrestressLossCriteria();
+         losses.LossMethod = PrestressLossCriteria::LossMethodType::TIME_STEP;
+         spec.SetPrestressLossCriteria(losses);
+         auto properties = spec.GetSectionPropertiesCriteria();
+         properties.SectionPropertyMode = mode == pgsTypes::spmGross ? pgsTypes::spmTransformed : pgsTypes::spmGross;
+         spec.SetSectionPropertiesCriteria(properties);
+         Assert::IsTrue(pSpecs->UpdateEntry(spec, specName.c_str()));
+         Assert::IsTrue(pgsTypes::Continuous == pSpecification->GetAnalysisType());
+         Assert::IsFalse(mode == pProperties->GetSectionPropertiesMode());
+
+         session.GetTxnManager().Undo();
+         Assert::AreEqual(std::wstring(), GetDifference(simple, GetFile(session)));
+         Assert::IsTrue(mode == pProperties->GetSectionPropertiesMode()); // the other agents have heard of it
+         while (session.GetTxnManager().CanUndo()) session.GetTxnManager().Undo();
+         Assert::AreEqual(std::wstring(), GetDifference(original, GetFile(session)));
+
+         // The edition of the MBE is global. It wasn't changed when the edition of the selected criteria was
+         const auto ratingName = pRating->GetRatingSpecification();
+         const auto edition = WBFL::LRFD::MBEManager::GetEdition();
+         const auto other = edition == WBFL::LRFD::MBEManager::Edition::FirstEdition2008 ? WBFL::LRFD::MBEManager::Edition::SecondEdition2011 : WBFL::LRFD::MBEManager::Edition::FirstEdition2008;
+         RatingLibraryEntry rating(*pLibrary->GetRatingEntry(ratingName.c_str()));
+         rating.SetSpecificationVersion(other);
+         Assert::IsTrue(pLibrary->GetRatingLibrary()->UpdateEntry(rating, ratingName.c_str()));
+         Assert::IsTrue(other == WBFL::LRFD::MBEManager::GetEdition());
+         session.GetTxnManager().Undo();
+         Assert::IsTrue(edition == WBFL::LRFD::MBEManager::GetEdition());
+      }
+
+      TEST_METHOD(ChangesToEntries_InAnEditThatIsntCommitted_ArePutBack)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         MakeFirstEdit(session);
+         session.GetTxnManager().Clear();
+         GET_IFACE2(session.GetBroker(), IProjectEdit, pEdit);
+         GET_IFACE2(session.GetBroker(), ILibrary, pLibrary);
+         GET_IFACE2(session.GetBroker(), IBridgeDescription, pBridge);
+         auto& library = pLibrary->GetGirderLibrary();
+         const std::_tstring name(pBridge->GetGirder(CGirderKey(0, 0))->GetGirderName());
+         const auto original = GetFile(session);
+         {
+            auto edit = pEdit->Edit(_T("Not committed"));
+            library.CloneEntry(name.c_str(), _T("Copy"));
+            pBridge->SetGirderName(_T("Copy")); // the bridge uses an entry that is going to be taken out of the library
+            library.RenameEntry(name.c_str(), _T("Renamed"));
+         }
+         Assert::AreEqual(std::wstring(), GetDifference(original, GetFile(session)));
+         Assert::IsFalse(library.IsEntry(_T("Copy")));
+         Assert::IsFalse(session.GetTxnManager().CanUndo());
+
+         // the same in one step
+         {
+            auto edit = pEdit->Edit(_T("Use a copy"));
+            library.CloneEntry(name.c_str(), _T("Copy"));
+            pBridge->SetGirderName(_T("Copy"));
+            edit.Commit();
+         }
+         const auto copied = GetFile(session);
+         session.GetTxnManager().Undo();
+         Assert::AreEqual(std::wstring(), GetDifference(original, GetFile(session)));
+         session.GetTxnManager().Redo();
+         Assert::AreEqual(std::wstring(), GetDifference(copied, GetFile(session)));
+      }
+
+      TEST_METHOD(SettingsOfTheProjectCriteria_ThatDontGoTogether_AreRefused)
+      {
+         using Edition = WBFL::LRFD::BDSManager::Edition;
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         MakeFirstEdit(session);
+         session.GetTxnManager().Clear();
+         GET_IFACE2(session.GetBroker(), ILibrary, pLibrary);
+         GET_IFACE2(session.GetBroker(), ISpecification, pSpecification);
+         auto* pSpecs = pLibrary->GetSpecLibrary();
+         const auto name = pSpecification->GetSpecification();
+         const auto original = GetFile(session);
+
+         const auto change = [&](Edition edition, pgsTypes::ShearCapacityMethod method, PrestressLossCriteria::LossMethodType loss, pgsTypes::SectionPropertyMode mode)
+         {
+            SpecLibraryEntry spec(*pLibrary->GetSpecEntry(name.c_str()));
+            auto specification = spec.GetSpecificationCriteria();
+            specification.bUseCurrentSpecification = false;
+            specification.Edition = edition;
+            spec.SetSpecificationCriteria(specification);
+            auto shear = spec.GetShearCapacityCriteria();
+            shear.CapacityMethod = method;
+            spec.SetShearCapacityCriteria(shear);
+            auto losses = spec.GetPrestressLossCriteria();
+            losses.LossMethod = loss;
+            spec.SetPrestressLossCriteria(losses);
+            auto properties = spec.GetSectionPropertiesCriteria();
+            properties.SectionPropertyMode = mode;
+            spec.SetSectionPropertiesCriteria(properties);
+            pSpecs->UpdateEntry(spec, name.c_str());
+         };
+         using Loss = PrestressLossCriteria::LossMethodType;
+
+         Assert::ExpectException<PGS::XInput>([&] { change(Edition::EighthEdition2017, pgsTypes::scmVciVcw, Loss::AASHTO_REFINED, pgsTypes::spmGross); });
+         Assert::ExpectException<PGS::XInput>([&] { change(Edition::NinthEdition2020, pgsTypes::scmBTEquations, Loss::TIME_STEP, pgsTypes::spmGross); });
+         Assert::AreEqual(std::wstring(), GetDifference(original, GetFile(session)));
+         Assert::IsFalse(session.GetTxnManager().CanUndo());
+
+         // both settings are changed in one edit, so the order doesn't matter
+         change(Edition::SeventhEdition2014, pgsTypes::scmVciVcw, Loss::AASHTO_REFINED, pgsTypes::spmGross);
+         change(Edition::NinthEdition2020, pgsTypes::scmBTEquations, Loss::TIME_STEP, pgsTypes::spmTransformed);
+
+         // an entry that isn't used isn't checked until it is selected
+         pSpecs->CloneEntry(name.c_str(), _T("Other"));
+         SpecLibraryEntry other(*pLibrary->GetSpecEntry(_T("Other")));
+         auto properties = other.GetSectionPropertiesCriteria();
+         properties.SectionPropertyMode = pgsTypes::spmGross;
+         other.SetSectionPropertiesCriteria(properties);
+         Assert::IsTrue(pSpecs->UpdateEntry(other, _T("Other")));
+         Assert::ExpectException<PGS::XInput>([&] { pSpecification->SetSpecification(_T("Other")); });
+         Assert::AreEqual(name, pSpecification->GetSpecification());
+      }
+
+      TEST_METHOD(SplicedGirders_NeedTimeStepLosses)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         GET_IFACE2(session.GetBroker(), ILibrary, pLibrary);
+         GET_IFACE2(session.GetBroker(), ISpecification, pSpecification);
+         const auto name = pSpecification->GetSpecification();
+         SpecLibraryEntry spec(*pLibrary->GetSpecEntry(name.c_str()));
+         auto losses = spec.GetPrestressLossCriteria();
+         losses.LossMethod = PrestressLossCriteria::LossMethodType::AASHTO_REFINED;
+         spec.SetPrestressLossCriteria(losses);
+         Assert::ExpectException<PGS::XInput>([&] { pLibrary->GetSpecLibrary()->UpdateEntry(spec, name.c_str()); });
+      }
+
+      TEST_METHOD(ShearMethods_AreThoseOfTheEdition)
+      {
+         using Edition = WBFL::LRFD::BDSManager::Edition;
+         using Methods = std::vector<pgsTypes::ShearCapacityMethod>;
+         Assert::IsTrue(Methods{ pgsTypes::scmBTTables } == ShearCapacityCriteria::GetAvailableMethods(Edition::SecondEdition1998));
+         Assert::IsTrue(Methods{ pgsTypes::scmBTTables, pgsTypes::scmWSDOT2001 } == ShearCapacityCriteria::GetAvailableMethods(Edition::ThirdEdition2004));
+         Assert::IsTrue(Methods{ pgsTypes::scmBTTables, pgsTypes::scmVciVcw, pgsTypes::scmWSDOT2001, pgsTypes::scmWSDOT2007 } == ShearCapacityCriteria::GetAvailableMethods(Edition::FourthEdition2007));
+         Assert::IsTrue(Methods{ pgsTypes::scmBTEquations, pgsTypes::scmVciVcw, pgsTypes::scmBTTables, pgsTypes::scmWSDOT2001 } == ShearCapacityCriteria::GetAvailableMethods(Edition::FourthEditionWith2008Interims));
+         Assert::IsTrue(Methods{ pgsTypes::scmBTEquations, pgsTypes::scmBTTables, pgsTypes::scmWSDOT2001 } == ShearCapacityCriteria::GetAvailableMethods(Edition::EighthEdition2017));
+
+         const auto replacement = ShearCapacityCriteria::GetReplacementMethod;
+         Assert::IsTrue(pgsTypes::scmVciVcw == replacement(pgsTypes::scmVciVcw, Edition::SeventhEdition2014));
+         Assert::IsTrue(pgsTypes::scmBTEquations == replacement(pgsTypes::scmVciVcw, Edition::EighthEdition2017));
+         Assert::IsTrue(pgsTypes::scmBTTables == replacement(pgsTypes::scmVciVcw, Edition::ThirdEdition2004));
+         Assert::IsTrue(pgsTypes::scmWSDOT2001 == replacement(pgsTypes::scmWSDOT2007, Edition::ThirdEdition2004));
+         Assert::IsTrue(pgsTypes::scmBTTables == replacement(pgsTypes::scmWSDOT2007, Edition::SecondEdition1998));
+         Assert::IsTrue(pgsTypes::scmBTEquations == replacement(pgsTypes::scmWSDOT2007, Edition::NinthEdition2020));
+      }
+
+      TEST_METHOD(ADesignWithOtherProjectCriteria_DoesntEditTheProject)
+      {
+         // With transformed section properties, the design is made with a copy of the criteria that has gross properties
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         MakeFirstEdit(session);
+         GET_IFACE2(session.GetBroker(), ILibrary, pLibrary);
+         GET_IFACE2(session.GetBroker(), ISpecification, pSpecification);
+         GET_IFACE2(session.GetBroker(), IArtifact, pArtifacts);
+         const auto name = pSpecification->GetSpecification();
+         SpecLibraryEntry spec(*pLibrary->GetSpecEntry(name.c_str()));
+         auto properties = spec.GetSectionPropertiesCriteria();
+         properties.SectionPropertyMode = pgsTypes::spmTransformed;
+         spec.SetSectionPropertiesCriteria(properties);
+         pLibrary->GetSpecLibrary()->UpdateEntry(spec, name.c_str());
+         session.GetTxnManager().Clear();
+         const auto before = GetFile(session);
+         const auto nEntries = pLibrary->GetSpecLibrary()->GetCount();
+
+         const auto* pDesign = pArtifacts->CreateDesignArtifact(CGirderKey(0, 0), true, sodDefault, cdDesignForMinStrength, sdtNoDesign);
+         const auto notes = pDesign->GetSegmentDesignArtifact(0)->GetDesignNotes();
+         Assert::IsTrue(std::find(notes.begin(), notes.end(), pgsSegmentDesignArtifact::dnTransformedSectionsSetToGross) != notes.end());
+
+         Assert::IsFalse(session.GetTxnManager().CanUndo()); // each design added two steps
+         Assert::AreEqual(nEntries, pLibrary->GetSpecLibrary()->GetCount());
+         Assert::AreEqual(name, pSpecification->GetSpecification());
+         Assert::AreEqual(std::wstring(), GetDifference(before, GetFile(session)));
       }
 
       TEST_METHOD(DifferentSpirals_AreEqualToThemselves)

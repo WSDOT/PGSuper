@@ -100,6 +100,15 @@ CLibraryEditorDoc::~CLibraryEditorDoc()
 {
 }
 
+void CEditableLibrary::FireHeldEvents(const std::vector<const WBFL::EAF::EditPartBase*>& changed)
+{
+   if (!changed.empty())
+   {
+      m_Document.SetModifiedFlag();
+      m_Document.UpdateAllViews(nullptr); // also when the change comes from Undo or Redo
+   }
+}
+
 CString CLibraryEditorDoc::GetToolbarSectionName()
 {
    return CString(_T("LibraryEditor Toolbars"));
@@ -141,6 +150,14 @@ BOOL CLibraryEditorDoc::Init()
    {
       return FALSE;
    }
+
+   GetTransactionManager().SetEditTarget(&m_Edits); // until the document is destroyed: m_Edits leaves the transaction manager then
+   m_LibraryManager.SetChangeHandler([this](const auto& name, const auto& change)
+   {
+      WBFL::EAF::EditScope edit(m_Edits, name);
+      change();
+      edit.Commit();
+   });
 
    if ( FAILED(PGS::Library::BeamFamilyManager::Init(CATID_PGSuperBeamFamily)) )
    {
