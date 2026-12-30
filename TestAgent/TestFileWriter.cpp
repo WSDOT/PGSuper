@@ -160,10 +160,9 @@ static bool IsTxStandardStrands(bool isHarpedDesign, pgsTypes::StrandDefinitionT
    else if (sdtType == pgsTypes::sdtStraightHarped)
    {
       // check if strands entered straight/harped match library order. then standard
-      StrandIndexType tns, tnh;
-      if (pStrandGeometry->ComputeNumPermanentStrands(nperm, segmentKey, &tns, &tnh))
+      if (const auto count = pStrandGeometry->ComputeNumPermanentStrands(nperm, segmentKey))
       {
-         if (tns == ns && tnh == nh)
+         if (count->Straight == ns && count->Harped == nh)
          {
             return true;
          }
@@ -1288,14 +1287,7 @@ int Test_WriteDistributionFactorsToFile (FILE *fp, std::shared_ptr<WBFL::EAF::Br
 
    GET_IFACE2(pBroker, ILiveLoadDistributionFactors, pDfEng);
 
-   Float64 gpM, gpM1, gpM2;  // pos moment
-   Float64 gnM, gnM1, gnM2;  // neg moment, ahead face
-   Float64 gV,  gV1,  gV2;   // shear
-
-   pDfEng->GetDFResultsEx(spanKey,pgsTypes::StrengthI,
-                          &gpM, &gpM1, &gpM2,
-                          &gnM, &gnM1, &gnM2,
-                          &gV,  &gV1,  &gV2);
+   const auto factors = pDfEng->GetDFResults(spanKey,pgsTypes::StrengthI);
 
 	TCHAR	spanNumber[5+1];
 	_stprintf_s(spanNumber, sizeof(spanNumber)/sizeof(TCHAR), _T("%s"), LABEL_SPAN(spanIdx));
@@ -1309,17 +1301,17 @@ int Test_WriteDistributionFactorsToFile (FILE *fp, std::shared_ptr<WBFL::EAF::Br
    workerB.WriteString(spanNumber,_T("Span "),7,5,_T("%5s"));
    workerB.WriteString(beamNumber,_T(" Gdr "),7,5,_T("%5s"));
 
-   workerB.WriteFloat64(gpM, _T(" gpM  "),8,6,_T("%6.3f"));
-   workerB.WriteFloat64(gpM1,_T(" gpM1 "),8,6,_T("%6.3f"));
-   workerB.WriteFloat64(gpM2,_T(" gpM2 "),8,6,_T("%6.3f"));
+   workerB.WriteFloat64(factors.PositiveMoment.Controlling, _T(" gpM  "),8,6,_T("%6.3f"));
+   workerB.WriteFloat64(factors.PositiveMoment.SingleLane,_T(" gpM1 "),8,6,_T("%6.3f"));
+   workerB.WriteFloat64(factors.PositiveMoment.MultipleLanes,_T(" gpM2 "),8,6,_T("%6.3f"));
 
-   workerB.WriteFloat64(gnM, _T(" gnM  "),8,6,_T("%6.2f"));
-   workerB.WriteFloat64(gnM1,_T(" gnM1 "),8,6,_T("%6.2f"));
-   workerB.WriteFloat64(gnM2,_T(" gnM2 "),8,6,_T("%6.2f"));
+   workerB.WriteFloat64(factors.NegativeMoment.Controlling, _T(" gnM  "),8,6,_T("%6.2f"));
+   workerB.WriteFloat64(factors.NegativeMoment.SingleLane,_T(" gnM1 "),8,6,_T("%6.2f"));
+   workerB.WriteFloat64(factors.NegativeMoment.MultipleLanes,_T(" gnM2 "),8,6,_T("%6.2f"));
 
-   workerB.WriteFloat64(gV, _T("  gV  "),8,6,_T("%6.2f"));
-   workerB.WriteFloat64(gV1,_T(" gV1  "),8,6,_T("%6.2f"));
-   workerB.WriteFloat64(gV2,_T(" gV2  "),8,6,_T("%6.2f"));
+   workerB.WriteFloat64(factors.Shear.Controlling, _T("  gV  "),8,6,_T("%6.2f"));
+   workerB.WriteFloat64(factors.Shear.SingleLane,_T(" gV1  "),8,6,_T("%6.2f"));
+   workerB.WriteFloat64(factors.Shear.MultipleLanes,_T(" gV2  "),8,6,_T("%6.2f"));
 
    workerB.WriteToFile(fp);
 

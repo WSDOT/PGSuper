@@ -117,7 +117,9 @@ void CGirderDescPrestressPage::DoDataExchange(CDataExchange* pDX)
 
       if (pDX->m_bSaveAndValidate)
       {
-         pStrandGeometry->ComputeNumPermanentStrands(np, pParent->m_strGirderName.c_str(), &ns, &nh);
+         const auto count = GetPermanentStrandCount(np);
+         ns = count.Straight;
+         nh = count.Harped;
       }
 
       ATLASSERT(pParent->m_pSegment->Strands.IsPjackCalculated(pgsTypes::Straight) == pParent->m_pSegment->Strands.IsPjackCalculated(pgsTypes::Harped)); // should be the same
@@ -958,11 +960,9 @@ void CGirderDescPrestressPage::OnNumHarpedStrandsChanged(NMHDR* pNMHDR, LRESULT*
    StrandIndexType numHarped;
    if (m_CurrStrandDefinitionType==pgsTypes::sdtTotal)
    {
-      StrandIndexType numStraight;
-      bool was_valid = pStrandGeom->ComputeNumPermanentStrands(nStrands,pParent->m_strGirderName.c_str(), &numStraight, &numHarped);
-      ATLASSERT(was_valid); // somehow got invalid number of strands into control
-
-      UpdateStraightHarped(numStraight, numHarped);
+      const auto count = GetPermanentStrandCount(nStrands);
+      numHarped = count.Harped;
+      UpdateStraightHarped(count.Straight, count.Harped);
    }
    else
    {
@@ -1119,13 +1119,8 @@ void CGirderDescPrestressPage::UpdatePjackEditEx(StrandIndexType nStrands, UINT 
             strandType = pgsTypes::Harped;
             if (m_CurrStrandDefinitionType == pgsTypes::sdtTotal)
             {
-               
-               auto pBroker = EAFGetBroker();
-               GET_IFACE2(pBroker, IStrandGeometry, pStrandGeometry);
-
-               StrandIndexType nStraight, nHarped;
-               pStrandGeometry->ComputeNumPermanentStrands(nStrands, pParent->m_strGirderName.c_str(), &nStraight, &nHarped);
-               Pjack = GetMaxPjack(nStraight,pgsTypes::Straight) + GetMaxPjack(nHarped,pgsTypes::Harped);
+               const auto count = GetPermanentStrandCount(nStrands);
+               Pjack = GetMaxPjack(count.Straight,pgsTypes::Straight) + GetMaxPjack(count.Harped,pgsTypes::Harped);
             }
             else
             {
@@ -1611,6 +1606,16 @@ void CGirderDescPrestressPage::OnHelp()
 }
 
 
+PermanentStrandCount CGirderDescPrestressPage::GetPermanentStrandCount(StrandIndexType nPermanent)
+{
+   CGirderDescDlg* pParent = (CGirderDescDlg*)GetParent();
+   auto pBroker = EAFGetBroker();
+   GET_IFACE2(pBroker, IStrandGeometry, pStrandGeometry);
+   const auto count = pStrandGeometry->ComputeNumPermanentStrands(nPermanent, pParent->m_strGirderName.c_str());
+   ATLASSERT(count); // somehow got invalid number of strands into control
+   return count.value_or(PermanentStrandCount{});
+}
+
 StrandIndexType CGirderDescPrestressPage::GetStraightStrandCount()
 {
    StrandIndexType nStraightStrands;
@@ -1624,15 +1629,8 @@ StrandIndexType CGirderDescPrestressPage::GetStraightStrandCount()
          StrandIndexType total_strands;
          CDataExchange DX(this,FALSE);
 	      DDX_Text(&DX, IDC_NUM_HS, total_strands);
-         
-         
-         auto pBroker = EAFGetBroker();
-         GET_IFACE2(pBroker,IStrandGeometry,pStrandGeometry);
 
-         StrandIndexType numStraight, numHarped;
-         pStrandGeometry->ComputeNumPermanentStrands( total_strands, pParent->m_strGirderName.c_str(), &numStraight, &numHarped);
-
-         nStraightStrands = numStraight;
+         nStraightStrands = GetPermanentStrandCount(total_strands).Straight;
       }
       else if (m_CurrStrandDefinitionType == pgsTypes::sdtStraightHarped )
       {
@@ -1671,14 +1669,7 @@ StrandIndexType CGirderDescPrestressPage::GetHarpedStrandCount()
          CDataExchange DX(this,TRUE);
 	      DDX_Text(&DX, IDC_NUM_HS, total_strands);
 
-         
-         auto pBroker = EAFGetBroker();
-         GET_IFACE2(pBroker,IStrandGeometry,pStrandGeometry);
-
-         StrandIndexType numStraight, numHarped;
-         pStrandGeometry->ComputeNumPermanentStrands( total_strands, pParent->m_strGirderName.c_str(), &numStraight, &numHarped);
-
-         nHarpedStrands = numHarped;
+         nHarpedStrands = GetPermanentStrandCount(total_strands).Harped;
       }
       else if (m_CurrStrandDefinitionType == pgsTypes::sdtStraightHarped)
       {
@@ -2225,10 +2216,11 @@ void CGirderDescPrestressPage::OnStrandInputTypeChanged()
       {
          GET_IFACE2(pBroker, IStrandGeometry, pStrandGeometry);
 
-         StrandIndexType newNumStraight, newNumHarped;
-         bool bSuccess = pStrandGeometry->ComputeNumPermanentStrands(num_perm, pParent->m_strGirderName.c_str(), &newNumStraight, &newNumHarped);
+         auto count = pStrandGeometry->ComputeNumPermanentStrands(num_perm, pParent->m_strGirderName.c_str());
 
-         if (!bSuccess && m_CurrStrandDefinitionType == pgsTypes::sdtDirectStrandInput)
+         // The number of strands must be adjusted no matter which type of input it comes from. Separate numbers of straight and
+         // harped strands, for example, can add up to a total that the fill sequence doesn't have.
+         if (!count)
          {
             CString str;
             if (m_CurrStrandDefinitionType == pgsTypes::sdtDirectStrandInput)
@@ -2248,22 +2240,18 @@ void CGirderDescPrestressPage::OnStrandInputTypeChanged()
                return;
             }
 
-            if (!bSuccess)
+            StrandIndexType new_num_perm = pStrandGeometry->GetNextNumPermanentStrands(pParent->m_strGirderName.c_str(), num_perm);
+            if (new_num_perm == INVALID_INDEX)
             {
-               num_perm = pStrandGeometry->GetNextNumPermanentStrands(pParent->m_strGirderName.c_str(), num_perm);
-               if (num_perm == INVALID_INDEX)
+               new_num_perm = pStrandGeometry->GetPreviousNumPermanentStrands(pParent->m_strGirderName.c_str(), num_perm);
+               if (new_num_perm == INVALID_INDEX)
                {
-                  num_perm = pStrandGeometry->GetPreviousNumPermanentStrands(pParent->m_strGirderName.c_str(), num_perm);
-                  ATLASSERT(num_perm != INVALID_INDEX);
-                  if (num_perm == INVALID_INDEX)
-                  {
-                     num_perm = 0;
-                  }
+                  new_num_perm = 0;
                }
             }
+            num_perm = new_num_perm;
 
-            bSuccess = pStrandGeometry->ComputeNumPermanentStrands( num_perm, pParent->m_strGirderName.c_str(), &newNumStraight, &newNumHarped);
-            ATLASSERT(bSuccess);
+            count = pStrandGeometry->ComputeNumPermanentStrands(num_perm, pParent->m_strGirderName.c_str()).value_or(PermanentStrandCount{});
 
             if (m_CurrStrandDefinitionType == pgsTypes::sdtDirectStrandInput)
             {
@@ -2272,10 +2260,10 @@ void CGirderDescPrestressPage::OnStrandInputTypeChanged()
                pParent->m_pSegment->Strands.ClearExtendedStrands();
             }
          }
-         else if (num_straight!=newNumStraight || num_harped!=newNumHarped)
+         else if (num_straight!=count->Straight || num_harped!=count->Harped)
          {
             CString str;
-            str.Format(_T("Current values of %d Straight and %d Harped are not compatible with the girder defintion. For %d Total strands you will have %d Straight and %d Harped. Would you like to proceed?"), num_straight, num_harped, num_perm, newNumStraight, newNumHarped);
+            str.Format(_T("Current values of %d Straight and %d Harped are not compatible with the girder defintion. For %d Total strands you will have %d Straight and %d Harped. Would you like to proceed?"), num_straight, num_harped, num_perm, count->Straight, count->Harped);
             int st = ::AfxMessageBox(str, MB_YESNO | MB_ICONQUESTION );
             if (st==IDNO)
             {
@@ -2313,8 +2301,8 @@ void CGirderDescPrestressPage::OnStrandInputTypeChanged()
          pSpin->SetPos((int)num_perm);
 
          HideControls(1, newStrandDefinitionType); 
-         UpdateStraightHarped(newNumStraight, newNumHarped);
-         UpdateHarpedOffsets(newNumHarped);
+         UpdateStraightHarped(count->Straight, count->Harped);
+         UpdateHarpedOffsets(count->Harped);
       }
       else if  (newStrandDefinitionType == pgsTypes::sdtStraightHarped)
       {
@@ -3266,12 +3254,10 @@ void CGirderDescPrestressPage::GetStrandCount(StrandIndexType* pNs, StrandIndexT
    }
    else if (m_CurrStrandDefinitionType == pgsTypes::sdtTotal)
    {
-      CGirderDescDlg* pParent = (CGirderDescDlg*)GetParent();
-      
-      auto pBroker = EAFGetBroker();
-      GET_IFACE2(pBroker, IStrandGeometry, pStrandGeometry);
       *pNp = GetDlgItemInt(IDC_NUM_HS);
-      pStrandGeometry->ComputeNumPermanentStrands(*pNp, pParent->m_strGirderName.c_str(), pNs, pNh);
+      const auto count = GetPermanentStrandCount(*pNp);
+      *pNs = count.Straight;
+      *pNh = count.Harped;
       *pNt = GetDlgItemInt(IDC_NUM_TEMP);
    }
    else if (m_CurrStrandDefinitionType == pgsTypes::sdtDirectSelection || 

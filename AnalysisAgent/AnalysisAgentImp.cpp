@@ -30,6 +30,7 @@
 #include <pgsExt\AnalysisResult.h>
 #include <PsgLib\PGSExceptions.h>
 
+#include <IFace/Bridge.h>
 #include <IFace\Intervals.h>
 #include <IFace\GirderHandling.h>
 #include <IFace/PointOfInterest.h>
@@ -37,6 +38,7 @@
 #include <WBFLSTL.h>
 #include <MathEx.h>
 #include <Math\MathUtils.h>
+#include <System/Checks.h>
 
 #include <PsgLib\LoadFactors.h>
 #include <PgsExt\GirderModelFactory.h>
@@ -5524,171 +5526,223 @@ void CAnalysisAgentImp::GetLSReaction(IntervalIndexType intervalIdx,pgsTypes::Li
       else
       {
          m_pGirderModelManager->GetReaction(intervalIdx,limitState,pierIdx,girderKey,bat,bIncludeImpact,pMin,pMax);
+         AddRestraintReactions(intervalIdx,limitState,pierIdx,girderKey,bat,pMin,pMax);
       }
    });
 }
 
+void CAnalysisAgentImp::AddRestraintReactions(IntervalIndexType intervalIdx,pgsTypes::LimitState limitState,PierIndexType pierIdx,const CGirderKey& girderKey,pgsTypes::BridgeAnalysisType bat,Float64* pMin,Float64* pMax) const
+{
+   GET_IFACE(ILossParameters,pLossParameters);
+   if ( pLossParameters->GetLossMethod() != PrestressLossCriteria::LossMethodType::TIME_STEP )
+   {
+      return;
+   }
+
+   // the same load factors as for the moments and shears of the limit states
+   Float64 gCRMin, gCRMax, gSHMin, gSHMax, gREMin, gREMax;
+   if ( IsRatingLimitState(limitState) )
+   {
+      GET_IFACE(IRatingSpecification,pRatingSpec);
+      gCRMin = gCRMax = pRatingSpec->GetCreepFactor(limitState);
+      gSHMin = gSHMax = pRatingSpec->GetShrinkageFactor(limitState);
+      gREMin = gREMax = pRatingSpec->GetRelaxationFactor(limitState);
+   }
+   else
+   {
+      GET_IFACE(ILoadFactors,pILoadFactors);
+      const CLoadFactors* pLoadFactors = pILoadFactors->GetLoadFactors();
+      pLoadFactors->GetCR(limitState, &gCRMin, &gCRMax);
+      pLoadFactors->GetSH(limitState, &gSHMin, &gSHMax);
+      pLoadFactors->GetRE(limitState, &gREMin, &gREMax);
+   }
+
+   const Float64 Rcr = GetReaction(girderKey,pierIdx,pgsTypes::stPier,intervalIdx,lcCR,bat,rtCumulative).Fy;
+   const Float64 Rsh = GetReaction(girderKey,pierIdx,pgsTypes::stPier,intervalIdx,lcSH,bat,rtCumulative).Fy;
+   const Float64 Rre = GetReaction(girderKey,pierIdx,pgsTypes::stPier,intervalIdx,lcRE,bat,rtCumulative).Fy;
+
+   *pMin += gCRMin*Rcr + gSHMin*Rsh + gREMin*Rre;
+   *pMax += gCRMax*Rcr + gSHMax*Rsh + gREMax*Rre;
+}
+
 ///////////////////////////////////////////////////////
 // IExternalLoading
-bool CAnalysisAgentImp::CreateLoading(GirderIndexType girderLineIdx,LPCTSTR strLoadingName)
+namespace
 {
-   if ( !m_pSegmentModelManager->CreateLoading(girderLineIdx,strLoadingName) )
+   void ValidateLoadingArguments(const std::shared_ptr<WBFL::EAF::Broker>& pBroker,GirderIndexType girderLineIdx,LPCTSTR strLoadingName)
    {
-      ATLASSERT(false);
-      return false;
+      GET_IFACE2(pBroker,IBridge,pBridge);
+      PRECONDITION_INDEX(girderLineIdx,pBridge->GetGirderlineCount());
+      PRECONDITION_NOT_NULL(strLoadingName);
+      PRECONDITIONX(strLoadingName[0] != _T('\0'),_T("A loading must have a name"));
    }
 
-   if ( !m_pGirderModelManager->CreateLoading(girderLineIdx,strLoadingName) )
+   void ValidateLoadLocation(const std::shared_ptr<WBFL::EAF::Broker>& pBroker,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi)
    {
-      ATLASSERT(false);
-      return false;
+      PRECONDITIONX(poi.GetID() != INVALID_ID,_T("A load must be at a point of interest that IPointOfInterest knows"));
+      GET_IFACE2(pBroker,IIntervals,pIntervals);
+      PRECONDITION_INDEX(intervalIdx,pIntervals->GetIntervalCount());
+      PRECONDITIONX(pIntervals->GetPrestressReleaseInterval(poi.GetSegmentKey()) <= intervalIdx,_T("The segment can't have loads before the prestress is released"));
    }
 
-   return true;
+   void ValidateUniformLoadLocation(const std::shared_ptr<WBFL::EAF::Broker>& pBroker,IntervalIndexType intervalIdx,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2)
+   {
+      ValidateLoadLocation(pBroker,intervalIdx,poi1);
+      ValidateLoadLocation(pBroker,intervalIdx,poi2);
+      PRECONDITIONX(CGirderKey(poi1.GetSegmentKey()) == CGirderKey(poi2.GetSegmentKey()),_T("The load must start and end in the same girder"));
+
+      // The models go from the member of poi1 to the member of poi2. In the wrong order, they would have no load at all.
+      GET_IFACE2(pBroker,IPointOfInterest,pPoi);
+      const Float64 start = pPoi->ConvertPoiToGirderCoordinate(poi1);
+      const Float64 end = pPoi->ConvertPoiToGirderCoordinate(poi2);
+      PRECONDITIONX(start < end,_T("The load must end after it starts"));
+   }
 }
 
-bool CAnalysisAgentImp::AddLoadingToLoadCombination(GirderIndexType girderLineIdx,LPCTSTR strLoadingName,LoadingCombinationType lcCombo)
+void CAnalysisAgentImp::CreateLoading(GirderIndexType girderLineIdx,LPCTSTR strLoadingName)
 {
-   if ( !m_pSegmentModelManager->AddLoadingToLoadCombination(girderLineIdx,strLoadingName,lcCombo) )
-   {
-      return false;
-   }
-
-   if ( !m_pGirderModelManager->AddLoadingToLoadCombination(girderLineIdx,strLoadingName,lcCombo) )
-   {
-      return false;
-   }
-
-   return true;
+   ValidateLoadingArguments(m_pBroker,girderLineIdx,strLoadingName);
+   m_pSegmentModelManager->CreateLoading(girderLineIdx,strLoadingName);
+   m_pGirderModelManager->CreateLoading(girderLineIdx,strLoadingName);
 }
 
-bool CAnalysisAgentImp::CreateConcentratedLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
+void CAnalysisAgentImp::AddLoadingToLoadCombination(GirderIndexType girderLineIdx,LPCTSTR strLoadingName,LoadingCombinationType lcCombo)
+{
+   ValidateLoadingArguments(m_pBroker,girderLineIdx,strLoadingName);
+
+   // The girder models throw before anything changes if the loading wasn't created.
+   // They are first, so the segment models never have something that the girder models refused.
+   m_pGirderModelManager->AddLoadingToLoadCombination(girderLineIdx,strLoadingName,lcCombo);
+   m_pSegmentModelManager->AddLoadingToLoadCombination(girderLineIdx,strLoadingName,lcCombo);
+}
+
+void CAnalysisAgentImp::CreateConcentratedLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
 {
    if ( IsZero(Fx) && IsZero(Fy) && IsZero(Mz) )
    {
       // don't add zero load
-      return true;
+      return;
    }
+
+   ValidateLoadLocation(m_pBroker,intervalIdx,poi);
 
    GET_IFACE(IIntervals,pIntervals);
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
    IntervalIndexType erectionIntervalIdx = pIntervals->GetErectSegmentInterval(segmentKey);
    if ( intervalIdx < erectionIntervalIdx )
    {
-      return m_pSegmentModelManager->CreateConcentratedLoad(intervalIdx,strLoadingName,poi,Fx,Fy,Mz);
+      m_pSegmentModelManager->CreateConcentratedLoad(intervalIdx,strLoadingName,poi,Fx,Fy,Mz);
    }
    else
    {
-      return m_pGirderModelManager->CreateConcentratedLoad(intervalIdx,strLoadingName,poi,Fx,Fy,Mz);
+      m_pGirderModelManager->CreateConcentratedLoad(intervalIdx,strLoadingName,poi,Fx,Fy,Mz);
    }
 }
 
-bool CAnalysisAgentImp::CreateConcentratedLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
+void CAnalysisAgentImp::CreateConcentratedLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
 {
    if ( IsZero(Fx) && IsZero(Fy) && IsZero(Mz) )
    {
       // don't add zero load
-      return true;
+      return;
    }
+
+   ValidateLoadLocation(m_pBroker,intervalIdx,poi);
 
    GET_IFACE(IIntervals,pIntervals);
    const CSegmentKey& segmentKey(poi.GetSegmentKey());
    IntervalIndexType erectionIntervalIdx = pIntervals->GetErectSegmentInterval(segmentKey);
    if ( intervalIdx < erectionIntervalIdx )
    {
-      return m_pSegmentModelManager->CreateConcentratedLoad(intervalIdx,pfType,poi,Fx,Fy,Mz);
+      m_pSegmentModelManager->CreateConcentratedLoad(intervalIdx,pfType,poi,Fx,Fy,Mz);
    }
    else
    {
-      return m_pGirderModelManager->CreateConcentratedLoad(intervalIdx,pfType,poi,Fx,Fy,Mz);
+      m_pGirderModelManager->CreateConcentratedLoad(intervalIdx,pfType,poi,Fx,Fy,Mz);
    }
 }
 
-bool CAnalysisAgentImp::CreateUniformLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
+void CAnalysisAgentImp::CreateUniformLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
 {
    if ( IsZero(wx) && IsZero(wy) )
    {
       // don't add zero load
-      return true;
+      return;
    }
+
+   ValidateUniformLoadLocation(m_pBroker,intervalIdx,poi1,poi2);
 
    GET_IFACE(IIntervals,pIntervals);
    const CSegmentKey& segmentKey(poi1.GetSegmentKey());
    IntervalIndexType erectionIntervalIdx = pIntervals->GetErectSegmentInterval(segmentKey);
    if ( intervalIdx < erectionIntervalIdx )
    {
-      return m_pSegmentModelManager->CreateUniformLoad(intervalIdx,strLoadingName,poi1,poi2,wx,wy);
+      m_pSegmentModelManager->CreateUniformLoad(intervalIdx,strLoadingName,poi1,poi2,wx,wy);
    }
    else
    {
-      return m_pGirderModelManager->CreateUniformLoad(intervalIdx,strLoadingName,poi1,poi2,wx,wy);
+      m_pGirderModelManager->CreateUniformLoad(intervalIdx,strLoadingName,poi1,poi2,wx,wy);
    }
 }
 
-bool CAnalysisAgentImp::CreateUniformLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
+void CAnalysisAgentImp::CreateUniformLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
 {
    if ( IsZero(wx) && IsZero(wy) )
    {
       // don't add zero load
-      return true;
+      return;
    }
+
+   ValidateUniformLoadLocation(m_pBroker,intervalIdx,poi1,poi2);
 
    GET_IFACE(IIntervals,pIntervals);
    const CSegmentKey& segmentKey(poi1.GetSegmentKey());
    IntervalIndexType erectionIntervalIdx = pIntervals->GetErectSegmentInterval(segmentKey);
    if ( intervalIdx < erectionIntervalIdx )
    {
-      return m_pSegmentModelManager->CreateUniformLoad(intervalIdx,pfType,poi1,poi2,wx,wy);
+      m_pSegmentModelManager->CreateUniformLoad(intervalIdx,pfType,poi1,poi2,wx,wy);
    }
    else
    {
-      return m_pGirderModelManager->CreateUniformLoad(intervalIdx,pfType,poi1,poi2,wx,wy);
+      m_pGirderModelManager->CreateUniformLoad(intervalIdx,pfType,poi1,poi2,wx,wy);
    }
 }
 
-bool CAnalysisAgentImp::CreateInitialStrainLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
+void CAnalysisAgentImp::CreateInitialStrainLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
 {
-#if defined _DEBUG
-   // POI's must belong to the same girder
-   const CSegmentKey& segmentKey1(poi1.GetSegmentKey());
-   const CSegmentKey& segmentKey2(poi2.GetSegmentKey());
-   ATLASSERT(segmentKey1.groupIndex  == segmentKey2.groupIndex);
-   ATLASSERT(segmentKey1.girderIndex == segmentKey2.girderIndex);
-#endif
+   ValidateLoadLocation(m_pBroker,intervalIdx,poi1);
+   ValidateLoadLocation(m_pBroker,intervalIdx,poi2);
+   PRECONDITIONX(CGirderKey(poi1.GetSegmentKey()) == CGirderKey(poi2.GetSegmentKey()),_T("The load must start and end in the same girder"));
 
    GET_IFACE(IIntervals,pIntervals);
    const CSegmentKey& segmentKey(poi1.GetSegmentKey());
    IntervalIndexType erectionIntervalIdx = pIntervals->GetErectSegmentInterval(segmentKey);
    if ( intervalIdx < erectionIntervalIdx )
    {
-      return m_pSegmentModelManager->CreateInitialStrainLoad(intervalIdx,strLoadingName,poi1,poi2,e,r);
+      m_pSegmentModelManager->CreateInitialStrainLoad(intervalIdx,strLoadingName,poi1,poi2,e,r);
    }
    else
    {
-      return m_pGirderModelManager->CreateInitialStrainLoad(intervalIdx,strLoadingName,poi1,poi2,e,r);
+      m_pGirderModelManager->CreateInitialStrainLoad(intervalIdx,strLoadingName,poi1,poi2,e,r);
    }
 }
 
-bool CAnalysisAgentImp::CreateInitialStrainLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
+void CAnalysisAgentImp::CreateInitialStrainLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
 {
-#if defined _DEBUG
-   // POI's must belong to the same girder
-   const CSegmentKey& segmentKey1(poi1.GetSegmentKey());
-   const CSegmentKey& segmentKey2(poi2.GetSegmentKey());
-   ATLASSERT(segmentKey1.groupIndex  == segmentKey2.groupIndex);
-   ATLASSERT(segmentKey1.girderIndex == segmentKey2.girderIndex);
-#endif
+   ValidateLoadLocation(m_pBroker,intervalIdx,poi1);
+   ValidateLoadLocation(m_pBroker,intervalIdx,poi2);
+   PRECONDITIONX(CGirderKey(poi1.GetSegmentKey()) == CGirderKey(poi2.GetSegmentKey()),_T("The load must start and end in the same girder"));
 
    GET_IFACE(IIntervals,pIntervals);
    const CSegmentKey& segmentKey(poi1.GetSegmentKey());
    IntervalIndexType erectionIntervalIdx = pIntervals->GetErectSegmentInterval(segmentKey);
    if ( intervalIdx < erectionIntervalIdx )
    {
-      return m_pSegmentModelManager->CreateInitialStrainLoad(intervalIdx,pfType,poi1,poi2,e,r);
+      m_pSegmentModelManager->CreateInitialStrainLoad(intervalIdx,pfType,poi1,poi2,e,r);
    }
    else
    {
-      return m_pGirderModelManager->CreateInitialStrainLoad(intervalIdx,pfType,poi1,poi2,e,r);
+      m_pGirderModelManager->CreateInitialStrainLoad(intervalIdx,pfType,poi1,poi2,e,r);
    }
 }
 
@@ -9851,7 +9905,8 @@ std::vector<REACTION> CAnalysisAgentImp::GetReaction(const CGirderKey& girderKey
                {
                   GET_IFACE(ILosses,pLosses);
                   CString strLoadingName = pLosses->GetRestrainingLoadName(iIdx,comboType - lcCR);
-                  std::vector<REACTION> vReactions = GetReaction(girderKey,vSupports,intervalIdx,strLoadingName,bat,rtIncremental);
+                  // each interval has a restraining loading of its own, which only has a reaction in that interval
+                  std::vector<REACTION> vReactions = GetReaction(girderKey,vSupports,iIdx,strLoadingName,bat,rtIncremental);
                   std::transform(results.cbegin(),results.cend(),vReactions.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
                }
             }
@@ -11603,9 +11658,9 @@ void CAnalysisAgentImp::InitializeAnalysis(const PoiList& vPoi) const
             IntervalIndexType nIntervals = pIntervals->GetIntervalCount();
             for ( IntervalIndexType intervalIdx = 0; intervalIdx < nIntervals; intervalIdx++ ) 
             {
-               VERIFY(const_cast<CAnalysisAgentImp*>(this)->CreateLoading(girderLineIdx,pLosses->GetRestrainingLoadName(intervalIdx,TIMESTEP_CR)));
-               VERIFY(const_cast<CAnalysisAgentImp*>(this)->CreateLoading(girderLineIdx,pLosses->GetRestrainingLoadName(intervalIdx,TIMESTEP_SH)));
-               VERIFY(const_cast<CAnalysisAgentImp*>(this)->CreateLoading(girderLineIdx,pLosses->GetRestrainingLoadName(intervalIdx,TIMESTEP_RE)));
+               const_cast<CAnalysisAgentImp*>(this)->CreateLoading(girderLineIdx,pLosses->GetRestrainingLoadName(intervalIdx,TIMESTEP_CR));
+               const_cast<CAnalysisAgentImp*>(this)->CreateLoading(girderLineIdx,pLosses->GetRestrainingLoadName(intervalIdx,TIMESTEP_SH));
+               const_cast<CAnalysisAgentImp*>(this)->CreateLoading(girderLineIdx,pLosses->GetRestrainingLoadName(intervalIdx,TIMESTEP_RE));
             }
             m_ExternalLoadState.insert(girderLineIdx);
          }

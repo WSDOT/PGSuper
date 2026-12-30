@@ -49,6 +49,7 @@
 #include <PsgLib\ClosureJointData.h>
 
 #include <Math\MathUtils.h>
+#include <System/Checks.h>
 
 #include <pgsExt\AnalysisResult.h>
 
@@ -601,6 +602,13 @@ REACTION CGirderModelManager::GetBearingReaction(IntervalIndexType intervalIdx, 
       return reaction;
    }
 
+   return GetBearingReaction(intervalIdx, CComBSTR(GetLoadGroupName(pfType)), supportID, girderKey, bat, resultsType);
+}
+
+REACTION CGirderModelManager::GetBearingReaction(IntervalIndexType intervalIdx, const CComBSTR& bstrLoadGroup, SupportIDType supportID, const CGirderKey& girderKey, pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const
+{
+   REACTION reaction;
+
    m_LBAMPoi->Clear();
    m_LBAMPoi->Add(supportID);
 
@@ -608,7 +616,6 @@ REACTION CGirderModelManager::GetBearingReaction(IntervalIndexType intervalIdx, 
    CGirderModelData* pModelData = nullptr;
    pModelData = GetGirderModel(GetGirderLineIndex(girderKey), bat);
 
-   CComBSTR bstrLoadGroup(GetLoadGroupName(pfType));
    CComBSTR bstrStage(GetLBAMStageName(intervalIdx));
 
    CComPtr<IResult3Ds> results;
@@ -4971,90 +4978,72 @@ std::vector<Float64> CGirderModelManager::GetSlabDesignMoment(pgsTypes::LimitSta
 
 ///////////////////////////////////
 // IExternalLoading
-bool CGirderModelManager::CreateLoading(GirderIndexType girderLineIdx,LPCTSTR strLoadingName)
+void CGirderModelManager::CreateLoading(GirderIndexType girderLineIdx,LPCTSTR strLoadingName)
 {
    CGirderModelData* pModel = GetGirderModel(girderLineIdx);
-   if ( pModel->m_Model) 
+   for ( ILBAMModel* pLBAM : { pModel->m_Model.p, pModel->m_ContinuousModel.p } )
    {
-      CComPtr<ILoadGroups> loadGroups;
-      pModel->m_Model->get_LoadGroups(&loadGroups);
-      HRESULT hr = AddLoadGroup(loadGroups,CComBSTR(strLoadingName),CComBSTR(strLoadingName));
-      if ( FAILED(hr) )
-      {
-         ATLASSERT(false);
-         return false;
-      }
-   }
+      if ( pLBAM == nullptr ) continue;
 
-   if ( pModel->m_ContinuousModel) 
-   {
       CComPtr<ILoadGroups> loadGroups;
-      pModel->m_ContinuousModel->get_LoadGroups(&loadGroups);
-      HRESULT hr = AddLoadGroup(loadGroups,CComBSTR(strLoadingName),CComBSTR(strLoadingName));
-      if ( FAILED(hr) )
-      {
-         ATLASSERT(false);
-         return false;
-      }
+      pLBAM->get_LoadGroups(&loadGroups);
+      const HRESULT hr = AddLoadGroup(loadGroups,CComBSTR(strLoadingName),CComBSTR(strLoadingName)); // ok if it is there already
+      PRECONDITIONX(SUCCEEDED(hr),(_T("The analysis model can't have the loading ") + std::_tstring(strLoadingName)).c_str());
    }
-
-   return true;
 }
 
-bool CGirderModelManager::AddLoadingToLoadCombination(GirderIndexType girderLineIdx,LPCTSTR strLoadingName,LoadingCombinationType lcCombo)
+void CGirderModelManager::AddLoadingToLoadCombination(GirderIndexType girderLineIdx,LPCTSTR strLoadingName,LoadingCombinationType lcCombo)
 {
    // get the LBAM load case name for the combo type
-   CComBSTR bstrLoadCaseName = GetLoadCaseName(lcCombo);
+   const CComBSTR bstrLoadCaseName = GetLoadCaseName(lcCombo);
 
+   // Check both models before changing either of them
+   std::vector<CComPtr<ILoadCase>> vLoadCases;
    CGirderModelData* pModel = GetGirderModel(girderLineIdx);
+   for ( ILBAMModel* pLBAM : { pModel->m_Model.p, pModel->m_ContinuousModel.p } )
+   {
+      if ( pLBAM == nullptr ) continue;
 
-   if ( pModel->m_Model )
-   { 
-      // simple span model
+      ValidateLoading(pLBAM,strLoadingName);
+
       CComPtr<ILoadCases> load_cases;
-      pModel->m_Model->get_LoadCases(&load_cases);
+      pLBAM->get_LoadCases(&load_cases);
 
+      // The load combinations are made with the model (see ApplyLoadCombinations), completely or not at all. There are no invalid
+      // ones. The models don't make CR, SH, RE and PS if it isn't a time-step analysis, so there is nothing to add the loading to.
       CComPtr<ILoadCase> load_case;
-      if ( FAILED(load_cases->Find(bstrLoadCaseName, &load_case)) )
-      {
-         ATLASSERT(false);
-         return false;
-      }
-
-      if ( FAILED(load_case->AddLoadGroup(CComBSTR(strLoadingName))) )
-      {
-         ATLASSERT(false);
-         return false;
-      }
+      load_cases->Find(bstrLoadCaseName,&load_case);
+      PRECONDITION_NOT_NULL(load_case);
+      vLoadCases.push_back(load_case);
    }
 
-
-   if ( pModel->m_ContinuousModel )
-   { 
-      // simple span model
-      CComPtr<ILoadCases> load_cases;
-      pModel->m_ContinuousModel->get_LoadCases(&load_cases);
-
-      CComPtr<ILoadCase> load_case;
-      if ( FAILED(load_cases->Find(bstrLoadCaseName, &load_case)) )
-      {
-         ATLASSERT(false);
-         return false;
-      }
-
-      if ( FAILED(load_case->AddLoadGroup(CComBSTR(strLoadingName))) )
-      {
-         ATLASSERT(false);
-         return false;
-      }
+   for ( auto& load_case : vLoadCases )
+   {
+      const HRESULT hr = load_case->AddLoadGroup(CComBSTR(strLoadingName));
+      PRECONDITIONX(SUCCEEDED(hr),(_T("The load combination can't have the loading ") + std::_tstring(strLoadingName)).c_str());
    }
-
-   return false;
 }
 
-bool CGirderModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
+void CGirderModelManager::ValidatePointOfInterest(CGirderModelData* pModelData,const pgsPointOfInterest& poi) const
+{
+   if ( pModelData->PoiMap.GetModelPoi(poi) == INVALID_ID )
+   {
+      AddPointOfInterest(pModelData,poi);
+   }
+}
+
+void CGirderModelManager::ValidateLoading(ILBAMModel* pModel,LPCTSTR strLoadingName)
+{
+   CComPtr<ILoadGroups> loadGroups;
+   pModel->get_LoadGroups(&loadGroups);
+   CComPtr<ILoadGroup> loadGroup;
+   PRECONDITIONX(SUCCEEDED(loadGroups->Find(CComBSTR(strLoadingName),&loadGroup)),(_T("The loading must be created before it is used: ") + std::_tstring(strLoadingName)).c_str());
+}
+
+void CGirderModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
 {
    CGirderModelData* pModel = GetGirderModel(GetGirderLineIndex(poi.GetSegmentKey()));
+   ValidatePointOfInterest(pModel,poi);
 
    if ( pModel->m_Model )
    {
@@ -5065,13 +5054,12 @@ bool CGirderModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,L
    {
       CreateConcentratedLoad(pModel->m_ContinuousModel,pModel->PoiMap,intervalIdx,strLoadingName,poi,Fx,Fy,Mz);
    }
-
-   return true;
 }
 
-bool CGirderModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
+void CGirderModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
 {
    CGirderModelData* pModel = GetGirderModel(GetGirderLineIndex(poi.GetSegmentKey()));
+   ValidatePointOfInterest(pModel,poi);
 
    if ( pModel->m_Model )
    {
@@ -5082,13 +5070,13 @@ bool CGirderModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,p
    {
       CreateConcentratedLoad(pModel->m_ContinuousModel,pModel->PoiMap,intervalIdx,pfType,poi,Fx,Fy,Mz);
    }
-
-   return true;
 }
 
-bool CGirderModelManager::CreateUniformLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
+void CGirderModelManager::CreateUniformLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
 {
    CGirderModelData* pModel = GetGirderModel(GetGirderLineIndex(poi1.GetSegmentKey()));
+   ValidatePointOfInterest(pModel,poi1);
+   ValidatePointOfInterest(pModel,poi2);
 
    if ( pModel->m_Model )
    {
@@ -5099,13 +5087,13 @@ bool CGirderModelManager::CreateUniformLoad(IntervalIndexType intervalIdx,LPCTST
    {
       CreateUniformLoad(pModel->m_ContinuousModel,pModel->PoiMap,intervalIdx,strLoadingName,poi1,poi2,wx,wy);
    }
-
-   return true;
 }
 
-bool CGirderModelManager::CreateUniformLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
+void CGirderModelManager::CreateUniformLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
 {
    CGirderModelData* pModel = GetGirderModel(GetGirderLineIndex(poi1.GetSegmentKey()));
+   ValidatePointOfInterest(pModel,poi1);
+   ValidatePointOfInterest(pModel,poi2);
 
    if ( pModel->m_Model )
    {
@@ -5116,13 +5104,13 @@ bool CGirderModelManager::CreateUniformLoad(IntervalIndexType intervalIdx,pgsTyp
    {
       CreateUniformLoad(pModel->m_ContinuousModel,pModel->PoiMap,intervalIdx,pfType,poi1,poi2,wx,wy);
    }
-
-   return true;
 }
 
-bool CGirderModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
+void CGirderModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
 {
    CGirderModelData* pModel = GetGirderModel(GetGirderLineIndex(poi1.GetSegmentKey()));
+   ValidatePointOfInterest(pModel,poi1);
+   ValidatePointOfInterest(pModel,poi2);
 
    if ( pModel->m_Model )
    {
@@ -5133,13 +5121,13 @@ bool CGirderModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx,
    {
       CreateInitialStrainLoad(pModel->m_ContinuousModel,pModel->PoiMap,intervalIdx,strLoadingName,poi1,poi2,e,r);
    }
-
-   return true;
 }
 
-bool CGirderModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
+void CGirderModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
 {
    CGirderModelData* pModel = GetGirderModel(GetGirderLineIndex(poi1.GetSegmentKey()));
+   ValidatePointOfInterest(pModel,poi1);
+   ValidatePointOfInterest(pModel,poi2);
 
    if ( pModel->m_Model )
    {
@@ -5150,8 +5138,6 @@ bool CGirderModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx,
    {
       CreateInitialStrainLoad(pModel->m_ContinuousModel,pModel->PoiMap,intervalIdx,pfType,poi1,poi2,e,r);
    }
-
-   return true;
 }
 
 std::vector<Float64> CGirderModelManager::GetAxial(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const PoiList& vPoi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const
@@ -17188,17 +17174,22 @@ void CGirderModelManager::GetLBAM(CGirderModelData* pModelData,pgsTypes::BridgeA
    }
 }
 
-bool CGirderModelManager::CreateConcentratedLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
+// A load that the LBAM refuses would be missing from the results
+#define VERIFY_LOAD(add) PRECONDITIONX(SUCCEEDED(add),_T("The analysis model refused the load"))
+
+void CGirderModelManager::CreateConcentratedLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
 {
    USES_CONVERSION;
-   return CreateConcentratedLoad(pModel,poiMap,intervalIdx,OLE2T(m_ProductLoadMap.GetGroupLoadName(pfType)),poi,Fx,Fy,Mz);
+   CreateConcentratedLoad(pModel,poiMap,intervalIdx,OLE2T(m_ProductLoadMap.GetGroupLoadName(pfType)),poi,Fx,Fy,Mz);
 }
 
-bool CGirderModelManager::CreateConcentratedLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
+void CGirderModelManager::CreateConcentratedLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
 {
+   ValidateLoading(pModel,strLoadingName);
+
    CComBSTR bstrStage( GetLBAMStageName(intervalIdx) );
    PoiIDType lbamPoiID = poiMap.GetModelPoi(poi);
-   ATLASSERT(lbamPoiID != INVALID_ID);
+   PRECONDITION(lbamPoiID != INVALID_ID);
 
    CComPtr<IPOIs> pois;
    pModel->get_POIs(&pois);
@@ -17227,25 +17218,25 @@ bool CGirderModelManager::CreateConcentratedLoad(ILBAMModel* pModel,const pgsPoi
    ptLoad->put_Fy(Fy);
    ptLoad->put_Mz(Mz);
 
-   pointLoads->Add(bstrStage,CComBSTR(strLoadingName),ptLoad,&ptLoadItem);
-
-   return true;
+   VERIFY_LOAD(pointLoads->Add(bstrStage,CComBSTR(strLoadingName),ptLoad,&ptLoadItem));
 }
 
-bool CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
+void CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
 {
    USES_CONVERSION;
-   return CreateUniformLoad(pModel,poiMap,intervalIdx,OLE2T(m_ProductLoadMap.GetGroupLoadName(pfType)),poi1,poi2,wx,wy);
+   CreateUniformLoad(pModel,poiMap,intervalIdx,OLE2T(m_ProductLoadMap.GetGroupLoadName(pfType)),poi1,poi2,wx,wy);
 }
 
-bool CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
+void CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
 {
+   ValidateLoading(pModel,strLoadingName);
+
    CComBSTR bstrStage( GetLBAMStageName(intervalIdx) );
    PoiIDType lbamPoiID1 = poiMap.GetModelPoi(poi1);
-   ATLASSERT(lbamPoiID1 != INVALID_ID);
+   PRECONDITION(lbamPoiID1 != INVALID_ID);
 
    PoiIDType lbamPoiID2 = poiMap.GetModelPoi(poi2);
-   ATLASSERT(lbamPoiID2 != INVALID_ID);
+   PRECONDITION(lbamPoiID2 != INVALID_ID);
 
    CComPtr<IPOIs> pois;
    pModel->get_POIs(&pois);
@@ -17306,7 +17297,7 @@ bool CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& 
                   distLoad->put_EndLocation(length1);
                   distLoad->put_WStart(wx);
                   distLoad->put_WEnd(wx);
-                  distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem);
+                  VERIFY_LOAD(distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem));
                }
 
                if ( !IsZero(wy) )
@@ -17322,7 +17313,7 @@ bool CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& 
                   distLoad->put_EndLocation(length1);
                   distLoad->put_WStart(wy);
                   distLoad->put_WEnd(wy);
-                  distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem);
+                  VERIFY_LOAD(distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem));
                }
             }
          }
@@ -17344,7 +17335,7 @@ bool CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& 
                   distLoad->put_EndLocation(location2);
                   distLoad->put_WStart(wx);
                   distLoad->put_WEnd(wx);
-                  distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem);
+                  VERIFY_LOAD(distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem));
                }
 
                if ( !IsZero(wy) )
@@ -17360,7 +17351,7 @@ bool CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& 
                   distLoad->put_EndLocation(location2);
                   distLoad->put_WStart(wy);
                   distLoad->put_WEnd(wy);
-                  distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem);
+                  VERIFY_LOAD(distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem));
                }
             }
          }
@@ -17382,7 +17373,7 @@ bool CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& 
                distLoad->put_EndLocation(-1.0);
                distLoad->put_WStart(wx);
                distLoad->put_WEnd(wx);
-               distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem);
+               VERIFY_LOAD(distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem));
             }
 
             if ( !IsZero(wy) )
@@ -17398,7 +17389,7 @@ bool CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& 
                distLoad->put_EndLocation(-1.0);
                distLoad->put_WStart(wy);
                distLoad->put_WEnd(wy);
-               distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem);
+               VERIFY_LOAD(distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem));
             }
          }
       } // next id
@@ -17419,7 +17410,7 @@ bool CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& 
          distLoad->put_EndLocation(location2);
          distLoad->put_WStart(wx);
          distLoad->put_WEnd(wx);
-         distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem);
+         VERIFY_LOAD(distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem));
       }
 
       if ( !IsZero(wy) )
@@ -17435,27 +17426,27 @@ bool CGirderModelManager::CreateUniformLoad(ILBAMModel* pModel,const pgsPoiMap& 
          distLoad->put_EndLocation(location2);
          distLoad->put_WStart(wy);
          distLoad->put_WEnd(wy);
-         distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem);
+         VERIFY_LOAD(distributedLoads->Add(bstrStage,CComBSTR(strLoadingName),distLoad,&distLoadItem));
       }
    }
-
-   return true;
 }
 
-bool CGirderModelManager::CreateInitialStrainLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
+void CGirderModelManager::CreateInitialStrainLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
 {
    USES_CONVERSION;
-   return CreateInitialStrainLoad(pModel,poiMap,intervalIdx,OLE2T(m_ProductLoadMap.GetGroupLoadName(pfType)),poi1,poi2,e,r);
+   CreateInitialStrainLoad(pModel,poiMap,intervalIdx,OLE2T(m_ProductLoadMap.GetGroupLoadName(pfType)),poi1,poi2,e,r);
 }
 
-bool CGirderModelManager::CreateInitialStrainLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
+void CGirderModelManager::CreateInitialStrainLoad(ILBAMModel* pModel,const pgsPoiMap& poiMap,IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
 {
+   ValidateLoading(pModel,strLoadingName);
+
    CComBSTR bstrStage( GetLBAMStageName(intervalIdx) );
    PoiIDType lbamPoiID1 = poiMap.GetModelPoi(poi1);
-   ATLASSERT(lbamPoiID1 != INVALID_ID);
+   PRECONDITION(lbamPoiID1 != INVALID_ID);
 
    PoiIDType lbamPoiID2 = poiMap.GetModelPoi(poi2);
-   ATLASSERT(lbamPoiID2 != INVALID_ID);
+   PRECONDITION(lbamPoiID2 != INVALID_ID);
 
    CComPtr<IPOIs> pois;
    pModel->get_POIs(&pois);
@@ -17512,7 +17503,7 @@ bool CGirderModelManager::CreateInitialStrainLoad(ILBAMModel* pModel,const pgsPo
                strainLoad->put_EndLocation(length1);
                strainLoad->put_AxialStrain(e);
                strainLoad->put_CurvatureStrain(r);
-               strainLoads->Add(bstrStage,CComBSTR(strLoadingName),strainLoad,&strainLoadItem);
+               VERIFY_LOAD(strainLoads->Add(bstrStage,CComBSTR(strLoadingName),strainLoad,&strainLoadItem));
             }
          }
          else if ( id == mbrID2 )
@@ -17529,7 +17520,7 @@ bool CGirderModelManager::CreateInitialStrainLoad(ILBAMModel* pModel,const pgsPo
                strainLoad->put_EndLocation(location2);
                strainLoad->put_AxialStrain(e);
                strainLoad->put_CurvatureStrain(r);
-               strainLoads->Add(bstrStage,CComBSTR(strLoadingName),strainLoad,&strainLoadItem);
+               VERIFY_LOAD(strainLoads->Add(bstrStage,CComBSTR(strLoadingName),strainLoad,&strainLoadItem));
             }
          }
          else
@@ -17546,7 +17537,7 @@ bool CGirderModelManager::CreateInitialStrainLoad(ILBAMModel* pModel,const pgsPo
             strainLoad->put_EndLocation(-1);
             strainLoad->put_AxialStrain(e);
             strainLoad->put_CurvatureStrain(r);
-            strainLoads->Add(bstrStage,CComBSTR(strLoadingName),strainLoad,&strainLoadItem);
+            VERIFY_LOAD(strainLoads->Add(bstrStage,CComBSTR(strLoadingName),strainLoad,&strainLoadItem));
          }
       }
    }
@@ -17563,11 +17554,11 @@ bool CGirderModelManager::CreateInitialStrainLoad(ILBAMModel* pModel,const pgsPo
       strainLoad->put_AxialStrain(e);
       strainLoad->put_CurvatureStrain(r);
 
-      strainLoads->Add(bstrStage,CComBSTR(strLoadingName),strainLoad,&strainLoadItem);
+      VERIFY_LOAD(strainLoads->Add(bstrStage,CComBSTR(strLoadingName),strainLoad,&strainLoadItem));
    }
-
-   return true;
 }
+
+#undef VERIFY_LOAD
 
 void CGirderModelManager::ConfigureLBAMPoisForReactions(const CGirderKey& girderKey,SupportIndexType supportIdx,pgsTypes::SupportType supportType) const
 {

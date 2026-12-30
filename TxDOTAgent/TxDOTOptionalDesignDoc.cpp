@@ -25,6 +25,7 @@
 #include "stdafx.h"
 #include <System\Logger.h>
 #include "resource.h"
+#include <System/Checks.h>
 
 #include <BridgeLink.h>
 #include "..\PGSuperAppPlugin\PGSuperDocBase.h" // for PGSUPER_DOCUMENT_ROOT_NODE_VERSION
@@ -1505,13 +1506,12 @@ void CTxDOTOptionalDesignDoc::SetGirderData(CTxDOTOptionalDesignGirderData* pOdG
       StrandIndexType ntot = pOdGirderData->GetStrandCount();
 
       // We still must compute num straight/harped to appease pgsuper
-      StrandIndexType ns, nh;
-      bool st = pGdrEntry->GetPermStrandDistribution(ntot, &ns, &nh);
-      ASSERT(st);
+      const auto count = pGdrEntry->GetPermStrandDistribution(ntot);
+      PRECONDITION_FOUND(count, ntot); // the input only offers totals that the girder can have
 
       strands.SetStrandCount(pgsTypes::Permanent, ntot);
-      strands.SetStrandCount(pgsTypes::Straight,  ns);
-      strands.SetStrandCount(pgsTypes::Harped,    nh);
+      strands.SetStrandCount(pgsTypes::Straight,  count->Straight);
+      strands.SetStrandCount(pgsTypes::Harped,    count->Harped);
 
       strands.SetHarpStrandOffsetMeasurementAtEnd(hsoTOP2BOTTOM);
       strands.SetHarpStrandOffsetAtEnd(pgsTypes::metStart,pOdGirderData->GetStrandTo());

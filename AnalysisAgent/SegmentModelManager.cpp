@@ -27,6 +27,7 @@
 
 #include <FEA2D/XFEA2D.h>
 #include <System\FileStream.h>
+#include <System/Checks.h>
 #include <System\Logger.h>
 #include <System\StructuredSaveXml.h>
 
@@ -1522,7 +1523,7 @@ void CSegmentModelManager::GetStress(IntervalIndexType intervalIdx,pgsTypes::Lim
 
 ///////////////////////////
 // IExternalLoading
-bool CSegmentModelManager::CreateLoading(GirderIndexType girderLineIdx,LPCTSTR strLoadingName)
+void CSegmentModelManager::CreateLoading(GirderIndexType girderLineIdx,LPCTSTR strLoadingName)
 {
    GET_IFACE2(GetBroker(),IBridgeDescription, pIBridgeDesc);
    GET_IFACE2(GetBroker(),IBridge, pBridge);
@@ -1556,6 +1557,9 @@ bool CSegmentModelManager::CreateLoading(GirderIndexType girderLineIdx,LPCTSTR s
                pModelData = GetHaulingModel(segmentKey);
             }
 
+            // If the loading is there already, a second one would take the ID of the next new loading
+            if (pModelData->ExternalLoadMap.find(strLoadingName) != pModelData->ExternalLoadMap.end()) continue;
+
             LoadCaseIDType lcid = GetFirstExternalLoadCaseID() + pModelData->ExternalLoadMap.size();
 
             pModelData->Model->CreateLoading(lcid);
@@ -1564,11 +1568,9 @@ bool CSegmentModelManager::CreateLoading(GirderIndexType girderLineIdx,LPCTSTR s
          }
       } // next segment
    } // next group
-
-   return true;
 }
 
-bool CSegmentModelManager::AddLoadingToLoadCombination(GirderIndexType girderLineIdx, LPCTSTR strLoadingName, LoadingCombinationType comboType)
+void CSegmentModelManager::AddLoadingToLoadCombination(GirderIndexType girderLineIdx, LPCTSTR strLoadingName, LoadingCombinationType comboType)
 {
    GET_IFACE2(GetBroker(), IBridge, pBridge);
    std::vector<CGirderKey> vGirderKeys;
@@ -1578,48 +1580,46 @@ bool CSegmentModelManager::AddLoadingToLoadCombination(GirderIndexType girderLin
       auto& loadCombinationMap(GetLoadCombinationMap(girderKey));
       loadCombinationMap.insert(std::make_pair(comboType,strLoadingName));
    }
-   return true;
 }
 
-bool CSegmentModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
+void CSegmentModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
 {
    LoadCaseIDType lcid = GetLoadCaseID(pfType);
-   return CreateConcentratedLoad(intervalIdx,lcid,poi,Fx,Fy,Mz);
+   CreateConcentratedLoad(intervalIdx,lcid,poi,Fx,Fy,Mz);
 }
 
-bool CSegmentModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
+void CSegmentModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
 {
    CSegmentModelData* pModelData = GetSegmentModel(poi.GetSegmentKey(), intervalIdx);
    LoadCaseIDType lcid = GetLoadCaseID(pModelData,strLoadingName);
-   return CreateConcentratedLoad(intervalIdx,lcid,poi,Fx,Fy,Mz);
+   CreateConcentratedLoad(intervalIdx,lcid,poi,Fx,Fy,Mz);
 }
 
-bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
+void CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
 {
    LoadCaseIDType lcid = GetLoadCaseID(pfType);
-   return CreateUniformLoad(intervalIdx,lcid,poi1,poi2,wx,wy);
+   CreateUniformLoad(intervalIdx,lcid,poi1,poi2,wx,wy);
 }
 
-bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
+void CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
+{
+   CSegmentModelData* pModelData = GetSegmentModel(poi1.GetSegmentKey(), intervalIdx);
+   LoadCaseIDType lcid = GetLoadCaseID(pModelData,strLoadingName);
+   CreateUniformLoad(intervalIdx,lcid,poi1,poi2,wx,wy);
+}
+
+void CSegmentModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
+{
+   LoadCaseIDType lcid = GetLoadCaseID(pfType);
+   CreateInitialStrainLoad(intervalIdx,lcid,poi1,poi2,e,r);
+}
+
+void CSegmentModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
 {
    ATLASSERT(poi1.GetSegmentKey().IsEqual(poi2.GetSegmentKey()));
    CSegmentModelData* pModelData = GetSegmentModel(poi1.GetSegmentKey(), intervalIdx);
    LoadCaseIDType lcid = GetLoadCaseID(pModelData,strLoadingName);
-   return CreateUniformLoad(intervalIdx,lcid,poi1,poi2,wx,wy);
-}
-
-bool CSegmentModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
-{
-   LoadCaseIDType lcid = GetLoadCaseID(pfType);
-   return CreateInitialStrainLoad(intervalIdx,lcid,poi1,poi2,e,r);
-}
-
-bool CSegmentModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
-{
-   ATLASSERT(poi1.GetSegmentKey().IsEqual(poi2.GetSegmentKey()));
-   CSegmentModelData* pModelData = GetSegmentModel(poi1.GetSegmentKey(), intervalIdx);
-   LoadCaseIDType lcid = GetLoadCaseID(pModelData,strLoadingName);
-   return CreateInitialStrainLoad(intervalIdx,lcid,poi1,poi2,e,r);
+   CreateInitialStrainLoad(intervalIdx,lcid,poi1,poi2,e,r);
 }
 
 std::vector<Float64> CSegmentModelManager::GetAxial(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const PoiList& vPoi,ResultsType resultsType) const
@@ -3162,12 +3162,7 @@ LoadCaseIDType CSegmentModelManager::GetLoadCaseID(CSegmentModelData* pModelData
    }
 
    auto found(pModelData->ExternalLoadMap.find(strLoadingName));
-   if ( found == pModelData->ExternalLoadMap.end() )
-   {
-      // the loading wasn't found... did you forget to create it?
-      ATLASSERT(false);
-      return INVALID_ID;
-   }
+   PRECONDITIONX(found != pModelData->ExternalLoadMap.end(),(_T("The loading must be created before it is used: ") + std::_tstring(strLoadingName)).c_str());
 
    LoadCaseIDType lcid = found->second;
    return lcid;
@@ -3251,16 +3246,13 @@ void CSegmentModelManager::AddLoading(CSegmentModelData& model_data,pgsTypes::Pr
 }
 
 
-bool CSegmentModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx, LoadCaseIDType lcid,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
+void CSegmentModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx, LoadCaseIDType lcid,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz)
 {
    CSegmentModelData* pModelData = GetSegmentModel(poi.GetSegmentKey(),intervalIdx);
+   PRECONDITIONX(pModelData != nullptr,_T("The segment has no model in this interval"));
 
    WBFL::FEA2D::Loading* loading = pModelData->Model->FindLoading(lcid);
-   if ( loading == nullptr )
-   {
-      ATLASSERT(false);
-      return false;
-   }
+   PRECONDITION_FOUND(loading,lcid);
 
    MemberIDType mbrID;
    Float64 location;
@@ -3270,11 +3262,9 @@ bool CSegmentModelManager::CreateConcentratedLoad(IntervalIndexType intervalIdx,
    LoadIDType loadID = (LoadIDType)(loading->GetPointLoadCount());
 
    loading->CreatePointLoad(loadID,mbrID,location,Fx,Fy,Mz,WBFL::FEA2D::LoadOrientation::Global);
-
-   return true;
 }
 
-bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx, LoadCaseIDType lcid,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
+void CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx, LoadCaseIDType lcid,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy)
 {
    // must loop over the range of segments that this loading is applied to
    const CSegmentKey& segmentKey1(poi1.GetSegmentKey());
@@ -3294,8 +3284,10 @@ bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx, Load
 
       // get the model for this segment
       CSegmentModelData* pModelData = GetSegmentModel(segmentKey,intervalIdx);
+      PRECONDITIONX(pModelData != nullptr,_T("The segment has no model in this interval"));
 
       WBFL::FEA2D::Loading* loading = pModelData->Model->FindLoading(lcid);
+      PRECONDITION_FOUND(loading,lcid);
 
       // use the loading index as its ID
       LoadIDType loadID = (LoadIDType)loading->GetDistributedLoadCount();
@@ -3418,16 +3410,14 @@ bool CSegmentModelManager::CreateUniformLoad(IntervalIndexType intervalIdx, Load
          }
       }
    } // next segment
-
-   return true;
 }
 
-bool CSegmentModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx, LoadCaseIDType lcid,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
+void CSegmentModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx, LoadCaseIDType lcid,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
 {
    if ( poi1.AtSamePlace(poi2) )
    {
       // POI's are at the same point, there is no need to add a loading that has no effect
-      return true;
+      return;
    }
 
    // must loop over the range of segments that this loading is applied to
@@ -3444,8 +3434,10 @@ bool CSegmentModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx
 
       // get the model for this segment
       CSegmentModelData* pModelData = GetSegmentModel(segmentKey,intervalIdx);
+      PRECONDITIONX(pModelData != nullptr,_T("The segment has no model in this interval"));
 
       WBFL::FEA2D::Loading* loading = pModelData->Model->FindLoading(lcid);
+      PRECONDITION_FOUND(loading,lcid);
 
       // use the loading index as its ID
       LoadIDType loadID = (LoadIDType)loading->GetMemberStrainCount();
@@ -3536,8 +3528,6 @@ bool CSegmentModelManager::CreateInitialStrainLoad(IntervalIndexType intervalIdx
          loading->CreateMemberStrain(loadID++,mbrID1,location1,location2,e,r);
       }
    } // next segment
-
-   return true;
 }
 
 bool CSegmentModelManager::VerifyPoi(const PoiList& vPoi) const

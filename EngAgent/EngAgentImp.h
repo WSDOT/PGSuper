@@ -281,10 +281,7 @@ public:
    bool Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState limitState,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) const override;
    Uint32 GetNumberOfDesignLanes(SpanIndexType spanIdx) const override;
    Uint32 GetNumberOfDesignLanesEx(SpanIndexType spanIdx,Float64* pDistToSection,Float64* pCurbToCurb) const override;
-   bool GetDFResultsEx(const CSpanKey& spanKey,pgsTypes::LimitState limitState,
-               Float64* gpM, Float64* gpM1, Float64* gpM2,  // pos moment
-               Float64* gnM, Float64* gnM1, Float64* gnM2,  // neg moment, ahead face
-               Float64* gV,  Float64* gV1,  Float64* gV2) const;   // shear
+   LiveLoadDistributionFactors GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState limitState) const override;
    Float64 GetDeflectionDistFactor(const CSpanKey& spanKey) const override;
    Float64 GetDeflectionDistFactorEx(const CSpanKey& spanKey, Float64* pMPF, Uint32* pnLanes, GirderIndexType* pnGirders) const override;
 

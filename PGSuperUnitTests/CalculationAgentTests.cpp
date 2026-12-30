@@ -25,6 +25,8 @@
 #include "..\\WSDOTAgent\\StdAfx.h"
 #include "CppUnitTest.h"
 #include "ProjectSession.h"
+#include <ReactionLocation.h>
+#include <psgLib/LoadFactors.h>
 #include <IFace/AnalysisResults.h>
 #include <IFace/Artifact.h>
 #include <IFace/Bridge.h>
@@ -43,6 +45,8 @@
 #include <fstream>
 #include <iterator>
 #include <functional>
+#include <System/Checks.h>
+#include <tuple>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace PGSuperUnitTests;
@@ -72,6 +76,21 @@ namespace
       pBridge->SetGirderCount(GroupIndexType(0), 5);
       GET_IFACE2(session.GetBroker(), ILiveLoads, pLiveLoads);
       pLiveLoads->SetRangeOfApplicabilityAction(WBFL::LRFD::RangeOfApplicabilityAction::Ignore); // the girder spacing isn't what the test is about
+   }
+
+   // The points of interest at the supports and at the middle of a segment
+   std::tuple<pgsPointOfInterest, pgsPointOfInterest, pgsPointOfInterest> GetStartMiddleAndEnd(const ProjectSession& session, PoiAttributeType attribute, const CSegmentKey& segmentKey = Segment)
+   {
+      GET_IFACE2(session.GetBroker(), IPointOfInterest, pPoi);
+      std::vector<pgsPointOfInterest> result;
+      for (const auto location : { POI_0L, POI_5L, POI_10L })
+      {
+         PoiList vPoi;
+         pPoi->GetPointsOfInterest(segmentKey, location | attribute, &vPoi);
+         Assert::AreEqual(size_t(1), vPoi.size());
+         result.push_back(vPoi.front());
+      }
+      return { result[0], result[1], result[2] };
    }
 
    PGS::XUnwind::Reason GetReason(const std::function<void()>& f)
@@ -359,6 +378,118 @@ namespace PGSuperUnitTests
          ChangedModel model(L"SimpleSpan.pgs", "<Orientation>[^<]*", "<Orientation>abc");
          ProjectSession session(model.GetPath());
          Assert::IsTrue(PGS::XUnwind::Reason::ModelHasErrors == GetReason([&] { GetSlabMoment(session); }));
+      }
+
+      // Loads of outside clients (IExternalLoading), compared with the equations of a simple span
+      TEST_METHOD(ExternalLoads_AreInTheResults)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         GET_IFACE2(session.GetBroker(), IExternalLoading, pLoading);
+         GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         const auto [start, middle, end] = GetStartMiddleAndEnd(session, POI_ERECTED_SEGMENT);
+         const Float64 L = pBridge->GetSpanLength(CSpanKey(0, Segment.girderIndex));
+         const IntervalIndexType intervalIdx = pIntervals->GetLiveLoadInterval();
+         const Float64 P = 100000, w = 10000; // N, N/m
+
+         pLoading->CreateLoading(Segment.girderIndex, _T("Point"));
+         pLoading->CreateConcentratedLoad(intervalIdx, _T("Point"), middle, 0, -P, 0);
+         Assert::AreEqual(P * L / 4, pLoading->GetMoment(intervalIdx, _T("Point"), middle, pgsTypes::SimpleSpan, rtCumulative), 0.001 * P * L / 4);
+
+         pLoading->CreateLoading(Segment.girderIndex, _T("Uniform"));
+         pLoading->CreateUniformLoad(intervalIdx, _T("Uniform"), start, end, 0, -w);
+         Assert::AreEqual(w * L * L / 8, pLoading->GetMoment(intervalIdx, _T("Uniform"), middle, pgsTypes::SimpleSpan, rtCumulative), 0.001 * w * L * L / 8);
+
+         // A loading that exists already keeps its loads
+         pLoading->CreateLoading(Segment.girderIndex, _T("Point"));
+         Assert::AreEqual(P * L / 4, pLoading->GetMoment(intervalIdx, _T("Point"), middle, pgsTypes::SimpleSpan, rtCumulative), 0.001 * P * L / 4);
+
+         // Before erection, the loads are in the model of the segment
+         const auto [releaseStart, releaseMiddle, releaseEnd] = GetStartMiddleAndEnd(session, POI_RELEASED_SEGMENT);
+         const IntervalIndexType releaseIdx = pIntervals->GetPrestressReleaseInterval(Segment);
+         Float64 left, right;
+         pLoading->CreateConcentratedLoad(releaseIdx, _T("Point"), releaseMiddle, 0, -P, 0);
+         pLoading->GetSegmentReactions(Segment, releaseIdx, _T("Point"), pgsTypes::SimpleSpan, rtCumulative, &left, &right);
+         Assert::AreEqual(P, left + right, 0.001 * P);
+         const Float64 W = w * (releaseEnd.GetDistFromStart() - releaseStart.GetDistFromStart());
+         pLoading->CreateUniformLoad(releaseIdx, _T("Uniform"), releaseStart, releaseEnd, 0, -w);
+         pLoading->GetSegmentReactions(Segment, releaseIdx, _T("Uniform"), pgsTypes::SimpleSpan, rtCumulative, &left, &right);
+         Assert::AreEqual(W, left + right, 0.001 * W);
+      }
+
+      // A load that can't be created is never left out without notice
+      TEST_METHOD(ExternalLoads_ThatCantBeCreated_AreRefused)
+      {
+         for (const auto* model : { L"SimpleSpan.pgs", L"TimeStep.pgs" })
+         {
+            ProjectSession session(ProjectSession::GetModelFolder() / model);
+            GET_IFACE2(session.GetBroker(), IExternalLoading, pLoading);
+            GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+            GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+            using X = WBFL::System::XProgrammingError;
+            const GirderIndexType lineIdx = 0;
+            const CSegmentKey segmentKey(0, lineIdx, 0);
+            const IntervalIndexType releaseIdx = pIntervals->GetPrestressReleaseInterval(segmentKey), liveIdx = pIntervals->GetLiveLoadInterval();
+            for (const IntervalIndexType intervalIdx : { releaseIdx, liveIdx })
+            {
+               const auto [start, middle, end] = GetStartMiddleAndEnd(session, intervalIdx == releaseIdx ? POI_RELEASED_SEGMENT : POI_ERECTED_SEGMENT, segmentKey);
+               Assert::ExpectException<X>([&] { pLoading->CreateConcentratedLoad(intervalIdx, _T("Unknown"), middle, 0, -1, 0); });
+               Assert::ExpectException<X>([&] { pLoading->CreateUniformLoad(intervalIdx, _T("Unknown"), start, end, 0, -1); });
+               Assert::ExpectException<X>([&] { pLoading->CreateInitialStrainLoad(intervalIdx, _T("Unknown"), start, end, 0.001, 0); });
+               Assert::ExpectException<X>([&] { pLoading->CreateUniformLoad(intervalIdx, pgsTypes::pftSlab, end, start, 0, -1); }, L"wrong order");
+               Assert::ExpectException<X>([&] { pLoading->CreateConcentratedLoad(intervalIdx, pgsTypes::pftSlab, pgsPointOfInterest(), 0, -1, 0); });
+               Assert::ExpectException<X>([&] { pLoading->CreateConcentratedLoad(pIntervals->GetIntervalCount(), pgsTypes::pftSlab, middle, 0, -1, 0); });
+               Assert::ExpectException<X>([&] { pLoading->CreateConcentratedLoad(releaseIdx - 1, pgsTypes::pftSlab, middle, 0, -1, 0); });
+            }
+
+            Assert::ExpectException<X>([&] { pLoading->CreateLoading(pBridge->GetGirderlineCount(), _T("Mine")); });
+            Assert::ExpectException<X>([&] { pLoading->CreateLoading(lineIdx, _T("")); });
+            Assert::ExpectException<X>([&] { pLoading->AddLoadingToLoadCombination(lineIdx, _T("Unknown"), lcDC); });
+
+            pLoading->CreateLoading(lineIdx, _T("Mine"));
+            for (const auto combo : { lcDC, lcDW, lcDWRating, lcDWp, lcDWf })
+            {
+               pLoading->AddLoadingToLoadCombination(lineIdx, _T("Mine"), combo);
+            }
+         }
+      }
+
+      TEST_METHOD(PermanentStrands_AreDividedInStraightAndHarped)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs"); // odd numbers of harped strands are allowed
+         GET_IFACE2(session.GetBroker(), IStrandGeometry, pStrands);
+         const auto none = pStrands->ComputeNumPermanentStrands(0, Segment);
+         Assert::IsTrue(none && none->Straight == 0 && none->Harped == 0);
+
+         const StrandIndexType nMax = pStrands->GetMaxNumPermanentStrands(Segment);
+         IndexType nValid = 0;
+         for (StrandIndexType n = pStrands->GetNextNumPermanentStrands(Segment, 0); n != INVALID_INDEX && n <= nMax; n = pStrands->GetNextNumPermanentStrands(Segment, n))
+         {
+            const auto count = pStrands->ComputeNumPermanentStrands(n, Segment);
+            Assert::IsTrue(count.has_value());
+            Assert::AreEqual(n, count->Straight + count->Harped);
+            nValid++;
+         }
+         Assert::IsTrue(1 < nValid);
+
+         // more than the girder can have
+         for (StrandIndexType n = nMax + 1; n < nMax + 5; n++)
+         {
+            Assert::IsFalse(pStrands->ComputeNumPermanentStrands(n, Segment).has_value());
+         }
+      }
+
+      TEST_METHOD(DistributionFactors_AreTheOnesUsedInTheAnalysis)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         GET_IFACE2(session.GetBroker(), ILiveLoadDistributionFactors, pFactors);
+         const CSpanKey spanKey(0, Segment.girderIndex);
+         const auto factors = pFactors->GetDFResults(spanKey, pgsTypes::StrengthI);
+         Assert::IsTrue(0 < factors.PositiveMoment.Controlling && 0 < factors.Shear.Controlling);
+         Assert::AreEqual(pFactors->GetMomentDistFactor(spanKey, pgsTypes::StrengthI), factors.PositiveMoment.Controlling, 1e-9);
+         Assert::AreEqual(pFactors->GetShearDistFactor(spanKey, pgsTypes::StrengthI), factors.Shear.Controlling, 1e-9);
+         Assert::AreNotEqual(factors.PositiveMoment.SingleLane, factors.PositiveMoment.MultipleLanes);
+         Assert::AreEqual((std::max)(factors.PositiveMoment.SingleLane, factors.PositiveMoment.MultipleLanes), factors.PositiveMoment.Controlling, 1e-9);
       }
    };
 }

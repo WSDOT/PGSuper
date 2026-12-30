@@ -70,6 +70,10 @@ private:
    StrandIndexType GetStraightStrandCount();
    StrandIndexType GetHarpedStrandCount();
 
+   // Straight and harped strands for a total number of permanent strands. The total comes from a read-only control that only
+   // steps through valid totals. If the girder's fill sequence doesn't have it anyway, there are no strands.
+   PermanentStrandCount GetPermanentStrandCount(StrandIndexType nPermanent);
+
 // Implementation
 protected:
    CWideDropDownComboBox m_cbStraight;

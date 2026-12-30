@@ -1263,9 +1263,10 @@ public:
 
    virtual StrandIndexType GetMaxNumPermanentStrands(const CSegmentKey& segmentKey) const = 0;
    virtual StrandIndexType GetMaxNumPermanentStrands(LPCTSTR strGirderName) const = 0;
-   // get ratio of harped/straight strands if total permanent strands is used for input. returns false if total doesn't fit
-   virtual bool ComputeNumPermanentStrands(StrandIndexType totalPermanent,const CSegmentKey& segmentKey, StrandIndexType* numStraight, StrandIndexType* numHarped) const = 0;
-   virtual bool ComputeNumPermanentStrands(StrandIndexType totalPermanent,LPCTSTR strGirderName, StrandIndexType* numStraight, StrandIndexType* numHarped) const = 0;
+   // Gets the number of straight and harped strands if the total number of permanent strands is used for input.
+   // Empty if the girder's fill sequence can't have this total. GetNext/GetPreviousNumPermanentStrands give the totals that it can have.
+   virtual std::optional<PermanentStrandCount> ComputeNumPermanentStrands(StrandIndexType totalPermanent,const CSegmentKey& segmentKey) const = 0;
+   virtual std::optional<PermanentStrandCount> ComputeNumPermanentStrands(StrandIndexType totalPermanent,LPCTSTR strGirderName) const = 0;
    // get next and previous number of strands - return INVALID_INDEX if at end
    virtual StrandIndexType GetNextNumPermanentStrands(const CSegmentKey& segmentKey,StrandIndexType curNum) const = 0;
    virtual StrandIndexType GetNextNumPermanentStrands(LPCTSTR strGirderName,StrandIndexType curNum) const = 0;

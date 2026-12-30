@@ -23,6 +23,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <WBFLTools.h>
 #include <WBFLGeometry.h>
 
@@ -437,10 +438,9 @@ public:
 
    //------------------------------------------------------------------------
    // Given a total number of permanent strands, the number of straight and harped strands 
-   // is determined. Returns true if the total number of strands can be distributed into
-   // straight and harped strands based on the definition of the straight and harped strand
-   // grids, otherwise returns false.
-   bool GetPermStrandDistribution(StrandIndexType totalNumStrands, StrandIndexType* numStraight, StrandIndexType* numHarped) const;
+   // is determined, based on the definition of the straight and harped strand grids. Empty if the
+   // fill sequence can't have this total.
+   std::optional<PermanentStrandCount> GetPermStrandDistribution(StrandIndexType totalNumStrands) const;
 
    //------------------------------------------------------------------------
    // Check if the number of strands for each type are valid

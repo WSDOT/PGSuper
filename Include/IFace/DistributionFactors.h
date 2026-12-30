@@ -28,6 +28,22 @@
 namespace WBFL::Reporter { class Chapter; }
 class IEAFDisplayUnits;
 
+// Live load distribution factors of a girder in a span
+struct LiveLoadDistributionFactors
+{
+   struct Factor
+   {
+      Float64 Controlling = 0;   // the factor that the program uses
+      Float64 SingleLane = 0;    // one lane loaded, including the multiple presence factor
+      Float64 MultipleLanes = 0; // two or more lanes loaded
+      // All three are the same if the factors are input directly
+   };
+
+   Factor PositiveMoment;
+   Factor NegativeMoment; // at the start of the span, on the ahead side of the pier
+   Factor Shear;
+};
+
 /*****************************************************************************
 INTERFACE
    ILiveLoadDistributionFactors
@@ -69,10 +85,7 @@ public:
    virtual Uint32 GetNumberOfDesignLanesEx(SpanIndexType spanIdx,Float64* pDistToSection,Float64* pCurbToCurb) const = 0;
    //---------------------------------------------------------------------
    // Get all types of factors
-   virtual bool GetDFResultsEx(const CSpanKey& spanKey,pgsTypes::LimitState ls,
-                               Float64* gpM, Float64* gpM1, Float64* gpM2,     // pos moment
-                               Float64* gnM, Float64* gnM1, Float64* gnM2,     // neg moment
-                               Float64* gV,  Float64* gV1,  Float64* gV2 ) const = 0;      // shear 
+   virtual LiveLoadDistributionFactors GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState ls) const = 0;
 
    // returns mpf(#lanes/#beams)
    virtual Float64 GetDeflectionDistFactor(const CSpanKey& spanKey) const = 0;

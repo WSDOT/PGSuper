@@ -64,14 +64,9 @@ bool BulbTeeDistFactorEngineer::Run1250Tests(const CSpanKey& spanKey,pgsTypes::L
    return m_pImpl->Run1250Tests(spanKey,ls,pid,bridgeId,resultsFile,poiFile);
 }
 
-bool BulbTeeDistFactorEngineer::GetDFResultsEx(const CSpanKey& spanKey,pgsTypes::LimitState ls,
-                               Float64* gpM, Float64* gpM1, Float64* gpM2,
-                               Float64* gnM, Float64* gnM1, Float64* gnM2,
-                               Float64* gV,  Float64* gV1,  Float64* gV2 )
+LiveLoadDistributionFactors BulbTeeDistFactorEngineer::GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState ls)
 {
-   return m_pImpl->GetDFResultsEx(spanKey, ls,
-                               gpM, gpM1, gpM2, gnM, gnM1, gnM2,
-                               gV,  gV1, gV2); 
+   return m_pImpl->GetDFResults(spanKey,ls);
 }
 
 Float64 BulbTeeDistFactorEngineer::GetSkewCorrectionFactorForMoment(const CSpanKey& spanKey,pgsTypes::LimitState ls)

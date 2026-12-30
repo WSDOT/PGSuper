@@ -6869,10 +6869,9 @@ void CProjectAgentImp::ValidateStrands(const CSegmentKey& segmentKey,CPrecastSeg
       if (pSegment->Strands.GetStrandDefinitionType() == pgsTypes::sdtTotal )
       {
          // make sure number of strands fits library
-         StrandIndexType ns, nh;
-         bool st = pGirderEntry->GetPermStrandDistribution(pSegment->Strands.GetStrandCount(pgsTypes::Permanent), &ns, &nh);
+         const auto count = pGirderEntry->GetPermStrandDistribution(pSegment->Strands.GetStrandCount(pgsTypes::Permanent));
 
-         if (!st || pSegment->Strands.GetStrandCount(pgsTypes::Straight) !=ns || pSegment->Strands.GetStrandCount(pgsTypes::Harped) != nh)
+         if (!count || pSegment->Strands.GetStrandCount(pgsTypes::Straight) != count->Straight || pSegment->Strands.GetStrandCount(pgsTypes::Harped) != count->Harped)
          {
             std::_tostringstream msg;
             msg << segmentLabel << _T(": ") << pSegment->Strands.GetStrandCount(pgsTypes::Permanent)<<_T(" permanent strands no longer valid because library entry changed. All strands were removed.");

@@ -97,10 +97,7 @@ namespace PGS
          Float64 GetNegMomentDF(PierIndexType pierIdx,GirderIndexType gdrIdx,pgsTypes::LimitState ls,pgsTypes::PierFaceType pierFace, const GDRCONFIG* pConfig = nullptr) override;
          Float64 GetShearDF(const CSpanKey& spanKey,pgsTypes::LimitState ls, const GDRCONFIG* pConfig = nullptr) override;
          bool Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) override;
-         bool GetDFResultsEx(const CSpanKey& spanKey,pgsTypes::LimitState ls,
-                             Float64* gpM, Float64* gpM1, Float64* gpM2,  // pos moment
-                             Float64* gnM, Float64* gnM1, Float64* gnM2,  // neg moment, ahead face
-                             Float64* gV,  Float64* gV1,  Float64* gV2) override;   // shear
+         LiveLoadDistributionFactors GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState ls) override;
          Float64 GetSkewCorrectionFactorForMoment(const CSpanKey& spanKey,pgsTypes::LimitState ls) override;
          Float64 GetSkewCorrectionFactorForShear(const CSpanKey& spanKey,pgsTypes::LimitState ls) override;
 
@@ -1010,11 +1007,10 @@ namespace PGS
          return true;
       }
       template <class T>
-      bool DistFactorEngineerImpl<T>::GetDFResultsEx(const CSpanKey& spanKey,pgsTypes::LimitState ls,
-                                                      Float64* gpM, Float64* gpM1, Float64* gpM2,  // pos moment
-                                                      Float64* gnM, Float64* gnM1, Float64* gnM2,  // neg moment, ahead face
-                                                      Float64* gV,  Float64* gV1,  Float64* gV2 )   // shear
+      LiveLoadDistributionFactors DistFactorEngineerImpl<T>::GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState ls)
       {
+         LiveLoadDistributionFactors factors;
+
          PierIndexType pierIdx = spanKey.spanIndex;
 
          GET_IFACE2(GetBroker(),IBridgeDescription,pIBridgeDesc);
@@ -1022,43 +1018,34 @@ namespace PGS
          if ( pBridgeDesc->GetDistributionFactorMethod() == pgsTypes::DirectlyInput )
          {
             const CSpanData2* pSpan = pBridgeDesc->GetSpan(spanKey.spanIndex);
-            const CGirderGroupData* pGroup = pBridgeDesc->GetGirderGroup(pSpan);
-            pgsTypes::GirderLocation gloc = pGroup->IsInteriorGirder(spanKey.girderIndex) ? pgsTypes::Interior : pgsTypes::Exterior;
 
-            Float64 pM, nM, V;
-            pM = pSpan->GetLLDFPosMoment(spanKey.girderIndex,ls);
-            nM = pSpan->GetLLDFNegMoment(spanKey.girderIndex,ls);
-            V  = pSpan->GetLLDFShear(spanKey.girderIndex,ls);
-   
-            *gpM  = pM;
-            *gpM1 = pM;
-            *gpM2 = pM;
-            *gnM  = nM;
-            *gnM1 = nM;
-            *gnM2 = nM;
-            *gV   = V;
-            *gV1  = V;
-            *gV2  = V;
+            // input factors are for any number of lanes
+            const Float64 pM = pSpan->GetLLDFPosMoment(spanKey.girderIndex,ls);
+            const Float64 nM = pSpan->GetLLDFNegMoment(spanKey.girderIndex,ls);
+            const Float64 V = pSpan->GetLLDFShear(spanKey.girderIndex,ls);
+            factors.PositiveMoment = { pM, pM, pM };
+            factors.NegativeMoment = { nM, nM, nM };
+            factors.Shear = { V, V, V };
          }
          else
          {
             SPANDETAILS gdet = GetSpanDF(spanKey,ls);
 
-            *gpM  = gdet.gM;
-            *gpM1 = gdet.gM1.mg;
-            *gpM2 = gdet.gM2.mg;
-            *gV   = gdet.gV;
-            *gV1  = gdet.gV1.mg;
-            *gV2  = gdet.gV2.mg;
+            factors.PositiveMoment.Controlling = gdet.gM;
+            factors.PositiveMoment.SingleLane = gdet.gM1.mg;
+            factors.PositiveMoment.MultipleLanes = gdet.gM2.mg;
+            factors.Shear.Controlling = gdet.gV;
+            factors.Shear.SingleLane = gdet.gV1.mg;
+            factors.Shear.MultipleLanes = gdet.gV2.mg;
 
             PIERDETAILS pdet = GetPierDF(pierIdx,spanKey.girderIndex,ls,pgsTypes::Ahead);
 
-            *gnM  = pdet.gM;
-            *gnM1 = pdet.gM1.mg;
-            *gnM2 = pdet.gM2.mg;
+            factors.NegativeMoment.Controlling = pdet.gM;
+            factors.NegativeMoment.SingleLane = pdet.gM1.mg;
+            factors.NegativeMoment.MultipleLanes = pdet.gM2.mg;
          }
 
-         return true;
+         return factors;
       }
       template <class T>
       Float64 DistFactorEngineerImpl<T>::GetSkewCorrectionFactorForMoment(const CSpanKey& spanKey,pgsTypes::LimitState ls)

@@ -28359,16 +28359,16 @@ Float64 CBridgeAgentImp::GetIxy_Private(pgsTypes::SectionPropertyType spType, In
    return props.ShapeProps.GetIxy();
 }
 
-bool CBridgeAgentImp::ComputeNumPermanentStrands(StrandIndexType totalPermanent,const CSegmentKey& segmentKey,StrandIndexType* numStraight,StrandIndexType* numHarped) const
+std::optional<PermanentStrandCount> CBridgeAgentImp::ComputeNumPermanentStrands(StrandIndexType totalPermanent,const CSegmentKey& segmentKey) const
 {
-   return GetGirderLibraryEntry(segmentKey)->GetPermStrandDistribution(totalPermanent, numStraight, numHarped);
+   return GetGirderLibraryEntry(segmentKey)->GetPermStrandDistribution(totalPermanent);
 }
 
-bool CBridgeAgentImp::ComputeNumPermanentStrands(StrandIndexType totalPermanent,LPCTSTR strGirderName, StrandIndexType* numStraight, StrandIndexType* numHarped) const
+std::optional<PermanentStrandCount> CBridgeAgentImp::ComputeNumPermanentStrands(StrandIndexType totalPermanent,LPCTSTR strGirderName) const
 {
    GET_IFACE(ILibrary,pLib);
    const GirderLibraryEntry* pGirderEntry = pLib->GetGirderEntry( strGirderName );
-   return pGirderEntry->GetPermStrandDistribution(totalPermanent, numStraight, numHarped);
+   return pGirderEntry->GetPermStrandDistribution(totalPermanent);
 }
 
 StrandIndexType CBridgeAgentImp::GetMaxNumPermanentStrands(const CSegmentKey& segmentKey) const

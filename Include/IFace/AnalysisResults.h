@@ -625,24 +625,29 @@ DEFINE_GUID(IID_IExternalLoading,
 class IExternalLoading
 {
 public:
-   // creates a new loading. this is essentially creating a user defined product load
-   // returns true if successful
-   virtual bool CreateLoading(GirderIndexType girderLineIdx,LPCTSTR strLoadingName) = 0;
+   // The Create... and Add... functions return nothing. A load is always created, or they throw WBFL::System::XProgrammingError
+   // without changing the models: for a loading that wasn't created, or a point of interest or interval that doesn't exist. A load that is left out without notice gives wrong results.
+   // The loads are lost when the bridge changes, because the analysis models are made again.
 
-   // adds a loading to a load combination. returns true if successful
-   virtual bool AddLoadingToLoadCombination(GirderIndexType girderLineIdx,LPCTSTR strLoadingName,LoadingCombinationType lcCombo) = 0;
+   // Creates a new loading. This is essentially creating a user defined product load. Nothing happens if the girder line already has it.
+   virtual void CreateLoading(GirderIndexType girderLineIdx,LPCTSTR strLoadingName) = 0;
 
-   // creates a concentrated load
-   virtual bool CreateConcentratedLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz) = 0;
-   virtual bool CreateConcentratedLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz) = 0;
+   // Adds a loading to a load combination. The loading must exist. It is counted each time it is added.
+   // The load combinations lcCR, lcSH, lcRE and lcPS only exist in a time-step analysis. The program gets their results from its own
+   // product loads (pftCreep...), so a loading that is added to them isn't in the results (for lcPS: not in all of them).
+   virtual void AddLoadingToLoadCombination(GirderIndexType girderLineIdx,LPCTSTR strLoadingName,LoadingCombinationType lcCombo) = 0;
 
-   // creates a uniform load
-   virtual bool CreateUniformLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy) = 0;
-   virtual bool CreateUniformLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy) = 0;
+   // Creates a concentrated load. Up and counterclockwise are positive.
+   virtual void CreateConcentratedLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz) = 0;
+   virtual void CreateConcentratedLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz) = 0;
+
+   // Creates a uniform load from poi1 to poi2, which are in the same girder and in this order. Up is positive.
+   virtual void CreateUniformLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy) = 0;
+   virtual void CreateUniformLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy) = 0;
 
    // creates a constant initial strain load between two POI.
-   virtual bool CreateInitialStrainLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r) = 0;
-   virtual bool CreateInitialStrainLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r) = 0;
+   virtual void CreateInitialStrainLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r) = 0;
+   virtual void CreateInitialStrainLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r) = 0;
 
    virtual Float64 GetAxial(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const = 0;
    virtual WBFL::System::SectionValue GetShear(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const = 0;

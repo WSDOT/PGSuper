@@ -463,10 +463,9 @@ bool IsTxDOTStandardStrands(txcwStrandLayoutType strandLayoutType, pgsTypes::Str
       else if (sdtType == pgsTypes::sdtStraightHarped)
       {
          // check if strands entered straight/harped match library order. then standard
-         StrandIndexType tns, tnh;
-         if (pStrandGeometry->ComputeNumPermanentStrands(nperm, segmentKey, &tns, &tnh))
+         if (const auto count = pStrandGeometry->ComputeNumPermanentStrands(nperm, segmentKey))
          {
-            if (tns == ns && tnh == nh)
+            if (count->Straight == ns && count->Harped == nh)
             {
                return true;
             }

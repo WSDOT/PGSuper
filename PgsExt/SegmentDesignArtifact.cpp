@@ -970,8 +970,10 @@ void pgsSegmentDesignArtifact::ModSegmentDataForFlexureDesign(std::shared_ptr<WB
       if (design_options.doStrandFillType == ftGridOrder)
       {
          // we asked design to fill using grid, but this may be a non-standard design - let's check
-         if (pStrandGeometry->ComputeNumPermanentStrands(num_permanent, m_SegmentKey, &ns, &nh))
+         if (const auto count = pStrandGeometry->ComputeNumPermanentStrands(num_permanent, m_SegmentKey))
          {
+            ns = count->Straight;
+            nh = count->Harped;
             if (ns == GetNumStraightStrands() && nh == GetNumHarpedStrands() )
             {
                fills_grid = true;

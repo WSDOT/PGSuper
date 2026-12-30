@@ -23,6 +23,7 @@
 #include "StdAfx.h"
 #include <WBFLTools/StructuredStorageShim.h>
 #include "resource.h"
+#include <System/Checks.h>
 #include "TxDOTOptionalDesignGirderData.h"
 #include "TxDOTOptionalDesignData.h"
 #include "TxDOTOptionalDesignUtilities.h"
@@ -608,8 +609,7 @@ std::vector<StrandIndexType> CTxDOTOptionalDesignGirderData::ComputeAvailableNum
 
       for(StrandIndexType currNum=1; currNum<=maxNum; currNum++)
       {
-         StrandIndexType numStraight, numHarped;
-         if( pGdrEntry->GetPermStrandDistribution(currNum, &numStraight, &numHarped))
+         if( pGdrEntry->GetPermStrandDistribution(currNum))
          {
             strands.push_back(currNum);
          }
@@ -634,9 +634,9 @@ bool CTxDOTOptionalDesignGirderData::ComputeToRange(GirderLibrary* pLib, StrandI
    }
    else
    {
-      StrandIndexType numStraight, numHarped;
-      if( pGdrEntry->GetPermStrandDistribution(ns, &numStraight, &numHarped))
+      if( const auto count = pGdrEntry->GetPermStrandDistribution(ns))
       {
+         const StrandIndexType numHarped = count->Harped;
          if (numHarped==0)
          {
             return false; // To value is meaningless
@@ -721,9 +721,9 @@ bool CTxDOTOptionalDesignGirderData::ComputeEccentricities(GirderLibrary* pLib, 
       Float64 height = ybot+ytop;
 
       // Strands...
-      StrandIndexType numStraight, numHarped;
-      bool st = pGdrEntry->GetPermStrandDistribution(ns, &numStraight, &numHarped);
-      ASSERT(st);
+      const auto count = pGdrEntry->GetPermStrandDistribution(ns);
+      PRECONDITION_FOUND(count, ns); // the input only offers totals that the girder can have
+      const auto [numStraight, numHarped] = *count;
       ASSERT(ns == numStraight+numHarped);
 
       // compute ecc for straight group (assume non-sloping strands)

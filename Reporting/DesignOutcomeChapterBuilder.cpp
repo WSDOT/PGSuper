@@ -326,10 +326,9 @@ void write_artifact_data(std::shared_ptr<WBFL::EAF::Broker> pBroker,Chapter* pCh
          StrandIndexType num_permanent = pArtifact->GetNumHarpedStrands() + pArtifact->GetNumStraightStrands();
          GET_IFACE2(pBroker,IStrandGeometry, pStrandGeometry );
 
-         StrandIndexType ns, nh;
-         if (pStrandGeometry->ComputeNumPermanentStrands(num_permanent, segmentKey, &ns, &nh))
+         if (const auto count = pStrandGeometry->ComputeNumPermanentStrands(num_permanent, segmentKey))
          {
-            if (ns != pArtifact->GetNumStraightStrands() )
+            if (count->Straight != pArtifact->GetNumStraightStrands() )
             {
                *pParagraph << color(Blue)<<_T(" Strands for design were filled using Number of Straight and Number of Harped strands.") << color(Black);
             }

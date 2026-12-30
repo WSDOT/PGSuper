@@ -965,6 +965,13 @@ typedef struct pgsTypes
 
 //-----------------------------------------------------------------------------
 // Struct for stirrup information.
+// Number of straight and harped strands that make up a total number of permanent strands
+struct PermanentStrandCount
+{
+   StrandIndexType Straight = 0;
+   StrandIndexType Harped = 0;
+};
+
 struct STIRRUPCONFIG
 {
    // First, some needed types

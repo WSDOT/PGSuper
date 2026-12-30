@@ -4169,13 +4169,11 @@ GridIndexType GirderLibraryEntry::AddStrandToPermStrandGrid(psStrandType type,  
    return m_PermanentStrands.size();
 }
 
-bool GirderLibraryEntry::GetPermStrandDistribution(StrandIndexType totalNumStrands, StrandIndexType* numStraight, StrandIndexType* numHarped) const
+std::optional<PermanentStrandCount> GirderLibraryEntry::GetPermStrandDistribution(StrandIndexType totalNumStrands) const
 {
    if (totalNumStrands == 0)
    {
-      *numStraight = 0;
-      *numHarped   = 0;
-      return true;
+      return PermanentStrandCount{};
    }
    else
    {
@@ -4227,34 +4225,27 @@ bool GirderLibraryEntry::GetPermStrandDistribution(StrandIndexType totalNumStran
 
       if (np == totalNumStrands)
       {
-         *numStraight = ns;
-         *numHarped   = nh;
-         return true;
+         return PermanentStrandCount{ns,nh};
       }
       else
       {
-         ATLASSERT(np-1 == totalNumStrands);
-
-         // might be able to use odd harped strand
-         if (0 < nh && m_bOddNumberOfHarpedStrands && nh%2==0 )
+         // might be able to use odd harped strand, but only if one strand less gives the total. The total can also be more than
+         // the girder can have.
+         if (np == totalNumStrands + 1 && 0 < nh && m_bOddNumberOfHarpedStrands && nh%2==0 )
          {
             if (0.0 < m_HarpedStrands[0].m_Xhp || (m_bUseDifferentHarpedGridAtEnds && 0.0 < m_HarpedStrands[0].m_Xstart))
             {
                // can use odd harped strand
-               *numStraight = ns;
-               *numHarped   = nh-1;
-               return true;
+               return PermanentStrandCount{ns,nh-1};
             }
             else
             {
-               return false;
+               return std::nullopt;
             }
          }
          else
          {
-            *numStraight = INVALID_INDEX;
-            *numHarped = INVALID_INDEX;
-            return false;
+            return std::nullopt;
          }
       }
    }

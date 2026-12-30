@@ -98,10 +98,9 @@ void CTxDOTOptionalDesignStandardFillDlg::DoDataExchange(CDataExchange* pDX)
    const GirderLibraryEntry* pGdrEntry = dynamic_cast<const GirderLibraryEntry*>(pLib->FindEntry(m_GirderEntryName));
    ASSERT(pGdrEntry!=nullptr);
 
-   StrandIndexType numStraight(0), numHarped(0);
-   if (pGdrEntry->GetPermStrandDistribution(m_NumStrands, &numStraight, &numHarped))
+   if (const auto count = pGdrEntry->GetPermStrandDistribution(m_NumStrands))
    {
-      if (numHarped>0) 
+      if (count->Harped>0) 
       {
          GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
          DDX_UnitValueAndTag(pDX,IDC_OPT_TO, IDC_OPT_TO_UNITS, m_To, pDisplayUnits->GetComponentDimUnit() );
@@ -194,8 +193,9 @@ void CTxDOTOptionalDesignStandardFillDlg::UpdateControls()
 
    CWnd* pout = (CWnd*)GetDlgItem(IDC_OPT_NO_DEPRESSED);
 
-   StrandIndexType numStraight(0), numHarped(0);
-   if (!pGdrEntry->GetPermStrandDistribution(m_NumStrands, &numStraight, &numHarped))
+   const auto count = pGdrEntry->GetPermStrandDistribution(m_NumStrands);
+   const StrandIndexType numHarped = (count ? count->Harped : 0);
+   if (!count)
    {
       ASSERT(0);
       pout->SetWindowText(_T("Error computing harped strands"));

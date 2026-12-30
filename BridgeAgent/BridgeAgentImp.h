@@ -772,8 +772,8 @@ public:
 
    StrandIndexType GetMaxNumPermanentStrands(const CSegmentKey& segmentKey) const override;
    StrandIndexType GetMaxNumPermanentStrands(LPCTSTR strGirderName) const override;
-   bool ComputeNumPermanentStrands(StrandIndexType totalPermanent,const CSegmentKey& segmentKey, StrandIndexType* numStraight, StrandIndexType* numHarped) const override;
-   bool ComputeNumPermanentStrands(StrandIndexType totalPermanent,LPCTSTR strGirderName, StrandIndexType* numStraight, StrandIndexType* numHarped) const override;
+   std::optional<PermanentStrandCount> ComputeNumPermanentStrands(StrandIndexType totalPermanent,const CSegmentKey& segmentKey) const override;
+   std::optional<PermanentStrandCount> ComputeNumPermanentStrands(StrandIndexType totalPermanent,LPCTSTR strGirderName) const override;
    StrandIndexType GetNextNumPermanentStrands(const CSegmentKey& segmentKey,StrandIndexType curNum) const override;
    StrandIndexType GetNextNumPermanentStrands(LPCTSTR strGirderName,StrandIndexType curNum) const override;
    StrandIndexType GetPreviousNumPermanentStrands(const CSegmentKey& segmentKey,StrandIndexType curNum) const override;

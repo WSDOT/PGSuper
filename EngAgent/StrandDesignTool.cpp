@@ -509,15 +509,15 @@ bool pgsStrandDesignTool::SetNumPermanentStrands(StrandIndexType numPerm)
       if (m_StrandFillType == ftGridOrder)
       {
          GET_IFACE2(GetBroker(),IStrandGeometry,pStrandGeom);
-         StrandIndexType uns, unh;
-         if (!pStrandGeom->ComputeNumPermanentStrands(numPerm,m_SegmentKey, &uns, &unh))
+         const auto count = pStrandGeom->ComputeNumPermanentStrands(numPerm,m_SegmentKey);
+         if (!count)
          {
             ATLASSERT(false); // caller should have figured out if numPerm is valid
             return false;
          }
 
-         ns = uns;
-         nh = unh;
+         ns = count->Straight;
+         nh = count->Harped;
 
          LOG_DETAIL(_T("Using grid fill order to make Ns=")<<ns<<_T(", Nh=")<<nh<<_T(" from ")<< numPerm);
       }
@@ -1290,12 +1290,15 @@ void pgsStrandDesignTool::ComputeMinStrands()
          }
          else if (m_StrandFillType == ftGridOrder)
          {
-            if (!pStrandGeom->ComputeNumPermanentStrands(ns_curr,m_SegmentKey, &ns, &nh))
+            const auto count = pStrandGeom->ComputeNumPermanentStrands(ns_curr,m_SegmentKey);
+            if (!count)
             {
                ATLASSERT(false); // caller should have figured out if numPerm is valid
                m_MinPermanentStrands = 0;
                return;
             }
+            ns = count->Straight;
+            nh = count->Harped;
          }
          else if (m_StrandFillType == ftMinimizeHarping)
          {

@@ -25,6 +25,7 @@
 #include <Reporter\Reporter.h>
 #include <PGSuperTypes.h>
 #include <PsgLib\Keys.h>
+#include <IFace/DistributionFactors.h>
 
 class IEAFDisplayUnits;
 
@@ -65,10 +66,7 @@ namespace PGS
          virtual bool Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState ls,LPCTSTR pid,LPCTSTR bridgeId,std::_tofstream& resultsFile, std::_tofstream& poiFile) = 0;
 
          // Get all types of factors
-         virtual bool GetDFResultsEx(const CSpanKey& spanKey, pgsTypes::LimitState ls,
-            Float64* gpM, Float64* gpM1, Float64* gpM2,     // pos moment
-            Float64* gnM, Float64* gnM1, Float64* gnM2,     // neg moment
-            Float64* gV, Float64* gV1, Float64* gV2) = 0;      // shear
+         virtual LiveLoadDistributionFactors GetDFResults(const CSpanKey& spanKey, pgsTypes::LimitState ls) = 0;
 
          virtual Float64 GetSkewCorrectionFactorForMoment(const CSpanKey& spanKey,pgsTypes::LimitState ls) = 0;
          virtual Float64 GetSkewCorrectionFactorForShear(const CSpanKey& spanKey,pgsTypes::LimitState ls) = 0;

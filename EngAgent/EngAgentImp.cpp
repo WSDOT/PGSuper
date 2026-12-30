@@ -2873,10 +2873,7 @@ bool CEngAgentImp::Run1250Tests(const CSpanKey& spanKey,pgsTypes::LimitState lim
    return m_pDistFactorEngineer->Run1250Tests(spanKey,limitState,pid,bridgeId,resultsFile,poiFile);
 }
 
-bool CEngAgentImp::GetDFResultsEx(const CSpanKey& spanKey,pgsTypes::LimitState limitState,
-                               Float64* gpM, Float64* gpM1, Float64* gpM2,
-                               Float64* gnM, Float64* gnM1, Float64* gnM2,
-                               Float64* gV,  Float64* gV1,  Float64* gV2 )  const
+LiveLoadDistributionFactors CEngAgentImp::GetDFResults(const CSpanKey& spanKey,pgsTypes::LimitState limitState) const
 {
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    const CBridgeDescription2* pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
@@ -2886,9 +2883,7 @@ bool CEngAgentImp::GetDFResultsEx(const CSpanKey& spanKey,pgsTypes::LimitState l
    CGirderKey girderKey(pGroup->GetIndex(),spanKey.girderIndex);
    ValidateLiveLoadDistributionFactors(girderKey);
 
-   return m_pDistFactorEngineer->GetDFResultsEx(spanKey, limitState,
-                               gpM, gpM1, gpM2, gnM, gnM1, gnM2,
-                               gV,  gV1, gV2 ); 
+   return m_pDistFactorEngineer->GetDFResults(spanKey,limitState); 
 }
 
 Float64 CEngAgentImp::GetDeflectionDistFactor(const CSpanKey& spanKey) const
