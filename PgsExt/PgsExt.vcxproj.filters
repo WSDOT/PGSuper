@@ -258,16 +258,10 @@
     <ClCompile Include="UHPCConcretePage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\ConfigPackager\unzip.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\ConfigPackager\UnzipPgz.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="YieldStressRatioArtifact.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ConfigPackager\zip.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -556,16 +550,10 @@
     <ClInclude Include="..\Include\PgsExt\UHPCConcretePage.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\ConfigPackager\unzip.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\ConfigPackager\UnzipPgz.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\Include\PgsExt\YieldStressRatioArtifact.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\ConfigPackager\zip.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

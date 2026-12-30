@@ -69,13 +69,7 @@
     <ClCompile Include="..\PgsExt\TemplateManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\ConfigPackager\unzip.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\ConfigPackager\UnzipPgz.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\ConfigPackager\zip.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

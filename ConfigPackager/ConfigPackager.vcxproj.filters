@@ -24,13 +24,7 @@
     <ClCompile Include="stdafx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="unzip.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="UnzipPgz.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="zip.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="ZipPgz.cpp">
@@ -47,13 +41,7 @@
     <ClInclude Include="targetver.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="unzip.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="UnzipPgz.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="zip.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ZipPgz.h">

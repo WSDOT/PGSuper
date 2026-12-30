@@ -289,8 +289,6 @@ BEGIN_MESSAGE_MAP(CPGSDocBase, CEAFBrokerDocument)
    ON_COMMAND(EAFID_AUTOCALC_UPDATENOW, OnUpdateNow)
 	ON_UPDATE_COMMAND_UI(EAFID_AUTOCALC_UPDATENOW, OnUpdateUpdateNow)
 
-	ON_COMMAND(ID_FILE_SEND_MAIL, OnFileSendMail)
-	ON_UPDATE_COMMAND_UI(ID_FILE_SEND_MAIL, OnUpdateFileSendMail)
 
 
    ON_UPDATE_COMMAND_UI_RANGE(EAFID_VIEW_STATUSCENTER, EAFID_VIEW_STATUSCENTER3, CEAFBrokerDocument::OnUpdateViewStatusCenter)
@@ -2014,46 +2012,6 @@ void CPGSDocBase::OnCreateFinalize()
    PopulateCopyGirderMenu();
    PopulateCopyPierMenu();
 
-// send email option stopped working, the code has been commented out
-/* This option works if Outlook and PGSuper are running at the same UAC level
-
-   // if user is on Windows Vista or Windows 7, the Send Email feature doesn't work
-   // so we will remove it from the menu
-
-   OSVERSIONINFO osInfo;
-   osInfo.dwOSVersionInfoSize = sizeof(OSVERSIONINFO);
-   GetVersionEx(&osInfo);
-   bool bRemoveEmailOption = false;
-   if ( 6 < osInfo.dwMajorVersion || (osInfo.dwMajorVersion == 6 && 1 <= osInfo.dwMinorVersion) )
-   {
-      // this is Windows 7 or a future OS... assume feature isn't supported
-      bRemoveEmailOption = true;
-   }
-
-   if ( bRemoveEmailOption ) 
-   {
-      // get main menu
-      CEAFMenu* pMainMenu = GetMainMenu();
-
-      // find position of file menu
-      int filePos = pMainMenu->FindMenuItem(_T("&File"));
-
-      // get the file menu
-      CEAFMenu* pFileMenu = pMainMenu->GetSubMenu(filePos);
-
-      // get the text string from the email command
-      CString strEmail;
-      if ( pFileMenu->GetMenuString(ID_FILE_SEND_MAIL,strEmail,MF_BYCOMMAND) )
-      {
-	      // find the position of the email command
-	      int emailPos = pFileMenu->FindMenuItem(strEmail);
-	
-	      // remove the email command and the adjacent separator
-	      pFileMenu->RemoveMenu(emailPos,MF_BYPOSITION,nullptr);
-	      pFileMenu->RemoveMenu(emailPos,MF_BYPOSITION,nullptr);
-      }
-   }
-*/
    // Set the AutoCalc state on the status bar
    CPGSuperStatusBar* pStatusBar = ((CPGSuperStatusBar*)EAFGetMainFrame()->GetStatusBar());
    pStatusBar->AutoCalcEnabled( IsAutoCalcEnabled() );

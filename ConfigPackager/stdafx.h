@@ -11,7 +11,8 @@
 #include <tchar.h>
 #include <stdio.h>
 
-#include "zip.h"
-#include "unzip.h"
+#include <System\AutoLib.h> // the zip code is in WBFL
+#include <System\zip.h>
+#include <System\unzip.h>
 
 

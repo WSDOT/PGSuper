@@ -120,9 +120,7 @@
     <ClCompile Include="SolverFailureLogTests.cpp" />
     <ClCompile Include="..\WSDOTAgent\GirderScheduleDimensions.cpp" />
     <ClCompile Include="..\ConfigPackager\ConfigurationManifest.cpp" />
-    <ClCompile Include="..\ConfigPackager\unzip.cpp" />
     <ClCompile Include="..\ConfigPackager\UnzipPgz.cpp" />
-    <ClCompile Include="..\ConfigPackager\zip.cpp" />
     <ClCompile Include="..\PgsExt\Catalog.cpp" />
     <ClCompile Include="..\PgsExt\CatalogServer.cpp" />
     <ClCompile Include="..\PgsExt\CatalogServers.cpp" />

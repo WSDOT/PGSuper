@@ -14,7 +14,7 @@
 #include <EAF\EAFResources.h>
 #if !defined _NOGRID
 #include "grid\gxresrc.h"
-#endif
+#endif
 /////////////////////////////////////////////////////////////////////////////
 #undef APSTUDIO_READONLY_SYMBOLS
 
@@ -335,8 +335,6 @@ BEGIN
         MENUITEM "&Print...\tCtrl+P",           ID_FILE_PRINT
         MENUITEM "P&rint Setup...",             ID_FILE_PRINT_SETUP
         MENUITEM SEPARATOR
-        MENUITEM "E-mail project to someone...", ID_FILE_SEND_MAIL
-        MENUITEM SEPARATOR
         MENUITEM "Recent File",                 ID_FILE_MRU_FILE1, INACTIVE
         MENUITEM SEPARATOR
         MENUITEM "E&xit",                       ID_APP_EXIT
@@ -494,8 +492,6 @@ BEGIN
         MENUITEM MFT_SEPARATOR
         MENUITEM "&Print...\tCtrl+P",           ID_FILE_PRINT,MFT_STRING,MFS_ENABLED
         MENUITEM "P&rint Setup...",             ID_FILE_PRINT_SETUP,MFT_STRING,MFS_ENABLED
-        MENUITEM MFT_SEPARATOR
-        MENUITEM "E-mail project to someone...", ID_FILE_SEND_MAIL,MFT_STRING,MFS_ENABLED
         MENUITEM MFT_SEPARATOR
         MENUITEM "Recent File",                 ID_FILE_MRU_FILE1,MFT_STRING,MFS_GRAYED
         MENUITEM MFT_SEPARATOR
@@ -5337,7 +5333,6 @@ BEGIN
     ID_FILE_PRINT           "Print the active view\nPrint (Ctrl+P)"
     ID_FILE_PRINT_DIRECT    "Print the current view\nPrint (Ctrl+P)"
     ID_FILE_PRINT_PREVIEW   "Display full pages\nPrint Preview"
-    ID_FILE_SEND_MAIL       "Send the current project through electronic mail\nSend project via E-mail"
 END
 
 STRINGTABLE

@@ -20,7 +20,7 @@
 // Bridge_Support@wsdot.wa.gov
 ///////////////////////////////////////////////////////////////////////
 
-#include "unzip.h"
+#include <System\unzip.h>
 #include <tchar.h>
 
 enum uzErrorType

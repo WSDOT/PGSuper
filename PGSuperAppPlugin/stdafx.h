@@ -66,8 +66,8 @@ WM_USER + 101;
 
 #include <afxdlgs.h>
 
-#include "..\ConfigPackager\zip.h"
-#include "..\ConfigPackager\unzip.h"
+#include <System\zip.h>
+#include <System\unzip.h>
 
 #include "..\Documentation\PGSuper.hh"
 

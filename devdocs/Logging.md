@@ -7,7 +7,7 @@ BridgeLink writes a log for every session, in Release builds too:
 
 `%APPDATA%\BridgeLink\Logs\BridgeLink_<date>_<time>_<process>.log`
 
-Help > Open Log Folder shows it. Command line runs write to the `CommandLine` folder inside `Logs`. WBFL's page "Logging" describes the files, the severities, the macros and the settings.
+Help > Open Log Folder shows it. Help > Create Problem Report puts it in a zip file with the project, the crash dumps and the versions (WBFL's page "Logging", "Problem reports"). Command line runs write to the `CommandLine` folder inside `Logs`. WBFL's page "Logging" describes the files, the severities, the macros and the settings.
 
 When a request fails, the log also gets the details that were recorded just before it, even if they weren't asked for. So a user only has to send the log, and doesn't have to repeat the problem with more logging turned on.
 
