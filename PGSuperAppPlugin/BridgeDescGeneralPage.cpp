@@ -1726,12 +1726,14 @@ void CBridgeDescGeneralPage::OnDeckTypeChanged()
       pTimelineMgr->AddTimelineEvent(castDeckEvent, true, &castDeckEventIdx);
    }
 
+   // The slab offset only limits the deck depth if it is input. If the haunch depths are input there isn't a slab offset, so only a
+   // depth that isn't positive is replaced
+   const Float64 minSlabOffset = pParent->m_BridgeDesc.GetHaunchInputDepthType() == pgsTypes::hidACamber ? pParent->m_BridgeDesc.GetLeastSlabOffset() : DBL_MAX;
    if (newDeckType == pgsTypes::sdtCompositeCIP || IsOverlayDeck(newDeckType))
    {
-      Float64 minSlabOffset = pParent->m_BridgeDesc.GetLeastSlabOffset();
-      if ( minSlabOffset < pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth )
+      if ( minSlabOffset < pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth || pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth <= 0.0 )
       {
-         pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth = minSlabOffset;
+         pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth = Min(minSlabOffset, pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth);
 
          // Since we are changing deck type here, data could be wacky. So use LRFD 9.7.1.1—Minimum Depth and Cover to
          // insure that we have a reasonable slab depth
@@ -1744,10 +1746,9 @@ void CBridgeDescGeneralPage::OnDeckTypeChanged()
    }
    else if (newDeckType == pgsTypes::sdtCompositeSIP )
    {
-      Float64 minSlabOffset = pParent->m_BridgeDesc.GetLeastSlabOffset();
-      if ( minSlabOffset < pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth + pParent->m_BridgeDesc.GetDeckDescription()->PanelDepth )
+      if ( minSlabOffset < pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth + pParent->m_BridgeDesc.GetDeckDescription()->PanelDepth || pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth <= 0.0 )
       {
-         pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth = minSlabOffset - pParent->m_BridgeDesc.GetDeckDescription()->PanelDepth; // decrease the cast depth
+         pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth = Min(minSlabOffset - pParent->m_BridgeDesc.GetDeckDescription()->PanelDepth, pParent->m_BridgeDesc.GetDeckDescription()->GrossDepth); // decrease the cast depth
 
          // Since we are changing deck type here, data could be wacky. So use LRFD 9.7.1.1—Minimum Depth and Cover to
          // insure that we have a reasonable slab depth

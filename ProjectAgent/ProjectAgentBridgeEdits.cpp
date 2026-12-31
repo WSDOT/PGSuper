@@ -490,9 +490,13 @@ void CProjectAgentImp::SetPierDiaphragmData(PierIndexType pierIdx, pgsTypes::Pie
 {
    m_Check.Pier(pierIdx);
    m_Check.EnumIndex(face, 2, _T("pier face"));
-   m_Check.NotNegative(height, _T("height of the diaphragm"));
-   m_Check.NotNegative(width, _T("width of the diaphragm"));
+   m_Check.Number(height, _T("height of the diaphragm"));
+   m_Check.Number(width, _T("width of the diaphragm"));
    m_Check.Number(loadLocation, _T("location of the diaphragm load"));
+
+   // A negative size is computed. It is saved as -1, but files of old versions can have other negative sizes
+   if (height < 0) height = -1;
+   if (width < 0) width = -1;
 
    auto* pPier = m_BridgeDescription.GetPier(pierIdx);
    const bool bIsDifferent = height != pPier->GetDiaphragmHeight(face) || width != pPier->GetDiaphragmWidth(face)

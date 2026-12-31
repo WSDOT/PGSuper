@@ -589,9 +589,16 @@ HRESULT CPGSuperDocProxyAgent::OnBridgeChanged(CBridgeChangedHint* pHint)
    }
    else if (selection.Type == CSelection::TemporarySupport)
    {
-      const CTemporarySupportData* pTS = pBridgeDesc->FindTemporarySupport(selection.tsID);
-      if (pTS == nullptr)
-         bClearSelection = true;
+      // not with FindTemporarySupport, which is for a support that must be there. This one can just have been deleted
+      bClearSelection = true;
+      for (SupportIndexType tsIdx = 0; tsIdx < pBridgeDesc->GetTemporarySupportCount(); tsIdx++)
+      {
+         if (pBridgeDesc->GetTemporarySupport(tsIdx)->GetID() == selection.tsID)
+         {
+            bClearSelection = false;
+            break;
+         }
+      }
    }
 
    if ( bClearSelection )

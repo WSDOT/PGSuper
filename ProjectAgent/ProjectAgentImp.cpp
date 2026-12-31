@@ -7313,7 +7313,30 @@ void CProjectAgentImp::SetPierByIndex(PierIndexType pierIdx,const CPierData2& pi
       CBridgeLibraryEntryScope entries(*this);
       
       // Copy data only, don't alter ID or Index
-      m_BridgeDescription.GetPier(pierIdx)->CopyPierData(&pierData);
+      auto* pPier = m_BridgeDescription.GetPier(pierIdx);
+      if (pierData.GetBridgeDescription())
+      {
+         pPier->CopyPierData(&pierData);
+      }
+      else
+      {
+         // A copy of a pier that isn't in a bridge doesn't know how the segments are connected (it always has continuous segments),
+         // and CopyPierData would take the connection types without changing the segments and the timeline to match them.
+         // The connection of the segments stays as it is and the boundary condition is set with the function that updates the timeline.
+         CPierData2 data(pierData);
+         if (pPier->IsBoundaryPier())
+         {
+            const auto boundaryCondition = data.GetBoundaryConditionType();
+            data.SetBoundaryConditionType(pPier->GetBoundaryConditionType());
+            pPier->CopyPierData(&data);
+            pPier->SetBoundaryConditionType(boundaryCondition);
+         }
+         else
+         {
+            data.SetSegmentConnectionType(pPier->GetSegmentConnectionType(), INVALID_INDEX);
+            pPier->CopyPierData(&data);
+         }
+      }
 
       entries.UseAgain();
       

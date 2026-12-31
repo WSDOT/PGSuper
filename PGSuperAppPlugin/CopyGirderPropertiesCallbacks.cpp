@@ -304,9 +304,6 @@ void txnCopyGirderStirrups::Execute()
    GET_IFACE2(pBroker,IShear,pShear);
    GET_IFACE2(pBroker,IBridge,pBridge);
 
-   CSegmentKey fromSegmentKey(m_FromGirderKey,0);
-   const CShearData2* pNewShearData = pShear->GetSegmentShearData(fromSegmentKey);
-
    m_OldShearData.clear();
    std::vector<CGirderKey>::iterator iter(m_ToGirderKeys.begin());
    std::vector<CGirderKey>::iterator end(m_ToGirderKeys.end());
@@ -315,8 +312,12 @@ void txnCopyGirderStirrups::Execute()
       CGirderKey& toGirderKey = *iter;
 
       SegmentIndexType nSegments = pBridge->GetSegmentCount(toGirderKey);
+      ATLASSERT(nSegments==pBridge->GetSegmentCount(m_FromGirderKey));
       for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
       {
+         CSegmentKey fromSegmentKey(m_FromGirderKey,segIdx);
+         const CShearData2* pNewShearData = pShear->GetSegmentShearData(fromSegmentKey);
+
          CSegmentKey toSegmentKey(toGirderKey,segIdx);
 
          const CShearData2* pOldShearData = pShear->GetSegmentShearData(toSegmentKey);
@@ -336,7 +337,7 @@ void txnCopyGirderStirrups::Undo()
    std::vector<CGirderKey>::iterator iter(m_ToGirderKeys.begin());
    std::vector<CGirderKey>::iterator end(m_ToGirderKeys.end());
    std::vector<CShearData2>::iterator shearIter(m_OldShearData.begin());
-   for ( ; iter != end; iter++, shearIter++ )
+   for ( ; iter != end; iter++ )
    {
       CGirderKey& toGirderKey = *iter;
 
@@ -347,6 +348,7 @@ void txnCopyGirderStirrups::Undo()
 
          CShearData2& shearData = *shearIter;
          pShear->SetSegmentShearData(toSegmentKey,shearData);
+         shearIter++;
       }
    }
 }
@@ -382,6 +384,8 @@ void txnCopyGirderPrestressing::Execute()
    GET_IFACE2(pBroker,IBridgeDescription,pIBridgeDesc);
 
    m_OldPrestressData.clear();
+   m_OldSegmentPTData.clear();
+   m_OldPTData.clear();
    std::vector<CGirderKey>::iterator iter(m_ToGirderKeys.begin());
    std::vector<CGirderKey>::iterator end(m_ToGirderKeys.end());
    for ( ; iter != end; iter++ )
@@ -413,7 +417,7 @@ void txnCopyGirderPrestressing::Execute()
 
          // post tensioning
          const CPTData* pNewPTData = pIBridgeDesc->GetPostTensioning(m_FromGirderKey);
-         m_OldPTData.push_back(*pNewPTData);
+         m_OldPTData.push_back(*pIBridgeDesc->GetPostTensioning(toGirderKey));
          pIBridgeDesc->SetPostTensioning(toGirderKey, *pNewPTData);
       }
    }
@@ -457,6 +461,7 @@ void txnCopyGirderPrestressing::Undo()
          // post tensioning
          CPTData& ptData = *ptIter;
          pIBridgeDesc->SetPostTensioning(toGirderKey, ptData);
+         ptIter++;
       }
    }
 }

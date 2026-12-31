@@ -1789,6 +1789,80 @@ namespace PGSuperUnitTests
          Assert::AreEqual(std::wstring(), GetDifference(changed, GetFile(session)));
       }
 
+      TEST_METHOD(ADiaphragmSize_CanBeComputed)
+      {
+         for (const auto* model : { L"SimpleSpan.pgs", L"SplicedGirder.spl" })
+         {
+            ProjectSession session(ProjectSession::GetModelFolder() / model);
+            auto pBroker = session.GetBroker();
+            GET_IFACE2(pBroker, IBridgeDescription, pBridgeDesc);
+            constexpr auto loadType = ConnectionLibraryEntry::DiaphragmLoadType::DontApply;
+
+            // -0.5 is in files of old versions
+            for (Float64 size : { -1.0, -0.5 })
+            {
+               pBridgeDesc->SetPierDiaphragmData(0, pgsTypes::Ahead, 1.11, 0.33, loadType, 0);
+               pBridgeDesc->SetPierDiaphragmData(0, pgsTypes::Ahead, size, size, loadType, 0);
+               Assert::AreEqual(-1.0, pBridgeDesc->GetPier(0)->GetDiaphragmHeight(pgsTypes::Ahead), model);
+               Assert::AreEqual(-1.0, pBridgeDesc->GetPier(0)->GetDiaphragmWidth(pgsTypes::Ahead), model);
+            }
+         }
+      }
+
+      // A copy of a pier always has continuous segments. The segments of the bridge must stay connected as they are
+      TEST_METHOD(ACopyOfAPier_DoesntChangeTheConnectionOfTheSegments)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         auto pBroker = session.GetBroker();
+         GET_IFACE2(pBroker, IBridgeDescription, pBridgeDesc);
+         const auto castClosureEventIdx = pBridgeDesc->GetTimelineManager()->GetCastClosureJointEventIndex(pBridgeDesc->GetTemporarySupport(0)->GetClosureJoint(0));
+         for (auto connection : { pgsTypes::psctContinuousSegment, pgsTypes::psctContinousClosureJoint, pgsTypes::psctIntegralClosureJoint })
+         {
+            auto bridge = *pBridgeDesc->GetBridgeDescription();
+            for (PierIndexType pierIdx = 0; pierIdx < bridge.GetPierCount(); pierIdx++)
+            {
+               if (bridge.GetPier(pierIdx)->IsInteriorPier()) bridge.GetPier(pierIdx)->SetSegmentConnectionType(connection, castClosureEventIdx);
+            }
+            pBridgeDesc->SetBridgeDescription(bridge);
+
+            for (PierIndexType pierIdx = 0; pierIdx < pBridgeDesc->GetPierCount(); pierIdx++)
+            {
+               const auto* pPier = pBridgeDesc->GetPier(pierIdx);
+               const auto getType = [](const CPierData2* p) { return p->IsInteriorPier() ? p->GetSegmentConnectionType() : pgsTypes::psctContinuousSegment; };
+               const auto type = getType(pPier);
+               const bool bHasClosure = pPier->IsInteriorPier() && pPier->GetClosureJoint(0) != nullptr;
+               CPierData2 copy(*pPier);
+               copy.SetXBeamWidth(copy.GetXBeamWidth() + 0.1);
+               pBridgeDesc->SetPierByIndex(pierIdx, copy);
+
+               pPier = pBridgeDesc->GetPier(pierIdx);
+               Assert::AreEqual(copy.GetXBeamWidth(), pPier->GetXBeamWidth());
+               Assert::IsTrue(type == getType(pPier));
+               Assert::AreEqual(bHasClosure, pPier->IsInteriorPier() && pPier->GetClosureJoint(0) != nullptr);
+            }
+         }
+      }
+
+      // The segment dialog stores the height of the segment, also if the segment doesn't have a variation
+      TEST_METHOD(SegmentVariationThatIsntUsed_IsNotADifference)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         auto pBroker = session.GetBroker();
+         GET_IFACE2(pBroker, IBridgeDescription, pBridgeDesc);
+         auto bridge1 = *pBridgeDesc->GetBridgeDescription();
+         auto bridge2 = bridge1;
+         auto* pSegment1 = bridge1.GetSegment(CSegmentKey(0, 0, 0));
+         auto* pSegment2 = bridge2.GetSegment(CSegmentKey(0, 0, 0));
+         pSegment1->SetVariationType(pgsTypes::svtNone);
+         pSegment2->SetVariationType(pgsTypes::svtNone);
+         pSegment2->SetVariationParameters(pgsTypes::sztLeftPrismatic, 1.1, 2.2, 0.3);
+         Assert::IsTrue(*pSegment1 == *pSegment2);
+
+         pSegment1->SetVariationType(pgsTypes::svtLinear);
+         pSegment2->SetVariationType(pgsTypes::svtLinear);
+         Assert::IsFalse(*pSegment1 == *pSegment2);
+      }
+
       TEST_METHOD(SplicedGirders_NeedTimeStepLosses)
       {
          ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");

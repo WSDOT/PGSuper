@@ -41,6 +41,7 @@
 #include <PgsExt\MacroTxn.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <EAF\EAFCustSiteVars.h>
+#include <EAF\EAFUIBoundary.h>
 
 #include <EAF/EAFReportManager.h>
 #include <Reporting\CopyTempSupportPropertiesReportSpecification.h>
@@ -460,6 +461,11 @@ void CCopyTempSupportDlg::EnableCopyNow()
       }
    }
 
+   if (std::all_of(copyTo.begin(), copyTo.end(), [&copyFrom](const auto& to) { return to == copyFrom; }))
+   {
+      bEnable = FALSE; // there is nothing to copy to
+   }
+
    GetDlgItem(IDOK)->EnableWindow(bEnable);
 }
 
@@ -524,7 +530,8 @@ LRESULT CCopyTempSupportDlg::WindowProc(UINT message, WPARAM wParam, LPARAM lPar
       }
    }
 
-   return CDialog::WindowProc(message, wParam, lParam);
+   // The dialog stays open after an edit that failed. Without this, the exception ends DoModal and leaves the main window disabled
+   return WBFL::EAF::UI::GuardWindowProc(m_hWnd, message, [&] { return CDialog::WindowProc(message, wParam, lParam); });
 }
 
 

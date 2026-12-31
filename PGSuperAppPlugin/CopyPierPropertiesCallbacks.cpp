@@ -72,9 +72,15 @@ inline void WriteCompareCell(Table* p_table, RowIndexType row, ColumnIndexType c
    }
 }
 
+// Only piers at the ends of a girder group have a boundary condition. The value for the other piers isn't used
+static pgsTypes::BoundaryConditionType GetBoundaryCondition(const CPierData2* pPier)
+{
+   return pPier->IsBoundaryPier() ? pPier->GetBoundaryConditionType() : pgsTypes::bctHinge;
+}
+
 static PierConnectionData MakePierConnectionData(PierCBLocType locType, const CPierData2* pPier)
 {
-   pgsTypes::BoundaryConditionType bcType = pPier->GetBoundaryConditionType();
+   pgsTypes::BoundaryConditionType bcType = GetBoundaryCondition(pPier);
 
    auto [backBrgOffset,backBrgOffsetMeasure] = pPier->GetBearingOffset(pgsTypes::Back, true);
    auto [aheadBrgOffset, aheadBrgOffsetMeasure] = pPier->GetBearingOffset(pgsTypes::Ahead,true);
@@ -360,7 +366,7 @@ void txnCopyPierConnectionProperties::Execute()
 
          const CPierData2* pToPier = pBridgeDesc->GetPier(toPierIdx);
 
-         pgsTypes::BoundaryConditionType bcType = pToPier->GetBoundaryConditionType();
+         pgsTypes::BoundaryConditionType bcType = GetBoundaryCondition(pToPier);
 
          PierCBLocType locType = GetPierLocType(toPierIdx, pToPier, nPiers);
 
@@ -562,6 +568,7 @@ void txnCopyPierModelProperties::Execute()
 
          if (pgsTypes::pmtPhysical == fromData.m_PierModelType)
          {
+            oldPierData.SetConcrete(fromData.m_Concrete);
             oldPierData.SetTransverseOffset(fromData.m_RefColumnIdx, fromData.m_TransverseOffset, fromData.m_TransverseOffsetMeasurement);
 
             oldPierData.SetXBeamWidth(fromData.m_XBeamWidth);

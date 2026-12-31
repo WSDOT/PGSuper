@@ -962,8 +962,16 @@ bool CPrecastSegmentData::operator==(const CPrecastSegmentData& rOther) const
       return false;
    }
 
+   // Only the zones that the type of variation uses are compared. The others aren't saved, and the segment dialog changes them
    for ( int i = 0; i < 4; i++ )
    {
+      const bool bIsTapered = (i == pgsTypes::sztLeftTapered || i == pgsTypes::sztRightTapered);
+      if ( m_VariationType == pgsTypes::svtNone ||
+           (bIsTapered && (m_VariationType == pgsTypes::svtLinear || m_VariationType == pgsTypes::svtParabolic)) )
+      {
+         continue;
+      }
+
       if ( m_VariationLength[i] != rOther.m_VariationLength[i] )
       {
          return false;
@@ -983,7 +991,7 @@ bool CPrecastSegmentData::operator==(const CPrecastSegmentData& rOther) const
       }
    }
 
-   if ( m_bVariableBottomFlangeDepthEnabled != rOther.m_bVariableBottomFlangeDepthEnabled )
+   if ( m_VariationType != pgsTypes::svtNone && m_bVariableBottomFlangeDepthEnabled != rOther.m_bVariableBottomFlangeDepthEnabled )
    {
       return false;
    }

@@ -41,6 +41,7 @@
 #include <PgsExt\MacroTxn.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <EAF\EAFCustSiteVars.h>
+#include <EAF\EAFUIBoundary.h>
 
 #include <EAF/EAFReportManager.h>
 #include <Reporting\CopyGirderPropertiesReportSpecification.h>
@@ -654,6 +655,19 @@ void CCopyGirderDlg::EnableCopyNow()
       }
    }
 
+   if (std::all_of(copyTo.begin(), copyTo.end(), [&copyFrom](const auto& to) { return to == copyFrom; }))
+   {
+      bEnable = FALSE; // there is nothing to copy to
+   }
+
+   // The properties are copied segment by segment
+   GET_IFACE(IBridge, pBridge);
+   const auto nSegments = pBridge->GetSegmentCount(copyFrom);
+   if (std::any_of(copyTo.begin(), copyTo.end(), [&](const auto& to) { return pBridge->GetSegmentCount(to) != nSegments; }))
+   {
+      bEnable = FALSE;
+   }
+
    GetDlgItem(IDOK)->EnableWindow(bEnable);
 }
 
@@ -716,7 +730,8 @@ LRESULT CCopyGirderDlg::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
       }
    }
 
-   return CDialog::WindowProc(message, wParam, lParam);
+   // The dialog stays open after an edit that failed. Without this, the exception ends DoModal and leaves the main window disabled
+   return WBFL::EAF::UI::GuardWindowProc(m_hWnd, message, [&] { return CDialog::WindowProc(message, wParam, lParam); });
 }
 
 void CCopyGirderDlg::OnDestroy()

@@ -179,8 +179,9 @@ void CPGSpliceDoc::OnUpdateDeleteSelection(CCmdUI* pCmdUI)
 {
    if ( m_Selection.Type == CSelection::TemporarySupport )
    {
+      GET_IFACE(IBridgeDescription,pIBridgeDesc);
       CString strLabel;
-      strLabel.Format(_T("Delete Temporary Support %d"),LABEL_TEMPORARY_SUPPORT(m_Selection.tsID));
+      strLabel.Format(_T("Delete Temporary Support %d"),LABEL_TEMPORARY_SUPPORT(pIBridgeDesc->FindTemporarySupport(m_Selection.tsID)->GetIndex()));
       pCmdUI->SetText(strLabel);
       pCmdUI->Enable(TRUE);
    }

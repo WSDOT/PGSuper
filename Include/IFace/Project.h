@@ -1203,6 +1203,7 @@ public:
                                       Float64* endDist, ConnectionLibraryEntry::EndDistanceMeasurementType* endDistMeasure,
                                       Float64* bearingOffset, ConnectionLibraryEntry::BearingOffsetMeasurementType* bearingOffsetMeasurementType) const = 0;
 
+   // The height or width is computed if it is negative (-1)
    virtual void SetPierDiaphragmData(PierIndexType pierIdx, pgsTypes::PierFaceType face,
                                     Float64 height, Float64 width, ConnectionLibraryEntry::DiaphragmLoadType loadType, Float64 loadLocation) = 0;
    virtual void GetPierDiaphragmData(PierIndexType pierIdx, pgsTypes::PierFaceType face,
