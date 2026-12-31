@@ -300,6 +300,7 @@
     <ClInclude Include="..\Include\PgsExt\CustomDDX.h" />
     <ClInclude Include="..\Include\PgsExt\DebondArtifact.h" />
     <ClInclude Include="..\Include\PgsExt\DebondUtil.h" />
+    <ClInclude Include="..\Include\PgsExt\LoadModifiers.h" />
     <ClInclude Include="..\Include\PgsExt\DeckReinforcementArtifact.h" />
     <ClInclude Include="..\Include\PgsExt\DeflectionCheckArtifact.h" />
     <ClInclude Include="..\Include\PgsExt\DesignConfigUtil.h" />

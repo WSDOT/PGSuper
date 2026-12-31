@@ -22,6 +22,7 @@
 
 // AnalysisAgentImp.cpp : Implementation of CAnalysisAgent
 #include "stdafx.h"
+#include <PgsExt\LoadModifiers.h>
 #include <PgsExt\InputStatus.h>
 #include <IFace\ExtendUI.h>
 #include <System\Logger.h>
@@ -4424,6 +4425,17 @@ bool CAnalysisAgentImp::IsStrengthIIApplicable(const CGirderKey& girderKey) cons
 /////////////////////////////////////////////////////////////////////////////
 // ILimitStateForces2
 //
+namespace
+{
+   // Adds a factored and modified load effect to the minimum and maximum values of a limit state
+   template <class T>
+   void AddFactoredEffect(const std::vector<T>& effect, Float64 gMin, Float64 gMax, const PGS::LoadModifiers& modifiers, std::vector<T>* pMin, std::vector<T>* pMax)
+   {
+      std::transform(pMin->cbegin(), pMin->cend(), effect.cbegin(), pMin->begin(), [&](const auto& total, const auto& value) { return total + modifiers.ModifyForMin(value*gMin); });
+      std::transform(pMax->cbegin(), pMax->cend(), effect.cbegin(), pMax->begin(), [&](const auto& total, const auto& value) { return total + modifiers.ModifyForMax(value*gMax); });
+   }
+}
+
 void CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,pgsTypes::LimitState limitState,const PoiList& vPoi,pgsTypes::BridgeAnalysisType bat,std::vector<Float64>* pMin,std::vector<Float64>* pMax) const
 {
    USES_CONVERSION;
@@ -4495,77 +4507,11 @@ void CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,pgsTypes::LimitSt
       std::vector<Float64> vPsh = GetAxial(intervalIdx,lcSH,vPoi,bat,rtCumulative);
       std::vector<Float64> vPre = GetAxial(intervalIdx,lcRE,vPoi,bat,rtCumulative);
 
-      if ( !IsEqual(gCRMin,1.0) )
-      {
-         std::vector<Float64> vPcrMin;
-         vPcrMin.reserve(vPcr.size());
-         std::transform(vPcr.cbegin(), vPcr.cend(), std::back_inserter(vPcrMin), [&gCRMin](const Float64& value){return value*gCRMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vPcrMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vPcr.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gCRMax,1.0) )
-      {
-         std::vector<Float64> vPcrMax;
-         vPcrMax.reserve(vPcr.size());
-         std::transform(vPcr.cbegin(),vPcr.cend(),std::back_inserter(vPcrMax), [&gCRMax](const Float64& value) {return value*gCRMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vPcrMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vPcr.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gSHMin,1.0) )
-      {
-         std::vector<Float64> vPshMin;
-         vPshMin.reserve(vPsh.size());
-         std::transform(vPsh.cbegin(),vPsh.cend(),std::back_inserter(vPshMin), [&gSHMin](const Float64& value) {return value*gSHMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vPshMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vPsh.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gSHMax,1.0) )
-      {
-         std::vector<Float64> vPshMax;
-         vPshMax.reserve(vPsh.size());
-         std::transform(vPsh.cbegin(),vPsh.cend(),std::back_inserter(vPshMax), [&gSHMax](const Float64& value) {return value*gSHMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vPshMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vPsh.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gREMin,1.0) )
-      {
-         std::vector<Float64> vPreMin;
-         vPreMin.reserve(vPre.size());
-         std::transform(vPre.cbegin(),vPre.cend(),std::back_inserter(vPreMin), [&gREMin](const Float64& value) {return value*gREMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vPreMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vPre.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gREMax,1.0) )
-      {
-         std::vector<Float64> vPreMax;
-         vPreMax.reserve(vPre.size());
-         std::transform(vPre.cbegin(),vPre.cend(),std::back_inserter(vPreMax), [&gREMax](const Float64& value) {return value*gREMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vPreMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vPre.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
+      // the model managers have already applied the load modifiers to the other loads
+      const PGS::LoadModifiers modifiers(m_pBroker, limitState);
+      AddFactoredEffect(vPcr,gCRMin,gCRMax,modifiers,pMin,pMax);
+      AddFactoredEffect(vPsh,gSHMin,gSHMax,modifiers,pMin,pMax);
+      AddFactoredEffect(vPre,gREMin,gREMax,modifiers,pMin,pMax);
    }
 }
 
@@ -4640,77 +4586,11 @@ void CAnalysisAgentImp::GetShear(IntervalIndexType intervalIdx,pgsTypes::LimitSt
       std::vector<WBFL::System::SectionValue> vVsh = GetShear(intervalIdx,lcSH,vPoi,bat,rtCumulative);
       std::vector<WBFL::System::SectionValue> vVre = GetShear(intervalIdx,lcRE,vPoi,bat,rtCumulative);
 
-      if ( !IsEqual(gCRMin,1.0) )
-      {
-         std::vector<WBFL::System::SectionValue> vVcrMin;
-         vVcrMin.reserve(vVcr.size());
-         std::transform(vVcr.cbegin(),vVcr.cend(),std::back_inserter(vVcrMin), [&gCRMin](const auto& value) {return value*gCRMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vVcrMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vVcr.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gCRMax,1.0) )
-      {
-         std::vector<WBFL::System::SectionValue> vVcrMax;
-         vVcrMax.reserve(vVcr.size());
-         std::transform(vVcr.cbegin(),vVcr.cend(),std::back_inserter(vVcrMax), [&gCRMax](const auto& value) {return value*gCRMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vVcrMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vVcr.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gSHMin,1.0) )
-      {
-         std::vector<WBFL::System::SectionValue> vVshMin;
-         vVshMin.reserve(vVsh.size());
-         std::transform(vVsh.cbegin(),vVsh.cend(),std::back_inserter(vVshMin), [&gSHMin](const auto& value) {return value*gSHMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vVshMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vVsh.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gSHMax,1.0) )
-      {
-         std::vector<WBFL::System::SectionValue> vVshMax;
-         vVshMax.reserve(vVsh.size());
-         std::transform(vVsh.cbegin(),vVsh.cend(),std::back_inserter(vVshMax), [&gSHMax](const auto& value) {return value*gSHMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vVshMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vVsh.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gREMin,1.0) )
-      {
-         std::vector<WBFL::System::SectionValue> vVreMin;
-         vVreMin.reserve(vVre.size());
-         std::transform(vVre.cbegin(),vVre.cend(),std::back_inserter(vVreMin), [&gREMin](const auto& value) {return value*gREMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vVreMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vVre.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gREMax,1.0) )
-      {
-         std::vector<WBFL::System::SectionValue> vVreMax;
-         vVreMax.reserve(vVre.size());
-         std::transform(vVre.cbegin(),vVre.cend(),std::back_inserter(vVreMax), [&gREMax](const auto& value) {return value*gREMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vVreMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vVre.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
+      // the model managers have already applied the load modifiers to the other loads
+      const PGS::LoadModifiers modifiers(m_pBroker, limitState);
+      AddFactoredEffect(vVcr,gCRMin,gCRMax,modifiers,pMin,pMax);
+      AddFactoredEffect(vVsh,gSHMin,gSHMax,modifiers,pMin,pMax);
+      AddFactoredEffect(vVre,gREMin,gREMax,modifiers,pMin,pMax);
    }
 }
 
@@ -4785,77 +4665,11 @@ void CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,pgsTypes::LimitS
       std::vector<Float64> vMsh = GetMoment(intervalIdx,lcSH,vPoi,bat,rtCumulative);
       std::vector<Float64> vMre = GetMoment(intervalIdx,lcRE,vPoi,bat,rtCumulative);
 
-      if ( !IsEqual(gCRMin,1.0) )
-      {
-         std::vector<Float64> vMcrMin;
-         vMcrMin.reserve(vMcr.size());
-         std::transform(vMcr.cbegin(),vMcr.cend(),std::back_inserter(vMcrMin), [&gCRMin](const Float64& value) {return value*gCRMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vMcrMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vMcr.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gCRMax,1.0) )
-      {
-         std::vector<Float64> vMcrMax;
-         vMcrMax.reserve(vMcr.size());
-         std::transform(vMcr.cbegin(),vMcr.cend(),std::back_inserter(vMcrMax), [&gCRMax](const Float64& value) {return value*gCRMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vMcrMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vMcr.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gSHMin,1.0) )
-      {
-         std::vector<Float64> vMshMin;
-         vMshMin.reserve(vMsh.size());
-         std::transform(vMsh.cbegin(),vMsh.cend(),std::back_inserter(vMshMin), [&gSHMin](const Float64& value) {return value*gSHMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vMshMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vMsh.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gSHMax,1.0) )
-      {
-         std::vector<Float64> vMshMax;
-         vMshMax.reserve(vMsh.size());
-         std::transform(vMsh.cbegin(),vMsh.cend(),std::back_inserter(vMshMax), [&gSHMax](const Float64& value) {return value*gSHMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vMshMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vMsh.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gREMin,1.0) )
-      {
-         std::vector<Float64> vMreMin;
-         vMreMin.reserve(vMre.size());
-         std::transform(vMre.cbegin(),vMre.cend(),std::back_inserter(vMreMin), [&gREMin](const Float64& value) {return value*gREMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vMreMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vMre.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gREMax,1.0) )
-      {
-         std::vector<Float64> vMreMax;
-         vMreMax.reserve(vMre.size());
-         std::transform(vMre.cbegin(),vMre.cend(),std::back_inserter(vMreMax), [&gREMax](const Float64& value) {return value*gREMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vMreMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vMre.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
+      // the model managers have already applied the load modifiers to the other loads
+      const PGS::LoadModifiers modifiers(m_pBroker, limitState);
+      AddFactoredEffect(vMcr,gCRMin,gCRMax,modifiers,pMin,pMax);
+      AddFactoredEffect(vMsh,gSHMin,gSHMax,modifiers,pMin,pMax);
+      AddFactoredEffect(vMre,gREMin,gREMax,modifiers,pMin,pMax);
    }
 }
 
@@ -4944,80 +4758,11 @@ void CAnalysisAgentImp::GetDeflection(IntervalIndexType intervalIdx,pgsTypes::Li
       std::vector<Float64> vDsh = GetDeflection(intervalIdx,lcSH,vPoi,bat,rtCumulative,false,false,bIncludePreErectionUnrecov);
       std::vector<Float64> vDre = GetDeflection(intervalIdx,lcRE,vPoi,bat,rtCumulative,false,false,bIncludePreErectionUnrecov);
 
-      if ( IsEqual(gCRMin,1.0) )
-      {
-         // if the load factor is 1.0, just add the results into the total
-         // there is no sense multiplying a bunch of numbers by 1.0
-         std::transform(pMin->cbegin(),pMin->cend(),vDcr.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         // multiple the values by the load factor and then add into the total.
-         std::vector<Float64> vDcrMin;
-         vDcrMin.reserve(vDcr.size());
-         std::transform(vDcr.cbegin(),vDcr.cend(),std::back_inserter(vDcrMin), [&gCRMin](const Float64& value) {return value*gCRMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vDcrMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( IsEqual(gCRMax,1.0) )
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vDcr.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vDcrMax;
-         vDcrMax.reserve(vDcr.size());
-         std::transform(vDcr.cbegin(),vDcr.cend(),std::back_inserter(vDcrMax), [&gCRMax](const Float64& value) {return value*gCRMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vDcrMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( IsEqual(gSHMin,1.0) )
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vDsh.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vDshMin;
-         vDshMin.reserve(vDsh.size());
-         std::transform(vDsh.cbegin(),vDsh.cend(),std::back_inserter(vDshMin), [&gSHMin](const Float64& value) {return value*gSHMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vDshMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( IsEqual(gSHMax,1.0) )
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vDsh.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vDshMax;
-         vDshMax.reserve(vDsh.size());
-         std::transform(vDsh.cbegin(),vDsh.cend(),std::back_inserter(vDshMax), [&gSHMax](const Float64& value) {return value*gSHMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vDshMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( IsEqual(gREMin,1.0) )
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vDre.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vDreMin;
-         vDreMin.reserve(vDre.size());
-         std::transform(vDre.cbegin(),vDre.cend(),std::back_inserter(vDreMin), [&gREMin](const Float64& value) {return value*gREMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vDreMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( IsEqual(gREMax,1.0) )
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vDre.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vDreMax;
-         vDreMax.reserve(vDre.size());
-         std::transform(vDre.cbegin(),vDre.cend(),std::back_inserter(vDreMax), [&gREMax](const Float64& value) {return value*gREMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vDreMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
+      // the model managers have already applied the load modifiers to the other loads
+      const PGS::LoadModifiers modifiers(m_pBroker, limitState);
+      AddFactoredEffect(vDcr,gCRMin,gCRMax,modifiers,pMin,pMax);
+      AddFactoredEffect(vDsh,gSHMin,gSHMax,modifiers,pMin,pMax);
+      AddFactoredEffect(vDre,gREMin,gREMax,modifiers,pMin,pMax);
    }
    else
    {
@@ -5155,77 +4900,11 @@ void CAnalysisAgentImp::GetRotation(IntervalIndexType intervalIdx,pgsTypes::Limi
       std::vector<Float64> vRsh = GetRotation(intervalIdx,lcSH,vPoi,bat,rtCumulative,false);
       std::vector<Float64> vRre = GetRotation(intervalIdx,lcRE,vPoi,bat,rtCumulative,false);
 
-      if ( IsEqual(gCRMin,1.0) )
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vRcr.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vRcrMin;
-         vRcrMin.reserve(vRcr.size());
-         std::transform(vRcr.cbegin(),vRcr.cend(),std::back_inserter(vRcrMin), [&gCRMin](const Float64& value) {return value*gCRMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vRcrMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( IsEqual(gCRMax,1.0) )
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vRcr.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vRcrMax;
-         vRcrMax.reserve(vRcr.size());
-         std::transform(vRcr.cbegin(),vRcr.cend(),std::back_inserter(vRcrMax), [&gCRMax](const Float64& value) {return value*gCRMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vRcrMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( IsEqual(gSHMin,1.0) )
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vRsh.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vRshMin;
-         vRshMin.reserve(vRsh.size());
-         std::transform(vRsh.cbegin(),vRsh.cend(),std::back_inserter(vRshMin), [&gSHMin](const Float64& value) {return value*gSHMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vRshMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( IsEqual(gSHMax,1.0) )
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vRsh.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vRshMax;
-         vRshMax.reserve(vRsh.size());
-         std::transform(vRsh.cbegin(),vRsh.cend(),std::back_inserter(vRshMax), [&gSHMax](const Float64& value) {return value*gSHMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vRshMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( IsEqual(gREMin,1.0) )
-      {
-         std::transform(pMin->cbegin(),pMin->cend(),vRre.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vRreMin;
-         vRreMin.reserve(vRre.size());
-         std::transform(vRre.cbegin(),vRre.cend(),std::back_inserter(vRreMin), [&gREMin](const Float64& value) {return value*gREMin;});
-         std::transform(pMin->cbegin(),pMin->cend(),vRreMin.cbegin(),pMin->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( IsEqual(gREMax,1.0) )
-      {
-         std::transform(pMax->cbegin(),pMax->cend(),vRre.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::vector<Float64> vRreMax;
-         vRreMax.reserve(vRre.size());
-         std::transform(vRre.cbegin(),vRre.cend(),std::back_inserter(vRreMax), [&gREMax](const Float64& value) {return value*gREMax;});
-         std::transform(pMax->cbegin(),pMax->cend(),vRreMax.cbegin(),pMax->begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
+      // the model managers have already applied the load modifiers to the other loads
+      const PGS::LoadModifiers modifiers(m_pBroker, limitState);
+      AddFactoredEffect(vRcr,gCRMin,gCRMax,modifiers,pMin,pMax);
+      AddFactoredEffect(vRsh,gSHMin,gSHMax,modifiers,pMin,pMax);
+      AddFactoredEffect(vRre,gREMin,gREMax,modifiers,pMin,pMax);
    }
    else
    {
@@ -5506,8 +5185,10 @@ void CAnalysisAgentImp::AddRestraintReactions(IntervalIndexType intervalIdx,pgsT
    const Float64 Rsh = GetReaction(girderKey,pierIdx,pgsTypes::stPier,intervalIdx,lcSH,bat,rtCumulative).Fy;
    const Float64 Rre = GetReaction(girderKey,pierIdx,pgsTypes::stPier,intervalIdx,lcRE,bat,rtCumulative).Fy;
 
-   *pMin += gCRMin*Rcr + gSHMin*Rsh + gREMin*Rre;
-   *pMax += gCRMax*Rcr + gSHMax*Rsh + gREMax*Rre;
+   // the analysis model has already applied the load modifiers to the other loads
+   const PGS::LoadModifiers modifiers(m_pBroker, limitState);
+   *pMin += modifiers.ModifyForMin(gCRMin*Rcr) + modifiers.ModifyForMin(gSHMin*Rsh) + modifiers.ModifyForMin(gREMin*Rre);
+   *pMax += modifiers.ModifyForMax(gCRMax*Rcr) + modifiers.ModifyForMax(gSHMax*Rsh) + modifiers.ModifyForMax(gREMax*Rre);
 }
 
 ///////////////////////////////////////////////////////
@@ -11281,6 +10962,8 @@ void CAnalysisAgentImp::GetTimeStepStress(IntervalIndexType intervalIdx,pgsTypes
    }
 
 
+   const PGS::LoadModifiers modifiers(m_pBroker, limitState);
+
    // Use half prestress if Service IA or Fatigue I (See LRFD 5.5.3.1)
    Float64 k = (limitState == pgsTypes::ServiceIA || limitState == pgsTypes::FatigueI) ? 0.5 : 1.0;
 
@@ -11355,8 +11038,10 @@ void CAnalysisAgentImp::GetTimeStepStress(IntervalIndexType intervalIdx,pgsTypes
          std::swap(fLLMin,fLLMax);
       }
 
-      Float64 fMin = gDCMin*(*dcIter) + gDWMin*(*dwIter) + gCRMin*(*crIter) + gSHMin*(*shIter) + gREMin*(*reIter) + gPSMin*(*psIter) + gLLMin*fLLMin + k*(fPR + fPT);
-      Float64 fMax = gDCMax*(*dcIter) + gDWMax*(*dwIter) + gCRMax*(*crIter) + gSHMax*(*shIter) + gREMax*(*reIter) + gPSMax*(*psIter) + gLLMax*fLLMax + k*(fPR + fPT);
+      Float64 fMin = modifiers.ModifyForMin(gDCMin*(*dcIter)) + modifiers.ModifyForMin(gDWMin*(*dwIter)) + modifiers.ModifyForMin(gCRMin*(*crIter)) + modifiers.ModifyForMin(gSHMin*(*shIter)) + modifiers.ModifyForMin(gREMin*(*reIter)) + modifiers.ModifyForMin(gPSMin*(*psIter))
+         + modifiers.GetMax()*gLLMin*fLLMin + k*(fPR + fPT);
+      Float64 fMax = modifiers.ModifyForMax(gDCMax*(*dcIter)) + modifiers.ModifyForMax(gDWMax*(*dwIter)) + modifiers.ModifyForMax(gCRMax*(*crIter)) + modifiers.ModifyForMax(gSHMax*(*shIter)) + modifiers.ModifyForMax(gREMax*(*reIter)) + modifiers.ModifyForMax(gPSMax*(*psIter))
+         + modifiers.GetMax()*gLLMax*fLLMax + k*(fPR + fPT);
 
       pMin->push_back(fMin);
       pMax->push_back(fMax);
@@ -11408,6 +11093,11 @@ void CAnalysisAgentImp::GetElasticStress(IntervalIndexType intervalIdx,pgsTypes:
             DCmin = pRatingSpec->GetDeadLoadFactor(limitState);
             DCmax = DCmin;
          }
+
+         // the larger factor is used when the lateral stress adds to the vertical stress
+         const PGS::LoadModifiers modifiers(m_pBroker, limitState);
+         DCmax *= modifiers.GetMax();
+         DCmin *= modifiers.GetMin();
 
          std::vector<Float64> ftlat, fblat;
          GetTiltedGirderLateralStresses(vPoi, bat, stressLocation, stressLocation, &ftlat, &fblat);

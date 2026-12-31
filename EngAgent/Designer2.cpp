@@ -22,6 +22,7 @@
 
 #include "StdAfx.h"
 #include "EngAgent.h"
+#include <PgsExt\LoadModifiers.h>
 #include <PgsExt\PgsExt.h>
 #include <PgsExt/IgnoreRangeOfApplicability.h>
 #include <IFace\Bridge.h>
@@ -3333,7 +3334,8 @@ void pgsDesigner2::CreateFlexuralCapacityArtifact(const pgsPointOfInterest& poi,
          const CLoadFactors* pLoadFactors = pLF->GetLoadFactors();
          Float64 k = pLoadFactors->GetDCMax(limitState);
          
-         Mu += k*(dMslab + dMslab_pad);
+         const PGS::LoadModifiers modifiers(GetBroker(), limitState);
+         Mu += modifiers.ModifyForMax(k*(dMslab + dMslab_pad));
       }
    }
    else
@@ -3663,6 +3665,10 @@ void pgsDesigner2::CheckHorizontalShear(pgsTypes::LimitState limitState, const p
    }
    pArtifact->SetNormalCompressionForceLoadFactor(gamma_dc);
 
+   // the clamping force adds to the resistance, so it has the minimum load modifier too
+   const Float64 load_modifier = PGS::LoadModifiers(GetBroker(), limitState).GetMin();
+   pArtifact->SetNormalCompressionForceLoadModifier(load_modifier);
+
 
    // Interface shear width (bvi = Acv per unit length)
    InterfaceShearWidthDetails bvi_details = pGdr->GetInterfaceShearWidthDetails(poi);
@@ -3704,7 +3710,7 @@ void pgsDesigner2::CheckHorizontalShear(pgsTypes::LimitState limitState, const p
    pArtifact->SetFy(fy);
 
    Float64 Vn1, Vn2, Vn3;
-   WBFL::LRFD::ConcreteUtil::InterfaceShearResistances(c, u, K1, K2, bvi_details.bvi, pArtifact->GetAvOverS(), gamma_dc*Pc, fc, fy, &Vn1, &Vn2, &Vn3);
+   WBFL::LRFD::ConcreteUtil::InterfaceShearResistances(c, u, K1, K2, bvi_details.bvi, pArtifact->GetAvOverS(), load_modifier*gamma_dc*Pc, fc, fy, &Vn1, &Vn2, &Vn3);
    pArtifact->SetVn(Vn1, Vn2, Vn3);
 
    GET_IFACE2(GetBroker(),IResistanceFactors,pResistanceFactors);

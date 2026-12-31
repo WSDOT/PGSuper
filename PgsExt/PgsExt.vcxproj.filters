@@ -349,6 +349,9 @@
     <ClInclude Include="..\Include\PgsExt\DebondUtil.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Include\PgsExt\LoadModifiers.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Include\PgsExt\DeckReinforcementArtifact.h">
       <Filter>Header Files</Filter>
     </ClInclude>

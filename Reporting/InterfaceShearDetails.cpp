@@ -563,7 +563,8 @@ Table* CInterfaceShearDetails::CreateVniTable(std::shared_ptr<WBFL::EAF::Broker>
 
       *pPara << _T("Coeff. of Friction, ") << symbol(mu) << _T(" = ") << pArtifact->GetFrictionFactor() << _T(", ")
          << _T("Cohesion Factor, c = ") << stress_with_tag.SetValue(pArtifact->GetCohesionFactor()) << _T(", ")
-         << _T("Net Compression Force Load Factor, ") << Sub2(symbol(gamma), _T("DC")) << _T(" = ") << pArtifact->GetNormalCompressionForceLoadFactor() << _T(", ");
+         << _T("Net Compression Force Load Factor, ") << Sub2(symbol(gamma), _T("DC")) << _T(" = ") << pArtifact->GetNormalCompressionForceLoadFactor() << _T(", ")
+         << _T("Load Modifier, ") << symbol(eta) << _T(" = ") << pArtifact->GetNormalCompressionForceLoadModifier() << _T(", ");
 
       if (m_bIsSpec2007orNewer)
       {
@@ -597,7 +598,8 @@ Table* CInterfaceShearDetails::CreateVniTable(std::shared_ptr<WBFL::EAF::Broker>
 
          *pPara << _T("Coeff. of Friction, ") << symbol(mu) << _T(" = ") << pArtifact->GetFrictionFactor() << _T(", ")
             << _T("Cohesion Factor, c = ") << stress_with_tag.SetValue(pArtifact->GetCohesionFactor()) << _T(", ")
-            << _T("Net Compression Force Load Factor, ") << Sub2(symbol(gamma), _T("DC")) << _T(" = ") << pArtifact->GetNormalCompressionForceLoadFactor() << _T(", ");
+            << _T("Net Compression Force Load Factor, ") << Sub2(symbol(gamma), _T("DC")) << _T(" = ") << pArtifact->GetNormalCompressionForceLoadFactor() << _T(", ")
+            << _T("Load Modifier, ") << symbol(eta) << _T(" = ") << pArtifact->GetNormalCompressionForceLoadModifier() << _T(", ");
 
          if (m_bIsSpec2007orNewer)
          {

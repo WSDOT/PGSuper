@@ -23,6 +23,7 @@
 #include "StdAfx.h"
 #include "EngAgent.h"
 #include "PsForceEng.h"
+#include <PgsExt\LoadModifiers.h>
 #include <IFace\Bridge.h>
 #include <IFace\PrestressForce.h>
 #include <IFace\Intervals.h>
@@ -1172,6 +1173,12 @@ Float64 pgsPsForceEng::GetElasticGainDueToLiveLoad(const pgsPointOfInterest& poi
          gLL = pLF->GetLLIMMax(limitState);
       }
    }
+
+   if (bIncludeLiveLoadFactor)
+   {
+      gLL *= PGS::LoadModifiers(GetBroker(), limitState).GetMax();
+   }
+
    pgsTypes::IntervalTimeType intervalTime = pgsTypes::End;
 
    GET_IFACE2(GetBroker(),IProductForces, pProductForces);

@@ -39,6 +39,7 @@
 #include <IFace\Alignment.h>
 #include <IFace\GirderHandlingSpecCriteria.h>
 
+#include <PgsExt\LoadModifiers.h>
 #include <PgsExt\InputStatus.h>
 #include <IFace\ExtendUI.h>
 #include <PgsExt\DistributionFactorStatus.h>
@@ -1877,6 +1878,7 @@ Float64 CEngAgentImp::GetGirderTendonStress(const pgsPointOfInterest& poi,Interv
             const CLoadFactors* pLF = pLoadFactors->GetLoadFactors();
             gLL = pLF->GetLLIMMax(limitState);
          }
+         gLL *= PGS::LoadModifiers(m_pBroker, limitState).GetMax();
 
          GET_IFACE(IGirderTendonGeometry, pGirderTendonGeometry);
          auto ecc = pGirderTendonGeometry->GetGirderTendonEccentricity(intervalIdx, poi, ductIdx);
@@ -1995,6 +1997,7 @@ Float64 CEngAgentImp::GetSegmentTendonStress(const pgsPointOfInterest& poi, Inte
             const CLoadFactors* pLF = pLoadFactors->GetLoadFactors();
             gLL = pLF->GetLLIMMax(limitState);
          }
+         gLL *= PGS::LoadModifiers(m_pBroker, limitState).GetMax();
 
          GET_IFACE(ISegmentTendonGeometry, pSegmentTendonGeomGeometry);
          auto ecc = pSegmentTendonGeomGeometry->GetSegmentTendonEccentricity(intervalIdx, poi, ductIdx);
@@ -4089,6 +4092,7 @@ HRESULT CEngAgentImp::OnAnalysisTypeChanged()
 // IRatingSpecificationEventSink
 HRESULT CEngAgentImp::OnRatingSpecificationChanged()
 {
+   InvalidateLosses(); // see OnLoadModifiersChanged
    InvalidateRatingArtifacts();
 
    // invalidate shear capacities and critical sections associated with rating limit states
@@ -4110,6 +4114,9 @@ HRESULT CEngAgentImp::OnRatingSpecificationChanged()
 // ILoadModifiersEventSink
 HRESULT CEngAgentImp::OnLoadModifiersChanged()
 {
+   // The analysis models are made again. The time-step analysis adds its creep, shrinkage and relaxation loads to them, so it has to run again.
+   InvalidateLosses();
+
    // Invalidate everything that depends on limit state results
    InvalidateHaunch();
    InvalidateArtifacts();

@@ -27,6 +27,7 @@
 #include <PsgLib\LoadFactors.h>
 #include <PsgLib\GirderLabel.h>
 #include <PgsExt\InputStatus.h>
+#include <PgsExt\LoadModifiers.h>
 #include <IFace\ExtendUI.h>
 
 #include <PsgLib\PGSExceptions.h>
@@ -4888,86 +4889,25 @@ std::vector<Float64> CGirderModelManager::GetSlabDesignMoment(pgsTypes::LimitSta
       std::vector<Float64> vMsh = pForces->GetMoment(lastIntervalIdx,lcSH,vPoi,bat,rtCumulative);
       std::vector<Float64> vMre = pForces->GetMoment(lastIntervalIdx,lcRE,vPoi,bat,rtCumulative);
 
-      if ( !IsEqual(gCRMax,1.0) )
-      {
-         std::vector<Float64> vMcrMax;
-         vMcrMax.reserve(vMcr.size());
-         std::transform(vMcr.cbegin(),vMcr.cend(),std::back_inserter(vMcrMax), [&gCRMax](const Float64& value) {return value*gCRMax;});
-         std::transform(vMoment.cbegin(),vMoment.cend(),vMcrMax.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(vMoment.cbegin(),vMoment.cend(),vMcr.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gSHMax,1.0) )
-      {
-         std::vector<Float64> vMshMax;
-         vMshMax.reserve(vMsh.size());
-         std::transform(vMsh.cbegin(),vMsh.cend(),std::back_inserter(vMshMax), [&gSHMax](const Float64& value) {return value*gSHMax;});
-         std::transform(vMoment.cbegin(),vMoment.cend(),vMshMax.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(vMoment.cbegin(),vMoment.cend(),vMsh.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
-      if ( !IsEqual(gREMax,1.0) )
-      {
-         std::vector<Float64> vMreMax;
-         vMreMax.reserve(vMre.size());
-         std::transform(vMre.cbegin(),vMre.cend(),std::back_inserter(vMreMax), [&gREMax](const Float64& value) {return value*gREMax;});
-         std::transform(vMoment.cbegin(),vMoment.cend(),vMreMax.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-      else
-      {
-         std::transform(vMoment.cbegin(),vMoment.cend(),vMre.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a + b;});
-      }
-
       if ( bExcludeNoncompositeMoments )
       {
-         // we've added in all the CR/SH/RE moments... now remove the Cumulative CR/SH/RE moments
-         // that occur from the start to the time the deck is composite... what will remain is the
-         // moments from composite deck to final
-         std::vector<Float64> vMcr = pForces->GetMoment(firstCompositeDeckIntervalIdx,lcCR,vPoi,bat,rtCumulative);
-         std::vector<Float64> vMsh = pForces->GetMoment(firstCompositeDeckIntervalIdx,lcSH,vPoi,bat,rtCumulative);
-         std::vector<Float64> vMre = pForces->GetMoment(firstCompositeDeckIntervalIdx,lcRE,vPoi,bat,rtCumulative);
+         // remove the cumulative CR/SH/RE moments that occur from the start to the time the deck is composite...
+         // what remains is the moments from composite deck to final
+         const auto remove = [&](LoadingCombinationType combo, std::vector<Float64>& vM)
+         {
+            const std::vector<Float64> vMnc = pForces->GetMoment(firstCompositeDeckIntervalIdx,combo,vPoi,bat,rtCumulative);
+            std::transform(vM.cbegin(),vM.cend(),vMnc.cbegin(),vM.begin(),std::minus<>());
+         };
+         remove(lcCR,vMcr);
+         remove(lcSH,vMsh);
+         remove(lcRE,vMre);
+      }
 
-         if ( !IsEqual(gCRMax,1.0) )
-         {
-            std::vector<Float64> vMcrMax;
-            vMcrMax.reserve(vMcr.size());
-            std::transform(vMcr.cbegin(),vMcr.cend(),std::back_inserter(vMcrMax), [&gCRMax](const Float64& value) {return value*gCRMax;});
-            std::transform(vMoment.cbegin(),vMoment.cend(),vMcrMax.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a - b;});
-         }
-         else
-         {
-            std::transform(vMoment.cbegin(),vMoment.cend(),vMcr.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a - b;});
-         }
-
-         if ( !IsEqual(gSHMax,1.0) )
-         {
-            std::vector<Float64> vMshMax;
-            vMshMax.reserve(vMsh.size());
-            std::transform(vMsh.cbegin(),vMsh.cend(),std::back_inserter(vMshMax), [&gSHMax](const Float64& value) {return value*gSHMax;});
-            std::transform(vMoment.cbegin(),vMoment.cend(),vMshMax.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a - b;});
-         }
-         else
-         {
-            std::transform(vMoment.cbegin(),vMoment.cend(),vMsh.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a - b;});
-         }
-
-         if ( !IsEqual(gREMax,1.0) )
-         {
-            std::vector<Float64> vMreMax;
-            vMreMax.reserve(vMre.size());
-            std::transform(vMre.cbegin(),vMre.cend(),std::back_inserter(vMreMax), [&gREMax](const Float64& value) {return value*gREMax;});
-            std::transform(vMoment.cbegin(),vMoment.cend(),vMreMax.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a - b;});
-         }
-         else
-         {
-            std::transform(vMoment.cbegin(),vMoment.cend(),vMre.cbegin(),vMoment.begin(),[](const auto& a, const auto& b) {return a - b;});
-         }
+      // These are minimum (negative) moments. The LBAM has already applied the load modifiers to the other loads.
+      const PGS::LoadModifiers modifiers(GetBroker(), limitState);
+      for ( size_t i = 0; i < vMoment.size(); i++ )
+      {
+         vMoment[i] += modifiers.ModifyForMin(gCRMax*vMcr[i]) + modifiers.ModifyForMin(gSHMax*vMsh[i]) + modifiers.ModifyForMin(gREMax*vMre[i]);
       }
    }
 
@@ -6903,6 +6843,8 @@ void CGirderModelManager::GetBearingLimitStateReaction(IntervalIndexType interva
       CComPtr<ILoadCombination> load_combo;
       load_combos->Find(combo_name, &load_combo);
 
+      const PGS::LoadModifiers modifiers(GetBroker(), limitState);
+
       // First factor load cases
       IndexType lc_cnt;
       load_combo->get_LoadCaseFactorCount(&lc_cnt);
@@ -6916,8 +6858,8 @@ void CGirderModelManager::GetBearingLimitStateReaction(IntervalIndexType interva
          if(GetLoadCaseTypeFromName(lc_name, &combo))
          {
             Float64 r = GetBearingCombinedReaction(intervalIdx, location, combo, bat, rtCumulative);
-            *pRmin += min_factor * r;
-            *pRmax += max_factor * r;
+            *pRmin += modifiers.ModifyForMin(min_factor * r);
+            *pRmax += modifiers.ModifyForMax(max_factor * r);
          }
       }
 
@@ -6969,21 +6911,9 @@ void CGirderModelManager::GetBearingLimitStateReaction(IntervalIndexType interva
          Float64 ll_factor;
          load_combo->get_LiveLoadFactor(&ll_factor);
 
-         *pRmin += ll_factor * LLIMmin;
-         *pRmax += ll_factor * LLIMmax;
+         *pRmin += modifiers.GetMax() * ll_factor * LLIMmin;
+         *pRmax += modifiers.GetMax() * ll_factor * LLIMmax;
       }
-
-      // Last, factor in load modifier
-      CComPtr<ISpans> spans;
-      lbam->get_Spans(&spans);
-      SpanIndexType spanIdx = (location.Face == rftAhead ? location.PierIdx : location.PierIdx-1);
-      CComPtr<ISpan> span;
-      spans->get_Item(spanIdx,&span);
-
-      Float64 lm_min, lm_max;
-      span->GetLoadModifier(lctStrength, &lm_min, &lm_max);
-      *pRmin *= lm_min;
-      *pRmax *= lm_max;
    }
 }
 

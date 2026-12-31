@@ -325,6 +325,9 @@ public:
    void SetNormalCompressionForce(Float64 force) { m_NormalCompressionForce = force; }
    Float64 GetNormalCompressionForceLoadFactor() const { return m_gamma_Pc; }
    void SetNormalCompressionForceLoadFactor(Float64 gamma) { m_gamma_Pc = gamma; }
+
+   Float64 GetNormalCompressionForceLoadModifier() const { return m_eta_Pc; }
+   void SetNormalCompressionForceLoadModifier(Float64 eta) { m_eta_Pc = eta; }
    void SetInterfaceShearWidthDetails(const InterfaceShearWidthDetails& details) { m_bviDetails = details; }
    const InterfaceShearWidthDetails& GetInterfaceShearWidthDetails() const { return m_bviDetails; }
    Float64 GetAcv() const {return m_bviDetails.bvi;}
@@ -421,6 +424,7 @@ private:
    Float64 m_UltimateHorizontalShear{ 0.0 };
    Float64 m_NormalCompressionForce{ 0.0 };
    Float64 m_gamma_Pc{ 0.0 };
+   Float64 m_eta_Pc{ 1.0 };
    InterfaceShearWidthDetails m_bviDetails;
    Float64 m_CohesionFactor{ 0.0 };
    Float64 m_FrictionFactor{ 0.0 };

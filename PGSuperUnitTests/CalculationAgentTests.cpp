@@ -1,6 +1,6 @@
-﻿///////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////
 // PGSuper - Prestressed Girder SUPERstructure Design and Analysis
-// Copyright © 1999-2026  Washington State Department of Transportation
+// Copyright � 1999-2026  Washington State Department of Transportation
 //                        Bridge and Structures Office
 //
 // This program is free software; you can redistribute it and/or modify
@@ -38,6 +38,7 @@
 #include <IFace/Intervals.h>
 #include <IFace/PointOfInterest.h>
 #include <IFace/PrestressForce.h>
+#include <IFace/RatingSpecification.h>
 #include <IFace/Project.h>
 #include <PsgLib/BridgeDescription2.h>
 #include <PsgLib/PGSExceptions.h>
@@ -632,6 +633,129 @@ namespace PGSuperUnitTests
             }
          }
          Assert::IsTrue(1000.0 < largestRemovalMoment, L"the removal of the temporary support must change the moments"); // N-m
+      }
+
+      // These changes make new analysis models. The time-step analysis must add its loads to them again.
+      TEST_METHOD(TimeDependentEffects_AreStillThere_AfterTheLoadModifiersOrTheRatingOptionsChange)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         GET_IFACE2(session.GetBroker(), IReactions, pReactions);
+         GET_IFACE2(session.GetBroker(), IProductForces, pForces);
+         GET_IFACE2(session.GetBroker(), IPointOfInterest, pPoi);
+         GET_IFACE2(session.GetBroker(), ILoadModifiers, pLoadModifiers);
+         GET_IFACE2(session.GetBroker(), IRatingSpecification, pRatingSpec);
+         GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+         const IntervalIndexType intervalIdx = pIntervals->GetIntervalCount() - 1;
+         PoiList vPoi;
+         pPoi->GetPointsOfInterest(CSegmentKey(0, 0, 0), POI_5L | POI_ERECTED_SEGMENT, &vPoi);
+         const auto getReaction = [&] { return pReactions->GetReaction(CGirderKey(0, 0), 1, pgsTypes::stPier, intervalIdx, lcCR, pgsTypes::ContinuousSpan, rtCumulative).Fy; };
+         const auto getMoment = [&] { return pForces->GetMoment(intervalIdx, pgsTypes::pftCreep, vPoi.front(), pgsTypes::ContinuousSpan, rtCumulative); };
+         const Float64 R = getReaction();
+         const Float64 M = getMoment();
+         Assert::IsTrue(1000.0 < fabs(R) && 1000.0 < fabs(M), L"the test needs creep effects");
+
+         pLoadModifiers->SetRedundancyFactor(ILoadModifiers::Level::High, 1.05);
+         Assert::AreEqual(M, getMoment(), 1.0, L"moment, load modifiers");
+         Assert::AreEqual(R, getReaction(), 1.0, L"reaction, load modifiers");
+
+         pRatingSpec->SetCreepFactor(pgsTypes::StrengthI_Inventory, pRatingSpec->GetCreepFactor(pgsTypes::StrengthI_Inventory) + 0.5);
+         Assert::AreEqual(M, getMoment(), 1.0, L"moment, rating options");
+         Assert::AreEqual(R, getReaction(), 1.0, L"reaction, rating options");
+      }
+
+      // The load modifiers of LRFD Eq. 3.4.1-1 apply to all loads of a strength limit state, including creep, shrinkage and relaxation.
+      // A load that adds to the extreme value is multiplied by the modifier, a load that reduces it is divided by it (LRFD 1.3.2.1).
+      // The modifier is 1.0 for the other limit states.
+      TEST_METHOD(LoadModifiers_ApplyToAllLoads_OfStrengthLimitStatesOnly)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         GET_IFACE2(session.GetBroker(), IBearingDesign, pBearings);
+         GET_IFACE2(session.GetBroker(), ILimitStateForces, pLimitStates);
+         GET_IFACE2(session.GetBroker(), ILimitStateForces2, pLimitStates2);
+         GET_IFACE2(session.GetBroker(), ICombinedForces2, pCombined);
+         GET_IFACE2(session.GetBroker(), IReactions, pReactions);
+         GET_IFACE2(session.GetBroker(), ILoadFactors, pLoadFactors);
+         GET_IFACE2(session.GetBroker(), ILoadModifiers, pLoadModifiers);
+         GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         GET_IFACE2(session.GetBroker(), IPointOfInterest, pPoi);
+         const CGirderKey girderKey(0, 0);
+         const auto bat = pgsTypes::ContinuousSpan;
+         const IntervalIndexType intervalIdx = pIntervals->GetLiveLoadInterval() - 1; // no live load yet
+         const PierIndexType nPiers = pBridge->GetPierCount();
+         const CLoadFactors* pFactors = pLoadFactors->GetLoadFactors();
+         const Float64 modifier = 1.05;
+         pLoadModifiers->SetRedundancyFactor(ILoadModifiers::Level::High, modifier);
+
+         PoiList vPoi;
+         for (SegmentIndexType segIdx = 0; segIdx < pBridge->GetSegmentCount(girderKey); segIdx++)
+         {
+            PoiList vSegPoi;
+            pPoi->GetPointsOfInterest(CSegmentKey(girderKey, segIdx), POI_5L | POI_ERECTED_SEGMENT, &vSegPoi);
+            vPoi.insert(vPoi.end(), vSegPoi.begin(), vSegPoi.end());
+         }
+
+         for (const auto limitState : { pgsTypes::ServiceI, pgsTypes::StrengthI })
+         {
+            const Float64 eta = (limitState == pgsTypes::StrengthI ? modifier : 1.0);
+
+            struct Factors { LoadingCombinationType Combo; Float64 Min, Max; };
+            std::vector<Factors> factors{ {lcDC}, {lcDW}, {lcCR}, {lcSH}, {lcRE}, {lcPS} };
+            pFactors->GetDC(limitState, &factors[0].Min, &factors[0].Max);
+            pFactors->GetDW(limitState, &factors[1].Min, &factors[1].Max);
+            pFactors->GetCR(limitState, &factors[2].Min, &factors[2].Max);
+            pFactors->GetSH(limitState, &factors[3].Min, &factors[3].Max);
+            pFactors->GetRE(limitState, &factors[4].Min, &factors[4].Max);
+            pFactors->GetPS(limitState, &factors[5].Min, &factors[5].Max);
+
+            // The analysis model also selects the load factor by the sign of the load, the bearings and the time dependent effects do not
+            const auto check = [&](const wchar_t* what, size_t i, const auto& getEffect, bool bModel, Float64 min, Float64 max)
+            {
+               Float64 expectedMin = 0, expectedMax = 0;
+               for (const auto& f : factors)
+               {
+                  const Float64 value = getEffect(f.Combo);
+                  const bool bBySign = bModel && (f.Combo == lcDC || f.Combo == lcDW || f.Combo == lcPS);
+                  expectedMax += value * (0 <= value ? f.Max * eta : (bBySign ? f.Min : f.Max) / eta);
+                  expectedMin += value * (value <= 0 ? (bBySign ? f.Max : f.Min) * eta : f.Min / eta);
+               }
+               const auto text = std::format(L"{} {}, limit state {}", what, i, (int)limitState);
+               Assert::AreEqual(expectedMin, min, 10.0, (L"minimum " + text).c_str()); // N, N-m
+               Assert::AreEqual(expectedMax, max, 10.0, (L"maximum " + text).c_str());
+            };
+
+            std::vector<Float64> Mmin, Mmax;
+            std::vector<WBFL::System::SectionValue> Vmin, Vmax;
+            pLimitStates2->GetMoment(intervalIdx, limitState, vPoi, bat, &Mmin, &Mmax);
+            pLimitStates2->GetShear(intervalIdx, limitState, vPoi, bat, &Vmin, &Vmax);
+            std::map<LoadingCombinationType, std::vector<Float64>> M;
+            std::map<LoadingCombinationType, std::vector<WBFL::System::SectionValue>> V;
+            for (const auto& f : factors)
+            {
+               M[f.Combo] = pCombined->GetMoment(intervalIdx, f.Combo, vPoi, bat, rtCumulative);
+               V[f.Combo] = pCombined->GetShear(intervalIdx, f.Combo, vPoi, bat, rtCumulative);
+            }
+            for (size_t i = 0; i < vPoi.size(); i++)
+            {
+               check(L"moment", i, [&](auto combo) { return M[combo][i]; }, true, Mmin[i], Mmax[i]);
+               check(L"shear", i, [&](auto combo) { return V[combo][i].Left(); }, true, Vmin[i].Left(), Vmax[i].Left());
+            }
+
+            for (PierIndexType pierIdx = 0; pierIdx < nPiers; pierIdx++)
+            {
+               const auto getReaction = [&](auto combo) { return pReactions->GetReaction(girderKey, pierIdx, pgsTypes::stPier, intervalIdx, combo, bat, rtCumulative).Fy; };
+               Float64 min, max;
+               pLimitStates->GetLSReaction(intervalIdx, limitState, pierIdx, girderKey, bat, true, &min, &max);
+               check(L"pier", pierIdx, getReaction, true, min, max);
+
+               ReactionLocation location;
+               location.PierIdx = pierIdx;
+               location.GirderKey = girderKey;
+               location.Face = pierIdx == 0 ? rftAhead : (pierIdx == nPiers - 1 ? rftBack : rftMid);
+               pBearings->GetBearingLimitStateReaction(intervalIdx, location, limitState, bat, true, &min, &max);
+               check(L"bearing", pierIdx, getReaction, location.Face == rftMid, min, max);
+            }
+         }
       }
 
       // A limit state reaction is the factored sum of the reactions of its load combinations. In a time-step analysis these include
