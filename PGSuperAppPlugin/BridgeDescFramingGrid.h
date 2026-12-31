@@ -82,6 +82,7 @@ public:
 
    // get a cell value whether is is selected or not
    CString GetCellValue(ROWCOL nRow, ROWCOL nCol);
+   bool IsSkewTooLarge(ROWCOL nRow, const CString& strOrientation); ///< for the pier or temporary support in this row
 
    // fill grid with data
    void FillGrid(const CBridgeDescription2& bridgeDesc);

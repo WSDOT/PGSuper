@@ -43,6 +43,7 @@
 #include <Units\Measure.h>
 
 #include <IFace/Tools.h>
+#include <IFace/Bridge.h>
 #include <EAF\EAFDisplayUnits.h>
 
 #include <CoordGeom\Station.h>
@@ -1231,6 +1232,27 @@ void CBridgeDescFramingGrid::OnClickedButtonRowCol(ROWCOL nRow,ROWCOL nCol)
 }
 
 // validate input
+bool CBridgeDescFramingGrid::IsSkewTooLarge(ROWCOL nRow, const CString& strOrientation)
+{
+   // The skew of a bearing depends on the alignment at the station of the pier, so IValidate::Orientation can't check it. The location
+   // pages of the pier and temporary support dialogs do the same.
+   auto pBroker = EAFGetBroker();
+   GET_IFACE2(pBroker,IEAFDisplayUnits,pDisplayUnits);
+   WBFL::COGO::Station station;
+   try
+   {
+      station = WBFL::COGO::Station(std::_tstring(GetCellValue(nRow, 1).GetString()), pDisplayUnits->GetStationFormat());
+   }
+   catch (const WBFL::COGO::XCoordGeom&)
+   {
+      return false; // the station has its own message
+   }
+
+   GET_IFACE2(pBroker,IBridge,pBridge);
+   const auto skewAngle = pBridge->GetSkewAngle(station.GetValue(), strOrientation);
+   return skewAngle && IsGE(MAX_SKEW_ANGLE, fabs(*skewAngle));
+}
+
 BOOL CBridgeDescFramingGrid::OnValidateCell(ROWCOL nRow, ROWCOL nCol)
 {
    if (!m_bDoValidate)
@@ -1281,7 +1303,7 @@ BOOL CBridgeDescFramingGrid::OnValidateCell(ROWCOL nRow, ROWCOL nCol)
 
          return FALSE;
       }
-      else if ( result == VALIDATE_SKEW_ANGLE )
+      else if ( result == VALIDATE_SKEW_ANGLE || IsSkewTooLarge(nRow, s) )
       {
 		   SetWarningText (_T("Skew angle must be less than 88 deg"));
          DisplayWarningText();
