@@ -43,7 +43,7 @@ CLASS
 #include <MathEx.h>
 
 #include <LRFD\ConcreteUtil.h>
-#include <Lrfd/BDSManager.h>
+#include <LRFD\AutoVersion.h>
 
 #include <EAF\EAFApp.h>
 #include <PsgLib\DifferenceItem.h>
@@ -70,10 +70,9 @@ m_CurbOffset(0)
    Float64 fc = WBFL::Units::ConvertToSysUnits(4.0,WBFL::Units::Measure::KSI);
    Float64 density = WBFL::Units::ConvertToSysUnits(155.0,WBFL::Units::Measure::LbmPerFeet3);
 
-   WBFL::LRFD::BDSManager::Units old_units = WBFL::LRFD::BDSManager::GetUnits();
+   const WBFL::LRFD::BDSAutoVersion restore;
    WBFL::LRFD::BDSManager::SetUnits(WBFL::LRFD::BDSManager::Units::US);
    m_Ec = WBFL::LRFD::ConcreteUtil::ModE(WBFL::Materials::ConcreteType::Normal, fc,density,false);
-   WBFL::LRFD::BDSManager::SetUnits(old_units);
 }
 
 TrafficBarrierEntry::TrafficBarrierEntry(const TrafficBarrierEntry& rOther) :

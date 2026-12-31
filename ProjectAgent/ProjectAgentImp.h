@@ -41,6 +41,7 @@
 #include <Units\Convert.h>
 
 #include <EAF\Agent.h>
+#include <LRFD\SpecificationContext.h>
 
 
 #include <PsgLib\Keys.h>
@@ -80,6 +81,7 @@ class CProjectAgentImp : public WBFL::EAF::Agent,
    public CProxyILossParametersEventSink<CProjectAgentImp>,
    public CProxyIEventsEventSink<CProjectAgentImp>,
    public WBFL::EAF::IAgentPersist,
+   public WBFL::EAF::IAgentCurrentProject,
    public IProjectProperties,
    public IEnvironment,
    public IRoadwayData,
@@ -122,6 +124,10 @@ public:
 	bool Reset() override;
 	bool ShutDown() override;
    CLSID GetCLSID() const override;
+
+// IAgentCurrentProject
+public:
+   void MakeCurrent() override { m_SpecificationContext.MakeCurrent(); }
 
 // IAgentPersist
 public:
@@ -728,6 +734,10 @@ public:
 
 private:
    EAF_DECLARE_AGENT_DATA;
+
+   // The editions of the BDS and the MBE that this project uses. Before the rest of the data, because that may ask for them when it is created.
+   // They are set when a library entry is selected or changed (UseSpecificationEdition, UseRatingEdition)
+   WBFL::LRFD::SpecificationContext m_SpecificationContext;
 
    // status items must be managed by span girder
    void AddSegmentStatusItem(const CSegmentKey& segmentKey, LPCTSTR rule, const std::_tstring& message);

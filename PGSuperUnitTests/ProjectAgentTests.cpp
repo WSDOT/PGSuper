@@ -56,6 +56,7 @@
 #include <PgsExt/GirderDesignArtifact.h>
 #include <PgsExt/IgnoreRangeOfApplicability.h>
 #include <System/XStructuredLoad.h>
+#include <LRFD/BDSManager.h>
 #include <LRFD/MBEManager.h>
 #include <LRFD/StrandPool.h>
 #include <AgentTools.h>
@@ -66,6 +67,7 @@
 #include <limits>
 #include <regex>
 #include <sstream>
+#include <tuple>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -1589,7 +1591,7 @@ namespace PGSuperUnitTests
          while (session.GetTxnManager().CanUndo()) session.GetTxnManager().Undo();
          Assert::AreEqual(std::wstring(), GetDifference(original, GetFile(session)));
 
-         // The edition of the MBE is global. It wasn't changed when the edition of the selected criteria was
+         // The LRFD library has the edition of the MBE. It wasn't changed when the edition of the selected criteria was
          const auto ratingName = pRating->GetRatingSpecification();
          const auto edition = WBFL::LRFD::MBEManager::GetEdition();
          const auto other = edition == WBFL::LRFD::MBEManager::Edition::FirstEdition2008 ? WBFL::LRFD::MBEManager::Edition::SecondEdition2011 : WBFL::LRFD::MBEManager::Edition::FirstEdition2008;
@@ -1599,6 +1601,34 @@ namespace PGSuperUnitTests
          Assert::IsTrue(other == WBFL::LRFD::MBEManager::GetEdition());
          session.GetTxnManager().Undo();
          Assert::IsTrue(edition == WBFL::LRFD::MBEManager::GetEdition());
+      }
+
+      TEST_METHOD(EachProjectHasItsOwnEditions)
+      {
+         using WBFL::LRFD::BDSManager;
+         using WBFL::LRFD::MBEManager;
+         auto getEditions = [] { return std::make_tuple(BDSManager::GetEdition(), BDSManager::GetUnits(), MBEManager::GetEdition()); };
+         const auto old = std::make_tuple(BDSManager::Edition::ThirdEdition2004, BDSManager::Units::SI, MBEManager::Edition::FirstEdition2008);
+
+         const auto withoutProject = getEditions();
+         {
+            ProjectSession first(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+            const auto ofModel = getEditions();
+            Assert::IsTrue(BDSManager::Edition::SeventhEditionWith2016Interims == std::get<0>(ofModel));
+            BDSManager::SetEdition(std::get<0>(old));
+            BDSManager::SetUnits(std::get<1>(old));
+            MBEManager::SetEdition(std::get<2>(old));
+            {
+               ProjectSession second(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+               Assert::IsTrue(ofModel == getEditions());
+               first.GetBroker()->MakeCurrent();
+               Assert::IsTrue(old == getEditions());
+               second.GetBroker()->MakeCurrent();
+               Assert::IsTrue(ofModel == getEditions());
+            }
+            Assert::IsTrue(old == getEditions());
+         }
+         Assert::IsTrue(withoutProject == getEditions()); // nothing is left for the next project or tool
       }
 
       TEST_METHOD(ChangesToEntries_InAnEditThatIsntCommitted_ArePutBack)
