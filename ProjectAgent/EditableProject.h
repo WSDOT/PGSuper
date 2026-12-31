@@ -86,6 +86,7 @@ protected:
 private:
    CProjectAgentImp& m_Agent;
    bool m_bFiringEvents = false;
+   bool m_bTryingOut = false;             // the open edit is a trial of the program, that is never committed (TryOut)
    Uint32 m_EventsOfOpenEdit = 0;         // what the agents were told before the open edit is committed (UpdateAgents)
    std::exception_ptr m_RollbackFailure;  // why the agents couldn't be told that such an edit was put back
 

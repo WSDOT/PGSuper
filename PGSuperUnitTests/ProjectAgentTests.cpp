@@ -1000,6 +1000,18 @@ namespace PGSuperUnitTests
          Assert::AreEqual(length + 2, pBridge->GetLength(), 1e-6);
       }
 
+      TEST_METHOD(Design_WorksWithTimeStepLosses)
+      {
+         // The design tries gross section properties, which the user can't select with the time-step method
+         ProjectSession session(ProjectSession::GetModelFolder() / L"TimeStep.pgs");
+         GET_IFACE2(session.GetBroker(), ISectionProperties, pSectProp);
+         Assert::IsTrue(pSectProp->GetSectionPropertiesMode() == pgsTypes::spmTransformed);
+         const auto before = GetFile(session);
+         GET_IFACE2(session.GetBroker(), IArtifact, pArtifact);
+         Assert::IsNotNull(pArtifact->CreateDesignArtifact(CGirderKey(0, 0), true, sodDefault, cdDesignForMinStrength, sdtLayoutStirrups));
+         Assert::AreEqual(std::wstring(), GetDifference(before, GetFile(session)));
+      }
+
       TEST_METHOD(AnUnexpectedErrorInAnEdit_IsPutBack_UnlessAnAgentCantBeToldOfIt)
       {
          struct Listener : IBridgeDescriptionEventSink

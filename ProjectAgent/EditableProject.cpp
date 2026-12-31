@@ -182,6 +182,9 @@ ValidationReport CEditableProject::GetAddedErrors(const ValidationReport& before
    ValidationReport added;
    for (const auto& entry : after.GetAddedErrors(before).GetEntries())
    {
+      // A design uses gross section properties, also with the time-step method (UseDesignCriteria). The user can't select that
+      if (m_bTryingOut && entry.Rule == _T("PGS.Criteria.TimeStepNeedsTransformed")) continue;
+
       const auto values = getValues(entry);
       const auto& others = before.GetEntries();
       const bool isCopy = !values.empty() && std::any_of(others.begin(), others.end(), [&](const auto& other) { return other.Rule == entry.Rule && getValues(other) == values; });
@@ -278,6 +281,13 @@ void CEditableProject::TryOut(const std::function<void()>& change, const std::fu
 {
    PRECONDITION(!IsEditing()); // it would be a part of the open edit, which can still be committed
    {
+      struct Trying
+      {
+         bool& bFlag;
+         explicit Trying(bool& flag) : bFlag(flag) { bFlag = true; }
+         ~Trying() { bFlag = false; }
+      } trying(m_bTryingOut);
+
       WBFL::EAF::EditScope edit(*this, _T("Try out")); // isn't committed, so it puts the input back
       change();
       UpdateAgents();
