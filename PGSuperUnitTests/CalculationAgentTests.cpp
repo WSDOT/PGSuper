@@ -666,7 +666,7 @@ namespace PGSuperUnitTests
       // The load modifiers of LRFD Eq. 3.4.1-1 apply to all loads of a strength limit state, including creep, shrinkage and relaxation.
       // A load that adds to the extreme value is multiplied by the modifier, a load that reduces it is divided by it (LRFD 1.3.2.1).
       // The modifier is 1.0 for the other limit states.
-      TEST_METHOD(LoadModifiers_ApplyToAllLoads_OfStrengthLimitStatesOnly)
+      TEST_METHOD(LoadFactorsAndModifiers_FollowTheSignOfTheLoad)
       {
          ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
          GET_IFACE2(session.GetBroker(), IBearingDesign, pBearings);
@@ -708,16 +708,17 @@ namespace PGSuperUnitTests
             pFactors->GetRE(limitState, &factors[4].Min, &factors[4].Max);
             pFactors->GetPS(limitState, &factors[5].Min, &factors[5].Max);
 
-            // The analysis model also selects the load factor by the sign of the load, the bearings and the time dependent effects do not
-            const auto check = [&](const wchar_t* what, size_t i, const auto& getEffect, bool bModel, Float64 min, Float64 max)
+            // A load that reduces the extreme value has the minimum load factor (LRFD 3.4.1)
+            bool bReduces = false;
+            const auto check = [&](const wchar_t* what, size_t i, const auto& getEffect, Float64 min, Float64 max)
             {
                Float64 expectedMin = 0, expectedMax = 0;
                for (const auto& f : factors)
                {
                   const Float64 value = getEffect(f.Combo);
-                  const bool bBySign = bModel && (f.Combo == lcDC || f.Combo == lcDW || f.Combo == lcPS);
-                  expectedMax += value * (0 <= value ? f.Max * eta : (bBySign ? f.Min : f.Max) / eta);
-                  expectedMin += value * (value <= 0 ? (bBySign ? f.Max : f.Min) * eta : f.Min / eta);
+                  expectedMax += value * (0 <= value ? f.Max * eta : f.Min / eta);
+                  expectedMin += value * (value <= 0 ? f.Max * eta : f.Min / eta);
+                  bReduces |= (f.Combo == lcCR && value < -1000.0);
                }
                const auto text = std::format(L"{} {}, limit state {}", what, i, (int)limitState);
                Assert::AreEqual(expectedMin, min, 10.0, (L"minimum " + text).c_str()); // N, N-m
@@ -737,8 +738,8 @@ namespace PGSuperUnitTests
             }
             for (size_t i = 0; i < vPoi.size(); i++)
             {
-               check(L"moment", i, [&](auto combo) { return M[combo][i]; }, true, Mmin[i], Mmax[i]);
-               check(L"shear", i, [&](auto combo) { return V[combo][i].Left(); }, true, Vmin[i].Left(), Vmax[i].Left());
+               check(L"moment", i, [&](auto combo) { return M[combo][i]; }, Mmin[i], Mmax[i]);
+               check(L"shear", i, [&](auto combo) { return V[combo][i].Left(); }, Vmin[i].Left(), Vmax[i].Left());
             }
 
             for (PierIndexType pierIdx = 0; pierIdx < nPiers; pierIdx++)
@@ -746,15 +747,16 @@ namespace PGSuperUnitTests
                const auto getReaction = [&](auto combo) { return pReactions->GetReaction(girderKey, pierIdx, pgsTypes::stPier, intervalIdx, combo, bat, rtCumulative).Fy; };
                Float64 min, max;
                pLimitStates->GetLSReaction(intervalIdx, limitState, pierIdx, girderKey, bat, true, &min, &max);
-               check(L"pier", pierIdx, getReaction, true, min, max);
+               check(L"pier", pierIdx, getReaction, min, max);
 
                ReactionLocation location;
                location.PierIdx = pierIdx;
                location.GirderKey = girderKey;
                location.Face = pierIdx == 0 ? rftAhead : (pierIdx == nPiers - 1 ? rftBack : rftMid);
                pBearings->GetBearingLimitStateReaction(intervalIdx, location, limitState, bat, true, &min, &max);
-               check(L"bearing", pierIdx, getReaction, location.Face == rftMid, min, max);
+               check(L"bearing", pierIdx, getReaction, min, max);
             }
+            Assert::IsTrue(bReduces, L"the test needs creep effects that reduce the maximum");
          }
       }
 
@@ -803,7 +805,9 @@ namespace PGSuperUnitTests
                pFactors->GetSH(limitState, &SHmin, &SHmax);
                pFactors->GetRE(limitState, &REmin, &REmax);
                pFactors->GetPS(limitState, &PSmin, &PSmax);
-               const Float64 expected = DCmax * R[lcDC] + DWmax * R[lcDW] + CRmax * R[lcCR] + SHmax * R[lcSH] + REmax * R[lcRE] + PSmax * R[lcPS];
+               const auto factor = [](Float64 R, Float64 min, Float64 max) { return R * (0 <= R ? max : min); }; // the minimum factor if it reduces the maximum
+               const Float64 expected = factor(R[lcDC], DCmin, DCmax) + factor(R[lcDW], DWmin, DWmax) + factor(R[lcCR], CRmin, CRmax)
+                  + factor(R[lcSH], SHmin, SHmax) + factor(R[lcRE], REmin, REmax) + factor(R[lcPS], PSmin, PSmax);
 
                const auto text = L"pier " + std::to_wstring(pierIdx) + L", limit state " + std::to_wstring(limitState);
                Float64 Rmin, Rmax;

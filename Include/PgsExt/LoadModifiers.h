@@ -56,13 +56,20 @@ namespace PGS
       /// Modifier of loads for which a maximum load factor is appropriate. Live load always has this one.
       Float64 GetMax() const { return m_Max; }
 
-      /// Applies the modifier to a load effect that goes into a minimum value
-      Float64 ModifyForMin(Float64 effect) const { return effect * (effect <= 0 ? m_Max : m_Min); }
-      /// Applies the modifier to a load effect that goes into a maximum value
-      Float64 ModifyForMax(Float64 effect) const { return effect * (0 <= effect ? m_Max : m_Min); }
+      /// Load effect with its load factor and load modifier, for a minimum value.
+      /// An effect that reduces the extreme value has the minimum load factor (LRFD 3.4.1).
+      Float64 FactorForMin(Float64 effect, Float64 gMin, Float64 gMax) const { return effect * (effect <= 0 ? m_Max * gMax : m_Min * gMin); }
+      /// Load effect with its load factor and load modifier, for a maximum value
+      Float64 FactorForMax(Float64 effect, Float64 gMin, Float64 gMax) const { return effect * (0 <= effect ? m_Max * gMax : m_Min * gMin); }
 
-      WBFL::System::SectionValue ModifyForMin(const WBFL::System::SectionValue& effect) const { return { ModifyForMin(effect.Left()), ModifyForMin(effect.Right()) }; }
-      WBFL::System::SectionValue ModifyForMax(const WBFL::System::SectionValue& effect) const { return { ModifyForMax(effect.Left()), ModifyForMax(effect.Right()) }; }
+      WBFL::System::SectionValue FactorForMin(const WBFL::System::SectionValue& effect, Float64 gMin, Float64 gMax) const
+      {
+         return { FactorForMin(effect.Left(), gMin, gMax), FactorForMin(effect.Right(), gMin, gMax) };
+      }
+      WBFL::System::SectionValue FactorForMax(const WBFL::System::SectionValue& effect, Float64 gMin, Float64 gMax) const
+      {
+         return { FactorForMax(effect.Left(), gMin, gMax), FactorForMax(effect.Right(), gMin, gMax) };
+      }
 
    private:
       Float64 m_Min{ 1.0 };

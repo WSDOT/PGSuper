@@ -1697,9 +1697,12 @@ void CLoadingDetailsChapterBuilder::ReportLimitStates(Chapter* pChapter,bool bDe
       (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetLLIMMax(pgsTypes::StrengthI));
       if ( loss_method == PrestressLossCriteria::LossMethodType::TIME_STEP )
       {
-         (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetCRMax(pgsTypes::StrengthI));
-         (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetSHMax(pgsTypes::StrengthI));
-         (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetPSMax(pgsTypes::StrengthI));
+         (*p_table)(row,col  ) << scalar.SetValue(pLoadFactors->GetCRMax(pgsTypes::StrengthI)) << _T("/");
+         (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetCRMin(pgsTypes::StrengthI));
+         (*p_table)(row,col  ) << scalar.SetValue(pLoadFactors->GetSHMax(pgsTypes::StrengthI)) << _T("/");
+         (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetSHMin(pgsTypes::StrengthI));
+         (*p_table)(row,col  ) << scalar.SetValue(pLoadFactors->GetPSMax(pgsTypes::StrengthI)) << _T("/");
+         (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetPSMin(pgsTypes::StrengthI));
       }
       row++;
 
@@ -1714,9 +1717,12 @@ void CLoadingDetailsChapterBuilder::ReportLimitStates(Chapter* pChapter,bool bDe
          (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetLLIMMax(pgsTypes::StrengthII));
          if ( loss_method == PrestressLossCriteria::LossMethodType::TIME_STEP )
          {
-            (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetCRMax(pgsTypes::StrengthII));
-            (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetSHMax(pgsTypes::StrengthII));
-            (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetPSMax(pgsTypes::StrengthII));
+            (*p_table)(row,col  ) << scalar.SetValue(pLoadFactors->GetCRMax(pgsTypes::StrengthII)) << _T("/");
+            (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetCRMin(pgsTypes::StrengthII));
+            (*p_table)(row,col  ) << scalar.SetValue(pLoadFactors->GetSHMax(pgsTypes::StrengthII)) << _T("/");
+            (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetSHMin(pgsTypes::StrengthII));
+            (*p_table)(row,col  ) << scalar.SetValue(pLoadFactors->GetPSMax(pgsTypes::StrengthII)) << _T("/");
+            (*p_table)(row,col++) << scalar.SetValue(pLoadFactors->GetPSMin(pgsTypes::StrengthII));
          }
          row++;
       }

@@ -1374,8 +1374,8 @@ void CSegmentModelManager::GetReaction(IntervalIndexType intervalIdx,pgsTypes::L
    pLoadFactors->GetDC(ls, &gDCMin, &gDCMax);
    const PGS::LoadModifiers modifiers(GetBroker(), ls);
 
-   *pMin = modifiers.ModifyForMin(gDCMin*R);
-   *pMax = modifiers.ModifyForMax(gDCMax*R);
+   *pMin = modifiers.FactorForMin(R,gDCMin,gDCMax);
+   *pMax = modifiers.FactorForMax(R,gDCMin,gDCMax);
 }
 
 void CSegmentModelManager::GetStress(IntervalIndexType intervalIdx,pgsTypes::LimitState ls,const pgsPointOfInterest& poi,pgsTypes::StressLocation stressLocation,bool bIncludePrestress,Float64* pMin,Float64* pMax) const
@@ -1405,8 +1405,8 @@ void CSegmentModelManager::GetAxial(IntervalIndexType intervalIdx,pgsTypes::Limi
    pLoadFactors->GetDC(ls, &gDCMin, &gDCMax);
    const PGS::LoadModifiers modifiers(GetBroker(), ls);
 
-   std::transform(forces.cbegin(), forces.cend(), std::back_inserter(*pMin), [&](const auto& value) {return modifiers.ModifyForMin(gDCMin*value);});
-   std::transform(forces.cbegin(), forces.cend(), std::back_inserter(*pMax), [&](const auto& value) {return modifiers.ModifyForMax(gDCMax*value);});
+   std::transform(forces.cbegin(), forces.cend(), std::back_inserter(*pMin), [&](const auto& value) {return modifiers.FactorForMin(value,gDCMin,gDCMax);});
+   std::transform(forces.cbegin(), forces.cend(), std::back_inserter(*pMax), [&](const auto& value) {return modifiers.FactorForMax(value,gDCMin,gDCMax);});
 }
 
 void CSegmentModelManager::GetShear(IntervalIndexType intervalIdx,pgsTypes::LimitState ls,const PoiList& vPoi,std::vector<WBFL::System::SectionValue>* pMin,std::vector<WBFL::System::SectionValue>* pMax) const
@@ -1421,8 +1421,8 @@ void CSegmentModelManager::GetShear(IntervalIndexType intervalIdx,pgsTypes::Limi
    pLoadFactors->GetDC(ls, &gDCMin, &gDCMax);
    const PGS::LoadModifiers modifiers(GetBroker(), ls);
 
-   std::transform(shears.cbegin(),shears.cend(),std::back_inserter(*pMin), [&](const auto& value) {return modifiers.ModifyForMin(gDCMin*value);});
-   std::transform(shears.cbegin(),shears.cend(),std::back_inserter(*pMax), [&](const auto& value) {return modifiers.ModifyForMax(gDCMax*value);});
+   std::transform(shears.cbegin(),shears.cend(),std::back_inserter(*pMin), [&](const auto& value) {return modifiers.FactorForMin(value,gDCMin,gDCMax);});
+   std::transform(shears.cbegin(),shears.cend(),std::back_inserter(*pMax), [&](const auto& value) {return modifiers.FactorForMax(value,gDCMin,gDCMax);});
 }
 
 void CSegmentModelManager::GetMoment(IntervalIndexType intervalIdx,pgsTypes::LimitState ls,const PoiList& vPoi,std::vector<Float64>* pMin,std::vector<Float64>* pMax) const
@@ -1437,8 +1437,8 @@ void CSegmentModelManager::GetMoment(IntervalIndexType intervalIdx,pgsTypes::Lim
    pLoadFactors->GetDC(ls, &gDCMin, &gDCMax);
    const PGS::LoadModifiers modifiers(GetBroker(), ls);
 
-   std::transform(moments.cbegin(),moments.cend(),std::back_inserter(*pMin),[&](const auto& value) {return modifiers.ModifyForMin(gDCMin*value);});
-   std::transform(moments.cbegin(),moments.cend(),std::back_inserter(*pMax),[&](const auto& value) {return modifiers.ModifyForMax(gDCMax*value);});
+   std::transform(moments.cbegin(),moments.cend(),std::back_inserter(*pMin),[&](const auto& value) {return modifiers.FactorForMin(value,gDCMin,gDCMax);});
+   std::transform(moments.cbegin(),moments.cend(),std::back_inserter(*pMax),[&](const auto& value) {return modifiers.FactorForMax(value,gDCMin,gDCMax);});
 }
 
 void CSegmentModelManager::GetDeflection(IntervalIndexType intervalIdx,pgsTypes::LimitState ls,const PoiList& vPoi,bool bIncludePrestress,std::vector<Float64>* pMin,std::vector<Float64>* pMax) const
@@ -1453,8 +1453,8 @@ void CSegmentModelManager::GetDeflection(IntervalIndexType intervalIdx,pgsTypes:
    pLoadFactors->GetDC(ls, &gDCMin, &gDCMax);
    const PGS::LoadModifiers modifiers(GetBroker(), ls);
 
-   std::transform(deflection.cbegin(),deflection.cend(),std::back_inserter(*pMin),[&](const auto& value) {return modifiers.ModifyForMin(gDCMin*value);});
-   std::transform(deflection.cbegin(),deflection.cend(),std::back_inserter(*pMax),[&](const auto& value) {return modifiers.ModifyForMax(gDCMax*value);});
+   std::transform(deflection.cbegin(),deflection.cend(),std::back_inserter(*pMin),[&](const auto& value) {return modifiers.FactorForMin(value,gDCMin,gDCMax);});
+   std::transform(deflection.cbegin(),deflection.cend(),std::back_inserter(*pMax),[&](const auto& value) {return modifiers.FactorForMax(value,gDCMin,gDCMax);});
 
    if ( bIncludePrestress )
    {
@@ -1476,8 +1476,8 @@ void CSegmentModelManager::GetRotation(IntervalIndexType intervalIdx,pgsTypes::L
    pLoadFactors->GetDC(limitState, &gDCMin, &gDCMax);
    const PGS::LoadModifiers modifiers(GetBroker(), limitState);
 
-   std::transform(rotation.cbegin(),rotation.cend(),std::back_inserter(*pMin),[&](const auto& value) {return modifiers.ModifyForMin(gDCMin*value);});
-   std::transform(rotation.cbegin(),rotation.cend(),std::back_inserter(*pMax),[&](const auto& value) {return modifiers.ModifyForMax(gDCMax*value);});
+   std::transform(rotation.cbegin(),rotation.cend(),std::back_inserter(*pMin),[&](const auto& value) {return modifiers.FactorForMin(value,gDCMin,gDCMax);});
+   std::transform(rotation.cbegin(),rotation.cend(),std::back_inserter(*pMax),[&](const auto& value) {return modifiers.FactorForMax(value,gDCMin,gDCMax);});
 
    if ( bIncludePrestress )
    {
@@ -1509,13 +1509,13 @@ void CSegmentModelManager::GetStress(IntervalIndexType intervalIdx,pgsTypes::Lim
 
    if ( IsTopStressLocation(stressLocation) )
    {
-      std::transform(fTop.cbegin(),fTop.cend(),std::back_inserter(*pMin),[&](const auto& value) {return modifiers.ModifyForMin(gDCMin*value);});
-      std::transform(fTop.cbegin(),fTop.cend(),std::back_inserter(*pMax),[&](const auto& value) {return modifiers.ModifyForMax(gDCMax*value);});
+      std::transform(fTop.cbegin(),fTop.cend(),std::back_inserter(*pMin),[&](const auto& value) {return modifiers.FactorForMin(value,gDCMin,gDCMax);});
+      std::transform(fTop.cbegin(),fTop.cend(),std::back_inserter(*pMax),[&](const auto& value) {return modifiers.FactorForMax(value,gDCMin,gDCMax);});
    }
    else
    {
-      std::transform(fBot.cbegin(),fBot.cend(),std::back_inserter(*pMin),[&](const auto& value) {return modifiers.ModifyForMin(gDCMin*value);});
-      std::transform(fBot.cbegin(),fBot.cend(),std::back_inserter(*pMax),[&](const auto& value) {return modifiers.ModifyForMax(gDCMax*value);});
+      std::transform(fBot.cbegin(),fBot.cend(),std::back_inserter(*pMin),[&](const auto& value) {return modifiers.FactorForMin(value,gDCMin,gDCMax);});
+      std::transform(fBot.cbegin(),fBot.cend(),std::back_inserter(*pMax),[&](const auto& value) {return modifiers.FactorForMax(value,gDCMin,gDCMax);});
    }
 
    if ( bIncludePrestress )

@@ -4865,23 +4865,23 @@ std::vector<Float64> CGirderModelManager::GetSlabDesignMoment(pgsTypes::LimitSta
    {
       GET_IFACE2(GetBroker(),ICombinedForces2,pForces);
 
-      Float64 gCRMax;
-      Float64 gSHMax;
-      Float64 gREMax;
+      Float64 gCRMin, gCRMax;
+      Float64 gSHMin, gSHMax;
+      Float64 gREMin, gREMax;
       if (IsRatingLimitState(limitState))
       {
          GET_IFACE2(GetBroker(),IRatingSpecification, pRatingSpec);
-         gCRMax = pRatingSpec->GetCreepFactor(limitState);
-         gSHMax = pRatingSpec->GetShrinkageFactor(limitState);
-         gREMax = pRatingSpec->GetRelaxationFactor(limitState);
+         gCRMin = gCRMax = pRatingSpec->GetCreepFactor(limitState);
+         gSHMin = gSHMax = pRatingSpec->GetShrinkageFactor(limitState);
+         gREMin = gREMax = pRatingSpec->GetRelaxationFactor(limitState);
       }
       else
       {
          GET_IFACE2(GetBroker(),ILoadFactors, pILoadFactors);
          const CLoadFactors* pLoadFactors = pILoadFactors->GetLoadFactors();
-         gCRMax = pLoadFactors->GetCRMax(limitState);
-         gSHMax = pLoadFactors->GetSHMax(limitState);
-         gREMax = pLoadFactors->GetREMax(limitState);
+         pLoadFactors->GetCR(limitState, &gCRMin, &gCRMax);
+         pLoadFactors->GetSH(limitState, &gSHMin, &gSHMax);
+         pLoadFactors->GetRE(limitState, &gREMin, &gREMax);
       }
 
 
@@ -4907,7 +4907,7 @@ std::vector<Float64> CGirderModelManager::GetSlabDesignMoment(pgsTypes::LimitSta
       const PGS::LoadModifiers modifiers(GetBroker(), limitState);
       for ( size_t i = 0; i < vMoment.size(); i++ )
       {
-         vMoment[i] += modifiers.ModifyForMin(gCRMax*vMcr[i]) + modifiers.ModifyForMin(gSHMax*vMsh[i]) + modifiers.ModifyForMin(gREMax*vMre[i]);
+         vMoment[i] += modifiers.FactorForMin(vMcr[i],gCRMin,gCRMax) + modifiers.FactorForMin(vMsh[i],gSHMin,gSHMax) + modifiers.FactorForMin(vMre[i],gREMin,gREMax);
       }
    }
 
@@ -6858,8 +6858,8 @@ void CGirderModelManager::GetBearingLimitStateReaction(IntervalIndexType interva
          if(GetLoadCaseTypeFromName(lc_name, &combo))
          {
             Float64 r = GetBearingCombinedReaction(intervalIdx, location, combo, bat, rtCumulative);
-            *pRmin += modifiers.ModifyForMin(min_factor * r);
-            *pRmax += modifiers.ModifyForMax(max_factor * r);
+            *pRmin += modifiers.FactorForMin(r, min_factor, max_factor);
+            *pRmax += modifiers.FactorForMax(r, min_factor, max_factor);
          }
       }
 

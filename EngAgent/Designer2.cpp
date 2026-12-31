@@ -3334,8 +3334,8 @@ void pgsDesigner2::CreateFlexuralCapacityArtifact(const pgsPointOfInterest& poi,
          const CLoadFactors* pLoadFactors = pLF->GetLoadFactors();
          Float64 k = pLoadFactors->GetDCMax(limitState);
          
-         const PGS::LoadModifiers modifiers(GetBroker(), limitState);
-         Mu += modifiers.ModifyForMax(k*(dMslab + dMslab_pad));
+         // these are changes of the slab moments, so they have the same factors as the slab moments, also if they are negative
+         Mu += PGS::LoadModifiers(GetBroker(), limitState).GetMax()*k*(dMslab + dMslab_pad);
       }
    }
    else

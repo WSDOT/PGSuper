@@ -13,6 +13,8 @@ CR | force effects due to creep. The AASHTO LRFD does not provide a load factor 
 SH | force effects due to shrinkage
 PS | secondary forces from post-tensioning for strength limit states; total prestress forces for service limit states
 
+When a load combination has a minimum and a maximum load factor, the maximum load factor is used for force effects that add to the extreme value of the limit state and the minimum load factor is used for force effects that reduce it (LRFD 3.4.1).
+
 See @ref technical_guide - @ref tg_limit_states for more information.
 
 

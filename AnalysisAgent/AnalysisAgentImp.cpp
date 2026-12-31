@@ -4431,8 +4431,8 @@ namespace
    template <class T>
    void AddFactoredEffect(const std::vector<T>& effect, Float64 gMin, Float64 gMax, const PGS::LoadModifiers& modifiers, std::vector<T>* pMin, std::vector<T>* pMax)
    {
-      std::transform(pMin->cbegin(), pMin->cend(), effect.cbegin(), pMin->begin(), [&](const auto& total, const auto& value) { return total + modifiers.ModifyForMin(value*gMin); });
-      std::transform(pMax->cbegin(), pMax->cend(), effect.cbegin(), pMax->begin(), [&](const auto& total, const auto& value) { return total + modifiers.ModifyForMax(value*gMax); });
+      std::transform(pMin->cbegin(), pMin->cend(), effect.cbegin(), pMin->begin(), [&](const auto& total, const auto& value) { return total + modifiers.FactorForMin(value,gMin,gMax); });
+      std::transform(pMax->cbegin(), pMax->cend(), effect.cbegin(), pMax->begin(), [&](const auto& total, const auto& value) { return total + modifiers.FactorForMax(value,gMin,gMax); });
    }
 }
 
@@ -5187,8 +5187,8 @@ void CAnalysisAgentImp::AddRestraintReactions(IntervalIndexType intervalIdx,pgsT
 
    // the analysis model has already applied the load modifiers to the other loads
    const PGS::LoadModifiers modifiers(m_pBroker, limitState);
-   *pMin += modifiers.ModifyForMin(gCRMin*Rcr) + modifiers.ModifyForMin(gSHMin*Rsh) + modifiers.ModifyForMin(gREMin*Rre);
-   *pMax += modifiers.ModifyForMax(gCRMax*Rcr) + modifiers.ModifyForMax(gSHMax*Rsh) + modifiers.ModifyForMax(gREMax*Rre);
+   *pMin += modifiers.FactorForMin(Rcr,gCRMin,gCRMax) + modifiers.FactorForMin(Rsh,gSHMin,gSHMax) + modifiers.FactorForMin(Rre,gREMin,gREMax);
+   *pMax += modifiers.FactorForMax(Rcr,gCRMin,gCRMax) + modifiers.FactorForMax(Rsh,gSHMin,gSHMax) + modifiers.FactorForMax(Rre,gREMin,gREMax);
 }
 
 ///////////////////////////////////////////////////////
@@ -11038,9 +11038,9 @@ void CAnalysisAgentImp::GetTimeStepStress(IntervalIndexType intervalIdx,pgsTypes
          std::swap(fLLMin,fLLMax);
       }
 
-      Float64 fMin = modifiers.ModifyForMin(gDCMin*(*dcIter)) + modifiers.ModifyForMin(gDWMin*(*dwIter)) + modifiers.ModifyForMin(gCRMin*(*crIter)) + modifiers.ModifyForMin(gSHMin*(*shIter)) + modifiers.ModifyForMin(gREMin*(*reIter)) + modifiers.ModifyForMin(gPSMin*(*psIter))
+      Float64 fMin = modifiers.FactorForMin(*dcIter,gDCMin,gDCMax) + modifiers.FactorForMin(*dwIter,gDWMin,gDWMax) + modifiers.FactorForMin(*crIter,gCRMin,gCRMax) + modifiers.FactorForMin(*shIter,gSHMin,gSHMax) + modifiers.FactorForMin(*reIter,gREMin,gREMax) + modifiers.FactorForMin(*psIter,gPSMin,gPSMax)
          + modifiers.GetMax()*gLLMin*fLLMin + k*(fPR + fPT);
-      Float64 fMax = modifiers.ModifyForMax(gDCMax*(*dcIter)) + modifiers.ModifyForMax(gDWMax*(*dwIter)) + modifiers.ModifyForMax(gCRMax*(*crIter)) + modifiers.ModifyForMax(gSHMax*(*shIter)) + modifiers.ModifyForMax(gREMax*(*reIter)) + modifiers.ModifyForMax(gPSMax*(*psIter))
+      Float64 fMax = modifiers.FactorForMax(*dcIter,gDCMin,gDCMax) + modifiers.FactorForMax(*dwIter,gDWMin,gDWMax) + modifiers.FactorForMax(*crIter,gCRMin,gCRMax) + modifiers.FactorForMax(*shIter,gSHMin,gSHMax) + modifiers.FactorForMax(*reIter,gREMin,gREMax) + modifiers.FactorForMax(*psIter,gPSMin,gPSMax)
          + modifiers.GetMax()*gLLMax*fLLMax + k*(fPR + fPT);
 
       pMin->push_back(fMin);
@@ -11094,15 +11094,11 @@ void CAnalysisAgentImp::GetElasticStress(IntervalIndexType intervalIdx,pgsTypes:
             DCmax = DCmin;
          }
 
-         // the larger factor is used when the lateral stress adds to the vertical stress
          const PGS::LoadModifiers modifiers(m_pBroker, limitState);
-         DCmax *= modifiers.GetMax();
-         DCmin *= modifiers.GetMin();
-
          std::vector<Float64> ftlat, fblat;
          GetTiltedGirderLateralStresses(vPoi, bat, stressLocation, stressLocation, &ftlat, &fblat);
-         std::transform(pMin->cbegin(), pMin->cend(), ftlat.cbegin(), pMin->begin(), [&DCmin, &DCmax](const auto& f, const auto& fl) { return f + (::BinarySign(f) == ::BinarySign(fl) ? DCmax : DCmin)*fl; });
-         std::transform(pMax->cbegin(), pMax->cend(), fblat.cbegin(), pMax->begin(), [&DCmin, &DCmax](const auto& f, const auto& fl) { return f + (::BinarySign(f) == ::BinarySign(fl) ? DCmax : DCmin)*fl; });
+         std::transform(pMin->cbegin(), pMin->cend(), ftlat.cbegin(), pMin->begin(), [&](const auto& f, const auto& fl) { return f + modifiers.FactorForMin(fl, DCmin, DCmax); });
+         std::transform(pMax->cbegin(), pMax->cend(), fblat.cbegin(), pMax->begin(), [&](const auto& f, const auto& fl) { return f + modifiers.FactorForMax(fl, DCmin, DCmax); });
       }
    });
 }
