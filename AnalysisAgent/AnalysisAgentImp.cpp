@@ -7898,10 +7898,8 @@ void CAnalysisAgentImp::GetReleaseTempPrestressDeflection(const pgsPointOfIntere
    PoiIDPairType femPoiID = modelData.PoiMap.GetModelPoi(poi);
    if (femPoiID.first == INVALID_ID)
    {
-      PoiIDPairType result = pgsGirderModelFactory::AddPointOfInterest(*modelData.Model, poi);
-      modelData.PoiMap.AddMap(poi, result);
-      femPoiID = modelData.PoiMap.GetModelPoi(poi);
-      ATLASSERT(femPoiID.first != INVALID_ID);
+      // AddMap ignores a POI without an ID (a location that a caller made up), so use the FEM POIs that were added
+      femPoiID = AddPointOfInterest(modelData, poi);
    }
    FEA2D_ANALYSIS_RESULT(modelData.Model->ComputePOIDeflections(lcidX,femPoiID.first,WBFL::FEA2D::LoadOrientation::Global,&Dx,&Dy,&Rz));
    Float64 delta_poi_y = Dy;
@@ -7950,10 +7948,7 @@ void CAnalysisAgentImp::GetReleaseTempPrestressDeflection(const pgsPointOfIntere
    femPoiID = modelData.PoiMap.GetModelPoi(poiStart);
    if (femPoiID.first == INVALID_ID)
    {
-      PoiIDPairType result = pgsGirderModelFactory::AddPointOfInterest(*modelData.Model, poiStart);
-      modelData.PoiMap.AddMap(poiStart, result);
-      femPoiID = modelData.PoiMap.GetModelPoi(poiStart);
-      ATLASSERT(femPoiID.first != INVALID_ID);
+      femPoiID = AddPointOfInterest(modelData, poiStart);
    }
    FEA2D_ANALYSIS_RESULT(modelData.Model->ComputePOIDeflections(lcidX, femPoiID.first, WBFL::FEA2D::LoadOrientation::Global, &Dx, &Dy, &Rz));
    Float64 start_delta_y_brg = Dy;
@@ -7973,10 +7968,7 @@ void CAnalysisAgentImp::GetReleaseTempPrestressDeflection(const pgsPointOfIntere
    femPoiID = modelData.PoiMap.GetModelPoi(poiEnd);
    if (femPoiID.first == INVALID_ID)
    {
-      PoiIDPairType result = pgsGirderModelFactory::AddPointOfInterest(*modelData.Model, poiEnd);
-      modelData.PoiMap.AddMap(poiEnd, result);
-      femPoiID = modelData.PoiMap.GetModelPoi(poiEnd);
-      ATLASSERT(femPoiID.first != INVALID_ID);
+      femPoiID = AddPointOfInterest(modelData, poiEnd);
    }
    FEA2D_ANALYSIS_RESULT(modelData.Model->ComputePOIDeflections(lcidX,femPoiID.first,WBFL::FEA2D::LoadOrientation::Global,&Dx,&Dy,&Rz));
    Float64 end_delta_y_brg = Dy;

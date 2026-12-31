@@ -992,6 +992,33 @@ namespace PGSuperUnitTests
          }
       }
 
+      TEST_METHOD(DeflectionsDueToTemporaryStrands_DontNeedAnIdOfThePointOfInterest)
+      {
+         // The KDOT exporter asks for deflections at locations that aren't points of interest of the project
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         GET_IFACE2(session.GetBroker(), IStrandGeometry, pStrands);
+         GET_IFACE2(session.GetBroker(), ICamber, pCamber);
+         bool bTested = false;
+         for (GirderIndexType gdrIdx = 0; gdrIdx < pBridge->GetGirderCount(0); gdrIdx++)
+         {
+            const CSegmentKey segmentKey(0, gdrIdx, 0);
+            if (pStrands->GetStrandCount(segmentKey, pgsTypes::Temporary) == 0)
+               continue;
+
+            const auto [start, middle, end] = GetStartMiddleAndEnd(session, POI_ERECTED_SEGMENT, segmentKey);
+            const pgsPointOfInterest withoutId(segmentKey, middle.GetDistFromStart());
+            Assert::IsTrue(withoutId.GetID() == INVALID_ID);
+            const Float64 release = pCamber->GetReleaseTempPrestressDeflection(middle);
+            Assert::IsTrue(release != 0);
+            Assert::AreEqual(release, pCamber->GetReleaseTempPrestressDeflection(withoutId), 1.0e-9);
+            Assert::AreEqual(pCamber->GetInitialTempPrestressDeflection(middle, pgsTypes::pddErected), pCamber->GetInitialTempPrestressDeflection(withoutId, pgsTypes::pddErected), 1.0e-9);
+            Assert::AreEqual(pCamber->GetExcessCamber(middle, pgsTypes::CreepTime::Max), pCamber->GetExcessCamber(withoutId, pgsTypes::CreepTime::Max), 1.0e-9);
+            bTested = true;
+         }
+         Assert::IsTrue(bTested, L"the model has no girder with temporary strands");
+      }
+
       TEST_METHOD(APointOfInterest_IsFoundByItsStation)
       {
          ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
