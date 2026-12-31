@@ -26,9 +26,11 @@
 #include <IFace\Project.h> // For EventSink
 #include <IFace\Alignment.h>
 #include <IFace\Intervals.h>
+#include <IFace\ExtendUI.h>
 
 #include <PgsExt\PoiMgr.h>
 #include <PgsExt\PoiKey.h>
+#include <PgsExt\InputStatus.h>
 
 #include <PsgLib\DeckRebarData.h>
 #include <PsgLib\RailingSystem.h>
@@ -1501,7 +1503,9 @@ private:
 
    void Invalidate( Uint16 level );
 
-   [[noreturn]] void ReportBridgeError(const std::_tstring& message) const;
+   /// @param location the input that the Status Center opens to correct the error. Most of these errors come from the layout of the piers.
+   [[noreturn]] void ReportBridgeError(const std::_tstring& message,
+      const WBFL::EAF::InputLocation& location = PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_FRAMING)) const;
    [[noreturn]] void ReportGeometryError(const WBFL::COGO::XCoordGeom& e) const;
 
    // Discards everything that is built from the input. The items in the Status Center stay.

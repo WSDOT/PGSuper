@@ -497,10 +497,10 @@ void CBridgeAgentImp::DiscardModel()
 }
 
 // Puts the message in the Status Center and ends the request
-void CBridgeAgentImp::ReportBridgeError(const std::_tstring& message) const
+void CBridgeAgentImp::ReportBridgeError(const std::_tstring& message, const WBFL::EAF::InputLocation& location) const
 {
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
-   pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.CannotBeModeled"), message.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
+   pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.CannotBeModeled"), message.c_str(), location));
    PGS_THROW_UNWIND(ModelHasErrors, message);
 }
 
@@ -514,11 +514,14 @@ void CBridgeAgentImp::ReportGeometryError(const WBFL::COGO::XCoordGeom& e) const
    case Reason::NoIntersection:
       ReportBridgeError(_T("The bridge can't be laid out because lines that must cross don't. Check the orientation of the piers and temporary supports, and the alignment."));
    case Reason::SpiralsOverlap:
-      ReportBridgeError(_T("A horizontal curve of the alignment isn't possible because its spirals turn more than the curve. Use shorter spirals or a larger radius."));
+      ReportBridgeError(_T("A horizontal curve of the alignment isn't possible because its spirals turn more than the curve. Use shorter spirals or a larger radius."),
+         PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_HORIZONTAL_ALIGNMENT));
    case Reason::VerticalCurvePoints:
-      ReportBridgeError(_T("A vertical curve of the profile isn't possible. Check that the vertical curves are in the order of their stations, and check their lengths."));
+      ReportBridgeError(_T("A vertical curve of the profile isn't possible. Check that the vertical curves are in the order of their stations, and check their lengths."),
+         PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_PROFILE));
    case Reason::SuperelevationTransition:
-      ReportBridgeError(_T("The transitions of a superelevation overlap. Check the stations of the roadway section templates."));
+      ReportBridgeError(_T("The transitions of a superelevation overlap. Check the stations of the roadway section templates."),
+         PGS::MakeLocation(PGS::InputPart::Alignment, ALIGNMENTDLG_PAGE_SUPERELEVATION));
    default:
       ReportBridgeError(_T("The roadway or the bridge can't be laid out. Check the alignment, the profile, and the piers. (") + e.GetReasonText() + _T(")"));
    }
@@ -1601,7 +1604,7 @@ void CBridgeAgentImp::CheckSegmentLengths(const CBridgeDescription2& bridgeDesc)
    if (message.empty()) return;
 
    GET_IFACE(IEAFStatusCenter, pStatusCenter);
-   pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.SegmentLength"), message.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
+   pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.SegmentLength"), message.c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_FRAMING)));
    message += _T("\nSee Status Center for Details");
    PGS_THROW_UNWIND(ModelHasErrors, message);
 }
@@ -26293,7 +26296,7 @@ void CBridgeAgentImp::CheckBridge()
                std::_tostringstream os;
                os << SEGMENT_LABEL(segmentKey) << _T(" does not have a positive length.") << std::endl;
 
-               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.SegmentLength"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_GENERAL)));
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Error, _T("PGS.Bridge.SegmentLength"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::Bridge, BRIDGEDLG_PAGE_FRAMING)));
             }
 
 
