@@ -387,6 +387,7 @@ private:
    void AddDummyLiveLoad(IVehicularLoads* pVehicles) const;
 
    void GetLiveLoadModel(pgsTypes::LiveLoadType llType,const CGirderKey& girderKey,ILiveLoadModel** ppLiveLoadModel) const;
+   void GetLiveLoadModel(ILiveLoad* live_load,pgsTypes::LiveLoadType llType,ILiveLoadModel** ppLiveLoadModel) const;
    DistributionFactorType GetLiveLoadDistributionFactorType(pgsTypes::LiveLoadType llType) const;
 
    // LLDF Support Methods

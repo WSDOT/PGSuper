@@ -286,6 +286,25 @@ namespace PGSuperUnitTests
          for (int i = 0; i < 2; i++) Assert::IsTrue(PGS::XUnwind::Reason::RefinedAnalysisRequired == GetReason([&] { pFactors->TestRangeOfApplicability(CSpanKey(0, 1)); }));
       }
 
+      // A graph lists the vehicles in its controls, also when the bridge can't be analyzed
+      TEST_METHOD(VehicleNames_DontNeedTheAnalysis)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         GET_IFACE2(session.GetBroker(), IBridgeDescription, pDescription);
+         GET_IFACE2(session.GetBroker(), ILiveLoads, pLiveLoads);
+         GET_IFACE2(session.GetBroker(), ILiveLoadDistributionFactors, pFactors);
+         GET_IFACE2(session.GetBroker(), IProductLoads, pProductLoads);
+         const auto design = pProductLoads->GetVehicleNames(pgsTypes::lltDesign, Segment);
+         const auto fatigue = pProductLoads->GetVehicleNames(pgsTypes::lltFatigue, Segment);
+         Assert::IsFalse(design.empty());
+
+         pLiveLoads->SetRangeOfApplicabilityAction(WBFL::LRFD::RangeOfApplicabilityAction::Enforce);
+         pDescription->SetSpanLength(0, WBFL::Units::ConvertToSysUnits(250.0, WBFL::Units::Measure::Feet));
+         Assert::IsTrue(PGS::XUnwind::Reason::RefinedAnalysisRequired == GetReason([&] { pFactors->TestRangeOfApplicability(CSpanKey(0, 1)); }));
+         Assert::IsTrue(design == pProductLoads->GetVehicleNames(pgsTypes::lltDesign, Segment));
+         Assert::IsTrue(fatigue == pProductLoads->GetVehicleNames(pgsTypes::lltFatigue, Segment));
+      }
+
       // The designer's decisions are in the application's log, and its own file has all of its lines
       TEST_METHOD(ADesign_IsInTheLogAndInTheFileOfItsProject)
       {

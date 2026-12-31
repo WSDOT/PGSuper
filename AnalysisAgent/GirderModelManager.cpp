@@ -10243,7 +10243,11 @@ void CGirderModelManager::GetLiveLoadModel(pgsTypes::LiveLoadType llType,const C
       pModelData->m_ContinuousModel->get_LiveLoad(&live_load);
    }
 
-   // get the design and permit live load models
+   GetLiveLoadModel(live_load, llType, ppLiveLoadModel);
+}
+
+void CGirderModelManager::GetLiveLoadModel(ILiveLoad* live_load,pgsTypes::LiveLoadType llType,ILiveLoadModel** ppLiveLoadModel) const
+{
    switch(llType)
    {
       case pgsTypes::lltDesign:
@@ -10289,8 +10293,18 @@ void CGirderModelManager::GetLiveLoadModel(pgsTypes::LiveLoadType llType,const C
 
 std::vector<std::_tstring> CGirderModelManager::GetVehicleNames(pgsTypes::LiveLoadType llType,const CGirderKey& girderKey) const
 {
+   // The names don't need the model of the bridge. It can't be built when the input has errors, such as a span outside of the range of
+   // applicability of the live load distribution factors, and a graph needs the names for its controls also then. The live loads are
+   // added to an empty model with the same function, so the names and their order are the same as in the model of the bridge.
+   CComPtr<ILBAMModel> model;
+   model.CoCreateInstance(CLSID_LBAMModel);
+   ApplyLiveLoadModel(model, girderKey.girderIndex == ALL_GIRDERS ? 0 : girderKey.girderIndex);
+
+   CComPtr<ILiveLoad> live_load;
+   model->get_LiveLoad(&live_load);
+
    CComPtr<ILiveLoadModel> liveload_model;
-   GetLiveLoadModel(llType,girderKey,&liveload_model);
+   GetLiveLoadModel(live_load,llType,&liveload_model);
 
    CComPtr<IVehicularLoads> vehicles;
    liveload_model->get_VehicularLoads(&vehicles);
