@@ -61,10 +61,6 @@ using WBFL::GenericBridgeTools::EffectiveFlangeWidth;
 CFlangeWidthCalculator::CFlangeWidthCalculator(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGroupIDType statusGroupID) :
    m_pBroker(std::move(pBroker)), m_StatusGroupID(statusGroupID)
 {
-
-   // Register status callbacks that we want to use
-   auto broker = m_pBroker.lock();
-   GET_IFACE2(broker,IEAFStatusCenter,pStatusCenter);
 }
 
 
@@ -323,7 +319,7 @@ CFlangeWidthCalculator::Details CFlangeWidthCalculator::GetDetails(const Bridge&
 
                pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.EffectiveFlangeWidth.SpanToSpacingRatio"), os.str().c_str(), PGS::MakeLocation(PGS::InputPart::EffectiveFlangeWidth)));
 
-               os << "See Status Center for Details";
+               os << "\nSee Status Center for Details";
                PGS_THROW_UNWIND(RefinedAnalysisRequired, os.str());
 	         }
 

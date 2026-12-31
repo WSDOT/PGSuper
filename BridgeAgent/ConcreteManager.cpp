@@ -77,8 +77,6 @@ void CConcreteManager::Init(std::shared_ptr<WBFL::EAF::Broker> pBroker,StatusGro
    m_pBroker = pBroker;
    m_StatusGroupID = statusGroupID;
 
-   GET_IFACE(IEAFStatusCenter,pStatusCenter);
-
    GET_IFACE(IBridgeDescription,pIBridgeDesc);
    m_pBridgeDesc = pIBridgeDesc->GetBridgeDescription();
 }

@@ -5135,8 +5135,6 @@ bool CProjectAgentImp::Init()
 {
    EAF_AGENT_INIT;
 
-   GET_IFACE(IEAFStatusCenter, pStatusCenter);
-
    // The document's Undo list records every edit of the project. Extension agents can join too, so their input is edited together with it
    GET_IFACE(IEAFTransactions, pTransactions);
    pTransactions->JoinEdits(m_Edits);

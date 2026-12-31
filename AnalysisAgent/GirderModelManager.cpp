@@ -219,8 +219,6 @@ m_StatusGroupID(statusGroupID)
 
    hr = m_UnitServer.CoCreateInstance(CLSID_UnitServer);
    ATLASSERT( SUCCEEDED(hr) );
-
-   GET_IFACE2(GetBroker(),IEAFStatusCenter,pStatusCenter);
    
    m_NextPoi = 0;
 }

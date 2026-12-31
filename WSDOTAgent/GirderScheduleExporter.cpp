@@ -641,7 +641,6 @@ void CGirderScheduleExporter::Export(std::shared_ptr<WBFL::EAF::Broker> pBroker)
     ConfigStrandFillVector vDebond;
 
     GET_IFACE2(pBroker, IBridge, pBridge);
-    GET_IFACE2(pBroker, IGirder, pIGirder);
 
     IndexType tf_rows = 0;
 

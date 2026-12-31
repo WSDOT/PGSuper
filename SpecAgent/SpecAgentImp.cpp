@@ -97,8 +97,6 @@ bool CSpecAgentImp::Init()
 {
    EAF_AGENT_INIT;
 
-   GET_IFACE(IEAFStatusCenter, pStatusCenter);
-
    m_pLRFDSplittingCheckEngineer = std::make_unique<pgsLRFDSplittingCheckEngineer>(m_pBroker);
    m_pPCIUHPCSplittingCheckEngineer = std::make_unique<pgsPCIUHPCSplittingCheckEngineer>(m_pBroker);
    m_pUHPCSplittingCheckEngineer = std::make_unique<pgsUHPCSplittingCheckEngineer>(m_pBroker);

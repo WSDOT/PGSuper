@@ -210,8 +210,6 @@ pgsDesigner2::pgsDesigner2(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGroup
    m_StrandDesignTool = std::make_shared<pgsStrandDesignTool>(DESIGN_LOGGER);
    m_bShippingDesignIgnoreConfigurationLimits = false;
 
-   GET_IFACE2(GetBroker(), IEAFStatusCenter, pStatusCenter);
-
    // The designer log is opened when a design starts (see OpenDesignLog), when the project name is known
 }
 

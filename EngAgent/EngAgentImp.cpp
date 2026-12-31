@@ -925,9 +925,6 @@ bool CEngAgentImp::Init()
    m_BearingEngineer = std::make_unique<pgsBearingDesignEngineer>(m_pBroker);
    m_HorizTieForceEngineer = std::make_unique<pgsHorizTieForceEng>(m_pBroker, m_StatusGroupID);
 
-   // register the callback ID's we will be using
-   GET_IFACE(IEAFStatusCenter, pStatusCenter);
-
    //
    // Attach to connection points for interfaces this agent depends on
    //

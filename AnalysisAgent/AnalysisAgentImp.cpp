@@ -1144,9 +1144,6 @@ bool CAnalysisAgentImp::Init()
    EAF_AGENT_INIT;
 
 
-   // Register status callbacks that we want to use
-   GET_IFACE(IEAFStatusCenter, pStatusCenter);
-
    m_pSegmentModelManager = std::make_unique<CSegmentModelManager>(m_pBroker);
    m_pGirderModelManager  = std::make_unique<CGirderModelManager>(m_pBroker,m_StatusGroupID);
 

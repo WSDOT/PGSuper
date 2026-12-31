@@ -212,7 +212,7 @@ State | What the user sees
 ---|---
 The results are up to date | The results
 The results are **out of date**: AutoCalc is off, and the input was changed | The old results, in a license plate frame with "Warning: Contents out of date". Update Now calculates them
-The results **can't be calculated**: the Status Center has an error, or the calculation failed | The message, and no results and no license plate frame
+The results **can't be calculated**: the Status Center has an error, or the calculation failed | The messages of the errors and "See Status Center for Details", the same in every window (`CEAFDocument::GetInputErrorMessage`), and no results and no license plate frame
 
 With AutoCalc on, the window is updated by itself when the user has corrected the input, for example from the Status Center. This also works for a window that was opened while there was an error: the report or graph is set up then, and calculated later.
 

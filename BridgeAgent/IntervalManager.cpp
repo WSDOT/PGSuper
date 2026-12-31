@@ -92,9 +92,6 @@ void CIntervalManager::Init(std::weak_ptr<WBFL::EAF::Broker> pBroker, StatusGrou
 {
    m_pBroker = std::move(pBroker);
    m_StatusGroupID = statusGroupID;
-
-   auto broker = m_pBroker.lock();
-   GET_IFACE2(broker, IEAFStatusCenter, pStatusCenter);
 }
 
 void CIntervalManager::BuildIntervals(const CTimelineManager* pTimelineMgr)
