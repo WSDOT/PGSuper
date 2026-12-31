@@ -46,7 +46,8 @@ namespace BridgeAgentUnitTests
       std::array<wchar_t, 1024> path{};
       ::GetModuleFileNameW(module, path.data(), static_cast<DWORD>(path.size()));
       const auto dll = std::filesystem::path(path.data()).replace_filename(L"PGSuperBeams.dll");
-      WBFL::EAF::ComponentManager::GetInstance().RegisterComponent(_T("WF Beam"), CLSID_WFBeamFactory, dll.wstring());
+      // The name is the one in Application.Manifest.PGSuper: Visual Studio runs all test DLLs in one process, and PGSuper saves this name in files
+      WBFL::EAF::ComponentManager::GetInstance().RegisterComponent(_T("Precast I-Beam"), CLSID_WFBeamFactory, dll.wstring());
    }
 
    TEST_MODULE_CLEANUP(UnloadBeamTypes)

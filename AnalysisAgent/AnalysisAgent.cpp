@@ -92,6 +92,7 @@ BOOL CAnalysisAgentApp::InitInstance()
 
 int CAnalysisAgentApp::ExitInstance()
 {
+	Module_.Term(); // without this, the next component that is created would use this module after its DLL was unloaded
 	_Module.Term();
 	return CWinApp::ExitInstance();
 }
