@@ -1,6 +1,6 @@
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn                                              Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 59.00    7   9.00   River bridge      1     1    Bridg    *     34  0.6  270  49.99  68.87                                              5.000 10.099  10.099    10.099    12161   0.785  0.884   0.261 -0.162 -0.035 -0.023 -0.220 124.39  599.78   10.00   10.00   10.00    3.37    0.90    4.37    1.21    1.19 
+ 59.00    7   9.00   River bridge      1     1    Bridg    *     34  0.6  270  49.99  68.87                                              5.000 10.099  10.099    10.099    12288   0.785  0.884   0.261 -0.162 -0.035 -0.023 -0.220 124.39  599.62   10.00   10.00   10.00    3.37    0.72    4.36    0.98    0.93 
 
 
 The Specification Check was Not Successful
@@ -49,6 +49,7 @@ Tension stress check failed for Service I Limit State in Interval 24 Apply User 
 Tension stress check failed for Service III Limit State in Interval 31 Load Rating for Segment 6
 Tension stress check failed for Service III Limit State in Interval 31 Load Rating for Deck
 Tension stress check failed for Service I Limit State in Interval 2 Prestress Release for Segment 7
+Tension stress check failed for Service I Limit State in Interval 10 Erect Segments for Segment 7
 Tension stress check failed for Service I Limit State in Interval 11 Remove temporary strands for Segment 7
 Tension stress check failed for Service I Limit State in Interval 12 Apply User Defined Loads for Segment 7
 Tension stress check failed for Service I Limit State in Interval 16 Cast closure joint and Cast Deck for Segment 7
@@ -99,7 +100,7 @@ Duct Size check failed for Duct 4.
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn                                              Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 59.00    7   9.00   River bridge      1     2    Bridg    *     34  0.6  270  49.99  68.87                                              5.000 10.099  10.099    10.099    12440   0.785  0.884   0.261 -0.176 -0.033 -0.022 -0.232 124.39  597.62   10.00   10.00   10.00    3.39    0.83    4.39    1.12    1.23 
+ 59.00    7   9.00   River bridge      1     2    Bridg    *     34  0.6  270  49.99  68.87                                              5.000 10.099  10.099    10.099    12576   0.785  0.884   0.261 -0.176 -0.033 -0.022 -0.232 124.39  597.46   10.00   10.00   10.00    3.38    0.66    4.38    0.89    0.97 
 
 
 The Specification Check was Not Successful

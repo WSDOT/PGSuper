@@ -1,6 +1,6 @@
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn                                             Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 41.00    6   7.17                     1     1    BT-72    *     30  1/2  270  29.36   8.12                                             12  69.5  5.0  2.394  8.726   3.032    -6.076    11589   0.663  0.755   3.183 -1.665  0.000 -0.481 -2.146  64.62  397.92    0.00    0.00    0.00    1.16    0.00    1.50    0.00    0.35 
+ 41.00    6   7.17                     1     1    BT-72    *     30  1/2  270  29.36   8.12                                             12  69.5  5.0  2.394  8.726   3.027    -6.065    11571   0.663  0.755   3.183 -1.665  0.000 -0.481 -2.146  64.62  398.16    0.00    0.00    0.00    1.17    0.00    1.52    0.00    0.37 
 
 
 The Specification Check was Not Successful
@@ -16,7 +16,6 @@ Tension stress check failed for Service III Limit State in Interval 29 Load Rati
 Compression stress check failed for Service I Limit State in Interval 2 Prestress Release for Segment 2
 Tension stress check failed for Service I Limit State in Interval 17 Stress Tendons, Remove Temporary Support for Segment 2
 Tension stress check failed for Service I Limit State in Interval 18 Stress Tendons for Segment 2
-Compression stress check failed for Service I Limit State in Interval 29 Load Rating for Segment 2
 Tension stress check failed for Service III Limit State in Interval 29 Load Rating for Segment 2
 Tension stress check failed for Service III Limit State in Interval 29 Load Rating for Deck
 Tension stress check failed for Service I Limit State in Interval 10 Erect Segments for Segment 3
@@ -46,7 +45,7 @@ Duct Size check failed for Duct 3.
 
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn                                             Nh ToEnd ToCL  Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 41.00    6   7.17                     1     2    BT-72    *     30  1/2  270  29.36   8.12                                             12  69.5  5.0  2.394  8.726   2.920    -5.916    10923   0.580  0.755   3.183 -1.693  0.000 -0.478 -2.171  64.62  396.60    0.00    0.00    0.00    1.32    0.00    1.71    0.00    0.38 
+ 41.00    6   7.17                     1     2    BT-72    *     30  1/2  270  29.36   8.12                                             12  69.5  5.0  2.394  8.726   2.915    -5.905    10906   0.580  0.755   3.183 -1.693  0.000 -0.478 -2.171  64.62  396.84    0.00    0.00    0.00    1.33    0.00    1.72    0.00    0.41 
 
 
 The Specification Check was Not Successful

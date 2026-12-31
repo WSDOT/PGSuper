@@ -1,6 +1,6 @@
  RoadW  Ng   Spcng     STRUCTURE     Span    Gdr  Type     N    Ns   Size Strn EccCL  EccEn                                              Fci    Fc      fcomp     ftens    ultMo   LLDFm  LLDFs  Dinit  Dslab  Dolay  Dothr  Dtot   LossIn  LossFn  LiftLc  fwHaul  trHaul  RfInMom RfInShr RfOpMom RfOpShr RfInSts
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 40.58    6   7.17                     1     1    WF95P    *     10  0.6  270  44.57  42.89                                              5.000 10.258   2.737    -2.792    12546   0.672  0.755  -0.237 -0.387  0.000 -0.063 -0.450  -0.61   70.13    0.00    0.00    0.00    0.82    0.00    1.07    0.00    0.00 
+ 40.58    6   7.17                     1     1    WF95P    *     10  0.6  270  44.57  42.89                                              5.000 10.258   2.737    -2.792    14323   0.672  0.755  -0.237 -0.387  0.000 -0.063 -0.450  -0.61   70.13    0.00    0.00    0.00    0.82    0.00    1.07    0.00    0.00 
 
 
 The Specification Check was Not Successful
@@ -64,10 +64,10 @@ Ultimate moment capacity (positive moment) check failed for Strength I Limit Sta
 Ultimate moment capacity (negative moment) check failed for Strength I Limit State
 Ultimate moment capacity (positive moment) check failed for Strength II Limit State
 Ultimate moment capacity (negative moment) check failed for Strength II Limit State
-Ultimate vertical shear capacity check failed for Strength I Limit State
 Longitudinal Reinforcement for Shear check failed for Strength I Limit State
-Ultimate vertical shear capacity check failed for Strength II Limit State
+Ultimate vertical shear capacity check failed for Strength I Limit State
 Longitudinal Reinforcement for Shear check failed for Strength II Limit State
+Ultimate vertical shear capacity check failed for Strength II Limit State
 Stirrup detailing checks failed for the Strength I Limit State.
 Stirrup detailing checks failed for the Strength II Limit State.
 Lifting checks failed for Segment 1.
