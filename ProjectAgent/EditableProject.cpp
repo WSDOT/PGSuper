@@ -413,6 +413,22 @@ void CProjectAgentImp::UpdatePrecastGirderBridgeTimelineEvents()
    if (timeline == before)
    {
       timeline = before; // with the IDs that the events had, which others may have
+      return;
+   }
+
+   // An event that is still there keeps its ID. The descriptions are unique, because the events are always made in the same way
+   for (EventIndexType eventIdx = 0; eventIdx < timeline.GetEventCount(); eventIdx++)
+   {
+      auto* pEvent = timeline.GetEventByIndex(eventIdx);
+      for (EventIndexType oldEventIdx = 0; oldEventIdx < before.GetEventCount(); oldEventIdx++)
+      {
+         const auto* pOldEvent = before.GetEventByIndex(oldEventIdx);
+         if (_tcscmp(pEvent->GetDescription(), pOldEvent->GetDescription()) == 0)
+         {
+            pEvent->SetID(pOldEvent->GetID());
+            break;
+         }
+      }
    }
 }
 

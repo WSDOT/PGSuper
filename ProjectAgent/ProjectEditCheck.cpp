@@ -44,7 +44,7 @@ namespace
 
    [[noreturn]] void ThrowNoSuchID(LPCTSTR what, IDType id)
    {
-      PGS_THROW_INPUT(InvalidValue, std::_tstring(_T("There isn't a ")) + what + _T(" with ID ") + std::to_wstring(id) + _T("."), { {what, id} });
+      PGS_THROW_INPUT(InvalidValue, std::_tstring(_T("The bridge doesn't have the ")) + what + _T(" with ID ") + std::to_wstring(id) + _T("."), { {what, id} });
    }
 }
 

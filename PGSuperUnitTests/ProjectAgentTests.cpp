@@ -42,6 +42,7 @@
 #include <PsgLib/LoadFactors.h>
 #include <PsgLib/TimelineEvent.h>
 #include <PsgLib/PGSExceptions.h>
+#include <PsgLib/CreepCriteria.h>
 #include <PsgLib/DifferenceItem.h>
 #include <PsgLib/DuctLibraryEntry.h>
 #include <EAF/EAFUIIntegration.h>
@@ -1728,6 +1729,64 @@ namespace PGSuperUnitTests
          Assert::IsTrue(pSpecs->UpdateEntry(other, _T("Other")));
          Assert::ExpectException<PGS::XInput>([&] { pSpecification->SetSpecification(_T("Other")); });
          Assert::AreEqual(name, pSpecification->GetSpecification());
+      }
+
+      TEST_METHOD(ALoad_CanBeRedone_AfterTheTimelineIsMadeAgain)
+      {
+         // Other project criteria make another timeline. The Redo made it again with other IDs, and the event of the load wasn't found
+         class SelectCriteria : public WBFL::EAF::Transaction
+         {
+         public:
+            SelectCriteria(std::shared_ptr<WBFL::EAF::Broker> pBroker, std::_tstring name) : m_pBroker(pBroker), m_Name(name) {}
+            void Execute() override { Select(m_Name, m_OldName); }
+            void Undo() override { std::_tstring name; Select(m_OldName, name); }
+            std::unique_ptr<WBFL::EAF::Transaction> CreateClone() const override { return std::make_unique<SelectCriteria>(m_pBroker, m_Name); }
+            std::_tstring Name() const override { return _T("Select criteria"); }
+            bool IsUndoable() const override { return true; }
+         private:
+            void Select(const std::_tstring name, std::_tstring& oldName)
+            {
+               GET_IFACE2(m_pBroker, ISpecification, pSpecification);
+               oldName = pSpecification->GetSpecification();
+               pSpecification->SetSpecification(name);
+            }
+            std::shared_ptr<WBFL::EAF::Broker> m_pBroker;
+            std::_tstring m_Name, m_OldName;
+         };
+
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SimpleSpan.pgs");
+         auto& mgr = session.GetTxnManager();
+         GET_IFACE2(session.GetBroker(), ILibrary, pLibrary);
+         GET_IFACE2(session.GetBroker(), ISpecification, pSpecification);
+         GET_IFACE2(session.GetBroker(), IBridgeDescription, pBridge);
+         auto* pSpecs = pLibrary->GetLibraryManager()->GetSpecLibrary();
+         pSpecs->CloneEntry(pSpecification->GetSpecification().c_str(), _T("Other"));
+         SpecLibraryEntry other(*pLibrary->GetSpecEntry(_T("Other")));
+         auto creep = other.GetCreepCriteria();
+         creep.CreepDuration2Max += WBFL::Units::ConvertToSysUnits(30., WBFL::Units::Measure::Day);
+         other.SetCreepCriteria(creep);
+         Assert::IsTrue(pSpecs->UpdateEntry(other, _T("Other")));
+         MakeFirstEdit(session);
+
+         const auto original = GetFile(session);
+         const auto eventID = pBridge->GetTimelineManager()->GetRailingSystemLoadEventID();
+         const auto day = pBridge->GetTimelineManager()->GetEventByID(pBridge->GetTimelineManager()->GetLiveLoadEventID())->GetDay();
+         mgr.Execute(std::make_unique<SelectCriteria>(session.GetBroker(), _T("Other")));
+         Assert::AreNotEqual(day, pBridge->GetTimelineManager()->GetEventByID(pBridge->GetTimelineManager()->GetLiveLoadEventID())->GetDay()); // else this tests nothing
+         Assert::IsTrue(eventID == pBridge->GetTimelineManager()->GetRailingSystemLoadEventID()); // the event is still the same one
+
+         for (const auto& change : Changes)
+         {
+            if (std::wstring(change.Name) == L"point load") change.Make(session.GetBroker());
+         }
+         const auto changed = GetFile(session);
+         Assert::AreEqual((IndexType)2, (IndexType)mgr.GetTxnCount());
+         mgr.Undo();
+         mgr.Undo();
+         Assert::AreEqual(std::wstring(), GetDifference(original, GetFile(session)));
+         mgr.Redo();
+         mgr.Redo();
+         Assert::AreEqual(std::wstring(), GetDifference(changed, GetFile(session)));
       }
 
       TEST_METHOD(SplicedGirders_NeedTimeStepLosses)

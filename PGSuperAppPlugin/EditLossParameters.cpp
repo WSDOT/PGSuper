@@ -55,9 +55,7 @@ std::unique_ptr<WBFL::EAF::Transaction> txnEditLossParameters::CreateClone() con
 
 std::_tstring txnEditLossParameters::Name() const
 {
-   std::_tostringstream os;
-   os << "Edit Prestress Loss Parameters" << std::endl;
-   return os.str();
+   return _T("Edit Prestress Loss Parameters");
 }
 
 bool txnEditLossParameters::IsUndoable() const

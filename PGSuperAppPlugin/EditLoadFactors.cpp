@@ -53,9 +53,7 @@ std::unique_ptr<WBFL::EAF::Transaction> txnEditLoadFactors::CreateClone() const
 
 std::_tstring txnEditLoadFactors::Name() const
 {
-   std::_tostringstream os;
-   os << "Edit Load Factors" << std::endl;
-   return os.str();
+   return _T("Edit Load Factors");
 }
 
 bool txnEditLoadFactors::IsUndoable() const
