@@ -666,9 +666,8 @@ namespace PGSuperUnitTests
       // The load modifiers of LRFD Eq. 3.4.1-1 apply to all loads of a strength limit state, including creep, shrinkage and relaxation.
       // A load that adds to the extreme value is multiplied by the modifier, a load that reduces it is divided by it (LRFD 1.3.2.1).
       // The modifier is 1.0 for the other limit states.
-      TEST_METHOD(LoadFactorsAndModifiers_FollowTheSignOfTheLoad)
+      static void CheckLimitStateCombinations(ProjectSession& session)
       {
-         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
          GET_IFACE2(session.GetBroker(), IBearingDesign, pBearings);
          GET_IFACE2(session.GetBroker(), ILimitStateForces, pLimitStates);
          GET_IFACE2(session.GetBroker(), ILimitStateForces2, pLimitStates2);
@@ -682,10 +681,10 @@ namespace PGSuperUnitTests
          const CGirderKey girderKey(0, 0);
          const auto bat = pgsTypes::ContinuousSpan;
          const IntervalIndexType intervalIdx = pIntervals->GetLiveLoadInterval() - 1; // no live load yet
+         const IntervalIndexType lastIntervalIdx = pIntervals->GetIntervalCount() - 1;
          const PierIndexType nPiers = pBridge->GetPierCount();
          const CLoadFactors* pFactors = pLoadFactors->GetLoadFactors();
-         const Float64 modifier = 1.05;
-         pLoadModifiers->SetRedundancyFactor(ILoadModifiers::Level::High, modifier);
+         const Float64 modifier = pLoadModifiers->GetDuctilityFactor() * pLoadModifiers->GetRedundancyFactor() * pLoadModifiers->GetImportanceFactor();
 
          PoiList vPoi;
          for (SegmentIndexType segIdx = 0; segIdx < pBridge->GetSegmentCount(girderKey); segIdx++)
@@ -697,7 +696,9 @@ namespace PGSuperUnitTests
 
          for (const auto limitState : { pgsTypes::ServiceI, pgsTypes::StrengthI })
          {
-            const Float64 eta = (limitState == pgsTypes::StrengthI ? modifier : 1.0);
+            const bool bStrength = (limitState == pgsTypes::StrengthI);
+            const Float64 etaMax = (bStrength ? max(modifier, 0.95) : 1.0);    // LRFD Eq. 1.3.2.1-2
+            const Float64 etaMin = (bStrength ? min(1 / modifier, 1.0) : 1.0); // LRFD Eq. 1.3.2.1-3
 
             struct Factors { LoadingCombinationType Combo; Float64 Min, Max; };
             std::vector<Factors> factors{ {lcDC}, {lcDW}, {lcCR}, {lcSH}, {lcRE}, {lcPS} };
@@ -710,14 +711,16 @@ namespace PGSuperUnitTests
 
             // A load that reduces the extreme value has the minimum load factor (LRFD 3.4.1)
             bool bReduces = false;
-            const auto check = [&](const wchar_t* what, size_t i, const auto& getEffect, Float64 min, Float64 max)
+            const auto check = [&](const wchar_t* what, size_t i, const auto& getEffect, Float64 min, Float64 max, Float64 LLmin = 0, Float64 LLmax = 0)
             {
-               Float64 expectedMin = 0, expectedMax = 0;
+               // live load has the maximum load modifier in both extreme values
+               Float64 expectedMin = etaMax * pFactors->GetLLIMMin(limitState) * LLmin;
+               Float64 expectedMax = etaMax * pFactors->GetLLIMMax(limitState) * LLmax;
                for (const auto& f : factors)
                {
                   const Float64 value = getEffect(f.Combo);
-                  expectedMax += value * (0 <= value ? f.Max * eta : f.Min / eta);
-                  expectedMin += value * (value <= 0 ? f.Max * eta : f.Min / eta);
+                  expectedMax += value * (0 <= value ? f.Max * etaMax : f.Min * etaMin);
+                  expectedMin += value * (value <= 0 ? f.Max * etaMax : f.Min * etaMin);
                   bReduces |= (f.Combo == lcCR && value < -1000.0);
                }
                const auto text = std::format(L"{} {}, limit state {}", what, i, (int)limitState);
@@ -742,6 +745,19 @@ namespace PGSuperUnitTests
                check(L"shear", i, [&](auto combo) { return V[combo][i].Left(); }, Vmin[i].Left(), Vmax[i].Left());
             }
 
+            // with live load
+            std::vector<Float64> LLmin, LLmax;
+            pLimitStates2->GetMoment(lastIntervalIdx, limitState, vPoi, bat, &Mmin, &Mmax);
+            pCombined->GetCombinedLiveLoadMoment(lastIntervalIdx, pgsTypes::lltDesign, vPoi, bat, &LLmin, &LLmax);
+            for (const auto& f : factors)
+            {
+               M[f.Combo] = pCombined->GetMoment(lastIntervalIdx, f.Combo, vPoi, bat, rtCumulative);
+            }
+            for (size_t i = 0; i < vPoi.size(); i++)
+            {
+               check(L"moment with live load", i, [&](auto combo) { return M[combo][i]; }, Mmin[i], Mmax[i], LLmin[i], LLmax[i]);
+            }
+
             for (PierIndexType pierIdx = 0; pierIdx < nPiers; pierIdx++)
             {
                const auto getReaction = [&](auto combo) { return pReactions->GetReaction(girderKey, pierIdx, pgsTypes::stPier, intervalIdx, combo, bat, rtCumulative).Fy; };
@@ -758,6 +774,32 @@ namespace PGSuperUnitTests
             }
             Assert::IsTrue(bReduces, L"the test needs creep effects that reduce the maximum");
          }
+      }
+
+      TEST_METHOD(LoadFactorsAndModifiers_FollowTheSignOfTheLoad)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         GET_IFACE2(session.GetBroker(), ILoadFactors, pLoadFactors);
+         GET_IFACE2(session.GetBroker(), ILoadModifiers, pLoadModifiers);
+
+         // different factors for every load, so none can take the place of another
+         CLoadFactors factors = *pLoadFactors->GetLoadFactors();
+         factors.SetCR(pgsTypes::StrengthI, 0.85, 1.20);
+         factors.SetRE(pgsTypes::StrengthI, 0.75, 1.15);
+         factors.SetSH(pgsTypes::StrengthI, 0.80, 1.30);
+         factors.SetPS(pgsTypes::StrengthI, 0.90, 1.10);
+         pLoadFactors->SetLoadFactors(factors);
+
+         // the product of the load modifiers is more than 1.0
+         pLoadModifiers->SetDuctilityFactor(ILoadModifiers::Level::High, 1.05);
+         pLoadModifiers->SetRedundancyFactor(ILoadModifiers::Level::High, 1.05);
+         pLoadModifiers->SetImportanceFactor(ILoadModifiers::Level::Low, 0.95);
+         CheckLimitStateCombinations(session);
+
+         // the product is 0.9025, less than the lower limit of 0.95
+         pLoadModifiers->SetDuctilityFactor(ILoadModifiers::Level::Low, 0.95);
+         pLoadModifiers->SetRedundancyFactor(ILoadModifiers::Level::Normal, 1.0);
+         CheckLimitStateCombinations(session);
       }
 
       // A limit state reaction is the factored sum of the reactions of its load combinations. In a time-step analysis these include
