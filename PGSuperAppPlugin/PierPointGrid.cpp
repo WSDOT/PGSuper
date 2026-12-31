@@ -391,16 +391,16 @@ void CPierPointGrid::UpdateRadiusCell(ROWCOL row)
       {
 
          Float64 previousX = row > 1 ? _tstof(GetCellValue(row-1,1)) : 0;
-         Float64 previousY = row;
-         if (previousY > 1)
+         Float64 previousY;
+         if (row > 1)
          {
-             _tstof(GetCellValue(row - 1, 2));
+             previousY = _tstof(GetCellValue(row - 1, 2));
          }
          else
          {
              auto pBroker = EAFGetBroker();
              GET_IFACE2(pBroker, IEAFDisplayUnits, pDisplayUnits);
-             WBFL::Units::ConvertFromSysUnits(m_StartDepth, pDisplayUnits->GetXSectionDimUnit().UnitOfMeasure);
+             previousY = WBFL::Units::ConvertFromSysUnits(m_StartDepth, pDisplayUnits->GetXSectionDimUnit().UnitOfMeasure);
          }
          Float64 dx = _tstof(GetCellValue(row,1)) - previousX;
          Float64 dy = _tstof(GetCellValue(row,2)) - previousY;
