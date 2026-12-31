@@ -266,6 +266,7 @@ public:
    void CreateConcentratedLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi,Float64 Fx,Float64 Fy,Float64 Mz) override;
    void CreateUniformLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy) override;
    void CreateUniformLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 wx,Float64 wy) override;
+   bool AreTemporarySupportsRemoved(const CGirderKey& girderKey,IntervalIndexType intervalIdx) const override;
    void CreateInitialStrainLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r) override;
    void CreateInitialStrainLoad(IntervalIndexType intervalIdx,pgsTypes::ProductForceType pfType,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r) override;
    Float64 GetAxial(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const override;
@@ -568,6 +569,21 @@ private:
    // for girder stress due to pretensioning.
    std::pair<Float64, Float64> GetTimeStepStress(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation topLoc, pgsTypes::StressLocation botLoc, bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx) const;
 
+
+   // First interval in which a restraining loading of this girder line can start
+   IntervalIndexType GetFirstRestraintInterval(const CGirderKey& girderKey) const;
+
+   // Calls function(intervalIdx,strLoadingName) for every interval from start to end in which a temporary support is removed, and for every
+   // creep, shrinkage or relaxation loading (loadType is TIMESTEP_CR, TIMESTEP_SH or TIMESTEP_RE) of the intervals before it. The analysis
+   // model puts the reaction of the removed support back on the girder, so these loadings have results in that interval again.
+   // They are in the girder models, so intervals before the erection of the points of interest are left out.
+   template <class F>
+   void ForEachEarlierRestraint(const PoiList& vPoi,IntervalIndexType startIntervalIdx,IntervalIndexType endIntervalIdx,int loadType,F&& function) const;
+
+   // Creep, shrinkage or relaxation section forces of a time-step analysis, zero for other loss methods
+   std::vector<Float64> GetRestraintAxial(IntervalIndexType intervalIdx,int loadType,const PoiList& vPoi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const;
+   std::vector<WBFL::System::SectionValue> GetRestraintShear(IntervalIndexType intervalIdx,int loadType,const PoiList& vPoi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const;
+   std::vector<Float64> GetRestraintMoment(IntervalIndexType intervalIdx,int loadType,const PoiList& vPoi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const;
 
    // Creep, shrinkage or relaxation reactions (loadType is TIMESTEP_CR, TIMESTEP_SH or TIMESTEP_RE) of a time-step analysis, zero for
    // other loss methods. Every interval has a restraining loading of its own. It also has reactions in later intervals: when a temporary

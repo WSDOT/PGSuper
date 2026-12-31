@@ -676,6 +676,10 @@ public:
    // supported. Temporary support reactions are taken to be zero after the support is removed
    virtual REACTION GetReaction(const CGirderKey& girderKey,SupportIndexType supportIdx,pgsTypes::SupportType supportType,IntervalIndexType intervalIdx,LPCTSTR strLoadingName,pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const = 0;
    virtual std::vector<REACTION> GetReaction(const CGirderKey& girderKey,const std::vector<std::pair<SupportIndexType,pgsTypes::SupportType>>& vSupports,IntervalIndexType intervalIdx,LPCTSTR strLoadingName,pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const = 0;
+
+   // Returns true if a support of the analysis model of this girder line is removed in this interval. Its reaction is put back on the
+   // girder as an equal and opposite load, so the loadings of earlier intervals have incremental results in this interval too.
+   virtual bool AreTemporarySupportsRemoved(const CGirderKey& girderKey,IntervalIndexType intervalIdx) const = 0;
 };
 
 /*****************************************************************************

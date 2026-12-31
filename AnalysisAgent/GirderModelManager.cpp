@@ -6771,6 +6771,36 @@ void CGirderModelManager::GetBearingLiveLoadRotation(IntervalIndexType intervalI
    }
 }
 
+bool CGirderModelManager::AreTemporarySupportsRemoved(const CGirderKey& girderKey,IntervalIndexType intervalIdx) const
+{
+   const CGirderModelData* pModelData = GetGirderModel(GetGirderLineIndex(girderKey));
+   const CComBSTR bstrStage(GetLBAMStageName(intervalIdx));
+   for ( ILBAMModel* pModel : {pModelData->m_Model.p, pModelData->m_ContinuousModel.p} )
+   {
+      if ( pModel == nullptr )
+      {
+         continue;
+      }
+
+      CComPtr<ITemporarySupports> supports;
+      pModel->get_TemporarySupports(&supports);
+      IndexType nSupports = 0;
+      supports->get_Count(&nSupports);
+      for ( IndexType idx = 0; idx < nSupports; idx++ )
+      {
+         CComPtr<ITemporarySupport> support;
+         supports->get_Item(idx,&support);
+         CComBSTR bstrRemoved;
+         support->get_StageRemoved(&bstrRemoved);
+         if ( bstrRemoved == bstrStage )
+         {
+            return true;
+         }
+      }
+   }
+   return false;
+}
+
 Float64 CGirderModelManager::GetBearingLoadingReaction(IntervalIndexType intervalIdx,const ReactionLocation& location,LPCTSTR strLoadingName,pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const
 {
    PRECONDITIONX(location.Face != rftMid,_T("Interior piers don't have separate bearings. Use IReactions."));

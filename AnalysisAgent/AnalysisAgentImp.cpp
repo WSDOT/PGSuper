@@ -2403,46 +2403,7 @@ std::vector<Float64> CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,p
 
    if ( pfType == pgsTypes::pftCreep || pfType == pgsTypes::pftShrinkage || pfType == pgsTypes::pftRelaxation )
    {
-      GET_IFACE( ILossParameters, pLossParams);
-      if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-      {
-         CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
-         ComputeTimeDependentEffects(girderKey,intervalIdx);
-         
-         GET_IFACE_NOCHECK(IIntervals, pIntervals);
-         GET_IFACE_NOCHECK(ILosses, pLosses);
-         if ( resultsType == rtCumulative )
-         {
-            results.resize(vPoi.size(),0);
-            IntervalIndexType releaseIntervalIdx = pIntervals->GetFirstPrestressReleaseInterval(girderKey);
-            for ( IntervalIndexType iIdx = releaseIntervalIdx; iIdx <= intervalIdx; iIdx++ )
-            {
-               if ( 0 < pIntervals->GetDuration(iIdx) )
-               {
-                  CString strLoadingName = pLosses->GetRestrainingLoadName(iIdx,pfType - pgsTypes::pftCreep);
-                  std::vector<Float64> fx = GetAxial(iIdx,strLoadingName,vPoi,bat,rtIncremental);
-                  std::transform(results.cbegin(),results.cend(),fx.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
-               }
-            }
-         }
-         else
-         {
-            if ( 0 < pIntervals->GetDuration(intervalIdx) )
-            {
-               CString strLoadingName = pLosses->GetRestrainingLoadName(intervalIdx,pfType - pgsTypes::pftCreep);
-               results = GetAxial(intervalIdx,strLoadingName,vPoi,bat,resultsType);
-            }
-            else
-            {
-               results.resize(vPoi.size(),0);
-            }
-         }
-      }
-      else
-      {
-         results.resize(vPoi.size(),0.0);
-      }
-      return results;
+      return GetRestraintAxial(intervalIdx,pfType - pgsTypes::pftCreep,vPoi,bat,resultsType);
    }
 
    CalculateOrInvalidate([&]
@@ -2499,48 +2460,7 @@ std::vector<WBFL::System::SectionValue> CAnalysisAgentImp::GetShear(IntervalInde
 
    if ( pfType == pgsTypes::pftCreep || pfType == pgsTypes::pftShrinkage || pfType == pgsTypes::pftRelaxation )
    {
-      GET_IFACE( ILossParameters, pLossParams);
-      if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-      {
-         ComputeTimeDependentEffects(vPoi.front().get().GetSegmentKey(),intervalIdx);
-         
-         if ( resultsType == rtCumulative )
-         {
-            results.resize(vPoi.size(),WBFL::System::SectionValue(0,0));
-            GET_IFACE(ILosses,pLosses);
-            GET_IFACE(IIntervals,pIntervals);
-            IntervalIndexType releaseIntervalIdx = pIntervals->GetFirstPrestressReleaseInterval(vPoi.front().get().GetSegmentKey());
-            for ( IntervalIndexType iIdx = releaseIntervalIdx; iIdx <= intervalIdx; iIdx++ )
-            {
-               GET_IFACE(IIntervals,pIntervals);
-               if ( 0 < pIntervals->GetDuration(iIdx) )
-               {
-                  CString strLoadingName = pLosses->GetRestrainingLoadName(iIdx,pfType - pgsTypes::pftCreep);
-                  std::vector<WBFL::System::SectionValue> fy = GetShear(iIdx,strLoadingName,vPoi,bat,rtIncremental);
-                  std::transform(results.cbegin(),results.cend(),fy.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
-               }
-            }
-         }
-         else
-         {
-            GET_IFACE(IIntervals,pIntervals);
-            if ( 0 < pIntervals->GetDuration(intervalIdx) )
-            {
-               GET_IFACE(ILosses,pLosses);
-               CString strLoadingName = pLosses->GetRestrainingLoadName(intervalIdx,pfType - pgsTypes::pftCreep);
-               results = GetShear(intervalIdx,strLoadingName,vPoi,bat,resultsType);
-            }
-            else
-            {
-               results.resize(vPoi.size(),WBFL::System::SectionValue(0,0));
-            }
-         }
-      }
-      else
-      {
-         results.resize(vPoi.size(),WBFL::System::SectionValue(0,0));
-      }
-      return results;
+      return GetRestraintShear(intervalIdx,pfType - pgsTypes::pftCreep,vPoi,bat,resultsType);
    }
 
    CalculateOrInvalidate([&]
@@ -2652,49 +2572,7 @@ std::vector<Float64> CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,
 
    if ( pfType == pgsTypes::pftCreep || pfType == pgsTypes::pftShrinkage || pfType == pgsTypes::pftRelaxation )
    {
-      GET_IFACE( ILossParameters, pLossParams);
-      if ( pLossParams->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-      {
-         CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
-         ComputeTimeDependentEffects(girderKey,intervalIdx);
-      
-         if ( resultsType == rtCumulative )
-         {
-            results.resize(vPoi.size(),0);
-            GET_IFACE_NOCHECK(ILosses,pLosses);
-            GET_IFACE(IIntervals,pIntervals);
-            IntervalIndexType releaseIntervalIdx = pIntervals->GetFirstPrestressReleaseInterval(girderKey);
-            for ( IntervalIndexType iIdx = releaseIntervalIdx; iIdx <= intervalIdx; iIdx++ )
-            {
-               GET_IFACE(IIntervals,pIntervals);
-               if ( 0 < pIntervals->GetDuration(iIdx) )
-               {
-                  CString strLoadingName = pLosses->GetRestrainingLoadName(iIdx,pfType - pgsTypes::pftCreep);
-                  std::vector<Float64> mz = GetMoment(iIdx,strLoadingName,vPoi,bat,rtIncremental);
-                  std::transform(results.cbegin(),results.cend(),mz.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
-               }
-            }
-         }
-         else
-         {
-            GET_IFACE(IIntervals,pIntervals);
-            if ( 0 < pIntervals->GetDuration(intervalIdx) )
-            {
-               GET_IFACE(ILosses,pLosses);
-               CString strLoadingName = pLosses->GetRestrainingLoadName(intervalIdx,pfType - pgsTypes::pftCreep);
-               results = GetMoment(intervalIdx,strLoadingName,vPoi,bat,resultsType);
-            }
-            else
-            {
-               results.resize(vPoi.size(),0.0);
-            }
-         }
-      }
-      else
-      {
-         results.resize(vPoi.size(),0.0);
-      }
-      return results;
+      return GetRestraintMoment(intervalIdx,pfType - pgsTypes::pftCreep,vPoi,bat,resultsType);
    }
 
    CalculateOrInvalidate([&]
@@ -2847,6 +2725,13 @@ std::vector<Float64> CAnalysisAgentImp::GetDeflection(IntervalIndexType interval
                }
             }
          } // next interval
+
+         // the loadings of earlier intervals deflect the girder again when a temporary support is removed
+         ForEachEarlierRestraint(vSegmentPoi,startIntervalIdx,intervalIdx,pfType - pgsTypes::pftCreep,[&](IntervalIndexType iIdx,LPCTSTR strLoadingName)
+         {
+            const auto delta = m_pGirderModelManager->GetDeflection(iIdx,strLoadingName,vSegmentPoi,bat,rtIncremental);
+            std::transform(delta.cbegin(),delta.cend(),deflectionsIter,deflectionsIter,[](const auto& a, const auto& b) {return a + b;});
+         });
 
          // At this point we have summed incremental deflections through intervals for current segment and
          // adjusted them to zero at the targetted support locations
@@ -3498,6 +3383,13 @@ std::vector<Float64> CAnalysisAgentImp::GetRotation(IntervalIndexType intervalId
             std::transform(rotations.cbegin(),rotations.cend(),rz.cbegin(),rotations.begin(),[](const auto& a, const auto& b) {return a + b;});
          }
       }
+
+      // the loadings of earlier intervals rotate the girder again when a temporary support is removed
+      ForEachEarlierRestraint(vPoi,(resultsType == rtIncremental ? intervalIdx : erectionIntervalIdx),intervalIdx,pfType - pgsTypes::pftCreep,[&](IntervalIndexType iIdx,LPCTSTR strLoadingName)
+      {
+         const auto rz = m_pGirderModelManager->GetRotation(iIdx,strLoadingName,vPoi,bat,rtIncremental);
+         std::transform(rotations.cbegin(),rotations.cend(),rz.cbegin(),rotations.begin(),[](const auto& a, const auto& b) {return a + b;});
+      });
    }
    else
    {
@@ -3841,49 +3733,7 @@ std::vector<Float64> CAnalysisAgentImp::GetAxial(IntervalIndexType intervalIdx,L
    //if comboType is  lcCR, lcSH, or lcRE, need to do the time-step analysis because it adds loads to the LBAM
    if ( comboType == lcCR || comboType == lcSH || comboType == lcRE )
    {
-      GET_IFACE(ILossParameters,pLossParameters);
-      if ( pLossParameters->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-      {
-         CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
-         ComputeTimeDependentEffects(girderKey,intervalIdx);
-
-         if ( resultsType == rtCumulative )
-         {
-            results.resize(vPoi.size(),0);
-
-            GET_IFACE(IIntervals,pIntervals);
-            IntervalIndexType releaseIntervalIdx = pIntervals->GetFirstPrestressReleaseInterval(girderKey);
-            for ( IntervalIndexType iIdx = releaseIntervalIdx; iIdx <= intervalIdx; iIdx++ )
-            {
-               if ( 0 < pIntervals->GetDuration(iIdx) )
-               {
-                  GET_IFACE(ILosses,pLosses);
-                  CString strLoadingName = pLosses->GetRestrainingLoadName(iIdx,comboType - lcCR);
-                  std::vector<Float64> fx = GetAxial(iIdx,strLoadingName,vPoi,bat,rtIncremental);
-                  std::transform(results.cbegin(),results.cend(),fx.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
-               }
-            }
-         }
-         else
-         {
-            GET_IFACE(IIntervals,pIntervals);
-            if ( 0 < pIntervals->GetDuration(intervalIdx) )
-            {
-               GET_IFACE(ILosses,pLosses);
-               CString strLoadingName = pLosses->GetRestrainingLoadName(intervalIdx,comboType - lcCR);
-               results = GetAxial(intervalIdx,strLoadingName,vPoi,bat,resultsType);
-            }
-            else
-            {
-               results.resize(vPoi.size(),0.0);
-            }
-         }
-      }
-      else
-      {
-         results.resize(vPoi.size(),0.0);
-      }
-      return results;
+      return GetRestraintAxial(intervalIdx,comboType - lcCR,vPoi,bat,resultsType);
    }
 
    CalculateOrInvalidate([&]
@@ -3949,48 +3799,7 @@ std::vector<WBFL::System::SectionValue> CAnalysisAgentImp::GetShear(IntervalInde
 
    if ( comboType == lcCR || comboType == lcSH || comboType == lcRE )
    {
-      GET_IFACE(ILossParameters,pLossParameters);
-      if ( pLossParameters->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-      {
-         CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
-         ComputeTimeDependentEffects(girderKey,intervalIdx);
-         
-         if ( resultsType == rtCumulative )
-         {
-            results.resize(vPoi.size(),WBFL::System::SectionValue(0,0));
-            GET_IFACE(IIntervals,pIntervals);
-            IntervalIndexType releaseIntervalIdx = pIntervals->GetFirstPrestressReleaseInterval(girderKey);
-            for ( IntervalIndexType iIdx = releaseIntervalIdx; iIdx <= intervalIdx; iIdx++ )
-            {
-               if ( 0 < pIntervals->GetDuration(iIdx) )
-               {
-                  GET_IFACE(ILosses,pLosses);
-                  CString strLoadingName = pLosses->GetRestrainingLoadName(iIdx,comboType - lcCR);
-                  std::vector<WBFL::System::SectionValue> fy = GetShear(iIdx,strLoadingName,vPoi,bat,rtIncremental);
-                  std::transform(results.cbegin(),results.cend(),fy.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
-               }
-            }
-         }
-         else
-         {
-            GET_IFACE(IIntervals,pIntervals);
-            if ( 0 < pIntervals->GetDuration(intervalIdx) )
-            {
-               GET_IFACE(ILosses,pLosses);
-               CString strLoadingName = pLosses->GetRestrainingLoadName(intervalIdx,comboType - lcCR);
-               results = GetShear(intervalIdx,strLoadingName,vPoi,bat,resultsType);
-            }
-            else
-            {
-               results.resize(vPoi.size(),WBFL::System::SectionValue(0,0));
-            }
-         }
-      }
-      else
-      {
-         results.resize(vPoi.size(),WBFL::System::SectionValue(0,0));
-      }
-      return results;
+      return GetRestraintShear(intervalIdx,comboType - lcCR,vPoi,bat,resultsType);
    }
 
    CalculateOrInvalidate([&]
@@ -4054,48 +3863,7 @@ std::vector<Float64> CAnalysisAgentImp::GetMoment(IntervalIndexType intervalIdx,
    //if comboType is  lcCR, lcSH, or lcRE, need to do the time-step analysis because it adds loads to the LBAM
    if ( comboType == lcCR || comboType == lcSH || comboType == lcRE )
    {
-      GET_IFACE(ILossParameters,pLossParameters);
-      if ( pLossParameters->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-      {
-         CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
-         ComputeTimeDependentEffects(girderKey,intervalIdx);
-
-         if ( resultsType == rtCumulative )
-         {
-            results.resize(vPoi.size(),0);
-            GET_IFACE(IIntervals,pIntervals);
-            IntervalIndexType releaseIntervalIdx = pIntervals->GetFirstPrestressReleaseInterval(girderKey);
-            for ( IntervalIndexType iIdx = releaseIntervalIdx; iIdx <= intervalIdx; iIdx++ )
-            {
-               if ( 0 < pIntervals->GetDuration(iIdx) )
-               {
-                  GET_IFACE(ILosses,pLosses);
-                  CString strLoadingName = pLosses->GetRestrainingLoadName(iIdx,comboType - lcCR);
-                  std::vector<Float64> mz = GetMoment(iIdx,strLoadingName,vPoi,bat,rtIncremental);
-                  std::transform(results.cbegin(),results.cend(),mz.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
-               }
-            }
-         }
-         else
-         {
-            GET_IFACE(IIntervals,pIntervals);
-            if ( 0 < pIntervals->GetDuration(intervalIdx) )
-            {
-               GET_IFACE(ILosses,pLosses);
-               CString strLoadingName = pLosses->GetRestrainingLoadName(intervalIdx,comboType - lcCR);
-               results = GetMoment(intervalIdx,strLoadingName,vPoi,bat,resultsType);
-            }
-            else
-            {
-               results.resize(vPoi.size(),0.0);
-            }
-         }
-      }
-      else
-      {
-         results.resize(vPoi.size(),0.0);
-      }
-      return results;
+      return GetRestraintMoment(intervalIdx,comboType - lcCR,vPoi,bat,resultsType);
    }
 
    CalculateOrInvalidate([&]
@@ -5531,6 +5299,158 @@ void CAnalysisAgentImp::GetLSReaction(IntervalIndexType intervalIdx,pgsTypes::Li
    });
 }
 
+IntervalIndexType CAnalysisAgentImp::GetFirstRestraintInterval(const CGirderKey& girderKey) const
+{
+   GET_IFACE(IBridge,pBridge);
+   GET_IFACE(IIntervals,pIntervals);
+   IntervalIndexType firstIntervalIdx = pIntervals->GetFirstPrestressReleaseInterval(girderKey);
+   const GroupIndexType nGroups = pBridge->GetGirderGroupCount();
+   for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
+   {
+      firstIntervalIdx = Min(firstIntervalIdx,pIntervals->GetFirstPrestressReleaseInterval(pBridge->GetGirderInLine(girderKey.girderIndex,grpIdx)));
+   }
+   return firstIntervalIdx;
+}
+
+template <class F>
+void CAnalysisAgentImp::ForEachEarlierRestraint(const PoiList& vPoi,IntervalIndexType startIntervalIdx,IntervalIndexType endIntervalIdx,int loadType,F&& function) const
+{
+   GET_IFACE(ILossParameters,pLossParameters);
+   if ( pLossParameters->GetLossMethod() != PrestressLossCriteria::LossMethodType::TIME_STEP )
+   {
+      return;
+   }
+
+   GET_IFACE(IIntervals,pIntervals);
+   GET_IFACE(ILosses,pLosses);
+   const CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
+   const IntervalIndexType firstLoadingIntervalIdx = GetFirstRestraintInterval(girderKey);
+   for ( IntervalIndexType iIdx = Max(startIntervalIdx,GetErectionInterval(vPoi)); iIdx <= endIntervalIdx; iIdx++ )
+   {
+      if ( !AreTemporarySupportsRemoved(girderKey,iIdx) )
+      {
+         continue;
+      }
+
+      for ( IntervalIndexType loadingIntervalIdx = firstLoadingIntervalIdx; loadingIntervalIdx < iIdx; loadingIntervalIdx++ )
+      {
+         if ( 0 < pIntervals->GetDuration(loadingIntervalIdx) )
+         {
+            const CString strLoadingName = pLosses->GetRestrainingLoadName(loadingIntervalIdx,loadType);
+            CalculateOrInvalidate([&] { function(iIdx,strLoadingName); });
+         }
+      }
+   }
+}
+
+std::vector<Float64> CAnalysisAgentImp::GetRestraintAxial(IntervalIndexType intervalIdx,int loadType,const PoiList& vPoi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const
+{
+   std::vector<Float64> results(vPoi.size(),0.0);
+   GET_IFACE(ILossParameters,pLossParameters);
+   if ( pLossParameters->GetLossMethod() != PrestressLossCriteria::LossMethodType::TIME_STEP )
+   {
+      return results;
+   }
+
+   // the time-step analysis adds the restraining loadings to the analysis model
+   const CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
+   ComputeTimeDependentEffects(girderKey,intervalIdx);
+
+   const auto add = [&results](const std::vector<Float64>& values)
+   {
+      std::transform(results.cbegin(),results.cend(),values.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
+   };
+
+   GET_IFACE(IIntervals,pIntervals);
+   GET_IFACE(ILosses,pLosses);
+   const IntervalIndexType startIntervalIdx = (resultsType == rtCumulative ? pIntervals->GetFirstPrestressReleaseInterval(girderKey) : intervalIdx);
+   for ( IntervalIndexType iIdx = startIntervalIdx; iIdx <= intervalIdx; iIdx++ )
+   {
+      if ( 0 < pIntervals->GetDuration(iIdx) )
+      {
+         add(GetAxial(iIdx,pLosses->GetRestrainingLoadName(iIdx,loadType),vPoi,bat,rtIncremental));
+      }
+   }
+
+   ForEachEarlierRestraint(vPoi,startIntervalIdx,intervalIdx,loadType,[&](IntervalIndexType iIdx,LPCTSTR strLoadingName)
+   {
+      add(m_pGirderModelManager->GetAxial(iIdx,strLoadingName,vPoi,bat,rtIncremental));
+   });
+   return results;
+}
+
+std::vector<WBFL::System::SectionValue> CAnalysisAgentImp::GetRestraintShear(IntervalIndexType intervalIdx,int loadType,const PoiList& vPoi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const
+{
+   std::vector<WBFL::System::SectionValue> results(vPoi.size(),WBFL::System::SectionValue(0,0));
+   GET_IFACE(ILossParameters,pLossParameters);
+   if ( pLossParameters->GetLossMethod() != PrestressLossCriteria::LossMethodType::TIME_STEP )
+   {
+      return results;
+   }
+
+   // the time-step analysis adds the restraining loadings to the analysis model
+   const CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
+   ComputeTimeDependentEffects(girderKey,intervalIdx);
+
+   const auto add = [&results](const std::vector<WBFL::System::SectionValue>& values)
+   {
+      std::transform(results.cbegin(),results.cend(),values.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
+   };
+
+   GET_IFACE(IIntervals,pIntervals);
+   GET_IFACE(ILosses,pLosses);
+   const IntervalIndexType startIntervalIdx = (resultsType == rtCumulative ? pIntervals->GetFirstPrestressReleaseInterval(girderKey) : intervalIdx);
+   for ( IntervalIndexType iIdx = startIntervalIdx; iIdx <= intervalIdx; iIdx++ )
+   {
+      if ( 0 < pIntervals->GetDuration(iIdx) )
+      {
+         add(GetShear(iIdx,pLosses->GetRestrainingLoadName(iIdx,loadType),vPoi,bat,rtIncremental));
+      }
+   }
+
+   ForEachEarlierRestraint(vPoi,startIntervalIdx,intervalIdx,loadType,[&](IntervalIndexType iIdx,LPCTSTR strLoadingName)
+   {
+      add(m_pGirderModelManager->GetShear(iIdx,strLoadingName,vPoi,bat,rtIncremental));
+   });
+   return results;
+}
+
+std::vector<Float64> CAnalysisAgentImp::GetRestraintMoment(IntervalIndexType intervalIdx,int loadType,const PoiList& vPoi,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const
+{
+   std::vector<Float64> results(vPoi.size(),0.0);
+   GET_IFACE(ILossParameters,pLossParameters);
+   if ( pLossParameters->GetLossMethod() != PrestressLossCriteria::LossMethodType::TIME_STEP )
+   {
+      return results;
+   }
+
+   // the time-step analysis adds the restraining loadings to the analysis model
+   const CGirderKey girderKey(vPoi.front().get().GetSegmentKey());
+   ComputeTimeDependentEffects(girderKey,intervalIdx);
+
+   const auto add = [&results](const std::vector<Float64>& values)
+   {
+      std::transform(results.cbegin(),results.cend(),values.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
+   };
+
+   GET_IFACE(IIntervals,pIntervals);
+   GET_IFACE(ILosses,pLosses);
+   const IntervalIndexType startIntervalIdx = (resultsType == rtCumulative ? pIntervals->GetFirstPrestressReleaseInterval(girderKey) : intervalIdx);
+   for ( IntervalIndexType iIdx = startIntervalIdx; iIdx <= intervalIdx; iIdx++ )
+   {
+      if ( 0 < pIntervals->GetDuration(iIdx) )
+      {
+         add(GetMoment(iIdx,pLosses->GetRestrainingLoadName(iIdx,loadType),vPoi,bat,rtIncremental));
+      }
+   }
+
+   ForEachEarlierRestraint(vPoi,startIntervalIdx,intervalIdx,loadType,[&](IntervalIndexType iIdx,LPCTSTR strLoadingName)
+   {
+      add(m_pGirderModelManager->GetMoment(iIdx,strLoadingName,vPoi,bat,rtIncremental));
+   });
+   return results;
+}
+
 std::vector<REACTION> CAnalysisAgentImp::GetRestraintReaction(const CGirderKey& girderKey,const std::vector<std::pair<SupportIndexType,pgsTypes::SupportType>>& vSupports,IntervalIndexType intervalIdx,int loadType,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const
 {
    std::vector<REACTION> reactions(vSupports.size());
@@ -5545,7 +5465,7 @@ std::vector<REACTION> CAnalysisAgentImp::GetRestraintReaction(const CGirderKey& 
 
    GET_IFACE(IIntervals,pIntervals);
    GET_IFACE(ILosses,pLosses);
-   for ( IntervalIndexType loadingIntervalIdx = pIntervals->GetFirstSegmentErectionInterval(girderKey); loadingIntervalIdx <= intervalIdx; loadingIntervalIdx++ )
+   for ( IntervalIndexType loadingIntervalIdx = GetFirstRestraintInterval(girderKey); loadingIntervalIdx <= intervalIdx; loadingIntervalIdx++ )
    {
       if ( 0 < pIntervals->GetDuration(loadingIntervalIdx) )
       {
@@ -5731,6 +5651,11 @@ void CAnalysisAgentImp::CreateUniformLoad(IntervalIndexType intervalIdx,pgsTypes
    {
       m_pGirderModelManager->CreateUniformLoad(intervalIdx,pfType,poi1,poi2,wx,wy);
    }
+}
+
+bool CAnalysisAgentImp::AreTemporarySupportsRemoved(const CGirderKey& girderKey,IntervalIndexType intervalIdx) const
+{
+   return m_pGirderModelManager->AreTemporarySupportsRemoved(girderKey,intervalIdx);
 }
 
 void CAnalysisAgentImp::CreateInitialStrainLoad(IntervalIndexType intervalIdx,LPCTSTR strLoadingName,const pgsPointOfInterest& poi1,const pgsPointOfInterest& poi2,Float64 e,Float64 r)
@@ -10650,7 +10575,7 @@ Float64 CAnalysisAgentImp::GetBearingProductReaction(IntervalIndexType intervalI
          ComputeTimeDependentEffects(location.GirderKey,intervalIdx);
          GET_IFACE(IIntervals,pIntervals);
          GET_IFACE(ILosses,pLosses);
-         for ( IntervalIndexType loadingIntervalIdx = pIntervals->GetFirstSegmentErectionInterval(location.GirderKey); loadingIntervalIdx <= intervalIdx; loadingIntervalIdx++ )
+         for ( IntervalIndexType loadingIntervalIdx = GetFirstRestraintInterval(location.GirderKey); loadingIntervalIdx <= intervalIdx; loadingIntervalIdx++ )
          {
             if ( 0 < pIntervals->GetDuration(loadingIntervalIdx) )
             {

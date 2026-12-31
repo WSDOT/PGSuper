@@ -554,6 +554,86 @@ namespace PGSuperUnitTests
          Assert::IsTrue(100.0 < largestAtTower, L"the test needs a reaction at the temporary support"); // N
       }
 
+      // Creep, shrinkage and relaxation only load the girder with reactions. So the shear is the sum of the reactions to the left, and the
+      // moment changes with the shear. That stays so after a temporary support is removed. The time-step losses use the same moments.
+      TEST_METHOD(ForcesOfTimeDependentEffects_MatchTheReactions_AlsoAfterATemporarySupportIsRemoved)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         GET_IFACE2(session.GetBroker(), IReactions, pReactions);
+         GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         GET_IFACE2(session.GetBroker(), IPointOfInterest, pPoi);
+         GET_IFACE2(session.GetBroker(), IProductForces2, pForces);
+         GET_IFACE2(session.GetBroker(), ICombinedForces2, pCombined);
+         GET_IFACE2(session.GetBroker(), ILosses, pLosses);
+         const CGirderKey girderKey(0, 0);
+         const auto bat = pgsTypes::ContinuousSpan;
+         const PierIndexType nPiers = pBridge->GetPierCount();
+         const IntervalIndexType removalIntervalIdx = pIntervals->GetTemporarySupportRemovalInterval(0);
+         const IntervalIndexType lastIntervalIdx = pIntervals->GetIntervalCount() - 1;
+         Float64 largestRemovalMoment = 0;
+         for (int i = 0; i < 3; i++)
+         {
+            const auto pfType = (pgsTypes::ProductForceType)(pgsTypes::pftCreep + i);
+            const auto combo = (LoadingCombinationType)(lcCR + i);
+            for (SegmentIndexType segIdx = 0; segIdx < pBridge->GetSegmentCount(girderKey); segIdx++)
+            {
+               PoiList vPoi;
+               pPoi->GetPointsOfInterest(CSegmentKey(girderKey, segIdx), POI_ERECTED_SEGMENT | POI_TENTH_POINTS, &vPoi);
+               auto M0 = pForces->GetMoment(removalIntervalIdx - 1, pfType, vPoi, bat, rtCumulative);
+               auto V0 = pForces->GetShear(removalIntervalIdx - 1, pfType, vPoi, bat, rtCumulative);
+               auto D0 = pForces->GetDeflection(removalIntervalIdx - 1, pfType, vPoi, bat, rtCumulative);
+               auto R0 = pForces->GetRotation(removalIntervalIdx - 1, pfType, vPoi, bat, rtCumulative);
+               for (IntervalIndexType intervalIdx = removalIntervalIdx; intervalIdx <= lastIntervalIdx; intervalIdx++)
+               {
+                  const auto M = pForces->GetMoment(intervalIdx, pfType, vPoi, bat, rtCumulative);
+                  const auto V = pForces->GetShear(intervalIdx, pfType, vPoi, bat, rtCumulative);
+                  const auto D = pForces->GetDeflection(intervalIdx, pfType, vPoi, bat, rtCumulative);
+                  const auto R = pForces->GetRotation(intervalIdx, pfType, vPoi, bat, rtCumulative);
+                  const auto dM = pForces->GetMoment(intervalIdx, pfType, vPoi, bat, rtIncremental);
+                  const auto dV = pForces->GetShear(intervalIdx, pfType, vPoi, bat, rtIncremental);
+                  const auto dD = pForces->GetDeflection(intervalIdx, pfType, vPoi, bat, rtIncremental);
+                  const auto dR = pForces->GetRotation(intervalIdx, pfType, vPoi, bat, rtIncremental);
+                  const auto Mcombo = pCombined->GetMoment(intervalIdx, combo, vPoi, bat, rtCumulative);
+                  for (size_t j = 0; j < vPoi.size(); j++)
+                  {
+                     const auto text = std::format(L"load {}, interval {}, segment {}, point {}", i, intervalIdx, segIdx, j);
+                     Assert::AreEqual(M[j] - M0[j], dM[j], 1.0, (L"moment " + text).c_str()); // N-m
+                     Assert::AreEqual(V[j].Left() - V0[j].Left(), dV[j].Left(), 1.0, (L"shear " + text).c_str()); // N
+                     Assert::AreEqual(D[j] - D0[j], dD[j], 1.0e-6, (L"deflection " + text).c_str()); // m
+                     Assert::AreEqual(R[j] - R0[j], dR[j], 1.0e-7, (L"rotation " + text).c_str());
+                     Assert::AreEqual(M[j], Mcombo[j], 1.0, (L"combination " + text).c_str());
+                     if (intervalIdx == removalIntervalIdx) largestRemovalMoment = (std::max)(largestRemovalMoment, fabs(dM[j]));
+
+                     const auto& details = pLosses->GetLossDetails(vPoi[j], intervalIdx)->TimeStepDetails[intervalIdx];
+                     Assert::AreEqual(M[j], details.Mi[pfType], 1.0, (L"moment in the losses " + text).c_str());
+                     Assert::AreEqual(V[j].Left(), details.Vi[pfType], 1.0, (L"shear in the losses " + text).c_str());
+
+                     // statics, away from the piers
+                     const Float64 X = pPoi->ConvertPoiToGirderCoordinate(vPoi[j]);
+                     Float64 sum = 0;
+                     bool bNearPier = false;
+                     for (PierIndexType pierIdx = 0; pierIdx < nPiers; pierIdx++)
+                     {
+                        const Float64 Xpier = pBridge->GetPierLocationInGirder(pierIdx, girderKey);
+                        if (fabs(X - Xpier) < 1.5) bNearPier = true;
+                        if (Xpier < X) sum += pReactions->GetReaction(girderKey, pierIdx, pgsTypes::stPier, intervalIdx, combo, bat, rtCumulative).Fy;
+                     }
+                     if (!bNearPier) Assert::AreEqual(fabs(sum), fabs(V[j].Left()), 10.0, (L"statics, shear " + text).c_str());
+
+                     if (0 < j && IsEqual(V[j - 1].Right(), V[j].Left(), 1.0))
+                     {
+                        const Float64 dX = X - pPoi->ConvertPoiToGirderCoordinate(vPoi[j - 1]);
+                        Assert::AreEqual(fabs(V[j].Left() * dX), fabs(M[j] - M[j - 1]), 100.0, (L"statics, moment " + text).c_str());
+                     }
+                  }
+                  M0 = M; V0 = V; D0 = D; R0 = R;
+               }
+            }
+         }
+         Assert::IsTrue(1000.0 < largestRemovalMoment, L"the removal of the temporary support must change the moments"); // N-m
+      }
+
       // A limit state reaction is the factored sum of the reactions of its load combinations. In a time-step analysis these include
       // creep, shrinkage and relaxation. The bearing at an abutment, or at an interior pier of a spliced girder, has the reaction of the pier.
       TEST_METHOD(LimitStateReactions_IncludeTimeDependentCombinations)

@@ -250,6 +250,9 @@ private:
 public:
    Float64 GetBearingProductReaction(IntervalIndexType intervalIdx,const ReactionLocation& location,pgsTypes::ProductForceType pfType,pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const;
 
+   // true if a temporary support of the analysis model is removed in this interval, see IExternalLoading
+   bool AreTemporarySupportsRemoved(const CGirderKey& girderKey,IntervalIndexType intervalIdx) const;
+
    // Reaction of a bearing at a boundary pier, for one loading. The loading isn't one of the product loads.
    Float64 GetBearingLoadingReaction(IntervalIndexType intervalIdx,const ReactionLocation& location,LPCTSTR strLoadingName,pgsTypes::BridgeAnalysisType bat, ResultsType resultsType) const;
 

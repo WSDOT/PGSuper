@@ -2808,6 +2808,8 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
 
       IntervalIndexType compositeClosureIntervalIdx = (bIsInClosure ? m_pIntervals->GetCompositeClosureJointInterval(*closureKey) : INVALID_INDEX);
 
+      const bool bTemporarySupportsRemoved = (erectionIntervalIdx <= intervalIdx && m_pExternalLoading->AreTemporarySupportsRemoved(segmentKey, intervalIdx));
+
       //
       // Compute total change of force on the section during this interval
       //
@@ -2839,20 +2841,19 @@ void TimeStepLossEngineer::FinalizeTimeStepAnalysis(IntervalIndexType intervalId
          }
          else if (pfType == pgsTypes::pftCreep || pfType == pgsTypes::pftShrinkage || pfType == pgsTypes::pftRelaxation)
          {
-            // get the section forces in the restrained system due to the artificial restraining load
-            if (0 < tsDetails.tEnd - tsDetails.tStart)
+            // Get the section forces in the restrained system due to the artificial restraining loads. The load of this interval
+            // only exists if the interval has a duration. If a temporary support is removed, its reaction is put back on
+            // the girder, so the loads of the earlier intervals change the section forces too.
+            const IntervalIndexType firstLoadIntervalIdx = (bTemporarySupportsRemoved ? 0 : intervalIdx);
+            for (IntervalIndexType loadIntervalIdx = firstLoadIntervalIdx; loadIntervalIdx <= intervalIdx; loadIntervalIdx++)
             {
-               CString strLoadName = m_pLosses->GetRestrainingLoadName(intervalIdx, pfType - pgsTypes::pftCreep);
-               dP = m_pExternalLoading->GetAxial(intervalIdx, strLoadName, poi, m_Bat, rtIncremental);
-               dM = m_pExternalLoading->GetMoment(intervalIdx, strLoadName, poi, m_Bat, rtIncremental);
-               dV = m_pExternalLoading->GetShear(intervalIdx, strLoadName, poi, m_Bat, rtIncremental).Left(); // no applied load so left and right are same
-            }
-            else
-            {
-               // No duration... not time-dependent response
-               dP = 0;
-               dM = 0;
-               dV = 0;
+               if (0 < m_pIntervals->GetDuration(loadIntervalIdx))
+               {
+                  CString strLoadName = m_pLosses->GetRestrainingLoadName(loadIntervalIdx, pfType - pgsTypes::pftCreep);
+                  dP += m_pExternalLoading->GetAxial(intervalIdx, strLoadName, poi, m_Bat, rtIncremental);
+                  dM += m_pExternalLoading->GetMoment(intervalIdx, strLoadName, poi, m_Bat, rtIncremental);
+                  dV += m_pExternalLoading->GetShear(intervalIdx, strLoadName, poi, m_Bat, rtIncremental).Left(); // no applied load so left and right are same
+               }
             }
 
             // change in force this interval
