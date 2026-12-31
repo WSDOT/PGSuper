@@ -569,6 +569,12 @@ private:
    std::pair<Float64, Float64> GetTimeStepStress(IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, pgsTypes::StressLocation topLoc, pgsTypes::StressLocation botLoc, bool bIncludeLiveLoad, pgsTypes::LimitState limitState, VehicleIndexType vehicleIdx) const;
 
 
+   // Creep, shrinkage or relaxation reactions (loadType is TIMESTEP_CR, TIMESTEP_SH or TIMESTEP_RE) of a time-step analysis, zero for
+   // other loss methods. Every interval has a restraining loading of its own. It also has reactions in later intervals: when a temporary
+   // support is removed, the analysis model puts its reaction back on the girder as an equal and opposite load. So the loadings of all
+   // intervals up to this one count, also for an incremental result. The reactions of the supports that are left add up to zero.
+   std::vector<REACTION> GetRestraintReaction(const CGirderKey& girderKey,const std::vector<std::pair<SupportIndexType,pgsTypes::SupportType>>& vSupports,IntervalIndexType intervalIdx,int loadType,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const;
+
    // Adds the factored creep, shrinkage and relaxation reactions (load combinations CR, SH and RE) of a time-step analysis to a limit
    // state reaction at a pier. The load combinations of the analysis models don't have them. Does nothing for other loss methods.
    void AddRestraintReactions(IntervalIndexType intervalIdx,pgsTypes::LimitState limitState,PierIndexType pierIdx,const CGirderKey& girderKey,pgsTypes::BridgeAnalysisType bat,Float64* pMin,Float64* pMax) const;

@@ -502,6 +502,58 @@ namespace PGSuperUnitTests
          Assert::IsTrue(1.0 < largest, L"the test needs restraint reactions"); // N
       }
 
+      // Creep, shrinkage and relaxation don't put a load on the bridge, so their reactions add up to zero, before and after a temporary
+      // support is removed. The removal puts the reaction of the support back on the girder.
+      TEST_METHOD(ReactionsOfTimeDependentEffects_AddUpToZero_AlsoAfterATemporarySupportIsRemoved)
+      {
+         ProjectSession session(ProjectSession::GetModelFolder() / L"SplicedGirder.spl");
+         GET_IFACE2(session.GetBroker(), IReactions, pReactions);
+         GET_IFACE2(session.GetBroker(), IBearingDesign, pBearings);
+         GET_IFACE2(session.GetBroker(), IIntervals, pIntervals);
+         GET_IFACE2(session.GetBroker(), IBridge, pBridge);
+         const CGirderKey girderKey(0, 0);
+         const auto bat = pgsTypes::ContinuousSpan;
+         const PierIndexType nPiers = pBridge->GetPierCount();
+         const SupportIndexType nTowers = pBridge->GetTemporarySupportCount();
+         Assert::IsTrue(0 < nTowers, L"the test needs a temporary support");
+         const IntervalIndexType lastIntervalIdx = pIntervals->GetIntervalCount() - 1;
+         Float64 largestAtTower = 0;
+         for (const auto combo : { lcCR, lcSH, lcRE })
+         {
+            std::vector<Float64> previous(nPiers, 0.0);
+            for (IntervalIndexType intervalIdx = pIntervals->GetFirstSegmentErectionInterval(girderKey); intervalIdx <= lastIntervalIdx; intervalIdx++)
+            {
+               const auto text = L"combination " + std::to_wstring(combo) + L", interval " + std::to_wstring(intervalIdx);
+               Float64 sum = 0;
+               for (PierIndexType pierIdx = 0; pierIdx < nPiers; pierIdx++)
+               {
+                  const Float64 R = pReactions->GetReaction(girderKey, pierIdx, pgsTypes::stPier, intervalIdx, combo, bat, rtCumulative).Fy;
+                  const Float64 dR = pReactions->GetReaction(girderKey, pierIdx, pgsTypes::stPier, intervalIdx, combo, bat, rtIncremental).Fy;
+                  Assert::AreEqual(R - previous[pierIdx], dR, 1.0, text.c_str()); // N
+                  previous[pierIdx] = R;
+                  sum += R;
+
+                  ReactionLocation location;
+                  location.PierIdx = pierIdx;
+                  location.GirderKey = girderKey;
+                  location.Face = pierIdx == 0 ? rftAhead : (pierIdx == nPiers - 1 ? rftBack : rftMid);
+                  Assert::AreEqual(R, pBearings->GetBearingCombinedReaction(intervalIdx, location, combo, bat, rtCumulative), 1.0, text.c_str());
+               }
+               for (SupportIndexType tsIdx = 0; tsIdx < nTowers; tsIdx++)
+               {
+                  // the cumulative reaction of a removed support stays what it was at its removal, it doesn't hold the girder any more
+                  if (pIntervals->GetTemporarySupportRemovalInterval(tsIdx) <= intervalIdx) continue;
+
+                  const Float64 R = pReactions->GetReaction(girderKey, tsIdx, pgsTypes::stTemporary, intervalIdx, combo, bat, rtCumulative).Fy;
+                  largestAtTower = (std::max)(largestAtTower, fabs(R));
+                  sum += R;
+               }
+               Assert::AreEqual(0.0, sum, 10.0, text.c_str());
+            }
+         }
+         Assert::IsTrue(100.0 < largestAtTower, L"the test needs a reaction at the temporary support"); // N
+      }
+
       // A limit state reaction is the factored sum of the reactions of its load combinations. In a time-step analysis these include
       // creep, shrinkage and relaxation. The bearing at an abutment, or at an interior pier of a spliced girder, has the reaction of the pier.
       TEST_METHOD(LimitStateReactions_IncludeTimeDependentCombinations)

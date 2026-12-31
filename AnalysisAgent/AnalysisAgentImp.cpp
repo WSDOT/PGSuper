@@ -5531,6 +5531,31 @@ void CAnalysisAgentImp::GetLSReaction(IntervalIndexType intervalIdx,pgsTypes::Li
    });
 }
 
+std::vector<REACTION> CAnalysisAgentImp::GetRestraintReaction(const CGirderKey& girderKey,const std::vector<std::pair<SupportIndexType,pgsTypes::SupportType>>& vSupports,IntervalIndexType intervalIdx,int loadType,pgsTypes::BridgeAnalysisType bat,ResultsType resultsType) const
+{
+   std::vector<REACTION> reactions(vSupports.size());
+   GET_IFACE(ILossParameters,pLossParameters);
+   if ( pLossParameters->GetLossMethod() != PrestressLossCriteria::LossMethodType::TIME_STEP )
+   {
+      return reactions;
+   }
+
+   // the time-step analysis adds the restraining loadings to the analysis model
+   ComputeTimeDependentEffects(girderKey,intervalIdx);
+
+   GET_IFACE(IIntervals,pIntervals);
+   GET_IFACE(ILosses,pLosses);
+   for ( IntervalIndexType loadingIntervalIdx = pIntervals->GetFirstSegmentErectionInterval(girderKey); loadingIntervalIdx <= intervalIdx; loadingIntervalIdx++ )
+   {
+      if ( 0 < pIntervals->GetDuration(loadingIntervalIdx) )
+      {
+         const auto vReactions = m_pGirderModelManager->GetReaction(girderKey,vSupports,intervalIdx,pLosses->GetRestrainingLoadName(loadingIntervalIdx,loadType),bat,resultsType);
+         std::transform(reactions.cbegin(),reactions.cend(),vReactions.cbegin(),reactions.begin(),[](const auto& a, const auto& b) {return a + b;});
+      }
+   }
+   return reactions;
+}
+
 void CAnalysisAgentImp::AddRestraintReactions(IntervalIndexType intervalIdx,pgsTypes::LimitState limitState,PierIndexType pierIdx,const CGirderKey& girderKey,pgsTypes::BridgeAnalysisType bat,Float64* pMin,Float64* pMax) const
 {
    GET_IFACE(ILossParameters,pLossParameters);
@@ -9815,47 +9840,7 @@ std::vector<REACTION> CAnalysisAgentImp::GetReaction(const CGirderKey& girderKey
 {
    if ( pfType == pgsTypes::pftCreep || pfType == pgsTypes::pftShrinkage || pfType == pgsTypes::pftRelaxation )
    {
-      std::vector<REACTION> results;
-      GET_IFACE(ILossParameters,pLossParameters);
-      if ( pLossParameters->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-      {
-         GET_IFACE_NOCHECK(ILosses,pLosses);
-         ComputeTimeDependentEffects(girderKey,intervalIdx);
-         if ( resultsType == rtCumulative )
-         {
-            GET_IFACE(IIntervals,pIntervals);
-            IntervalIndexType erectionIntervalIdx = pIntervals->GetFirstSegmentErectionInterval(girderKey);
-            results.resize(vSupports.size());
-            for ( IntervalIndexType iIdx = erectionIntervalIdx; iIdx <= intervalIdx; iIdx++ )
-            {
-               GET_IFACE(IIntervals,pIntervals);
-               if ( 0 < pIntervals->GetDuration(iIdx) )
-               {
-                  CString strLoadingName = pLosses->GetRestrainingLoadName(iIdx,pfType - pgsTypes::pftCreep);
-                  std::vector<REACTION> vReactions = GetReaction(girderKey,vSupports,iIdx,strLoadingName,bat,rtIncremental);
-                  std::transform(results.cbegin(),results.cend(),vReactions.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
-               }
-            }
-         }
-         else
-         {
-            GET_IFACE(IIntervals,pIntervals);
-            if ( 0 < pIntervals->GetDuration(intervalIdx) )
-            {
-               CString strLoadingName = pLosses->GetRestrainingLoadName(intervalIdx,pfType - pgsTypes::pftCreep);
-               results = GetReaction(girderKey,vSupports,intervalIdx,strLoadingName,bat,rtIncremental);
-            }
-            else
-            {
-               results.resize(vSupports.size());
-            }
-         }
-      }
-      else
-      {
-         results.resize(vSupports.size());
-      }
-      return results;
+      return GetRestraintReaction(girderKey,vSupports,intervalIdx,pfType - pgsTypes::pftCreep,bat,resultsType);
    }
    else
    {
@@ -9889,48 +9874,7 @@ std::vector<REACTION> CAnalysisAgentImp::GetReaction(const CGirderKey& girderKey
    //if comboType is  lcCR, lcSH, or lcRE, need to do the time-step analysis because it adds loads to the LBAM
    if ( comboType == lcCR || comboType == lcSH || comboType == lcRE )
    {
-      std::vector<REACTION> results;
-      GET_IFACE(ILossParameters,pLossParameters);
-      if ( pLossParameters->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
-      {
-         ComputeTimeDependentEffects(girderKey,intervalIdx);
-         if ( resultsType == rtCumulative )
-         {
-            GET_IFACE(IIntervals,pIntervals);
-            IntervalIndexType erectionIntervalIdx = pIntervals->GetFirstSegmentErectionInterval(girderKey);
-            results.resize(vSupports.size());
-            for ( IntervalIndexType iIdx = erectionIntervalIdx; iIdx <= intervalIdx; iIdx++ )
-            {
-               if ( 0 < pIntervals->GetDuration(iIdx) )
-               {
-                  GET_IFACE(ILosses,pLosses);
-                  CString strLoadingName = pLosses->GetRestrainingLoadName(iIdx,comboType - lcCR);
-                  // each interval has a restraining loading of its own, which only has a reaction in that interval
-                  std::vector<REACTION> vReactions = GetReaction(girderKey,vSupports,iIdx,strLoadingName,bat,rtIncremental);
-                  std::transform(results.cbegin(),results.cend(),vReactions.cbegin(),results.begin(),[](const auto& a, const auto& b) {return a + b;});
-               }
-            }
-         }
-         else
-         {
-            GET_IFACE(IIntervals,pIntervals);
-            if ( 0 < pIntervals->GetDuration(intervalIdx) )
-            {
-               GET_IFACE(ILosses,pLosses);
-               CString strLoadingName = pLosses->GetRestrainingLoadName(intervalIdx,comboType - lcCR);
-               results = GetReaction(girderKey,vSupports,intervalIdx,strLoadingName,bat,rtIncremental);
-            }
-            else
-            {
-               results.resize(vSupports.size());
-            }
-         }
-      }
-      else
-      {
-         results.resize(vSupports.size());
-      }
-      return results;
+      return GetRestraintReaction(girderKey,vSupports,intervalIdx,comboType - lcCR,bat,resultsType);
    }
 
    if ( comboType == lcPS )
@@ -10698,7 +10642,7 @@ Float64 CAnalysisAgentImp::GetBearingProductReaction(IntervalIndexType intervalI
    else if ( location.Face != rftMid && (pfType == pgsTypes::pftCreep || pfType == pgsTypes::pftShrinkage || pfType == pgsTypes::pftRelaxation) )
    {
       // These product loads don't have loads of their own in the analysis model. The time-step analysis adds a restraining loading
-      // for each interval, see GetReaction. (At the middle of an interior pier, the bearing reaction is the reaction of the pier.)
+      // for each interval, see GetRestraintReaction. (At the middle of an interior pier, the bearing reaction is the reaction of the pier.)
       Float64 R = 0;
       GET_IFACE(ILossParameters,pLossParameters);
       if ( pLossParameters->GetLossMethod() == PrestressLossCriteria::LossMethodType::TIME_STEP )
@@ -10706,12 +10650,11 @@ Float64 CAnalysisAgentImp::GetBearingProductReaction(IntervalIndexType intervalI
          ComputeTimeDependentEffects(location.GirderKey,intervalIdx);
          GET_IFACE(IIntervals,pIntervals);
          GET_IFACE(ILosses,pLosses);
-         const IntervalIndexType firstIntervalIdx = (resultsType == rtCumulative ? pIntervals->GetFirstSegmentErectionInterval(location.GirderKey) : intervalIdx);
-         for ( IntervalIndexType iIdx = firstIntervalIdx; iIdx <= intervalIdx; iIdx++ )
+         for ( IntervalIndexType loadingIntervalIdx = pIntervals->GetFirstSegmentErectionInterval(location.GirderKey); loadingIntervalIdx <= intervalIdx; loadingIntervalIdx++ )
          {
-            if ( 0 < pIntervals->GetDuration(iIdx) )
+            if ( 0 < pIntervals->GetDuration(loadingIntervalIdx) )
             {
-               R += m_pGirderModelManager->GetBearingLoadingReaction(iIdx,location,pLosses->GetRestrainingLoadName(iIdx,pfType - pgsTypes::pftCreep),bat,rtIncremental);
+               R += m_pGirderModelManager->GetBearingLoadingReaction(intervalIdx,location,pLosses->GetRestrainingLoadName(loadingIntervalIdx,pfType - pgsTypes::pftCreep),bat,resultsType);
             }
          }
       }
