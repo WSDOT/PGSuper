@@ -213,7 +213,6 @@
     <ClCompile Include="SegmentQuantities.cpp" />
     <ClCompile Include="SegmentStrands.cpp" />
     <ClCompile Include="BridgeStrands.cpp" />
-    <ClCompile Include="DeckQuantityCalculator.cpp" />
     <ClCompile Include="PermanentStrandSequence.cpp" />
     <ClCompile Include="HarpedStrandOffsetCalculator.cpp" />
     <ClCompile Include="StrandFillPattern.cpp" />
@@ -259,7 +258,6 @@
     <ClInclude Include="SegmentQuantities.h" />
     <ClInclude Include="SegmentStrands.h" />
     <ClInclude Include="BridgeStrands.h" />
-    <ClInclude Include="DeckQuantityCalculator.h" />
     <ClInclude Include="PermanentStrandSequence.h" />
     <ClInclude Include="HarpedStrandOffsetCalculator.h" />
     <ClInclude Include="StrandFillPattern.h" />

@@ -22,6 +22,7 @@
 
 // BridgeAgentImp.cpp : Implementation of CBridgeAgentImp
 #include "stdafx.h"
+#include <GenericBridgeModel/DeckShapeModel.h>
 #include <System\Logger.h>
 #include "BridgeAgent.h"
 #include "RoadwayModelBuilder.h"
@@ -28135,7 +28136,8 @@ void CBridgeAgentImp::ValidateDeckParameters() const
       return;
    }
 
-   const auto quantities = CDeckQuantityCalculator(*m_pBridgeModel).GetQuantities(10);
+   WBFL::GenericBridgeTools::DeckShapeModel::Quantities quantities; // zero if the bridge doesn't have a deck
+   if (m_pBridgeModel->GetDeck()) quantities = WBFL::GenericBridgeTools::DeckShapeModel(*m_pBridgeModel).GetQuantities(10);
    m_DeckSurfaceArea = quantities.SurfaceArea;
    m_DeckVolume = quantities.Volume;
    m_bDeckParametersValidated = true;

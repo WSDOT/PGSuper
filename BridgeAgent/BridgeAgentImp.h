@@ -44,7 +44,6 @@
 #include <GenericBridgeModel/BridgePlanGeometry.h>
 #include <GenericBridgeModel/DeckShapeModel.h>
 #include "BridgeStrands.h"
-#include "DeckQuantityCalculator.h"
 #include "SegmentQuantities.h"
 #include "HarpedStrandOffsetCalculator.h"
 #include "PermanentStrandSequence.h"

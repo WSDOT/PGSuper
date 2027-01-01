@@ -64,9 +64,6 @@
     <ClCompile Include="BridgeStrands.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="DeckQuantityCalculator.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="PermanentStrandSequence.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -166,9 +163,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="BridgeStrands.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="DeckQuantityCalculator.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="PermanentStrandSequence.h">

@@ -32,12 +32,6 @@
     <ClCompile Include="DeckCastingRegionsTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\BridgeAgent\DeckQuantityCalculator.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="DeckQuantityCalculatorTests.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\BridgeAgent\ExteriorWebs.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
