@@ -2137,7 +2137,7 @@ public:
    virtual Float64 GetGirderTendonArea(const CGirderKey& girderKey,IntervalIndexType intervalIdx,DuctIndexType ductIdx) const = 0;
 
    // get the slope of a tendon. Slope is in the form of a 3D vector. Z (along the length of the girder) 
-   // is always 1.0. X is the slope in the plane of girder cross section. Y is the slope along
+   // is always 1.0. X is the slope in plan, positive to the right. Y is the slope in elevation along
    // the length of the girder. Slope is rise over run so it is computed as X/Z and Y/Z, however, Z is
    // always 1.0 so X and Y give the direct value for slope
    virtual WBFL::Geometry::Vector3d GetGirderTendonSlope(const pgsPointOfInterest& poi,DuctIndexType ductIdx) const = 0;
@@ -2245,7 +2245,7 @@ public:
    virtual Float64 GetSegmentTendonArea(const CSegmentKey& segmentKey, IntervalIndexType intervalIdx, DuctIndexType ductIdx) const = 0;
 
    // get the slope of a tendon. Slope is in the form of a 3D vector. Z (along the length of the girder) 
-   // is always 1.0. X is the slope in the plane of girder cross section. Y is the slope along
+   // is always 1.0. X is the slope in plan, positive to the right. Y is the slope in elevation along
    // the length of the girder. Slope is rise over run so it is computed as X/Z and Y/Z, however, Z is
    // always 1.0 so X and Y give the direct value for slope
    virtual WBFL::Geometry::Vector3d GetSegmentTendonSlope(const pgsPointOfInterest& poi, DuctIndexType ductIdx) const = 0;
