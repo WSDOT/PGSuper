@@ -83,6 +83,12 @@
     <ClCompile Include="PierBuilderTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\AnalysisAgent\SectionTransitions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="SectionTransitionsTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="SegmentDesignArtifactTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

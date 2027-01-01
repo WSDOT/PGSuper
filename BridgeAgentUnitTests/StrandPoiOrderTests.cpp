@@ -37,7 +37,7 @@ namespace BridgeAgentUnitTests
 
    public:
       // UBeam_With_End_Blocks: debonding ends at the end block, and the library does not let harped strands be adjusted.
-      // With the other order the camber is 197 mm in place of 201 mm.
+      // The camber used to depend on the order. It does not any more, see SectionTransitions.h.
       TEST_METHOD(DebondPointsAreFirstWithoutAdjustableOffsets)
       {
          for (const auto type : { pgsTypes::asHarped, pgsTypes::asStraight, pgsTypes::asStraightOrHarped })

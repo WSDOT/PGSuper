@@ -19,6 +19,9 @@
     <ClCompile Include="PGSuperLoadCombinationResponse.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="SectionTransitions.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="ProductLoadMap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -58,6 +61,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Resource.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="SectionTransitions.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ProductLoadMap.h">

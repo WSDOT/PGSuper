@@ -2215,6 +2215,7 @@ void CLoadingDetailsChapterBuilder::ReportEquivPretensionLoads(Chapter* pChapter
 
    *pPara << _T("These loads are used to determine girder deflections due to pretension forces") << rptNewLine;
    *pPara << _T("Loads and eccentricities shown in positive directions") << rptNewLine;
+   *pPara << _T("Where the cross section changes abruptly, such as at the end of an end block, there are two moments in opposite directions. Each uses the eccentricity on its side of the change. The eccentricities at the ends used for e' are measured from the centroid at the harping points.") << rptNewLine;
 
    for ( GroupIndexType grpIdx = firstGroupIdx; grpIdx <= lastGroupIdx; grpIdx++ )
    {

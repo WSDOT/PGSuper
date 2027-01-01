@@ -192,6 +192,7 @@
     <ClCompile Include="GirderModelData.cpp" />
     <ClCompile Include="GirderModelManager.cpp" />
     <ClCompile Include="PGSuperLoadCombinationResponse.cpp" />
+    <ClCompile Include="SectionTransitions.cpp" />
     <ClCompile Include="ProductLoadMap.cpp" />
     <ClCompile Include="SegmentModelData.cpp" />
     <ClCompile Include="SegmentModelManager.cpp" />
@@ -215,6 +216,7 @@
     <ClInclude Include="GirderModelData.h" />
     <ClInclude Include="GirderModelManager.h" />
     <ClInclude Include="PGSuperLoadCombinationResponse.h" />
+    <ClInclude Include="SectionTransitions.h" />
     <ClInclude Include="ProductLoadMap.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="SegmentModelData.h" />

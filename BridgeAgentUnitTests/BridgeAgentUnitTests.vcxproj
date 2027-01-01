@@ -113,6 +113,7 @@
     <ClCompile Include="TendonBuilderTests.cpp" />
     <ClCompile Include="GirderReinforcementBuilderTests.cpp" />
     <ClCompile Include="SegmentDesignArtifactTests.cpp" />
+    <ClCompile Include="SectionTransitionsTests.cpp" />
     <ClCompile Include="SegmentQuantitiesTests.cpp" />
     <ClCompile Include="FlexuralStressArtifactTests.cpp" />
     <ClCompile Include="GirderRebarCheckerTests.cpp" />
@@ -132,6 +133,7 @@
     <ClCompile Include="..\BridgeAgent\BridgeStrands.cpp" />
     <ClCompile Include="..\BridgeAgent\TendonBuilder.cpp" />
     <ClCompile Include="..\BridgeAgent\GirderReinforcementBuilder.cpp" />
+    <ClCompile Include="..\AnalysisAgent\SectionTransitions.cpp" />
     <ClCompile Include="..\BridgeAgent\SegmentQuantities.cpp" />
     <ClCompile Include="..\BridgeAgent\GirderRebarChecker.cpp" />
     <ClCompile Include="..\BridgeAgent\DeckCastingRegions.cpp" />

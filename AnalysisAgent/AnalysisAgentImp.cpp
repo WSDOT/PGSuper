@@ -28,6 +28,7 @@
 #include <System\Logger.h>
 #include "AnalysisAgent.h"
 #include "AnalysisAgentImp.h"
+#include "SectionTransitions.h"
 #include "CLSID.h"
 #include <pgsExt\AnalysisResult.h>
 #include <PsgLib\PGSExceptions.h>
@@ -286,8 +287,43 @@ CAnalysisAgentImp::CamberModelData CAnalysisAgentImp::GetPrestressDeflectionMode
    return (*found).second;
 }
 
+namespace
+{
+   /// Centroid of the section, from the center of the top of the girder
+   WBFL::Geometry::Point2d GetCentroid(const ISectionProperties& sectProps, IntervalIndexType intervalIdx, const pgsPointOfInterest& poi, bool bHasBiaxialBending)
+   {
+      const Float64 x = bHasBiaxialBending ? (sectProps.GetXleft(intervalIdx, poi) - sectProps.GetXright(intervalIdx, poi)) / 2 : 0.0;
+      return WBFL::Geometry::Point2d(x, -sectProps.GetY(intervalIdx, poi, pgsTypes::TopGirder));
+   }
+
+   /// The locations between the ends of a segment where its centroid changes abruptly. They have a point of interest at each face.
+   std::vector<PGS::Analysis::SectionTransition> GetSectionTransitions(const IPointOfInterest& pois, const ISectionProperties& sectProps, IntervalIndexType intervalIdx, const CSegmentKey& segmentKey, Float64 segmentLength, bool bHasBiaxialBending)
+   {
+      PoiList vLeftFaces, vRightFaces;
+      pois.GetPointsOfInterest(segmentKey, POI_SECTCHANGE_LEFTFACE, &vLeftFaces);
+      pois.GetPointsOfInterest(segmentKey, POI_SECTCHANGE_RIGHTFACE, &vRightFaces);
+
+      std::vector<PGS::Analysis::SectionTransition> transitions;
+      for (const pgsPointOfInterest& left : vLeftFaces)
+      {
+         const Float64 location = left.GetDistFromStart();
+         if (!IsLT(0.0, location) || !IsLT(location, segmentLength)) continue;
+
+         const auto right = std::find_if(vRightFaces.begin(), vRightFaces.end(), [location](const pgsPointOfInterest& poi) { return IsEqual(poi.GetDistFromStart(), location); });
+         if (right == vRightFaces.end()) continue;
+
+         const auto leftCentroid = GetCentroid(sectProps, intervalIdx, left, bHasBiaxialBending);
+         const auto rightCentroid = GetCentroid(sectProps, intervalIdx, *right, bHasBiaxialBending);
+         if (IsEqual(leftCentroid.X(), rightCentroid.X()) && IsEqual(leftCentroid.Y(), rightCentroid.Y())) continue;
+         transitions.push_back({ location, leftCentroid, rightCentroid });
+      }
+      return transitions;
+   }
+}
+
 std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(const CSegmentKey& segmentKey,pgsTypes::StrandType strandType, const GDRCONFIG* pConfig,bool bTempStrandInstallation,IntervalIndexType intervalIdx) const
 {
+   using namespace PGS::Analysis;
    std::vector<EquivPretensionLoad> equivLoads;
    equivLoads.reserve(12);
 
@@ -354,6 +390,21 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
    ATLASSERT( poiMiddle.IsMidSpan(POI_RELEASED_SEGMENT) == true );
 #endif
 
+   // The eccentricity of strands jumps where the section does, for example where an end block ends. Two moments in opposite directions
+   // are applied there, each with the eccentricity on its side.
+   GET_IFACE(ISectionProperties, pSectProp);
+   // lateral eccentricity is only used when strand ecc.X() is computed (see IBridge::HasAsymmetricPrestressing)
+   const bool bHasBiaxialBending = pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing();
+   const auto transitions = GetSectionTransitions(*pPoi, *pSectProp, releaseIntervalIdx, segmentKey, Ls, bHasBiaxialBending);
+
+   // Adds the moments at all transitions, for straight strands that are bonded over the full length of the segment
+   auto addMomentsOfStraightStrands = [&](Float64 P, const WBFL::Geometry::Point2d& eccAtStart)
+   {
+      if (transitions.empty()) return;
+      const auto strands = GetStrandPosition(GetCentroid(*pSectProp, releaseIntervalIdx, poiStart, bHasBiaxialBending), eccAtStart);
+      for (const auto& transition : transitions) AddTransitionMoments(equivLoads, transition, P, strands, precamber, Ls);
+   };
+
    GET_IFACE(IStrandGeometry, pStrandGeom);
    StrandIndexType Ns = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::Straight, pConfig);
    StrandIndexType Nh = pStrandGeom->GetStrandCount(segmentKey, pgsTypes::Harped, pConfig);
@@ -414,9 +465,8 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
       Float64 pc2 = pGirder->GetPrecamber(hp2_poi);
 
       // Ybottom at the harp points
-      GET_IFACE(ISectionProperties, pSectProps);
-      Float64 Yb1 = pSectProps->GetY(releaseIntervalIdx, hp1_poi, pgsTypes::BottomGirder);
-      Float64 Yb2 = pSectProps->GetY(releaseIntervalIdx, hp2_poi, pgsTypes::BottomGirder);
+      Float64 Yb1 = pSectProp->GetY(releaseIntervalIdx, hp1_poi, pgsTypes::BottomGirder);
+      Float64 Yb2 = pSectProp->GetY(releaseIntervalIdx, hp2_poi, pgsTypes::BottomGirder);
 
       // Determine equivalent loads
 
@@ -430,9 +480,12 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
       Mhly = -Ph*ecc_harped_start.X();
       Mhry = -Ph*ecc_harped_end.X();
 
-      // upward force
-      Float64 e_prime_start = (ecc_harped_hp1.Y() - ecc_harped_start.Y()) - pc1;
-      Float64 e_prime_end = (ecc_harped_hp2.Y() - ecc_harped_end.Y()) - pc2;
+      // upward force. It comes from the slope of the strands, so the eccentricities at the ends are measured from the same centroid
+      // as the ones at the harping points. The moments at the transitions take care of the jumps between them.
+      const Float64 eye_start = ecc_harped_start.Y() + GetEccentricityChange(transitions, 0.0, hp1);
+      const Float64 eye_end = ecc_harped_end.Y() - GetEccentricityChange(transitions, hp2, Ls);
+      Float64 e_prime_start = (ecc_harped_hp1.Y() - eye_start) - pc1;
+      Float64 e_prime_end = (ecc_harped_hp2.Y() - eye_end) - pc2;
       e_prime_start = IsZero(e_prime_start) ? 0 : e_prime_start;
       e_prime_end = IsZero(e_prime_end) ? 0 : e_prime_end;
 
@@ -463,7 +516,7 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
       leftHpLoad.Xs = hp1;
       leftHpLoad.P = Ph;
       leftHpLoad.b = hp1;
-      leftHpLoad.eye = ecc_harped_start.Y();
+      leftHpLoad.eye = eye_start;
       leftHpLoad.eyh = ecc_harped_hp1.Y();
       leftHpLoad.eprime = e_prime_start;
       leftHpLoad.PrecamberAtLoadPoint = pc1;
@@ -474,7 +527,7 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
       rightHpLoad.Xs = hp2;
       rightHpLoad.P = Ph;
       rightHpLoad.b = Ls-hp2;
-      rightHpLoad.eye = ecc_harped_end.Y();
+      rightHpLoad.eye = eye_end;
       rightHpLoad.eyh = ecc_harped_hp2.Y();
       rightHpLoad.eprime = e_prime_end;
       rightHpLoad.PrecamberAtLoadPoint = pc2;
@@ -494,10 +547,19 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
       equivLoads.push_back(leftHpLoad);
       equivLoads.push_back(rightHpLoad);
       equivLoads.push_back(endMoment);
+
+      for (const auto& transition : transitions)
+      {
+         const Float64 X = transition.Location;
+         PoiList vFace;
+         pPoi->GetPointsOfInterest(segmentKey, POI_SECTCHANGE_LEFTFACE, &vFace);
+         const auto face = std::find_if(vFace.begin(), vFace.end(), [X](const pgsPointOfInterest& poi) { return IsEqual(poi.GetDistFromStart(), X); });
+         const auto ecc = pStrandGeom->GetEccentricity(releaseIntervalIdx, *face, pgsTypes::Harped, pConfig);
+         AddTransitionMoments(equivLoads, transition, Ph, GetStrandPosition(transition.LeftCentroid, ecc), precamber, Ls);
+      }
    }
    else if ( strandType == pgsTypes::Straight && 0 < Ns )
    {
-      GET_IFACE_NOCHECK(ISectionProperties, pSectProp);
       GET_IFACE(IPretensionForce,pPrestressForce);
 
       Float64 Ps = pPrestressForce->GetPrestressForce(poiMiddle,pgsTypes::Straight,releaseIntervalIdx,pgsTypes::End, pgsTypes::TransferLengthType::Minimum,pConfig);
@@ -545,9 +607,9 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
 
       equivLoads.push_back(endMoment);
 
+      addMomentsOfStraightStrands(Min(PsStart, PsEnd), ecc_straight_start); // strands that are debonded at one end have their own loads below
+
       // debonding
-      // lateral eccentricity of debonded strands is only used when strand ecc.X() is computed (see IBridge::HasAsymmetricPrestressing)
-      bool bHasBiaxialBending = pBridge->HasAsymmetricGirders() || pBridge->HasAsymmetricPrestressing();
       PoiList vDebondPoi;
       pPoi->GetPointsOfInterest(segmentKey, POI_DEBOND, &vDebondPoi);
       std::vector<RowIndexType> vRows = pStrandGeom->GetRowsWithDebonding(segmentKey, pgsTypes::Straight, pConfig);
@@ -593,21 +655,20 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
             Float64 delta_pc_start = pGirder->GetPrecamber(startPoi);
             Float64 delta_pc_end = pGirder->GetPrecamber(endPoi);
 
-            Float64 ytop_start = pSectProp->GetY(releaseIntervalIdx, startPoi, pgsTypes::TopGirder);
-            Float64 xl_start = pSectProp->GetXleft(releaseIntervalIdx, startPoi);
-            Float64 xr_start = pSectProp->GetXright(releaseIntervalIdx, startPoi);
+            // If the bond begins or ends at a transition, there is no force on the other side of it. Only the section on the bonded side counts.
+            const auto* pStartTransition = FindTransition(transitions, Xstart);
+            const auto* pEndTransition = FindTransition(transitions, Xend);
+            const auto startCentroid = pStartTransition ? pStartTransition->RightCentroid : GetCentroid(*pSectProp, releaseIntervalIdx, startPoi, bHasBiaxialBending);
+            const auto endCentroid = pEndTransition ? pEndTransition->LeftCentroid : GetCentroid(*pSectProp, releaseIntervalIdx, endPoi, bHasBiaxialBending);
 
-            Float64 ecc_x_start = (xl_start + xr_start)/2 - xl_start + CgX; // greater than 0 means cg of strands is to the right of the cg of the section
-            ecc_x_start = (!bHasBiaxialBending || IsZero(ecc_x_start)) ? 0.0 : ecc_x_start; // usually is zero - let's just make it that way
-            Float64 ecc_y_start = -CgY - ytop_start;
+            const WBFL::Geometry::Point2d strands(bHasBiaxialBending ? CgX : 0.0, CgY);
+            const auto ecc_start = GetEccentricity(startCentroid, strands);
+            const auto ecc_end = GetEccentricity(endCentroid, strands);
 
-            Float64 ytop_end = pSectProp->GetY(releaseIntervalIdx, endPoi, pgsTypes::TopGirder);
-            Float64 xl_end = pSectProp->GetXleft(releaseIntervalIdx, endPoi);
-            Float64 xr_end = pSectProp->GetXright(releaseIntervalIdx, endPoi);
-
-            Float64 ecc_x_end = (xl_end + xr_end)/2 - xl_end + CgX;
-            ecc_x_end = (!bHasBiaxialBending || IsZero(ecc_x_end)) ? 0.0 : ecc_x_end; // usually is zero - let's just make it that way
-            Float64 ecc_y_end = -CgY - ytop_end;
+            Float64 ecc_x_start = IsZero(ecc_start.X()) ? 0.0 : ecc_start.X(); // usually is zero - let's just make it that way
+            Float64 ecc_y_start = ecc_start.Y();
+            Float64 ecc_x_end = IsZero(ecc_end.X()) ? 0.0 : ecc_end.X(); // usually is zero - let's just make it that way
+            Float64 ecc_y_end = ecc_end.Y();
 
             Float64 Msx, Mex, Msy, Mey;
             Msx = PsDebond*ecc_y_start;
@@ -644,6 +705,11 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
             endLoad.My = -Mey;
 
             equivLoads.push_back(endLoad);
+
+            for (const auto& transition : transitions)
+            {
+               if (IsLT(Xstart, transition.Location) && IsLT(transition.Location, Xend)) AddTransitionMoments(equivLoads, transition, PsDebond, strands, precamber, Ls);
+            }
          }
       }
    }
@@ -720,6 +786,8 @@ std::vector<EquivPretensionLoad> CAnalysisAgentImp::GetEquivPretensionLoads(cons
       endMoment.My = -Mtry;
 
       equivLoads.push_back(endMoment);
+
+      addMomentsOfStraightStrands(Pt, ecc_temporary_start);
    }
    else
    {
