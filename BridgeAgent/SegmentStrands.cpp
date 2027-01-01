@@ -286,25 +286,43 @@ std::vector<Float64> CSegmentStrands::GetHarpedStrandRises(Float64 Xs, Float64* 
    HarpingPoint p1, p2;
    if (is_between(HarpingPoint::Start, HarpingPoint::Left)) { p1 = HarpingPoint::Start; p2 = HarpingPoint::Left; }
    else if (is_between(HarpingPoint::Right, HarpingPoint::End)) { p1 = HarpingPoint::Right; p2 = HarpingPoint::End; }
-   else if (!HasGrids() && is_between(HarpingPoint::Left, HarpingPoint::Right)) { p1 = HarpingPoint::Left; p2 = HarpingPoint::Right; }
-   else return {}; // strands in grids are taken as level between the harping points
+   else if (is_between(HarpingPoint::Left, HarpingPoint::Right)) { p1 = HarpingPoint::Left; p2 = HarpingPoint::Right; }
+   else return {};
 
    *pRun = m_HarpingPoints[p2] - m_HarpingPoints[p1];
-   auto rises = m_Strands.GetPath(Native::StrandType::Harped).GetSlopes(*m_Segment, (m_HarpingPoints[p1] + m_HarpingPoints[p2]) / 2);
-   for (auto& rise : rises) rise *= *pRun;
+   return GetHarpedStrandRises(p1, p2);
+}
 
-   if (HasGrids())
-   {
-      // The slope is relative to the bottom of the girder. If the bottom isn't level, this isn't the slope of the strand itself.
-      // PGSuper has always done this. Using the actual slope changes Vp, and with it the shear capacity of haunched segments.
-      // The top can go up too (a thickened top flange), but the slope of the strands already includes that.
-      const auto get_bottom = [this](Float64 X)
-      {
-         const Float64 height = m_Segment->CreateGirderSection(X, Native::SectionBias::Left)->GetShape().GetBoundingBox().Height();
-         return m_Segment->GetTopElevation(X) - m_Segment->GetPrecamber(X) - height;
-      };
-      const Float64 change = get_bottom(m_HarpingPoints[p1]) - get_bottom(m_HarpingPoints[p2]);
-      for (auto& rise : rises) rise += change;
-   }
+std::vector<Float64> CSegmentStrands::GetHarpedStrandRises(HarpingPoint point1, HarpingPoint point2) const
+{
+   const Float64 X1 = m_HarpingPoints[point1];
+   const Float64 X2 = m_HarpingPoints[point2];
+   auto rises = m_Strands.GetPath(Native::StrandType::Harped).GetSlopes(*m_Segment, (X1 + X2) / 2);
+   for (auto& rise : rises) rise *= X2 - X1;
    return rises;
+}
+
+bool CSegmentStrands::IsHarpedStrandDrapeUpsideDown() const
+{
+   if (GetStrandCount(pgsTypes::Harped) == 0) return false;
+
+   const auto get_bottom = [this](HarpingPoint point)
+   {
+      const Float64 X = m_HarpingPoints[point];
+      const Float64 height = m_Segment->CreateGirderSection(X, Native::SectionBias::Left)->GetShape().GetBoundingBox().Height();
+      return m_Segment->GetTopElevation(X) - m_Segment->GetPrecamber(X) - height;
+   };
+   // how much the steepest strand goes up, relative to the bottom of the girder
+   const auto get_rise = [&](HarpingPoint point1, HarpingPoint point2)
+   {
+      if (!IsLT(m_HarpingPoints[point1], m_HarpingPoints[point2])) return 0.0;
+      const Float64 bottomRise = get_bottom(point2) - get_bottom(point1);
+      Float64 steepest = 0.0;
+      for (const Float64 rise : GetHarpedStrandRises(point1, point2))
+      {
+         if (fabs(steepest) < fabs(rise - bottomRise)) steepest = rise - bottomRise;
+      }
+      return IsZero(steepest) ? 0.0 : steepest;
+   };
+   return 0.0 < get_rise(HarpingPoint::Start, HarpingPoint::Left) || get_rise(HarpingPoint::Right, HarpingPoint::End) < 0.0;
 }

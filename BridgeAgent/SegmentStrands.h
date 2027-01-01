@@ -116,11 +116,15 @@ public:
    /// @brief The debonded strands of a row, grouped by their debonded lengths
    std::vector<DebondConfiguration> GetDebondConfigurations(pgsTypes::StrandType type, const Row& row) const;
 
-   /// @brief The steepest slope of the harped strands, as run/rise. For strands in grids it is relative to the bottom of the girder. Float64_Max if they are level.
+   /// @brief The slope of the steepest harped strand, as run/rise, also if the bottom of the girder isn't level. Float64_Max if they are level.
    Float64 GetMaxHarpedStrandSlope(Float64 Xs) const;
 
-   /// @brief The slope of the center of gravity of the harped strands, as run/rise. For strands in grids it is relative to the bottom of the girder. Float64_Max if it is level.
+   /// @brief The slope of the center of gravity of the harped strands, as run/rise, also if the bottom of the girder isn't level. Float64_Max if it is level.
    Float64 GetAverageHarpedStrandSlope(Float64 Xs) const;
+
+   /// @brief True if the harped strands get farther from the bottom of the girder toward the harping points. This is likely an input error.
+   /// Strands along the bottom of a haunched segment go up too, but aren't upside down.
+   bool IsHarpedStrandDrapeUpsideDown() const;
 
    /// @brief The elevation of the highest harped strand at two sections. 0 if there are no harped strands.
    Float64 GetHighestHarpedStrand(HarpingPoint point1, HarpingPoint point2) const;
@@ -136,4 +140,5 @@ private:
 
    bool IsDebonded(pgsTypes::StrandType type, StrandIndexType strandIdx, pgsTypes::MemberEndType end) const;
    std::vector<Float64> GetHarpedStrandRises(Float64 Xs, Float64* pRun) const;
+   std::vector<Float64> GetHarpedStrandRises(HarpingPoint point1, HarpingPoint point2) const;
 };

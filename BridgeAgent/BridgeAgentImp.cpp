@@ -2004,37 +2004,12 @@ void CBridgeAgentImp::ValidateGirders()
             }
 
             // check strand drape...
-            // can't use POIs at ends of girders because we can model harped strands that are straight along the top
-            // then deflect downwards (this could happen with cantilevered beams)
-            PoiList vPoi;
-            GetPointsOfInterest(segmentKey, POI_HARPINGPOINT, &vPoi);
-            if (0 < vPoi.size())
+            // between the harping points and the ends of the harped part. Harped strands can be straight along the top
+            // and then deflect downwards (this could happen with cantilevered beams)
+            if (pGirder->GetSegment(segIdx)->Strands.GetAdjustableStrandType() != pgsTypes::asStraight && m_Strands.Get(segmentKey)->IsHarpedStrandDrapeUpsideDown())
             {
-               pgsPointOfInterest poiStart = vPoi.front();
-               pgsPointOfInterest poiEnd;
-               if (vPoi.size() == 1)
-               {
-                  // there is only one harp point. if we use the same poi to get the start and
-                  // end strand slopes, they will be equal. This will be interpreted as an
-                  // upside down drape
-                  // Use the POI on either side of the harp point poi
-                  poiEnd = GetNextPointOfInterest(poiStart.GetID()); // get next poi first (order is important here)
-                  poiStart = GetPrevPointOfInterest(poiStart.GetID());
-               }
-               else
-               {
-                  poiEnd = vPoi.back();
-               }
-
-               // Check strand slope 
-               Float64 start_slope = GetMaxStrandSlope(poiStart);
-               Float64 end_slope = GetMaxStrandSlope(poiEnd);
-
-               if ((start_slope != Float64_Max && 0.0 < start_slope) || (end_slope != Float64_Max && end_slope < 0.0))
-               {
-                  std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": Strand drape is upside down");
-                  pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.StrandDrape"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL)));
-               }
+               std::_tstring msg = std::_tstring(SEGMENT_LABEL(segmentKey)) + _T(": Strand drape is upside down");
+               pStatusCenter->Post(m_StatusGroupID, PGS::CreateStatus(PGS::Severity::Warning, _T("PGS.Girder.StrandDrape"), msg.c_str(), PGS::MakeGirderLocation(segmentKey, GIRDERDLG_PAGE_GENERAL)));
             }
 
             const CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
@@ -14494,19 +14469,20 @@ Float64 CBridgeAgentImp::GetMaxStrandSlope(const CSegmentKey& segmentKey) const
       return 0;
    }
 
-   Float64 maxSlope = 0; // magnitude of max slope
+   // The slope is run/rise, so the steepest slope is the one with the least magnitude. It can be in any part: in a haunched segment
+   // the strands aren't level between the harping points.
+   Float64 steepest = Float64_Max;
+   const auto compare = [&steepest](Float64 slope) { if (fabs(slope) < fabs(steepest)) steepest = slope; }; // retains the sign
    for( const pgsPointOfInterest& poi : vPoi)
    {
-      Float64 slope = GetMaxStrandSlope(poi);
-
-      // compare magnitudes of slope
-      if (fabs(maxSlope) < fabs(slope))
-      {
-         maxSlope = slope; // retain the sign
-      }
+      compare(GetMaxStrandSlope(poi));
    }
 
-   return maxSlope;
+   Float64 lhp, rhp;
+   GetHarpingPointLocations(segmentKey, &lhp, &rhp);
+   if (IsLT(lhp, rhp)) compare(GetMaxStrandSlope(pgsPointOfInterest(segmentKey, (lhp + rhp) / 2)));
+
+   return steepest;
 }
 
 Float64 CBridgeAgentImp::GetMaxStrandSlope(const pgsPointOfInterest& poi,const GDRCONFIG* pConfig) const

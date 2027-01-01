@@ -249,28 +249,34 @@ Float64 pgsPsForceEng::GetHoldDownForce(const CSegmentKey& segmentKey, HoldDownC
       {
          *pPoi = vPoi.front();
       }
+
+      const auto get_slope = [&](const pgsPointOfInterest& poi)
+      {
+         if (holdDownForceType == HoldDownCriteria::Type::Total) return pStrandGeom->GetAvgStrandSlope(poi, pConfig);
+         CHECK(holdDownForceType == HoldDownCriteria::Type::PerStrand);
+         return pStrandGeom->GetMaxStrandSlope(poi, pConfig); // maximum hold down force is associated with the maximum strand slope
+      };
+      const auto get_sine = [](Float64 slope) { return slope == Float64_Max ? 0.0 : BinarySign(slope) / sqrt(1 + slope*slope); };
+
+      // The strands are level between the harping points, except in segments with a bottom that isn't level
+      Float64 lhp, rhp;
+      pStrandGeom->GetHarpingPointLocations(segmentKey, &lhp, &rhp);
+      const Float64 middleSlope = IsLT(lhp, rhp) ? get_slope(pgsPointOfInterest(segmentKey, (lhp + rhp) / 2)) : Float64_Max;
+
       for (const pgsPointOfInterest& poi : vPoi)
       {
          Float64 harped = GetPrestressForce(poi,pgsTypes::Harped,intervalIdx,pgsTypes::Start,pgsTypes::TransferLengthType::Minimum,pConfig);
+         if (holdDownForceType == HoldDownCriteria::Type::PerStrand) harped /= Nh; // per strand force
 
          // Adjust for slope
-         Float64 slope;
-         if (holdDownForceType == HoldDownCriteria::Type::Total)
+         const Float64 slope = get_slope(poi);
+         Float64 Fhd = harped / sqrt(1 + slope*slope);
+         if (middleSlope != Float64_Max)
          {
-            slope = pStrandGeom->GetAvgStrandSlope(poi, pConfig);
+            // The force comes from the change of direction. If the strands bend the other way, they push down and nothing has to hold them down.
+            const Float64 change = get_sine(middleSlope) - get_sine(slope);
+            Fhd = harped * Max(0.0, IsEqual(poi.GetDistFromStart(), lhp) ? change : -change);
          }
-         else
-         {
-            CHECK(holdDownForceType == HoldDownCriteria::Type::PerStrand);
-            harped /= Nh; // per strand force
-
-            // maximum hold down force is associated with the maximum strand slope
-            slope = pStrandGeom->GetMaxStrandSlope(poi, pConfig);
-         }
-
-
-         Float64 Fhd;
-         Fhd = harped / sqrt(1 + slope*slope);
 
          if (F < Fhd)
          {
