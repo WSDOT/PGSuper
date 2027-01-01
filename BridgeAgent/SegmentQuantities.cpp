@@ -23,7 +23,6 @@
 #include "stdafx.h"
 #include "SegmentQuantities.h"
 #include <GenericBridgeModel/BoxSections.h>
-#include <GenericBridgeModel/UGirderSections.h>
 #include <GeomModel/ShapeProperties.h>
 
 CSegmentQuantities::CSegmentQuantities(const WBFL::GenericBridge::SuperstructureMember& member, SegmentIndexType segIdx) : m_Member(member), m_SegmentIdx(segIdx)
@@ -32,10 +31,6 @@ CSegmentQuantities::CSegmentQuantities(const WBFL::GenericBridge::Superstructure
 
 WBFL::GenericBridge::GirderSegment::VolumeAndSurfaceArea CSegmentQuantities::GetVolumeAndSurfaceArea() const
 {
-   const auto& segment = m_Member.GetSegment(m_SegmentIdx);
-   const auto section = segment.CreateGirderSection(0.0, WBFL::GenericBridge::SectionBias::Right);
-   if (dynamic_cast<const WBFL::GenericBridge::UGirderSection*>(section.get())) return segment.GetVolumeAndSurfaceArea(0.0);
-
    return m_Member.GetVolumeAndSurfaceArea(m_SegmentIdx);
 }
 

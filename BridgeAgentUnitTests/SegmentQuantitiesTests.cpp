@@ -63,13 +63,12 @@ namespace BridgeAgentUnitTests
          Assert::AreEqual(0.01 * M_PI * Length, GetVolumeOfDuct(Fixture::OneFlange()), 1e-9);
       }
 
-      // Kept as PGSuper has always done it, until it is decided if the ducts are taken out
-      TEST_METHOD(DuctsStayInAUBeam)
+      TEST_METHOD(DuctsAreTakenOutOfAUBeam)
       {
          WBFL::Geometry::UBeam beam;
          beam.SetD1(45); beam.SetD2(6); beam.SetD3(4); beam.SetD4(4); beam.SetD5(1); beam.SetD6(5); beam.SetD7(3); beam.SetT(8);
          beam.SetW1(50); beam.SetW2(120); beam.SetW3(4); beam.SetW4(2); beam.SetW5(5);
-         Assert::AreEqual(0.0, GetVolumeOfDuct(UGirderSection(beam)), 1e-9);
+         Assert::AreEqual(0.01 * M_PI * Length, GetVolumeOfDuct(UGirderSection(beam)), 1e-9);
       }
 
       TEST_METHOD(NoVoids)

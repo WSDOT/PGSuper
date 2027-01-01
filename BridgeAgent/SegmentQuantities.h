@@ -33,8 +33,7 @@ public:
 
    /// @brief Volume of the concrete and the outside surface, with both ends
    ///
-   /// The ducts of all tendons of the girder are taken out, except for U-beams. PGSuper has always used the volume of U-beams
-   /// with the ducts in it. Taking them out changes the volume to surface ratio, and with it creep, shrinkage, and the stresses.
+   /// The ducts of all tendons of the girder are taken out
    WBFL::GenericBridge::GirderSegment::VolumeAndSurfaceArea GetVolumeAndSurfaceArea() const;
 
    /// @brief Surface area inside of the voids
