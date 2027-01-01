@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include <System/ValidationReport.h>
 #include <MathEx.h>
 #include "PsgLibLib.h"
@@ -65,8 +67,8 @@ public:
    /// Adds the errors in the deck and its reinforcement to the report. The message has the field, and the caller adds where it is.
    void Validate(WBFL::System::ValidationReport& report) const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    void SetBridgeDescription(CBridgeDescription2* pBridge);
    const CBridgeDescription2* GetBridgeDescription() const;

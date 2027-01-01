@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <PsgLib\CastDeckActivity.h>
 #include <PsgLib\BridgeDescription2.h>
 
@@ -80,70 +81,42 @@ bool CCastingRegion::operator==(const CCastingRegion& rOther) const
    return true;
 }
 
-HRESULT CCastingRegion::Save(IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress)
+void CCastingRegion::Save(WBFL::System::IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("CastingRegion"), 1.0);
-   pStrSave->put_Property(_T("Type"), CComVariant(m_Type));
-   pStrSave->put_Property(_T("Index"), CComVariant(m_Index));
+   pStrSave->Property(_T("Type"), m_Type);
+   pStrSave->Property(_T("Index"), m_Index);
    if (m_Type == Pier)
    {
-      pStrSave->put_Property(_T("Start"), CComVariant(m_Start));
-      pStrSave->put_Property(_T("End"), CComVariant(m_End));
+      pStrSave->Property(_T("Start"), m_Start);
+      pStrSave->Property(_T("End"), m_End);
    }
-   pStrSave->put_Property(_T("Sequence"), CComVariant(m_SequenceIndex));
+   pStrSave->Property(_T("Sequence"), m_SequenceIndex);
    pStrSave->EndUnit(); // CastingRegion
-   return S_OK;
 }
 
-HRESULT CCastingRegion::Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress)
+bool CCastingRegion::Load(WBFL::System::IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
-
-#if defined _DEBUG
-   // Calling BeginUnit will fail when we are out of units
-   // Don't assert when this happens. It is a normal and expected
-   // failure. If we leave the asserts on, we will get them everytime
-   // a file is loaded (what a PINTA)
-   hr.AssertOnFailure(false);
-#endif
-
-   try
+   if (!pStrLoad->BeginUnit(_T("CastingRegion")))
    {
-      hr = pStrLoad->BeginUnit(_T("CastingRegion"));
-      //Float64 version;
-      //pStrLoad->get_Version(&version);
-
-      CComVariant var;
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("Type"), &var);
-      m_Type = (RegionType)var.lVal;
-
-      var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("Index"), &var);
-      m_Index = VARIANT2INDEX(var);
-
-      if (m_Type == Pier)
-      {
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("Start"), &var);
-         m_Start = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("End"), &var);
-         m_End = var.dblVal;
-      }
-
-      var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("Sequence"), &var);
-      m_SequenceIndex = VARIANT2INDEX(var);
-
-      hr = pStrLoad->EndUnit(); // CastingRegion
+      return false; // there are no more casting regions
    }
-   catch (HRESULT _hr_)
-   {
-      return _hr_;
-   };
 
-   return S_OK;
+   m_Type = (RegionType)WBFL::System::Read<Int32>(pStrLoad, _T("Type"));
+
+   m_Index = WBFL::System::Read<IndexType>(pStrLoad, _T("Index"));
+
+   if (m_Type == Pier)
+   {
+      m_Start = WBFL::System::Read<Float64>(pStrLoad, _T("Start"));
+
+      m_End = WBFL::System::Read<Float64>(pStrLoad, _T("End"));
+   }
+
+   m_SequenceIndex = WBFL::System::Read<IndexType>(pStrLoad, _T("Sequence"));
+
+   pStrLoad->EndUnit(); // CastingRegion
+   return true;
 }
 
 
@@ -564,109 +537,78 @@ void CCastDeckActivity::InsertSpan(const CBridgeDescription2* pBridge, SpanIndex
    }
 }
 
-HRESULT CCastDeckActivity::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CCastDeckActivity::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("CastDeck"));
 
-   try
-   {
-      hr = pStrLoad->BeginUnit(_T("CastDeck"));
+   Float64 version = pStrLoad->GetVersion();
 
-      Float64 version;
-      pStrLoad->get_Version(&version);
+   m_bEnabled = WBFL::System::Read<bool>(pStrLoad, _T("Enabled"));
 
-      CComVariant var;
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("Enabled"), &var);
-      m_bEnabled = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if (m_bEnabled)
-      {
-         if (2 < version)
-         {
-            // added in version 3
-            var.vt = VT_I4;
-            hr = pStrLoad->get_Property(_T("CastingType"), &var);
-            m_CastingType = (CastingType)var.lVal;
-         }
-
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("AgeAtContinuity"), &var);
-         m_TotalCuringDuration = var.dblVal;
-
-         if (1 < version)
-         {
-            // added in version 2
-            hr = pStrLoad->get_Property(_T("CuringDuration"), &var);
-            m_ActiveCuringDuration = var.dblVal;
-         }
-         else
-         {
-            m_ActiveCuringDuration = m_TotalCuringDuration;
-         }
-
-         if (m_CastingType == Staged)
-         {
-            // added in version 3
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("TimeBetweenCasting"), &var);
-            m_TimeBetweenCastings = var.dblVal;
-
-            var.vt = VT_I4;
-            hr = pStrLoad->get_Property(_T("CastingRegionBoundary"), &var);
-            m_DeckCastingRegionBoundary = (pgsTypes::DeckCastingRegionBoundary)(var.iVal);
-            
-            hr = pStrLoad->BeginUnit(_T("CastingRegions"));
-            m_vCastingRegions.clear();
-            HRESULT _hr_ = S_OK;
-            while (_hr_ == S_OK)
-            {
-               CCastingRegion region;
-               _hr_ = region.Load(pStrLoad, pProgress);
-               if (SUCCEEDED(_hr_))
-               {
-                  m_vCastingRegions.push_back(region);
-               }
-            }
-            hr = pStrLoad->EndUnit(); // CastingRegions
-
-            if (3 < version) // added in version 4
-            {
-               var.vt = VT_INDEX;
-               hr = pStrLoad->get_Property(_T("ClosureJointCastingRegion"), &var);
-               m_ClosureJointCastingRegion = VARIANT2INDEX(var);
-            }
-         }
-      }
-
-      pStrLoad->EndUnit();
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat, pStrLoad);
-   };
-
-   UpdateCastings();
-
-   return S_OK;
-}
-
-HRESULT CCastDeckActivity::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
-{
-   pStrSave->BeginUnit(_T("CastDeck"), 4.0);
-   pStrSave->put_Property(_T("Enabled"), CComVariant(m_bEnabled));
    if (m_bEnabled)
    {
-      pStrSave->put_Property(_T("CastingType"), CComVariant(m_CastingType)); // added in version 3
-      pStrSave->put_Property(_T("AgeAtContinuity"), CComVariant(m_TotalCuringDuration));
-      pStrSave->put_Property(_T("CuringDuration"), CComVariant(m_ActiveCuringDuration)); // added in version 2
+      if (2 < version)
+      {
+         // added in version 3
+         m_CastingType = (CastingType)WBFL::System::Read<Int32>(pStrLoad, _T("CastingType"));
+      }
+
+      m_TotalCuringDuration = WBFL::System::Read<Float64>(pStrLoad, _T("AgeAtContinuity"));
+
+      if (1 < version)
+      {
+         // added in version 2
+         m_ActiveCuringDuration = WBFL::System::Read<Float64>(pStrLoad, _T("CuringDuration"));
+      }
+      else
+      {
+         m_ActiveCuringDuration = m_TotalCuringDuration;
+      }
 
       if (m_CastingType == Staged)
       {
          // added in version 3
-         pStrSave->put_Property(_T("TimeBetweenCasting"), CComVariant(m_TimeBetweenCastings));
-         pStrSave->put_Property(_T("CastingRegionBoundary"), CComVariant(m_DeckCastingRegionBoundary));
+         m_TimeBetweenCastings = WBFL::System::Read<Float64>(pStrLoad, _T("TimeBetweenCasting"));
+
+         m_DeckCastingRegionBoundary = (pgsTypes::DeckCastingRegionBoundary)(static_cast<Int16>(WBFL::System::Read<Int32>(pStrLoad, _T("CastingRegionBoundary"))));
+         
+         WBFL::System::BeginRequiredUnit(pStrLoad, _T("CastingRegions"));
+         m_vCastingRegions.clear();
+         CCastingRegion region;
+         while (region.Load(pStrLoad, pProgress))
+         {
+            m_vCastingRegions.push_back(region);
+            region = CCastingRegion();
+         }
+         pStrLoad->EndUnit(); // CastingRegions
+
+         if (3 < version) // added in version 4
+         {
+            m_ClosureJointCastingRegion = WBFL::System::Read<IndexType>(pStrLoad, _T("ClosureJointCastingRegion"));
+         }
+      }
+   }
+
+   pStrLoad->EndUnit();
+
+   UpdateCastings();
+}
+
+void CCastDeckActivity::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+{
+   pStrSave->BeginUnit(_T("CastDeck"), 4.0);
+   pStrSave->Property(_T("Enabled"), m_bEnabled);
+   if (m_bEnabled)
+   {
+      pStrSave->Property(_T("CastingType"), m_CastingType); // added in version 3
+      pStrSave->Property(_T("AgeAtContinuity"), m_TotalCuringDuration);
+      pStrSave->Property(_T("CuringDuration"), m_ActiveCuringDuration); // added in version 2
+
+      if (m_CastingType == Staged)
+      {
+         // added in version 3
+         pStrSave->Property(_T("TimeBetweenCasting"), m_TimeBetweenCastings);
+         pStrSave->Property(_T("CastingRegionBoundary"), m_DeckCastingRegionBoundary);
          pStrSave->BeginUnit(_T("CastingRegions"), 1.0);
          for (auto& castingRegion : m_vCastingRegions)
          {
@@ -675,12 +617,10 @@ HRESULT CCastDeckActivity::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFPr
          pStrSave->EndUnit(); // CastingRegions
 
          // added in version 4
-         pStrSave->put_Property(_T("ClosureJointCastingRegion"), CComVariant(m_ClosureJointCastingRegion));
+         pStrSave->Property(_T("ClosureJointCastingRegion"), m_ClosureJointCastingRegion);
       }
    }
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
 void CCastDeckActivity::UpdateCastings()

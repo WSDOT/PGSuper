@@ -25,9 +25,9 @@
 
 // SYSTEM INCLUDES
 //
-#if !defined INCLUDED_MATHEX_H_
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include <MathEx.h>
-#endif
 
 // PROJECT INCLUDES
 //
@@ -153,8 +153,8 @@ public:
 
    // GROUP: OPERATIONS
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress, ILibrary* library);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress, ILibrary* library);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    // GROUP: ACCESS
    // GROUP: INQUIRY

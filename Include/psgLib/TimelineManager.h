@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <System\ValidationReport.h>
 #include <PsgLib\TimelineEvent.h>
@@ -283,8 +285,8 @@ public:
    /// Adds the problems of the timeline to the report, one for each TLM_ code that Validate returns
    void Validate(WBFL::System::ValidationReport& report) const;
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
 protected:
    void MakeCopy(const CTimelineManager& rOther);

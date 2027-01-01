@@ -31,7 +31,7 @@
 #include <System/XmlMutator.h>
 #include <System/XStructuredLoad.h>
 #include <System/StructuredLoadXml.h>
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -169,24 +169,17 @@ namespace PGSuperUnitTests
          AssertContains(message, "GirderGroups");
       }
 
-      // A loader that uses one variant for all properties got the number of the property before as the address of the text
+      // The loaders used one variant for all properties, and got the number of the property before as the address of the text
       TEST_METHOD(MissingText_IsEmptyAndNotTheValueBefore)
       {
          const auto stream = WBFL::System::CreateMemoryStream("<?xml version=\"1.0\"?><Root version=\"1.0\"><Number>42</Number></Root>");
          WBFL::System::StructuredLoadXml load;
          load.BeginLoad(stream.get());
          Assert::IsTrue(load.BeginUnit(_T("Root")));
-         const CComPtr<::IStructuredLoad> pLoad = WBFL::Tools::WrapAsCom(&load);
 
-         CComVariant var;
-         var.vt = VT_I4;
-         WBFL::Tools::ReadRequired(pLoad, _T("Number"), &var);
-         Assert::AreEqual(42L, var.lVal);
-
-         var.vt = VT_BSTR;
-         Assert::IsTrue(FAILED(pLoad->get_Property(_T("Text"), &var)));
-         Assert::IsTrue(var.bstrVal == nullptr);
-         Assert::ExpectException<WBFL::System::XStructuredLoad>([&] { WBFL::Tools::ReadRequired(pLoad, _T("Text"), &var); });
+         Assert::AreEqual(42, WBFL::System::Read<Int32>(&load, _T("Number")));
+         Assert::IsFalse(WBFL::System::ReadOptional<std::_tstring>(&load, _T("Text")).has_value());
+         Assert::ExpectException<WBFL::System::XStructuredLoad>([&] { (void)WBFL::System::Read<std::_tstring>(&load, _T("Text")); });
       }
 
       // These crashed

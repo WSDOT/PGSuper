@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\SplicedGirderData.h>
 #include <PsgLib\PierData2.h>
 #include <PsgLib\SpanData2.h>
@@ -405,20 +405,20 @@ void CSplicedGirderData::MakeAssignment(const CSplicedGirderData& rOther)
    MakeCopy( rOther, false /*copy everything*/ );
 }
 
-HRESULT CSplicedGirderData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CSplicedGirderData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("Girder"),3.0);
 
-   pStrSave->put_Property(_T("ID"),CComVariant(m_GirderID));
+   pStrSave->Property(_T("ID"), m_GirderID);
 
    CBridgeDescription2* pBridgeDesc = GetBridgeDescription();
    if ( !pBridgeDesc->UseSameGirderForEntireBridge() )
    {
-      pStrSave->put_Property(_T("GirderType"),CComVariant(m_GirderType.c_str()));
+      pStrSave->Property(_T("GirderType"), m_GirderType.c_str());
    }
 
    IndexType nSegments = m_Segments.size();
-   pStrSave->put_Property(_T("SegmentCount"),CComVariant(nSegments));
+   pStrSave->Property(_T("SegmentCount"), nSegments);
 
    m_PTData.Save(pStrSave,pProgress);
 
@@ -434,155 +434,115 @@ HRESULT CSplicedGirderData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFP
    if (pBridgeDesc->GetGirderSpacingType() == pgsTypes::sbsGeneralAdjacentWithTopWidth)
    {
       // added in version 2... changed to start/end in version 3
-      pStrSave->put_Property(_T("TopWidthType"), CComVariant(m_TopWidthType));
+      pStrSave->Property(_T("TopWidthType"), m_TopWidthType);
 
       pStrSave->BeginUnit(_T("TopWidthStartOfSpan"), 1.0);
-      pStrSave->put_Property(_T("LeftTopWidth"), CComVariant(m_LeftTopWidth[pgsTypes::metStart]));
-      pStrSave->put_Property(_T("RightTopWidth"), CComVariant(m_RightTopWidth[pgsTypes::metStart]));
+      pStrSave->Property(_T("LeftTopWidth"), m_LeftTopWidth[pgsTypes::metStart]);
+      pStrSave->Property(_T("RightTopWidth"), m_RightTopWidth[pgsTypes::metStart]);
       pStrSave->EndUnit(); // TopWidthStartOfSpan
 
       pStrSave->BeginUnit(_T("TopWidthEndOfSpan"), 1.0);
-      pStrSave->put_Property(_T("LeftTopWidth"), CComVariant(m_LeftTopWidth[pgsTypes::metEnd]));
-      pStrSave->put_Property(_T("RightTopWidth"), CComVariant(m_RightTopWidth[pgsTypes::metEnd]));
+      pStrSave->Property(_T("LeftTopWidth"), m_LeftTopWidth[pgsTypes::metEnd]);
+      pStrSave->Property(_T("RightTopWidth"), m_RightTopWidth[pgsTypes::metEnd]);
       pStrSave->EndUnit(); // TopWidthEndOfSpan
    }
 
-   pStrSave->put_Property(_T("ConditionFactorType"),CComVariant(m_ConditionFactorType));
-   pStrSave->put_Property(_T("ConditionFactor"),CComVariant(m_ConditionFactor));
+   pStrSave->Property(_T("ConditionFactorType"), m_ConditionFactorType);
+   pStrSave->Property(_T("ConditionFactor"), m_ConditionFactor);
 
    pStrSave->EndUnit();
-   return S_OK;
 }
 
-HRESULT CSplicedGirderData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CSplicedGirderData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
-
-   CHRException hr;
-
    DeleteSegments();
    DeleteClosures();
 
-   try
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("Girder"));
+
+   Float64 version = pStrLoad->GetVersion();
+
+   CBridgeDescription2* pBridgeDesc = GetBridgeDescription();
+
+   m_GirderID = WBFL::System::Read<IDType>(pStrLoad, _T("ID"));
+
+   if ( !pBridgeDesc->UseSameGirderForEntireBridge() )
    {
-      hr = pStrLoad->BeginUnit(_T("Girder"));
-
-      Float64 version;
-      pStrLoad->get_Version(&version);
-
-      CBridgeDescription2* pBridgeDesc = GetBridgeDescription();
-
-      CComVariant var;
-      var.vt = VT_ID;
-      hr = pStrLoad->get_Property(_T("ID"),&var);
-      m_GirderID = VARIANT2ID(var);
-
-      if ( !pBridgeDesc->UseSameGirderForEntireBridge() )
-      {
-         var.vt = VT_BSTR;
-         hr = pStrLoad->get_Property(_T("GirderType"),&var);
-         m_GirderType = OLE2T(var.bstrVal);
-      }
-
-      var.vt = VT_INDEX;
-      hr = WBFL::Tools::ReadCount(pStrLoad, _T("SegmentCount"), &var);
-      SegmentIndexType nSegments = VARIANT2INDEX(var);
-
-      hr = m_PTData.Load(pStrLoad,pProgress);
-
-      for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
-      {
-         CPrecastSegmentData* pSegment = new CPrecastSegmentData;
-         pSegment->SetGirder(this);
-         pSegment->SetIndex(segIdx);
-
-         if ( segIdx != 0 )
-         {
-            pSegment->SetClosureJoint(pgsTypes::metStart,m_Closures.back());
-            m_Closures.back()->SetRightSegment(pSegment);
-         }
-
-         hr = pSegment->Load(pStrLoad,pProgress);
-
-         ATLASSERT(pSegment->GetID() != INVALID_ID);
-
-         m_Segments.push_back(pSegment);
-         if ( segIdx < nSegments-1 )
-         {
-            CClosureJointData* pClosure = new CClosureJointData(this);
-
-            pSegment->SetClosureJoint(pgsTypes::metEnd,pClosure);
-            pClosure->SetLeftSegment(pSegment);
-
-            hr = pClosure->Load(pStrLoad,pProgress);
-            m_Closures.push_back(pClosure);
-         }
-      }
-
-      if (1 < version && pBridgeDesc->GetGirderSpacingType() == pgsTypes::sbsGeneralAdjacentWithTopWidth)
-      {
-         // added in version 2.. changed to Start/End in version 3
-         var.vt = VT_I8;
-         hr = pStrLoad->get_Property(_T("TopWidthType"), &var);
-         m_TopWidthType = (pgsTypes::TopWidthType)(var.lVal);
-
-         if (version < 3)
-         {
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("LeftTopWidth"), &var);
-            m_LeftTopWidth[pgsTypes::metStart] = var.dblVal;
-
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("RightTopWidth"), &var);
-            m_RightTopWidth[pgsTypes::metStart] = var.dblVal;
-
-            m_LeftTopWidth[pgsTypes::metEnd]  = m_LeftTopWidth[pgsTypes::metStart];
-            m_RightTopWidth[pgsTypes::metEnd] = m_RightTopWidth[pgsTypes::metStart];
-         }
-         else
-         {
-            hr = pStrLoad->BeginUnit(_T("TopWidthStartOfSpan"));
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("LeftTopWidth"), &var);
-            m_LeftTopWidth[pgsTypes::metStart] = var.dblVal;
-
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("RightTopWidth"), &var);
-            m_RightTopWidth[pgsTypes::metStart] = var.dblVal;
-            hr = pStrLoad->EndUnit(); // TopWidthStartOfSpan
-
-
-            hr = pStrLoad->BeginUnit(_T("TopWidthEndOfSpan"));
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("LeftTopWidth"), &var);
-            m_LeftTopWidth[pgsTypes::metEnd] = var.dblVal;
-
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("RightTopWidth"), &var);
-            m_RightTopWidth[pgsTypes::metEnd] = var.dblVal;
-            hr = pStrLoad->EndUnit(); // TopWidthEndOfSpan
-         }
-      }
-
-      var.vt = VT_I8;
-      hr = pStrLoad->get_Property(_T("ConditionFactorType"),&var);
-      m_ConditionFactorType = pgsTypes::ConditionFactorType(var.lVal);
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("ConditionFactor"),&var);
-      m_ConditionFactor = var.dblVal;
-
-      hr = pStrLoad->EndUnit();
+      m_GirderType = WBFL::System::Read<std::_tstring>(pStrLoad, _T("GirderType"));
    }
-   catch (HRESULT)
+
+   SegmentIndexType nSegments = WBFL::System::ReadCount(pStrLoad, _T("SegmentCount"), WBFL::System::MaxCount);
+
+   m_PTData.Load(pStrLoad,pProgress);
+
+   for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
    {
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      CPrecastSegmentData* pSegment = new CPrecastSegmentData;
+      pSegment->SetGirder(this);
+      pSegment->SetIndex(segIdx);
+
+      if ( segIdx != 0 )
+      {
+         pSegment->SetClosureJoint(pgsTypes::metStart,m_Closures.back());
+         m_Closures.back()->SetRightSegment(pSegment);
+      }
+
+      pSegment->Load(pStrLoad,pProgress);
+
+      ATLASSERT(pSegment->GetID() != INVALID_ID);
+
+      m_Segments.push_back(pSegment);
+      if ( segIdx < nSegments-1 )
+      {
+         CClosureJointData* pClosure = new CClosureJointData(this);
+
+         pSegment->SetClosureJoint(pgsTypes::metEnd,pClosure);
+         pClosure->SetLeftSegment(pSegment);
+
+         pClosure->Load(pStrLoad,pProgress);
+         m_Closures.push_back(pClosure);
+      }
    }
+
+   if (1 < version && pBridgeDesc->GetGirderSpacingType() == pgsTypes::sbsGeneralAdjacentWithTopWidth)
+   {
+      // added in version 2.. changed to Start/End in version 3
+      m_TopWidthType = (pgsTypes::TopWidthType)(static_cast<Int32>(WBFL::System::Read<Int64>(pStrLoad, _T("TopWidthType"))));
+
+      if (version < 3)
+      {
+         m_LeftTopWidth[pgsTypes::metStart] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftTopWidth"));
+
+         m_RightTopWidth[pgsTypes::metStart] = WBFL::System::Read<Float64>(pStrLoad, _T("RightTopWidth"));
+
+         m_LeftTopWidth[pgsTypes::metEnd]  = m_LeftTopWidth[pgsTypes::metStart];
+         m_RightTopWidth[pgsTypes::metEnd] = m_RightTopWidth[pgsTypes::metStart];
+      }
+      else
+      {
+         WBFL::System::BeginRequiredUnit(pStrLoad, _T("TopWidthStartOfSpan"));
+         m_LeftTopWidth[pgsTypes::metStart] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftTopWidth"));
+
+         m_RightTopWidth[pgsTypes::metStart] = WBFL::System::Read<Float64>(pStrLoad, _T("RightTopWidth"));
+         pStrLoad->EndUnit(); // TopWidthStartOfSpan
+
+
+         WBFL::System::BeginRequiredUnit(pStrLoad, _T("TopWidthEndOfSpan"));
+         m_LeftTopWidth[pgsTypes::metEnd] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftTopWidth"));
+
+         m_RightTopWidth[pgsTypes::metEnd] = WBFL::System::Read<Float64>(pStrLoad, _T("RightTopWidth"));
+         pStrLoad->EndUnit(); // TopWidthEndOfSpan
+      }
+   }
+
+   m_ConditionFactorType = pgsTypes::ConditionFactorType(static_cast<Int32>(WBFL::System::Read<Int64>(pStrLoad, _T("ConditionFactorType"))));
+
+   m_ConditionFactor = WBFL::System::Read<Float64>(pStrLoad, _T("ConditionFactor"));
+
+   pStrLoad->EndUnit();
 
    UpdateLinks();    // links segments and closures
    UpdateSegments(); // sets the span pointers on the segments
-
-   return S_OK;
 }
 
 void CSplicedGirderData::SetIndex(GirderIndexType gdrIdx)

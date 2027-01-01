@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <PsgLib\GirderSpacing2.h>
 #include <PsgLib\ConnectionLibraryEntry.h>
@@ -117,8 +119,8 @@ public:
    bool operator!=(const CTemporarySupportData& rOther) const;
    bool operator<(const CTemporarySupportData& rOther) const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,CBridgeDescription2* pBridgeDesc);
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,CBridgeDescription2* pBridgeDesc);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
    
    static LPCTSTR AsString(pgsTypes::TemporarySupportType type);
    static LPCTSTR AsString(pgsTypes::TempSupportSegmentConnectionType type);

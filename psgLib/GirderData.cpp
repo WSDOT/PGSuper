@@ -21,13 +21,12 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 
 #include <PsgLib\GirderData.h>
 #include <Units\Convert.h>
 #include <StdIo.h>
 
-#include <WBFLTools\StructuredStorageComAdapter.h>
 
 #include <LRFD\StrandPool.h>
 #include <System\Flags.h>
@@ -154,61 +153,37 @@ void CGirderData::CopyMaterialFrom(const CGirderData& rOther)
 }
 
 
-HRESULT CGirderData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress, 
+void CGirderData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress, 
                           Float64 fc,Float64 weightDensity,Float64 strengthDensity,Float64 maxAggSize)
 {
-   USES_CONVERSION;
+   const bool bUnit = pStrLoad->BeginUnit(_T("GirderData"));
 
-   HRESULT hr = S_OK;
-
-   CComVariant var;
-
-   HRESULT hr_girderDataUnit = pStrLoad->BeginUnit(_T("GirderData"));
-
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Float64 version = pStrLoad->GetVersion();
    if ( 4 < version )
    {
-      var.vt = VT_BSTR;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Girder"),&var); // added version 5
-      m_GirderName = OLE2T(var.bstrVal);
+       // added version 5
+      m_GirderName = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Girder"));
    }
 
-   Float64 parentVersion;
-   pStrLoad->get_ParentVersion(&parentVersion);
+   Float64 parentVersion = pStrLoad->GetParentVersion();
 
    Float64 strand_data_version;
-   WBFL::Tools::ThrowIfLoadFailed(Strands.Load(pStrLoad,pProgress,&strand_data_version));
+   Strands.Load(pStrLoad,pProgress,&strand_data_version);
 
    if ( version < 3 )
    {
       // stored here for version == 1 or 2
-      var.Clear();
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Fci"), &var);
-      Material.Concrete.Fci = var.dblVal;
+      Material.Concrete.Fci = WBFL::System::Read<Float64>(pStrLoad, _T("Fci"));
 
       if (3.0 <= strand_data_version)
       {
-         var.Clear();
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("Fc"), &var);
-         Material.Concrete.Fc = var.dblVal;
+         Material.Concrete.Fc = WBFL::System::Read<Float64>(pStrLoad, _T("Fc"));
 
-         var.Clear();
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("WeightDensity"), &var);
-         Material.Concrete.WeightDensity = var.dblVal;
+         Material.Concrete.WeightDensity = WBFL::System::Read<Float64>(pStrLoad, _T("WeightDensity"));
 
-         var.Clear();
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("StrengthDensity"), &var);
-         Material.Concrete.StrengthDensity = var.dblVal;
+         Material.Concrete.StrengthDensity = WBFL::System::Read<Float64>(pStrLoad, _T("StrengthDensity"));
 
-         var.Clear();
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("MaxAggregateSize"), &var);
-         Material.Concrete.MaxAggregateSize = var.dblVal;
+         Material.Concrete.MaxAggregateSize = WBFL::System::Read<Float64>(pStrLoad, _T("MaxAggregateSize"));
 
       }
       else
@@ -221,33 +196,18 @@ HRESULT CGirderData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
 
       if ( 4 <= strand_data_version )
       {
-         var.Clear();
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("K1"), &var);
-         Material.Concrete.EcK1 = var.dblVal;
+         Material.Concrete.EcK1 = WBFL::System::Read<Float64>(pStrLoad, _T("K1"));
       }
 
       if ( 7 <= strand_data_version )
       {
-         var.Clear();
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("UserEci"), &var);
-         Material.Concrete.bUserEci = (var.boolVal == VARIANT_TRUE ? true : false);
+         Material.Concrete.bUserEci = WBFL::System::Read<bool>(pStrLoad, _T("UserEci"));
 
-         var.Clear();
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("Eci"), &var);
-         Material.Concrete.Eci = var.dblVal;
+         Material.Concrete.Eci = WBFL::System::Read<Float64>(pStrLoad, _T("Eci"));
 
-         var.Clear();
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("UserEc"), &var);
-         Material.Concrete.bUserEc = (var.boolVal == VARIANT_TRUE ? true : false);
+         Material.Concrete.bUserEc = WBFL::System::Read<bool>(pStrLoad, _T("UserEc"));
 
-         var.Clear();
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("Ec"), &var);
-         Material.Concrete.Ec = var.dblVal;
+         Material.Concrete.Ec = WBFL::System::Read<Float64>(pStrLoad, _T("Ec"));
       }
 
       pStrLoad->EndUnit(); // ends StrandData unit
@@ -259,77 +219,51 @@ HRESULT CGirderData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
       // Load the data from this old format and then populate the Concrete object with data.
       pStrLoad->BeginUnit(_T("Concrete"));
 
-      var.vt = VT_BSTR;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Type"),&var);
-      Material.Concrete.Type = (pgsTypes::ConcreteType)WBFL::LRFD::ConcreteUtil::GetTypeFromTypeName(OLE2T(var.bstrVal));
+      Material.Concrete.Type = (pgsTypes::ConcreteType)WBFL::LRFD::ConcreteUtil::GetTypeFromTypeName(WBFL::System::Read<std::_tstring>(pStrLoad, _T("Type")).c_str());
 
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Fci"), &var);
-      Material.Concrete.Fci = var.dblVal;
+      Material.Concrete.Fci = WBFL::System::Read<Float64>(pStrLoad, _T("Fci"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Fc"),&var);
-      Material.Concrete.Fc = var.dblVal;
+      Material.Concrete.Fc = WBFL::System::Read<Float64>(pStrLoad, _T("Fc"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("WeightDensity"), &var);
-      Material.Concrete.WeightDensity = var.dblVal;
+      Material.Concrete.WeightDensity = WBFL::System::Read<Float64>(pStrLoad, _T("WeightDensity"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("StrengthDensity"),  &var);
-      Material.Concrete.StrengthDensity = var.dblVal;
+      Material.Concrete.StrengthDensity = WBFL::System::Read<Float64>(pStrLoad, _T("StrengthDensity"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("MaxAggregateSize"), &var);
-      Material.Concrete.MaxAggregateSize = var.dblVal;
+      Material.Concrete.MaxAggregateSize = WBFL::System::Read<Float64>(pStrLoad, _T("MaxAggregateSize"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("EcK1"),&var);
-      Material.Concrete.EcK1 = var.dblVal;
+      Material.Concrete.EcK1 = WBFL::System::Read<Float64>(pStrLoad, _T("EcK1"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("EcK2"),&var);
-      Material.Concrete.EcK2 = var.dblVal;
+      Material.Concrete.EcK2 = WBFL::System::Read<Float64>(pStrLoad, _T("EcK2"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("CreepK1"),&var);
-      Material.Concrete.CreepK1 = var.dblVal;
+      Material.Concrete.CreepK1 = WBFL::System::Read<Float64>(pStrLoad, _T("CreepK1"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("CreepK2"),&var);
-      Material.Concrete.CreepK2 = var.dblVal;
+      Material.Concrete.CreepK2 = WBFL::System::Read<Float64>(pStrLoad, _T("CreepK2"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("ShrinkageK1"),&var);
-      Material.Concrete.ShrinkageK1 = var.dblVal;
+      Material.Concrete.ShrinkageK1 = WBFL::System::Read<Float64>(pStrLoad, _T("ShrinkageK1"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("ShrinkageK2"),&var);
-      Material.Concrete.ShrinkageK2 = var.dblVal;
+      Material.Concrete.ShrinkageK2 = WBFL::System::Read<Float64>(pStrLoad, _T("ShrinkageK2"));
 
-      var.vt = VT_BOOL;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("UserEci"),&var);
-      Material.Concrete.bUserEci = (var.boolVal == VARIANT_TRUE ? true : false);
+      Material.Concrete.bUserEci = WBFL::System::Read<bool>(pStrLoad, _T("UserEci"));
       
       if ( Material.Concrete.bUserEci )
       {
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("Eci"),&var);
-         Material.Concrete.Eci = var.dblVal;
+         Material.Concrete.Eci = WBFL::System::Read<Float64>(pStrLoad, _T("Eci"));
       }
 
-      var.vt = VT_BOOL;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("UserEc"),&var);
-      Material.Concrete.bUserEc = (var.boolVal == VARIANT_TRUE ? true : false);
+      Material.Concrete.bUserEc = WBFL::System::Read<bool>(pStrLoad, _T("UserEc"));
 
       if ( Material.Concrete.bUserEc )
       {
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("Ec"),&var);
-         Material.Concrete.Ec = var.dblVal;
+         Material.Concrete.Ec = WBFL::System::Read<Float64>(pStrLoad, _T("Ec"));
       }
 
       if ( Material.Concrete.Type != pgsTypes::Normal )
       {
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("HasFct"),&var);
-         Material.Concrete.bHasFct = (var.boolVal == VARIANT_TRUE ? true : false);
+         Material.Concrete.bHasFct = WBFL::System::Read<bool>(pStrLoad, _T("HasFct"));
 
          if ( Material.Concrete.bHasFct )
          {
-            var.vt = VT_R8;
-            WBFL::Tools::ReadRequired(pStrLoad, _T("Fct"),&var);
-            Material.Concrete.Fct = var.dblVal;
+            Material.Concrete.Fct = WBFL::System::Read<Float64>(pStrLoad, _T("Fct"));
          }
       }
 
@@ -341,68 +275,56 @@ HRESULT CGirderData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress
    {
       if ( version < 4 )
       {
-         CStructuredLoad load( pStrLoad );
-         ShearData.Load(&load);
+         ShearData.Load(pStrLoad);
          m_bUsedShearData2 = false;
       }
       else
       {
-         CStructuredLoad load(pStrLoad);
-         ShearData2.Load(&load);
+         ShearData2.Load(pStrLoad);
          m_bUsedShearData2 = true;
       }
-      WBFL::Tools::ThrowIfLoadFailed(LongitudinalRebarData.Load(pStrLoad,pProgress));
-      WBFL::Tools::ThrowIfLoadFailed(HandlingData.Load(pStrLoad,pProgress));
+      LongitudinalRebarData.Load(pStrLoad,pProgress);
+      HandlingData.Load(pStrLoad,pProgress);
    }
 
-   if ( SUCCEEDED(pStrLoad->BeginUnit(_T("Condition"))) )
+   if ( pStrLoad->BeginUnit(_T("Condition")) )
    {
-      var.vt = VT_I4;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("ConditionFactorType"),&var);
-      Condition = (pgsTypes::ConditionFactorType)(var.lVal);
+      Condition = (pgsTypes::ConditionFactorType)(WBFL::System::Read<Int32>(pStrLoad, _T("ConditionFactorType")));
 
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("ConditionFactor"),&var);
-      ConditionFactor = var.dblVal;
+      ConditionFactor = WBFL::System::Read<Float64>(pStrLoad, _T("ConditionFactor"));
    
       pStrLoad->EndUnit();
    }
 
-   if ( SUCCEEDED(hr_girderDataUnit) )
+   if ( bUnit )
    {
       pStrLoad->EndUnit(); // GirderData
    }
-
-   return hr;
 }
 
-HRESULT CGirderData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
    ATLASSERT(false); // should never get here in PGSuper version 3 (PGSplice)
 
    pStrSave->BeginUnit(_T("GirderData"),5.0);
 
-   pStrSave->put_Property(_T("Girder"),CComVariant(m_GirderName.c_str())); // added version 5
+   pStrSave->Property(_T("Girder"), m_GirderName.c_str()); // added version 5
 
    Strands.Save(pStrSave,pProgress);
 
    // Moved here with version 3 of parent data block
    Material.Concrete.Save(pStrSave,pProgress);
 
-   CStructuredSave save( pStrSave );
-   ShearData.Save(&save);
+   ShearData.Save(pStrSave);
    LongitudinalRebarData.Save(pStrSave,pProgress);
    HandlingData.Save(pStrSave,pProgress);
 
    pStrSave->BeginUnit(_T("Condition"),1.0);
-   pStrSave->put_Property(_T("ConditionFactorType"),CComVariant(Condition));
-   pStrSave->put_Property(_T("ConditionFactor"),CComVariant(ConditionFactor));
+   pStrSave->Property(_T("ConditionFactorType"), Condition);
+   pStrSave->Property(_T("ConditionFactor"), ConditionFactor);
    pStrSave->EndUnit();
 
    pStrSave->EndUnit(); // GirderData
-
-   return hr;
 }
 
 void CGirderData::SetGirderName(LPCTSTR strName)

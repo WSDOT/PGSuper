@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib/TemporarySupportData.h>
 #include <PsgLib/SpanData2.h>
 #include <PsgLib/PierData2.h>
@@ -183,31 +183,22 @@ bool CTemporarySupportData::operator<(const CTemporarySupportData& rOther) const
    return m_Station < rOther.m_Station;
 }
 
-HRESULT CTemporarySupportData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,CBridgeDescription2* pBridgeDesc)
+void CTemporarySupportData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,CBridgeDescription2* pBridgeDesc)
 {
-   USES_CONVERSION;
-   CHRException hr;
-
    try
    {
-      CComVariant var;
-      hr = pStrLoad->BeginUnit(_T("TemporarySupportData"));
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("TemporarySupportData"));
 
-      Float64 version;
-      hr = pStrLoad->get_Version(&version);
+      Float64 version = pStrLoad->GetVersion();
 
-      var.vt = VT_ID;
-      hr = pStrLoad->get_Property(_T("ID"),&var);
-      m_ID = VARIANT2ID(var);
+      m_ID = WBFL::System::Read<IDType>(pStrLoad, _T("ID"));
 
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Type"),&var);
-      CString strType = OLE2T(var.bstrVal);
-      if ( strType == CString(_T("ErectionTower")) )
+      const auto strType = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Type"));
+      if ( strType == _T("ErectionTower") )
       {
          m_SupportType = pgsTypes::ErectionTower;
       }
-      else if (strType == CString(_T("StrongBack")) )
+      else if (strType == _T("StrongBack") )
       {
          m_SupportType = pgsTypes::StrongBack;
       }
@@ -216,13 +207,12 @@ HRESULT CTemporarySupportData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IE
          ATLASSERT(false);
       }
 
-      hr = pStrLoad->get_Property(_T("ConnectionType"),&var);
-      CString strConnectionType = OLE2T(var.bstrVal);
-      if ( strConnectionType == CString(_T("ClosurePour")) )
+      const auto strConnectionType = WBFL::System::Read<std::_tstring>(pStrLoad, _T("ConnectionType"));
+      if ( strConnectionType == _T("ClosurePour") )
       {
          m_ConnectionType = pgsTypes::tsctClosureJoint;
       }
-      else if ( strConnectionType == CString(_T("ContinuousSegment")) )
+      else if ( strConnectionType == _T("ContinuousSegment") )
       {
          m_ConnectionType = pgsTypes::tsctContinuousSegment;
       }
@@ -239,46 +229,30 @@ HRESULT CTemporarySupportData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IE
       }
 #endif
 
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Station"),&var);
-      m_Station = var.dblVal;
+      m_Station = WBFL::System::Read<Float64>(pStrLoad, _T("Station"));
 
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Orientation"),&var);
-      m_strOrientation = OLE2T(var.bstrVal);
+      m_strOrientation = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Orientation"));
 
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("GirderEndDistance"),&var);
-      m_GirderEndDistance = var.dblVal;
+      m_GirderEndDistance = WBFL::System::Read<Float64>(pStrLoad, _T("GirderEndDistance"));
 
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("EndDistanceMeasurementType"),&var);
-      m_EndDistanceMeasurementType = ConnectionLibraryEntry::EndDistanceMeasurementTypeFromString(OLE2T(var.bstrVal));
+      m_EndDistanceMeasurementType = ConnectionLibraryEntry::EndDistanceMeasurementTypeFromString(WBFL::System::Read<std::_tstring>(pStrLoad, _T("EndDistanceMeasurementType")).c_str());
 
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("GirderBearingOffset"),&var);
-      m_GirderBearingOffset = var.dblVal;
+      m_GirderBearingOffset = WBFL::System::Read<Float64>(pStrLoad, _T("GirderBearingOffset"));
 
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("BearingOffsetMeasurementType"),&var);
-      m_BearingOffsetMeasurementType = ConnectionLibraryEntry::BearingOffsetMeasurementTypeFromString(OLE2T(var.bstrVal));
+      m_BearingOffsetMeasurementType = ConnectionLibraryEntry::BearingOffsetMeasurementTypeFromString(WBFL::System::Read<std::_tstring>(pStrLoad, _T("BearingOffsetMeasurementType")).c_str());
 
       if (4 > version)
       {
          // support width removed in version 4
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("SupportWidth"), &var);
+         (void)WBFL::System::Read<Float64>(pStrLoad, _T("SupportWidth"));
       }
 
       if (version==5 && ( m_SupportType == pgsTypes::StrongBack || (m_SupportType == pgsTypes::ErectionTower && m_ConnectionType == pgsTypes::tsctClosureJoint )))
       {
          // added in version 5, and removed in version 6
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("BackSlabOffset"), &var);
-         m_PrivateSlabOffset[pgsTypes::Back] = var.dblVal;
+         m_PrivateSlabOffset[pgsTypes::Back] = WBFL::System::Read<Float64>(pStrLoad, _T("BackSlabOffset"));
 
-         hr = pStrLoad->get_Property(_T("AheadSlabOffset"), &var);
-         m_PrivateSlabOffset[pgsTypes::Ahead] = var.dblVal;
+         m_PrivateSlabOffset[pgsTypes::Ahead] = WBFL::System::Read<Float64>(pStrLoad, _T("AheadSlabOffset"));
       }
 
       if ( 2 < version )
@@ -286,9 +260,7 @@ HRESULT CTemporarySupportData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IE
          // conditional changed in version 5 from erection tower to HasElevationAdjustment()
          if ( (version < 5 && m_SupportType == pgsTypes::ErectionTower) || (4 < version && HasElevationAdjustment()) )
          {
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("ElevationAdjustment"), &var );
-            m_ElevationAdjustment = var.dblVal;
+            m_ElevationAdjustment = WBFL::System::Read<Float64>(pStrLoad, _T("ElevationAdjustment"));
          }
       }
 
@@ -296,42 +268,38 @@ HRESULT CTemporarySupportData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IE
       {
          if ( m_ConnectionType != pgsTypes::tsctContinuousSegment )
          {
-            WBFL::Tools::ThrowIfLoadFailed(m_Spacing.Load(pStrLoad,pProgress));
+            m_Spacing.Load(pStrLoad,pProgress);
          }
       }
       else
       {
          if ( m_ConnectionType != pgsTypes::tsctContinuousSegment && !::IsBridgeSpacing(pBridgeDesc->GetGirderSpacingType()) )
          {
-            WBFL::Tools::ThrowIfLoadFailed(m_Spacing.Load(pStrLoad,pProgress));
+            m_Spacing.Load(pStrLoad,pProgress);
          }
       }
 
-      hr = pStrLoad->EndUnit();
+      pStrLoad->EndUnit();
    }
    catch(...)
    {
       THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
-
-   return hr;
 }
 
-HRESULT CTemporarySupportData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CTemporarySupportData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("TemporarySupportData"),6.0);
-   pStrSave->put_Property(_T("ID"),CComVariant(m_ID));
+   pStrSave->Property(_T("ID"), m_ID);
    switch( m_SupportType )
 
    {
    case pgsTypes::ErectionTower:
-      pStrSave->put_Property(_T("Type"),CComVariant(_T("ErectionTower")));
+      pStrSave->Property(_T("Type"), _T("ErectionTower"));
       break;
 
    case pgsTypes::StrongBack:
-      pStrSave->put_Property(_T("Type"),CComVariant(_T("StrongBack")));
+      pStrSave->Property(_T("Type"), _T("StrongBack"));
       break;
 
    default:
@@ -341,36 +309,36 @@ HRESULT CTemporarySupportData::Save(IStructuredSave* pStrSave,std::shared_ptr<IE
    switch( m_ConnectionType )
    {
    case pgsTypes::tsctClosureJoint:
-      pStrSave->put_Property(_T("ConnectionType"),CComVariant(_T("ClosurePour")));
+      pStrSave->Property(_T("ConnectionType"), _T("ClosurePour"));
       break;
 
    case pgsTypes::tsctContinuousSegment:
-      pStrSave->put_Property(_T("ConnectionType"),CComVariant(_T("ContinuousSegment")));
+      pStrSave->Property(_T("ConnectionType"), _T("ContinuousSegment"));
       break;
 
    default:
       ATLASSERT(false);
    }
 
-   pStrSave->put_Property(_T("Station"),                     CComVariant(m_Station) );
-   pStrSave->put_Property(_T("Orientation"),                 CComVariant( CComBSTR(m_strOrientation.c_str()) ) );
-   pStrSave->put_Property(_T("GirderEndDistance"),           CComVariant( m_GirderEndDistance ) );
-   pStrSave->put_Property(_T("EndDistanceMeasurementType"),  CComVariant(ConnectionLibraryEntry::StringForEndDistanceMeasurementType(m_EndDistanceMeasurementType).c_str()) );
-   pStrSave->put_Property(_T("GirderBearingOffset"),         CComVariant(m_GirderBearingOffset));
-   pStrSave->put_Property(_T("BearingOffsetMeasurementType"),CComVariant(ConnectionLibraryEntry::StringForBearingOffsetMeasurementType(m_BearingOffsetMeasurementType).c_str()) );
+   pStrSave->Property(_T("Station"), m_Station);
+   pStrSave->Property(_T("Orientation"), m_strOrientation.c_str());
+   pStrSave->Property(_T("GirderEndDistance"), m_GirderEndDistance);
+   pStrSave->Property(_T("EndDistanceMeasurementType"), ConnectionLibraryEntry::StringForEndDistanceMeasurementType(m_EndDistanceMeasurementType).c_str());
+   pStrSave->Property(_T("GirderBearingOffset"), m_GirderBearingOffset);
+   pStrSave->Property(_T("BearingOffsetMeasurementType"), ConnectionLibraryEntry::StringForBearingOffsetMeasurementType(m_BearingOffsetMeasurementType).c_str());
    
    // added in version 5, and removed in version 6
    //if (HasSlabOffset())
    //{
-   //   pStrSave->put_Property(_T("BackSlabOffset"), CComVariant(m_SlabOffset[pgsTypes::Back]));
-   //   pStrSave->put_Property(_T("AheadSlabOffset"), CComVariant(m_SlabOffset[pgsTypes::Ahead]));
+   //   pStrSave->Property(_T("BackSlabOffset"), m_SlabOffset[pgsTypes::Back]);
+   //   pStrSave->Property(_T("AheadSlabOffset"), m_SlabOffset[pgsTypes::Ahead]);
    //}
 
    // added in version 3, changed conditional in version 5
    //if ( m_SupportType == pgsTypes::ErectionTower )
    if (HasElevationAdjustment())
    {
-      pStrSave->put_Property(_T("ElevationAdjustment"), CComVariant(m_ElevationAdjustment));
+      pStrSave->Property(_T("ElevationAdjustment"), m_ElevationAdjustment);
    }
 
 
@@ -381,8 +349,6 @@ HRESULT CTemporarySupportData::Save(IStructuredSave* pStrSave,std::shared_ptr<IE
    }
 
    pStrSave->EndUnit();
-
-   return hr;
 }
 
 void CTemporarySupportData::MakeCopy(const CTemporarySupportData& rOther,bool bCopyDataOnly)

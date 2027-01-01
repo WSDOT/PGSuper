@@ -22,9 +22,10 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include <System/ValidationReport.h>
 #include "PsgLibLib.h"
-#include <StrData.h>
 #include <Materials/Rebar.h>
 
 /*****************************************************************************
@@ -89,8 +90,8 @@ public:
    bool operator!=(const CDeckRebarData& rOther) const;
    bool operator==(const CDeckRebarData& rOther) const;
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    /// Adds the errors in the deck reinforcement to the report. The message has the field, and the caller adds where it is.
    void Validate(WBFL::System::ValidationReport& report) const;

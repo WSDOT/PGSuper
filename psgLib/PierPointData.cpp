@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <PsgLib\PierPointData.h>
 #include <cmath>
 
@@ -76,64 +77,39 @@ bool CPierPointData::operator!=(const CPierPointData& rOther) const
    return !operator==(rOther);
 }
 
-HRESULT CPierPointData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CPierPointData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("PierPoint"),1.0);
 
-   pStrSave->put_Property(_T("X"),CComVariant(m_X));
-   pStrSave->put_Property(_T("Y"),CComVariant(m_Y));
-   pStrSave->put_Property(_T("Transition"),CComVariant(m_TransitionType));
-   pStrSave->put_Property(_T("Radius"),CComVariant(m_Radius));
+   pStrSave->Property(_T("X"), m_X);
+   pStrSave->Property(_T("Y"), m_Y);
+   pStrSave->Property(_T("Transition"), m_TransitionType);
+   pStrSave->Property(_T("Radius"), m_Radius);
 
-   pStrSave->put_Property(_T("EndPoint"),CComVariant(m_IsEndPoint ? VARIANT_TRUE : VARIANT_FALSE));
+   pStrSave->Property(_T("EndPoint"), m_IsEndPoint);
 
    pStrSave->EndUnit(); // Pier Point
-
-   return hr;
 }
 
-HRESULT CPierPointData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CPierPointData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("PierPoint"));
 
-   try
-   {
-      CComVariant var;
-      hr = pStrLoad->BeginUnit(_T("PierPoint"));
 
-      var.vt = VT_R8;
+   m_X = WBFL::System::Read<Float64>(pStrLoad, _T("X"));
 
-      hr = pStrLoad->get_Property(_T("X"),&var);
-      m_X = var.dblVal;
+   m_Y = WBFL::System::Read<Float64>(pStrLoad, _T("Y"));
+   const auto transitionValue = WBFL::System::Read<Int32>(pStrLoad, _T("Transition"));
+   if (transitionValue < ttStraight || transitionValue > ttArcDownward) THROW_LOAD(InvalidFileFormat,pStrLoad);
+   m_TransitionType = static_cast<TransitionType>(transitionValue);
+   m_Radius = WBFL::System::Read<Float64>(pStrLoad, _T("Radius"));
+   if (!std::isfinite(m_Radius) || m_Radius < 0 ||
+       (m_TransitionType != ttStraight && m_Radius == 0)) THROW_LOAD(InvalidFileFormat,pStrLoad);
+   m_IsEndPoint = WBFL::System::Read<bool>(pStrLoad, _T("EndPoint"));
 
-      hr = pStrLoad->get_Property(_T("Y"),&var);
-      m_Y = var.dblVal;
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("Transition"), &var);
-      if (var.lVal < ttStraight || var.lVal > ttArcDownward) throw E_FAIL;
-      m_TransitionType = static_cast<TransitionType>(var.lVal);
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Radius"), &var);
-      m_Radius = var.dblVal;
-      if (!std::isfinite(m_Radius) || m_Radius < 0 ||
-          (m_TransitionType != ttStraight && m_Radius == 0)) throw E_FAIL;
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("EndPoint"), &var);
-      m_IsEndPoint = var.boolVal != VARIANT_FALSE;
-
-      hr = pStrLoad->EndUnit(); // Pier Point
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
+   pStrLoad->EndUnit(); // Pier Point
 
    PGS_ASSERT_VALID;
-
-   return S_OK;
 }
 
 void CPierPointData::SetPier(CPierData2* pPier)

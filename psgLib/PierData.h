@@ -23,9 +23,10 @@
 
 
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include <MathEx.h>
 
-#include <StrData.h>
 #include <PsgLib\PierData2.h>
 #include <psgLib/ConnectionLibraryEntry.h>
 
@@ -78,9 +79,9 @@ public:
 
    // GROUP: OPERATIONS
 
-   HRESULT Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,const std::_tstring& strUnitName);
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(Float64 version,WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,const std::_tstring& strUnitName);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    static LPCTSTR AsString(pgsTypes::BoundaryConditionType type);
 
@@ -218,8 +219,6 @@ private:
 
    GirderIndexType GetLldfGirderCount() const;
    
-   DECLARE_STRSTORAGEMAP(CPierData)
-
    friend CPierData2; 
 };
 

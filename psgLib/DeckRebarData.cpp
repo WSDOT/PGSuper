@@ -21,11 +21,10 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <System/InputRules.h>
 #include <PsgLib\DeckRebarData.h>
 #include <LRFD\RebarPool.h>
-#include <WBFLTools\StructuredStorageComAdapter.h>
 
 
 CDeckRebarData::CDeckRebarData()
@@ -63,49 +62,45 @@ std::vector<CDeckRebarData::NegMomentRebarData> CDeckRebarData::GetSupplementalR
    return vSupplementalRebarData;
 }
 
-HRESULT CDeckRebarData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CDeckRebarData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("DeckRebar"),3.0);
 
-   pStrSave->put_Property(_T("TopCover"),CComVariant(TopCover));
-   pStrSave->put_Property(_T("TopLumpSumArea"),CComVariant(TopLumpSum));
-   pStrSave->put_Property(_T("TopRebarType"),CComVariant(+TopRebarType));
-   pStrSave->put_Property(_T("TopRebarGrade"),CComVariant(+TopRebarGrade));
-   pStrSave->put_Property(_T("TopRebarSize"),CComVariant(+TopRebarSize));
-   pStrSave->put_Property(_T("TopSpacing"),CComVariant(TopSpacing));
+   pStrSave->Property(_T("TopCover"), TopCover);
+   pStrSave->Property(_T("TopLumpSumArea"), TopLumpSum);
+   pStrSave->Property(_T("TopRebarType"), +TopRebarType);
+   pStrSave->Property(_T("TopRebarGrade"), +TopRebarGrade);
+   pStrSave->Property(_T("TopRebarSize"), +TopRebarSize);
+   pStrSave->Property(_T("TopSpacing"), TopSpacing);
 
-   pStrSave->put_Property(_T("BottomCover"),CComVariant(BottomCover));
-   pStrSave->put_Property(_T("BottomLumpSumArea"),CComVariant(BottomLumpSum));
-   pStrSave->put_Property(_T("BottomRebarType"),CComVariant(+BottomRebarType));
-   pStrSave->put_Property(_T("BottomRebarGrade"),CComVariant(+BottomRebarGrade));
-   pStrSave->put_Property(_T("BottomRebarSize"),CComVariant(+BottomRebarSize));
-   pStrSave->put_Property(_T("BottomSpacing"),CComVariant(BottomSpacing));
+   pStrSave->Property(_T("BottomCover"), BottomCover);
+   pStrSave->Property(_T("BottomLumpSumArea"), BottomLumpSum);
+   pStrSave->Property(_T("BottomRebarType"), +BottomRebarType);
+   pStrSave->Property(_T("BottomRebarGrade"), +BottomRebarGrade);
+   pStrSave->Property(_T("BottomRebarSize"), +BottomRebarSize);
+   pStrSave->Property(_T("BottomSpacing"), BottomSpacing);
 
-   pStrSave->put_Property(_T("NegMomentCount"),CComVariant((long)NegMomentRebar.size()));
+   pStrSave->Property(_T("NegMomentCount"), (long)NegMomentRebar.size());
    std::vector<NegMomentRebarData>::iterator iter;
    for ( iter = NegMomentRebar.begin(); iter != NegMomentRebar.end(); iter++ )
    {
       NegMomentRebarData& rebar = *iter;
       pStrSave->BeginUnit(_T("NegMomentRebar"),1.0);
 
-      pStrSave->put_Property(_T("Pier"),CComVariant(rebar.PierIdx));
-      pStrSave->put_Property(_T("Mat"),CComVariant(rebar.Mat));
-      pStrSave->put_Property(_T("LumpSumArea"),CComVariant(rebar.LumpSum));
-      pStrSave->put_Property(_T("RebarType"),CComVariant(+rebar.RebarType));
-      pStrSave->put_Property(_T("RebarGrade"),CComVariant(+rebar.RebarGrade));
-      pStrSave->put_Property(_T("RebarSize"),CComVariant(+rebar.RebarSize));
-      pStrSave->put_Property(_T("Spacing"),CComVariant(rebar.Spacing));
-      pStrSave->put_Property(_T("LeftCutoff"),CComVariant(rebar.LeftCutoff));
-      pStrSave->put_Property(_T("RightCutoff"),CComVariant(rebar.RightCutoff));
+      pStrSave->Property(_T("Pier"), rebar.PierIdx);
+      pStrSave->Property(_T("Mat"), rebar.Mat);
+      pStrSave->Property(_T("LumpSumArea"), rebar.LumpSum);
+      pStrSave->Property(_T("RebarType"), +rebar.RebarType);
+      pStrSave->Property(_T("RebarGrade"), +rebar.RebarGrade);
+      pStrSave->Property(_T("RebarSize"), +rebar.RebarSize);
+      pStrSave->Property(_T("Spacing"), rebar.Spacing);
+      pStrSave->Property(_T("LeftCutoff"), rebar.LeftCutoff);
+      pStrSave->Property(_T("RightCutoff"), rebar.RightCutoff);
 
       pStrSave->EndUnit();
    }
 
    pStrSave->EndUnit();
-
-   return hr;
 }
 
 void CDeckRebarData::Validate(WBFL::System::ValidationReport& report) const
@@ -131,92 +126,64 @@ void CDeckRebarData::Validate(WBFL::System::ValidationReport& report) const
    }
 }
 
-HRESULT CDeckRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CDeckRebarData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
-   HRESULT hr = S_OK;
-
    pStrLoad->BeginUnit(_T("DeckRebar"));
 
-   CComVariant var;
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Float64 version = pStrLoad->GetVersion();
 
    if ( 2.0 == version )
    {
-      var.vt = VT_BSTR;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("RebarType"),&var);
-      std::_tstring strRebarMaterial = OLE2T(var.bstrVal);
+      std::_tstring strRebarMaterial = WBFL::System::Read<std::_tstring>(pStrLoad, _T("RebarType"));
    }
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("TopCover"),&var);
-   TopCover = var.dblVal;
+   TopCover = WBFL::System::Read<Float64>(pStrLoad, _T("TopCover"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("TopLumpSumArea"),&var);
-   TopLumpSum = var.dblVal;
+   TopLumpSum = WBFL::System::Read<Float64>(pStrLoad, _T("TopLumpSumArea"));
 
    if ( version < 3 )
    {
-      CStructuredLoad load(pStrLoad);
-      auto bar = WBFL::LRFD::RebarPool::ReadOldRebar(&load, _T("TopRebarKey"));
+      auto bar = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("TopRebarKey"));
       TopRebarGrade = bar.Grade;
       TopRebarType = bar.Type;
       TopRebarSize = bar.Size;
    }
    else
    {
-      var.vt = VT_I4;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("TopRebarType"),&var);
-      TopRebarType = WBFL::Materials::Rebar::Type(var.lVal);
+      TopRebarType = WBFL::Materials::Rebar::Type(WBFL::System::Read<Int32>(pStrLoad, _T("TopRebarType")));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("TopRebarGrade"),&var);
-      TopRebarGrade = WBFL::Materials::Rebar::Grade(var.lVal);
+      TopRebarGrade = WBFL::Materials::Rebar::Grade(WBFL::System::Read<Int32>(pStrLoad, _T("TopRebarGrade")));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("TopRebarSize"),&var);
-      TopRebarSize = WBFL::Materials::Rebar::Size(var.lVal);
+      TopRebarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("TopRebarSize")));
    }
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("TopSpacing"),&var);
-   TopSpacing = var.dblVal;
+   TopSpacing = WBFL::System::Read<Float64>(pStrLoad, _T("TopSpacing"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("BottomCover"),&var);
-   BottomCover = var.dblVal;
+   BottomCover = WBFL::System::Read<Float64>(pStrLoad, _T("BottomCover"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("BottomLumpSumArea"),&var);
-   BottomLumpSum = var.dblVal;
+   BottomLumpSum = WBFL::System::Read<Float64>(pStrLoad, _T("BottomLumpSumArea"));
 
 
    if ( version < 3 )
    {
-      CStructuredLoad load(pStrLoad);
-      auto bar = WBFL::LRFD::RebarPool::ReadOldRebar(&load, _T("BottomRebarKey"));
+      auto bar = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("BottomRebarKey"));
       BottomRebarGrade = bar.Grade;
       BottomRebarType = bar.Type;
       BottomRebarSize = bar.Size;
    }
    else
    {
-      var.vt = VT_I4;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("BottomRebarType"),&var);
-      BottomRebarType = WBFL::Materials::Rebar::Type(var.lVal);
+      BottomRebarType = WBFL::Materials::Rebar::Type(WBFL::System::Read<Int32>(pStrLoad, _T("BottomRebarType")));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("BottomRebarGrade"),&var);
-      BottomRebarGrade = WBFL::Materials::Rebar::Grade(var.lVal);
+      BottomRebarGrade = WBFL::Materials::Rebar::Grade(WBFL::System::Read<Int32>(pStrLoad, _T("BottomRebarGrade")));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("BottomRebarSize"),&var);
-      BottomRebarSize = WBFL::Materials::Rebar::Size(var.lVal);
+      BottomRebarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("BottomRebarSize")));
    }
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("BottomSpacing"),&var);
-   BottomSpacing = var.dblVal;
+   BottomSpacing = WBFL::System::Read<Float64>(pStrLoad, _T("BottomSpacing"));
 
-   var.vt = VT_INDEX;
-   WBFL::Tools::ReadRequiredCount(pStrLoad, _T("NegMomentCount"), &var);
-   IndexType count = VARIANT2INDEX(var);
+   IndexType count = WBFL::System::ReadCount(pStrLoad, _T("NegMomentCount"), WBFL::System::MaxCount);
    NegMomentRebar.clear();
 
    for ( IndexType i = 0; i < count; i++ )
@@ -224,47 +191,33 @@ HRESULT CDeckRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgr
       NegMomentRebarData rebar;
       pStrLoad->BeginUnit(_T("NegMomentRebar"));
 
-      var.vt = VT_I2;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Pier"),&var);
-      rebar.PierIdx = var.iVal;
+      rebar.PierIdx = WBFL::System::Read<Int16>(pStrLoad, _T("Pier"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Mat"),&var);
-      rebar.Mat = (RebarMat)var.iVal;
+      rebar.Mat = (RebarMat)WBFL::System::Read<Int16>(pStrLoad, _T("Mat"));
 
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("LumpSumArea"),&var);
-      rebar.LumpSum = var.dblVal;
+      rebar.LumpSum = WBFL::System::Read<Float64>(pStrLoad, _T("LumpSumArea"));
 
       if ( version < 3 )
       {
-         CStructuredLoad load(pStrLoad);
-         auto bar = WBFL::LRFD::RebarPool::ReadOldRebar(&load, _T("RebarKey"));
+         auto bar = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("RebarKey"));
          rebar.RebarGrade = bar.Grade;
          rebar.RebarType = bar.Type;
          rebar.RebarSize = bar.Size;
       }
       else
       {
-         var.vt = VT_I4;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("RebarType"),&var);
-         rebar.RebarType = WBFL::Materials::Rebar::Type(var.lVal);
+         rebar.RebarType = WBFL::Materials::Rebar::Type(WBFL::System::Read<Int32>(pStrLoad, _T("RebarType")));
 
-         WBFL::Tools::ReadRequired(pStrLoad, _T("RebarGrade"),&var);
-         rebar.RebarGrade = WBFL::Materials::Rebar::Grade(var.lVal);
+         rebar.RebarGrade = WBFL::Materials::Rebar::Grade(WBFL::System::Read<Int32>(pStrLoad, _T("RebarGrade")));
 
-         WBFL::Tools::ReadRequired(pStrLoad, _T("RebarSize"),&var);
-         rebar.RebarSize = WBFL::Materials::Rebar::Size(var.lVal);
+         rebar.RebarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("RebarSize")));
       }
 
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Spacing"),&var);
-      rebar.Spacing = var.dblVal;
+      rebar.Spacing = WBFL::System::Read<Float64>(pStrLoad, _T("Spacing"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("LeftCutoff"),&var);
-      rebar.LeftCutoff = var.dblVal;
+      rebar.LeftCutoff = WBFL::System::Read<Float64>(pStrLoad, _T("LeftCutoff"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("RightCutoff"),&var);
-      rebar.RightCutoff = var.dblVal;
+      rebar.RightCutoff = WBFL::System::Read<Float64>(pStrLoad, _T("RightCutoff"));
 
       pStrLoad->EndUnit();
 
@@ -272,8 +225,6 @@ HRESULT CDeckRebarData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgr
    }
 
    pStrLoad->EndUnit();
-
-   return hr;
 }
 
 bool CDeckRebarData::operator!=(const CDeckRebarData& rOther) const

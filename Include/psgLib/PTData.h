@@ -22,6 +22,8 @@
 #pragma once
 
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include <Materials/PsStrand.h>
 #include <System\ValidationReport.h>
 #include "PsgLibLib.h"
@@ -121,8 +123,8 @@ public:
    void InsertSpan(PierIndexType refPierIdx,pgsTypes::PierFaceType face);
    void RemoveSpan(SpanIndexType relSpanIdx,PierIndexType relPierIdx);
 
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 
 protected:
    void MakeCopy(const CLinearDuctGeometry& rOther);
@@ -218,8 +220,8 @@ public:
 
    void Shift(int nSpans);
 
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 
 private:
    void MakeCopy(const CParabolicDuctGeometry& rOther);
@@ -452,8 +454,8 @@ public:
 
    DuctIndexType RefDuctIdx;
 
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 };
 
 
@@ -484,8 +486,8 @@ public:
    /// Adds the problems with the geometry of this duct to the report. Only the geometry of its own type is used, so only that is checked.
    void Validate(Float64 girderLength, WBFL::System::ValidationReport& report) const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    CPTData* m_pPTData; // weak reference to the parent PTData
 
@@ -541,8 +543,8 @@ public:
    void InsertSpan(PierIndexType refPierIdx,pgsTypes::PierFaceType face);
    void RemoveSpan(SpanIndexType spanIdx,pgsTypes::RemovePierType rmPierType);
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    // Temporary Strands for stability during handling
    StrandIndexType nTempStrands;

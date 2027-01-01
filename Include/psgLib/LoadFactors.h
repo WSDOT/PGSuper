@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "psgLibLib.h"
 #include <array>
 
@@ -70,8 +72,8 @@ public:
    Float64 GetLLIMMin(pgsTypes::LimitState limitState) const;
    Float64 GetLLIMMax(pgsTypes::LimitState limitState) const;
 
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 
    static constexpr int nLimitStates = ((int)pgsTypes::FatigueI) + 1;
    std::array<Float64, nLimitStates> m_DCmin;   // index is one of pgsTypes::LimitState constants (except for CLLIM)

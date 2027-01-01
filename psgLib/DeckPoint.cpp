@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <PsgLib\DeckPoint.h>
 #include <Units\Convert.h>
 #include <StdIo.h>
@@ -88,53 +89,25 @@ bool CDeckPoint::operator < (const CDeckPoint& rOther) const
    return Station < rOther.Station;
 }
 
-HRESULT CDeckPoint::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CDeckPoint::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("DeckPoint"));
+   Float64 version = pStrLoad->GetVersion();
 
-  CHRException hr;
 
-   try
-   {
-      hr = pStrLoad->BeginUnit(_T("DeckPoint"));
-      Float64 version;
-      hr = pStrLoad->get_Version(&version);
+   Station = WBFL::System::Read<Float64>(pStrLoad, _T("Station"));
 
-      CComVariant var;
+   LeftEdge = WBFL::System::Read<Float64>(pStrLoad, _T("LeftEdge"));
 
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Station"), &var );
-      Station = var.dblVal;
+   RightEdge = WBFL::System::Read<Float64>(pStrLoad, _T("RightEdge"));
 
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("LeftEdge"), &var );
-      LeftEdge = var.dblVal;
+   MeasurementType = (pgsTypes::OffsetMeasurementType)WBFL::System::Read<Int32>(pStrLoad, _T("MeasurementType"));
 
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("RightEdge"), &var );
-      RightEdge = var.dblVal;
+   LeftTransitionType = (pgsTypes::DeckPointTransitionType)WBFL::System::Read<Int32>(pStrLoad, _T("LeftTransitionType"));
 
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("MeasurementType"), &var );
-      MeasurementType = (pgsTypes::OffsetMeasurementType)var.lVal;
+   RightTransitionType = (pgsTypes::DeckPointTransitionType)WBFL::System::Read<Int32>(pStrLoad, _T("RightTransitionType"));
 
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("LeftTransitionType"), &var );
-      LeftTransitionType = (pgsTypes::DeckPointTransitionType)var.lVal;
-
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("RightTransitionType"), &var );
-      RightTransitionType = (pgsTypes::DeckPointTransitionType)var.lVal;
-
-      hr = pStrLoad->EndUnit();
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
-
-   return hr;
+   pStrLoad->EndUnit();
 }
 
 Float64 CDeckPoint::GetWidth() const
@@ -142,21 +115,17 @@ Float64 CDeckPoint::GetWidth() const
    return RightEdge + LeftEdge;
 }
 
-HRESULT CDeckPoint::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CDeckPoint::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("DeckPoint"),1.0);
 
-   pStrSave->put_Property(_T("Station"),             CComVariant(Station));
-   pStrSave->put_Property(_T("LeftEdge"),            CComVariant(LeftEdge));
-   pStrSave->put_Property(_T("RightEdge"),           CComVariant(RightEdge));
-   pStrSave->put_Property(_T("MeasurementType"),     CComVariant(MeasurementType));
-   pStrSave->put_Property(_T("LeftTransitionType"),  CComVariant(LeftTransitionType));
-   pStrSave->put_Property(_T("RightTransitionType"), CComVariant(RightTransitionType));
+   pStrSave->Property(_T("Station"), Station);
+   pStrSave->Property(_T("LeftEdge"), LeftEdge);
+   pStrSave->Property(_T("RightEdge"), RightEdge);
+   pStrSave->Property(_T("MeasurementType"), MeasurementType);
+   pStrSave->Property(_T("LeftTransitionType"), LeftTransitionType);
+   pStrSave->Property(_T("RightTransitionType"), RightTransitionType);
 
    pStrSave->EndUnit();
-
-   return hr;
 }
 

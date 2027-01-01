@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <System/InputRules.h>
 #include <PsgLib/BridgeDescription2.h>
 #include <PsgLib/GirderData.h>
@@ -449,576 +449,481 @@ bool CBridgeDescription2::operator!=(const CBridgeDescription2& rOther) const
    return !operator==(rOther);
 }
 
-HRESULT CBridgeDescription2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+bool CBridgeDescription2::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
-
    Clear();
 
-   CHRException hr;
 
-   try
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("BridgeDescription"));
+
+   Float64 version = pStrLoad->GetVersion();
+
+   if ( FILE_VERSION < version )
    {
-      hr = pStrLoad->BeginUnit(_T("BridgeDescription"));
+      // The file is from a newer version of the program. It could have input that isn't read here and would be lost when it is saved.
+      THROW_LOAD(BadVersion, pStrLoad);
+   }
 
-      Float64 version;
-      pStrLoad->get_Version(&version);
+   if ( version < 7 )
+   {
+      LoadOldBridgeDescription(version,pStrLoad,pProgress);
+      pStrLoad->EndUnit(); // BridgeDescription
 
-      if ( FILE_VERSION < version )
+      return true;
+   }
+   
+
+   m_strGirderFamilyName = WBFL::System::Read<std::_tstring>(pStrLoad, _T("GirderFamilyName"));
+
+   m_GirderOrientation = (pgsTypes::GirderOrientationType)(WBFL::System::Read<Int32>(pStrLoad, _T("GirderOrientation")));
+
+   m_bSameGirderName = WBFL::System::Read<bool>(pStrLoad, _T("UseSameGirderForEntireBridge"));
+
+   if ( m_bSameGirderName )
+   {
+      m_strGirderName = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Girder"));
+   }
+
+   m_bSameNumberOfGirders = WBFL::System::Read<bool>(pStrLoad, _T("UseSameNumberOfGirdersInAllGroups"));
+
+   if ( m_bSameNumberOfGirders )
+   {
+      m_nGirders = WBFL::System::ReadCount(pStrLoad, _T("GirderCount"), WBFL::System::MaxCount);
+   }
+
+   m_GirderSpacingType = (pgsTypes::SupportedBeamSpacing)(WBFL::System::Read<Int32>(pStrLoad, _T("GirderSpacingType")));
+
+   if ( IsBridgeSpacing(m_GirderSpacingType) )
+   {
+      m_GirderSpacing = WBFL::System::Read<Float64>(pStrLoad, _T("GirderSpacing"));
+
+      if (9 < version && IsTopWidthSpacing(m_GirderSpacingType))
       {
-         // The file is from a newer version of the program. It could have input that isn't read here and would be lost when it is saved.
-         THROW_LOAD(BadVersion, pStrLoad);
+         // added in version 10
+         //
+         //(void)WBFL::System::Read<Float64>(pStrLoad, _T("GirderTopWidth"));
+         //m_LeftTopWidth = var.dblVal;
+
+         // NOTE: if your file balks when trying to open, and the property is "GirderTopWidth"
+         // comment out the code below and uncomment the code above, load, and save your file
+         // and then put the code back the way it was.
+         // Files with "GirderTopWidth" are from development versions that were never released.
+         // We aren't providing compatibility for these files.
+         m_TopWidthType = (pgsTypes::TopWidthType)(static_cast<Int32>(WBFL::System::Read<Int64>(pStrLoad, _T("TopWidthType"))));
+
+         m_LeftTopWidth = WBFL::System::Read<Float64>(pStrLoad, _T("LeftTopWidth"));
+
+         m_RightTopWidth = WBFL::System::Read<Float64>(pStrLoad, _T("RightTopWidth"));
       }
 
-      if ( version < 7 )
+      m_MeasurementLocation = (pgsTypes::MeasurementLocation)(WBFL::System::Read<Int32>(pStrLoad, _T("MeasurementLocation")));
+
+      m_MeasurementType = (pgsTypes::MeasurementType)(WBFL::System::Read<Int32>(pStrLoad, _T("MeasurementType")));      
+
+      m_RefGirderIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("RefGirder"));
+
+      m_RefGirderOffsetType = (pgsTypes::OffsetMeasurementType)(WBFL::System::Read<Int32>(pStrLoad, _T("RefGirderOffsetType")));
+
+      m_RefGirderOffset = WBFL::System::Read<Float64>(pStrLoad, _T("RefGirderOffset"));
+   }
+
+   if (11 < version)
+   {
+      m_WorkPointLocation = (pgsTypes::WorkPointLocation)(WBFL::System::Read<Int32>(pStrLoad, _T("WorkPointLocation")));
+   }
+
+   m_LLDFMethod = (pgsTypes::DistributionFactorMethod)(WBFL::System::Read<Int32>(pStrLoad, _T("LLDFMethod")));
+
+   m_AlignmentOffset = WBFL::System::Read<Float64>(pStrLoad, _T("AlignmentOffset"));
+
+   m_HaunchInputDepthType = pgsTypes::hidACamber; // the only type before version 14
+   if (13 < version)
+   {
+      m_HaunchInputDepthType = (pgsTypes::HaunchInputDepthType)(static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("HaunchInputDepthType"))));
+   }
+
+   if (m_HaunchInputDepthType == pgsTypes::hidACamber)
+   {
+   m_SlabOffsetType = (pgsTypes::SlabOffsetType)(static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("SlabOffsetType"))));
+      if (m_SlabOffsetType == pgsTypes::sotBridge)
+   {
+      m_SlabOffset = WBFL::System::Read<Float64>(pStrLoad, _T("SlabOffset"));
+   }
+
+   m_bWasVersion3_1FilletRead = false;
+
+   if (version > 7)
+   {
+      if (version == 8 || version == 9)
       {
-         hr = LoadOldBridgeDescription(version,pStrLoad,pProgress);
-         pStrLoad->EndUnit(); // BridgeDescription
-
-         return LOADED_OLD_BRIDGE_TYPE;
-      }
-      
-      CComVariant var;
-
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("GirderFamilyName"),&var);
-      m_strGirderFamilyName = OLE2T(var.bstrVal);
-
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("GirderOrientation"),&var);
-      m_GirderOrientation = (pgsTypes::GirderOrientationType)(var.lVal);
-
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("UseSameGirderForEntireBridge"),&var);
-      m_bSameGirderName = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if ( m_bSameGirderName )
+         // In version 8, we made a mistake and allowed fillets to be all over the bridge. This was fixed
+         // in vers 10, when we went back to a single fillet for the entire bridge. See mantis 209 and 752
+            LONG ft = (static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("FilletType")))); // if value was for entire bridge, we can just store
+         if (ft == 0 /* pgsTypes::sotBridge */)
       {
-         var.vt = VT_BSTR;
-         hr = pStrLoad->get_Property(_T("Girder"),&var);
-         m_strGirderName = OLE2T(var.bstrVal);
-      }
-
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("UseSameNumberOfGirdersInAllGroups"),&var);
-      m_bSameNumberOfGirders = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if ( m_bSameNumberOfGirders )
-      {
-         var.vt = VT_INDEX;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("GirderCount"), &var);
-         m_nGirders = VARIANT2INDEX(var);
-      }
-
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("GirderSpacingType"),&var);
-      m_GirderSpacingType = (pgsTypes::SupportedBeamSpacing)(var.lVal);
-
-      if ( IsBridgeSpacing(m_GirderSpacingType) )
-      {
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("GirderSpacing"),&var);
-         m_GirderSpacing = var.dblVal;
-
-         if (9 < version && IsTopWidthSpacing(m_GirderSpacingType))
-         {
-            // added in version 10
-            //var.vt = VT_R8;
-            //hr = pStrLoad->get_Property(_T("GirderTopWidth"), &var);
-            //m_LeftTopWidth = var.dblVal;
-
-            // NOTE: if your file balks when trying to open, and the property is "GirderTopWidth"
-            // comment out the code below and uncomment the code above, load, and save your file
-            // and then put the code back the way it was.
-            // Files with "GirderTopWidth" are from development versions that were never released.
-            // We aren't providing compatibility for these files.
-            var.vt = VT_I8;
-            hr = pStrLoad->get_Property(_T("TopWidthType"), &var);
-            m_TopWidthType = (pgsTypes::TopWidthType)(var.lVal);
-
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("LeftTopWidth"), &var);
-            m_LeftTopWidth = var.dblVal;
-
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("RightTopWidth"), &var);
-            m_RightTopWidth = var.dblVal;
-         }
-
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("MeasurementLocation"),&var);
-         m_MeasurementLocation = (pgsTypes::MeasurementLocation)(var.lVal);
-
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("MeasurementType"),&var);
-         m_MeasurementType = (pgsTypes::MeasurementType)(var.lVal);      
-
-         var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("RefGirder"),&var);
-         m_RefGirderIdx = VARIANT2INDEX(var);
-
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("RefGirderOffsetType"),&var);
-         m_RefGirderOffsetType = (pgsTypes::OffsetMeasurementType)(var.lVal);
-
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("RefGirderOffset"),&var);
-         m_RefGirderOffset = var.dblVal;
-      }
-
-      if (11 < version)
-      {
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("WorkPointLocation"),&var);
-         m_WorkPointLocation = (pgsTypes::WorkPointLocation)(var.lVal);
-      }
-
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("LLDFMethod"),&var);
-      m_LLDFMethod = (pgsTypes::DistributionFactorMethod)(var.lVal);
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("AlignmentOffset"),&var);
-      m_AlignmentOffset = var.dblVal;
-
-      m_HaunchInputDepthType = pgsTypes::hidACamber; // the only type before version 14
-      if (13 < version)
-      {
-         var.vt = VT_UI4;
-         hr = pStrLoad->get_Property(_T("HaunchInputDepthType"),&var);
-         m_HaunchInputDepthType = (pgsTypes::HaunchInputDepthType)(var.lVal);
-      }
-
-      if (m_HaunchInputDepthType == pgsTypes::hidACamber)
-      {
-      var.vt = VT_UI4;
-      hr = pStrLoad->get_Property(_T("SlabOffsetType"),&var);
-      m_SlabOffsetType = (pgsTypes::SlabOffsetType)(var.lVal);
-         if (m_SlabOffsetType == pgsTypes::sotBridge)
-      {
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("SlabOffset"),&var);
-         m_SlabOffset = var.dblVal;
-      }
-
-      m_bWasVersion3_1FilletRead = false;
-
-      if (version > 7)
-      {
-         if (version == 8 || version == 9)
-         {
-            // In version 8, we made a mistake and allowed fillets to be all over the bridge. This was fixed
-            // in vers 10, when we went back to a single fillet for the entire bridge. See mantis 209 and 752
-         var.vt = VT_UI4;
-               hr = pStrLoad->get_Property(_T("FilletType"),&var);
-            LONG ft = (var.lVal); // if value was for entire bridge, we can just store
-            if (ft == 0 /* pgsTypes::sotBridge */)
-         {
-            var.vt = VT_R8;
-                  hr = pStrLoad->get_Property(_T("Fillet"),&var);
-               m_Fillet = var.dblVal;
-            }
-            else
-            {
-               // Fillet was defined for multiple spans or girders. We will need get max value of all defined
-               // fillets and assign it to our bridge after we are finished loading
-               m_bWasVersion3_1FilletRead = true;
-               m_Fillet = 0.0;
-            }
+               m_Fillet = WBFL::System::Read<Float64>(pStrLoad, _T("Fillet"));
          }
          else
          {
-            var.vt = VT_R8;
-               hr = pStrLoad->get_Property(_T("Fillet"),&var);
-            m_Fillet = var.dblVal;
+            // Fillet was defined for multiple spans or girders. We will need get max value of all defined
+            // fillets and assign it to our bridge after we are finished loading
+            m_bWasVersion3_1FilletRead = true;
+            m_Fillet = 0.0;
          }
-      }
-      
-      if (9 < version)
-      {
-         var.vt = VT_UI4;
-            hr = pStrLoad->get_Property(_T("AssExcessCamberType"),&var);
-            pgsTypes::AssumedExcessCamberType ct = (pgsTypes::AssumedExcessCamberType)(var.lVal);
-         m_AssumedExcessCamberType = ct;
-
-         if (ct == pgsTypes::aecBridge)
-         {
-            var.vt = VT_R8;
-               hr = pStrLoad->get_Property(_T("AssExcessCamber"),&var);
-            m_AssumedExcessCamber = var.dblVal;
-         }
-      }
       }
       else
       {
-         // Haunch depth input directly
-         var.vt = VT_UI4;
-         hr = pStrLoad->get_Property(_T("HaunchInputLocationType"),&var);
-         pgsTypes::HaunchInputLocationType hit = (pgsTypes::HaunchInputLocationType)(var.lVal);
-         m_HaunchInputLocationType = hit;
-
-         var.vt = VT_UI4;
-         hr = pStrLoad->get_Property(_T("HaunchLayoutType"),&var);
-         pgsTypes::HaunchLayoutType hlt = (pgsTypes::HaunchLayoutType)(var.lVal);
-         m_HaunchLayoutType = hlt;
-
-         var.vt = VT_UI4;
-         hr = pStrLoad->get_Property(_T("HaunchInputDistributionType"),&var);
-         pgsTypes::HaunchInputDistributionType hdt = (pgsTypes::HaunchInputDistributionType)(var.lVal);
-         m_HaunchInputDistributionType = hdt;
-
-         if (pgsTypes::hilSame4Bridge == m_HaunchInputLocationType)
-         {
-            hr = pStrLoad->BeginUnit(_T("HaunchDepths"));
-
-            m_HaunchDepths.clear();
-            var.vt = VT_INDEX;
-            hr = WBFL::Tools::ReadCount(pStrLoad, _T("nValues"), &var);
-            IndexType nvals = VARIANT2INDEX(var);
-
-            var.vt = VT_R8;
-            for (IndexType iv = 0; iv < nvals; iv++)
-            {
-               hr = pStrLoad->get_Property(_T("HaunchVal"),&var);
-               m_HaunchDepths.push_back(var.dblVal);
-            }
-
-            pStrLoad->EndUnit();
-         }
-
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("Fillet"),&var);
-         m_Fillet = var.dblVal;
+            m_Fillet = WBFL::System::Read<Float64>(pStrLoad, _T("Fillet"));
       }
-
-      if (13 <= version)
-      {
-         var.vt = VT_UI8;
-         hr = pStrLoad->get_Property(_T("StartingPierNumber"), &var);
-         m_StartingPierNumber = var.llVal;
-
-         var.vt = VT_UI4;
-         hr = pStrLoad->get_Property(_T("DisplayStartSupportType"), &var);
-         pgsTypes::DisplayEndSupportType dt = (pgsTypes::DisplayEndSupportType)(var.lVal);
-         m_DisplayStartSupportType = dt;
-
-         var.vt = VT_UI4;
-         hr = pStrLoad->get_Property(_T("DisplayEndSupportType"), &var);
-         dt = (pgsTypes::DisplayEndSupportType)(var.lVal);
-         m_DisplayEndSupportType = dt;
-      }
-
-      if ( 10 < version )
-      {
-         var.vt = VT_UI4;
-         hr = pStrLoad->get_Property(_T("BearingType"),&var);
-         m_BearingType = (pgsTypes::BearingType)(var.lVal);
-         if ( m_BearingType == pgsTypes::brtBridge )
-         {
-            hr = m_BearingData.Load(pStrLoad,pProgress);
-         }
-      }
-
-      // Events
-      hr = m_TimelineManager.Load(pStrLoad,pProgress);
-
-      hr = pStrLoad->BeginUnit(_T("Piers"));
-      var.vt = VT_INDEX;
-      hr = WBFL::Tools::ReadCount(pStrLoad, _T("PierCount"), &var);
-      PierIndexType nPiers = VARIANT2INDEX(var);
-      PierIndexType pierIdx = 0;
-      // allocate, number, and associated all piers with bridge before loading
-      // this has to be done so that links can be restored property
-      for ( pierIdx = 0; pierIdx < nPiers; pierIdx++ )
-      {
-         CPierData2* pPier = new CPierData2;
-         pPier->SetBridgeDescription(this);
-         pPier->SetIndex(pierIdx);
-         m_Piers.push_back(pPier);
-      }
-      // load each pier
-      for ( pierIdx = 0; pierIdx < nPiers; pierIdx++ )
-      {
-         CPierData2* pPier = m_Piers[pierIdx];
-         hr = pPier->Load(pStrLoad,pProgress);
-         ATLASSERT(pPier->GetID() != INVALID_ID);
-         UpdateNextPierID(pPier->GetID());
-      }
-      pStrLoad->EndUnit();
-
-      pStrLoad->BeginUnit(_T("TemporarySupports"));
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequiredCount(pStrLoad, _T("TemporarySupportCount"), &var);
-      SupportIndexType nTS = VARIANT2INDEX(var);
-      for ( SupportIndexType tsIdx = 0; tsIdx < nTS; tsIdx++ )
-      {
-         CTemporarySupportData* pTS = new CTemporarySupportData();
-         m_TemporarySupports.push_back(pTS);
-
-         pTS->SetIndex(tsIdx);
-
-         hr = pTS->Load(pStrLoad,pProgress,this);
-         ATLASSERT(pTS->GetID() != INVALID_ID);
-         UpdateNextTemporarySupportID(pTS->GetID());
-      }
-      pStrLoad->EndUnit(); // Temporary Supports
-
-      pStrLoad->BeginUnit(_T("Spans"));
-      SpanIndexType nSpans = nPiers-1;
-      for ( SpanIndexType spanIdx = 0; spanIdx < nSpans; spanIdx++ )
-      {
-         CSpanData2* pSpan = new CSpanData2;
-         pSpan->SetBridgeDescription(this);
-         pSpan->SetIndex(spanIdx);
-         hr = pSpan->Load(pStrLoad,pProgress);
-         m_Spans.push_back(pSpan);
-      }
-      pStrLoad->EndUnit();
-
-      RenumberSpans(); // numbers the spans, piers, and hooks up the pointers
-      UpdateTemporarySupports();
-
-      // Load the deck
-      hr = m_Deck.Load(pStrLoad,pProgress);
-
-      if (version < 8)
-      {
-         // In version 8 we moved fillet from deck into bridge
-         m_Fillet = m_Deck.m_LegacyFillet;
-      }
-
-      if (version < 10)
-      {
-         // prior versions had bearing data (support width) in connection data
-         m_BearingType = pgsTypes::brtPier;
-      }
-
-      Float64 railing_version;
-      hr = pStrLoad->BeginUnit(_T("LeftRailingSystem"));
-      pStrLoad->get_Version(&railing_version);
-      hr = m_LeftRailingSystem.Load(pStrLoad,pProgress);
-      hr = pStrLoad->EndUnit();
-
-      hr = pStrLoad->BeginUnit(_T("RightRailingSystem"));
-      pStrLoad->get_Version(&railing_version);
-      hr = m_RightRailingSystem.Load(pStrLoad,pProgress);
-      hr = pStrLoad->EndUnit();
-
-      // load girder groups
-      hr = pStrLoad->BeginUnit(_T("GirderGroups"));
-      var.vt = VT_INDEX;
-      hr = WBFL::Tools::ReadCount(pStrLoad, _T("GirderGroupCount"), &var);
-      GroupIndexType nGroups = VARIANT2INDEX(var);
-      for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
-      {
-         CGirderGroupData* pGroup = new CGirderGroupData(this);
-         pGroup->SetIndex(grpIdx);
-         hr = pGroup->Load(pStrLoad,pProgress);
-         ATLASSERT(pGroup->GetID() != INVALID_ID);
-         UpdateNextGirderGroupID(pGroup->GetID());
-         m_GirderGroups.push_back(pGroup);
-      }
-      hr = pStrLoad->EndUnit(); // GirderGroups
-
-      // added in version 11
-      if (10 < version)
-      {
-         var.vt = VT_BOOL;
-         hr = pStrLoad->get_Property(_T("StructuralLongitudinalJoints"), &var);
-         if (var.boolVal == VARIANT_TRUE)
-         {
-            hr = m_LongitudinalJointConcrete.Load(pStrLoad,pProgress);
-         }
-      }
-
-
-      hr = pStrLoad->EndUnit(); // BridgeDescription
-
-      /////////////////////////////////////////////////////////////
-      // END OF LOADING BRIDGE DESCRIPTION
-      /////////////////////////////////////////////////////////////
-
-      // Sometime in the past, the bearing offset and end distance measurement types were inadvertently allowed to be
-      // unequal values between the back and ahead faces of the pier. The UI forces them to be the same.
-      // Here we will check the values and make corrections as needed
-      for (const auto& pPier : m_Piers)
-      {
-         if ( pPier->GetPrevSpan() == nullptr )
-         {
-            // this is the first pier so the back side needs to be set equal to the ahead side
-            pPier->m_EndDistanceMeasurementType[pgsTypes::Back] = pPier->m_EndDistanceMeasurementType[pgsTypes::Ahead];
-            pPier->m_BearingOffsetMeasurementType[pgsTypes::Back] = pPier->m_BearingOffsetMeasurementType[pgsTypes::Ahead];
-         }
-         else if ( pPier->GetNextSpan() == nullptr )
-         {
-            // this is the last pier so the ahead side needs to be set equal to the back side
-            pPier->m_EndDistanceMeasurementType[pgsTypes::Ahead] = pPier->m_EndDistanceMeasurementType[pgsTypes::Back];
-            pPier->m_BearingOffsetMeasurementType[pgsTypes::Ahead] = pPier->m_BearingOffsetMeasurementType[pgsTypes::Back];
-         }
-
-         ATLASSERT(pPier->m_EndDistanceMeasurementType[pgsTypes::Ahead] == pPier->m_EndDistanceMeasurementType[pgsTypes::Back]);
-         ATLASSERT(pPier->m_BearingOffsetMeasurementType[pgsTypes::Ahead] == pPier->m_BearingOffsetMeasurementType[pgsTypes::Back]);
-      }
-
-      if ( ::IsBridgeSpacing(m_GirderSpacingType) )
-      {
-         // If the spacing type is for the entire bridge, the temporary support objects
-         // do not load their girder spacing objects. At load time, the temporary support
-         // objects aren't part of the bridge model so they have no way to learn the
-         // number of girders that rest upon them and thus cannot initialize the spacing
-         // object for the current number of girders.... so we do that here.
-         //
-         // This is similar to the pier spacing initialization done at the end of
-         // CGirderGroupData::Load()
-         std::vector<CTemporarySupportData*>::iterator tsIter(m_TemporarySupports.begin());
-         std::vector<CTemporarySupportData*>::iterator tsIterEnd(m_TemporarySupports.end());
-         for ( ; tsIter != tsIterEnd; tsIter++ )
-         {
-            CTemporarySupportData* pTS = *tsIter;
-            CGirderSpacing2* pSpacing = pTS->GetSegmentSpacing();
-            CSpanData2* pSpan = pTS->GetSpan();
-            CGirderGroupData* pGroup = GetGirderGroup(pSpan);
-            pSpacing->InitGirderCount(pGroup->GetGirderCount());
-            pSpacing->SetGirderSpacing(0,m_GirderSpacing);
-         }
-      }
-
-      if (version < 9)
-      {
-         // this applies to spliced girder because in the project agent, the timeline gets blasted and re-built for prestressed girder bridges
-         // prior to version 9, we didn't explicitly have an event for diaphragms. we assumed diaphragms were installed when segments were erected.
-         // set the diaphragm load event for the event when the last segment is erected
-         EventIndexType erectSegmentEventIdx = m_TimelineManager.GetLastSegmentErectionEventIndex();
-         m_TimelineManager.GetEventByIndex(erectSegmentEventIdx)->GetApplyLoadActivity().ApplyIntermediateDiaphragmLoad();
-      }
-
-      bool doSlabOffset =    m_HaunchInputDepthType == pgsTypes::hidACamber && m_SlabOffsetType == pgsTypes::sotBridge;
-      bool doAssumedCamber = m_HaunchInputDepthType == pgsTypes::hidACamber && m_AssumedExcessCamberType == pgsTypes::aecBridge;
-      bool doDirectHaunch =  m_HaunchInputDepthType != pgsTypes::hidACamber && m_HaunchInputLocationType == pgsTypes::hilSame4Bridge;
-
-      // Copy values down to the individual element level for parameters defined at the bridge level
-      CopyDown(m_bSameNumberOfGirders, 
-               m_bSameGirderName, 
-               IsBridgeSpacing(m_GirderSpacingType),
-               doSlabOffset, 
-               doAssumedCamber,
-               doDirectHaunch,
-               m_BearingType==pgsTypes::brtBridge);
    }
-   catch (HRESULT)
+   
+   if (9 < version)
    {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+         pgsTypes::AssumedExcessCamberType ct = (pgsTypes::AssumedExcessCamberType)(static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("AssExcessCamberType"))));
+      m_AssumedExcessCamberType = ct;
+
+      if (ct == pgsTypes::aecBridge)
+      {
+            m_AssumedExcessCamber = WBFL::System::Read<Float64>(pStrLoad, _T("AssExcessCamber"));
+      }
    }
+   }
+   else
+   {
+      // Haunch depth input directly
+      pgsTypes::HaunchInputLocationType hit = (pgsTypes::HaunchInputLocationType)(static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("HaunchInputLocationType"))));
+      m_HaunchInputLocationType = hit;
+
+      pgsTypes::HaunchLayoutType hlt = (pgsTypes::HaunchLayoutType)(static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("HaunchLayoutType"))));
+      m_HaunchLayoutType = hlt;
+
+      pgsTypes::HaunchInputDistributionType hdt = (pgsTypes::HaunchInputDistributionType)(static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("HaunchInputDistributionType"))));
+      m_HaunchInputDistributionType = hdt;
+
+      if (pgsTypes::hilSame4Bridge == m_HaunchInputLocationType)
+      {
+         WBFL::System::BeginRequiredUnit(pStrLoad, _T("HaunchDepths"));
+
+         m_HaunchDepths.clear();
+         IndexType nvals = WBFL::System::ReadCount(pStrLoad, _T("nValues"), WBFL::System::MaxCount);
+
+         for (IndexType iv = 0; iv < nvals; iv++)
+         {
+            m_HaunchDepths.push_back(WBFL::System::Read<Float64>(pStrLoad, _T("HaunchVal")));
+         }
+
+         pStrLoad->EndUnit();
+      }
+
+      m_Fillet = WBFL::System::Read<Float64>(pStrLoad, _T("Fillet"));
+   }
+
+   if (13 <= version)
+   {
+      m_StartingPierNumber = static_cast<Int64>(WBFL::System::Read<Uint64>(pStrLoad, _T("StartingPierNumber")));
+
+      pgsTypes::DisplayEndSupportType dt = (pgsTypes::DisplayEndSupportType)(static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("DisplayStartSupportType"))));
+      m_DisplayStartSupportType = dt;
+
+      dt = (pgsTypes::DisplayEndSupportType)(static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("DisplayEndSupportType"))));
+      m_DisplayEndSupportType = dt;
+   }
+
+   if ( 10 < version )
+   {
+      m_BearingType = (pgsTypes::BearingType)(static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("BearingType"))));
+      if ( m_BearingType == pgsTypes::brtBridge )
+      {
+         m_BearingData.Load(pStrLoad,pProgress);
+      }
+   }
+
+   // Events
+   m_TimelineManager.Load(pStrLoad,pProgress);
+
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("Piers"));
+   PierIndexType nPiers = WBFL::System::ReadCount(pStrLoad, _T("PierCount"), WBFL::System::MaxCount);
+   PierIndexType pierIdx = 0;
+   // allocate, number, and associated all piers with bridge before loading
+   // this has to be done so that links can be restored property
+   for ( pierIdx = 0; pierIdx < nPiers; pierIdx++ )
+   {
+      CPierData2* pPier = new CPierData2;
+      pPier->SetBridgeDescription(this);
+      pPier->SetIndex(pierIdx);
+      m_Piers.push_back(pPier);
+   }
+   // load each pier
+   for ( pierIdx = 0; pierIdx < nPiers; pierIdx++ )
+   {
+      CPierData2* pPier = m_Piers[pierIdx];
+      pPier->Load(pStrLoad,pProgress);
+      ATLASSERT(pPier->GetID() != INVALID_ID);
+      UpdateNextPierID(pPier->GetID());
+   }
+   pStrLoad->EndUnit();
+
+   pStrLoad->BeginUnit(_T("TemporarySupports"));
+   SupportIndexType nTS = WBFL::System::ReadCount(pStrLoad, _T("TemporarySupportCount"), WBFL::System::MaxCount);
+   for ( SupportIndexType tsIdx = 0; tsIdx < nTS; tsIdx++ )
+   {
+      CTemporarySupportData* pTS = new CTemporarySupportData();
+      m_TemporarySupports.push_back(pTS);
+
+      pTS->SetIndex(tsIdx);
+
+      pTS->Load(pStrLoad,pProgress,this);
+      ATLASSERT(pTS->GetID() != INVALID_ID);
+      UpdateNextTemporarySupportID(pTS->GetID());
+   }
+   pStrLoad->EndUnit(); // Temporary Supports
+
+   pStrLoad->BeginUnit(_T("Spans"));
+   SpanIndexType nSpans = nPiers-1;
+   for ( SpanIndexType spanIdx = 0; spanIdx < nSpans; spanIdx++ )
+   {
+      CSpanData2* pSpan = new CSpanData2;
+      pSpan->SetBridgeDescription(this);
+      pSpan->SetIndex(spanIdx);
+      pSpan->Load(pStrLoad,pProgress);
+      m_Spans.push_back(pSpan);
+   }
+   pStrLoad->EndUnit();
+
+   RenumberSpans(); // numbers the spans, piers, and hooks up the pointers
+   UpdateTemporarySupports();
+
+   // Load the deck
+   m_Deck.Load(pStrLoad,pProgress);
+
+   if (version < 8)
+   {
+      // In version 8 we moved fillet from deck into bridge
+      m_Fillet = m_Deck.m_LegacyFillet;
+   }
+
+   if (version < 10)
+   {
+      // prior versions had bearing data (support width) in connection data
+      m_BearingType = pgsTypes::brtPier;
+   }
+
+   Float64 railing_version;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("LeftRailingSystem"));
+   railing_version = pStrLoad->GetVersion();
+   m_LeftRailingSystem.Load(pStrLoad,pProgress);
+   pStrLoad->EndUnit();
+
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("RightRailingSystem"));
+   railing_version = pStrLoad->GetVersion();
+   m_RightRailingSystem.Load(pStrLoad,pProgress);
+   pStrLoad->EndUnit();
+
+   // load girder groups
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderGroups"));
+   GroupIndexType nGroups = WBFL::System::ReadCount(pStrLoad, _T("GirderGroupCount"), WBFL::System::MaxCount);
+   for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
+   {
+      CGirderGroupData* pGroup = new CGirderGroupData(this);
+      pGroup->SetIndex(grpIdx);
+      pGroup->Load(pStrLoad,pProgress);
+      ATLASSERT(pGroup->GetID() != INVALID_ID);
+      UpdateNextGirderGroupID(pGroup->GetID());
+      m_GirderGroups.push_back(pGroup);
+   }
+   pStrLoad->EndUnit(); // GirderGroups
+
+   // added in version 11
+   if (10 < version)
+   {
+      const auto structuralLongitudinalJointsValue = WBFL::System::Read<bool>(pStrLoad, _T("StructuralLongitudinalJoints"));
+      if ( structuralLongitudinalJointsValue )
+      {
+         m_LongitudinalJointConcrete.Load(pStrLoad,pProgress);
+      }
+   }
+
+
+   pStrLoad->EndUnit(); // BridgeDescription
+
+   /////////////////////////////////////////////////////////////
+   // END OF LOADING BRIDGE DESCRIPTION
+   /////////////////////////////////////////////////////////////
+
+   // Sometime in the past, the bearing offset and end distance measurement types were inadvertently allowed to be
+   // unequal values between the back and ahead faces of the pier. The UI forces them to be the same.
+   // Here we will check the values and make corrections as needed
+   for (const auto& pPier : m_Piers)
+   {
+      if ( pPier->GetPrevSpan() == nullptr )
+      {
+         // this is the first pier so the back side needs to be set equal to the ahead side
+         pPier->m_EndDistanceMeasurementType[pgsTypes::Back] = pPier->m_EndDistanceMeasurementType[pgsTypes::Ahead];
+         pPier->m_BearingOffsetMeasurementType[pgsTypes::Back] = pPier->m_BearingOffsetMeasurementType[pgsTypes::Ahead];
+      }
+      else if ( pPier->GetNextSpan() == nullptr )
+      {
+         // this is the last pier so the ahead side needs to be set equal to the back side
+         pPier->m_EndDistanceMeasurementType[pgsTypes::Ahead] = pPier->m_EndDistanceMeasurementType[pgsTypes::Back];
+         pPier->m_BearingOffsetMeasurementType[pgsTypes::Ahead] = pPier->m_BearingOffsetMeasurementType[pgsTypes::Back];
+      }
+
+      ATLASSERT(pPier->m_EndDistanceMeasurementType[pgsTypes::Ahead] == pPier->m_EndDistanceMeasurementType[pgsTypes::Back]);
+      ATLASSERT(pPier->m_BearingOffsetMeasurementType[pgsTypes::Ahead] == pPier->m_BearingOffsetMeasurementType[pgsTypes::Back]);
+   }
+
+   if ( ::IsBridgeSpacing(m_GirderSpacingType) )
+   {
+      // If the spacing type is for the entire bridge, the temporary support objects
+      // do not load their girder spacing objects. At load time, the temporary support
+      // objects aren't part of the bridge model so they have no way to learn the
+      // number of girders that rest upon them and thus cannot initialize the spacing
+      // object for the current number of girders.... so we do that here.
+      //
+      // This is similar to the pier spacing initialization done at the end of
+      // CGirderGroupData::Load()
+      std::vector<CTemporarySupportData*>::iterator tsIter(m_TemporarySupports.begin());
+      std::vector<CTemporarySupportData*>::iterator tsIterEnd(m_TemporarySupports.end());
+      for ( ; tsIter != tsIterEnd; tsIter++ )
+      {
+         CTemporarySupportData* pTS = *tsIter;
+         CGirderSpacing2* pSpacing = pTS->GetSegmentSpacing();
+         CSpanData2* pSpan = pTS->GetSpan();
+         CGirderGroupData* pGroup = GetGirderGroup(pSpan);
+         pSpacing->InitGirderCount(pGroup->GetGirderCount());
+         pSpacing->SetGirderSpacing(0,m_GirderSpacing);
+      }
+   }
+
+   if (version < 9)
+   {
+      // this applies to spliced girder because in the project agent, the timeline gets blasted and re-built for prestressed girder bridges
+      // prior to version 9, we didn't explicitly have an event for diaphragms. we assumed diaphragms were installed when segments were erected.
+      // set the diaphragm load event for the event when the last segment is erected
+      EventIndexType erectSegmentEventIdx = m_TimelineManager.GetLastSegmentErectionEventIndex();
+      m_TimelineManager.GetEventByIndex(erectSegmentEventIdx)->GetApplyLoadActivity().ApplyIntermediateDiaphragmLoad();
+   }
+
+   bool doSlabOffset =    m_HaunchInputDepthType == pgsTypes::hidACamber && m_SlabOffsetType == pgsTypes::sotBridge;
+   bool doAssumedCamber = m_HaunchInputDepthType == pgsTypes::hidACamber && m_AssumedExcessCamberType == pgsTypes::aecBridge;
+   bool doDirectHaunch =  m_HaunchInputDepthType != pgsTypes::hidACamber && m_HaunchInputLocationType == pgsTypes::hilSame4Bridge;
+
+   // Copy values down to the individual element level for parameters defined at the bridge level
+   CopyDown(m_bSameNumberOfGirders, 
+            m_bSameGirderName, 
+            IsBridgeSpacing(m_GirderSpacingType),
+            doSlabOffset, 
+            doAssumedCamber,
+            doDirectHaunch,
+            m_BearingType==pgsTypes::brtBridge);
 
    PGS_ASSERT_VALID;
-   return hr;
+   return false;
 }
 
-HRESULT CBridgeDescription2::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CBridgeDescription2::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
    pStrSave->BeginUnit(_T("BridgeDescription"),FILE_VERSION);
 
-   pStrSave->put_Property(_T("GirderFamilyName"),CComVariant(CComBSTR(m_strGirderFamilyName.c_str())));
-   pStrSave->put_Property(_T("GirderOrientation"),CComVariant(m_GirderOrientation));
-   pStrSave->put_Property(_T("UseSameGirderForEntireBridge"),CComVariant(m_bSameGirderName));
+   pStrSave->Property(_T("GirderFamilyName"), m_strGirderFamilyName.c_str());
+   pStrSave->Property(_T("GirderOrientation"), m_GirderOrientation);
+   pStrSave->Property(_T("UseSameGirderForEntireBridge"), m_bSameGirderName);
    if ( m_bSameGirderName )
    {
-      pStrSave->put_Property(_T("Girder"),CComVariant(CComBSTR(m_strGirderName.c_str())));
+      pStrSave->Property(_T("Girder"), m_strGirderName.c_str());
    }
 
-   pStrSave->put_Property(_T("UseSameNumberOfGirdersInAllGroups"),CComVariant(m_bSameNumberOfGirders) );
+   pStrSave->Property(_T("UseSameNumberOfGirdersInAllGroups"), m_bSameNumberOfGirders);
    if ( m_bSameNumberOfGirders )
    {
-      pStrSave->put_Property(_T("GirderCount"),CComVariant(m_nGirders));
+      pStrSave->Property(_T("GirderCount"), m_nGirders);
    }
 
-   pStrSave->put_Property(_T("GirderSpacingType"),CComVariant(m_GirderSpacingType) );
+   pStrSave->Property(_T("GirderSpacingType"), m_GirderSpacingType);
    if ( IsBridgeSpacing(m_GirderSpacingType) )
    {
-      pStrSave->put_Property(_T("GirderSpacing"),       CComVariant(m_GirderSpacing));
+      pStrSave->Property(_T("GirderSpacing"), m_GirderSpacing);
 
       // added in version 11
       if (IsTopWidthSpacing(m_GirderSpacingType))
       {
-         pStrSave->put_Property(_T("TopWidthType"), CComVariant(m_TopWidthType));
-         pStrSave->put_Property(_T("LeftTopWidth"), CComVariant(m_LeftTopWidth));
-         pStrSave->put_Property(_T("RightTopWidth"), CComVariant(m_RightTopWidth));
+         pStrSave->Property(_T("TopWidthType"), m_TopWidthType);
+         pStrSave->Property(_T("LeftTopWidth"), m_LeftTopWidth);
+         pStrSave->Property(_T("RightTopWidth"), m_RightTopWidth);
       }
 
-      pStrSave->put_Property(_T("MeasurementLocation"), CComVariant(m_MeasurementLocation));
-      pStrSave->put_Property(_T("MeasurementType"),     CComVariant(m_MeasurementType));
-      pStrSave->put_Property(_T("RefGirder"),CComVariant(m_RefGirderIdx));
-      pStrSave->put_Property(_T("RefGirderOffsetType"),CComVariant(m_RefGirderOffsetType));
-      pStrSave->put_Property(_T("RefGirderOffset"),CComVariant(m_RefGirderOffset));
+      pStrSave->Property(_T("MeasurementLocation"), m_MeasurementLocation);
+      pStrSave->Property(_T("MeasurementType"), m_MeasurementType);
+      pStrSave->Property(_T("RefGirder"), m_RefGirderIdx);
+      pStrSave->Property(_T("RefGirderOffsetType"), m_RefGirderOffsetType);
+      pStrSave->Property(_T("RefGirderOffset"), m_RefGirderOffset);
    }
 
-   pStrSave->put_Property(_T("WorkPointLocation"), CComVariant(m_WorkPointLocation));
+   pStrSave->Property(_T("WorkPointLocation"), m_WorkPointLocation);
 
-   hr = pStrSave->put_Property(_T("LLDFMethod"),CComVariant(m_LLDFMethod));
+   pStrSave->Property(_T("LLDFMethod"), m_LLDFMethod);
 
-   hr = pStrSave->put_Property(_T("AlignmentOffset"),CComVariant(m_AlignmentOffset)); // added in version 4
+   pStrSave->Property(_T("AlignmentOffset"), m_AlignmentOffset); // added in version 4
 
-   hr = pStrSave->put_Property(_T("HaunchInputDepthType"),CComVariant(m_HaunchInputDepthType)); // added in version 14
+   pStrSave->Property(_T("HaunchInputDepthType"), m_HaunchInputDepthType); // added in version 14
 
    if (m_HaunchInputDepthType == pgsTypes::hidACamber)
    {
-   hr = pStrSave->put_Property(_T("SlabOffsetType"),CComVariant(m_SlabOffsetType));
+   pStrSave->Property(_T("SlabOffsetType"), m_SlabOffsetType);
       if (m_SlabOffsetType == pgsTypes::sotBridge)
    {
-      hr = pStrSave->put_Property(_T("SlabOffset"),CComVariant(m_SlabOffset));
+      pStrSave->Property(_T("SlabOffset"), m_SlabOffset);
    }
 
-   hr = pStrSave->put_Property(_T("Fillet"),CComVariant(m_Fillet));
+   pStrSave->Property(_T("Fillet"), m_Fillet);
    
-   hr = pStrSave->put_Property(_T("AssExcessCamberType"),CComVariant(m_AssumedExcessCamberType)); // Added in version 8
+   pStrSave->Property(_T("AssExcessCamberType"), m_AssumedExcessCamberType); // Added in version 8
       if (m_AssumedExcessCamberType == pgsTypes::aecBridge)
    {
-      hr = pStrSave->put_Property(_T("AssExcessCamber"),CComVariant(m_AssumedExcessCamber));
+      pStrSave->Property(_T("AssExcessCamber"), m_AssumedExcessCamber);
    }
    }
    else
    {
       // Direct input of haunch depths
-      hr = pStrSave->put_Property(_T("HaunchInputLocationType"),CComVariant(m_HaunchInputLocationType)); //         Added in version 14
-      hr = pStrSave->put_Property(_T("HaunchLayoutType"),CComVariant(m_HaunchLayoutType)); //                       Added in version 14
-      hr = pStrSave->put_Property(_T("HaunchInputDistributionType"),CComVariant(m_HaunchInputDistributionType)); // Added in version 14
+      pStrSave->Property(_T("HaunchInputLocationType"), m_HaunchInputLocationType); //         Added in version 14
+      pStrSave->Property(_T("HaunchLayoutType"), m_HaunchLayoutType); //                       Added in version 14
+      pStrSave->Property(_T("HaunchInputDistributionType"), m_HaunchInputDistributionType); // Added in version 14
 
       if (pgsTypes::hilSame4Bridge == m_HaunchInputLocationType)
       {
-         hr = pStrSave->BeginUnit(_T("HaunchDepths"),1.0);
-         pStrSave->put_Property(_T("nValues"),CComVariant(m_HaunchDepths.size()));
+         pStrSave->BeginUnit(_T("HaunchDepths"),1.0);
+         pStrSave->Property(_T("nValues"), m_HaunchDepths.size());
          for (const auto haunchVal : m_HaunchDepths)
          {
-            hr = pStrSave->put_Property(_T("HaunchVal"),CComVariant(haunchVal));
+            pStrSave->Property(_T("HaunchVal"), haunchVal);
          }
-         hr = pStrSave->EndUnit();
+         pStrSave->EndUnit();
       }
 
-      hr = pStrSave->put_Property(_T("Fillet"),CComVariant(m_Fillet));
+      pStrSave->Property(_T("Fillet"), m_Fillet);
    }
 
    // Pier renumbering. Added in version 13
-   hr = pStrSave->put_Property(_T("StartingPierNumber"),CComVariant(m_StartingPierNumber));
-   hr = pStrSave->put_Property(_T("DisplayStartSupportType"),CComVariant(m_DisplayStartSupportType));
-   hr = pStrSave->put_Property(_T("DisplayEndSupportType"),CComVariant(m_DisplayEndSupportType));
+   pStrSave->Property(_T("StartingPierNumber"), m_StartingPierNumber);
+   pStrSave->Property(_T("DisplayStartSupportType"), m_DisplayStartSupportType);
+   pStrSave->Property(_T("DisplayEndSupportType"), m_DisplayEndSupportType);
 
-   hr = pStrSave->put_Property(_T("BearingType"),CComVariant(m_BearingType)); // Added in version 9
+   pStrSave->Property(_T("BearingType"), m_BearingType); // Added in version 9
    if ( m_BearingType == pgsTypes::brtBridge )
    {
-      hr = m_BearingData.Save(pStrSave, pProgress);
+      m_BearingData.Save(pStrSave, pProgress);
    }
    
    m_TimelineManager.Save(pStrSave,pProgress);
 
    pStrSave->BeginUnit(_T("Piers"),1.0);
-   pStrSave->put_Property(_T("PierCount"),CComVariant(m_Piers.size()));
+   pStrSave->Property(_T("PierCount"), m_Piers.size());
    std::for_each(std::begin(m_Piers), std::end(m_Piers), [pStrSave,pProgress](auto* pPier) {pPier->Save(pStrSave, pProgress); });
    pStrSave->EndUnit();
 
    pStrSave->BeginUnit(_T("TemporarySupports"),1.0);
-   pStrSave->put_Property(_T("TemporarySupportCount"),CComVariant(m_TemporarySupports.size()));
+   pStrSave->Property(_T("TemporarySupportCount"), m_TemporarySupports.size());
    std::for_each(std::begin(m_TemporarySupports), std::end(m_TemporarySupports), [pStrSave, pProgress](auto* pTS) {pTS->Save(pStrSave, pProgress); });
    pStrSave->EndUnit();
 
@@ -1038,19 +943,18 @@ HRESULT CBridgeDescription2::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAF
    pStrSave->EndUnit();
 
    pStrSave->BeginUnit(_T("GirderGroups"),1.0);
-   pStrSave->put_Property(_T("GirderGroupCount"),CComVariant(m_GirderGroups.size()));
+   pStrSave->Property(_T("GirderGroupCount"), m_GirderGroups.size());
    std::for_each(std::begin(m_GirderGroups), std::end(m_GirderGroups), [pStrSave, pProgress](auto* pGroup) {pGroup->Save(pStrSave, pProgress); });
    pStrSave->EndUnit();
 
    // added in version 11
-   pStrSave->put_Property(_T("StructuralLongitudinalJoints"), CComVariant(HasStructuralLongitudinalJoints()));
+   pStrSave->Property(_T("StructuralLongitudinalJoints"), HasStructuralLongitudinalJoints());
    if (HasStructuralLongitudinalJoints())
    {
       m_LongitudinalJointConcrete.Save(pStrSave,pProgress);
    }
    
    pStrSave->EndUnit(); // BridgeDescription
-   return hr;
 }
 
 void CBridgeDescription2::SetGirderFamilyName(LPCTSTR strName)
@@ -4957,22 +4861,16 @@ void CBridgeDescription2::RemoveNegMomentRebar(PierIndexType removeRebarPierIdx)
    m_Deck.DeckRebarData.NegMomentRebar.erase(last, end);
 }
 
-HRESULT CBridgeDescription2::LoadOldBridgeDescription(Float64 version,IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CBridgeDescription2::LoadOldBridgeDescription(Float64 version,WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    // Input is in an old format (the format is PGSuper before version 3.0 when we added PGSplice)
    // Use the old bridge description object to load the data
    ATLASSERT( version < 7 );
    std::unique_ptr<CBridgeDescription> pBridgeDesc(std::make_unique<CBridgeDescription>());
-   HRESULT hr = pBridgeDesc->Load(version,pStrLoad,pProgress);
-   if ( FAILED(hr))
-   {
-      return hr;
-   }
+   pBridgeDesc->Load(version,pStrLoad,pProgress);
 
    // The data was loaded correctly, now convert the old data into the proper format for this class
    pBridgeDesc->SetBridgeData(this);
-
-   return S_OK;
 }
 
 void CBridgeDescription2::ClearGirderGroups()

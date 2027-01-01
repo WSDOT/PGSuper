@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <MathEx.h>
 #include <PGSuperTypes.h>
@@ -53,8 +55,8 @@ public:
    bool operator< (const CDeckPoint& rOther) const; // for sorting purposes
 
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    Float64 Station;   // station where this edge point is measured
    Float64 LeftEdge;  // + = left of measurement datum (even thought this is technically an offset, we are using absolute values to keep things simple for the user)

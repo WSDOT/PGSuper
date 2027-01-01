@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 
 namespace WBFL::Reporter { class Paragraph; }

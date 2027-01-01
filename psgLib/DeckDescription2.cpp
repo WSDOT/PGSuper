@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <System/InputRules.h>
 #include <PsgLib\DeckDescription2.h>
 #include <PsgLib\BridgeDescription2.h>
@@ -293,191 +293,118 @@ void CDeckDescription2::Validate(WBFL::System::ValidationReport& report) const
    }
 }
 
-HRESULT CDeckDescription2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CDeckDescription2::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("Deck"));
+   Float64 version = pStrLoad->GetVersion();
 
-  CHRException hr;
 
-   try
+   DeckType = (pgsTypes::SupportedDeckType)(int)WBFL::System::Read<Float64>(pStrLoad, _T("SlabType"));
+
+   TransverseConnectivity = (pgsTypes::AdjacentTransverseConnectivity)(int)WBFL::System::Read<Float64>(pStrLoad, _T("TransverseConnectivity"));
+
+   GrossDepth = WBFL::System::Read<Float64>(pStrLoad, _T("GrossDepth"));
+
+   IndexType nPoints = WBFL::System::ReadCount(pStrLoad, _T("DeckEdgePointCount"), WBFL::System::MaxCount);
+
+   if ( 0 < nPoints )
    {
-      hr = pStrLoad->BeginUnit(_T("Deck"));
-      Float64 version;
-      hr = pStrLoad->get_Version(&version);
-
-      CComVariant var;
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("SlabType"), &var );
-      DeckType = (pgsTypes::SupportedDeckType)(int)var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("TransverseConnectivity"), &var );
-      TransverseConnectivity = (pgsTypes::AdjacentTransverseConnectivity)(int)var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("GrossDepth"), &var );
-      GrossDepth = var.dblVal;
-
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequiredCount(pStrLoad, _T("DeckEdgePointCount"), &var);
-      IndexType nPoints = VARIANT2INDEX(var);
-
-      if ( 0 < nPoints )
+      pStrLoad->BeginUnit(_T("DeckEdgePoints"));
+      for ( IndexType i = 0;i < nPoints; i++ )
       {
-         pStrLoad->BeginUnit(_T("DeckEdgePoints"));
-         for ( IndexType i = 0;i < nPoints; i++ )
-         {
-            CDeckPoint point;
-            WBFL::Tools::ThrowIfLoadFailed(point.Load(pStrLoad,pProgress));
-            DeckEdgePoints.push_back(point);
-         }
-         pStrLoad->EndUnit();
+         CDeckPoint point;
+         point.Load(pStrLoad,pProgress);
+         DeckEdgePoints.push_back(point);
       }
-
-      if (version < 4)
-      {
-         // removed in version 4
-         var.Clear();
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("OverhangEdgeDepth"), &var);
-         OverhangEdgeDepth[pgsTypes::stLeft] = var.dblVal;
-         OverhangEdgeDepth[pgsTypes::stRight] = var.dblVal;
-
-         var.Clear();
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("OverhangTaperType"), &var);
-         OverhangTaper[pgsTypes::stLeft] = (pgsTypes::DeckOverhangTaper)(var.lVal);
-         OverhangTaper[pgsTypes::stRight] = (pgsTypes::DeckOverhangTaper)(var.lVal);
-      }
-      else
-      {
-         // added in version 4
-         var.Clear();
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("LeftOverhangEdgeDepth"), &var);
-         OverhangEdgeDepth[pgsTypes::stLeft] = var.dblVal;
-
-         var.Clear();
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("LeftOverhangTaperType"), &var);
-         OverhangTaper[pgsTypes::stLeft] = (pgsTypes::DeckOverhangTaper)(var.lVal);
-
-         var.Clear();
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("RightOverhangEdgeDepth"), &var);
-         OverhangEdgeDepth[pgsTypes::stRight] = var.dblVal;
-
-         var.Clear();
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("RightOverhangTaperType"), &var);
-         OverhangTaper[pgsTypes::stRight] = (pgsTypes::DeckOverhangTaper)(var.lVal);
-      }
-
-      // Fillet was moved to bridge in version 3. Save fillet here for bridge to get later
-      if (version < 3)
-      {
-         var.Clear();
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("Fillet"), &var );
-         m_LegacyFillet = var.dblVal;
-      }
-
-      if (1 < version)
-      {
-         var.Clear();
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("HaunchShape"),&var);
-         HaunchShape = (pgsTypes::HaunchShapeType)(var.lVal);
-      }
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("PanelDepth"),&var );
-      PanelDepth = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("PanelSupport"),&var );
-      PanelSupport = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("WearingSurfaceType"),&var);
-      WearingSurface = (pgsTypes::WearingSurfaceType)(var.lVal);
-
-      var.Clear();
-      var.vt = VT_BOOL;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("InputAsDepthAndDensity"),&var);
-      bInputAsDepthAndDensity = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if ( bInputAsDepthAndDensity )
-      {
-         var.Clear();
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("OverlayDepth"), &var );
-         OverlayDepth = var.dblVal;
-
-         var.Clear();
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("OverlayDensity"), &var );
-         OverlayDensity = var.dblVal;
-
-         Float64 g = WBFL::Units::System::GetGravitationalAcceleration();
-         OverlayWeight = OverlayDepth*OverlayDensity*g;
-      }
-      else
-      {
-         var.Clear();
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("OverlayWeight"),&var); // added in version 3.0
-         OverlayWeight = var.dblVal;
-      }
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("SacrificialDepth"), &var );
-      SacrificialDepth = var.dblVal;
-
-      // there was a bug in the PGSuper interface that allowed the sacrifical depth to
-      // be greater than the gross/cast depth of the slab. Obviously this is incorrect.
-      // If this is encountered in the input, fix it.
-      if ( DeckType != pgsTypes::sdtNone && GrossDepth <= SacrificialDepth )
-      {
-         SacrificialDepth = GrossDepth/2;
-      }
-
-      WBFL::Tools::ThrowIfLoadFailed(Concrete.Load(pStrLoad,pProgress));
-
-      pStrLoad->BeginUnit(_T("Condition"));
-      var.vt = VT_I4;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("ConditionFactorType"),&var);
-      Condition = (pgsTypes::ConditionFactorType)(var.lVal);
-
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("ConditionFactor"),&var);
-      ConditionFactor = var.dblVal;
-   
       pStrLoad->EndUnit();
-
-      WBFL::Tools::ThrowIfLoadFailed(DeckRebarData.Load(pStrLoad,pProgress));
-
-      // in some 2.1 Beta versions we stored deck edge points for NoDeck and CompositeOverlay decks
-      // these decks should have any points so clear them out right now.
-      if ( IsConstantWidthDeck(DeckType) )
-      {
-         DeckEdgePoints.clear();
-      }
-
-      hr = pStrLoad->EndUnit();
    }
-   catch (HRESULT)
+
+   if (version < 4)
    {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      // removed in version 4
+      const auto overhangEdgeDepthValue = WBFL::System::Read<Float64>(pStrLoad, _T("OverhangEdgeDepth"));
+      OverhangEdgeDepth[pgsTypes::stLeft] = overhangEdgeDepthValue;
+      OverhangEdgeDepth[pgsTypes::stRight] = overhangEdgeDepthValue;
+
+      const auto overhangTaperTypeValue = WBFL::System::Read<Int32>(pStrLoad, _T("OverhangTaperType"));
+      OverhangTaper[pgsTypes::stLeft] = (pgsTypes::DeckOverhangTaper)(overhangTaperTypeValue);
+      OverhangTaper[pgsTypes::stRight] = (pgsTypes::DeckOverhangTaper)(overhangTaperTypeValue);
    }
+   else
+   {
+      // added in version 4
+      OverhangEdgeDepth[pgsTypes::stLeft] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftOverhangEdgeDepth"));
+
+      OverhangTaper[pgsTypes::stLeft] = (pgsTypes::DeckOverhangTaper)(WBFL::System::Read<Int32>(pStrLoad, _T("LeftOverhangTaperType")));
+
+      OverhangEdgeDepth[pgsTypes::stRight] = WBFL::System::Read<Float64>(pStrLoad, _T("RightOverhangEdgeDepth"));
+
+      OverhangTaper[pgsTypes::stRight] = (pgsTypes::DeckOverhangTaper)(WBFL::System::Read<Int32>(pStrLoad, _T("RightOverhangTaperType")));
+   }
+
+   // Fillet was moved to bridge in version 3. Save fillet here for bridge to get later
+   if (version < 3)
+   {
+      m_LegacyFillet = WBFL::System::Read<Float64>(pStrLoad, _T("Fillet"));
+   }
+
+   if (1 < version)
+   {
+      HaunchShape = (pgsTypes::HaunchShapeType)(WBFL::System::Read<Int32>(pStrLoad, _T("HaunchShape")));
+   }
+
+   PanelDepth = WBFL::System::Read<Float64>(pStrLoad, _T("PanelDepth"));
+
+   PanelSupport = WBFL::System::Read<Float64>(pStrLoad, _T("PanelSupport"));
+
+   WearingSurface = (pgsTypes::WearingSurfaceType)(WBFL::System::Read<Int32>(pStrLoad, _T("WearingSurfaceType")));
+
+   bInputAsDepthAndDensity = WBFL::System::Read<bool>(pStrLoad, _T("InputAsDepthAndDensity"));
+
+   if ( bInputAsDepthAndDensity )
+   {
+      OverlayDepth = WBFL::System::Read<Float64>(pStrLoad, _T("OverlayDepth"));
+
+      OverlayDensity = WBFL::System::Read<Float64>(pStrLoad, _T("OverlayDensity"));
+
+      Float64 g = WBFL::Units::System::GetGravitationalAcceleration();
+      OverlayWeight = OverlayDepth*OverlayDensity*g;
+   }
+   else
+   {
+       // added in version 3.0
+      OverlayWeight = WBFL::System::Read<Float64>(pStrLoad, _T("OverlayWeight"));
+   }
+
+   SacrificialDepth = WBFL::System::Read<Float64>(pStrLoad, _T("SacrificialDepth"));
+
+   // there was a bug in the PGSuper interface that allowed the sacrifical depth to
+   // be greater than the gross/cast depth of the slab. Obviously this is incorrect.
+   // If this is encountered in the input, fix it.
+   if ( DeckType != pgsTypes::sdtNone && GrossDepth <= SacrificialDepth )
+   {
+      SacrificialDepth = GrossDepth/2;
+   }
+
+   Concrete.Load(pStrLoad,pProgress);
+
+   pStrLoad->BeginUnit(_T("Condition"));
+   Condition = (pgsTypes::ConditionFactorType)(WBFL::System::Read<Int32>(pStrLoad, _T("ConditionFactorType")));
+
+   ConditionFactor = WBFL::System::Read<Float64>(pStrLoad, _T("ConditionFactor"));
+
+   pStrLoad->EndUnit();
+
+   DeckRebarData.Load(pStrLoad,pProgress);
+
+   // in some 2.1 Beta versions we stored deck edge points for NoDeck and CompositeOverlay decks
+   // these decks should have any points so clear them out right now.
+   if ( IsConstantWidthDeck(DeckType) )
+   {
+      DeckEdgePoints.clear();
+   }
+
+   pStrLoad->EndUnit();
 
    // Not sure how this happened, but at least on regression test file (UserSelect.pgs) has negative
    // moment rebar data for a pier that doesn't exist. If it happened for that file, it is likely
@@ -487,21 +414,17 @@ HRESULT CDeckDescription2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPr
    g_NumPiers2 = m_pBridgeDesc->GetPierCount();
    std::vector<CDeckRebarData::NegMomentRebarData>::iterator new_end = std::remove_if(DeckRebarData.NegMomentRebar.begin(),DeckRebarData.NegMomentRebar.end(),MaxPierIdx2);
    DeckRebarData.NegMomentRebar.erase(new_end,DeckRebarData.NegMomentRebar.end());
-
-   return hr;
 }
 
-HRESULT CDeckDescription2::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CDeckDescription2::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("Deck"),4.0);
 
-   pStrSave->put_Property(_T("SlabType"),         CComVariant(DeckType));
-   pStrSave->put_Property(_T("TransverseConnectivity"), CComVariant(TransverseConnectivity)); // added for version 14.0
-   pStrSave->put_Property(_T("GrossDepth"),       CComVariant(GrossDepth));
+   pStrSave->Property(_T("SlabType"), DeckType);
+   pStrSave->Property(_T("TransverseConnectivity"), TransverseConnectivity); // added for version 14.0
+   pStrSave->Property(_T("GrossDepth"), GrossDepth);
 
-   pStrSave->put_Property(_T("DeckEdgePointCount"),CComVariant((long)DeckEdgePoints.size()));
+   pStrSave->Property(_T("DeckEdgePointCount"), (long)DeckEdgePoints.size());
 
    if ( 0 < DeckEdgePoints.size() )
    {
@@ -513,43 +436,41 @@ HRESULT CDeckDescription2::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFPr
       pStrSave->EndUnit();
    }
 
-   //pStrSave->put_Property(_T("OverhangEdgeDepth"),CComVariant(OverhangEdgeDepth)); // removed in version 4
-   //pStrSave->put_Property(_T("OverhangTaperType"),CComVariant(OverhangTaper)); // removed in version 4
-   pStrSave->put_Property(_T("LeftOverhangEdgeDepth"), CComVariant(OverhangEdgeDepth[pgsTypes::stLeft])); // added in version 4
-   pStrSave->put_Property(_T("LeftOverhangTaperType"), CComVariant(OverhangTaper[pgsTypes::stLeft])); // added in version 4
-   pStrSave->put_Property(_T("RightOverhangEdgeDepth"), CComVariant(OverhangEdgeDepth[pgsTypes::stRight])); // added in version 4
-   pStrSave->put_Property(_T("RightOverhangTaperType"), CComVariant(OverhangTaper[pgsTypes::stRight])); // added in version 4
+   //pStrSave->Property(_T("OverhangEdgeDepth"), OverhangEdgeDepth); // removed in version 4
+   //pStrSave->Property(_T("OverhangTaperType"), OverhangTaper); // removed in version 4
+   pStrSave->Property(_T("LeftOverhangEdgeDepth"), OverhangEdgeDepth[pgsTypes::stLeft]); // added in version 4
+   pStrSave->Property(_T("LeftOverhangTaperType"), OverhangTaper[pgsTypes::stLeft]); // added in version 4
+   pStrSave->Property(_T("RightOverhangEdgeDepth"), OverhangEdgeDepth[pgsTypes::stRight]); // added in version 4
+   pStrSave->Property(_T("RightOverhangTaperType"), OverhangTaper[pgsTypes::stRight]); // added in version 4
 
-   pStrSave->put_Property(_T("HaunchShape"),      CComVariant(HaunchShape));
-   pStrSave->put_Property(_T("PanelDepth"),       CComVariant(PanelDepth));
-   pStrSave->put_Property(_T("PanelSupport"),     CComVariant(PanelSupport));
-   pStrSave->put_Property(_T("WearingSurfaceType"), CComVariant(WearingSurface));
+   pStrSave->Property(_T("HaunchShape"), HaunchShape);
+   pStrSave->Property(_T("PanelDepth"), PanelDepth);
+   pStrSave->Property(_T("PanelSupport"), PanelSupport);
+   pStrSave->Property(_T("WearingSurfaceType"), WearingSurface);
 
-   pStrSave->put_Property(_T("InputAsDepthAndDensity"),CComVariant(bInputAsDepthAndDensity));
+   pStrSave->Property(_T("InputAsDepthAndDensity"), bInputAsDepthAndDensity);
    if ( bInputAsDepthAndDensity )
    {
-      pStrSave->put_Property(_T("OverlayDepth"),     CComVariant(OverlayDepth));
-      pStrSave->put_Property(_T("OverlayDensity"),   CComVariant(OverlayDensity));
+      pStrSave->Property(_T("OverlayDepth"), OverlayDepth);
+      pStrSave->Property(_T("OverlayDensity"), OverlayDensity);
    }
    else
    {
-      pStrSave->put_Property(_T("OverlayWeight"),CComVariant(OverlayWeight));
+      pStrSave->Property(_T("OverlayWeight"), OverlayWeight);
    }
 
-   pStrSave->put_Property(_T("SacrificialDepth"), CComVariant(SacrificialDepth));
+   pStrSave->Property(_T("SacrificialDepth"), SacrificialDepth);
 
    Concrete.Save(pStrSave,pProgress);
 
    pStrSave->BeginUnit(_T("Condition"),1.0);
-   pStrSave->put_Property(_T("ConditionFactorType"),CComVariant(Condition));
-   pStrSave->put_Property(_T("ConditionFactor"),CComVariant(ConditionFactor));
+   pStrSave->Property(_T("ConditionFactorType"), Condition);
+   pStrSave->Property(_T("ConditionFactor"), ConditionFactor);
    pStrSave->EndUnit(); // Condition
 
    DeckRebarData.Save(pStrSave,pProgress);
 
    pStrSave->EndUnit();
-
-   return hr;
 }
 
 

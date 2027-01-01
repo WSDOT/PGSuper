@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <System/InputRules.h>
 #include <PsgLib\ShearData.h>
 #include <LRFD\RebarPool.h>
@@ -143,19 +144,13 @@ bool CShearData::operator != (const CShearData& rOther) const
    return !operator==( rOther );
 }
 
-HRESULT CShearData::Load(WBFL::System::IStructuredLoad* pStrLoad)
+void CShearData::Load(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   USES_CONVERSION;
-
-   HRESULT hr = S_OK;
-
-   pStrLoad->BeginUnit(_T("ShearData"));  // named this for historical reasons
-   Float64 version = pStrLoad->GetVersion();
+   const Float64 version = WBFL::System::BeginRequiredUnit(pStrLoad, _T("ShearData"));  // named this for historical reasons
 
    if ( 5.0 <= version && version < 7)
    {
-      std::_tstring strRebarMaterial;
-      pStrLoad->Property(_T("RebarType"),&strRebarMaterial); // throw out old material string
+      (void)WBFL::System::Read<std::_tstring>(pStrLoad, _T("RebarType")); // throw out old material string
    }
 
    // These were data members prior to version 8. Now they are needed for conversion
@@ -173,22 +168,20 @@ HRESULT CShearData::Load(WBFL::System::IStructuredLoad* pStrLoad)
       }
       else
       {
-         Uint32 key;
-         pStrLoad->Property(_T("ConfinementBarSize"), &key );
-         legacy_ConfinementBarSize = WBFL::Materials::Rebar::Size(key);
+         legacy_ConfinementBarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("ConfinementBarSize")));
       }
 
-      pStrLoad->Property(_T("ConfinementZone"), &NumConfinementZones );
+      WBFL::System::Read(pStrLoad, _T("ConfinementZone"), &NumConfinementZones);
 
       if (3.0 < version)
       {
-         pStrLoad->Property(_T("DoStirrupsEngageDeck"), &bDoStirrupsEngageDeck );
+         WBFL::System::Read(pStrLoad, _T("DoStirrupsEngageDeck"), &bDoStirrupsEngageDeck);
       }
    }
 
    if (5.0 < version) // added in version 6.0
    {
-      pStrLoad->Property(_T("IsRoughenedSurface"), &bIsRoughenedSurface );
+      WBFL::System::Read(pStrLoad, _T("IsRoughenedSurface"), &bIsRoughenedSurface);
    }
 
    if ( version < 8 )
@@ -202,28 +195,26 @@ HRESULT CShearData::Load(WBFL::System::IStructuredLoad* pStrLoad)
       }
       else
       {
-         Int32 key;
-         pStrLoad->Property(_T("TopFlangeBarSize"), &key );
-         TopFlangeBarSize = WBFL::Materials::Rebar::Size(key);
+         TopFlangeBarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("TopFlangeBarSize")));
       }
 
-      pStrLoad->Property(_T("TopFlangeBarSpacing"), &TopFlangeBarSpacing );
+      if (2 < version) // added in version 3
+      {
+         WBFL::System::Read(pStrLoad, _T("TopFlangeBarSpacing"), &TopFlangeBarSpacing);
+      }
    }
 
    if ( 6 < version )
    {
-      Int32 key;
-      pStrLoad->Property(_T("ShearBarType"), &key );
-      ShearBarType = WBFL::Materials::Rebar::Type(key);
+      ShearBarType = WBFL::Materials::Rebar::Type(WBFL::System::Read<Int32>(pStrLoad, _T("ShearBarType")));
 
-      pStrLoad->Property(_T("ShearBarGrade"), &key );
-      ShearBarGrade = WBFL::Materials::Rebar::Grade(key);
+      ShearBarGrade = WBFL::Materials::Rebar::Grade(WBFL::System::Read<Int32>(pStrLoad, _T("ShearBarGrade")));
    }
 
    if ( 8 < version ) // added in version 9
    {
-      pStrLoad->Property(_T("AreZonesSymmetrical"), &bAreZonesSymmetrical );
-      pStrLoad->Property(_T("UsePrimaryForSplitting"), &bUsePrimaryForSplitting );
+      WBFL::System::Read(pStrLoad, _T("AreZonesSymmetrical"), &bAreZonesSymmetrical);
+      WBFL::System::Read(pStrLoad, _T("UsePrimaryForSplitting"), &bUsePrimaryForSplitting);
    }
 
    bool bConvertToVersion9 = (version < 9);
@@ -232,20 +223,12 @@ HRESULT CShearData::Load(WBFL::System::IStructuredLoad* pStrLoad)
    ShearZones.clear();
 
    Int32 zcnt;
-   hr = pStrLoad->Property(_T("ZoneCount"), &zcnt );
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   zcnt = static_cast<Int32>(WBFL::System::ReadCount(pStrLoad, _T("ZoneCount"), WBFL::System::MaxCount));
 
    for ( int i = 0; i < zcnt; i++ )
    {
       CShearZoneData zd;
-      hr = zd.Load(pStrLoad, bConvertToVersion9, legacy_ConfinementBarSize, NumConfinementZones, bDoStirrupsEngageDeck);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      zd.Load(pStrLoad, bConvertToVersion9, legacy_ConfinementBarSize, NumConfinementZones, bDoStirrupsEngageDeck);
 
       ShearZones.push_back( zd );
    }
@@ -290,20 +273,12 @@ HRESULT CShearData::Load(WBFL::System::IStructuredLoad* pStrLoad)
       // Horizontal interface shear zones
       HorizontalInterfaceZones.clear();
 
-      hr = pStrLoad->Property(_T("HorizZoneCount"), &zcnt );
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      zcnt = static_cast<Int32>(WBFL::System::ReadCount(pStrLoad, _T("HorizZoneCount"), WBFL::System::MaxCount));
 
       for ( int i = 0; i < zcnt; i++ )
       {
          CHorizontalInterfaceZoneData zd;
-         hr = zd.Load(pStrLoad);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         zd.Load(pStrLoad);
 
          HorizontalInterfaceZones.push_back( zd );
       }
@@ -331,30 +306,23 @@ HRESULT CShearData::Load(WBFL::System::IStructuredLoad* pStrLoad)
          }
       }
 
-      Int32 key;
-      pStrLoad->Property(_T("SplittingBarSize"), &key );
-      SplittingBarSize = WBFL::Materials::Rebar::Size(key);
+      SplittingBarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("SplittingBarSize")));
 
-      pStrLoad->Property(_T("SplittingBarSpacing"), &SplittingBarSpacing );
-      pStrLoad->Property(_T("SplittingZoneLength"), &SplittingZoneLength );
-      pStrLoad->Property(_T("nSplittingBars"), &nSplittingBars );
+      WBFL::System::Read(pStrLoad, _T("SplittingBarSpacing"), &SplittingBarSpacing);
+      WBFL::System::Read(pStrLoad, _T("SplittingZoneLength"), &SplittingZoneLength);
+      WBFL::System::Read(pStrLoad, _T("nSplittingBars"), &nSplittingBars);
 
-      pStrLoad->Property(_T("ConfinementBarSize"), &key );
-      ConfinementBarSize = WBFL::Materials::Rebar::Size(key);
+      ConfinementBarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("ConfinementBarSize")));
 
-      pStrLoad->Property(_T("ConfinementBarSpacing"), &ConfinementBarSpacing );
-      pStrLoad->Property(_T("ConfinementZoneLength"), &ConfinementZoneLength );
+      WBFL::System::Read(pStrLoad, _T("ConfinementBarSpacing"), &ConfinementBarSpacing);
+      WBFL::System::Read(pStrLoad, _T("ConfinementZoneLength"), &ConfinementZoneLength);
    }
 
    pStrLoad->EndUnit();
-
-   return hr;
 }
 
-HRESULT CShearData::Save(WBFL::System::IStructuredSave* pStrSave)
+void CShearData::Save(WBFL::System::IStructuredSave* pStrSave)
 {
-   HRESULT hr = S_OK;
-
 
    pStrSave->BeginUnit(_T("ShearData"),9.0);
 
@@ -372,11 +340,7 @@ HRESULT CShearData::Save(WBFL::System::IStructuredSave* pStrSave)
    for ( i = ShearZones.begin(); i != ShearZones.end(); i++ )
    {
       CShearZoneData& pd = *i;
-      hr = pd.Save(pStrSave);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pd.Save(pStrSave);
    }
 
    pStrSave->Property(_T("HorizZoneCount"), (Int32)HorizontalInterfaceZones.size() );
@@ -391,11 +355,7 @@ HRESULT CShearData::Save(WBFL::System::IStructuredSave* pStrSave)
 
       ATLASSERT(rd.ZoneNum == zoneIdx++);
 
-      hr = rd.Save( pStrSave);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      rd.Save( pStrSave);
    }
 
    pStrSave->Property(_T("SplittingBarSize"), (Uint32)SplittingBarSize );
@@ -408,8 +368,6 @@ HRESULT CShearData::Save(WBFL::System::IStructuredSave* pStrSave)
    pStrSave->Property(_T("ConfinementZoneLength"), ConfinementZoneLength );
 
    pStrSave->EndUnit();
-
-   return hr;
 }
 
 void CShearData::CopyGirderEntryData(const GirderLibraryEntry& rGird)
@@ -569,19 +527,13 @@ bool CShearData2::operator != (const CShearData2& rOther) const
    return !operator==(rOther);
 }
 
-HRESULT CShearData2::Load(WBFL::System::IStructuredLoad* pStrLoad)
+void CShearData2::Load(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   USES_CONVERSION;
-
-   HRESULT hr = S_OK;
-
-   pStrLoad->BeginUnit(_T("ShearData"));  // named this for historical reasons
-   Float64 version = pStrLoad->GetVersion();
+   const Float64 version = WBFL::System::BeginRequiredUnit(pStrLoad, _T("ShearData"));  // named this for historical reasons
 
    if (5.0 <= version && version < 7)
    {
-      std::_tstring strRebarMaterial;
-      pStrLoad->Property(_T("RebarType"), &strRebarMaterial); // throw out old material string
+      (void)WBFL::System::Read<std::_tstring>(pStrLoad, _T("RebarType")); // throw out old material string
    }
 
    // These were data members prior to version 8. Now they are needed for conversion
@@ -599,22 +551,20 @@ HRESULT CShearData2::Load(WBFL::System::IStructuredLoad* pStrLoad)
       }
       else
       {
-         Uint32 key;
-         pStrLoad->Property(_T("ConfinementBarSize"), &key);
-         legacy_ConfinementBarSize = WBFL::Materials::Rebar::Size(key);
+         legacy_ConfinementBarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("ConfinementBarSize")));
       }
 
-      pStrLoad->Property(_T("ConfinementZone"), &NumConfinementZones);
+      WBFL::System::Read(pStrLoad, _T("ConfinementZone"), &NumConfinementZones);
 
       if (3.0 < version)
       {
-         pStrLoad->Property(_T("DoStirrupsEngageDeck"), &bDoStirrupsEngageDeck);
+         WBFL::System::Read(pStrLoad, _T("DoStirrupsEngageDeck"), &bDoStirrupsEngageDeck);
       }
    }
 
    if (5.0 < version) // added in version 6.0
    {
-      pStrLoad->Property(_T("IsRoughenedSurface"), &bIsRoughenedSurface);
+      WBFL::System::Read(pStrLoad, _T("IsRoughenedSurface"), &bIsRoughenedSurface);
    }
 
    if (version < 8)
@@ -628,28 +578,26 @@ HRESULT CShearData2::Load(WBFL::System::IStructuredLoad* pStrLoad)
       }
       else
       {
-         Int32 key;
-         pStrLoad->Property(_T("TopFlangeBarSize"), &key);
-         TopFlangeBarSize = WBFL::Materials::Rebar::Size(key);
+         TopFlangeBarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("TopFlangeBarSize")));
       }
 
-      pStrLoad->Property(_T("TopFlangeBarSpacing"), &TopFlangeBarSpacing);
+      if (2 < version) // added in version 3
+      {
+         WBFL::System::Read(pStrLoad, _T("TopFlangeBarSpacing"), &TopFlangeBarSpacing);
+      }
    }
 
    if (6 < version)
    {
-      Int32 key;
-      pStrLoad->Property(_T("ShearBarType"), &key);
-      ShearBarType = WBFL::Materials::Rebar::Type(key);
+      ShearBarType = WBFL::Materials::Rebar::Type(WBFL::System::Read<Int32>(pStrLoad, _T("ShearBarType")));
 
-      pStrLoad->Property(_T("ShearBarGrade"), &key);
-      ShearBarGrade = WBFL::Materials::Rebar::Grade(key);
+      ShearBarGrade = WBFL::Materials::Rebar::Grade(WBFL::System::Read<Int32>(pStrLoad, _T("ShearBarGrade")));
    }
 
    if (8 < version) // added in version 9
    {
-      pStrLoad->Property(_T("AreZonesSymmetrical"), &bAreZonesSymmetrical);
-      pStrLoad->Property(_T("UsePrimaryForSplitting"), &bUsePrimaryForSplitting);
+      WBFL::System::Read(pStrLoad, _T("AreZonesSymmetrical"), &bAreZonesSymmetrical);
+      WBFL::System::Read(pStrLoad, _T("UsePrimaryForSplitting"), &bUsePrimaryForSplitting);
    }
 
    bool bConvertToVersion9 = (version < 9);
@@ -658,19 +606,12 @@ HRESULT CShearData2::Load(WBFL::System::IStructuredLoad* pStrLoad)
    ShearZones.clear();
 
    ZoneIndexType nZones;
-   if (!pStrLoad->Property(_T("ZoneCount"), &nZones))
-   {
-      return STRLOAD_E_INVALIDFORMAT;
-   }
+   nZones = WBFL::System::ReadCount(pStrLoad, _T("ZoneCount"), WBFL::System::MaxCount);
 
    for (ZoneIndexType zoneIdx = 0; zoneIdx < nZones; zoneIdx++)
    {
       CShearZoneData2 zd;
-      hr = zd.Load(pStrLoad, bConvertToVersion9, legacy_ConfinementBarSize, NumConfinementZones, bDoStirrupsEngageDeck);
-      if (FAILED(hr))
-      {
-         return hr;
-      }
+      zd.Load(pStrLoad, bConvertToVersion9, legacy_ConfinementBarSize, NumConfinementZones, bDoStirrupsEngageDeck);
 
       ShearZones.push_back(zd);
    }
@@ -715,19 +656,12 @@ HRESULT CShearData2::Load(WBFL::System::IStructuredLoad* pStrLoad)
       // Horizontal interface shear zones
       HorizontalInterfaceZones.clear();
 
-      if (!pStrLoad->Property(_T("HorizZoneCount"), &nZones))
-      {
-         return STRLOAD_E_INVALIDFORMAT;
-      }
+      nZones = WBFL::System::ReadCount(pStrLoad, _T("HorizZoneCount"), WBFL::System::MaxCount);
 
       for (ZoneIndexType zoneIdx = 0; zoneIdx < nZones; zoneIdx++)
       {
          CHorizontalInterfaceZoneData zd;
-         hr = zd.Load(pStrLoad);
-         if (FAILED(hr))
-         {
-            return hr;
-         }
+         zd.Load(pStrLoad);
 
          HorizontalInterfaceZones.push_back(zd);
       }
@@ -755,30 +689,23 @@ HRESULT CShearData2::Load(WBFL::System::IStructuredLoad* pStrLoad)
          }
       }
 
-      Int32 key;
-      pStrLoad->Property(_T("SplittingBarSize"), &key);
-      SplittingBarSize = WBFL::Materials::Rebar::Size(key);
+      SplittingBarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("SplittingBarSize")));
 
-      pStrLoad->Property(_T("SplittingBarSpacing"), &SplittingBarSpacing);
-      pStrLoad->Property(_T("SplittingZoneLength"), &SplittingZoneLength);
-      pStrLoad->Property(_T("nSplittingBars"), &nSplittingBars);
+      WBFL::System::Read(pStrLoad, _T("SplittingBarSpacing"), &SplittingBarSpacing);
+      WBFL::System::Read(pStrLoad, _T("SplittingZoneLength"), &SplittingZoneLength);
+      WBFL::System::Read(pStrLoad, _T("nSplittingBars"), &nSplittingBars);
 
-      pStrLoad->Property(_T("ConfinementBarSize"), &key);
-      ConfinementBarSize = WBFL::Materials::Rebar::Size(key);
+      ConfinementBarSize = WBFL::Materials::Rebar::Size(WBFL::System::Read<Int32>(pStrLoad, _T("ConfinementBarSize")));
 
-      pStrLoad->Property(_T("ConfinementBarSpacing"), &ConfinementBarSpacing);
-      pStrLoad->Property(_T("ConfinementZoneLength"), &ConfinementZoneLength);
+      WBFL::System::Read(pStrLoad, _T("ConfinementBarSpacing"), &ConfinementBarSpacing);
+      WBFL::System::Read(pStrLoad, _T("ConfinementZoneLength"), &ConfinementZoneLength);
    }
 
    pStrLoad->EndUnit();
-
-   return hr;
 }
 
-HRESULT CShearData2::Save(WBFL::System::IStructuredSave* pStrSave)
+void CShearData2::Save(WBFL::System::IStructuredSave* pStrSave)
 {
-   HRESULT hr = S_OK;
-
 
    pStrSave->BeginUnit(_T("ShearData"), 9.0);
 
@@ -800,11 +727,7 @@ HRESULT CShearData2::Save(WBFL::System::IStructuredSave* pStrSave)
    {
       CShearZoneData2& pd = *i;
       ATLASSERT(pd.ZoneNum == zoneIdx++);
-      hr = pd.Save(pStrSave);
-      if (FAILED(hr))
-      {
-         return hr;
-      }
+      pd.Save(pStrSave);
    }
 
    pStrSave->Property(_T("HorizZoneCount"), (Int32)HorizontalInterfaceZones.size());
@@ -817,11 +740,7 @@ HRESULT CShearData2::Save(WBFL::System::IStructuredSave* pStrSave)
    {
       CHorizontalInterfaceZoneData& rd = *ih;
       ATLASSERT(rd.ZoneNum == zoneIdx);
-      hr = rd.Save(pStrSave);
-      if (FAILED(hr))
-      {
-         return hr;
-      }
+      rd.Save(pStrSave);
    }
 
    pStrSave->Property(_T("SplittingBarSize"), (Uint32)SplittingBarSize);
@@ -834,8 +753,6 @@ HRESULT CShearData2::Save(WBFL::System::IStructuredSave* pStrSave)
    pStrSave->Property(_T("ConfinementZoneLength"), ConfinementZoneLength);
 
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
 void CShearData2::Validate(WBFL::System::ValidationReport& report) const

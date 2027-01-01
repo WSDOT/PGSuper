@@ -25,12 +25,12 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include <System/ValidationReport.h>
 #include "PsgLibLib.h"
 #include <PsgLib\Keys.h>
 
-struct IStructuredSave;
-struct IStructuredLoad;
 
 // namespace to contain user load enums
 struct PSGLIBCLASS UserLoads
@@ -150,8 +150,8 @@ public:
 
    CPointLoadData& operator=(const CPointLoadData& other) = default;
 
-   HRESULT Save(IStructuredSave* pSave);
-   HRESULT Load(IStructuredLoad* pSave);
+   void Save(WBFL::System::IStructuredSave* pSave);
+   void Load(WBFL::System::IStructuredLoad* pSave);
 
    /// Adds the errors in the load to the report. The message has the field, and the caller adds where it is.
    void Validate(WBFL::System::ValidationReport& report) const;

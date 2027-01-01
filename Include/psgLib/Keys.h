@@ -21,6 +21,8 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include "PGSuperTypes.h"
 #include <memory>
@@ -45,8 +47,8 @@ public:
    GroupIndexType   groupIndex = INVALID_INDEX;   // identifies a group of girders
    GirderIndexType  girderIndex = INVALID_INDEX;  // identifies a girder within a group
 
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 };
 
 // Key to identify a precast segment or a closure joint segment
@@ -66,8 +68,8 @@ public:
 
    SegmentIndexType segmentIndex = INVALID_INDEX; // identifies a segment within a girder
 
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 };
 
 using CClosureKey = CSegmentKey;
@@ -88,8 +90,8 @@ public:
    SpanIndexType    spanIndex = INVALID_INDEX;    // identifies a span
    GirderIndexType  girderIndex = INVALID_INDEX;  // identifies a girder in the span
 
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 };
 
 class PSGLIBCLASS CGirderTendonKey

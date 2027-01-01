@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib/PierData2.h>
 #include <psgLib/ConnectionLibraryEntry.h>
 #include <PsgLib/Helpers.h>
@@ -193,74 +193,44 @@ LPCTSTR CPierData::AsString(pgsTypes::BoundaryConditionType type)
    return _T("");
 }
 
-HRESULT CPierData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CPierData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    // Use this version of Load if you are directly loading an old version
    std::_tstring strUnitName(_T("PierDataDetails"));
-   HRESULT hr2 = pStrLoad->BeginUnit(strUnitName.c_str());
-
-   if ( FAILED(hr2) )
+   if ( !pStrLoad->BeginUnit(strUnitName.c_str()) )
    {
       strUnitName = _T("PierData");
-      hr2 = pStrLoad->BeginUnit(strUnitName.c_str());
+      WBFL::System::BeginRequiredUnit(pStrLoad, strUnitName.c_str());
    }
 
-   if ( FAILED(hr2) )
-      return STRLOAD_E_INVALIDFORMAT;
+   Float64 version = pStrLoad->GetVersion();
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Load(version,pStrLoad,pProgress,strUnitName);
 
-   if ( FAILED(Load(version,pStrLoad,pProgress,strUnitName)) )
-      return STRLOAD_E_INVALIDFORMAT;
-
-   if ( FAILED(pStrLoad->EndUnit()) )
-      return STRLOAD_E_INVALIDFORMAT;
-
-   return S_OK;
+   pStrLoad->EndUnit();
 }
 
-HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,const std::_tstring& strUnitName)
+void CPierData::Load(Float64 version,WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,const std::_tstring& strUnitName)
 {
    // Use this version of you've already started the "PierData" or "PierDataDetails" data block
    // This is done by the newer bridge description object
 
-   USES_CONVERSION;
-   HRESULT hr = S_OK;
 
    std::array<std::_tstring,2> strConnection;
 
    if ( version == 1.0 )
    {
-      CComVariant var;
-      var.vt = VT_R8;
 
-      if ( FAILED(pStrLoad->get_Property(_T("Station"),&var)) )
-         return STRLOAD_E_INVALIDFORMAT;
-      else
-         m_Station = var.dblVal;
+      m_Station = WBFL::System::Read<Float64>(pStrLoad, _T("Station"));
 
-      var.Clear();
-      var.vt = VT_I4;
-      if (FAILED(pStrLoad->get_Property(_T("Orientation"), &var )) )
-         return STRLOAD_E_INVALIDFORMAT;
-      else
-         Orientation = (PierOrientation)var.lVal;
-
-      var.vt = VT_R8;
-
-      if ( FAILED(pStrLoad->get_Property(_T("Angle"),&var)) )
-         return STRLOAD_E_INVALIDFORMAT;
-      else
-         Angle = var.dblVal;
+      Orientation = (PierOrientation)WBFL::System::Read<Int32>(pStrLoad, _T("Orientation"));
 
 
-      var.Clear();
-      var.vt = VT_BSTR;
-      if (FAILED(pStrLoad->get_Property(_T("Connection"), &var )) )
-         return STRLOAD_E_INVALIDFORMAT;
-      else
-         strConnection[pgsTypes::Back] = OLE2T(var.bstrVal);
+      Angle = WBFL::System::Read<Float64>(pStrLoad, _T("Angle"));
+
+
+      const auto connectionValue = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Connection"));
+      strConnection[pgsTypes::Back] = connectionValue;
 
       strConnection[pgsTypes::Ahead] = strConnection[pgsTypes::Back];
       m_ConnectionType  = pgsTypes::bctHinge;
@@ -282,7 +252,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
 
       default:
          ATLASSERT(false);
-         return STRLOAD_E_INVALIDFORMAT;
+         THROW_LOAD(InvalidFileFormat,pStrLoad);
       }
 
       if ( strUnitName == std::_tstring(_T("PierData")) )
@@ -301,7 +271,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
 
       auto pBroker = EAFGetBroker();
       GET_IFACE2(pBroker,ILibrary, pLib );
-      const ConnectionLibraryEntry* pConnEntry = WBFL::Tools::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Ahead].c_str()), strConnection[pgsTypes::Ahead].c_str());
+      const ConnectionLibraryEntry* pConnEntry = WBFL::System::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Ahead].c_str()), strConnection[pgsTypes::Ahead].c_str());
       m_GirderEndDistance[pgsTypes::Ahead]            = pConnEntry->GetGirderEndDistance();
       m_EndDistanceMeasurementType[pgsTypes::Ahead]   = pConnEntry->GetEndDistanceMeasurementType();
       m_GirderBearingOffset[pgsTypes::Ahead]          = pConnEntry->GetGirderBearingOffset();
@@ -313,7 +283,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
       m_DiaphragmLoadType[pgsTypes::Ahead]           = pConnEntry->GetDiaphragmLoadType();
       m_DiaphragmLoadLocation[pgsTypes::Ahead]       = pConnEntry->GetDiaphragmLoadLocation();
 
-      pConnEntry = WBFL::Tools::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Back].c_str()), strConnection[pgsTypes::Back].c_str());
+      pConnEntry = WBFL::System::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Back].c_str()), strConnection[pgsTypes::Back].c_str());
       m_GirderEndDistance[pgsTypes::Back]            = pConnEntry->GetGirderEndDistance();
       m_EndDistanceMeasurementType[pgsTypes::Back]   = pConnEntry->GetEndDistanceMeasurementType();
       m_GirderBearingOffset[pgsTypes::Back]          = pConnEntry->GetGirderBearingOffset();
@@ -328,29 +298,16 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
    else
    {
       // greater than version 1
-      CComVariant var;
-      var.vt = VT_R8;
-      if ( FAILED(pStrLoad->get_Property(_T("Station"),&var)) )
-         return STRLOAD_E_INVALIDFORMAT;
-      else
-         m_Station = var.dblVal;
+      m_Station = WBFL::System::Read<Float64>(pStrLoad, _T("Station"));
 
-      var.Clear();
-      var.vt = VT_BSTR;
-      if (FAILED(pStrLoad->get_Property(_T("Orientation"), &var )) )
-         return STRLOAD_E_INVALIDFORMAT;
-      else
-         m_strOrientation = OLE2T(var.bstrVal);
+      m_strOrientation = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Orientation"));
 
       if ( 4.0 <= version )
       {
-         var.Clear();
 
          if ( 6.0 <= version && version < 8 )
          {
-            var.vt = VT_R8;
-            if ( FAILED(pStrLoad->get_Property(_T("AlignmentOffset"),&var)))
-               return STRLOAD_E_INVALIDFORMAT;
+            (void)WBFL::System::Read<Float64>(pStrLoad, _T("AlignmentOffset"));
 //            else // removed in version 8
 //               m_AlignmentOffset = var.dblVal;
          }
@@ -361,70 +318,41 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
          pgsTypes::BoundaryConditionType back_conn_type, ahead_conn_type;
          if ( 5.0 <= version && version < 7.0 )
          {
-            var.vt = VT_BOOL;
-            if (FAILED(pStrLoad->get_Property(_T("UseSameConnectionOnBothSides"),&var)))
-               return STRLOAD_E_INVALIDFORMAT;
-            else
-               use_same_both = (var.boolVal == VARIANT_TRUE);
+            use_same_both = WBFL::System::Read<bool>(pStrLoad, _T("UseSameConnectionOnBothSides"));
          }
 
 
          if ( version < 9 )
          {
-            var.vt = VT_BSTR;
-            if (FAILED(pStrLoad->get_Property(_T("LeftConnection"), &var )) )
-               return STRLOAD_E_INVALIDFORMAT;
-            else
-               strConnection[pgsTypes::Back] = OLE2T(var.bstrVal);
+            strConnection[pgsTypes::Back] = WBFL::System::Read<std::_tstring>(pStrLoad, _T("LeftConnection"));
          }
 
          if ( version < 7.0 )
          {
-            var.Clear();
-            var.vt = VT_I4;
-            if ( FAILED(pStrLoad->get_Property(_T("LeftConnectionType"),&var)) )
-               return STRLOAD_E_INVALIDFORMAT;
-            else
-               back_conn_type = (pgsTypes::BoundaryConditionType)var.lVal;
+            back_conn_type = (pgsTypes::BoundaryConditionType)WBFL::System::Read<Int32>(pStrLoad, _T("LeftConnectionType"));
          }
 
          if ( version < 9 )
          {
-            var.Clear();
-            var.vt = VT_BSTR;
-            if (FAILED(pStrLoad->get_Property(_T("RightConnection"), &var )) )
-               return STRLOAD_E_INVALIDFORMAT;
+            const auto rightConnectionValue = WBFL::System::Read<std::_tstring>(pStrLoad, _T("RightConnection"));
+            if (!use_same_both)
+            {
+               strConnection[pgsTypes::Ahead] = rightConnectionValue;
+            }
             else
             {
-               if (!use_same_both)
-               {
-                  strConnection[pgsTypes::Ahead] = OLE2T(var.bstrVal);
-               }
-               else
-               {
-                  strConnection[pgsTypes::Ahead] = strConnection[pgsTypes::Back]; 
-               }
+               strConnection[pgsTypes::Ahead] = strConnection[pgsTypes::Back]; 
             }
          }
 
          if ( 7.0 <= version )
          {
             // After version 7.0, we have single definition for boundary conditions over pier
-            var.Clear();
-            var.vt = VT_I4;
-            if ( FAILED(pStrLoad->get_Property(_T("ConnectionType"),&var)) )
-               return STRLOAD_E_INVALIDFORMAT;
-            else
-               m_ConnectionType = (pgsTypes::BoundaryConditionType)var.lVal;
+            m_ConnectionType = (pgsTypes::BoundaryConditionType)WBFL::System::Read<Int32>(pStrLoad, _T("ConnectionType"));
          }
          else
          {
-            var.Clear();
-            var.vt = VT_I4;
-            if ( FAILED(pStrLoad->get_Property(_T("RightConnectionType"),&var)) )
-               return STRLOAD_E_INVALIDFORMAT;
-            else
-               ahead_conn_type = (pgsTypes::BoundaryConditionType)var.lVal;
+            ahead_conn_type = (pgsTypes::BoundaryConditionType)WBFL::System::Read<Int32>(pStrLoad, _T("RightConnectionType"));
 
             // Pre-version 7.0, we must resolve separate bc's for ahead and back
             // Tricky: this can be ambiguous
@@ -485,23 +413,13 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
       }
       else
       {
-         var.Clear();
-         var.vt = VT_BSTR;
-         if (FAILED(pStrLoad->get_Property(_T("Connection"), &var )) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else
-            strConnection[pgsTypes::Back] = OLE2T(var.bstrVal);
+         strConnection[pgsTypes::Back] = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Connection"));
 
          strConnection[pgsTypes::Ahead] = strConnection[pgsTypes::Back];
 
          if ( 3.0 <= version )
          {
-            var.Clear();
-            var.vt = VT_I4;
-            if ( FAILED(pStrLoad->get_Property(_T("ConnectionType"),&var)) )
-               return STRLOAD_E_INVALIDFORMAT;
-            else
-               m_ConnectionType = (pgsTypes::BoundaryConditionType)var.lVal;
+            m_ConnectionType = (pgsTypes::BoundaryConditionType)WBFL::System::Read<Int32>(pStrLoad, _T("ConnectionType"));
          }
       }
 
@@ -510,61 +428,26 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
          // added in version 9
          pStrLoad->BeginUnit(_T("Back"));
 
-         var.vt = VT_R8;
-         if ( FAILED( pStrLoad->get_Property(_T("GirderEndDistance"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else 
-            m_GirderEndDistance[pgsTypes::Back] = var.dblVal;
+         m_GirderEndDistance[pgsTypes::Back] = WBFL::System::Read<Float64>(pStrLoad, _T("GirderEndDistance"));
 
-         var.vt = VT_BSTR;
-         if ( FAILED(pStrLoad->get_Property(_T("EndDistanceMeasurementType"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else
-            m_EndDistanceMeasurementType[pgsTypes::Back] = ConnectionLibraryEntry::EndDistanceMeasurementTypeFromString(OLE2T(var.bstrVal));
+         m_EndDistanceMeasurementType[pgsTypes::Back] = ConnectionLibraryEntry::EndDistanceMeasurementTypeFromString(WBFL::System::Read<std::_tstring>(pStrLoad, _T("EndDistanceMeasurementType")).c_str());
 
-         var.vt = VT_R8;
-         if ( FAILED(pStrLoad->get_Property(_T("GirderBearingOffset"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else 
-            m_GirderBearingOffset[pgsTypes::Back] = var.dblVal;
+         m_GirderBearingOffset[pgsTypes::Back] = WBFL::System::Read<Float64>(pStrLoad, _T("GirderBearingOffset"));
 
-         var.vt = VT_BSTR;
-         if ( FAILED(pStrLoad->get_Property(_T("BearingOffsetMeasurementType"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else 
-            m_BearingOffsetMeasurementType[pgsTypes::Back] = ConnectionLibraryEntry::BearingOffsetMeasurementTypeFromString(OLE2T(var.bstrVal));
+         m_BearingOffsetMeasurementType[pgsTypes::Back] = ConnectionLibraryEntry::BearingOffsetMeasurementTypeFromString(WBFL::System::Read<std::_tstring>(pStrLoad, _T("BearingOffsetMeasurementType")).c_str());
 
-         var.vt = VT_R8;
-         if ( FAILED(pStrLoad->get_Property(_T("SupportWidth"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else
-            m_SupportWidth[pgsTypes::Back] = var.dblVal;
+         m_SupportWidth[pgsTypes::Back] = WBFL::System::Read<Float64>(pStrLoad, _T("SupportWidth"));
 
          pStrLoad->BeginUnit(_T("Diaphragm"));
-         var.vt = VT_R8;
-         if( FAILED(pStrLoad->get_Property(_T("DiaphragmWidth"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else
-            m_DiaphragmWidth[pgsTypes::Back] = var.dblVal;
+         m_DiaphragmWidth[pgsTypes::Back] = WBFL::System::Read<Float64>(pStrLoad, _T("DiaphragmWidth"));
 
-         if( FAILED(pStrLoad->get_Property(_T("DiaphragmHeight"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else
-            m_DiaphragmHeight[pgsTypes::Back] = var.dblVal;
+         m_DiaphragmHeight[pgsTypes::Back] = WBFL::System::Read<Float64>(pStrLoad, _T("DiaphragmHeight"));
 
 
-         var.vt = VT_BSTR;
-         hr = pStrLoad->get_Property(_T("DiaphragmLoadType"),&var);
-         if ( FAILED(hr) )
-         {
-            // there was a bug in version 2.8.2 that caused the DiaphragmLoadType to
-            // be omitted when it was set to "DontApply". If there is a problem loading
-            // the DiaphragmLoadType, assume it should be "DontApply"
-            var.bstrVal = T2BSTR(_T("DontApply"));
-            hr = S_OK;
-         }
-
-         std::_tstring tmp(OLE2T(var.bstrVal));
+         // there was a bug in version 2.8.2 that caused the DiaphragmLoadType to
+         // be omitted when it was set to "DontApply". If there is a problem loading
+         // the DiaphragmLoadType, assume it should be "DontApply"
+         std::_tstring tmp = WBFL::System::ReadOptional<std::_tstring>(pStrLoad, _T("DiaphragmLoadType")).value_or(_T("DontApply"));
          if (tmp==_T("ApplyAtBearingCenterline"))
          {
             m_DiaphragmLoadType[pgsTypes::Back] = ConnectionLibraryEntry::DiaphragmLoadType::ApplyAtBearingCenterline;
@@ -573,11 +456,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
          {
             m_DiaphragmLoadType[pgsTypes::Back] = ConnectionLibraryEntry::DiaphragmLoadType::ApplyAtSpecifiedLocation;
 
-            var.vt = VT_R8;
-            if ( FAILED(pStrLoad->get_Property(_T("DiaphragmLoadLocation"),&var)) )
-               return STRLOAD_E_INVALIDFORMAT;
-            else
-               m_DiaphragmLoadLocation[pgsTypes::Back] = var.dblVal;
+            m_DiaphragmLoadLocation[pgsTypes::Back] = WBFL::System::Read<Float64>(pStrLoad, _T("DiaphragmLoadLocation"));
          }
          else if (tmp==_T("DontApply"))
          {
@@ -585,7 +464,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
          }
          else
          {
-            return STRLOAD_E_INVALIDFORMAT;
+            THROW_LOAD(InvalidFileFormat,pStrLoad);
          }
 
          pStrLoad->EndUnit(); // Diaphragm
@@ -594,61 +473,26 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
          // added in version 9
          pStrLoad->BeginUnit(_T("Ahead"));
 
-         var.vt = VT_R8;
-         if ( FAILED( pStrLoad->get_Property(_T("GirderEndDistance"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else 
-            m_GirderEndDistance[pgsTypes::Ahead] = var.dblVal;
+         m_GirderEndDistance[pgsTypes::Ahead] = WBFL::System::Read<Float64>(pStrLoad, _T("GirderEndDistance"));
 
-         var.vt = VT_BSTR;
-         if ( FAILED(pStrLoad->get_Property(_T("EndDistanceMeasurementType"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else
-            m_EndDistanceMeasurementType[pgsTypes::Ahead] = ConnectionLibraryEntry::EndDistanceMeasurementTypeFromString(OLE2T(var.bstrVal));
+         m_EndDistanceMeasurementType[pgsTypes::Ahead] = ConnectionLibraryEntry::EndDistanceMeasurementTypeFromString(WBFL::System::Read<std::_tstring>(pStrLoad, _T("EndDistanceMeasurementType")).c_str());
 
-         var.vt = VT_R8;
-         if ( FAILED(pStrLoad->get_Property(_T("GirderBearingOffset"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else 
-            m_GirderBearingOffset[pgsTypes::Ahead] = var.dblVal;
+         m_GirderBearingOffset[pgsTypes::Ahead] = WBFL::System::Read<Float64>(pStrLoad, _T("GirderBearingOffset"));
 
-         var.vt = VT_BSTR;
-         if ( FAILED(pStrLoad->get_Property(_T("BearingOffsetMeasurementType"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else 
-            m_BearingOffsetMeasurementType[pgsTypes::Ahead] = ConnectionLibraryEntry::BearingOffsetMeasurementTypeFromString(OLE2T(var.bstrVal));
+         m_BearingOffsetMeasurementType[pgsTypes::Ahead] = ConnectionLibraryEntry::BearingOffsetMeasurementTypeFromString(WBFL::System::Read<std::_tstring>(pStrLoad, _T("BearingOffsetMeasurementType")).c_str());
 
-         var.vt = VT_R8;
-         if ( FAILED(pStrLoad->get_Property(_T("SupportWidth"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else
-            m_SupportWidth[pgsTypes::Ahead] = var.dblVal;
+         m_SupportWidth[pgsTypes::Ahead] = WBFL::System::Read<Float64>(pStrLoad, _T("SupportWidth"));
 
          pStrLoad->BeginUnit(_T("Diaphragm"));
-         var.vt = VT_R8;
-         if( FAILED(pStrLoad->get_Property(_T("DiaphragmWidth"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else
-            m_DiaphragmWidth[pgsTypes::Ahead] = var.dblVal;
+         m_DiaphragmWidth[pgsTypes::Ahead] = WBFL::System::Read<Float64>(pStrLoad, _T("DiaphragmWidth"));
 
-         if( FAILED(pStrLoad->get_Property(_T("DiaphragmHeight"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else
-            m_DiaphragmHeight[pgsTypes::Ahead] = var.dblVal;
+         m_DiaphragmHeight[pgsTypes::Ahead] = WBFL::System::Read<Float64>(pStrLoad, _T("DiaphragmHeight"));
 
 
-         var.vt = VT_BSTR;
-         hr = pStrLoad->get_Property(_T("DiaphragmLoadType"),&var);
-         if ( FAILED(hr) )
-         {
-            // there was a bug in version 2.8.2 that caused the DiaphragmLoadType to
-            // be omitted when it was set to "DontApply". If there is a problem loading
-            // the DiaphragmLoadType, assume it should be "DontApply"
-            var.bstrVal = T2BSTR(_T("DontApply"));
-            hr = S_OK;
-         }
-
-         tmp = OLE2T(var.bstrVal);
+         // there was a bug in version 2.8.2 that caused the DiaphragmLoadType to
+         // be omitted when it was set to "DontApply". If there is a problem loading
+         // the DiaphragmLoadType, assume it should be "DontApply"
+         tmp = WBFL::System::ReadOptional<std::_tstring>(pStrLoad, _T("DiaphragmLoadType")).value_or(_T("DontApply"));
          if (tmp==_T("ApplyAtBearingCenterline"))
          {
             m_DiaphragmLoadType[pgsTypes::Ahead] = ConnectionLibraryEntry::DiaphragmLoadType::ApplyAtBearingCenterline;
@@ -657,11 +501,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
          {
             m_DiaphragmLoadType[pgsTypes::Ahead] = ConnectionLibraryEntry::DiaphragmLoadType::ApplyAtSpecifiedLocation;
 
-            var.vt = VT_R8;
-            if ( FAILED(pStrLoad->get_Property(_T("DiaphragmLoadLocation"),&var)) )
-               return STRLOAD_E_INVALIDFORMAT;
-            else
-               m_DiaphragmLoadLocation[pgsTypes::Ahead] = var.dblVal;
+            m_DiaphragmLoadLocation[pgsTypes::Ahead] = WBFL::System::Read<Float64>(pStrLoad, _T("DiaphragmLoadLocation"));
          }
          else if (tmp==_T("DontApply"))
          {
@@ -669,7 +509,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
          }
          else
          {
-            return STRLOAD_E_INVALIDFORMAT;
+            THROW_LOAD(InvalidFileFormat,pStrLoad);
          }
 
          pStrLoad->EndUnit(); // Diaphragm
@@ -684,7 +524,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
 
          if ( m_pBridgeDesc == nullptr || m_pBridgeDesc && m_pPrevSpan )
          {
-            const ConnectionLibraryEntry* pConnEntry = WBFL::Tools::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Back].c_str()), strConnection[pgsTypes::Back].c_str());
+            const ConnectionLibraryEntry* pConnEntry = WBFL::System::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Back].c_str()), strConnection[pgsTypes::Back].c_str());
             m_GirderEndDistance[pgsTypes::Back]            = pConnEntry->GetGirderEndDistance();
             m_EndDistanceMeasurementType[pgsTypes::Back]   = pConnEntry->GetEndDistanceMeasurementType();
             m_GirderBearingOffset[pgsTypes::Back]          = pConnEntry->GetGirderBearingOffset();
@@ -705,7 +545,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
 
          if ( m_pBridgeDesc == nullptr || m_pBridgeDesc && m_pNextSpan )
          {
-            const ConnectionLibraryEntry* pConnEntry = WBFL::Tools::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Ahead].c_str()), strConnection[pgsTypes::Ahead].c_str());
+            const ConnectionLibraryEntry* pConnEntry = WBFL::System::RequireFound(pLib->GetConnectionEntry(strConnection[pgsTypes::Ahead].c_str()), strConnection[pgsTypes::Ahead].c_str());
             m_GirderEndDistance[pgsTypes::Ahead]            = pConnEntry->GetGirderEndDistance();
             m_EndDistanceMeasurementType[pgsTypes::Ahead]   = pConnEntry->GetEndDistanceMeasurementType();
             m_GirderBearingOffset[pgsTypes::Ahead]          = pConnEntry->GetGirderBearingOffset();
@@ -731,8 +571,7 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
          if ( m_pBridgeDesc->GetDistributionFactorMethod() == pgsTypes::DirectlyInput )
          {
             pStrLoad->BeginUnit(_T("LLDF"));
-            Float64 lldf_version;
-            pStrLoad->get_Version(&lldf_version);
+            Float64 lldf_version = pStrLoad->GetVersion();
 
             if ( lldf_version < 3 )
             {
@@ -742,83 +581,43 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
 
                if ( lldf_version < 2 )
                {
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gM_Interior"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
+                  const auto gM_InteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gM_Interior"));
 
-                  gM[pgsTypes::Interior][0] = var.dblVal;
-                  gM[pgsTypes::Interior][1] = var.dblVal;
+                  gM[pgsTypes::Interior][0] = gM_InteriorValue;
+                  gM[pgsTypes::Interior][1] = gM_InteriorValue;
 
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gM_Exterior"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
+                  const auto gM_ExteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gM_Exterior"));
 
-                  gM[pgsTypes::Exterior][0] = var.dblVal;
-                  gM[pgsTypes::Exterior][1] = var.dblVal;
+                  gM[pgsTypes::Exterior][0] = gM_ExteriorValue;
+                  gM[pgsTypes::Exterior][1] = gM_ExteriorValue;
 
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gR_Interior"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
+                  const auto gR_InteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gR_Interior"));
 
-                  gR[pgsTypes::Interior][0] = var.dblVal;
-                  gR[pgsTypes::Interior][1] = var.dblVal;
+                  gR[pgsTypes::Interior][0] = gR_InteriorValue;
+                  gR[pgsTypes::Interior][1] = gR_InteriorValue;
 
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gR_Exterior"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
+                  const auto gR_ExteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gR_Exterior"));
 
-                  gR[pgsTypes::Exterior][0] = var.dblVal;
-                  gR[pgsTypes::Exterior][1] = var.dblVal;
+                  gR[pgsTypes::Exterior][0] = gR_ExteriorValue;
+                  gR[pgsTypes::Exterior][1] = gR_ExteriorValue;
                }
                else
                {
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gM_Interior_Strength"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
+                  gM[pgsTypes::Interior][0] = WBFL::System::Read<Float64>(pStrLoad, _T("gM_Interior_Strength"));
 
-                  gM[pgsTypes::Interior][0] = var.dblVal;
+                  gM[pgsTypes::Exterior][0] = WBFL::System::Read<Float64>(pStrLoad, _T("gM_Exterior_Strength"));
 
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gM_Exterior_Strength"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
+                  gR[pgsTypes::Interior][0] = WBFL::System::Read<Float64>(pStrLoad, _T("gR_Interior_Strength"));
 
-                  gM[pgsTypes::Exterior][0] = var.dblVal;
+                  gR[pgsTypes::Exterior][0] = WBFL::System::Read<Float64>(pStrLoad, _T("gR_Exterior_Strength"));
 
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gR_Interior_Strength"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
+                  gM[pgsTypes::Interior][1] = WBFL::System::Read<Float64>(pStrLoad, _T("gM_Interior_Fatigue"));
 
-                  gR[pgsTypes::Interior][0] = var.dblVal;
+                  gM[pgsTypes::Exterior][1] = WBFL::System::Read<Float64>(pStrLoad, _T("gM_Exterior_Fatigue"));
 
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gR_Exterior_Strength"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
+                  gR[pgsTypes::Interior][1] = WBFL::System::Read<Float64>(pStrLoad, _T("gR_Interior_Fatigue"));
 
-                  gR[pgsTypes::Exterior][0] = var.dblVal;
-
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gM_Interior_Fatigue"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
-
-                  gM[pgsTypes::Interior][1] = var.dblVal;
-
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gM_Exterior_Fatigue"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
-
-                  gM[pgsTypes::Exterior][1] = var.dblVal;
-
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gR_Interior_Fatigue"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
-
-                  gR[pgsTypes::Interior][1] = var.dblVal;
-
-                  var.vt = VT_R8;
-                  if ( FAILED(pStrLoad->get_Property(_T("gR_Exterior_Fatigue"),&var)) )
-                     return STRLOAD_E_INVALIDFORMAT;
-
-                  gR[pgsTypes::Exterior][1] = var.dblVal;
+                  gR[pgsTypes::Exterior][1] = WBFL::System::Read<Float64>(pStrLoad, _T("gR_Exterior_Fatigue"));
                }
 
                // Move interior and exterior factors into first two slots in df vector. We will 
@@ -843,29 +642,22 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
             else
             {
                // distribution factors by girder
-               var.vt = VT_INDEX;
-               WBFL::Tools::ReadRequiredCount(pStrLoad, _T("nLLDFGirders"), &var);
-               IndexType ng = VARIANT2INDEX(var);
+               IndexType ng = WBFL::System::ReadCount(pStrLoad, _T("nLLDFGirders"), WBFL::System::MaxCount);
 
-               var.vt = VT_R8;
 
                for (IndexType ig=0; ig<ng; ig++)
                {
                   LLDF lldf;
 
-                  hr = pStrLoad->BeginUnit(_T("LLDF_Girder"));
+                  pStrLoad->BeginUnit(_T("LLDF_Girder"));
 
-                  WBFL::Tools::ReadRequired(pStrLoad, _T("gM_Strength"),&var);
-                  lldf.gM[0] = var.dblVal;
+                  lldf.gM[0] = WBFL::System::Read<Float64>(pStrLoad, _T("gM_Strength"));
 
-                  WBFL::Tools::ReadRequired(pStrLoad, _T("gR_Strength"),&var);
-                  lldf.gR[0] = var.dblVal;
+                  lldf.gR[0] = WBFL::System::Read<Float64>(pStrLoad, _T("gR_Strength"));
 
-                  WBFL::Tools::ReadRequired(pStrLoad, _T("gM_Fatigue"),&var);
-                  lldf.gM[1] = var.dblVal;
+                  lldf.gM[1] = WBFL::System::Read<Float64>(pStrLoad, _T("gM_Fatigue"));
 
-                  WBFL::Tools::ReadRequired(pStrLoad, _T("gR_Fatigue"),&var);
-                  lldf.gR[1] = var.dblVal;
+                  lldf.gR[1] = WBFL::System::Read<Float64>(pStrLoad, _T("gR_Fatigue"));
 
                   pStrLoad->EndUnit(); // LLDF
 
@@ -878,68 +670,60 @@ HRESULT CPierData::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_pt
 
          // link stuff added in version 5
          // RAB: 10/17/2008 - got rid of the link stuff... still need to read this attribute
-         var.Clear();
-         var.vt = VT_BOOL;
          bool bIsLinked;
-         if ( FAILED(pStrLoad->get_Property(_T("IsLinked"),&var)) )
-            return STRLOAD_E_INVALIDFORMAT;
-         else
-            bIsLinked = (var.boolVal == VARIANT_TRUE ? true : false);
+         bIsLinked = WBFL::System::Read<bool>(pStrLoad, _T("IsLinked"));
 
       }
    }
-
-   return hr;
 }
 
-HRESULT CPierData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CPierData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    ATLASSERT(false); // should never get here
-   HRESULT hr = S_OK;
 
    //pStrSave->BeginUnit(_T("PierDataDetails"),9.0);
 
-   //pStrSave->put_Property(_T("Station"),         CComVariant(m_Station) );
-   //pStrSave->put_Property(_T("Orientation"),     CComVariant( CComBSTR(m_strOrientation.c_str()) ) );
-   ////pStrSave->put_Property(_T("AlignmentOffset"), CComVariant( m_AlignmentOffset) ); // added in version 6, removed in version 8
-   ////pStrSave->put_Property(_T("LeftConnection"),  CComVariant( CComBSTR(m_Connection[pgsTypes::Back].c_str()) ) ); // removed in version 9
-   ////pStrSave->put_Property(_T("RightConnection"), CComVariant( CComBSTR(m_Connection[pgsTypes::Ahead].c_str()) ) ); // removed in version 9
-   //pStrSave->put_Property(_T("ConnectionType"),  CComVariant( m_ConnectionType ) ); // changed from left and right to a single value in version 7
+   //pStrSave->Property(_T("Station"), m_Station);
+   //pStrSave->Property(_T("Orientation"), m_strOrientation.c_str());
+   ////pStrSave->Property(_T("AlignmentOffset"), m_AlignmentOffset); // added in version 6, removed in version 8
+   ////pStrSave->Property(_T("LeftConnection"), m_Connection[pgsTypes::Back].c_str()); // removed in version 9
+   ////pStrSave->Property(_T("RightConnection"), m_Connection[pgsTypes::Ahead].c_str()); // removed in version 9
+   //pStrSave->Property(_T("ConnectionType"), m_ConnectionType); // changed from left and right to a single value in version 7
 
    //// added in version 9
    //pStrSave->BeginUnit(_T("Back"),1.0);
-   //pStrSave->put_Property(_T("GirderEndDistance"),CComVariant( m_GirderEndDistance[pgsTypes::Back] ) );
-   //pStrSave->put_Property(_T("EndDistanceMeasurementType"), CComVariant(ConnectionLibraryEntry::StringForEndDistanceMeasurementType(m_EndDistanceMeasurementType[pgsTypes::Back]).c_str()) );
-   //pStrSave->put_Property(_T("GirderBearingOffset"),CComVariant(m_GirderBearingOffset[pgsTypes::Back]));
-   //pStrSave->put_Property(_T("BearingOffsetMeasurementType"),CComVariant(ConnectionLibraryEntry::StringForBearingOffsetMeasurementType(m_BearingOffsetMeasurementType[pgsTypes::Back]).c_str()) );
-   //pStrSave->put_Property(_T("SupportWidth"),CComVariant(m_SupportWidth[pgsTypes::Back]));
+   //pStrSave->Property(_T("GirderEndDistance"), m_GirderEndDistance[pgsTypes::Back]);
+   //pStrSave->Property(_T("EndDistanceMeasurementType"), ConnectionLibraryEntry::StringForEndDistanceMeasurementType(m_EndDistanceMeasurementType[pgsTypes::Back]).c_str());
+   //pStrSave->Property(_T("GirderBearingOffset"), m_GirderBearingOffset[pgsTypes::Back]);
+   //pStrSave->Property(_T("BearingOffsetMeasurementType"), ConnectionLibraryEntry::StringForBearingOffsetMeasurementType(m_BearingOffsetMeasurementType[pgsTypes::Back]).c_str());
+   //pStrSave->Property(_T("SupportWidth"), m_SupportWidth[pgsTypes::Back]);
    //pStrSave->EndUnit();
 
    //// added in version 9
    //pStrSave->BeginUnit(_T("Ahead"),1.0);
-   //pStrSave->put_Property(_T("GirderEndDistance"),CComVariant( m_GirderEndDistance[pgsTypes::Ahead] ) );
-   //pStrSave->put_Property(_T("EndDistanceMeasurementType"), CComVariant(ConnectionLibraryEntry::StringForEndDistanceMeasurementType(m_EndDistanceMeasurementType[pgsTypes::Ahead]).c_str()) );
-   //pStrSave->put_Property(_T("GirderBearingOffset"),CComVariant(m_GirderBearingOffset[pgsTypes::Ahead]));
-   //pStrSave->put_Property(_T("BearingOffsetMeasurementType"),CComVariant(ConnectionLibraryEntry::StringForBearingOffsetMeasurementType(m_BearingOffsetMeasurementType[pgsTypes::Ahead]).c_str()) );
-   //pStrSave->put_Property(_T("SupportWidth"),CComVariant(m_SupportWidth[pgsTypes::Ahead]));
+   //pStrSave->Property(_T("GirderEndDistance"), m_GirderEndDistance[pgsTypes::Ahead]);
+   //pStrSave->Property(_T("EndDistanceMeasurementType"), ConnectionLibraryEntry::StringForEndDistanceMeasurementType(m_EndDistanceMeasurementType[pgsTypes::Ahead]).c_str());
+   //pStrSave->Property(_T("GirderBearingOffset"), m_GirderBearingOffset[pgsTypes::Ahead]);
+   //pStrSave->Property(_T("BearingOffsetMeasurementType"), ConnectionLibraryEntry::StringForBearingOffsetMeasurementType(m_BearingOffsetMeasurementType[pgsTypes::Ahead]).c_str());
+   //pStrSave->Property(_T("SupportWidth"), m_SupportWidth[pgsTypes::Ahead]);
    //pStrSave->EndUnit();
 
    //pStrSave->BeginUnit(_T("Diaphragm"),1.0);
-   //pStrSave->put_Property(_T("DiaphragmWidth"),  CComVariant(m_DiaphragmWidth));
-   //pStrSave->put_Property(_T("DiaphragmHeight"), CComVariant(m_DiaphragmHeight));
+   //pStrSave->Property(_T("DiaphragmWidth"), m_DiaphragmWidth);
+   //pStrSave->Property(_T("DiaphragmHeight"), m_DiaphragmHeight);
 
    //if (m_DiaphragmLoadType == ConnectionLibraryEntry::DiaphragmLoadType::ApplyAtBearingCenterline)
    //{
-   //   pStrSave->put_Property(_T("DiaphragmLoadType"),CComVariant(_T("ApplyAtBearingCenterline")));
+   //   pStrSave->Property(_T("DiaphragmLoadType"), _T("ApplyAtBearingCenterline"));
    //}
    //else if (m_DiaphragmLoadType == ConnectionLibraryEntry::DiaphragmLoadType::ApplyAtSpecifiedLocation)
    //{
-   //   pStrSave->put_Property(_T("DiaphragmLoadType"),CComVariant(_T("ApplyAtSpecifiedLocation")));
-   //   pStrSave->put_Property(_T("DiaphragmLoadLocation"),CComVariant(m_DiaphragmLoadLocation));
+   //   pStrSave->Property(_T("DiaphragmLoadType"), _T("ApplyAtSpecifiedLocation"));
+   //   pStrSave->Property(_T("DiaphragmLoadLocation"), m_DiaphragmLoadLocation);
    //}
    //else if (m_DiaphragmLoadType == ConnectionLibraryEntry::DiaphragmLoadType::DontApply)
    //{
-   //   pStrSave->put_Property(_T("DiaphragmLoadType"),CComVariant(_T("DontApply")));
+   //   pStrSave->Property(_T("DiaphragmLoadType"), _T("DontApply"));
    //}
    //else
    //{
@@ -953,17 +737,17 @@ HRESULT CPierData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> 
    //   pStrSave->BeginUnit(_T("LLDF"),3.0); // Version 3 went from interior/exterior to girder by girder
 
    //   GirderIndexType ngs = GetLldfGirderCount();
-   //   pStrSave->put_Property(_T("nLLDFGirders"),CComVariant(ngs));
+   //   pStrSave->Property(_T("nLLDFGirders"), ngs);
 
    //   for (GirderIndexType igs=0; igs<ngs; igs++)
    //   {
    //      pStrSave->BeginUnit(_T("LLDF_Girder"),1.0);
    //      LLDF& lldf = GetLLDF(igs);
 
-   //      pStrSave->put_Property(_T("gM_Strength"), CComVariant(lldf.gM[0]));
-   //      pStrSave->put_Property(_T("gR_Strength"), CComVariant(lldf.gR[0]));
-   //      pStrSave->put_Property(_T("gM_Fatigue"),  CComVariant(lldf.gM[1]));
-   //      pStrSave->put_Property(_T("gR_Fatigue"),  CComVariant(lldf.gR[1]));
+   //      pStrSave->Property(_T("gM_Strength"), lldf.gM[0]);
+   //      pStrSave->Property(_T("gR_Strength"), lldf.gR[0]);
+   //      pStrSave->Property(_T("gM_Fatigue"), lldf.gM[1]);
+   //      pStrSave->Property(_T("gR_Fatigue"), lldf.gR[1]);
    //      pStrSave->EndUnit(); // LLDF_Girder
    //   }
 
@@ -971,11 +755,9 @@ HRESULT CPierData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> 
    //}
 
    //// added in version 5 - RAB: 10/17/2008 - not linking any more
-   //pStrSave->put_Property(_T("IsLinked"),CComVariant(VARIANT_FALSE));
+   //pStrSave->Property(_T("IsLinked"), VARIANT_FALSE);
 
    //pStrSave->EndUnit();
-
-   return hr;
 }
 
 void CPierData::MakeCopy(const CPierData& rOther)

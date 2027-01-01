@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <System\ValidationReport.h>
 #include <PsgLib\HaulTruckLibraryEntry.h>
@@ -53,8 +55,8 @@ public:
    /// Adds the problems in this input to the report
    void Validate(WBFL::System::ValidationReport& report) const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    Float64 LeftReleasePoint, RightReleasePoint; // dist from left/right end of segment to support point at release (-1==END, -2==BRG)
    Float64 LeftStoragePoint, RightStoragePoint; // distance from left/right end of segment to storage support point (-1==BRG)

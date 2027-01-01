@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\GirderData.h>
 #include "BridgeDescription.h"
 #include <WbflAtlExt.h>
@@ -71,297 +71,241 @@ CBridgeDescription::~CBridgeDescription()
    Clear();
 }
 
-HRESULT CBridgeDescription::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CBridgeDescription::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    // Use this version of Load if you are directly loading an old version
 
-   HRESULT hr = pStrLoad->BeginUnit(_T("BridgeDescription"));
-   ATLASSERT(SUCCEEDED(hr));
+   const Float64 version = WBFL::System::BeginRequiredUnit(pStrLoad, _T("BridgeDescription"));
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
-
-   hr = Load(version,pStrLoad,pProgress);
+   Load(version,pStrLoad,pProgress);
    pStrLoad->EndUnit();
-
-   return S_OK;
 }
       
-HRESULT CBridgeDescription::Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CBridgeDescription::Load(Float64 version,WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    // Use this version of you've already started the "BridgeDescription" data block
    // This is done by the newer bridge description object
 
-   USES_CONVERSION;
 
    Clear();
 
-   CHRException hr;
 
-   try
+   m_strGirderFamilyName = WBFL::System::Read<std::_tstring>(pStrLoad, _T("GirderFamilyName"));
+
+   if ( version < 6 )
    {
-      CComVariant var;
-
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("GirderFamilyName"),&var);
-      m_strGirderFamilyName = OLE2T(var.bstrVal);
-
-      if ( version < 6 )
+      // in version 5 and earlier... GirderFamilyName was actually a beam factory name
+      // map the beam factory name to its actual girder family
+      if ( m_strGirderFamilyName == _T("Precast I-Beam") )
       {
-         // in version 5 and earlier... GirderFamilyName was actually a beam factory name
-         // map the beam factory name to its actual girder family
-         if ( m_strGirderFamilyName == _T("Precast I-Beam") )
-         {
-            m_strGirderFamilyName = _T("I-Beam");
-         }
-         else if ( m_strGirderFamilyName == _T("Nebraska NU Girder") )
-         {
-            m_strGirderFamilyName = _T("I-Beam");
-         }
-         else if ( m_strGirderFamilyName == _T("Precast U-Beam (WSDOT)") ||
-                   m_strGirderFamilyName == _T("Precast U-Beam (TXDOT)") )
-         {
-            m_strGirderFamilyName = _T("U-Beam");
-         }
-         else if ( m_strGirderFamilyName == _T("Double Tee (WSDOT)") ||
-                   m_strGirderFamilyName == _T("Double Tee (TxDOT)") )
-         {
-            m_strGirderFamilyName = _T("Double Tee");
-         }
+         m_strGirderFamilyName = _T("I-Beam");
       }
-
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("GirderOrientation"),&var);
-      m_GirderOrientation = (pgsTypes::GirderOrientationType)(var.lVal);
-
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("UseSameGirderForEntireBridge"),&var);
-      m_bSameGirderName = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if ( m_bSameGirderName )
+      else if ( m_strGirderFamilyName == _T("Nebraska NU Girder") )
       {
-         var.vt = VT_BSTR;
-         hr = pStrLoad->get_Property(_T("Girder"),&var);
-         m_strGirderName = OLE2T(var.bstrVal);
+         m_strGirderFamilyName = _T("I-Beam");
       }
-
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("UseSameNumberOfGirdersInAllSpans"),&var);
-      m_bSameNumberOfGirders = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if ( m_bSameNumberOfGirders )
+      else if ( m_strGirderFamilyName == _T("Precast U-Beam (WSDOT)") ||
+                m_strGirderFamilyName == _T("Precast U-Beam (TXDOT)") )
       {
-         var.vt = VT_INDEX;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("GirderCount"), &var);
-         m_nGirders = VARIANT2INDEX(var);
+         m_strGirderFamilyName = _T("U-Beam");
       }
-
-      if ( version < 2 )
+      else if ( m_strGirderFamilyName == _T("Double Tee (WSDOT)") ||
+                m_strGirderFamilyName == _T("Double Tee (TxDOT)") )
       {
-         hr = pStrLoad->get_Property(_T("UseSameGirderSpacingForEntireBridge"),&var);
-         bool bSameGirderSpacing = (var.boolVal == VARIANT_TRUE ? true : false);
-         if ( bSameGirderSpacing )
-            m_GirderSpacingType = pgsTypes::sbsUniform;
-         else
-            m_GirderSpacingType = pgsTypes::sbsGeneral;
+         m_strGirderFamilyName = _T("Double Tee");
       }
+   }
+
+   m_GirderOrientation = (pgsTypes::GirderOrientationType)(WBFL::System::Read<Int32>(pStrLoad, _T("GirderOrientation")));
+
+   m_bSameGirderName = WBFL::System::Read<bool>(pStrLoad, _T("UseSameGirderForEntireBridge"));
+
+   if ( m_bSameGirderName )
+   {
+      m_strGirderName = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Girder"));
+   }
+
+   m_bSameNumberOfGirders = WBFL::System::Read<bool>(pStrLoad, _T("UseSameNumberOfGirdersInAllSpans"));
+
+   if ( m_bSameNumberOfGirders )
+   {
+      m_nGirders = WBFL::System::ReadCount(pStrLoad, _T("GirderCount"), WBFL::System::MaxCount);
+   }
+
+   if ( version < 2 )
+   {
+      bool bSameGirderSpacing = WBFL::System::Read<bool>(pStrLoad, _T("UseSameGirderSpacingForEntireBridge"));
+      if ( bSameGirderSpacing )
+         m_GirderSpacingType = pgsTypes::sbsUniform;
       else
+         m_GirderSpacingType = pgsTypes::sbsGeneral;
+   }
+   else
+   {
+      m_GirderSpacingType = (pgsTypes::SupportedBeamSpacing)(WBFL::System::Read<Int32>(pStrLoad, _T("GirderSpacingType")));
+   }
+
+   if ( IsBridgeSpacing(m_GirderSpacingType) )
+   {
+      m_GirderSpacing = WBFL::System::Read<Float64>(pStrLoad, _T("GirderSpacing"));
+
+      m_MeasurementLocation = (pgsTypes::MeasurementLocation)(WBFL::System::Read<Int32>(pStrLoad, _T("MeasurementLocation")));
+
+      m_MeasurementType = (pgsTypes::MeasurementType)(WBFL::System::Read<Int32>(pStrLoad, _T("MeasurementType")));      
+
+      if ( 3 == version )
       {
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("GirderSpacingType"),&var);
-         m_GirderSpacingType = (pgsTypes::SupportedBeamSpacing)(var.lVal);
+         //added in version 3, removed in version 4, no longer used
+         // just load the value and keep going
+         (void)WBFL::System::Read<Int32>(pStrLoad, _T("WorkPointLocation"));
+         //m_WorkPointLocation = (pgsTypes::WorkPointLocation)(var.lVal);      
       }
-
-      if ( IsBridgeSpacing(m_GirderSpacingType) )
-      {
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("GirderSpacing"),&var);
-         m_GirderSpacing = var.dblVal;
-
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("MeasurementLocation"),&var);
-         m_MeasurementLocation = (pgsTypes::MeasurementLocation)(var.lVal);
-
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("MeasurementType"),&var);
-         m_MeasurementType = (pgsTypes::MeasurementType)(var.lVal);      
-
-         if ( 3 == version )
-         {
-            //added in version 3, removed in version 4, no longer used
-            // just load the value and keep going
-            var.vt = VT_I4;
-            hr = pStrLoad->get_Property(_T("WorkPointLocation"),&var);
-            //m_WorkPointLocation = (pgsTypes::WorkPointLocation)(var.lVal);      
-         }
-
-         if ( 4 <= version )
-         {
-            // added in version 4
-            var.vt = VT_I8;
-            hr = pStrLoad->get_Property(_T("RefGirder"),&var);
-            m_RefGirderIdx = (IndexType)var.llVal;
-
-            var.vt = VT_I4;
-            hr = pStrLoad->get_Property(_T("RefGirderOffsetType"),&var);
-            m_RefGirderOffsetType = (pgsTypes::OffsetMeasurementType)(var.lVal);
-
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("RefGirderOffset"),&var);
-            m_RefGirderOffset = var.dblVal;
-         }
-      }
-
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("LLDFMethod"),&var);
-      m_LLDFMethod = (pgsTypes::DistributionFactorMethod)(var.lVal);
 
       if ( 4 <= version )
       {
          // added in version 4
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("AlignmentOffset"),&var);
-         m_AlignmentOffset = var.dblVal;
+         m_RefGirderIdx = (IndexType)WBFL::System::Read<Int64>(pStrLoad, _T("RefGirder"));
+
+         m_RefGirderOffsetType = (pgsTypes::OffsetMeasurementType)(WBFL::System::Read<Int32>(pStrLoad, _T("RefGirderOffsetType")));
+
+         m_RefGirderOffset = WBFL::System::Read<Float64>(pStrLoad, _T("RefGirderOffset"));
       }
-
-      if ( 5 <= version )
-      {
-         // added in version 5
-         var.vt = VT_UI4;
-         hr = pStrLoad->get_Property(_T("SlabOffsetType"),&var);
-         m_SlabOffsetType = (pgsTypes::SlabOffsetType)(var.lVal);
-         if ( m_SlabOffsetType == pgsTypes::sotBridge )
-         {
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("SlabOffset"),&var);
-            m_SlabOffset = var.dblVal;
-         }
-      }
-
-      hr = pStrLoad->BeginUnit(_T("Piers"));
-      var.vt = VT_INDEX;
-      hr = WBFL::Tools::ReadCount(pStrLoad, _T("PierCount"), &var);
-      PierIndexType nPiers = VARIANT2INDEX(var);
-      PierIndexType pierIdx = 0;
-      // allocate, number, and associated all piers with bridge before loading
-      // this has to be done so that links can be restored property
-      for ( pierIdx = 0; pierIdx < nPiers; pierIdx++ )
-      {
-         CPierData* pPier = new CPierData;
-         pPier->SetBridgeDescription(this);
-         pPier->SetPierIndex(pierIdx);
-         m_Piers.push_back(pPier);
-      }
-      SpanIndexType nSpans = nPiers-1;
-      for ( SpanIndexType spanIdx = 0; spanIdx < nSpans; spanIdx++ )
-      {
-         CSpanData* pSpan = new CSpanData;
-         pSpan->SetBridgeDescription(this);
-         pSpan->SetSpanIndex(spanIdx);
-         m_Spans.push_back(pSpan);
-      }
-
-      RenumberSpans(); // numbers the spans, piers, and hooks up the pointers
-
-      // load each pier
-      for ( pierIdx = 0; pierIdx < nPiers; pierIdx++ )
-      {
-         CPierData* pPier = m_Piers[pierIdx];
-         hr = pPier->Load(pStrLoad,pProgress);
-      }
-      pStrLoad->EndUnit();
-
-      // load each span
-      pStrLoad->BeginUnit(_T("Spans"));
-      for ( SpanIndexType spanIdx = 0; spanIdx < nSpans; spanIdx++ )
-      {
-         CSpanData* pSpan = m_Spans[spanIdx];
-         hr = pSpan->Load(pStrLoad,pProgress);
-      }
-      pStrLoad->EndUnit();
-
-      // load the deck parameters... the slab offset has been added to this data block (at version 5)
-      // if the deck data block is older, the slab offset is for the entire bridge and it is read
-      // by the deck object. we pass pointers to the slab offset type and slab offset so that
-      // the deck can set them to the correct value. If the deck object is newer, these pointers
-      // are not altered.
-      hr = m_Deck.Load(pStrLoad,pProgress,&m_SlabOffsetType,&m_SlabOffset);
-
-      if ( version < 2 )
-      {
-         // when we loaded the version 1 data above, we didn't know if we had spread or adjacent beams
-         // looking at the deck type gives us that extra information
-         if ( m_Deck.DeckType == pgsTypes::sdtCompositeOverlay || m_Deck.DeckType == pgsTypes::sdtNone )
-         {
-            if (m_GirderSpacingType == pgsTypes::sbsUniform)
-            {
-               m_GirderSpacingType = pgsTypes::sbsUniformAdjacent;
-            }
-            else if (m_GirderSpacingType == pgsTypes::sbsGeneral)
-            {
-               m_GirderSpacingType = pgsTypes::sbsGeneralAdjacent;
-            }
-         }
-      }
-
-      Float64 railing_version;
-      hr = pStrLoad->BeginUnit(_T("LeftRailingSystem"));
-      pStrLoad->get_Version(&railing_version);
-      hr = m_LeftRailingSystem.Load(pStrLoad,pProgress);
-
-      if ( railing_version < 2 )
-      {
-         // if before version 2, it was assumed that the slab material was used
-         // for the railing system.
-         m_LeftRailingSystem.Concrete.Fc              = m_Deck.SlabFc;
-         m_LeftRailingSystem.Concrete.bUserEc         = m_Deck.SlabUserEc;
-         m_LeftRailingSystem.Concrete.Ec              = m_Deck.SlabEc;
-         m_LeftRailingSystem.Concrete.StrengthDensity = m_Deck.SlabStrengthDensity;
-         m_LeftRailingSystem.Concrete.WeightDensity   = m_Deck.SlabWeightDensity;
-         m_LeftRailingSystem.Concrete.EcK1            = m_Deck.SlabEcK1;
-         m_LeftRailingSystem.Concrete.EcK2            = m_Deck.SlabEcK2;
-         m_LeftRailingSystem.Concrete.CreepK1         = m_Deck.SlabCreepK1;
-         m_LeftRailingSystem.Concrete.CreepK2         = m_Deck.SlabCreepK2;
-         m_LeftRailingSystem.Concrete.ShrinkageK1     = m_Deck.SlabShrinkageK1;
-         m_LeftRailingSystem.Concrete.ShrinkageK2     = m_Deck.SlabShrinkageK2;
-      }
-
-      hr = pStrLoad->EndUnit();
-
-      hr = pStrLoad->BeginUnit(_T("RightRailingSystem"));
-      pStrLoad->get_Version(&railing_version);
-      hr = m_RightRailingSystem.Load(pStrLoad,pProgress);
-
-      if ( railing_version < 2 )
-      {
-         // if before version 2, it was assumed that the slab material was used
-         // for the railing system.
-         m_RightRailingSystem.Concrete.Fc              = m_Deck.SlabFc;
-         m_RightRailingSystem.Concrete.bUserEc         = m_Deck.SlabUserEc;
-         m_RightRailingSystem.Concrete.Ec              = m_Deck.SlabEc;
-         m_RightRailingSystem.Concrete.StrengthDensity = m_Deck.SlabStrengthDensity;
-         m_RightRailingSystem.Concrete.WeightDensity   = m_Deck.SlabWeightDensity;
-         m_RightRailingSystem.Concrete.EcK1            = m_Deck.SlabEcK1;
-         m_RightRailingSystem.Concrete.EcK2            = m_Deck.SlabEcK2;
-         m_RightRailingSystem.Concrete.CreepK1         = m_Deck.SlabCreepK1;
-         m_RightRailingSystem.Concrete.CreepK2         = m_Deck.SlabCreepK2;
-         m_RightRailingSystem.Concrete.ShrinkageK1     = m_Deck.SlabShrinkageK1;
-         m_RightRailingSystem.Concrete.ShrinkageK2     = m_Deck.SlabShrinkageK2;
-      }
-      hr = pStrLoad->EndUnit();
-
-      CopyDown(m_bSameNumberOfGirders, 
-               m_bSameGirderName, 
-               IsBridgeSpacing(m_GirderSpacingType),
-               m_SlabOffsetType == pgsTypes::sotBridge);
    }
-   catch (HRESULT)
+
+   m_LLDFMethod = (pgsTypes::DistributionFactorMethod)(WBFL::System::Read<Int32>(pStrLoad, _T("LLDFMethod")));
+
+   if ( 4 <= version )
    {
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      // added in version 4
+      m_AlignmentOffset = WBFL::System::Read<Float64>(pStrLoad, _T("AlignmentOffset"));
    }
+
+   if ( 5 <= version )
+   {
+      // added in version 5
+      m_SlabOffsetType = (pgsTypes::SlabOffsetType)(static_cast<Int32>(WBFL::System::Read<Uint32>(pStrLoad, _T("SlabOffsetType"))));
+      if ( m_SlabOffsetType == pgsTypes::sotBridge )
+      {
+         m_SlabOffset = WBFL::System::Read<Float64>(pStrLoad, _T("SlabOffset"));
+      }
+   }
+
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("Piers"));
+   PierIndexType nPiers = WBFL::System::ReadCount(pStrLoad, _T("PierCount"), WBFL::System::MaxCount);
+   PierIndexType pierIdx = 0;
+   // allocate, number, and associated all piers with bridge before loading
+   // this has to be done so that links can be restored property
+   for ( pierIdx = 0; pierIdx < nPiers; pierIdx++ )
+   {
+      CPierData* pPier = new CPierData;
+      pPier->SetBridgeDescription(this);
+      pPier->SetPierIndex(pierIdx);
+      m_Piers.push_back(pPier);
+   }
+   SpanIndexType nSpans = nPiers-1;
+   for ( SpanIndexType spanIdx = 0; spanIdx < nSpans; spanIdx++ )
+   {
+      CSpanData* pSpan = new CSpanData;
+      pSpan->SetBridgeDescription(this);
+      pSpan->SetSpanIndex(spanIdx);
+      m_Spans.push_back(pSpan);
+   }
+
+   RenumberSpans(); // numbers the spans, piers, and hooks up the pointers
+
+   // load each pier
+   for ( pierIdx = 0; pierIdx < nPiers; pierIdx++ )
+   {
+      CPierData* pPier = m_Piers[pierIdx];
+      pPier->Load(pStrLoad,pProgress);
+   }
+   pStrLoad->EndUnit();
+
+   // load each span
+   pStrLoad->BeginUnit(_T("Spans"));
+   for ( SpanIndexType spanIdx = 0; spanIdx < nSpans; spanIdx++ )
+   {
+      CSpanData* pSpan = m_Spans[spanIdx];
+      pSpan->Load(pStrLoad,pProgress);
+   }
+   pStrLoad->EndUnit();
+
+   // load the deck parameters... the slab offset has been added to this data block (at version 5)
+   // if the deck data block is older, the slab offset is for the entire bridge and it is read
+   // by the deck object. we pass pointers to the slab offset type and slab offset so that
+   // the deck can set them to the correct value. If the deck object is newer, these pointers
+   // are not altered.
+   m_Deck.Load(pStrLoad,pProgress,&m_SlabOffsetType,&m_SlabOffset);
+
+   if ( version < 2 )
+   {
+      // when we loaded the version 1 data above, we didn't know if we had spread or adjacent beams
+      // looking at the deck type gives us that extra information
+      if ( m_Deck.DeckType == pgsTypes::sdtCompositeOverlay || m_Deck.DeckType == pgsTypes::sdtNone )
+      {
+         if (m_GirderSpacingType == pgsTypes::sbsUniform)
+         {
+            m_GirderSpacingType = pgsTypes::sbsUniformAdjacent;
+         }
+         else if (m_GirderSpacingType == pgsTypes::sbsGeneral)
+         {
+            m_GirderSpacingType = pgsTypes::sbsGeneralAdjacent;
+         }
+      }
+   }
+
+   Float64 railing_version;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("LeftRailingSystem"));
+   railing_version = pStrLoad->GetVersion();
+   m_LeftRailingSystem.Load(pStrLoad,pProgress);
+
+   if ( railing_version < 2 )
+   {
+      // if before version 2, it was assumed that the slab material was used
+      // for the railing system.
+      m_LeftRailingSystem.Concrete.Fc              = m_Deck.SlabFc;
+      m_LeftRailingSystem.Concrete.bUserEc         = m_Deck.SlabUserEc;
+      m_LeftRailingSystem.Concrete.Ec              = m_Deck.SlabEc;
+      m_LeftRailingSystem.Concrete.StrengthDensity = m_Deck.SlabStrengthDensity;
+      m_LeftRailingSystem.Concrete.WeightDensity   = m_Deck.SlabWeightDensity;
+      m_LeftRailingSystem.Concrete.EcK1            = m_Deck.SlabEcK1;
+      m_LeftRailingSystem.Concrete.EcK2            = m_Deck.SlabEcK2;
+      m_LeftRailingSystem.Concrete.CreepK1         = m_Deck.SlabCreepK1;
+      m_LeftRailingSystem.Concrete.CreepK2         = m_Deck.SlabCreepK2;
+      m_LeftRailingSystem.Concrete.ShrinkageK1     = m_Deck.SlabShrinkageK1;
+      m_LeftRailingSystem.Concrete.ShrinkageK2     = m_Deck.SlabShrinkageK2;
+   }
+
+   pStrLoad->EndUnit();
+
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("RightRailingSystem"));
+   railing_version = pStrLoad->GetVersion();
+   m_RightRailingSystem.Load(pStrLoad,pProgress);
+
+   if ( railing_version < 2 )
+   {
+      // if before version 2, it was assumed that the slab material was used
+      // for the railing system.
+      m_RightRailingSystem.Concrete.Fc              = m_Deck.SlabFc;
+      m_RightRailingSystem.Concrete.bUserEc         = m_Deck.SlabUserEc;
+      m_RightRailingSystem.Concrete.Ec              = m_Deck.SlabEc;
+      m_RightRailingSystem.Concrete.StrengthDensity = m_Deck.SlabStrengthDensity;
+      m_RightRailingSystem.Concrete.WeightDensity   = m_Deck.SlabWeightDensity;
+      m_RightRailingSystem.Concrete.EcK1            = m_Deck.SlabEcK1;
+      m_RightRailingSystem.Concrete.EcK2            = m_Deck.SlabEcK2;
+      m_RightRailingSystem.Concrete.CreepK1         = m_Deck.SlabCreepK1;
+      m_RightRailingSystem.Concrete.CreepK2         = m_Deck.SlabCreepK2;
+      m_RightRailingSystem.Concrete.ShrinkageK1     = m_Deck.SlabShrinkageK1;
+      m_RightRailingSystem.Concrete.ShrinkageK2     = m_Deck.SlabShrinkageK2;
+   }
+   pStrLoad->EndUnit();
+
+   CopyDown(m_bSameNumberOfGirders, 
+            m_bSameGirderName, 
+            IsBridgeSpacing(m_GirderSpacingType),
+            m_SlabOffsetType == pgsTypes::sotBridge);
 
    PGS_ASSERT_VALID;
-   return hr;
 }
 
 void CBridgeDescription::MakeCopy(const CBridgeDescription& rOther)

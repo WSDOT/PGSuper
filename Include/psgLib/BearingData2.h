@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <System\ValidationReport.h>
 class CProjectAgentImp; // Only one privy to private conversion data
@@ -69,8 +71,8 @@ public:
    // Get net bearing height. Height from bottom of girder to bearing seat = Height - RecessHeight + SolePlateHeight
    Float64 GetNetBearingHeight() const;
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress) const;
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress) const;
 
    bool operator==(const CBearingData2& rOther) const; 
    bool operator!=(const CBearingData2& rOther) const;

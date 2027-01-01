@@ -21,6 +21,8 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <PsgLib\Keys.h>
 
@@ -57,8 +59,8 @@ public:
    void RemoveSegment(SegmentIDType segmentID);
    IndexType GetSegmentCount() const;
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
 protected:
    void MakeCopy(const CSegmentActivityBase& rOther);
@@ -66,8 +68,8 @@ protected:
    bool m_bEnabled;
 
    // called by load/save to give subclasses an opportunity to load/save data
-   virtual HRESULT LoadSubclassData(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-   virtual HRESULT SaveSubclassData(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   virtual void LoadSubclassData(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   virtual void SaveSubclassData(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    // Segments must be stored by ID because IDs are unique and they don't change
    // when the index of a segment changes
@@ -110,8 +112,8 @@ protected:
    void MakeCopy(const CConstructSegmentActivity& rOther);
    void MakeAssignment(const CConstructSegmentActivity& rOther);
 
-   virtual HRESULT LoadSubclassData(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress) override;
-   virtual HRESULT SaveSubclassData(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress) override;
+   virtual void LoadSubclassData(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress) override;
+   virtual void SaveSubclassData(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress) override;
 
    Float64 m_RelaxationTime;
    Float64 m_TotalCuringDuration;

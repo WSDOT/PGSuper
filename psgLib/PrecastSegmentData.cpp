@@ -21,12 +21,11 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib/PrecastSegmentData.h>
 #include <PsgLib/SplicedGirderData.h>
 #include <PsgLib/BridgeDescription2.h>
 #include <PsgLib/ClosureJointData.h>
-#include <WBFLTools/StructuredStorageComAdapter.h>
 #include <psgLib/GirderLibraryEntry.h>
 
 #include <System/InputRules.h>
@@ -1121,329 +1120,257 @@ bool CPrecastSegmentData::operator!=(const CPrecastSegmentData& rOther) const
    return !operator==(rOther);
 }
 
-HRESULT CPrecastSegmentData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CPrecastSegmentData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
-   CComVariant var;
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("PrecastSegment"));
+   Float64 version = pStrLoad->GetVersion();
 
-   try
+   m_SegmentID = WBFL::System::Read<IDType>(pStrLoad, _T("ID"));
+   ATLASSERT(m_SegmentID != INVALID_ID);
+   m_pGirder->GetGirderGroup()->GetBridgeDescription()->UpdateNextSegmentID(m_SegmentID);
+
+   SpanIndexType startSpanIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("StartSpan"));
+
+   SpanIndexType endSpanIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("EndSpan"));
+
+   if (2 < version)
    {
-      hr = pStrLoad->BeginUnit(_T("PrecastSegment"));
-      Float64 version;
-      pStrLoad->get_Version(&version);
+      // added in version 3
+      m_SlabOffset[pgsTypes::metStart] = WBFL::System::Read<Float64>(pStrLoad, _T("StartSlabOffset"));
 
-      var.vt = VT_ID;
-      hr = pStrLoad->get_Property(_T("ID"), &var);
-      m_SegmentID = VARIANT2ID(var);
-      ATLASSERT(m_SegmentID != INVALID_ID);
-      m_pGirder->GetGirderGroup()->GetBridgeDescription()->UpdateNextSegmentID(m_SegmentID);
-
-      var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("StartSpan"), &var);
-      SpanIndexType startSpanIdx = VARIANT2INDEX(var);
-
-      hr = pStrLoad->get_Property(_T("EndSpan"), &var);
-      SpanIndexType endSpanIdx = VARIANT2INDEX(var);
-
-      if (2 < version)
-      {
-         // added in version 3
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("StartSlabOffset"), &var);
-         m_SlabOffset[pgsTypes::metStart] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("EndSlabOffset"), &var);
-         m_SlabOffset[pgsTypes::metEnd] = var.dblVal;
-      }
-
-      if ( m_pGirder && m_pGirder->GetGirderGroup() && m_pGirder->GetGirderGroup()->GetBridgeDescription() )
-      {
-         // resolve references now
-         m_pSpanData[pgsTypes::metStart] = m_pGirder->GetGirderGroup()->GetBridgeDescription()->GetSpan(startSpanIdx);
-         m_pSpanData[pgsTypes::metEnd]   = m_pGirder->GetGirderGroup()->GetBridgeDescription()->GetSpan(endSpanIdx);
-
-         m_SpanIdx[pgsTypes::metStart] = INVALID_INDEX;
-         m_SpanIdx[pgsTypes::metEnd]   = INVALID_INDEX;
-      }
-      else
-      {
-         // resolve references later
-         m_pSpanData[pgsTypes::metStart] = nullptr;
-         m_pSpanData[pgsTypes::metEnd]   = nullptr;
-
-         m_SpanIdx[pgsTypes::metStart] = startSpanIdx;
-         m_SpanIdx[pgsTypes::metEnd]   = endSpanIdx;
-      }
-
-
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("SegmentVariation"),&var);
-      CString strVariationType(OLE2T(var.bstrVal));
-      if ( strVariationType == _T("None") )
-      {
-         m_VariationType = pgsTypes::svtNone;
-      }
-      else if (strVariationType == _T("Linear") || strVariationType == _T("Parabolic") ) 
-      {
-         m_VariationType = (strVariationType == _T("Linear") ? pgsTypes::svtLinear : pgsTypes::svtParabolic);
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("LeftPrismaticLength"),&var);
-         m_VariationLength[pgsTypes::sztLeftPrismatic] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("LeftPrismaticHeight"),&var);
-         m_VariationHeight[pgsTypes::sztLeftPrismatic] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("LeftPrismaticBottomFlangeDepth"),&var);
-         m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightPrismaticLength"),&var);
-         m_VariationLength[pgsTypes::sztRightPrismatic] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightPrismaticHeight"),&var);
-         m_VariationHeight[pgsTypes::sztRightPrismatic] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightPrismaticBottomFlangeDepth"),&var);
-         m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic] = var.dblVal;
-
-         var.vt = VT_BOOL;
-         hr = pStrLoad->get_Property(_T("VariableBottomFlangeDepthEnabled"),&var);
-         m_bVariableBottomFlangeDepthEnabled = (var.boolVal == VARIANT_TRUE ? true : false);
-      }
-      else if (strVariationType == _T("DoubleLinear") || strVariationType == _T("DoubleParabolic")) 
-      {
-         m_VariationType = (strVariationType == _T("DoubleLinear") ? pgsTypes::svtDoubleLinear : pgsTypes::svtDoubleParabolic);
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("LeftPrismaticLength"),&var);
-         m_VariationLength[pgsTypes::sztLeftPrismatic] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("LeftPrismaticHeight"),&var);
-         m_VariationHeight[pgsTypes::sztLeftPrismatic] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("LeftPrismaticBottomFlangeDepth"),&var);
-         m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("LeftTaperedLength"),&var);
-         m_VariationLength[pgsTypes::sztLeftTapered] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("LeftTaperedHeight"),&var);
-         m_VariationHeight[pgsTypes::sztLeftTapered] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("LeftTaperedBottomFlangeDepth"),&var);
-         m_VariationBottomFlangeDepth[pgsTypes::sztLeftTapered] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightTaperedLength"),&var);
-         m_VariationLength[pgsTypes::sztRightTapered] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightTaperedHeight"),&var);
-         m_VariationHeight[pgsTypes::sztRightTapered] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightTaperedBottomFlangeDepth"),&var);
-         m_VariationBottomFlangeDepth[pgsTypes::sztRightTapered] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightPrismaticLength"),&var);
-         m_VariationLength[pgsTypes::sztRightPrismatic] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightPrismaticHeight"),&var);
-         m_VariationHeight[pgsTypes::sztRightPrismatic] = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightPrismaticBottomFlangeDepth"),&var);
-         m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic] = var.dblVal;
-
-         var.vt = VT_BOOL;
-         hr = pStrLoad->get_Property(_T("VariableBottomFlangeDepthEnabled"),&var);
-         m_bVariableBottomFlangeDepthEnabled = (var.boolVal == VARIANT_TRUE ? true : false);
-      }
-      else if (strVariationType == _T("General")) 
-      {
-         ATLASSERT(false); // not implemented
-      }
-      else
-      {
-         // bad input
-         ATLASSERT(false); // bad input
-      }
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("LeftEndBlockLength"),&var);
-      EndBlockLength[pgsTypes::metStart] = var.dblVal;
-
-      hr = pStrLoad->get_Property(_T("LeftEndBlockTransition"),&var);
-      EndBlockTransitionLength[pgsTypes::metStart] = var.dblVal;
-
-      hr = pStrLoad->get_Property(_T("LeftEndBlockWidth"),&var);
-      EndBlockWidth[pgsTypes::metStart] = var.dblVal;
-
-      hr = pStrLoad->get_Property(_T("RightEndBlockLength"),&var);
-      EndBlockLength[pgsTypes::metEnd] = var.dblVal;
-
-      hr = pStrLoad->get_Property(_T("RightEndBlockTransition"),&var);
-      EndBlockTransitionLength[pgsTypes::metEnd] = var.dblVal;
-
-      hr = pStrLoad->get_Property(_T("RightEndBlockWidth"),&var);
-      EndBlockWidth[pgsTypes::metEnd] = var.dblVal;
-
-
-      Float64 strand_version;
-      hr = Strands.Load(pStrLoad,pProgress,&strand_version);
-      if (3 < version)
-      {
-         // added in version 4
-         hr = Tendons.Load(pStrLoad, pProgress);
-      }
-      hr = Material.Load(pStrLoad,pProgress);
-
-      CStructuredLoad load(pStrLoad);
-      hr = ShearData.Load(&load);
-
-      hr = LongitudinalRebarData.Load(pStrLoad,pProgress);
-      hr = HandlingData.Load(pStrLoad,pProgress);
-
-      if (1 < version)
-      {
-         // added in version 2
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("Precamber"), &var);
-         Precamber = var.dblVal;
-
-         hr = pStrLoad->BeginUnit(_T("TopFlangeThickening"));
-
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("Type"), &var);
-         TopFlangeThickeningType = (pgsTypes::TopFlangeThickeningType)var.lVal;
-
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("Value"), &var);
-         TopFlangeThickening = var.dblVal;
-
-         hr = pStrLoad->EndUnit(); // TopFlangeThickening
-      }
-
-      if (4 < version)
-      {
-         m_vHaunchDepths.clear();
-         pStrLoad->BeginUnit(_T("HaunchDepthsPerSegment"));
-
-         var.vt = VT_INDEX;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("nValues"), &var);
-         IndexType nvals = VARIANT2INDEX(var);
-         var.vt = VT_R8;
-         for (IndexType iv = 0; iv < nvals; iv++)
-         {
-            hr = pStrLoad->get_Property(_T("HaunchDepthVal"),&var);
-            m_vHaunchDepths.push_back(var.dblVal);
-         }
-
-         pStrLoad->EndUnit(); // HaunchDepthsPerSegment
-      }
-
-      if (5 < version)
-      {
-         // added in version 6
-         hr = pStrLoad->BeginUnit(_T("WebThickening"));
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("Width"), &var);
-         WebThickeningWidth = var.dblVal;
-         hr = pStrLoad->get_Property(_T("Length"), &var);
-         WebThickeningLength = var.dblVal;
-         hr = pStrLoad->get_Property(_T("TransitionLength"), &var);
-         WebThickeningTransitionLength = var.dblVal;
-         hr = pStrLoad->EndUnit(); // WebThickening
-      }
-
-      hr = pStrLoad->EndUnit(); // PrecastSegment
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      m_SlabOffset[pgsTypes::metEnd] = WBFL::System::Read<Float64>(pStrLoad, _T("EndSlabOffset"));
    }
 
-   return S_OK;
-      
+   if ( m_pGirder && m_pGirder->GetGirderGroup() && m_pGirder->GetGirderGroup()->GetBridgeDescription() )
+   {
+      // resolve references now
+      m_pSpanData[pgsTypes::metStart] = m_pGirder->GetGirderGroup()->GetBridgeDescription()->GetSpan(startSpanIdx);
+      m_pSpanData[pgsTypes::metEnd]   = m_pGirder->GetGirderGroup()->GetBridgeDescription()->GetSpan(endSpanIdx);
+
+      m_SpanIdx[pgsTypes::metStart] = INVALID_INDEX;
+      m_SpanIdx[pgsTypes::metEnd]   = INVALID_INDEX;
+   }
+   else
+   {
+      // resolve references later
+      m_pSpanData[pgsTypes::metStart] = nullptr;
+      m_pSpanData[pgsTypes::metEnd]   = nullptr;
+
+      m_SpanIdx[pgsTypes::metStart] = startSpanIdx;
+      m_SpanIdx[pgsTypes::metEnd]   = endSpanIdx;
+   }
+
+
+   CString strVariationType(WBFL::System::Read<std::_tstring>(pStrLoad, _T("SegmentVariation")).c_str());
+   if ( strVariationType == _T("None") )
+   {
+      m_VariationType = pgsTypes::svtNone;
+   }
+   else if (strVariationType == _T("Linear") || strVariationType == _T("Parabolic") ) 
+   {
+      m_VariationType = (strVariationType == _T("Linear") ? pgsTypes::svtLinear : pgsTypes::svtParabolic);
+      m_VariationLength[pgsTypes::sztLeftPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftPrismaticLength"));
+
+      m_VariationHeight[pgsTypes::sztLeftPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftPrismaticHeight"));
+
+      m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftPrismaticBottomFlangeDepth"));
+
+      m_VariationLength[pgsTypes::sztRightPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("RightPrismaticLength"));
+
+      m_VariationHeight[pgsTypes::sztRightPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("RightPrismaticHeight"));
+
+      m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("RightPrismaticBottomFlangeDepth"));
+
+      m_bVariableBottomFlangeDepthEnabled = WBFL::System::Read<bool>(pStrLoad, _T("VariableBottomFlangeDepthEnabled"));
+   }
+   else if (strVariationType == _T("DoubleLinear") || strVariationType == _T("DoubleParabolic")) 
+   {
+      m_VariationType = (strVariationType == _T("DoubleLinear") ? pgsTypes::svtDoubleLinear : pgsTypes::svtDoubleParabolic);
+      m_VariationLength[pgsTypes::sztLeftPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftPrismaticLength"));
+
+      m_VariationHeight[pgsTypes::sztLeftPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftPrismaticHeight"));
+
+      m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftPrismaticBottomFlangeDepth"));
+
+      m_VariationLength[pgsTypes::sztLeftTapered] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftTaperedLength"));
+
+      m_VariationHeight[pgsTypes::sztLeftTapered] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftTaperedHeight"));
+
+      m_VariationBottomFlangeDepth[pgsTypes::sztLeftTapered] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftTaperedBottomFlangeDepth"));
+
+      m_VariationLength[pgsTypes::sztRightTapered] = WBFL::System::Read<Float64>(pStrLoad, _T("RightTaperedLength"));
+
+      m_VariationHeight[pgsTypes::sztRightTapered] = WBFL::System::Read<Float64>(pStrLoad, _T("RightTaperedHeight"));
+
+      m_VariationBottomFlangeDepth[pgsTypes::sztRightTapered] = WBFL::System::Read<Float64>(pStrLoad, _T("RightTaperedBottomFlangeDepth"));
+
+      m_VariationLength[pgsTypes::sztRightPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("RightPrismaticLength"));
+
+      m_VariationHeight[pgsTypes::sztRightPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("RightPrismaticHeight"));
+
+      m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic] = WBFL::System::Read<Float64>(pStrLoad, _T("RightPrismaticBottomFlangeDepth"));
+
+      m_bVariableBottomFlangeDepthEnabled = WBFL::System::Read<bool>(pStrLoad, _T("VariableBottomFlangeDepthEnabled"));
+   }
+   else if (strVariationType == _T("General")) 
+   {
+      ATLASSERT(false); // not implemented
+   }
+   else
+   {
+      // bad input
+      ATLASSERT(false); // bad input
+   }
+
+   EndBlockLength[pgsTypes::metStart] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftEndBlockLength"));
+
+   EndBlockTransitionLength[pgsTypes::metStart] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftEndBlockTransition"));
+
+   EndBlockWidth[pgsTypes::metStart] = WBFL::System::Read<Float64>(pStrLoad, _T("LeftEndBlockWidth"));
+
+   EndBlockLength[pgsTypes::metEnd] = WBFL::System::Read<Float64>(pStrLoad, _T("RightEndBlockLength"));
+
+   EndBlockTransitionLength[pgsTypes::metEnd] = WBFL::System::Read<Float64>(pStrLoad, _T("RightEndBlockTransition"));
+
+   EndBlockWidth[pgsTypes::metEnd] = WBFL::System::Read<Float64>(pStrLoad, _T("RightEndBlockWidth"));
+
+
+   Float64 strand_version;
+   Strands.Load(pStrLoad,pProgress,&strand_version);
+   if (3 < version)
+   {
+      // added in version 4
+      Tendons.Load(pStrLoad, pProgress);
+   }
+   Material.Load(pStrLoad,pProgress);
+
+   ShearData.Load(pStrLoad);
+
+   LongitudinalRebarData.Load(pStrLoad,pProgress);
+   HandlingData.Load(pStrLoad,pProgress);
+
+   if (1 < version)
+   {
+      // added in version 2
+      Precamber = WBFL::System::Read<Float64>(pStrLoad, _T("Precamber"));
+
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("TopFlangeThickening"));
+
+      TopFlangeThickeningType = (pgsTypes::TopFlangeThickeningType)WBFL::System::Read<Int32>(pStrLoad, _T("Type"));
+
+      TopFlangeThickening = WBFL::System::Read<Float64>(pStrLoad, _T("Value"));
+
+      pStrLoad->EndUnit(); // TopFlangeThickening
+   }
+
+   if (4 < version)
+   {
+      m_vHaunchDepths.clear();
+      pStrLoad->BeginUnit(_T("HaunchDepthsPerSegment"));
+
+      IndexType nvals = WBFL::System::ReadCount(pStrLoad, _T("nValues"), WBFL::System::MaxCount);
+      for (IndexType iv = 0; iv < nvals; iv++)
+      {
+         m_vHaunchDepths.push_back(WBFL::System::Read<Float64>(pStrLoad, _T("HaunchDepthVal")));
+      }
+
+      pStrLoad->EndUnit(); // HaunchDepthsPerSegment
+   }
+
+   if (5 < version)
+   {
+      // added in version 6
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("WebThickening"));
+      WebThickeningWidth = WBFL::System::Read<Float64>(pStrLoad, _T("Width"));
+      WebThickeningLength = WBFL::System::Read<Float64>(pStrLoad, _T("Length"));
+      WebThickeningTransitionLength = WBFL::System::Read<Float64>(pStrLoad, _T("TransitionLength"));
+      pStrLoad->EndUnit(); // WebThickening
+   }
+
+   pStrLoad->EndUnit(); // PrecastSegment
 }
 
-HRESULT CPrecastSegmentData::Save(IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress)
+void CPrecastSegmentData::Save(WBFL::System::IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("PrecastSegment"), 6.0);
 
-   pStrSave->put_Property(_T("ID"), CComVariant(m_SegmentID));
+   pStrSave->Property(_T("ID"), m_SegmentID);
 
-   pStrSave->put_Property(_T("StartSpan"), CComVariant(m_pSpanData[pgsTypes::metStart]->GetIndex()));
-   pStrSave->put_Property(_T("EndSpan"), CComVariant(m_pSpanData[pgsTypes::metEnd]->GetIndex()));
+   pStrSave->Property(_T("StartSpan"), m_pSpanData[pgsTypes::metStart]->GetIndex());
+   pStrSave->Property(_T("EndSpan"), m_pSpanData[pgsTypes::metEnd]->GetIndex());
 
    // added in version 3
-   pStrSave->put_Property(_T("StartSlabOffset"), CComVariant(m_SlabOffset[pgsTypes::metStart]));
-   pStrSave->put_Property(_T("EndSlabOffset"), CComVariant(m_SlabOffset[pgsTypes::metEnd]));
+   pStrSave->Property(_T("StartSlabOffset"), m_SlabOffset[pgsTypes::metStart]);
+   pStrSave->Property(_T("EndSlabOffset"), m_SlabOffset[pgsTypes::metEnd]);
 
    switch(m_VariationType)
    {
    case pgsTypes::svtNone:
-      pStrSave->put_Property(_T("SegmentVariation"),CComVariant(_T("None")));
+      pStrSave->Property(_T("SegmentVariation"), _T("None"));
       break;
 
    case pgsTypes::svtLinear:
-      pStrSave->put_Property(_T("SegmentVariation"),CComVariant(_T("Linear")));
-      pStrSave->put_Property(_T("LeftPrismaticLength"),CComVariant(m_VariationLength[pgsTypes::sztLeftPrismatic]));
-      pStrSave->put_Property(_T("LeftPrismaticHeight"),CComVariant(m_VariationHeight[pgsTypes::sztLeftPrismatic]));
-      pStrSave->put_Property(_T("LeftPrismaticBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic]));
-      pStrSave->put_Property(_T("RightPrismaticLength"),CComVariant(m_VariationLength[pgsTypes::sztRightPrismatic]));
-      pStrSave->put_Property(_T("RightPrismaticHeight"),CComVariant(m_VariationHeight[pgsTypes::sztRightPrismatic]));
-      pStrSave->put_Property(_T("RightPrismaticBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic]));
-      pStrSave->put_Property(_T("VariableBottomFlangeDepthEnabled"),CComVariant(m_bVariableBottomFlangeDepthEnabled));
+      pStrSave->Property(_T("SegmentVariation"), _T("Linear"));
+      pStrSave->Property(_T("LeftPrismaticLength"), m_VariationLength[pgsTypes::sztLeftPrismatic]);
+      pStrSave->Property(_T("LeftPrismaticHeight"), m_VariationHeight[pgsTypes::sztLeftPrismatic]);
+      pStrSave->Property(_T("LeftPrismaticBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic]);
+      pStrSave->Property(_T("RightPrismaticLength"), m_VariationLength[pgsTypes::sztRightPrismatic]);
+      pStrSave->Property(_T("RightPrismaticHeight"), m_VariationHeight[pgsTypes::sztRightPrismatic]);
+      pStrSave->Property(_T("RightPrismaticBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic]);
+      pStrSave->Property(_T("VariableBottomFlangeDepthEnabled"), m_bVariableBottomFlangeDepthEnabled);
       break;
 
    case pgsTypes::svtParabolic:
-      pStrSave->put_Property(_T("SegmentVariation"),CComVariant(_T("Parabolic")));
-      pStrSave->put_Property(_T("LeftPrismaticLength"),CComVariant(m_VariationLength[pgsTypes::sztLeftPrismatic]));
-      pStrSave->put_Property(_T("LeftPrismaticHeight"),CComVariant(m_VariationHeight[pgsTypes::sztLeftPrismatic]));
-      pStrSave->put_Property(_T("LeftPrismaticBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic]));
-      pStrSave->put_Property(_T("RightPrismaticLength"),CComVariant(m_VariationLength[pgsTypes::sztRightPrismatic]));
-      pStrSave->put_Property(_T("RightPrismaticHeight"),CComVariant(m_VariationHeight[pgsTypes::sztRightPrismatic]));
-      pStrSave->put_Property(_T("RightPrismaticBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic]));
-      pStrSave->put_Property(_T("VariableBottomFlangeDepthEnabled"),CComVariant(m_bVariableBottomFlangeDepthEnabled));
+      pStrSave->Property(_T("SegmentVariation"), _T("Parabolic"));
+      pStrSave->Property(_T("LeftPrismaticLength"), m_VariationLength[pgsTypes::sztLeftPrismatic]);
+      pStrSave->Property(_T("LeftPrismaticHeight"), m_VariationHeight[pgsTypes::sztLeftPrismatic]);
+      pStrSave->Property(_T("LeftPrismaticBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic]);
+      pStrSave->Property(_T("RightPrismaticLength"), m_VariationLength[pgsTypes::sztRightPrismatic]);
+      pStrSave->Property(_T("RightPrismaticHeight"), m_VariationHeight[pgsTypes::sztRightPrismatic]);
+      pStrSave->Property(_T("RightPrismaticBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic]);
+      pStrSave->Property(_T("VariableBottomFlangeDepthEnabled"), m_bVariableBottomFlangeDepthEnabled);
       break;
 
    case pgsTypes::svtDoubleLinear:
-      pStrSave->put_Property(_T("SegmentVariation"),CComVariant(_T("DoubleLinear")));
-      pStrSave->put_Property(_T("LeftPrismaticLength"),CComVariant(m_VariationLength[pgsTypes::sztLeftPrismatic]));
-      pStrSave->put_Property(_T("LeftPrismaticHeight"),CComVariant(m_VariationHeight[pgsTypes::sztLeftPrismatic]));
-      pStrSave->put_Property(_T("LeftPrismaticBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic]));
+      pStrSave->Property(_T("SegmentVariation"), _T("DoubleLinear"));
+      pStrSave->Property(_T("LeftPrismaticLength"), m_VariationLength[pgsTypes::sztLeftPrismatic]);
+      pStrSave->Property(_T("LeftPrismaticHeight"), m_VariationHeight[pgsTypes::sztLeftPrismatic]);
+      pStrSave->Property(_T("LeftPrismaticBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic]);
 
-      pStrSave->put_Property(_T("LeftTaperedLength"),CComVariant(m_VariationLength[pgsTypes::sztLeftTapered]));
-      pStrSave->put_Property(_T("LeftTaperedHeight"),CComVariant(m_VariationHeight[pgsTypes::sztLeftTapered]));
-      pStrSave->put_Property(_T("LeftTaperedBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztLeftTapered]));
+      pStrSave->Property(_T("LeftTaperedLength"), m_VariationLength[pgsTypes::sztLeftTapered]);
+      pStrSave->Property(_T("LeftTaperedHeight"), m_VariationHeight[pgsTypes::sztLeftTapered]);
+      pStrSave->Property(_T("LeftTaperedBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztLeftTapered]);
 
-      pStrSave->put_Property(_T("RightTaperedLength"),CComVariant(m_VariationLength[pgsTypes::sztRightTapered]));
-      pStrSave->put_Property(_T("RightTaperedHeight"),CComVariant(m_VariationHeight[pgsTypes::sztRightTapered]));
-      pStrSave->put_Property(_T("RightTaperedBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztRightTapered]));
+      pStrSave->Property(_T("RightTaperedLength"), m_VariationLength[pgsTypes::sztRightTapered]);
+      pStrSave->Property(_T("RightTaperedHeight"), m_VariationHeight[pgsTypes::sztRightTapered]);
+      pStrSave->Property(_T("RightTaperedBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztRightTapered]);
 
-      pStrSave->put_Property(_T("RightPrismaticLength"),CComVariant(m_VariationLength[pgsTypes::sztRightPrismatic]));
-      pStrSave->put_Property(_T("RightPrismaticHeight"),CComVariant(m_VariationHeight[pgsTypes::sztRightPrismatic]));
-      pStrSave->put_Property(_T("RightPrismaticBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic]));
+      pStrSave->Property(_T("RightPrismaticLength"), m_VariationLength[pgsTypes::sztRightPrismatic]);
+      pStrSave->Property(_T("RightPrismaticHeight"), m_VariationHeight[pgsTypes::sztRightPrismatic]);
+      pStrSave->Property(_T("RightPrismaticBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic]);
 
-      pStrSave->put_Property(_T("VariableBottomFlangeDepthEnabled"),CComVariant(m_bVariableBottomFlangeDepthEnabled));
+      pStrSave->Property(_T("VariableBottomFlangeDepthEnabled"), m_bVariableBottomFlangeDepthEnabled);
       break;
 
    case pgsTypes::svtDoubleParabolic:
-      pStrSave->put_Property(_T("SegmentVariation"),CComVariant(_T("DoubleParabolic")));
-      pStrSave->put_Property(_T("LeftPrismaticLength"),CComVariant(m_VariationLength[pgsTypes::sztLeftPrismatic]));
-      pStrSave->put_Property(_T("LeftPrismaticHeight"),CComVariant(m_VariationHeight[pgsTypes::sztLeftPrismatic]));
-      pStrSave->put_Property(_T("LeftPrismaticBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic]));
+      pStrSave->Property(_T("SegmentVariation"), _T("DoubleParabolic"));
+      pStrSave->Property(_T("LeftPrismaticLength"), m_VariationLength[pgsTypes::sztLeftPrismatic]);
+      pStrSave->Property(_T("LeftPrismaticHeight"), m_VariationHeight[pgsTypes::sztLeftPrismatic]);
+      pStrSave->Property(_T("LeftPrismaticBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztLeftPrismatic]);
 
-      pStrSave->put_Property(_T("LeftTaperedLength"),CComVariant(m_VariationLength[pgsTypes::sztLeftTapered]));
-      pStrSave->put_Property(_T("LeftTaperedHeight"),CComVariant(m_VariationHeight[pgsTypes::sztLeftTapered]));
-      pStrSave->put_Property(_T("LeftTaperedBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztLeftTapered]));
+      pStrSave->Property(_T("LeftTaperedLength"), m_VariationLength[pgsTypes::sztLeftTapered]);
+      pStrSave->Property(_T("LeftTaperedHeight"), m_VariationHeight[pgsTypes::sztLeftTapered]);
+      pStrSave->Property(_T("LeftTaperedBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztLeftTapered]);
 
-      pStrSave->put_Property(_T("RightTaperedLength"),CComVariant(m_VariationLength[pgsTypes::sztRightTapered]));
-      pStrSave->put_Property(_T("RightTaperedHeight"),CComVariant(m_VariationHeight[pgsTypes::sztRightTapered]));
-      pStrSave->put_Property(_T("RightTaperedBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztRightTapered]));
+      pStrSave->Property(_T("RightTaperedLength"), m_VariationLength[pgsTypes::sztRightTapered]);
+      pStrSave->Property(_T("RightTaperedHeight"), m_VariationHeight[pgsTypes::sztRightTapered]);
+      pStrSave->Property(_T("RightTaperedBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztRightTapered]);
 
-      pStrSave->put_Property(_T("RightPrismaticLength"),CComVariant(m_VariationLength[pgsTypes::sztRightPrismatic]));
-      pStrSave->put_Property(_T("RightPrismaticHeight"),CComVariant(m_VariationHeight[pgsTypes::sztRightPrismatic]));
-      pStrSave->put_Property(_T("RightPrismaticBottomFlangeDepth"),CComVariant(m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic]));
+      pStrSave->Property(_T("RightPrismaticLength"), m_VariationLength[pgsTypes::sztRightPrismatic]);
+      pStrSave->Property(_T("RightPrismaticHeight"), m_VariationHeight[pgsTypes::sztRightPrismatic]);
+      pStrSave->Property(_T("RightPrismaticBottomFlangeDepth"), m_VariationBottomFlangeDepth[pgsTypes::sztRightPrismatic]);
 
-      pStrSave->put_Property(_T("VariableBottomFlangeDepthEnabled"),CComVariant(m_bVariableBottomFlangeDepthEnabled));
+      pStrSave->Property(_T("VariableBottomFlangeDepthEnabled"), m_bVariableBottomFlangeDepthEnabled);
       break;
 
    //case CPrecastSegmentData::General:
@@ -1455,52 +1382,49 @@ HRESULT CPrecastSegmentData::Save(IStructuredSave* pStrSave, std::shared_ptr<IEA
       break;
    }
 
-   pStrSave->put_Property(_T("LeftEndBlockLength"),CComVariant(EndBlockLength[pgsTypes::metStart]));
-   pStrSave->put_Property(_T("LeftEndBlockTransition"),CComVariant(EndBlockTransitionLength[pgsTypes::metStart]));
-   pStrSave->put_Property(_T("LeftEndBlockWidth"),CComVariant(EndBlockWidth[pgsTypes::metStart]));
+   pStrSave->Property(_T("LeftEndBlockLength"), EndBlockLength[pgsTypes::metStart]);
+   pStrSave->Property(_T("LeftEndBlockTransition"), EndBlockTransitionLength[pgsTypes::metStart]);
+   pStrSave->Property(_T("LeftEndBlockWidth"), EndBlockWidth[pgsTypes::metStart]);
 
-   pStrSave->put_Property(_T("RightEndBlockLength"),CComVariant(EndBlockLength[pgsTypes::metEnd]));
-   pStrSave->put_Property(_T("RightEndBlockTransition"),CComVariant(EndBlockTransitionLength[pgsTypes::metEnd]));
-   pStrSave->put_Property(_T("RightEndBlockWidth"),CComVariant(EndBlockWidth[pgsTypes::metEnd]));
+   pStrSave->Property(_T("RightEndBlockLength"), EndBlockLength[pgsTypes::metEnd]);
+   pStrSave->Property(_T("RightEndBlockTransition"), EndBlockTransitionLength[pgsTypes::metEnd]);
+   pStrSave->Property(_T("RightEndBlockWidth"), EndBlockWidth[pgsTypes::metEnd]);
 
    Strands.Save(pStrSave,pProgress);
    Tendons.Save(pStrSave, pProgress); // added in version 4
    Material.Save(pStrSave,pProgress);
 
-   CStructuredSave save(pStrSave);
-   ShearData.Save(&save);
+   ShearData.Save(pStrSave);
 
    LongitudinalRebarData.Save(pStrSave,pProgress);
    HandlingData.Save(pStrSave,pProgress);
 
    // added in version 2
-   pStrSave->put_Property(_T("Precamber"), CComVariant(Precamber));
+   pStrSave->Property(_T("Precamber"), Precamber);
 
    // added in version 2
    pStrSave->BeginUnit(_T("TopFlangeThickening"),1.0);
-      pStrSave->put_Property(_T("Type"), CComVariant(TopFlangeThickeningType));
-      pStrSave->put_Property(_T("Value"), CComVariant(TopFlangeThickening));
+      pStrSave->Property(_T("Type"), TopFlangeThickeningType);
+      pStrSave->Property(_T("Value"), TopFlangeThickening);
    pStrSave->EndUnit(); // TopFlangeThickening
 
    // added in version 5
    pStrSave->BeginUnit(_T("HaunchDepthsPerSegment"),1.0);
-   pStrSave->put_Property(_T("nValues"),CComVariant(m_vHaunchDepths.size()));
+   pStrSave->Property(_T("nValues"), m_vHaunchDepths.size());
    for (const auto& vhaunch : m_vHaunchDepths)
    {
-         pStrSave->put_Property(_T("HaunchDepthVal"),CComVariant(vhaunch));
+         pStrSave->Property(_T("HaunchDepthVal"), vhaunch);
    }
    pStrSave->EndUnit(); // HaunchDepths
 
    // added in version 6
    pStrSave->BeginUnit(_T("WebThickening"),1.0);
-      pStrSave->put_Property(_T("Width"), CComVariant(WebThickeningWidth));
-      pStrSave->put_Property(_T("Length"), CComVariant(WebThickeningLength));
-      pStrSave->put_Property(_T("TransitionLength"), CComVariant(WebThickeningTransitionLength));
+      pStrSave->Property(_T("Width"), WebThickeningWidth);
+      pStrSave->Property(_T("Length"), WebThickeningLength);
+      pStrSave->Property(_T("TransitionLength"), WebThickeningTransitionLength);
    pStrSave->EndUnit(); // WebThickening
 
    pStrSave->EndUnit(); // PrecastSegment
-
-   return S_OK;
 }
 
 void CPrecastSegmentData::MakeCopy(const CPrecastSegmentData& rOther,bool bCopyIdentity,bool bCopyLocation,bool bCopyProperties)

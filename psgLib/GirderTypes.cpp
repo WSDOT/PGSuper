@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 
 #include "GirderTypes.h"
 #include "GirderSpacing.h"
@@ -73,12 +73,8 @@ bool CGirderTypes::operator != (const CGirderTypes& rOther) const
    return !operator==( rOther );
 }
 
-HRESULT CGirderTypes::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderTypes::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
-
-   CHRException hr;
-
    m_GirderGroups.clear();
    m_GirderData.clear();
    m_SlabOffset[pgsTypes::metStart].clear();
@@ -86,215 +82,191 @@ HRESULT CGirderTypes::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgres
 
    std::vector<std::_tstring> girderNames; // holds girder names that were stored with this object
                                            // names ahve been moved to CGirderData object
-   try
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderTypes"));
+
+   Float64 version = pStrLoad->GetVersion();
+
+   bool bSameGirder = m_pSpan->GetBridgeDescription()->UseSameGirderForEntireBridge();
+   if ( !bSameGirder )
    {
-      hr = pStrLoad->BeginUnit(_T("GirderTypes"));
-
-      Float64 version;
-      hr = pStrLoad->get_Version(&version);
-
-      bool bSameGirder = m_pSpan->GetBridgeDescription()->UseSameGirderForEntireBridge();
-      CComVariant var;
-      if ( !bSameGirder )
-      {
-         var.vt = VT_INDEX;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("GirderGroupCount"), &var);
-
-         if ( 3 <= version )
-         {
-            pStrLoad->BeginUnit(_T("GirderGroups")); // added in GirderTypes version 3
-         }
-
-         GroupIndexType nGroups = VARIANT2INDEX(var);
-         for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
-         {
-            hr = pStrLoad->BeginUnit(_T("GirderGroup"));
-
-            Float64 grp_version;
-            hr = pStrLoad->get_Version(&grp_version);
-
-            if ( grp_version < 2.0 )
-            {
-               var.vt = VT_BSTR;
-               hr = pStrLoad->get_Property(_T("GirderName"),&var);
-
-               girderNames.push_back(OLE2T(var.bstrVal));
-            }
-
-            var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("FirstGirderIndex"),&var);
-            GirderIndexType firstGdrIdx = VARIANT2INDEX(var);
-
-            hr = pStrLoad->get_Property(_T("LastGirderIndex"),&var);
-            GirderIndexType lastGdrIdx = VARIANT2INDEX(var);
-         
-            GirderGroup group(firstGdrIdx,lastGdrIdx);
-            m_GirderGroups.push_back(group);
-
-            hr = pStrLoad->EndUnit();
-         }
-
-         if ( 3 <= version )
-         {
-            pStrLoad->EndUnit(); // added in GirderTypes version 3
-         }
-      }
-
-      std::_tstring strGirder = m_pSpan->GetBridgeDescription()->GetGirderName();
-      GirderIndexType nGirders = m_pSpan->GetGirderCount();
-
-      // Sometimes bad data get saved... fix it up here
-      //if ( nGirders < (GirderIndexType)m_GirderNames.size() )
-      //{
-      //   ATLASSERT(false); // fixing bad data that got stored in the file
-      //   m_GirderNames.resize(nGirders);
-      //}
-
-      //if ( nGirders < (GirderIndexType)m_GirderLibraryEntries.size() )
-      //{
-      //   ATLASSERT(false); // fixing bad data that got stored in the file
-      //   m_GirderLibraryEntries.resize(nGirders);
-      //}
-
-      if ( nGirders < (GirderIndexType)m_GirderGroups.size() )
-      {
-         ATLASSERT(false); // fixing bad data that got stored in the file
-         m_GirderGroups.resize(nGirders);
-         //if ( m_GirderGroups[nGirders-1].second == INVALID_INDEX || m_GirderGroups[nGirders-1].second != nGirders-1 )
-         //   m_GirderGroups[nGirders-1].second = nGirders-1;
-
-         std::vector<GirderGroup>::iterator iter;
-         GirderIndexType lastGirderIdx = 0;
-         for ( iter = m_GirderGroups.begin(); iter != m_GirderGroups.end(); iter++ )
-         {
-            GirderGroup& grp = *iter;
-
-            // index must be less than nGirders
-            if ( nGirders <= grp.first )
-            {
-               grp.first = nGirders-1;
-            }
-
-            // the first girder in a group must be one more than the last girder
-            // in the previous group
-            if ( grp.first < lastGirderIdx )
-            {
-               grp.first = lastGirderIdx + 1; 
-            }
-
-            // second cannot be less than first
-            if ( grp.second < grp.first )
-            {
-               grp.second = grp.first;
-            }
-
-            lastGirderIdx = grp.second;
-         }
-
-         // the last index in the last group must be the last girder index possible
-         m_GirderGroups.back().second = nGirders-1;
-      }
-
-      // girder groups weren't created before because the same girder is used for all girder lines
-      // create a default group here
-      if ( bSameGirder )
-      {
-         GirderGroup group(0,nGirders-1);
-         m_GirderGroups.push_back(group);
-      }
+      const auto girderGroupCountValue = WBFL::System::ReadCount(pStrLoad, _T("GirderGroupCount"), WBFL::System::MaxCount);
 
       if ( 3 <= version )
       {
-         pStrLoad->BeginUnit(_T("Girders")); // added in GirderTypes version 3
+         pStrLoad->BeginUnit(_T("GirderGroups")); // added in GirderTypes version 3
       }
 
-      for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
+      GroupIndexType nGroups = girderGroupCountValue;
+      for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
       {
-         CGirderData girderData;
-         WBFL::Tools::ThrowIfLoadFailed(girderData.Load(pStrLoad,pProgress,0,0,0,0));
+         WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderGroup"));
 
-         // girderNames has entries if GirderTypes data block was less than version 2
-         // put the name that used to be stored in this object into the girder data object
-         if ( 0 < girderNames.size() )
+         Float64 grp_version = pStrLoad->GetVersion();
+
+         if ( grp_version < 2.0 )
          {
-            GroupIndexType grpIdx = FindGroup(gdrIdx);
-            girderData.m_GirderName = girderNames[grpIdx];
+            girderNames.push_back(WBFL::System::Read<std::_tstring>(pStrLoad, _T("GirderName")).c_str());
          }
 
-         if ( bSameGirder )
-         {
-            girderData.m_GirderName = strGirder;
-         }
+         GirderIndexType firstGdrIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("FirstGirderIndex"));
 
-         m_GirderData.push_back(girderData);
+         GirderIndexType lastGdrIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("LastGirderIndex"));
+      
+         GirderGroup group(firstGdrIdx,lastGdrIdx);
+         m_GirderGroups.push_back(group);
 
-         //if ( bSameGirder )
-         //{
-         //   // these weren't created before because the same girder isn't used
-         //   m_GirderNames.push_back(strGirder);
-         //   m_GirderLibraryEntries.push_back(nullptr); // create a place holder for the girder library entry
-         //}
+         pStrLoad->EndUnit();
       }
-   
+
       if ( 3 <= version )
       {
          pStrLoad->EndUnit(); // added in GirderTypes version 3
       }
+   }
 
-      // added in version 2
-      if ( 2 <= version && m_pSpan->GetBridgeDescription()->GetSlabOffsetType() == pgsTypes::sotSegment )
+   std::_tstring strGirder = m_pSpan->GetBridgeDescription()->GetGirderName();
+   GirderIndexType nGirders = m_pSpan->GetGirderCount();
+
+   // Sometimes bad data get saved... fix it up here
+   //if ( nGirders < (GirderIndexType)m_GirderNames.size() )
+   //{
+   //   ATLASSERT(false); // fixing bad data that got stored in the file
+   //   m_GirderNames.resize(nGirders);
+   //}
+
+   //if ( nGirders < (GirderIndexType)m_GirderLibraryEntries.size() )
+   //{
+   //   ATLASSERT(false); // fixing bad data that got stored in the file
+   //   m_GirderLibraryEntries.resize(nGirders);
+   //}
+
+   if ( nGirders < (GirderIndexType)m_GirderGroups.size() )
+   {
+      ATLASSERT(false); // fixing bad data that got stored in the file
+      m_GirderGroups.resize(nGirders);
+      //if ( m_GirderGroups[nGirders-1].second == INVALID_INDEX || m_GirderGroups[nGirders-1].second != nGirders-1 )
+      //   m_GirderGroups[nGirders-1].second = nGirders-1;
+
+      std::vector<GirderGroup>::iterator iter;
+      GirderIndexType lastGirderIdx = 0;
+      for ( iter = m_GirderGroups.begin(); iter != m_GirderGroups.end(); iter++ )
       {
-         pStrLoad->BeginUnit(_T("SlabOffset"));
-         for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
+         GirderGroup& grp = *iter;
+
+         // index must be less than nGirders
+         if ( nGirders <= grp.first )
          {
-            pStrLoad->BeginUnit(_T("Girder"));
-
-            var.vt = VT_R8;
-
-            WBFL::Tools::ReadRequired(pStrLoad, _T("Start"),&var);
-            m_SlabOffset[pgsTypes::metStart].push_back(var.dblVal);
-
-            WBFL::Tools::ReadRequired(pStrLoad, _T("End"),&var);
-            m_SlabOffset[pgsTypes::metEnd].push_back(var.dblVal);
-
-            pStrLoad->EndUnit();
+            grp.first = nGirders-1;
          }
+
+         // the first girder in a group must be one more than the last girder
+         // in the previous group
+         if ( grp.first < lastGirderIdx )
+         {
+            grp.first = lastGirderIdx + 1; 
+         }
+
+         // second cannot be less than first
+         if ( grp.second < grp.first )
+         {
+            grp.second = grp.first;
+         }
+
+         lastGirderIdx = grp.second;
+      }
+
+      // the last index in the last group must be the last girder index possible
+      m_GirderGroups.back().second = nGirders-1;
+   }
+
+   // girder groups weren't created before because the same girder is used for all girder lines
+   // create a default group here
+   if ( bSameGirder )
+   {
+      GirderGroup group(0,nGirders-1);
+      m_GirderGroups.push_back(group);
+   }
+
+   if ( 3 <= version )
+   {
+      pStrLoad->BeginUnit(_T("Girders")); // added in GirderTypes version 3
+   }
+
+   for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
+   {
+      CGirderData girderData;
+      girderData.Load(pStrLoad,pProgress,0,0,0,0);
+
+      // girderNames has entries if GirderTypes data block was less than version 2
+      // put the name that used to be stored in this object into the girder data object
+      if ( 0 < girderNames.size() )
+      {
+         GroupIndexType grpIdx = FindGroup(gdrIdx);
+         girderData.m_GirderName = girderNames[grpIdx];
+      }
+
+      if ( bSameGirder )
+      {
+         girderData.m_GirderName = strGirder;
+      }
+
+      m_GirderData.push_back(girderData);
+
+      //if ( bSameGirder )
+      //{
+      //   // these weren't created before because the same girder isn't used
+      //   m_GirderNames.push_back(strGirder);
+      //   m_GirderLibraryEntries.push_back(nullptr); // create a place holder for the girder library entry
+      //}
+   }
+
+   if ( 3 <= version )
+   {
+      pStrLoad->EndUnit(); // added in GirderTypes version 3
+   }
+
+   // added in version 2
+   if ( 2 <= version && m_pSpan->GetBridgeDescription()->GetSlabOffsetType() == pgsTypes::sotSegment )
+   {
+      pStrLoad->BeginUnit(_T("SlabOffset"));
+      for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
+      {
+         pStrLoad->BeginUnit(_T("Girder"));
+
+
+         m_SlabOffset[pgsTypes::metStart].push_back(WBFL::System::Read<Float64>(pStrLoad, _T("Start")));
+
+         m_SlabOffset[pgsTypes::metEnd].push_back(WBFL::System::Read<Float64>(pStrLoad, _T("End")));
+
          pStrLoad->EndUnit();
       }
-      else
-      {
-         // before version 2... need to allocate space for slab offset
-         Float64 slabOffset = m_pSpan->GetBridgeDescription()->GetSlabOffset();
-         for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
-         {
-            m_SlabOffset[pgsTypes::metStart].push_back(slabOffset);
-            m_SlabOffset[pgsTypes::metEnd].push_back(slabOffset);
-         }
-      }
-
-      hr = pStrLoad->EndUnit();
+      pStrLoad->EndUnit();
    }
-   catch (HRESULT)
+   else
    {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      // before version 2... need to allocate space for slab offset
+      Float64 slabOffset = m_pSpan->GetBridgeDescription()->GetSlabOffset();
+      for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
+      {
+         m_SlabOffset[pgsTypes::metStart].push_back(slabOffset);
+         m_SlabOffset[pgsTypes::metEnd].push_back(slabOffset);
+      }
    }
+
+   pStrLoad->EndUnit();
 
    PGS_ASSERT_VALID;
-
-   return hr;
 }
 
-HRESULT CGirderTypes::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderTypes::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    PGS_ASSERT_VALID;
 
-   HRESULT hr = S_OK;
    pStrSave->BeginUnit(_T("GirderTypes"),3.0);
 
    if ( !m_pSpan->GetBridgeDescription()->UseSameGirderForEntireBridge() )
    {
-      pStrSave->put_Property(_T("GirderGroupCount"),CComVariant((long)m_GirderGroups.size()));
+      pStrSave->Property(_T("GirderGroupCount"), (long)m_GirderGroups.size());
 
       // added in version 3 of GirderTypes
       pStrSave->BeginUnit(_T("GirderGroups"),1.0);
@@ -306,9 +278,9 @@ HRESULT CGirderTypes::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgres
          pStrSave->BeginUnit(_T("GirderGroup"),2.0);
 
          // moved into girder data object... Data block versions: Girder Group = 2.0
-         //pStrSave->put_Property(_T("GirderName"),CComVariant(CComBSTR(m_GirderNames[group.first].c_str())));
-         pStrSave->put_Property(_T("FirstGirderIndex"),CComVariant(group.first));
-         pStrSave->put_Property(_T("LastGirderIndex"),CComVariant(group.second));
+         //pStrSave->Property(_T("GirderName"), m_GirderNames[group.first].c_str());
+         pStrSave->Property(_T("FirstGirderIndex"), group.first);
+         pStrSave->Property(_T("LastGirderIndex"), group.second);
 
          pStrSave->EndUnit();
       }
@@ -335,16 +307,14 @@ HRESULT CGirderTypes::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgres
       for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
       {
          pStrSave->BeginUnit(_T("Girder"),1.0);
-         pStrSave->put_Property(_T("Start"),CComVariant(m_SlabOffset[pgsTypes::metStart][gdrIdx]));
-         pStrSave->put_Property(_T("End"),  CComVariant(m_SlabOffset[pgsTypes::metEnd][gdrIdx])  );
+         pStrSave->Property(_T("Start"), m_SlabOffset[pgsTypes::metStart][gdrIdx]);
+         pStrSave->Property(_T("End"), m_SlabOffset[pgsTypes::metEnd][gdrIdx]);
          pStrSave->EndUnit();
       }
       pStrSave->EndUnit();
    }
 
    pStrSave->EndUnit();
-
-   return hr;
 }
 
 GroupIndexType CGirderTypes::FindGroup(GirderIndexType gdrIdx) const

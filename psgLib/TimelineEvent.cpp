@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <PsgLib\TimelineEvent.h>
 #include <PsgLib\TimelineManager.h>
 #include <System\Flags.h>
@@ -528,83 +529,62 @@ Float64 CTimelineEvent::GetMinElapsedTime() const
    return elapsedTime;
 }
 
-HRESULT CTimelineEvent::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CTimelineEvent::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("TimelineEvent"));
 
-   try
+   Float64 version = pStrLoad->GetVersion();
+
+   m_ID = WBFL::System::Read<IDType>(pStrLoad, _T("ID"));
+
+   m_Description = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Description"));
+
+   m_Day = WBFL::System::Read<Float64>(pStrLoad, _T("Day"));
+
+   m_ConstructSegments.Load(pStrLoad,pProgress);
+   m_ErectPiers.Load(pStrLoad,pProgress);
+   m_ErectSegments.Load(pStrLoad,pProgress);
+   m_CastClosureJoints.Load(pStrLoad,pProgress);
+   m_StressTendons.Load(pStrLoad,pProgress);
+   m_RemoveTempSupports.Load(pStrLoad,pProgress);
+   m_CastDeck.Load(pStrLoad,pProgress);
+   m_ApplyLoads.Load(pStrLoad,pProgress);
+
+   if (2 < version)
    {
-      hr = pStrLoad->BeginUnit(_T("TimelineEvent"));
-
-      Float64 version;
-      pStrLoad->get_Version(&version);
-
-      CComVariant var;
-      var.vt = VT_ID;
-      hr = pStrLoad->get_Property(_T("ID"),&var);
-      m_ID = VARIANT2ID(var);
-
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Description"),&var);
-      m_Description = OLE2T(var.bstrVal);
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Day"),&var);
-      m_Day = var.dblVal;
-
-      hr = m_ConstructSegments.Load(pStrLoad,pProgress);
-      hr = m_ErectPiers.Load(pStrLoad,pProgress);
-      hr = m_ErectSegments.Load(pStrLoad,pProgress);
-      hr = m_CastClosureJoints.Load(pStrLoad,pProgress);
-      hr = m_StressTendons.Load(pStrLoad,pProgress);
-      hr = m_RemoveTempSupports.Load(pStrLoad,pProgress);
-      hr = m_CastDeck.Load(pStrLoad,pProgress);
-      hr = m_ApplyLoads.Load(pStrLoad,pProgress);
-
-      if (2 < version)
-      {
-         hr = m_GeometryControl.Load(pStrLoad,pProgress); // added in version 3.0
-      }
-      else if (m_ApplyLoads.IsLiveLoadApplied())
-      {
-         // By default set the live load application event to when roadway geometry is controlled.
-         m_GeometryControl.SetGeometryControlEventType(pgsTypes::gcaGeometryControlEvent);
-      }
-
-      // DeckCast activity, datablock version 4 added the closure joint casting region. However, the region cannot be resolved
-      // in the cast deck activity object because it doesn't know if a closure joint is added at the same time. The casting region
-      // is INVALID_INDEX if it was never set. INVALID_INDEX also means there is not a closure joint cast with the deck.
-      if (m_CastClosureJoints.IsEnabled() && m_CastDeck.IsEnabled() && m_CastDeck.GetClosureJointCastingRegion() == INVALID_INDEX)
-      {
-         // A closure joint is cast with the deck and the casting region was not specified. The default behavior is the closure joint
-         // is cast with the first deck region casting. Set the closure joint casting region here.
-         m_CastDeck.SetClosureJointCastingRegion(0);
-      }
-      
-      if (1 < version)
-      {
-         // added in version 2
-         hr = m_CastLongitudinalJoints.Load(pStrLoad, pProgress);
-      }
-
-      hr = pStrLoad->EndUnit();
+      m_GeometryControl.Load(pStrLoad,pProgress); // added in version 3.0
    }
-   catch (HRESULT)
+   else if (m_ApplyLoads.IsLiveLoadApplied())
    {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   };
+      // By default set the live load application event to when roadway geometry is controlled.
+      m_GeometryControl.SetGeometryControlEventType(pgsTypes::gcaGeometryControlEvent);
+   }
 
-   return S_OK;
+   // DeckCast activity, datablock version 4 added the closure joint casting region. However, the region cannot be resolved
+   // in the cast deck activity object because it doesn't know if a closure joint is added at the same time. The casting region
+   // is INVALID_INDEX if it was never set. INVALID_INDEX also means there is not a closure joint cast with the deck.
+   if (m_CastClosureJoints.IsEnabled() && m_CastDeck.IsEnabled() && m_CastDeck.GetClosureJointCastingRegion() == INVALID_INDEX)
+   {
+      // A closure joint is cast with the deck and the casting region was not specified. The default behavior is the closure joint
+      // is cast with the first deck region casting. Set the closure joint casting region here.
+      m_CastDeck.SetClosureJointCastingRegion(0);
+   }
+   
+   if (1 < version)
+   {
+      // added in version 2
+      m_CastLongitudinalJoints.Load(pStrLoad, pProgress);
+   }
+
+   pStrLoad->EndUnit();
 }
 
-HRESULT CTimelineEvent::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CTimelineEvent::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("TimelineEvent"),3.0);
-   pStrSave->put_Property(_T("ID"),CComVariant(m_ID));
-   pStrSave->put_Property(_T("Description"),CComVariant(m_Description.c_str()));
-   pStrSave->put_Property(_T("Day"),CComVariant(m_Day));
+   pStrSave->Property(_T("ID"), m_ID);
+   pStrSave->Property(_T("Description"), m_Description.c_str());
+   pStrSave->Property(_T("Day"), m_Day);
    
    m_ConstructSegments.Save(pStrSave,pProgress);
    m_ErectPiers.Save(pStrSave,pProgress);
@@ -619,8 +599,6 @@ HRESULT CTimelineEvent::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgr
    m_CastLongitudinalJoints.Save(pStrSave, pProgress); // added in version 2
 
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
 void CTimelineEvent::MakeCopy(const CTimelineEvent& rOther)

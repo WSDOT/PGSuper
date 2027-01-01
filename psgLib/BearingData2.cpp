@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <System/InputRules.h>
 #include <format>
 #include <PsgLib\BearingData2.h>
@@ -62,122 +62,72 @@ Float64 CBearingData2::GetNetBearingHeight() const
    return Height - RecessHeight + SolePlateHeight;
 }
 
-HRESULT CBearingData2::Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress)
+void CBearingData2::Load(WBFL::System::IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
-
    // If we are loading, we have been intialized at some time in the past
    bNeedsDefaults = false;
 
-   try
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("BearingData2"));
+
+   Float64 version = pStrLoad->GetVersion();
+
+
+   if (version > 1)
    {
-      hr = pStrLoad->BeginUnit(_T("BearingData2"));
-
-      Float64 version;
-      hr = pStrLoad->get_Version(&version);
-
-      CComVariant var;
-
-      if (version > 1)
-      {
-          var.vt = VT_I4;
-          hr = pStrLoad->get_Property(_T("DefinitionType"), &var);
-          DefinitionType = (BearingDefinitionType)var.lVal;
-          var.vt = VT_R8;
-          hr = pStrLoad->get_Property(_T("ElastomerThickness"), &var);
-          ElastomerThickness = var.dblVal;
-          var.vt = VT_I4;
-          hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumIntLayers"), &var);
-          NumIntLayers = var.lVal;
-          var.vt = VT_R8;
-          hr = pStrLoad->get_Property(_T("CoverThickness"), &var);
-          CoverThickness = var.dblVal;
-          var.vt = VT_R8;
-          hr = pStrLoad->get_Property(_T("ShimThickness"), &var);
-          ShimThickness = var.dblVal;
-          var.vt = VT_BOOL;
-          hr = pStrLoad->get_Property(_T("FixedX"), &var);
-          FixedX = (var.boolVal == VARIANT_TRUE ? true : false);
-          hr = pStrLoad->get_Property(_T("FixedY"), &var);
-          FixedY = (var.boolVal == VARIANT_TRUE ? true : false);
-          hr = pStrLoad->get_Property(_T("UsesExtPlates"), &var);
-          UseExtPlates = (var.boolVal == VARIANT_TRUE ? true : false);
-          var.vt = VT_R8;
-          hr = pStrLoad->get_Property(_T("ShearDeformationOverride"), &var);
-          ShearDeformationOverride = var.dblVal;
-      }
-
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("Shape"), &var);
-      Shape = (BearingShape)var.lVal;
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Length"), &var);
-      Length = var.dblVal;
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Width"), &var);
-      Width = var.dblVal;
-
-      var.vt = VT_I4;
-      hr = WBFL::Tools::ReadCount(pStrLoad, _T("BearingCount"), &var);
-      BearingCount = var.lVal;
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Spacing"), &var);
-      Spacing = var.dblVal;
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Height"), &var);
-      Height = var.dblVal;
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("RecessHeight"), &var);
-      RecessHeight = var.dblVal;
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("RecessLength"), &var);
-      RecessLength = var.dblVal;
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("SolePlateHeight"), &var);
-      SolePlateHeight = var.dblVal;
-
-      hr = pStrLoad->EndUnit();
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      return STRLOAD_E_INVALIDFORMAT;
+       DefinitionType = (BearingDefinitionType)WBFL::System::Read<Int32>(pStrLoad, _T("DefinitionType"));
+       ElastomerThickness = WBFL::System::Read<Float64>(pStrLoad, _T("ElastomerThickness"));
+       NumIntLayers = static_cast<Int32>(WBFL::System::ReadCount(pStrLoad, _T("NumIntLayers"), WBFL::System::MaxCount));
+       CoverThickness = WBFL::System::Read<Float64>(pStrLoad, _T("CoverThickness"));
+       ShimThickness = WBFL::System::Read<Float64>(pStrLoad, _T("ShimThickness"));
+       FixedX = WBFL::System::Read<bool>(pStrLoad, _T("FixedX"));
+       FixedY = WBFL::System::Read<bool>(pStrLoad, _T("FixedY"));
+       UseExtPlates = WBFL::System::Read<bool>(pStrLoad, _T("UsesExtPlates"));
+       ShearDeformationOverride = WBFL::System::Read<Float64>(pStrLoad, _T("ShearDeformationOverride"));
    }
 
-   return S_OK;
+   Shape = (BearingShape)WBFL::System::Read<Int32>(pStrLoad, _T("Shape"));
+
+   Length = WBFL::System::Read<Float64>(pStrLoad, _T("Length"));
+
+   Width = WBFL::System::Read<Float64>(pStrLoad, _T("Width"));
+
+   BearingCount = static_cast<Int32>(WBFL::System::ReadCount(pStrLoad, _T("BearingCount"), WBFL::System::MaxCount));
+
+   Spacing = WBFL::System::Read<Float64>(pStrLoad, _T("Spacing"));
+
+   Height = WBFL::System::Read<Float64>(pStrLoad, _T("Height"));
+
+   RecessHeight = WBFL::System::Read<Float64>(pStrLoad, _T("RecessHeight"));
+
+   RecessLength = WBFL::System::Read<Float64>(pStrLoad, _T("RecessLength"));
+
+   SolePlateHeight = WBFL::System::Read<Float64>(pStrLoad, _T("SolePlateHeight"));
+
+   pStrLoad->EndUnit();
 }
 
-HRESULT CBearingData2::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress) const
+void CBearingData2::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress) const
 {
    pStrSave->BeginUnit(_T("BearingData2"),2.0);
-   pStrSave->put_Property(_T("DefinitionType"), CComVariant(DefinitionType));
-   pStrSave->put_Property(_T("ElastomerThickness"), CComVariant(ElastomerThickness));
-   pStrSave->put_Property(_T("NumIntLayers"), CComVariant(NumIntLayers));
-   pStrSave->put_Property(_T("CoverThickness"), CComVariant(CoverThickness));
-   pStrSave->put_Property(_T("ShimThickness"), CComVariant(ShimThickness));
-   pStrSave->put_Property(_T("FixedX"), CComVariant(FixedX));
-   pStrSave->put_Property(_T("FixedY"), CComVariant(FixedY));
-   pStrSave->put_Property(_T("UsesExtPlates"), CComVariant(UseExtPlates));
-   pStrSave->put_Property(_T("ShearDeformationOverride"), CComVariant(ShearDeformationOverride));
-   pStrSave->put_Property(_T("Shape"), CComVariant(Shape));
-   pStrSave->put_Property(_T("Length"), CComVariant(Length));
-   pStrSave->put_Property(_T("Width"), CComVariant(Width));
-   pStrSave->put_Property(_T("BearingCount"),    CComVariant(BearingCount));
-   pStrSave->put_Property(_T("Spacing"),    CComVariant(Spacing));
-   pStrSave->put_Property(_T("Height"),    CComVariant(Height));
-   pStrSave->put_Property(_T("RecessHeight"),    CComVariant(RecessHeight));
-   pStrSave->put_Property(_T("RecessLength"),    CComVariant(RecessLength));
-   pStrSave->put_Property(_T("SolePlateHeight"),    CComVariant(SolePlateHeight));
+   pStrSave->Property(_T("DefinitionType"), DefinitionType);
+   pStrSave->Property(_T("ElastomerThickness"), ElastomerThickness);
+   pStrSave->Property(_T("NumIntLayers"), NumIntLayers);
+   pStrSave->Property(_T("CoverThickness"), CoverThickness);
+   pStrSave->Property(_T("ShimThickness"), ShimThickness);
+   pStrSave->Property(_T("FixedX"), FixedX);
+   pStrSave->Property(_T("FixedY"), FixedY);
+   pStrSave->Property(_T("UsesExtPlates"), UseExtPlates);
+   pStrSave->Property(_T("ShearDeformationOverride"), ShearDeformationOverride);
+   pStrSave->Property(_T("Shape"), Shape);
+   pStrSave->Property(_T("Length"), Length);
+   pStrSave->Property(_T("Width"), Width);
+   pStrSave->Property(_T("BearingCount"), BearingCount);
+   pStrSave->Property(_T("Spacing"), Spacing);
+   pStrSave->Property(_T("Height"), Height);
+   pStrSave->Property(_T("RecessHeight"), RecessHeight);
+   pStrSave->Property(_T("RecessLength"), RecessLength);
+   pStrSave->Property(_T("SolePlateHeight"), SolePlateHeight);
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
 CBearingData2& CBearingData2::operator= (const CBearingData2& rOther)

@@ -99,7 +99,6 @@
 #include <PsgLib\PGSExceptions.h>
 #include <System\FileStream.h>
 #include <System\StructuredLoadXml.h>
-#include <WBFLTools\StructuredStorageShim.h>
 
 #include <MFCTools\AutoRegistry.h>
 
@@ -3601,15 +3600,10 @@ void CPGSDocBase::OnImportProjectLibrary()
                WBFL::System::StructuredLoadXml load;
                load.BeginLoad(&file);
 
-               {
-                  // the project libraries still load through COM, so use the WBFLTools persistence shim
-                  CComPtr<IStructuredLoad> pStrLoad = WBFL::Tools::WrapAsCom(&load);
+               // advance the structured load pointer to the correct point for agent
+               pgslibReadProjectDocHeader(GetRootNodeName(),&load);
 
-                  // advance the structured load pointer to the correct point for agent
-                  WBFL::Tools::ThrowIfLoadFailed(pgslibReadProjectDocHeader(GetRootNodeName(),pStrLoad));
-
-                  pImport->ImportProjectLibraries( pStrLoad );
-               }
+               pImport->ImportProjectLibraries( &load );
 
                load.EndLoad();
                bImported = true;

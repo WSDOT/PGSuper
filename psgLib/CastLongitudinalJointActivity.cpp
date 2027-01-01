@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <PsgLib\CastLongitudinalJointActivity.h>
 
 CCastLongitudinalJointActivity::CCastLongitudinalJointActivity()
@@ -89,53 +90,32 @@ Float64 CCastLongitudinalJointActivity::GetActiveCuringDuration() const
    return m_ActiveCuringDuration;
 }
 
-HRESULT CCastLongitudinalJointActivity::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CCastLongitudinalJointActivity::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("CastLongitudinalJoint"));
 
-   try
-   {
-      hr = pStrLoad->BeginUnit(_T("CastLongitudinalJoint"));
+   Float64 version = pStrLoad->GetVersion();
 
-      Float64 version;
-      pStrLoad->get_Version(&version);
+   m_bEnabled = WBFL::System::Read<bool>(pStrLoad, _T("Enabled"));
 
-      CComVariant var;
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("Enabled"),&var);
-      m_bEnabled = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if ( m_bEnabled )
-      {
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("AgeAtContinuity"),&var);
-         m_TotalCuringDuration = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("CuringDuration"),&var);
-         m_ActiveCuringDuration = var.dblVal;
-      }
-
-      pStrLoad->EndUnit();
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   };
-
-   return S_OK;
-}
-
-HRESULT CCastLongitudinalJointActivity::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
-{
-   pStrSave->BeginUnit(_T("CastLongitudinalJoint"),1.0);
-   pStrSave->put_Property(_T("Enabled"),CComVariant(m_bEnabled));
    if ( m_bEnabled )
    {
-      pStrSave->put_Property(_T("AgeAtContinuity"),CComVariant(m_TotalCuringDuration));
-      pStrSave->put_Property(_T("CuringDuration"),CComVariant(m_ActiveCuringDuration)); // added in version 2
+      m_TotalCuringDuration = WBFL::System::Read<Float64>(pStrLoad, _T("AgeAtContinuity"));
+
+      m_ActiveCuringDuration = WBFL::System::Read<Float64>(pStrLoad, _T("CuringDuration"));
+   }
+
+   pStrLoad->EndUnit();
+}
+
+void CCastLongitudinalJointActivity::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+{
+   pStrSave->BeginUnit(_T("CastLongitudinalJoint"),1.0);
+   pStrSave->Property(_T("Enabled"), m_bEnabled);
+   if ( m_bEnabled )
+   {
+      pStrSave->Property(_T("AgeAtContinuity"), m_TotalCuringDuration);
+      pStrSave->Property(_T("CuringDuration"), m_ActiveCuringDuration); // added in version 2
    }
    pStrSave->EndUnit();
-
-   return S_OK;
 }

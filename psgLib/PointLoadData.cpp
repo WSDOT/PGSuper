@@ -24,7 +24,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <System/InputRules.h>
 #include <PsgLib\PointLoadData.h>
 
@@ -118,30 +118,20 @@ bool CPointLoadData::operator != (const CPointLoadData& rOther) const
 }
 
 
-HRESULT CPointLoadData::Save(IStructuredSave* pSave)
+void CPointLoadData::Save(WBFL::System::IStructuredSave* pSave)
 {
-   HRESULT hr;
-
    pSave->BeginUnit(_T("PointLoad"),8.0);
 
-   hr = pSave->put_Property(_T("ID"),CComVariant(m_ID));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pSave->Property(_T("ID"), m_ID);
 
-   hr = pSave->put_Property(_T("LoadCase"),CComVariant((long)m_LoadCase));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pSave->Property(_T("LoadCase"), (long)m_LoadCase);
 
    // stopped storing this with version 8
    // we don't need to store the event ID... the timeline manager stores our load ID with an event
-   //hr = pSave->put_Property(_T("EventID"),CComVariant((long)m_EventID)); // storing ID starting with version 7
+   //pSave->Property(_T("EventID"), (long)m_EventID); // storing ID starting with version 7
    //if ( FAILED(hr) )
    //{
-   //   return hr;
+   //   return;
    //}
 
    // In pre Jan, 2011 versions, "all spans" and "all girders" were hardcoded to 10000, then we changed to the ALL_SPANS/ALL_GIRDERS value
@@ -149,87 +139,38 @@ HRESULT CPointLoadData::Save(IStructuredSave* pSave)
    SpanIndexType spanIdx  = (m_SpanKey.spanIndex   == ALL_SPANS   ? 10000 : m_SpanKey.spanIndex);
    GirderIndexType gdrIdx = (m_SpanKey.girderIndex == ALL_GIRDERS ? 10000 : m_SpanKey.girderIndex);
 
-   hr = pSave->put_Property(_T("Span"),CComVariant(spanIdx));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pSave->Property(_T("Span"), spanIdx);
 
-   hr = pSave->put_Property(_T("Girder"),CComVariant(gdrIdx));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pSave->Property(_T("Girder"), gdrIdx);
 
    // added in version 6
-   hr = pSave->put_Property(_T("LoadOnStartCantilever"),CComVariant(m_bLoadOnCantilever[pgsTypes::metStart]));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pSave->Property(_T("LoadOnStartCantilever"), m_bLoadOnCantilever[pgsTypes::metStart]);
 
-   hr = pSave->put_Property(_T("LoadOnEndCantilever"),CComVariant(m_bLoadOnCantilever[pgsTypes::metEnd]));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pSave->Property(_T("LoadOnEndCantilever"), m_bLoadOnCantilever[pgsTypes::metEnd]);
    
-   hr = pSave->put_Property(_T("Location"),CComVariant(m_Location));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pSave->Property(_T("Location"), m_Location);
 
-   hr = pSave->put_Property(_T("Magnitude"),CComVariant(m_Magnitude));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pSave->Property(_T("Magnitude"), m_Magnitude);
 
-   hr = pSave->put_Property(_T("Fractional"),CComVariant((long)m_Fractional));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pSave->Property(_T("Fractional"), (long)m_Fractional);
 
-   hr = pSave->put_Property(_T("Description"),CComVariant(m_Description.c_str()));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pSave->Property(_T("Description"), m_Description.c_str());
 
 
    pSave->EndUnit();
-
-   return hr;
 }
 
-HRESULT CPointLoadData::Load(IStructuredLoad* pLoad)
+void CPointLoadData::Load(WBFL::System::IStructuredLoad* pLoad)
 {
-   USES_CONVERSION;
-   HRESULT hr;
 
-   hr = pLoad->BeginUnit(_T("PointLoad"));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   WBFL::System::BeginRequiredUnit(pLoad, _T("PointLoad"));
 
-   Float64 version;
-   pLoad->get_Version(&version);
+   Float64 version = pLoad->GetVersion();
 
 
-   CComVariant var;
-   var.vt = VT_ID;
    if ( 5.0 <= version )
    {
-      hr = pLoad->get_Property(_T("ID"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      m_ID = VARIANT2ID(var);
+      m_ID = WBFL::System::Read<IDType>(pLoad, _T("ID"));
       UserLoads::ms_NextPointLoadID = Max(UserLoads::ms_NextPointLoadID,m_ID);
    }
    else
@@ -237,58 +178,44 @@ HRESULT CPointLoadData::Load(IStructuredLoad* pLoad)
       m_ID = UserLoads::ms_NextPointLoadID++;
    }
 
-   var.vt = VT_I4;
-   hr = pLoad->get_Property(_T("LoadCase"),&var);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   const auto loadCaseValue = WBFL::System::Read<Int32>(pLoad, _T("LoadCase"));
 
-   if (var.lVal == UserLoads::DC)
+   if (loadCaseValue == UserLoads::DC)
    {
       m_LoadCase = UserLoads::DC;
    }
-   else if(var.lVal == UserLoads::DW)
+   else if(loadCaseValue == UserLoads::DW)
    {
       m_LoadCase = UserLoads::DW;
    }
-   else if(var.lVal == UserLoads::LL_IM)
+   else if(loadCaseValue == UserLoads::LL_IM)
    {
       m_LoadCase = UserLoads::LL_IM;
    }
    else
    {
       ATLASSERT(false);
-      return STRLOAD_E_INVALIDFORMAT;
+      THROW_LOAD(InvalidFileFormat,pLoad);
    }
 
    if ( version < 4 )
    {
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequired(pLoad, _T("Stage"),&var);
-      m_StageIndex = VARIANT2INDEX(var);
+      m_StageIndex = WBFL::System::Read<IndexType>(pLoad, _T("Stage"));
    }
    else if ( version < 7 )
    {
       // we didn't need to store the event index... just load it and forget it
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequired(pLoad, _T("EventIndex"),&var);
-      m_StageIndex = VARIANT2INDEX(var);
+      m_StageIndex = WBFL::System::Read<IndexType>(pLoad, _T("EventIndex"));
    }
    else if ( version < 8 )
    {
       // starting with version 8, we don't store the event ID
       // prior to version 8, we stored it, but don't need it
       // just load the event id and forget about it
-      var.vt = VT_ID;
-      WBFL::Tools::ReadRequired(pLoad, _T("EventID"),&var);
+      (void)WBFL::System::Read<IDType>(pLoad, _T("EventID"));
       //m_EventID = VARIANT2ID(var);
    }
 
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
 
    // prior to version 3, stages were 0=BridgeSite1, 1=BridgeSite2, 2=BridgeSite3
    // Version 3 and later, stages are pgsTypes::BridgeSite1, pgsTypes::BridgeSite2, pgsTypes::BridgeSite3
@@ -307,28 +234,14 @@ HRESULT CPointLoadData::Load(IStructuredLoad* pLoad)
       }
    }
 
-   var.vt = VT_INDEX;
-   hr = pLoad->get_Property(_T("Span"),&var);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
    // see note in Save method about span/girder == 10000
-   m_SpanKey.spanIndex = VARIANT2INDEX(var);
+   m_SpanKey.spanIndex = WBFL::System::Read<IndexType>(pLoad, _T("Span"));
    if ( 10000 == m_SpanKey.spanIndex)
    {
       m_SpanKey.spanIndex = ALL_SPANS;
    }
 
-   var.vt = VT_INDEX;
-   hr = pLoad->get_Property(_T("Girder"),&var);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   m_SpanKey.girderIndex = VARIANT2INDEX(var);
+   m_SpanKey.girderIndex = WBFL::System::Read<IndexType>(pLoad, _T("Girder"));
    if ( 10000 == m_SpanKey.girderIndex )
    {
       m_SpanKey.girderIndex = ALL_GIRDERS;
@@ -336,63 +249,21 @@ HRESULT CPointLoadData::Load(IStructuredLoad* pLoad)
 
    if ( 6 <= version )
    {
-      var.vt = VT_I4;
-      hr = pLoad->get_Property(_T("LoadOnStartCantilever"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      m_bLoadOnCantilever[pgsTypes::metStart] = WBFL::System::Read<Int32>(pLoad, _T("LoadOnStartCantilever")) != 0;
 
-      m_bLoadOnCantilever[pgsTypes::metStart] = var.lVal != 0;
-
-      var.vt = VT_I4;
-      hr = pLoad->get_Property(_T("LoadOnEndCantilever"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      m_bLoadOnCantilever[pgsTypes::metEnd] = var.lVal != 0;
+      m_bLoadOnCantilever[pgsTypes::metEnd] = WBFL::System::Read<Int32>(pLoad, _T("LoadOnEndCantilever")) != 0;
    }
    
-   var.vt = VT_R8;
-   hr = pLoad->get_Property(_T("Location"),&var);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   m_Location = WBFL::System::Read<Float64>(pLoad, _T("Location"));
 
-   m_Location = var.dblVal;
+   m_Magnitude = WBFL::System::Read<Float64>(pLoad, _T("Magnitude"));
 
-   hr = pLoad->get_Property(_T("Magnitude"),&var);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   m_Magnitude = var.dblVal;
-
-   var.vt = VT_I4;
-   hr = pLoad->get_Property(_T("Fractional"),&var);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   m_Fractional = var.lVal != 0;
+   m_Fractional = WBFL::System::Read<Int32>(pLoad, _T("Fractional")) != 0;
 
    if ( 1 < version )
    {
-      var.vt = VT_BSTR;
-      hr = pLoad->get_Property(_T("Description"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      m_Description = OLE2T(var.bstrVal);
+      m_Description = WBFL::System::Read<std::_tstring>(pLoad, _T("Description"));
    }
 
-   hr = pLoad->EndUnit();
-   return hr;
+   pLoad->EndUnit();
 }

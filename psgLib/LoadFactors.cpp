@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\LoadFactors.h>
 
 /****************************************************************************
@@ -346,7 +346,7 @@ Float64 CLoadFactors::GetLLIMMax(pgsTypes::LimitState limitState) const
    return m_LLIMmax[limitState];
 }
 
-HRESULT CLoadFactors::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CLoadFactors::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    std::array<std::_tstring, 6> strLimitState = { _T("ServiceI"),_T("ServiceIA"),_T("ServiceIII"),_T("StrengthI"),_T("StrengthII"),_T("FatigueI") };
 
@@ -356,95 +356,74 @@ HRESULT CLoadFactors::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgres
    {
       pStrSave->BeginUnit(strLimitState[i].c_str(),1.0);
       
-      pStrSave->put_Property(_T("DCmin"),  CComVariant(m_DCmin[i]));
-      pStrSave->put_Property(_T("DCmax"),  CComVariant(m_DCmax[i]));
-      pStrSave->put_Property(_T("DWmin"),  CComVariant(m_DWmin[i]));
-      pStrSave->put_Property(_T("DWmax"),  CComVariant(m_DWmax[i]));
-      pStrSave->put_Property(_T("CRmin"),  CComVariant(m_CRmin[i]));
-      pStrSave->put_Property(_T("CRmax"),  CComVariant(m_CRmax[i]));
-      pStrSave->put_Property(_T("SHmin"),  CComVariant(m_SHmin[i]));
-      pStrSave->put_Property(_T("SHmax"),  CComVariant(m_SHmax[i]));
-      pStrSave->put_Property(_T("REmin"),  CComVariant(m_REmin[i]));
-      pStrSave->put_Property(_T("REmax"),  CComVariant(m_REmax[i]));
-      pStrSave->put_Property(_T("PSmin"),  CComVariant(m_PSmin[i]));
-      pStrSave->put_Property(_T("PSmax"),  CComVariant(m_PSmax[i]));
-      pStrSave->put_Property(_T("LLIMmin"),CComVariant(m_LLIMmin[i]));
-      pStrSave->put_Property(_T("LLIMmax"),CComVariant(m_LLIMmax[i]));
+      pStrSave->Property(_T("DCmin"), m_DCmin[i]);
+      pStrSave->Property(_T("DCmax"), m_DCmax[i]);
+      pStrSave->Property(_T("DWmin"), m_DWmin[i]);
+      pStrSave->Property(_T("DWmax"), m_DWmax[i]);
+      pStrSave->Property(_T("CRmin"), m_CRmin[i]);
+      pStrSave->Property(_T("CRmax"), m_CRmax[i]);
+      pStrSave->Property(_T("SHmin"), m_SHmin[i]);
+      pStrSave->Property(_T("SHmax"), m_SHmax[i]);
+      pStrSave->Property(_T("REmin"), m_REmin[i]);
+      pStrSave->Property(_T("REmax"), m_REmax[i]);
+      pStrSave->Property(_T("PSmin"), m_PSmin[i]);
+      pStrSave->Property(_T("PSmax"), m_PSmax[i]);
+      pStrSave->Property(_T("LLIMmin"), m_LLIMmin[i]);
+      pStrSave->Property(_T("LLIMmax"), m_LLIMmax[i]);
 
       pStrSave->EndUnit();
    }
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
-HRESULT CLoadFactors::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CLoadFactors::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    std::array<std::_tstring, 6> strLimitState = { _T("ServiceI"),_T("ServiceIA"),_T("ServiceIII"),_T("StrengthI"),_T("StrengthII"),_T("FatigueI") };
    int nLimitStates = (int)strLimitState.size();
 
    pStrLoad->BeginUnit(_T("LoadFactors"));
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Float64 version = pStrLoad->GetVersion();
 
    for ( int i = 0; i < nLimitStates; i++ )
    {
       pStrLoad->BeginUnit(strLimitState[i].c_str());
 
-      CComVariant var;
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("DCmin"),  &var);
-      m_DCmin[i]   = var.dblVal;
+      m_DCmin[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("DCmin"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("DCmax"),  &var);
-      m_DCmax[i]   = var.dblVal;
+      m_DCmax[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("DCmax"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("DWmin"),  &var);
-      m_DWmin[i]   = var.dblVal;
+      m_DWmin[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("DWmin"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("DWmax"),  &var);
-      m_DWmax[i]   = var.dblVal;
+      m_DWmax[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("DWmax"));
 
       if ( 1 < version )
       {
-         WBFL::Tools::ReadRequired(pStrLoad, _T("CRmin"),  &var);
-         m_CRmin[i]   = var.dblVal;
+         m_CRmin[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("CRmin"));
 
-         WBFL::Tools::ReadRequired(pStrLoad, _T("CRmax"),  &var);
-         m_CRmax[i]   = var.dblVal;
+         m_CRmax[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("CRmax"));
 
-         WBFL::Tools::ReadRequired(pStrLoad, _T("SHmin"),  &var);
-         m_SHmin[i]   = var.dblVal;
+         m_SHmin[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("SHmin"));
 
-         WBFL::Tools::ReadRequired(pStrLoad, _T("SHmax"),  &var);
-         m_SHmax[i]   = var.dblVal;
+         m_SHmax[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("SHmax"));
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pStrLoad, _T("REmin"),  &var);
-            m_REmin[i]   = var.dblVal;
+            m_REmin[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("REmin"));
 
-            WBFL::Tools::ReadRequired(pStrLoad, _T("REmax"),  &var);
-            m_REmax[i]   = var.dblVal;
+            m_REmax[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("REmax"));
          }
  
-         WBFL::Tools::ReadRequired(pStrLoad, _T("PSmin"),  &var);
-         m_PSmin[i]   = var.dblVal;
+         m_PSmin[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("PSmin"));
 
-         WBFL::Tools::ReadRequired(pStrLoad, _T("PSmax"),  &var);
-         m_PSmax[i]   = var.dblVal;
+         m_PSmax[i]   = WBFL::System::Read<Float64>(pStrLoad, _T("PSmax"));
      }
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("LLIMmin"),&var);
-      m_LLIMmin[i] = var.dblVal;
+      m_LLIMmin[i] = WBFL::System::Read<Float64>(pStrLoad, _T("LLIMmin"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("LLIMmax"),&var);
-      m_LLIMmax[i] = var.dblVal;
+      m_LLIMmax[i] = WBFL::System::Read<Float64>(pStrLoad, _T("LLIMmax"));
 
       pStrLoad->EndUnit();
    }
    pStrLoad->EndUnit();
-
-   return S_OK;
 }

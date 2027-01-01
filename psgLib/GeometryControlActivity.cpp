@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <PsgLib\GeometryControlActivity.h>
 
 CGeometryControlActivity::CGeometryControlActivity()
@@ -99,40 +100,22 @@ bool CGeometryControlActivity::IsReport() const
    return IsEnabled();
 }
 
-HRESULT CGeometryControlActivity::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CGeometryControlActivity::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("GeometryControlActivity"));
 
-   try
-   {
-      hr = pStrLoad->BeginUnit(_T("GeometryControlActivity"));
+   Float64 version = pStrLoad->GetVersion();
 
-      Float64 version;
-      pStrLoad->get_Version(&version);
+   m_ActivityType = (pgsTypes::GeometryControlActivityType)WBFL::System::Read<Int32>(pStrLoad, _T("ActivityType"));
 
-      CComVariant var;
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("ActivityType"),&var);
-      m_ActivityType = (pgsTypes::GeometryControlActivityType)var.lVal;
-
-      pStrLoad->EndUnit();
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   };
-
-   return S_OK;
+   pStrLoad->EndUnit();
 }
 
-HRESULT CGeometryControlActivity::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CGeometryControlActivity::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("GeometryControlActivity"),1.0);
-   pStrSave->put_Property(_T("ActivityType"),CComVariant(m_ActivityType));
+   pStrSave->Property(_T("ActivityType"), m_ActivityType);
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
 void CGeometryControlActivity::MakeCopy(const CGeometryControlActivity& rOther)

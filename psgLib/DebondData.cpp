@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\DebondData.h>
 
 CDebondData::CDebondData() :
@@ -31,57 +31,44 @@ CDebondData::CDebondData() :
    Length[pgsTypes::metEnd] = 0.0;
 }
 
-HRESULT CDebondData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CDebondData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrLoad->BeginUnit(_T("DebondInfo"));
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Float64 version = pStrLoad->GetVersion();
 
-   CComVariant var;
 
    if (1.0 < version)
    {
       needsConversion = false;
 
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Strand"),    &var);
-      strandTypeGridIdx = VARIANT2INDEX(var);
+      strandTypeGridIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("Strand"));
    }
    else
    {
       // Old version - we will need to convert to grid index in CProjectAgentImp::ConvertLegacyDebondData
       needsConversion = true;
 
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Strand1"),    &var); // save only index 1 - old version was indexed to total filled strands 
-      strandTypeGridIdx = VARIANT2INDEX(var);
+       // save only index 1 - old version was indexed to total filled strands 
+      strandTypeGridIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("Strand1"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Strand2"),    &var);
+      (void)WBFL::System::Read<IndexType>(pStrLoad, _T("Strand2"));
    }
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("Length1"),      &var);
-   Length[pgsTypes::metStart] = var.dblVal;
+   Length[pgsTypes::metStart] = WBFL::System::Read<Float64>(pStrLoad, _T("Length1"));
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("Length2"),    &var);
-   Length[pgsTypes::metEnd] = var.dblVal;
+   Length[pgsTypes::metEnd] = WBFL::System::Read<Float64>(pStrLoad, _T("Length2"));
 
    pStrLoad->EndUnit();
-
-   return S_OK;
 }
 
-HRESULT CDebondData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress) const
+void CDebondData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress) const
 {
    pStrSave->BeginUnit(_T("DebondInfo"),2.0);
-   pStrSave->put_Property(_T("Strand"),    CComVariant(strandTypeGridIdx));
-   pStrSave->put_Property(_T("Length1"),    CComVariant(Length[pgsTypes::metStart]));
-   pStrSave->put_Property(_T("Length2"),    CComVariant(Length[pgsTypes::metEnd]));
+   pStrSave->Property(_T("Strand"), strandTypeGridIdx);
+   pStrSave->Property(_T("Length1"), Length[pgsTypes::metStart]);
+   pStrSave->Property(_T("Length2"), Length[pgsTypes::metEnd]);
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
 bool CDebondData::operator==(const CDebondData& rOther) const

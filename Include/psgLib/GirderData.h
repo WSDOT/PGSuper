@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <PsgLib\GirderMaterial.h>
 #include <PsgLib\StrandData.h>
@@ -30,7 +32,6 @@
 #include <PsgLib\LongitudinalRebarData.h>
 #include <PsgLib\HandlingData.h>
 
-#include <StrData.h>
 
 
 
@@ -116,6 +117,6 @@ public:
 
    // the last 4 parameters in Load is are concrete properties. Concrete data for the girder used
    // to be stored elsewhere. Passing the default data makes it possible to handle older data structures
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress, Float64 fc=0,Float64 weightDensity=0,Float64 strengthDensity=0,Float64 maxAggSize=0);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress, Float64 fc=0,Float64 weightDensity=0,Float64 strengthDensity=0,Float64 maxAggSize=0);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 };

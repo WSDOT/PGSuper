@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <PsgLib\ColumnData.h>
 
 /****************************************************************************
@@ -100,72 +101,44 @@ bool CColumnData::operator!=(const CColumnData& rOther) const
    return !operator==(rOther);
 }
 
-HRESULT CColumnData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CColumnData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("Column"),2.0);
 
-   pStrSave->put_Property(_T("Height"),CComVariant(m_Height));
-   pStrSave->put_Property(_T("HeightMeasurement"),CComVariant(m_HeightMeasurementType));
-   pStrSave->put_Property(_T("Shape"),CComVariant(m_ShapeType));
-   pStrSave->put_Property(_T("D1"),CComVariant(m_D1));
-   pStrSave->put_Property(_T("D2"),CComVariant(m_D2));
-   pStrSave->put_Property(_T("TransverseFixity"),CComVariant(m_TransverseFixity)); // added in version 2
+   pStrSave->Property(_T("Height"), m_Height);
+   pStrSave->Property(_T("HeightMeasurement"), m_HeightMeasurementType);
+   pStrSave->Property(_T("Shape"), m_ShapeType);
+   pStrSave->Property(_T("D1"), m_D1);
+   pStrSave->Property(_T("D2"), m_D2);
+   pStrSave->Property(_T("TransverseFixity"), m_TransverseFixity); // added in version 2
 
    pStrSave->EndUnit(); // Column
-
-   return hr;
 }
 
-HRESULT CColumnData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CColumnData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("Column"));
 
-   try
+   Float64 version = pStrLoad->GetVersion();
+
+   m_Height = WBFL::System::Read<Float64>(pStrLoad, _T("Height"));
+
+   m_HeightMeasurementType = (ColumnHeightMeasurementType)WBFL::System::Read<Int32>(pStrLoad, _T("HeightMeasurement"));
+
+   m_ShapeType = (ColumnShapeType)WBFL::System::Read<Int32>(pStrLoad, _T("Shape"));
+
+   m_D1 = WBFL::System::Read<Float64>(pStrLoad, _T("D1"));
+
+   m_D2 = WBFL::System::Read<Float64>(pStrLoad, _T("D2"));
+
+   if ( 1 < version )
    {
-      CComVariant var;
-      hr = pStrLoad->BeginUnit(_T("Column"));
-
-      Float64 version;
-      pStrLoad->get_Version(&version);
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Height"),&var);
-      m_Height = var.dblVal;
-
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("HeightMeasurement"),&var);
-      m_HeightMeasurementType = (ColumnHeightMeasurementType)var.lVal;
-
-      hr = pStrLoad->get_Property(_T("Shape"),&var);
-      m_ShapeType = (ColumnShapeType)var.lVal;
-
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("D1"),&var);
-      m_D1 = var.dblVal;
-
-      hr = pStrLoad->get_Property(_T("D2"),&var);
-      m_D2 = var.dblVal;
-
-      if ( 1 < version )
-      {
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("TransverseFixity"),&var);
-         m_TransverseFixity = (pgsTypes::ColumnTransverseFixityType)var.lVal;
-      }
-
-      hr = pStrLoad->EndUnit(); // Column
+      m_TransverseFixity = (pgsTypes::ColumnTransverseFixityType)WBFL::System::Read<Int32>(pStrLoad, _T("TransverseFixity"));
    }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
+
+   pStrLoad->EndUnit(); // Column
 
    PGS_ASSERT_VALID;
-
-   return S_OK;
 }
 
 void CColumnData::SetPier(CPierData2* pPier)

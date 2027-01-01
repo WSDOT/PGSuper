@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <System/InputRules.h>
 #include <PsgLib\LoadManager.h>
 #include <PsgLib\GirderLabel.h>
@@ -72,121 +72,91 @@ bool CLoadManager::operator!=(const CLoadManager& rOther) const
    return !operator==(rOther);
 }
 
-HRESULT CLoadManager::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CLoadManager::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
-
    Clear();
 
-   CHRException hr;
 
-   try
+   const bool bLoadManager = pStrLoad->BeginUnit(_T("LoadManager")); // it is OK if this fails... it will for the older loading data
+
+   // Point Loads
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("UserDefinedPointLoads"));
+   IndexType cnt = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+
+   for (IndexType i = 0; i < cnt; i++)
    {
-      HRESULT hrLoadManager = pStrLoad->BeginUnit(_T("LoadManager")); // it is OK if this fails... it will for the older loading data
+      CPointLoadData data;
 
-      // Point Loads
-      hr = pStrLoad->BeginUnit(_T("UserDefinedPointLoads"));
-      CComVariant var;
-      var.vt = VT_INDEX;
-      hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-      IndexType cnt = VARIANT2INDEX(var);
+      data.Load(pStrLoad);
 
-      for (IndexType i = 0; i < cnt; i++)
-      {
-         CPointLoadData data;
+      m_PointLoads.push_back(data);
 
-         hr = data.Load(pStrLoad);
-
-         m_PointLoads.push_back(data);
-
-         UserLoads::ms_NextPointLoadID = Max(UserLoads::ms_NextPointLoadID,data.m_ID+1);
-      }
-      hr = pStrLoad->EndUnit();
-
-      // Distributed Loads
-      hr = pStrLoad->BeginUnit(_T("UserDefinedDistributedLoads"));
-
-      var.vt = VT_INDEX;
-      hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-
-      cnt = VARIANT2INDEX(var);
-
-      for (IndexType i = 0; i < cnt; i++)
-      {
-         CDistributedLoadData data;
-
-         hr = data.Load(pStrLoad);
-
-         m_DistributedLoads.push_back(data);
-         UserLoads::ms_NextDistributedLoadID = Max(UserLoads::ms_NextDistributedLoadID,data.m_ID+1);
-      }
-       
-      hr = pStrLoad->EndUnit();
-
-      // Moment Loads
-      HRESULT hrMoment = pStrLoad->BeginUnit(_T("UserDefinedMomentLoads"));
-      // there was a time when we didn't have moment loads... this unit could fail if
-      // we are loading a really old file. just skip instead of trying to figure out
-      // if the file version is old enought
-      if ( SUCCEEDED(hrMoment) )
-      {
-         var.vt = VT_INDEX;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-
-         cnt = VARIANT2INDEX(var);
-
-         for (IndexType i = 0; i < cnt; i++)
-         {
-            CMomentLoadData data;
-
-            hr = data.Load(pStrLoad);
-
-            m_MomentLoads.push_back(data);
-            UserLoads::ms_NextMomentLoadID = Max(UserLoads::ms_NextMomentLoadID,data.m_ID+1);
-         }
-            
-         hr = pStrLoad->EndUnit(); // UserDefinedMomentLoad
-      }
-
-
-      if ( SUCCEEDED(hrLoadManager) )
-      {
-         hr = pStrLoad->EndUnit(); // LoadManager
-      }
+      UserLoads::ms_NextPointLoadID = Max(UserLoads::ms_NextPointLoadID,data.m_ID+1);
    }
-   catch (HRESULT)
+   pStrLoad->EndUnit();
+
+   // Distributed Loads
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("UserDefinedDistributedLoads"));
+
+   cnt = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+
+   for (IndexType i = 0; i < cnt; i++)
    {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      CDistributedLoadData data;
+
+      data.Load(pStrLoad);
+
+      m_DistributedLoads.push_back(data);
+      UserLoads::ms_NextDistributedLoadID = Max(UserLoads::ms_NextDistributedLoadID,data.m_ID+1);
+   }
+    
+   pStrLoad->EndUnit();
+
+   // Moment Loads
+   const bool bMomentLoads = pStrLoad->BeginUnit(_T("UserDefinedMomentLoads"));
+   // there was a time when we didn't have moment loads... this unit could fail if
+   // we are loading a really old file. just skip instead of trying to figure out
+   // if the file version is old enought
+   if ( bMomentLoads )
+   {
+      cnt = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+
+      for (IndexType i = 0; i < cnt; i++)
+      {
+         CMomentLoadData data;
+
+         data.Load(pStrLoad);
+
+         m_MomentLoads.push_back(data);
+         UserLoads::ms_NextMomentLoadID = Max(UserLoads::ms_NextMomentLoadID,data.m_ID+1);
+      }
+         
+      pStrLoad->EndUnit(); // UserDefinedMomentLoad
+   }
+
+
+   if ( bLoadManager )
+   {
+      pStrLoad->EndUnit(); // LoadManager
    }
 
    PGS_ASSERT_VALID;
-   return hr;
 }
 
-HRESULT CLoadManager::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CLoadManager::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
    pStrSave->BeginUnit(_T("LoadManager"),1.0);
    
    // Point Loads
    pStrSave->BeginUnit(_T("UserDefinedPointLoads"),1.0);
 
-   hr = pStrSave->put_Property(_T("Count"),CComVariant((long)m_PointLoads.size()));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pStrSave->Property(_T("Count"), (long)m_PointLoads.size());
 
    PointLoadListIterator iter(m_PointLoads.begin());
    PointLoadListIterator iterEnd(m_PointLoads.end());
    for ( ; iter != iterEnd; iter++)
    {
-      hr = iter->Save(pStrSave);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      iter->Save(pStrSave);
    }
    
    pStrSave->EndUnit(); // UserDefinedPoint Loads
@@ -194,19 +164,11 @@ HRESULT CLoadManager::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgres
    // Distributed Loads
    pStrSave->BeginUnit(_T("UserDefinedDistributedLoads"),1.0);
 
-   hr = pStrSave->put_Property(_T("Count"),CComVariant((long)m_DistributedLoads.size()));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pStrSave->Property(_T("Count"), (long)m_DistributedLoads.size());
 
    for (DistributedLoadListIterator it=m_DistributedLoads.begin(); it!=m_DistributedLoads.end(); it++)
    {
-      hr = it->Save(pStrSave);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      it->Save(pStrSave);
    }
    
    pStrSave->EndUnit(); // UserDefinedDistributedLoads
@@ -214,25 +176,16 @@ HRESULT CLoadManager::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgres
    // Moment Loads
    pStrSave->BeginUnit(_T("UserDefinedMomentLoads"),1.0);
 
-   hr = pStrSave->put_Property(_T("Count"),CComVariant((long)m_MomentLoads.size()));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pStrSave->Property(_T("Count"), (long)m_MomentLoads.size());
 
    for (MomentLoadListIterator it=m_MomentLoads.begin(); it!=m_MomentLoads.end(); it++)
    {
-      hr = it->Save(pStrSave);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      it->Save(pStrSave);
    }
    
    pStrSave->EndUnit(); // UseDefinedMomentLoads
 
    pStrSave->EndUnit(); // LoadManager
-   return hr;
 }
 
 void CLoadManager::SetTimelineManager(CTimelineManager* pTimelineMgr)

@@ -21,11 +21,11 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <PsgLib\ClosureJointData.h>
 #include <PsgLib\SplicedGirderData.h>
 #include <PsgLib\BridgeDescription2.h>
 
-#include <WBFLTools\StructuredStorageComAdapter.h>
 
 CClosureJointData::CClosureJointData(CSplicedGirderData* pGirder)
 {
@@ -407,7 +407,7 @@ void CClosureJointData::MakeAssignment(const CClosureJointData& rOther)
    MakeCopy( rOther, false /*copy everything*/ );
 }
 
-HRESULT CClosureJointData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CClosureJointData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("ClosurePour"),2.0);
    // the assumption that longitudinal rebar in the closure joint is well anchored and fully
@@ -415,118 +415,100 @@ HRESULT CClosureJointData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFPr
 
    if ( m_pPier )
    {
-      pStrSave->put_Property(_T("SupportType"),CComVariant("Pier"));
-      pStrSave->put_Property(_T("ID"),CComVariant(m_pPier->GetID()));
+      pStrSave->Property(_T("SupportType"), _T("Pier"));
+      pStrSave->Property(_T("ID"), m_pPier->GetID());
    }
    else
    {
-      pStrSave->put_Property(_T("SupportType"),CComVariant("TempSupport"));
-      pStrSave->put_Property(_T("ID"),CComVariant(m_pTempSupport->GetID()));
+      pStrSave->Property(_T("SupportType"), _T("TempSupport"));
+      pStrSave->Property(_T("ID"), m_pTempSupport->GetID());
    }
 
    m_Concrete.Save(pStrSave,pProgress);
 
-   CStructuredSave save(pStrSave);
-   m_Stirrups.Save(&save);
+   m_Stirrups.Save(pStrSave);
 
    m_Rebar.Save(pStrSave,pProgress);
    pStrSave->EndUnit(); // ClosureJoint
-
-   return S_OK;
 }
 
-HRESULT CClosureJointData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CClosureJointData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
-   try
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("ClosurePour"));
+
+   Float64 version = pStrLoad->GetVersion();
+
+
+   const auto strSupportType = WBFL::System::Read<std::_tstring>(pStrLoad, _T("SupportType"));
+
+   if ( strSupportType == _T("Pier") )
    {
-      hr = pStrLoad->BeginUnit(_T("ClosurePour"));
+      PierIDType pierID = WBFL::System::Read<IDType>(pStrLoad, _T("ID"));
 
-      Float64 version;
-      pStrLoad->get_Version(&version);
-
-      CComVariant var;
-
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("SupportType"),&var);
-      CString strSupportType(var.bstrVal);
-
-      if ( strSupportType == _T("Pier") )
+      if ( m_pGirder->GetGirderGroup() )
       {
-         var.vt = VT_ID;
-         hr = pStrLoad->get_Property(_T("ID"),&var);
-         PierIDType pierID = VARIANT2ID(var);
-
-         if ( m_pGirder->GetGirderGroup() )
-         {
-            CGirderGroupData* pGirderGroup = m_pGirder->GetGirderGroup();
-            m_pPier = pGirderGroup->GetBridgeDescription()->FindPier(pierID);
-            m_PierID = INVALID_ID;
-         }
-         else
-         {
-            m_pPier = nullptr;
-            m_PierID = pierID;
-         }
+         CGirderGroupData* pGirderGroup = m_pGirder->GetGirderGroup();
+         m_pPier = pGirderGroup->GetBridgeDescription()->FindPier(pierID);
+         m_PierID = INVALID_ID;
       }
       else
       {
-         var.vt = VT_ID;
-         hr = pStrLoad->get_Property(_T("ID"),&var);
-         SupportIDType id = VARIANT2ID(var);
-
-         if ( m_pGirder->GetGirderGroup() )
-         {
-            CGirderGroupData* pGirderGroup = m_pGirder->GetGirderGroup();
-            m_pTempSupport = pGirderGroup->GetBridgeDescription()->FindTemporarySupport(id);
-            m_TempSupportID = INVALID_ID;
-         }
-         else
-         {
-            m_pTempSupport = nullptr;
-            m_TempSupportID = id;
-         }
+         m_pPier = nullptr;
+         m_PierID = pierID;
       }
-      hr = m_Concrete.Load(pStrLoad,pProgress);
-
-      CStructuredLoad load(pStrLoad);
-      hr = m_Stirrups.Load(&load);
-
-      hr = m_Rebar.Load(pStrLoad,pProgress);
-
-      if (version < 2)
-      {
-         // in version 1 of this data block, we assumed that all longitudinal rebar in the closure joint were well anchored
-         // and fully developed... this is no longer true in version 2. For compatiblity, set the "Extended" attribute
-         // on the longitudinal bars
-         for (auto& rebar_row : m_Rebar.RebarRows)
-         {
-            if (rebar_row.BarLayout == pgsTypes::blFullLength)
-            {
-               rebar_row.bExtendedLeft = true;
-               rebar_row.bExtendedRight = true;
-            }
-            else if (rebar_row.BarLayout == pgsTypes::blFromLeft && IsZero(rebar_row.DistFromEnd))
-            {
-               rebar_row.bExtendedLeft = true;
-               rebar_row.bExtendedRight = false;
-            }
-            else if (rebar_row.BarLayout == pgsTypes::blFromRight && IsZero(rebar_row.DistFromEnd))
-            {
-               rebar_row.bExtendedLeft = false;
-               rebar_row.bExtendedRight = true;
-            }
-         }
-      }
-      hr = pStrLoad->EndUnit(); // ClosureJoint
    }
-   catch (HRESULT)
+   else if ( strSupportType == _T("TempSupport") )
    {
-      ATLASSERT(false);
+      SupportIDType id = WBFL::System::Read<IDType>(pStrLoad, _T("ID"));
+
+      if ( m_pGirder->GetGirderGroup() )
+      {
+         CGirderGroupData* pGirderGroup = m_pGirder->GetGirderGroup();
+         m_pTempSupport = pGirderGroup->GetBridgeDescription()->FindTemporarySupport(id);
+         m_TempSupportID = INVALID_ID;
+      }
+      else
+      {
+         m_pTempSupport = nullptr;
+         m_TempSupportID = id;
+      }
+   }
+   else
+   {
       THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
 
-   return S_OK;
+   m_Concrete.Load(pStrLoad,pProgress);
+
+   m_Stirrups.Load(pStrLoad);
+
+   m_Rebar.Load(pStrLoad,pProgress);
+
+   if (version < 2)
+   {
+      // in version 1 of this data block, we assumed that all longitudinal rebar in the closure joint were well anchored
+      // and fully developed... this is no longer true in version 2. For compatiblity, set the "Extended" attribute
+      // on the longitudinal bars
+      for (auto& rebar_row : m_Rebar.RebarRows)
+      {
+         if (rebar_row.BarLayout == pgsTypes::blFullLength)
+         {
+            rebar_row.bExtendedLeft = true;
+            rebar_row.bExtendedRight = true;
+         }
+         else if (rebar_row.BarLayout == pgsTypes::blFromLeft && IsZero(rebar_row.DistFromEnd))
+         {
+            rebar_row.bExtendedLeft = true;
+            rebar_row.bExtendedRight = false;
+         }
+         else if (rebar_row.BarLayout == pgsTypes::blFromRight && IsZero(rebar_row.DistFromEnd))
+         {
+            rebar_row.bExtendedLeft = false;
+            rebar_row.bExtendedRight = true;
+         }
+      }
+   }
+   pStrLoad->EndUnit(); // ClosureJoint
 }
 
 void CClosureJointData::ResolveReferences()

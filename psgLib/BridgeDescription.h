@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
 #include <PsgLib\DeckDescription.h>
 #include <PsgLib\RailingSystem.h>
 #include <PsgLib\SplicedGirderData.h>
@@ -57,8 +58,8 @@ public:
    CBridgeDescription();
    ~CBridgeDescription();
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Load(Float64 version,IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(Float64 version,WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 
    CDeckDescription* GetDeckDescription();
    const CDeckDescription* GetDeckDescription() const;

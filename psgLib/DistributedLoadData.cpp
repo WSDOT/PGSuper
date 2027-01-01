@@ -24,7 +24,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <System/InputRules.h>
 #include <PsgLib\DistributedLoadData.h>
 
@@ -107,28 +107,20 @@ bool CDistributedLoadData::operator != (const CDistributedLoadData& rOther) cons
 }
 
 
-HRESULT CDistributedLoadData::Save(IStructuredSave* pSave)
+void CDistributedLoadData::Save(WBFL::System::IStructuredSave* pSave)
 {
-   HRESULT hr;
-
    pSave->BeginUnit(_T("DistributedLoad"),7.0); // changed for version 4 with PGSplice
 
-   hr = pSave->put_Property(_T("ID"),CComVariant(m_ID));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("ID"), m_ID);
 
-   hr = pSave->put_Property(_T("LoadCase"),CComVariant((long)m_LoadCase));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("LoadCase"), (long)m_LoadCase);
 
    // stopped storing this in version 7... we don't need it
-   //hr = pSave->put_Property(_T("EventID"),CComVariant((long)m_EventID)); // changed to event ID in version 6
+   //pSave->Property(_T("EventID"), (long)m_EventID); // changed to event ID in version 6
    //if ( FAILED(hr) )
-   //   return hr;
+   //   return;
 
-   hr = pSave->put_Property(_T("Type"),CComVariant((long)m_Type));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("Type"), (long)m_Type);
 
    SpanIndexType spanIdx  = m_SpanKey.spanIndex;
    GirderIndexType gdrIdx = m_SpanKey.girderIndex;
@@ -138,65 +130,35 @@ HRESULT CDistributedLoadData::Save(IStructuredSave* pSave)
    spanIdx = (spanIdx == ALL_SPANS   ? 10000 : spanIdx);
    gdrIdx  = (gdrIdx  == ALL_GIRDERS ? 10000 : gdrIdx);
 
-   hr = pSave->put_Property(_T("Span"),CComVariant(spanIdx));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("Span"), spanIdx);
 
-   hr = pSave->put_Property(_T("Girder"),CComVariant(gdrIdx));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("Girder"), gdrIdx);
    
-   hr = pSave->put_Property(_T("StartLocation"),CComVariant(m_StartLocation));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("StartLocation"), m_StartLocation);
 
-   hr = pSave->put_Property(_T("EndLocation"),CComVariant(m_EndLocation));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("EndLocation"), m_EndLocation);
 
-   hr = pSave->put_Property(_T("WStart"),CComVariant(m_WStart));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("WStart"), m_WStart);
 
-   hr = pSave->put_Property(_T("WEnd"),CComVariant(m_WEnd));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("WEnd"), m_WEnd);
 
-   hr = pSave->put_Property(_T("Fractional"),CComVariant((long)m_Fractional));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("Fractional"), (long)m_Fractional);
 
-   hr = pSave->put_Property(_T("Description"),CComVariant(m_Description.c_str()));
-   if ( FAILED(hr) )
-      return hr;
+   pSave->Property(_T("Description"), m_Description.c_str());
 
    pSave->EndUnit();
-
-   return hr;
 }
 
-HRESULT CDistributedLoadData::Load(IStructuredLoad* pLoad)
+void CDistributedLoadData::Load(WBFL::System::IStructuredLoad* pLoad)
 {
-   USES_CONVERSION;
 
-   HRESULT hr;
+   WBFL::System::BeginRequiredUnit(pLoad, _T("DistributedLoad"));
 
-   hr = pLoad->BeginUnit(_T("DistributedLoad"));
-   if ( FAILED(hr) )
-      return hr;
+   Float64 version = pLoad->GetVersion();
 
-   Float64 version;
-   pLoad->get_Version(&version);
-
-   CComVariant var;
-   var.vt = VT_ID;
    if ( 5.0 <= version )
    {
-      hr = pLoad->get_Property(_T("ID"),&var);
-      if ( FAILED(hr) )
-         return hr;
-
-      m_ID = VARIANT2ID(var);
+      m_ID = WBFL::System::Read<IDType>(pLoad, _T("ID"));
       UserLoads::ms_NextDistributedLoadID = Max(UserLoads::ms_NextDistributedLoadID,m_ID);
    }
    else
@@ -204,53 +166,43 @@ HRESULT CDistributedLoadData::Load(IStructuredLoad* pLoad)
       m_ID = UserLoads::ms_NextDistributedLoadID++;
    }
 
-   var.vt = VT_I4;
-   hr = pLoad->get_Property(_T("LoadCase"),&var);
-   if ( FAILED(hr) )
-      return hr;
+   const auto loadCaseValue = WBFL::System::Read<Int32>(pLoad, _T("LoadCase"));
 
-   if (var.lVal==UserLoads::DC)
+   if (loadCaseValue==UserLoads::DC)
    {
       m_LoadCase = UserLoads::DC;
    }
-   else if(var.lVal==UserLoads::DW)
+   else if(loadCaseValue==UserLoads::DW)
    {
       m_LoadCase = UserLoads::DW;
    }
-   else if(var.lVal==UserLoads::LL_IM)
+   else if(loadCaseValue==UserLoads::LL_IM)
    {
       m_LoadCase = UserLoads::LL_IM;
    }
    else
    {
       ATLASSERT(false);
-      return STRLOAD_E_INVALIDFORMAT;
+      THROW_LOAD(InvalidFileFormat,pLoad);
    }
 
    if ( version < 4 )
    {
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequired(pLoad, _T("Stage"),&var);
-      m_StageIndex = VARIANT2INDEX(var);
+      m_StageIndex = WBFL::System::Read<IndexType>(pLoad, _T("Stage"));
    }
    else if ( version < 6 )
    {
       // we don't need this parameter, just forget about it
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequired(pLoad, _T("EventIndex"),&var);
-      m_StageIndex = VARIANT2INDEX(var);
+      m_StageIndex = WBFL::System::Read<IndexType>(pLoad, _T("EventIndex"));
    }
    else if ( version < 7 )
    {
       // stopped storing this in version 7
       // we don't need this parameter, just forget about it
-      var.vt = VT_ID;
-      WBFL::Tools::ReadRequired(pLoad, _T("EventID"),&var);
+      (void)WBFL::System::Read<IDType>(pLoad, _T("EventID"));
       //m_EventID = VARIANT2INDEX(var);
    }
 
-   if ( FAILED(hr) )
-      return hr;
 
    // prior to version 3, stages were 0=BridgeSite1, 1=BridgeSite2, 2=BridgeSite3
    // Version 3 and later, stages are pgsTypes::BridgeSite1, pgsTypes::BridgeSite2, pgsTypes::BridgeSite3
@@ -269,90 +221,50 @@ HRESULT CDistributedLoadData::Load(IStructuredLoad* pLoad)
       }
    }
 
-   hr = pLoad->get_Property(_T("Type"),&var);
-   if ( FAILED(hr) )
-      return hr;
+   const auto typeValue = WBFL::System::Read<Int32>(pLoad, _T("Type"));
 
-   if (var.lVal==UserLoads::Uniform)
+   if (typeValue==UserLoads::Uniform)
    {
       m_Type = UserLoads::Uniform;
    }
-   else if (var.lVal==UserLoads::Trapezoidal)
+   else if (typeValue==UserLoads::Trapezoidal)
    {
       m_Type = UserLoads::Trapezoidal;
    }
    else
    {
       ATLASSERT(false);
-      return STRLOAD_E_INVALIDFORMAT;
+      THROW_LOAD(InvalidFileFormat,pLoad);
    }
 
    SpanIndexType spanIdx;
    GirderIndexType gdrIdx;
 
-   var.vt = VT_INDEX;
-   hr = pLoad->get_Property(_T("Span"),&var);
-   if ( FAILED(hr) )
-      return hr;
-
-   spanIdx = VARIANT2INDEX(var);
+   spanIdx = WBFL::System::Read<IndexType>(pLoad, _T("Span"));
    if ( 10000 == spanIdx )
       spanIdx = ALL_SPANS;
 
-   var.vt = VT_INDEX;
-   hr = pLoad->get_Property(_T("Girder"),&var);
-   if ( FAILED(hr) )
-      return hr;
-
-   gdrIdx = VARIANT2INDEX(var);
+   gdrIdx = WBFL::System::Read<IndexType>(pLoad, _T("Girder"));
    if ( 10000 == gdrIdx )
       gdrIdx = ALL_GIRDERS;
 
    m_SpanKey.spanIndex   = spanIdx;
    m_SpanKey.girderIndex = gdrIdx;
    
-   var.vt = VT_R8;
-   hr = pLoad->get_Property(_T("StartLocation"),&var);
-   if ( FAILED(hr) )
-      return hr;
+   m_StartLocation = WBFL::System::Read<Float64>(pLoad, _T("StartLocation"));
 
-   m_StartLocation = var.dblVal;
+   m_EndLocation = WBFL::System::Read<Float64>(pLoad, _T("EndLocation"));
 
-   hr = pLoad->get_Property(_T("EndLocation"),&var);
-   if ( FAILED(hr) )
-      return hr;
+   m_WStart = WBFL::System::Read<Float64>(pLoad, _T("WStart"));
 
-   m_EndLocation = var.dblVal;
+   m_WEnd = WBFL::System::Read<Float64>(pLoad, _T("WEnd"));
 
-   hr = pLoad->get_Property(_T("WStart"),&var);
-   if ( FAILED(hr) )
-      return hr;
-
-   m_WStart = var.dblVal;
-
-   hr = pLoad->get_Property(_T("WEnd"),&var);
-   if ( FAILED(hr) )
-      return hr;
-
-   m_WEnd = var.dblVal;
-
-   var.vt = VT_I4;
-   hr = pLoad->get_Property(_T("Fractional"),&var);
-   if ( FAILED(hr) )
-      return hr;
-
-   m_Fractional = var.lVal != 0;
+   m_Fractional = WBFL::System::Read<Int32>(pLoad, _T("Fractional")) != 0;
 
    if ( 1 < version )
    {
-      var.vt = VT_BSTR;
-      hr = pLoad->get_Property(_T("Description"),&var);
-      if ( FAILED(hr) )
-         return hr;
-
-      m_Description = OLE2T(var.bstrVal);
+      m_Description = WBFL::System::Read<std::_tstring>(pLoad, _T("Description"));
    }
 
-   hr = pLoad->EndUnit();
-   return hr;
+   pLoad->EndUnit();
 }

@@ -27,7 +27,7 @@
 #include <PsgLib\PsgLib.h>
 #include <fstream>
 
-#include <WBFLTools\StructuredStorageShim.h>
+#include <System\CheckedRead.h>
 #include <System\FileStream.h>
 #include <System\StructuredLoadXml.h>
 #include <PsgLib\LibraryEditorDoc.h>
@@ -241,9 +241,8 @@ bool CLibraryEditorDoc::WriteTheDocument(WBFL::System::IStructuredSave* pStrSave
 
 WBFL::EAF::Broker::LoadResult CLibraryEditorDoc::LoadTheDocument(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   // the library still loads through COM, so use the WBFLTools persistence shim
    WBFL::EAF::UnitMode unitMode;
-   pgslibLoadLibrary(WBFL::Tools::WrapAsCom(pStrLoad),&m_LibraryManager,&unitMode);
+   pgslibLoadLibrary(pStrLoad,&m_LibraryManager,&unitMode);
 
    CEAFApp* pApp = EAFGetApp();
    pApp->SetUnitsMode(unitMode);
@@ -362,37 +361,27 @@ void CLibraryEditorDoc::OnImport()
                WBFL::System::StructuredLoadXml load;
                load.BeginLoad(&file);
 
+               // advance the structured load pointer to the correct point for agent
+               if ( !load.BeginUnit(_T("PGSuper")) && !load.BeginUnit(_T("PGSplice")) )
                {
-                  // the library entries still load through COM, so use the WBFLTools persistence shim
-                  CComPtr<IStructuredLoad> pStrLoad = WBFL::Tools::WrapAsCom(&load);
-
-                  // advance the structured load pointer to the correct point for agent
-                  HRESULT hrPGSuper  = pStrLoad->BeginUnit(_T("PGSuper"));
-                  HRESULT hrPGSplice = pStrLoad->BeginUnit(_T("PGSplice"));
-                  if ( FAILED(hrPGSuper) && FAILED(hrPGSplice) )
-                  {
-                     WBFL::Tools::ThrowIfLoadFailed(hrPGSuper);
-                  }
-
-                  Float64 ver;
-                  pStrLoad->get_Version(&ver);
-                  if(ver < FILE_VERSION)
-                  {
-                     return;
-                  }
-
-                  if ( 1.0 < ver )
-                  {
-                     CComVariant var;
-                     var.vt = VT_BSTR;
-                     WBFL::Tools::ThrowIfLoadFailed(pStrLoad->get_Property(_T("Version"),&var));
-                     WBFL::Tools::ThrowIfLoadFailed(pStrLoad->BeginUnit(_T("Broker")));
-                     WBFL::Tools::ThrowIfLoadFailed(pStrLoad->BeginUnit(_T("Agent")));
-                     WBFL::Tools::ThrowIfLoadFailed(pStrLoad->get_Property(_T("CLSID"),&var));
-                  }
-
-                  psglibImportEntries(pStrLoad,&m_LibraryManager,EAFGetApp()->GetNotificationService());
+                  THROW_LOAD(InvalidFileFormat, (&load));
                }
+
+               Float64 ver = load.GetVersion();
+               if(ver < FILE_VERSION)
+               {
+                  return;
+               }
+
+               if ( 1.0 < ver )
+               {
+                  (void)WBFL::System::Read<std::_tstring>(&load, _T("Version"));
+                  WBFL::System::BeginRequiredUnit(&load, _T("Broker"));
+                  WBFL::System::BeginRequiredUnit(&load, _T("Agent"));
+                  (void)WBFL::System::Read<std::_tstring>(&load, _T("CLSID"));
+               }
+
+               psglibImportEntries(&load,&m_LibraryManager,EAFGetApp()->GetNotificationService());
 
                load.EndLoad();
             }

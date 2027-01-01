@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include "LibraryDisplayUnits.h"
 #include "resource.h"
 #include <PsgLib\GirderLibraryEntry.h>
@@ -903,8 +904,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
             // This input was stubbed in, but never used...
             // The data member has been removed, but the keyword may still exist in the
             // data stream.
-            bool bDummy;
-            pLoad->Property(_T("CanPostTension"), &bDummy);
+            (void)WBFL::System::ReadOptional<bool>(pLoad, _T("CanPostTension"));
          }
 
          if(!pLoad->Property(_T("UseDifferentHarpedGridAtEnds"), &m_bUseDifferentHarpedGridAtEnds))
@@ -1471,8 +1471,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
          if (local_vers < 2)
          {
             // removed in version 2 so just load and discard value
-            Float64 dummy;
-            pLoad->Property(_T("DefaultDebondLength"), &dummy);
+            (void)WBFL::System::ReadOptional<Float64>(pLoad, _T("DefaultDebondLength"));
          }
 
          if (1 < local_vers)
@@ -1668,7 +1667,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
                m_HarpedStrands.push_back(strandLocation);
             }
 
-            pLoad->Property(_T("OddNumberOfHarpedStrands"),&m_bOddNumberOfHarpedStrands);
+            m_bOddNumberOfHarpedStrands = WBFL::System::Read<bool>(pLoad, _T("OddNumberOfHarpedStrands"));
 
          }
          else
@@ -1746,7 +1745,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
                   hpStrandLocations.emplace_back(x,y);
                }
 
-               pLoad->Property(_T("OddNumberOfHarpedStrands"),&m_bOddNumberOfHarpedStrands);
+               m_bOddNumberOfHarpedStrands = WBFL::System::ReadOptional<bool>(pLoad, _T("OddNumberOfHarpedStrands")).value_or(m_bOddNumberOfHarpedStrands); // the oldest entries may not have it
             }
             else
             {
@@ -1882,7 +1881,7 @@ bool GirderLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
          }
 
 
-         pLoad->Property(_T("OddNumberOfHarpedStrands"),&m_bOddNumberOfHarpedStrands);
+         m_bOddNumberOfHarpedStrands = WBFL::System::Read<bool>(pLoad, _T("OddNumberOfHarpedStrands"));
 
          if ( 21.0 == version || 22.0 == version )
          {

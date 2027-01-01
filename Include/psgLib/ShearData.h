@@ -27,7 +27,6 @@
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
 #include <MathEx.h>
-#include <StrData.h>
 #include <PsgLib\HorizontalInterfaceZoneData.h>
 #include <PsgLib\ShearZoneData.h>
 
@@ -64,8 +63,8 @@ public:
    bool operator == (const CShearData& rOther) const;
    bool operator != (const CShearData& rOther) const;
 
-   HRESULT Load(WBFL::System::IStructuredLoad* pStrLoad);
-   HRESULT Save(WBFL::System::IStructuredSave* pStrSave);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad);
+   void Save(WBFL::System::IStructuredSave* pStrSave);
    
    // copy shear data from a girder entry
    void CopyGirderEntryData(const GirderLibraryEntry& rGird);
@@ -115,8 +114,8 @@ public:
    bool operator == (const CShearData2& rOther) const;
    bool operator != (const CShearData2& rOther) const;
 
-   HRESULT Load(WBFL::System::IStructuredLoad* pStrLoad);
-   HRESULT Save(WBFL::System::IStructuredSave* pStrSave);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad);
+   void Save(WBFL::System::IStructuredSave* pStrSave);
 
    /// Adds the errors in the stirrups to the report. The message has the field, and the caller adds where it is.
    void Validate(WBFL::System::ValidationReport& report) const;

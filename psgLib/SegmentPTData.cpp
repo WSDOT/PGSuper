@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include "DefaultDuctName.h"
 #include <PsgLib\SegmentPTData.h>
 #include <LRFD\StrandPool.h>
@@ -170,48 +170,33 @@ bool CSegmentDuctData::operator==(const CSegmentDuctData& rOther) const
    return true;
 }
 
-HRESULT CSegmentDuctData::Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress)
+void CSegmentDuctData::Load(WBFL::System::IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
-   CHRException hr;
-   CComVariant var;
-   hr = pStrLoad->BeginUnit(_T("Duct"));
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("Duct"));
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Float64 version = pStrLoad->GetVersion();
 
-   var.vt = VT_BSTR;
-   hr = pStrLoad->get_Property(_T("Name"), &var);
-   Name = OLE2T(var.bstrVal);
+   Name = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Name"));
 
-   var.vt = VT_INDEX;
-   hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumStrands"), &var);
-   nStrands = VARIANT2INDEX(var);
+   nStrands = WBFL::System::ReadCount(pStrLoad, _T("NumStrands"), WBFL::System::MaxCount);
 
-   var.vt = VT_BOOL;
-   hr = pStrLoad->get_Property(_T("CalcPj"), &var);
-   bPjCalc = (var.boolVal == VARIANT_TRUE ? true : false);
+   bPjCalc = WBFL::System::Read<bool>(pStrLoad, _T("CalcPj"));
 
-   var.vt = VT_R8;
-   hr = pStrLoad->get_Property(_T("Pj"), &var);
-   Pj = var.dblVal;
+   Pj = WBFL::System::Read<Float64>(pStrLoad, _T("Pj"));
    LastUserPj = Pj;
 
    if(1 < version)
    {
       // added in version 2
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("LastUserPj"), &var);
-      LastUserPj = var.dblVal;
+      LastUserPj = WBFL::System::Read<Float64>(pStrLoad, _T("LastUserPj"));
    }
 
-   var.vt = VT_BSTR;
-   hr = pStrLoad->get_Property(_T("StressingEnd"), &var);
-   if (CComBSTR(_T("Left")) == CComBSTR(var.bstrVal))
+   const auto stressingEndValue = WBFL::System::Read<std::_tstring>(pStrLoad, _T("StressingEnd"));
+   if (stressingEndValue == _T("Left"))
    {
       JackingEnd = pgsTypes::jeStart;
    }
-   else if (CComBSTR(_T("Right")) == CComBSTR(var.bstrVal))
+   else if (stressingEndValue == _T("Right"))
    {
       JackingEnd = pgsTypes::jeEnd;
    }
@@ -220,95 +205,72 @@ HRESULT CSegmentDuctData::Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFPr
       JackingEnd = pgsTypes::jeBoth;
    }
 
-   var.vt = VT_BSTR;
-   hr = pStrLoad->get_Property(_T("DuctShape"), &var);
-   if (CComBSTR(_T("Linear")) == CComBSTR(var.bstrVal))
+   const auto ductShapeValue = WBFL::System::Read<std::_tstring>(pStrLoad, _T("DuctShape"));
+   if (ductShapeValue == _T("Linear"))
    {
       DuctGeometryType = Linear;
    }
    else
    {
-      ATLASSERT(CComBSTR(_T("Parabolic")) == CComBSTR(var.bstrVal));
+      ATLASSERT(ductShapeValue == _T("Parabolic"));
       DuctGeometryType = Parabolic;
    }
 
    if (DuctGeometryType == Linear)
    {
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Y_Left"), &var);
-      DuctPoint[Left].first = var.dblVal;
+      DuctPoint[Left].first = WBFL::System::Read<Float64>(pStrLoad, _T("Y_Left"));
 
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Y_Left_Datum"), &var);
-      DuctPoint[Left].second = (CComBSTR(var.bstrVal) == CComBSTR(_T("Top")) ? pgsTypes::TopFace : pgsTypes::BottomFace);
+      DuctPoint[Left].second = (WBFL::System::Read<std::_tstring>(pStrLoad, _T("Y_Left_Datum")) == _T("Top") ? pgsTypes::TopFace : pgsTypes::BottomFace);
 
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Y_Right"), &var);
-      DuctPoint[Right].first = var.dblVal;
+      DuctPoint[Right].first = WBFL::System::Read<Float64>(pStrLoad, _T("Y_Right"));
 
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Y_Right_Datum"), &var);
-      DuctPoint[Right].second = (CComBSTR(var.bstrVal) == CComBSTR(_T("Top")) ? pgsTypes::TopFace : pgsTypes::BottomFace);
+      DuctPoint[Right].second = (WBFL::System::Read<std::_tstring>(pStrLoad, _T("Y_Right_Datum")) == _T("Top") ? pgsTypes::TopFace : pgsTypes::BottomFace);
    }
    else
    {
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Y_Left"), &var);
-      DuctPoint[Left].first = var.dblVal;
+      DuctPoint[Left].first = WBFL::System::Read<Float64>(pStrLoad, _T("Y_Left"));
 
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Y_Left_Datum"), &var);
-      DuctPoint[Left].second = (CComBSTR(var.bstrVal) == CComBSTR(_T("Top")) ? pgsTypes::TopFace : pgsTypes::BottomFace);
+      DuctPoint[Left].second = (WBFL::System::Read<std::_tstring>(pStrLoad, _T("Y_Left_Datum")) == _T("Top") ? pgsTypes::TopFace : pgsTypes::BottomFace);
 
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Y_Middle"), &var);
-      DuctPoint[Middle].first = var.dblVal;
+      DuctPoint[Middle].first = WBFL::System::Read<Float64>(pStrLoad, _T("Y_Middle"));
 
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Y_Middle_Datum"), &var);
-      DuctPoint[Middle].second = (CComBSTR(var.bstrVal) == CComBSTR(_T("Top")) ? pgsTypes::TopFace : pgsTypes::BottomFace);
+      DuctPoint[Middle].second = (WBFL::System::Read<std::_tstring>(pStrLoad, _T("Y_Middle_Datum")) == _T("Top") ? pgsTypes::TopFace : pgsTypes::BottomFace);
 
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Y_Right"), &var);
-      DuctPoint[Right].first = var.dblVal;
+      DuctPoint[Right].first = WBFL::System::Read<Float64>(pStrLoad, _T("Y_Right"));
 
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Y_Right_Datum"), &var);
-      DuctPoint[Right].second = (CComBSTR(var.bstrVal) == CComBSTR(_T("Top")) ? pgsTypes::TopFace : pgsTypes::BottomFace);
+      DuctPoint[Right].second = (WBFL::System::Read<std::_tstring>(pStrLoad, _T("Y_Right_Datum")) == _T("Top") ? pgsTypes::TopFace : pgsTypes::BottomFace);
    }
 
-   hr = pStrLoad->EndUnit();
-   return S_OK;
+   pStrLoad->EndUnit();
 }
 
-HRESULT CSegmentDuctData::Save(IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress)
+void CSegmentDuctData::Save(WBFL::System::IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("Duct"), 2.0);
-   pStrSave->put_Property(_T("Name"), CComVariant(Name.c_str()));
-   pStrSave->put_Property(_T("NumStrands"), CComVariant(nStrands));
-   pStrSave->put_Property(_T("CalcPj"), CComVariant(bPjCalc ? VARIANT_TRUE : VARIANT_FALSE));
-   pStrSave->put_Property(_T("Pj"), CComVariant(Pj));
-   pStrSave->put_Property(_T("LastUserPj"), CComVariant(LastUserPj)); // added in version 2
-   pStrSave->put_Property(_T("StressingEnd"), CComVariant(JackingEnd == pgsTypes::jeStart ? _T("Left") : (JackingEnd == pgsTypes::jeEnd ? _T("Right") : _T("Both"))));
-   pStrSave->put_Property(_T("DuctShape"), (CComVariant(DuctGeometryType == Linear ? _T("Linear") : _T("Parabolic"))));
+   pStrSave->Property(_T("Name"), Name.c_str());
+   pStrSave->Property(_T("NumStrands"), nStrands);
+   pStrSave->Property(_T("CalcPj"), bPjCalc);
+   pStrSave->Property(_T("Pj"), Pj);
+   pStrSave->Property(_T("LastUserPj"), LastUserPj); // added in version 2
+   pStrSave->Property(_T("StressingEnd"), JackingEnd == pgsTypes::jeStart ? _T("Left") : (JackingEnd == pgsTypes::jeEnd ? _T("Right") : _T("Both")));
+   pStrSave->Property(_T("DuctShape"), DuctGeometryType == Linear ? _T("Linear") : _T("Parabolic"));
    if (DuctGeometryType == Linear)
    {
-      pStrSave->put_Property(_T("Y_Left"), CComVariant(DuctPoint[Left].first));
-      pStrSave->put_Property(_T("Y_Left_Datum"), CComVariant(DuctPoint[Left].second == pgsTypes::TopFace ? _T("Top") : _T("Bottom")));
-      pStrSave->put_Property(_T("Y_Right"), CComVariant(DuctPoint[Right].first));
-      pStrSave->put_Property(_T("Y_Right_Datum"), CComVariant(DuctPoint[Right].second == pgsTypes::TopFace ? _T("Top") : _T("Bottom")));
+      pStrSave->Property(_T("Y_Left"), DuctPoint[Left].first);
+      pStrSave->Property(_T("Y_Left_Datum"), DuctPoint[Left].second == pgsTypes::TopFace ? _T("Top") : _T("Bottom"));
+      pStrSave->Property(_T("Y_Right"), DuctPoint[Right].first);
+      pStrSave->Property(_T("Y_Right_Datum"), DuctPoint[Right].second == pgsTypes::TopFace ? _T("Top") : _T("Bottom"));
    }
    else
    {
-      pStrSave->put_Property(_T("Y_Left"), CComVariant(DuctPoint[Left].first));
-      pStrSave->put_Property(_T("Y_Left_Datum"), CComVariant(DuctPoint[Left].second == pgsTypes::TopFace ? _T("Top") : _T("Bottom")));
-      pStrSave->put_Property(_T("Y_Middle"), CComVariant(DuctPoint[Middle].first));
-      pStrSave->put_Property(_T("Y_Middle_Datum"), CComVariant(DuctPoint[Middle].second == pgsTypes::TopFace ? _T("Top") : _T("Bottom")));
-      pStrSave->put_Property(_T("Y_Right"), CComVariant(DuctPoint[Right].first));
-      pStrSave->put_Property(_T("Y_Right_Datum"), CComVariant(DuctPoint[Right].second == pgsTypes::TopFace ? _T("Top") : _T("Bottom")));
+      pStrSave->Property(_T("Y_Left"), DuctPoint[Left].first);
+      pStrSave->Property(_T("Y_Left_Datum"), DuctPoint[Left].second == pgsTypes::TopFace ? _T("Top") : _T("Bottom"));
+      pStrSave->Property(_T("Y_Middle"), DuctPoint[Middle].first);
+      pStrSave->Property(_T("Y_Middle_Datum"), DuctPoint[Middle].second == pgsTypes::TopFace ? _T("Top") : _T("Bottom"));
+      pStrSave->Property(_T("Y_Right"), DuctPoint[Right].first);
+      pStrSave->Property(_T("Y_Right_Datum"), DuctPoint[Right].second == pgsTypes::TopFace ? _T("Top") : _T("Bottom"));
    }
    pStrSave->EndUnit();
-   return S_OK;
 }
 
 void CSegmentDuctData::MakeCopy(const CSegmentDuctData& rOther)
@@ -481,64 +443,54 @@ Float64 CSegmentPTData::GetPjack(DuctIndexType ductIdx) const
    }
 }
 
-HRESULT CSegmentPTData::Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress)
+void CSegmentPTData::Load(WBFL::System::IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress)
 {
    ATLASSERT(m_pSegment != nullptr);
-   CHRException hr;
-   CComVariant var;
 
-   hr = pStrLoad->BeginUnit(_T("SegmentPTData"));
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("SegmentPTData"));
 
-   var.vt = VT_I4;
-   hr = pStrLoad->get_Property(_T("DuctType"), &var);
-   DuctType = (pgsTypes::DuctType)(var.lVal);
+   DuctType = (pgsTypes::DuctType)(WBFL::System::Read<Int32>(pStrLoad, _T("DuctType")));
 
-   hr = pStrLoad->get_Property(_T("InstallationType"), &var);
-   InstallationType = (pgsTypes::StrandInstallationType)(var.lVal);
+   InstallationType = (pgsTypes::StrandInstallationType)(WBFL::System::Read<Int32>(pStrLoad, _T("InstallationType")));
 
-   hr = pStrLoad->get_Property(_T("InstallationEvent"), &var);
-   InstallationEvent = (pgsTypes::SegmentPTEventType)(var.lVal);
+   InstallationEvent = (pgsTypes::SegmentPTEventType)(WBFL::System::Read<Int32>(pStrLoad, _T("InstallationEvent")));
 
-   hr = pStrLoad->get_Property(_T("TendonMaterialKey"), &var);
+   const auto tendonMaterialKeyValue = WBFL::System::Read<Int32>(pStrLoad, _T("TendonMaterialKey"));
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-   Int32 key = var.lVal;
-   m_pStrand = WBFL::Tools::RequireFound(pPool->FindStrand(key), _T("strand material"));
+   Int32 key = tendonMaterialKeyValue;
+   m_pStrand = WBFL::System::RequireFound(pPool->FindStrand(key), _T("strand material"));
 
-   var.vt = VT_INDEX;
-   hr = WBFL::Tools::ReadCount(pStrLoad, _T("DuctCount"), &var);
-   DuctIndexType nDucts = VARIANT2INDEX(var);
+   DuctIndexType nDucts = WBFL::System::ReadCount(pStrLoad, _T("DuctCount"), WBFL::System::MaxCount);
    m_Ducts.clear();
    for (DuctIndexType ductIdx = 0; ductIdx < nDucts; ductIdx++)
    {
       CSegmentDuctData duct(m_pSegment);
-      hr = duct.Load(pStrLoad, pProgress);
+      duct.Load(pStrLoad, pProgress);
       m_Ducts.push_back(duct);
    }
 
 
-   hr = pStrLoad->EndUnit();
-   return S_OK;
+   pStrLoad->EndUnit();
 }
 
-HRESULT CSegmentPTData::Save(IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress)
+void CSegmentPTData::Save(WBFL::System::IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("SegmentPTData"), 1.0);
-   pStrSave->put_Property(_T("DuctType"), CComVariant(DuctType));
-   pStrSave->put_Property(_T("InstallationType"), CComVariant(InstallationType));
-   pStrSave->put_Property(_T("InstallationEvent"), CComVariant(InstallationEvent));
+   pStrSave->Property(_T("DuctType"), DuctType);
+   pStrSave->Property(_T("InstallationType"), InstallationType);
+   pStrSave->Property(_T("InstallationEvent"), InstallationEvent);
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
 
    auto key = pPool->GetStrandKey(m_pStrand);
-   pStrSave->put_Property(_T("TendonMaterialKey"), CComVariant(key));
+   pStrSave->Property(_T("TendonMaterialKey"), key);
 
-   pStrSave->put_Property(_T("DuctCount"), CComVariant(m_Ducts.size()));
+   pStrSave->Property(_T("DuctCount"), m_Ducts.size());
    for (auto& duct : m_Ducts)
    {
       duct.Save(pStrSave, pProgress);
    }
 
    pStrSave->EndUnit();
-   return S_OK;
 }
 
 void CSegmentPTData::MakeCopy(const CSegmentPTData& rOther)

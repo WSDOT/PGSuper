@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include "resource.h"
 #include <PsgLib\Keys.h>
 #include <PsgLib\GirderLabel.h>
@@ -72,31 +72,23 @@ bool CGirderKey::operator<(const CGirderKey& other) const
    return girderIndex < other.girderIndex;
 }
 
-HRESULT CGirderKey::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderKey::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("GirderKey"),1.0);
-   pStrSave->put_Property(_T("GroupIndex"),CComVariant(groupIndex));
-   pStrSave->put_Property(_T("GirderIndex"),CComVariant(girderIndex));
+   pStrSave->Property(_T("GroupIndex"), groupIndex);
+   pStrSave->Property(_T("GirderIndex"), girderIndex);
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
-HRESULT CGirderKey::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderKey::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CComVariant var;
-   var.vt = VT_I8;
    pStrLoad->BeginUnit(_T("GirderKey"));
    
-   WBFL::Tools::ReadRequired(pStrLoad, _T("GroupIndex"),&var);
-   groupIndex = var.iVal;
+   groupIndex = static_cast<Int16>(WBFL::System::Read<Int64>(pStrLoad, _T("GroupIndex")));
    
-   WBFL::Tools::ReadRequired(pStrLoad, _T("GirderIndex"),&var);
-   girderIndex = var.iVal;
+   girderIndex = static_cast<Int16>(WBFL::System::Read<Int64>(pStrLoad, _T("GirderIndex")));
 
    pStrLoad->EndUnit();
-
-   return S_OK;
 }
 
 
@@ -162,35 +154,26 @@ bool CSegmentKey::operator<(const CSegmentKey& other) const
    return segmentIndex < other.segmentIndex;
 }
 
-HRESULT CSegmentKey::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CSegmentKey::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("SegmentKey"),1.0);
-   pStrSave->put_Property(_T("GroupIndex"),CComVariant(groupIndex));
-   pStrSave->put_Property(_T("GirderIndex"),CComVariant(girderIndex));
-   pStrSave->put_Property(_T("SegmentIndex"),CComVariant(segmentIndex));
+   pStrSave->Property(_T("GroupIndex"), groupIndex);
+   pStrSave->Property(_T("GirderIndex"), girderIndex);
+   pStrSave->Property(_T("SegmentIndex"), segmentIndex);
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
-HRESULT CSegmentKey::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CSegmentKey::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CComVariant var;
-   var.vt = VT_I8;
    pStrLoad->BeginUnit(_T("SegmentKey"));
    
-   WBFL::Tools::ReadRequired(pStrLoad, _T("GroupIndex"),&var);
-   groupIndex = var.iVal;
+   groupIndex = static_cast<Int16>(WBFL::System::Read<Int64>(pStrLoad, _T("GroupIndex")));
    
-   WBFL::Tools::ReadRequired(pStrLoad, _T("GirderIndex"),&var);
-   girderIndex = var.iVal;
+   girderIndex = static_cast<Int16>(WBFL::System::Read<Int64>(pStrLoad, _T("GirderIndex")));
    
-   WBFL::Tools::ReadRequired(pStrLoad, _T("SegmentIndex"),&var);
-   segmentIndex = var.iVal;
+   segmentIndex = static_cast<Int16>(WBFL::System::Read<Int64>(pStrLoad, _T("SegmentIndex")));
 
    pStrLoad->EndUnit();
-
-   return S_OK;
 }
 
 
@@ -240,31 +223,23 @@ bool CSpanKey::operator<(const CSpanKey& other) const
    return girderIndex < other.girderIndex;
 }
 
-HRESULT CSpanKey::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CSpanKey::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("SpanKey"),1.0);
-   pStrSave->put_Property(_T("SpanIndex"),CComVariant(spanIndex));
-   pStrSave->put_Property(_T("GirderIndex"),CComVariant(girderIndex));
+   pStrSave->Property(_T("SpanIndex"), spanIndex);
+   pStrSave->Property(_T("GirderIndex"), girderIndex);
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
-HRESULT CSpanKey::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CSpanKey::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CComVariant var;
-   var.vt = VT_INDEX;
    pStrLoad->BeginUnit(_T("SpanKey"));
    
-   WBFL::Tools::ReadRequired(pStrLoad, _T("SpanIndex"),&var);
-   spanIndex = VARIANT2INDEX(var);
+   spanIndex = WBFL::System::Read<IndexType>(pStrLoad, _T("SpanIndex"));
    
-   WBFL::Tools::ReadRequired(pStrLoad, _T("GirderIndex"),&var);
-   girderIndex = VARIANT2INDEX(var);
+   girderIndex = WBFL::System::Read<IndexType>(pStrLoad, _T("GirderIndex"));
 
    pStrLoad->EndUnit();
-
-   return S_OK;
 }
 
 CGirderTendonKey::CGirderTendonKey(const CGirderKey& girderKey,DuctIndexType ductIdx) :

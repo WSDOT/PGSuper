@@ -21,6 +21,8 @@
 ///////////////////////////////////////////////////////////////////////
 
 #pragma once
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include <System/ValidationReport.h>
 #include "PsgLibLib.h"
 #include <PsgLib\TimelineManager.h>
@@ -47,8 +49,8 @@ public:
    bool operator==(const CLoadManager& rOther) const;
    bool operator!=(const CLoadManager& rOther) const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    void SetTimelineManager(CTimelineManager* timelineMgr);
    const CTimelineManager* GetTimelineManager() const;

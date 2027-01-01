@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include "LibraryDisplayUnits.h"
 #include <PsgLib\ConcreteLibraryEntry.h>
 
@@ -300,8 +301,7 @@ bool ConcreteLibraryEntry::LoadMe(WBFL::System::IStructuredLoad* pLoad)
       // Added version 4
       if ( 3.0 < version )
       {
-         std::_tstring strType;
-         pLoad->Property(_T("Type"),&strType);
+         const auto strType = WBFL::System::Read<std::_tstring>(pLoad, _T("Type"));
          m_Type = (pgsTypes::ConcreteType)WBFL::LRFD::ConcreteUtil::GetTypeFromTypeName(strType.c_str());
       }
 

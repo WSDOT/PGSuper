@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include "TxDOTOptionalDesignData.h"
 
 #include <Units\Convert.h>
@@ -103,53 +103,51 @@ void CTxDOTOptionalDesignData::ResetStrandNoData()
    m_PrecasterDesignGirderData.ResetStrandNoData();
 }
 
-HRESULT CTxDOTOptionalDesignData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CTxDOTOptionalDesignData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("TxDOTOptionalGirderData"),2.0);
 
    // Template Data
    pStrSave->BeginUnit(_T("TemplateData"),2.0);
-   pStrSave->put_Property(_T("GirderEntryName"),         CComVariant(m_GirderEntryName));
-   pStrSave->put_Property(_T("LeftConnectionEntryName"), CComVariant(m_LeftConnectionEntryName));
-   pStrSave->put_Property(_T("RightConnectionEntryName"),CComVariant(m_RightConnectionEntryName));
-   pStrSave->put_Property(_T("PGSuperFileName"), CComVariant(m_PGSuperFileName));
-   pStrSave->put_Property(_T("GirderConcreteUnitWeight"), CComVariant(m_GirderConcreteUnitWeight));
+   pStrSave->Property(_T("GirderEntryName"), m_GirderEntryName);
+   pStrSave->Property(_T("LeftConnectionEntryName"), m_LeftConnectionEntryName);
+   pStrSave->Property(_T("RightConnectionEntryName"), m_RightConnectionEntryName);
+   pStrSave->Property(_T("PGSuperFileName"), m_PGSuperFileName);
+   pStrSave->Property(_T("GirderConcreteUnitWeight"), m_GirderConcreteUnitWeight);
    pStrSave->EndUnit();
 
    // Version: 2.0 - Added UseHigherCompressionAllowable
    //          3.0 - Changed UseHigherCompressionAllowable to SelectedProjectCriteriaLibrary
    pStrSave->BeginUnit(_T("BridgeInputData"),3.0);
-   pStrSave->put_Property(_T("Bridge"),         CComVariant(m_Bridge));
-   pStrSave->put_Property(_T("BridgeID"),         CComVariant(m_BridgeID));
-   pStrSave->put_Property(_T("JobNumber"),         CComVariant(m_JobNumber));
-   pStrSave->put_Property(_T("Engineer"),         CComVariant(m_Engineer));
-   pStrSave->put_Property(_T("Company"),         CComVariant(m_Company));
-   pStrSave->put_Property(_T("Comments"),         CComVariant(m_Comments));
+   pStrSave->Property(_T("Bridge"), m_Bridge);
+   pStrSave->Property(_T("BridgeID"), m_BridgeID);
+   pStrSave->Property(_T("JobNumber"), m_JobNumber);
+   pStrSave->Property(_T("Engineer"), m_Engineer);
+   pStrSave->Property(_T("Company"), m_Company);
+   pStrSave->Property(_T("Comments"), m_Comments);
 
-   pStrSave->put_Property(_T("SpanNo"),         CComVariant(m_SpanNo));
-   pStrSave->put_Property(_T("BeamNo"),         CComVariant(m_BeamNo));
-   pStrSave->put_Property(_T("BeamType"),         CComVariant(m_BeamType));
-   pStrSave->put_Property(_T("BeamSpacing"),         CComVariant(m_BeamSpacing));
-   pStrSave->put_Property(_T("SpanLength"),         CComVariant(m_SpanLength));
-   pStrSave->put_Property(_T("SlabThickness"),         CComVariant(m_SlabThickness));
+   pStrSave->Property(_T("SpanNo"), m_SpanNo);
+   pStrSave->Property(_T("BeamNo"), m_BeamNo);
+   pStrSave->Property(_T("BeamType"), m_BeamType);
+   pStrSave->Property(_T("BeamSpacing"), m_BeamSpacing);
+   pStrSave->Property(_T("SpanLength"), m_SpanLength);
+   pStrSave->Property(_T("SlabThickness"), m_SlabThickness);
 
-   pStrSave->put_Property(_T("RelativeHumidity"),         CComVariant(m_RelativeHumidity));
-   pStrSave->put_Property(_T("LldfMoment"),         CComVariant(m_LldfMoment));
-   pStrSave->put_Property(_T("LldfShear"),         CComVariant(m_LldfShear));
-   pStrSave->put_Property(_T("EcSlab"),         CComVariant(m_EcSlab));
-   pStrSave->put_Property(_T("EcBeam"),         CComVariant(m_EcBeam));
-   pStrSave->put_Property(_T("FcSlab"),         CComVariant(m_FcSlab));
+   pStrSave->Property(_T("RelativeHumidity"), m_RelativeHumidity);
+   pStrSave->Property(_T("LldfMoment"), m_LldfMoment);
+   pStrSave->Property(_T("LldfShear"), m_LldfShear);
+   pStrSave->Property(_T("EcSlab"), m_EcSlab);
+   pStrSave->Property(_T("EcBeam"), m_EcBeam);
+   pStrSave->Property(_T("FcSlab"), m_FcSlab);
 
-   pStrSave->put_Property(_T("Ft"),         CComVariant(m_Ft));
-   pStrSave->put_Property(_T("Fb"),         CComVariant(m_Fb));
-   pStrSave->put_Property(_T("Mu"),         CComVariant(m_Mu));
-   pStrSave->put_Property(_T("WNonCompDc"),         CComVariant(m_WNonCompDc));
-   pStrSave->put_Property(_T("WCompDc"),         CComVariant(m_WCompDc));
-   pStrSave->put_Property(_T("WCompDw"),         CComVariant(m_WCompDw));
+   pStrSave->Property(_T("Ft"), m_Ft);
+   pStrSave->Property(_T("Fb"), m_Fb);
+   pStrSave->Property(_T("Mu"), m_Mu);
+   pStrSave->Property(_T("WNonCompDc"), m_WNonCompDc);
+   pStrSave->Property(_T("WCompDc"), m_WCompDc);
+   pStrSave->Property(_T("WCompDw"), m_WCompDw);
 
-   pStrSave->put_Property(_T("SelectedProjectCriteriaLibrary"), CComVariant(m_SelectedProjectCriteriaLibrary));
+   pStrSave->Property(_T("SelectedProjectCriteriaLibrary"), m_SelectedProjectCriteriaLibrary);
 
    pStrSave->EndUnit(); // BridgeInputData
 
@@ -162,236 +160,123 @@ HRESULT CTxDOTOptionalDesignData::Save(IStructuredSave* pStrSave,std::shared_ptr
    pStrSave->EndUnit();
 
    pStrSave->EndUnit();
-
-   return hr;
 }
 
-HRESULT CTxDOTOptionalDesignData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CTxDOTOptionalDesignData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("TxDOTOptionalGirderData"));
+   Float64 version = pStrLoad->GetVersion();
 
-   CHRException hr;
+   // Template Data
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("TemplateData"));
 
-   try
+   Float64 lvers = pStrLoad->GetVersion();
+
+
+   m_GirderEntryName = WBFL::System::Read<std::_tstring>(pStrLoad, _T("GirderEntryName")).c_str();
+
+   m_LeftConnectionEntryName = WBFL::System::Read<std::_tstring>(pStrLoad, _T("LeftConnectionEntryName")).c_str();
+
+   m_RightConnectionEntryName = WBFL::System::Read<std::_tstring>(pStrLoad, _T("RightConnectionEntryName")).c_str();
+
+   m_PGSuperFileName = WBFL::System::Read<std::_tstring>(pStrLoad, _T("PGSuperFileName")).c_str();
+
+   if (1.0 < lvers)
    {
-      hr = pStrLoad->BeginUnit(_T("TxDOTOptionalGirderData"));
-      Float64 version;
-      pStrLoad->get_Version(&version);
-
-      // Template Data
-      hr = pStrLoad->BeginUnit(_T("TemplateData"));
-
-      Float64 lvers;
-      pStrLoad->get_Version(&lvers);
-
-      CComVariant var;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("GirderEntryName"), &var );
-      m_GirderEntryName = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("LeftConnectionEntryName"), &var );
-      m_LeftConnectionEntryName = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("RightConnectionEntryName"), &var );
-      m_RightConnectionEntryName = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("PGSuperFileName"), &var );
-      m_PGSuperFileName = var.bstrVal;
-
-      if (1.0 < lvers)
-      {
-         var.Clear();
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("GirderConcreteUnitWeight"), &var );
-         m_GirderConcreteUnitWeight = var.dblVal;
-      }
-
-      hr = pStrLoad->EndUnit(); // end TemplateData
-
-      // Bridge Input Data
-      hr = pStrLoad->BeginUnit(_T("BridgeInputData"));
-
-      Float64 brgversion;
-      pStrLoad->get_Version(&brgversion);
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Bridge"), &var );
-      m_Bridge = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("BridgeID"), &var );
-      m_BridgeID = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("JobNumber"), &var );
-      m_JobNumber = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Engineer"), &var );
-      m_Engineer = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Company"), &var );
-      m_Company = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Comments"), &var );
-      m_Comments = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("SpanNo"), &var );
-      m_SpanNo = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("BeamNo"), &var );
-      m_BeamNo = var.bstrVal;
-
-      var.Clear();
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("BeamType"), &var );
-      m_BeamType = var.bstrVal;
-      
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("BeamSpacing"), &var );
-      m_BeamSpacing = var.dblVal;
-      
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("SpanLength"), &var );
-      m_SpanLength = var.dblVal;
-      
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("SlabThickness"), &var );
-      m_SlabThickness = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("RelativeHumidity"), &var );
-      m_RelativeHumidity = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("LldfMoment"), &var );
-      m_LldfMoment = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("LldfShear"), &var );
-      m_LldfShear = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("EcSlab"), &var );
-      m_EcSlab = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("EcBeam"), &var );
-      m_EcBeam = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("FcSlab"), &var );
-      m_FcSlab = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Ft"), &var );
-      m_Ft = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Fb"), &var );
-      m_Fb = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Mu"), &var );
-      m_Mu = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("WNonCompDc"), &var );
-      m_WNonCompDc = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("WCompDc"), &var );
-      m_WCompDc = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("WCompDw"), &var );
-      m_WCompDw = var.dblVal;
-
-      if (brgversion < 3.0)
-      {
-         bool useHigherCompressionAllowable(false);
-
-         if (brgversion > 1.0)
-         {
-            var.Clear();
-            var.vt = VT_BOOL;
-            hr = pStrLoad->get_Property(_T("UseHigherCompressionAllowable"), &var );
-            useHigherCompressionAllowable = var.boolVal!=VARIANT_FALSE;
-         }
-
-         // Default names for project criteria with 0.60f'ci and 0.65f'ci release stress limits
-         // This is for older files before the project criteria was selectable and an option was
-         // provided to increase the allowable.
-         const LPCTSTR sProjectCriteria_060=_T("TxDOT 2008");
-         const LPCTSTR sProjectCriteria_065=_T("TxDOT 2010");
-
-         m_SelectedProjectCriteriaLibrary = useHigherCompressionAllowable ? sProjectCriteria_065 : sProjectCriteria_060;
-      }
-      else
-      {
-         var.Clear();
-         var.vt = VT_BSTR;
-         hr = pStrLoad->get_Property(_T("SelectedProjectCriteriaLibrary"), &var );
-         m_SelectedProjectCriteriaLibrary = var.bstrVal;
-      }
-
-      hr = pStrLoad->EndUnit(); // end BridgeInputData
-
-      // Girder Data
-      hr = pStrLoad->BeginUnit(_T("OriginalDesignGirderData"));
-      WBFL::Tools::ThrowIfLoadFailed(m_OriginalDesignGirderData.Load(pStrLoad, pProgress));
-      hr = pStrLoad->EndUnit();
-
-      hr = pStrLoad->BeginUnit(_T("PrecasterDesignGirderData"));
-      WBFL::Tools::ThrowIfLoadFailed(m_PrecasterDesignGirderData.Load(pStrLoad, pProgress));
-      hr = pStrLoad->EndUnit();
-
-      // last unit - fires an error if this is called...?
-      // 
-      //hr = pStrLoad->EndUnit(); // end TxDOTOptionalGirderData
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      m_GirderConcreteUnitWeight = WBFL::System::Read<Float64>(pStrLoad, _T("GirderConcreteUnitWeight"));
    }
 
-   return hr;
+   pStrLoad->EndUnit(); // end TemplateData
+
+   // Bridge Input Data
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("BridgeInputData"));
+
+   Float64 brgversion = pStrLoad->GetVersion();
+
+   m_Bridge = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Bridge")).c_str();
+
+   m_BridgeID = WBFL::System::Read<std::_tstring>(pStrLoad, _T("BridgeID")).c_str();
+
+   m_JobNumber = WBFL::System::Read<std::_tstring>(pStrLoad, _T("JobNumber")).c_str();
+
+   m_Engineer = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Engineer")).c_str();
+
+   m_Company = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Company")).c_str();
+
+   m_Comments = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Comments")).c_str();
+
+   m_SpanNo = WBFL::System::Read<std::_tstring>(pStrLoad, _T("SpanNo")).c_str();
+
+   m_BeamNo = WBFL::System::Read<std::_tstring>(pStrLoad, _T("BeamNo")).c_str();
+
+   m_BeamType = WBFL::System::Read<std::_tstring>(pStrLoad, _T("BeamType")).c_str();
+   
+   m_BeamSpacing = WBFL::System::Read<Float64>(pStrLoad, _T("BeamSpacing"));
+   
+   m_SpanLength = WBFL::System::Read<Float64>(pStrLoad, _T("SpanLength"));
+   
+   m_SlabThickness = WBFL::System::Read<Float64>(pStrLoad, _T("SlabThickness"));
+
+   m_RelativeHumidity = WBFL::System::Read<Float64>(pStrLoad, _T("RelativeHumidity"));
+
+   m_LldfMoment = WBFL::System::Read<Float64>(pStrLoad, _T("LldfMoment"));
+
+   m_LldfShear = WBFL::System::Read<Float64>(pStrLoad, _T("LldfShear"));
+
+   m_EcSlab = WBFL::System::Read<Float64>(pStrLoad, _T("EcSlab"));
+
+   m_EcBeam = WBFL::System::Read<Float64>(pStrLoad, _T("EcBeam"));
+
+   m_FcSlab = WBFL::System::Read<Float64>(pStrLoad, _T("FcSlab"));
+
+   m_Ft = WBFL::System::Read<Float64>(pStrLoad, _T("Ft"));
+
+   m_Fb = WBFL::System::Read<Float64>(pStrLoad, _T("Fb"));
+
+   m_Mu = WBFL::System::Read<Float64>(pStrLoad, _T("Mu"));
+
+   m_WNonCompDc = WBFL::System::Read<Float64>(pStrLoad, _T("WNonCompDc"));
+
+   m_WCompDc = WBFL::System::Read<Float64>(pStrLoad, _T("WCompDc"));
+
+   m_WCompDw = WBFL::System::Read<Float64>(pStrLoad, _T("WCompDw"));
+
+   if (brgversion < 3.0)
+   {
+      bool useHigherCompressionAllowable(false);
+
+      if (brgversion > 1.0)
+      {
+         useHigherCompressionAllowable = WBFL::System::Read<bool>(pStrLoad, _T("UseHigherCompressionAllowable"));
+      }
+
+      // Default names for project criteria with 0.60f'ci and 0.65f'ci release stress limits
+      // This is for older files before the project criteria was selectable and an option was
+      // provided to increase the allowable.
+      const LPCTSTR sProjectCriteria_060=_T("TxDOT 2008");
+      const LPCTSTR sProjectCriteria_065=_T("TxDOT 2010");
+
+      m_SelectedProjectCriteriaLibrary = useHigherCompressionAllowable ? sProjectCriteria_065 : sProjectCriteria_060;
+   }
+   else
+   {
+      m_SelectedProjectCriteriaLibrary = WBFL::System::Read<std::_tstring>(pStrLoad, _T("SelectedProjectCriteriaLibrary")).c_str();
+   }
+
+   pStrLoad->EndUnit(); // end BridgeInputData
+
+   // Girder Data
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("OriginalDesignGirderData"));
+   m_OriginalDesignGirderData.Load(pStrLoad, pProgress);
+   pStrLoad->EndUnit();
+
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("PrecasterDesignGirderData"));
+   m_PrecasterDesignGirderData.Load(pStrLoad, pProgress);
+   pStrLoad->EndUnit();
+
+   // last unit - fires an error if this is called...?
+   // 
+   //pStrLoad->EndUnit(); // end TxDOTOptionalGirderData
 }
 
 

@@ -27,7 +27,6 @@
 #include <System\IStructuredSave.h>
 #include <PsgLib\ShearZoneData2.h>
 #include <MathEx.h>
-#include <StrData.h>
 #include <Materials/Rebar.h>
 
 class WBFL::System::IStructuredLoad;
@@ -79,11 +78,11 @@ public:
 
    // GROUP: OPERATIONS
 
-	HRESULT Load(WBFL::System::IStructuredLoad* pStrLoad, bool bConvertToShearDataVersion9, 
+	void Load(WBFL::System::IStructuredLoad* pStrLoad, bool bConvertToShearDataVersion9, 
                 WBFL::Materials::Rebar::Size ConfinementBarSize,Uint32 NumConfinementZones, 
                 bool bDoStirrupsEngageDeck);
 
-	HRESULT Save(WBFL::System::IStructuredSave* pStrSave);
+	void Save(WBFL::System::IStructuredSave* pStrSave);
 
    CShearZoneData2 Convert() const;
 };

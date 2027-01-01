@@ -22,6 +22,7 @@
 
 // ProjectAgentImp.cpp : Implementation of CProjectAgentImp
 #include "stdafx.h"
+#include <System/CheckedRead.h>
 #include <System\DateTime.h>
 #include <System\Logger.h>
 #include "ProjectAgent.h"
@@ -42,8 +43,6 @@
 #include <GeomModel\GeomModel.h>
 
 #include <psglib\psglib.h>
-#include <WBFLTools\StructuredStorageComAdapter.h>
-#include <WBFLTools\StructuredStorageShim.h>
 #include <psgLib\BeamFamilyManager.h>
 
 #include <LRFD\StrandPool.h>
@@ -467,25 +466,14 @@ CProjectAgentImp::~CProjectAgentImp()
 {
 }
 
-HRESULT CProjectAgentImp::SpecificationProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::SpecificationProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   USES_CONVERSION;
-
-   HRESULT hr = S_OK;
    if ( pSave )
    {
       pSave->BeginUnit(_T("Specification"),2.0);
-      hr = pSave->put_Property(_T("Spec"),CComVariant(pObj->m_Specification.Name.c_str()));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("Spec"), pObj->m_Specification.Name.c_str());
 
-      hr = pSave->put_Property(_T("AnalysisType"),CComVariant(pObj->m_Specification.AnalysisType));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("AnalysisType"), pObj->m_Specification.AnalysisType);
 
       pSave->EndUnit();
    }
@@ -493,30 +481,13 @@ HRESULT CProjectAgentImp::SpecificationProc(IStructuredSave* pSave,IStructuredLo
    {
       pLoad->BeginUnit(_T("Specification"));
 
-      Float64 version;
+      Float64 version = pLoad->GetVersion();
 
-      pLoad->get_Version(&version);
-
-      CComVariant var;
-      var.vt = VT_BSTR;
-      hr = pLoad->get_Property(_T("Spec"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      pObj->m_Specification.Name = OLE2T(var.bstrVal);
+      pObj->m_Specification.Name = WBFL::System::Read<std::_tstring>(pLoad, _T("Spec"));
 
       if ( 1 < version )
       {
-         var.vt = VT_I4;
-         hr = pLoad->get_Property(_T("AnalysisType"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         pObj->m_Specification.AnalysisType = (pgsTypes::AnalysisType)var.lVal;
+         pObj->m_Specification.AnalysisType = (pgsTypes::AnalysisType)WBFL::System::Read<Int32>(pLoad, _T("AnalysisType"));
          pObj->m_bGetAnalysisTypeFromLibrary = false;
       }
       else
@@ -526,351 +497,281 @@ HRESULT CProjectAgentImp::SpecificationProc(IStructuredSave* pSave,IStructuredLo
 
       pLoad->EndUnit();
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::EffectiveFlangeWidthProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::EffectiveFlangeWidthProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
-      hr = pSave->BeginUnit(_T("EffectiveFlangeWidth"),1.0);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->BeginUnit(_T("EffectiveFlangeWidth"),1.0);
 
-      hr = pSave->put_Property(_T("IgnoreLimits"),CComVariant(pObj->m_Specification.bIgnoreEffectiveFlangeWidthLimits ? VARIANT_TRUE : VARIANT_FALSE));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("IgnoreLimits"), pObj->m_Specification.bIgnoreEffectiveFlangeWidthLimits);
 
-      hr = pSave->EndUnit();
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->EndUnit();
    }
    else
    {
-      Float64 parent_version;
-      pLoad->get_Version(&parent_version);
+      Float64 parent_version = pLoad->GetVersion();
       if ( 3.0 <= parent_version )
       {
-         hr = pLoad->BeginUnit(_T("EffectiveFlangeWidth"));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         WBFL::System::BeginRequiredUnit(pLoad, _T("EffectiveFlangeWidth"));
 
-         CComVariant var;
-         var.vt = VT_BOOL;
-         hr = pLoad->get_Property(_T("IgnoreLimits"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pObj->m_Specification.bIgnoreEffectiveFlangeWidthLimits = WBFL::System::Read<bool>(pLoad, _T("IgnoreLimits"));
 
-         pObj->m_Specification.bIgnoreEffectiveFlangeWidthLimits = (var.boolVal == VARIANT_TRUE ? true : false);
-
-         hr = pLoad->EndUnit();
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pLoad->EndUnit();
 
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::EnvironmentProc(IStructuredSave* pSave, IStructuredLoad* pLoad, std::shared_ptr<IEAFProgress> pProgress, CProjectAgentImp* pObj)
+void CProjectAgentImp::EnvironmentProc(WBFL::System::IStructuredSave* pSave, WBFL::System::IStructuredLoad* pLoad, std::shared_ptr<IEAFProgress> pProgress, CProjectAgentImp* pObj)
 {
-    HRESULT hr = S_OK;
     if (pSave)
     {
-        hr = pSave->put_Property(_T("ExpCond"), CComVariant((int)pObj->m_Environment.ExposureCondition));
-        if (FAILED(hr))
-            return hr;
+        pSave->Property(_T("ExpCond"), (int)pObj->m_Environment.ExposureCondition);
 
-        hr = pSave->put_Property(_T("RelHumidity"), CComVariant(pObj->m_Environment.RelHumidity));
-        if (FAILED(hr))
-            return hr;
+        pSave->Property(_T("RelHumidity"), pObj->m_Environment.RelHumidity);
 
         // added in version 2 of the data block
-        hr = pSave->put_Property(_T("ClimCond"), CComVariant((int)pObj->m_Environment.ClimateCondition));
-        if (FAILED(hr))
-            return hr;
+        pSave->Property(_T("ClimCond"), (int)pObj->m_Environment.ClimateCondition);
 
     }
     else
     {
-        Float64 version;
-        pLoad->get_Version(&version);
+        Float64 version = pLoad->GetVersion();
 
-        CComVariant var;
-        var.vt = VT_I4;
-        hr = pLoad->get_Property(_T("ExpCond"), &var);
-        if (FAILED(hr))
-        {
-            return hr;
-        }
-        pObj->m_Environment.ExposureCondition = (pgsTypes::ExposureCondition)var.iVal;
+        pObj->m_Environment.ExposureCondition = (pgsTypes::ExposureCondition)static_cast<Int16>(WBFL::System::Read<Int32>(pLoad, _T("ExpCond")));
 
-        var.vt = VT_R8;
-        hr = pLoad->get_Property(_T("RelHumidity"), &var);
-        if (FAILED(hr))
-        {
-            return hr;
-        }
-        pObj->m_Environment.RelHumidity = var.dblVal;
+        pObj->m_Environment.RelHumidity = WBFL::System::Read<Float64>(pLoad, _T("RelHumidity"));
 
         if (1.0 < version)
         {
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("ClimCond"), &var);
-            if (FAILED(hr))
-            {
-                return hr;
-            }
-            pObj->m_Environment.ClimateCondition = (pgsTypes::ClimateCondition)var.dblVal;
+            pObj->m_Environment.ClimateCondition = (pgsTypes::ClimateCondition)WBFL::System::Read<Float64>(pLoad, _T("ClimCond"));
         }
 
     }
-
-    return S_OK;
 }
 
 
-HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::RatingSpecificationProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   USES_CONVERSION;
-
-   HRESULT hr = S_OK;
    if ( pSave )
    {
       pSave->BeginUnit(_T("RatingSpecification"),2.0);
-      hr = pSave->put_Property(_T("Name"),CComVariant(pObj->m_Rating.Name.c_str()));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("Name"), pObj->m_Rating.Name.c_str());
 
-      pSave->put_Property(_T("SystemFactorFlexure"), CComVariant(pObj->m_Rating.SystemFactorFlexure));
-      pSave->put_Property(_T("SystemFactorShear"),   CComVariant(pObj->m_Rating.SystemFactorShear));
-      pSave->put_Property(_T("ADTT"),CComVariant(pObj->m_Rating.ADTT));
-      pSave->put_Property(_T("IncludePedestrianLiveLoad"),CComVariant(pObj->m_Rating.bIncludePedestrianLiveLoad));
+      pSave->Property(_T("SystemFactorFlexure"), pObj->m_Rating.SystemFactorFlexure);
+      pSave->Property(_T("SystemFactorShear"), pObj->m_Rating.SystemFactorShear);
+      pSave->Property(_T("ADTT"), pObj->m_Rating.ADTT);
+      pSave->Property(_T("IncludePedestrianLiveLoad"), pObj->m_Rating.bIncludePedestrianLiveLoad);
 
       pSave->BeginUnit(_T("DesignInventoryRating"),5.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Inventory]));
-      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthI_Inventory]));
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_Inventory]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress)); // added in version 5
+      pSave->Property(_T("Enabled"), pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Inventory]);
+      pSave->Property(_T("DC_StrengthI"), pObj->m_Rating.gDC[pgsTypes::StrengthI_Inventory]);
+      pSave->Property(_T("DW_StrengthI"), pObj->m_Rating.gDW[pgsTypes::StrengthI_Inventory]);
+      pSave->Property(_T("CR_StrengthI"), pObj->m_Rating.gCR[pgsTypes::StrengthI_Inventory]);
+      pSave->Property(_T("SH_StrengthI"), pObj->m_Rating.gSH[pgsTypes::StrengthI_Inventory]);
+      pSave->Property(_T("RE_StrengthI"), pObj->m_Rating.gRE[pgsTypes::StrengthI_Inventory]);
+      pSave->Property(_T("PS_StrengthI"), pObj->m_Rating.gPS[pgsTypes::StrengthI_Inventory]);
+      pSave->Property(_T("LL_StrengthI"), pObj->m_Rating.gLL[pgsTypes::StrengthI_Inventory]);
+      pSave->Property(_T("DC_ServiceIII"), pObj->m_Rating.gDC[pgsTypes::ServiceIII_Inventory]);
+      pSave->Property(_T("DW_ServiceIII"), pObj->m_Rating.gDW[pgsTypes::ServiceIII_Inventory]);
+      pSave->Property(_T("CR_ServiceIII"), pObj->m_Rating.gCR[pgsTypes::ServiceIII_Inventory]);
+      pSave->Property(_T("SH_ServiceIII"), pObj->m_Rating.gSH[pgsTypes::ServiceIII_Inventory]);
+      pSave->Property(_T("RE_ServiceIII"), pObj->m_Rating.gRE[pgsTypes::ServiceIII_Inventory]);
+      pSave->Property(_T("PS_ServiceIII"), pObj->m_Rating.gPS[pgsTypes::ServiceIII_Inventory]);
+      pSave->Property(_T("LL_ServiceIII"), pObj->m_Rating.gLL[pgsTypes::ServiceIII_Inventory]);
+      pSave->Property(_T("AllowableTensionCoefficient"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].coefficient);
+      pSave->Property(_T("LimitTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress); // added in version 5
       if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].fMax)); // added in version 5
+         pSave->Property(_T("MaxTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].fMax); // added in version 5
       }
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Inventory]));
+      pSave->Property(_T("RateForShear"), pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Inventory]);
       pSave->EndUnit(); // DesignInventoryRating
 
       pSave->BeginUnit(_T("DesignOperatingRating"),5.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Operating]));
-      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthI_Operating]));
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_Operating]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress)); // added in version 5
+      pSave->Property(_T("Enabled"), pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Operating]);
+      pSave->Property(_T("DC_StrengthI"), pObj->m_Rating.gDC[pgsTypes::StrengthI_Operating]);
+      pSave->Property(_T("DW_StrengthI"), pObj->m_Rating.gDW[pgsTypes::StrengthI_Operating]);
+      pSave->Property(_T("CR_StrengthI"), pObj->m_Rating.gCR[pgsTypes::StrengthI_Operating]);
+      pSave->Property(_T("SH_StrengthI"), pObj->m_Rating.gSH[pgsTypes::StrengthI_Operating]);
+      pSave->Property(_T("RE_StrengthI"), pObj->m_Rating.gRE[pgsTypes::StrengthI_Operating]);
+      pSave->Property(_T("PS_StrengthI"), pObj->m_Rating.gPS[pgsTypes::StrengthI_Operating]);
+      pSave->Property(_T("LL_StrengthI"), pObj->m_Rating.gLL[pgsTypes::StrengthI_Operating]);
+      pSave->Property(_T("DC_ServiceIII"), pObj->m_Rating.gDC[pgsTypes::ServiceIII_Operating]);
+      pSave->Property(_T("DW_ServiceIII"), pObj->m_Rating.gDW[pgsTypes::ServiceIII_Operating]);
+      pSave->Property(_T("CR_ServiceIII"), pObj->m_Rating.gCR[pgsTypes::ServiceIII_Operating]);
+      pSave->Property(_T("SH_ServiceIII"), pObj->m_Rating.gSH[pgsTypes::ServiceIII_Operating]);
+      pSave->Property(_T("RE_ServiceIII"), pObj->m_Rating.gRE[pgsTypes::ServiceIII_Operating]);
+      pSave->Property(_T("PS_ServiceIII"), pObj->m_Rating.gPS[pgsTypes::ServiceIII_Operating]);
+      pSave->Property(_T("LL_ServiceIII"), pObj->m_Rating.gLL[pgsTypes::ServiceIII_Operating]);
+      pSave->Property(_T("AllowableTensionCoefficient"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].coefficient);
+      pSave->Property(_T("LimitTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress); // added in version 5
       if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].fMax)); // added in version 5
+         pSave->Property(_T("MaxTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].fMax); // added in version 5
       }
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Operating]));
+      pSave->Property(_T("RateForShear"), pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Operating]);
       pSave->EndUnit(); // DesignOperatingRating
 
       pSave->BeginUnit(_T("LegalRoutineRating"),5.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Routine]));
-      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalRoutine]));
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalRoutine]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress)); // added in version 5
+      pSave->Property(_T("Enabled"), pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Routine]);
+      pSave->Property(_T("DC_StrengthI"), pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalRoutine]);
+      pSave->Property(_T("DW_StrengthI"), pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalRoutine]);
+      pSave->Property(_T("CR_StrengthI"), pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalRoutine]);
+      pSave->Property(_T("SH_StrengthI"), pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalRoutine]);
+      pSave->Property(_T("RE_StrengthI"), pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalRoutine]);
+      pSave->Property(_T("PS_StrengthI"), pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalRoutine]);
+      pSave->Property(_T("LL_StrengthI"), pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalRoutine]);
+      pSave->Property(_T("DC_ServiceIII"), pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalRoutine]);
+      pSave->Property(_T("DW_ServiceIII"), pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalRoutine]);
+      pSave->Property(_T("CR_ServiceIII"), pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalRoutine]);
+      pSave->Property(_T("SH_ServiceIII"), pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalRoutine]);
+      pSave->Property(_T("RE_ServiceIII"), pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalRoutine]);
+      pSave->Property(_T("PS_ServiceIII"), pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalRoutine]);
+      pSave->Property(_T("LL_ServiceIII"), pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalRoutine]);
+      pSave->Property(_T("AllowableTensionCoefficient"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].coefficient);
+      pSave->Property(_T("LimitTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress); // added in version 5
       if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].fMax)); // added in version 5
+         pSave->Property(_T("MaxTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].fMax); // added in version 5
       }
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Routine]));
-      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Routine]));
-      pSave->put_Property(_T("ExcludeLegalLoadLaneLoading"),CComVariant(pObj->m_Rating.bExcludeLegalLoadLaneLoading));
+      pSave->Property(_T("RateForShear"), pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Routine]);
+      pSave->Property(_T("RateForStress"), pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Routine]);
+      pSave->Property(_T("ExcludeLegalLoadLaneLoading"), pObj->m_Rating.bExcludeLegalLoadLaneLoading);
       pSave->EndUnit(); // LegalRoutineRating
 
       pSave->BeginUnit(_T("LegalSpecialRating"),5.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Special]));
-      pSave->put_Property(_T("DC_StrengthI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("DW_StrengthI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("CR_StrengthI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("SH_StrengthI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("RE_StrengthI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("PS_StrengthI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("LL_StrengthI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalSpecial]));
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalSpecial]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress)); // added in version 5
+      pSave->Property(_T("Enabled"), pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Special]);
+      pSave->Property(_T("DC_StrengthI"), pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalSpecial]);
+      pSave->Property(_T("DW_StrengthI"), pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalSpecial]);
+      pSave->Property(_T("CR_StrengthI"), pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalSpecial]);
+      pSave->Property(_T("SH_StrengthI"), pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalSpecial]);
+      pSave->Property(_T("RE_StrengthI"), pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalSpecial]);
+      pSave->Property(_T("PS_StrengthI"), pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalSpecial]);
+      pSave->Property(_T("LL_StrengthI"), pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalSpecial]);
+      pSave->Property(_T("DC_ServiceIII"), pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalSpecial]);
+      pSave->Property(_T("DW_ServiceIII"), pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalSpecial]);
+      pSave->Property(_T("CR_ServiceIII"), pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalSpecial]);
+      pSave->Property(_T("SH_ServiceIII"), pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalSpecial]);
+      pSave->Property(_T("RE_ServiceIII"), pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalSpecial]);
+      pSave->Property(_T("PS_ServiceIII"), pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalSpecial]);
+      pSave->Property(_T("LL_ServiceIII"), pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalSpecial]);
+      pSave->Property(_T("AllowableTensionCoefficient"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].coefficient);
+      pSave->Property(_T("LimitTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress); // added in version 5
       if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].fMax)); // added in version 5
+         pSave->Property(_T("MaxTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].fMax); // added in version 5
       }
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Special]));
-      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Special]));
+      pSave->Property(_T("RateForShear"), pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Special]);
+      pSave->Property(_T("RateForStress"), pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Special]);
       pSave->EndUnit(); // LegalSpecialRating
 
       // added in version 2
       pSave->BeginUnit(_T("LegalEmergencyRating"), 5.0);
-      pSave->put_Property(_T("Enabled"), CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Emergency]));
-      pSave->put_Property(_T("DC_StrengthI"), CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("DW_StrengthI"), CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("CR_StrengthI"), CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("SH_StrengthI"), CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("RE_StrengthI"), CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("PS_StrengthI"), CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("LL_StrengthI"), CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalEmergency]));
-      pSave->put_Property(_T("DC_ServiceIII"), CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("DW_ServiceIII"), CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("CR_ServiceIII"), CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("SH_ServiceIII"), CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("RE_ServiceIII"), CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("PS_ServiceIII"), CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("LL_ServiceIII"), CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalEmergency]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress)); // added in version 5
+      pSave->Property(_T("Enabled"), pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Emergency]);
+      pSave->Property(_T("DC_StrengthI"), pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalEmergency]);
+      pSave->Property(_T("DW_StrengthI"), pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalEmergency]);
+      pSave->Property(_T("CR_StrengthI"), pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalEmergency]);
+      pSave->Property(_T("SH_StrengthI"), pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalEmergency]);
+      pSave->Property(_T("RE_StrengthI"), pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalEmergency]);
+      pSave->Property(_T("PS_StrengthI"), pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalEmergency]);
+      pSave->Property(_T("LL_StrengthI"), pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalEmergency]);
+      pSave->Property(_T("DC_ServiceIII"), pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalEmergency]);
+      pSave->Property(_T("DW_ServiceIII"), pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalEmergency]);
+      pSave->Property(_T("CR_ServiceIII"), pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalEmergency]);
+      pSave->Property(_T("SH_ServiceIII"), pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalEmergency]);
+      pSave->Property(_T("RE_ServiceIII"), pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalEmergency]);
+      pSave->Property(_T("PS_ServiceIII"), pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalEmergency]);
+      pSave->Property(_T("LL_ServiceIII"), pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalEmergency]);
+      pSave->Property(_T("AllowableTensionCoefficient"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].coefficient);
+      pSave->Property(_T("LimitTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress); // added in version 5
       if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].fMax)); // added in version 5
+         pSave->Property(_T("MaxTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].fMax); // added in version 5
       }
-      pSave->put_Property(_T("RateForShear"), CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Emergency]));
-      pSave->put_Property(_T("RateForStress"), CComVariant(pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Emergency]));
+      pSave->Property(_T("RateForShear"), pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Emergency]);
+      pSave->Property(_T("RateForStress"), pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Emergency]);
       pSave->EndUnit(); // LegalEmergencyRating
 
       pSave->BeginUnit(_T("PermitRoutineRating"),6.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Routine]));
-      pSave->put_Property(_T("DC_StrengthII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("DW_StrengthII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("CR_StrengthII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("SH_StrengthII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("RE_StrengthII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("PS_StrengthII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("LL_StrengthII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitRoutine]));
-      pSave->put_Property(_T("DC_ServiceI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("DW_ServiceI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("CR_ServiceI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("SH_ServiceI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("RE_ServiceI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("PS_ServiceI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitRoutine]));
-      pSave->put_Property(_T("LL_ServiceI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitRoutine]));
+      pSave->Property(_T("Enabled"), pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Routine]);
+      pSave->Property(_T("DC_StrengthII"), pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitRoutine]);
+      pSave->Property(_T("DW_StrengthII"), pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitRoutine]);
+      pSave->Property(_T("CR_StrengthII"), pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitRoutine]);
+      pSave->Property(_T("SH_StrengthII"), pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitRoutine]);
+      pSave->Property(_T("RE_StrengthII"), pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitRoutine]);
+      pSave->Property(_T("PS_StrengthII"), pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitRoutine]);
+      pSave->Property(_T("LL_StrengthII"), pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitRoutine]);
+      pSave->Property(_T("DC_ServiceI"), pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitRoutine]);
+      pSave->Property(_T("DW_ServiceI"), pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitRoutine]);
+      pSave->Property(_T("CR_ServiceI"), pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitRoutine]);
+      pSave->Property(_T("SH_ServiceI"), pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitRoutine]);
+      pSave->Property(_T("RE_ServiceI"), pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitRoutine]);
+      pSave->Property(_T("PS_ServiceI"), pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitRoutine]);
+      pSave->Property(_T("LL_ServiceI"), pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitRoutine]);
 
       // Added in version 5
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitRoutine]));
-      pSave->put_Property(_T("CheckYieldStress"),CComVariant(pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Routine]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress)); // added in version 6
+      pSave->Property(_T("DC_ServiceIII"), pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitRoutine]);
+      pSave->Property(_T("DW_ServiceIII"), pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitRoutine]);
+      pSave->Property(_T("CR_ServiceIII"), pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitRoutine]);
+      pSave->Property(_T("SH_ServiceIII"), pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitRoutine]);
+      pSave->Property(_T("RE_ServiceIII"), pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitRoutine]);
+      pSave->Property(_T("PS_ServiceIII"), pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitRoutine]);
+      pSave->Property(_T("LL_ServiceIII"), pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitRoutine]);
+      pSave->Property(_T("CheckYieldStress"), pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Routine]);
+      pSave->Property(_T("AllowableTensionCoefficient"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].coefficient);
+      pSave->Property(_T("LimitTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress); // added in version 6
       if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].fMax)); // added in version 6
+         pSave->Property(_T("MaxTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].fMax); // added in version 6
       }
       // End of added in version 5
 
-      pSave->put_Property(_T("AllowableYieldStressCoefficient"),CComVariant(pObj->m_Rating.AllowableYieldStressCoefficient));
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Routine]));
-      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Routine]));
+      pSave->Property(_T("AllowableYieldStressCoefficient"), pObj->m_Rating.AllowableYieldStressCoefficient);
+      pSave->Property(_T("RateForShear"), pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Routine]);
+      pSave->Property(_T("RateForStress"), pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Routine]);
       pSave->EndUnit(); // PermitRoutineRating
 
       pSave->BeginUnit(_T("PermitSpecialRating"),6.0);
-      pSave->put_Property(_T("Enabled"),CComVariant(pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Special]));
-      pSave->put_Property(_T("DC_StrengthII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("DW_StrengthII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("CR_StrengthII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("SH_StrengthII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("RE_StrengthII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("PS_StrengthII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("LL_StrengthII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial]));
-      pSave->put_Property(_T("DC_ServiceI"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("DW_ServiceI"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("CR_ServiceI"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("SH_ServiceI"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("RE_ServiceI"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("PS_ServiceI"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitSpecial]));
-      pSave->put_Property(_T("LL_ServiceI"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial]));
+      pSave->Property(_T("Enabled"), pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Special]);
+      pSave->Property(_T("DC_StrengthII"), pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitSpecial]);
+      pSave->Property(_T("DW_StrengthII"), pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitSpecial]);
+      pSave->Property(_T("CR_StrengthII"), pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitSpecial]);
+      pSave->Property(_T("SH_StrengthII"), pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitSpecial]);
+      pSave->Property(_T("RE_StrengthII"), pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitSpecial]);
+      pSave->Property(_T("PS_StrengthII"), pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitSpecial]);
+      pSave->Property(_T("LL_StrengthII"), pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial]);
+      pSave->Property(_T("DC_ServiceI"), pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitSpecial]);
+      pSave->Property(_T("DW_ServiceI"), pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitSpecial]);
+      pSave->Property(_T("CR_ServiceI"), pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitSpecial]);
+      pSave->Property(_T("SH_ServiceI"), pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitSpecial]);
+      pSave->Property(_T("RE_ServiceI"), pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitSpecial]);
+      pSave->Property(_T("PS_ServiceI"), pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitSpecial]);
+      pSave->Property(_T("LL_ServiceI"), pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial]);
 
 
       // Added in version 5
-      pSave->put_Property(_T("DC_ServiceIII"),CComVariant(pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("DW_ServiceIII"),CComVariant(pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("CR_ServiceIII"),CComVariant(pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("SH_ServiceIII"),CComVariant(pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("RE_ServiceIII"),CComVariant(pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("PS_ServiceIII"),CComVariant(pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("LL_ServiceIII"),CComVariant(pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitSpecial]));
-      pSave->put_Property(_T("CheckYieldStress"),CComVariant(pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Special]));
-      pSave->put_Property(_T("AllowableTensionCoefficient"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].coefficient));
-      pSave->put_Property(_T("LimitTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress)); // added in version 6
+      pSave->Property(_T("DC_ServiceIII"), pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitSpecial]);
+      pSave->Property(_T("DW_ServiceIII"), pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitSpecial]);
+      pSave->Property(_T("CR_ServiceIII"), pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitSpecial]);
+      pSave->Property(_T("SH_ServiceIII"), pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitSpecial]);
+      pSave->Property(_T("RE_ServiceIII"), pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitSpecial]);
+      pSave->Property(_T("PS_ServiceIII"), pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitSpecial]);
+      pSave->Property(_T("LL_ServiceIII"), pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitSpecial]);
+      pSave->Property(_T("CheckYieldStress"), pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Special]);
+      pSave->Property(_T("AllowableTensionCoefficient"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].coefficient);
+      pSave->Property(_T("LimitTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress); // added in version 6
       if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress)
       {
-         pSave->put_Property(_T("MaxTensionStress"), CComVariant(pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].fMax)); // added in version 6
+         pSave->Property(_T("MaxTensionStress"), pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].fMax); // added in version 6
       }
       // End of added in version 5
 
-      pSave->put_Property(_T("SpecialPermitType"),CComVariant(pObj->m_Rating.SpecialPermitType));
-      pSave->put_Property(_T("RateForShear"),CComVariant(pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Special]));
-      pSave->put_Property(_T("RateForStress"),CComVariant(pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Special]));
+      pSave->Property(_T("SpecialPermitType"), pObj->m_Rating.SpecialPermitType);
+      pSave->Property(_T("RateForShear"), pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Special]);
+      pSave->Property(_T("RateForStress"), pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Special]);
       pSave->EndUnit(); // PermitSpecialRating
 
       pSave->EndUnit();
@@ -878,64 +779,25 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
    else
    {
       // it is OK if this fails... older versions files don't have this data block
-      if (!FAILED(pLoad->BeginUnit(_T("RatingSpecification"))) )
+      if (pLoad->BeginUnit(_T("RatingSpecification")) )
       {
-         Float64 top_version;
+         Float64 top_version = pLoad->GetVersion();
 
-         pLoad->get_Version(&top_version);
+         pObj->m_Rating.Name = WBFL::System::Read<std::_tstring>(pLoad, _T("Name"));
 
-         CComVariant var;
-         var.vt = VT_BSTR;
-         hr = pLoad->get_Property(_T("Name"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pObj->m_Rating.SystemFactorFlexure = WBFL::System::Read<Float64>(pLoad, _T("SystemFactorFlexure"));
 
-         pObj->m_Rating.Name = OLE2T(var.bstrVal);
+         pObj->m_Rating.SystemFactorShear = WBFL::System::Read<Float64>(pLoad, _T("SystemFactorShear"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("SystemFactorFlexure"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pObj->m_Rating.ADTT = static_cast<Int16>(WBFL::System::Read<Int32>(pLoad, _T("ADTT")));
 
-         pObj->m_Rating.SystemFactorFlexure = var.dblVal;
-
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("SystemFactorShear"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         pObj->m_Rating.SystemFactorShear = var.dblVal;
-
-         var.vt = VT_I4;
-         hr = pLoad->get_Property(_T("ADTT"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         pObj->m_Rating.ADTT = var.iVal;
-
-         var.vt = VT_BOOL;
-         hr = pLoad->get_Property(_T("IncludePedestrianLiveLoad"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         pObj->m_Rating.bIncludePedestrianLiveLoad = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bIncludePedestrianLiveLoad = WBFL::System::Read<bool>(pLoad, _T("IncludePedestrianLiveLoad"));
 
          //////////////////////////////////////////////////////
          {
          pLoad->BeginUnit(_T("DesignInventoryRating"));
 
-         Float64 version;
-         pLoad->get_Version(&version);
+         Float64 version = pLoad->GetVersion();
 
          /////////////////////////////
          // NOTE
@@ -961,84 +823,60 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
             indexOffset = (IndexType)pgsTypes::StrengthI_Inventory;
          }
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("Enabled"),&var);
-         pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Inventory] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Inventory] = WBFL::System::Read<bool>(pLoad, _T("Enabled"));
 
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_StrengthI"),&var);
-         pObj->m_Rating.gDC[pgsTypes::StrengthI_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDC[pgsTypes::StrengthI_Inventory+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("DC_StrengthI"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_StrengthI"),&var);
-         pObj->m_Rating.gDW[pgsTypes::StrengthI_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDW[pgsTypes::StrengthI_Inventory+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("DW_StrengthI"));
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_StrengthI"),&var);
-            pObj->m_Rating.gCR[pgsTypes::StrengthI_Inventory] = var.dblVal; // don't add indexOffset here because this data didn't exist in version 1
+            pObj->m_Rating.gCR[pgsTypes::StrengthI_Inventory] = WBFL::System::Read<Float64>(pLoad, _T("CR_StrengthI")); // don't add indexOffset here because this data didn't exist in version 1
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_StrengthI"),&var);
-            pObj->m_Rating.gSH[pgsTypes::StrengthI_Inventory] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthI_Inventory] = WBFL::System::Read<Float64>(pLoad, _T("SH_StrengthI"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_StrengthI"),&var);
-               pObj->m_Rating.gRE[pgsTypes::StrengthI_Inventory] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthI_Inventory] = WBFL::System::Read<Float64>(pLoad, _T("RE_StrengthI"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_StrengthI"),&var);
-            pObj->m_Rating.gPS[pgsTypes::StrengthI_Inventory] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthI_Inventory] = WBFL::System::Read<Float64>(pLoad, _T("PS_StrengthI"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_StrengthI"),&var);
-         pObj->m_Rating.gLL[pgsTypes::StrengthI_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gLL[pgsTypes::StrengthI_Inventory+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("LL_StrengthI"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_ServiceIII"),&var);
-         pObj->m_Rating.gDC[pgsTypes::ServiceIII_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDC[pgsTypes::ServiceIII_Inventory+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("DC_ServiceIII"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_ServiceIII"),&var);
-         pObj->m_Rating.gDW[pgsTypes::ServiceIII_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDW[pgsTypes::ServiceIII_Inventory+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("DW_ServiceIII"));
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_ServiceIII"),&var);
-            pObj->m_Rating.gCR[pgsTypes::ServiceIII_Inventory] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_Inventory] = WBFL::System::Read<Float64>(pLoad, _T("CR_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_ServiceIII"),&var);
-            pObj->m_Rating.gSH[pgsTypes::ServiceIII_Inventory] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_Inventory] = WBFL::System::Read<Float64>(pLoad, _T("SH_ServiceIII"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_ServiceIII"),&var);
-               pObj->m_Rating.gRE[pgsTypes::ServiceIII_Inventory] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceIII_Inventory] = WBFL::System::Read<Float64>(pLoad, _T("RE_ServiceIII"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_ServiceIII"),&var);
-            pObj->m_Rating.gPS[pgsTypes::ServiceIII_Inventory] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_Inventory] = WBFL::System::Read<Float64>(pLoad, _T("PS_ServiceIII"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_ServiceIII"),&var);
-         pObj->m_Rating.gLL[pgsTypes::ServiceIII_Inventory+indexOffset] = var.dblVal;
+         pObj->m_Rating.gLL[pgsTypes::ServiceIII_Inventory+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("LL_ServiceIII"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("AllowableTensionCoefficient"),&var);
-         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].coefficient = var.dblVal;
+         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].coefficient = WBFL::System::Read<Float64>(pLoad, _T("AllowableTensionCoefficient"));
          if (4 < version)
          {
             // added in version 5
-            var.vt = VT_BOOL;
-            WBFL::Tools::ReadRequired(pLoad, _T("LimitTensionStress"), &var);
-            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress = WBFL::System::Read<bool>(pLoad, _T("LimitTensionStress"));
             if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].bLimitStress)
             {
-               var.vt = VT_R8;
-               WBFL::Tools::ReadRequired(pLoad, _T("MaxTensionStress"), &var);
-               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].fMax = var.dblVal;
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Inventory].fMax = WBFL::System::Read<Float64>(pLoad, _T("MaxTensionStress"));
             }
          }
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("RateForShear"),&var);
-         pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Inventory] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Inventory] = WBFL::System::Read<bool>(pLoad, _T("RateForShear"));
 
          pLoad->EndUnit(); // DesignInventoryRating
          }
@@ -1049,7 +887,7 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
          Float64 version;
 
          pLoad->BeginUnit(_T("DesignOperatingRating"));
-         pLoad->get_Version(&version);
+         version = pLoad->GetVersion();
 
          IndexType indexOffset = 0;
          if ( version < 2.0 )
@@ -1057,84 +895,60 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
             indexOffset = (IndexType)pgsTypes::StrengthI_Inventory;
          }
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("Enabled"),&var);
-         pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Operating] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrDesign_Operating] = WBFL::System::Read<bool>(pLoad, _T("Enabled"));
 
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_StrengthI"),&var);
-         pObj->m_Rating.gDC[pgsTypes::StrengthI_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDC[pgsTypes::StrengthI_Operating+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("DC_StrengthI"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_StrengthI"),&var);
-         pObj->m_Rating.gDW[pgsTypes::StrengthI_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDW[pgsTypes::StrengthI_Operating+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("DW_StrengthI"));
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_StrengthI"),&var);
-            pObj->m_Rating.gCR[pgsTypes::StrengthI_Operating] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::StrengthI_Operating] = WBFL::System::Read<Float64>(pLoad, _T("CR_StrengthI"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_StrengthI"),&var);
-            pObj->m_Rating.gSH[pgsTypes::StrengthI_Operating] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthI_Operating] = WBFL::System::Read<Float64>(pLoad, _T("SH_StrengthI"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_StrengthI"),&var);
-               pObj->m_Rating.gRE[pgsTypes::StrengthI_Operating] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthI_Operating] = WBFL::System::Read<Float64>(pLoad, _T("RE_StrengthI"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_StrengthI"),&var);
-            pObj->m_Rating.gPS[pgsTypes::StrengthI_Operating] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthI_Operating] = WBFL::System::Read<Float64>(pLoad, _T("PS_StrengthI"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_StrengthI"),&var);
-         pObj->m_Rating.gLL[pgsTypes::StrengthI_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gLL[pgsTypes::StrengthI_Operating+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("LL_StrengthI"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_ServiceIII"),&var);
-         pObj->m_Rating.gDC[pgsTypes::ServiceIII_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDC[pgsTypes::ServiceIII_Operating+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("DC_ServiceIII"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_ServiceIII"),&var);
-         pObj->m_Rating.gDW[pgsTypes::ServiceIII_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDW[pgsTypes::ServiceIII_Operating+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("DW_ServiceIII"));
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_ServiceIII"),&var);
-            pObj->m_Rating.gCR[pgsTypes::ServiceIII_Operating] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_Operating] = WBFL::System::Read<Float64>(pLoad, _T("CR_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_ServiceIII"),&var);
-            pObj->m_Rating.gSH[pgsTypes::ServiceIII_Operating] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_Operating] = WBFL::System::Read<Float64>(pLoad, _T("SH_ServiceIII"));
 
             if ( 3 < version ) 
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_ServiceIII"),&var);
-               pObj->m_Rating.gRE[pgsTypes::ServiceIII_Operating] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceIII_Operating] = WBFL::System::Read<Float64>(pLoad, _T("RE_ServiceIII"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_ServiceIII"),&var);
-            pObj->m_Rating.gPS[pgsTypes::ServiceIII_Operating] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_Operating] = WBFL::System::Read<Float64>(pLoad, _T("PS_ServiceIII"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_ServiceIII"),&var);
-         pObj->m_Rating.gLL[pgsTypes::ServiceIII_Operating+indexOffset] = var.dblVal;
+         pObj->m_Rating.gLL[pgsTypes::ServiceIII_Operating+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("LL_ServiceIII"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("AllowableTensionCoefficient"),&var);
-         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].coefficient = var.dblVal;
+         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].coefficient = WBFL::System::Read<Float64>(pLoad, _T("AllowableTensionCoefficient"));
          if (4 < version)
          {
             // added in version 5
-            var.vt = VT_BOOL;
-            WBFL::Tools::ReadRequired(pLoad, _T("LimitTensionStress"), &var);
-            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress = WBFL::System::Read<bool>(pLoad, _T("LimitTensionStress"));
             if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].bLimitStress)
             {
-               var.vt = VT_R8;
-               WBFL::Tools::ReadRequired(pLoad, _T("MaxTensionStress"), &var);
-               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].fMax = var.dblVal;
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrDesign_Operating].fMax = WBFL::System::Read<Float64>(pLoad, _T("MaxTensionStress"));
             }
          }
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("RateForShear"),&var);
-         pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Operating] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrDesign_Operating] = WBFL::System::Read<bool>(pLoad, _T("RateForShear"));
 
          pLoad->EndUnit(); // DesignOperatingRating
          }
@@ -1146,7 +960,7 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
          pLoad->BeginUnit(_T("LegalRoutineRating"));
 
-         pLoad->get_Version(&version);
+         version = pLoad->GetVersion();
 
          IndexType indexOffset = 0;
          if ( version < 2.0 )
@@ -1154,101 +968,78 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
             indexOffset = (IndexType)pgsTypes::StrengthI_Inventory;
          }
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("Enabled"),&var);
-         pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Routine] = WBFL::System::Read<bool>(pLoad, _T("Enabled"));
 
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_StrengthI"),&var);
-         pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalRoutine+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalRoutine+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("DC_StrengthI"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_StrengthI"),&var);
-         pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalRoutine+indexOffset] = var.dblVal;
+         pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalRoutine+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("DW_StrengthI"));
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_StrengthI"),&var);
-            pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalRoutine] = WBFL::System::Read<Float64>(pLoad, _T("CR_StrengthI"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_StrengthI"),&var);
-            pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalRoutine] = WBFL::System::Read<Float64>(pLoad, _T("SH_StrengthI"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_StrengthI"),&var);
-               pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalRoutine] = WBFL::System::Read<Float64>(pLoad, _T("RE_StrengthI"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_StrengthI"),&var);
-            pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalRoutine] = WBFL::System::Read<Float64>(pLoad, _T("PS_StrengthI"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_StrengthI"),&var);
-         pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalRoutine+indexOffset] = var.dblVal;
+         pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalRoutine+indexOffset] = WBFL::System::Read<Float64>(pLoad, _T("LL_StrengthI"));
 
          // from this point forward, all stored values for m_Rating.gDC, m_bDW, and m_Rating.gLL are invalid
          // if version less than 2 (if 1 < version, then the value is good)
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_ServiceIII"),&var);
+         const auto dC_ServiceIIIValue = WBFL::System::Read<Float64>(pLoad, _T("DC_ServiceIII"));
          if (1 < version)
          {
-            pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalRoutine] = dC_ServiceIIIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_ServiceIII"),&var);
+         const auto dW_ServiceIIIValue = WBFL::System::Read<Float64>(pLoad, _T("DW_ServiceIII"));
          if (1 < version)
          {
-            pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalRoutine] = dW_ServiceIIIValue;
          }
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_ServiceIII"),&var);
-            pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalRoutine] = WBFL::System::Read<Float64>(pLoad, _T("CR_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_ServiceIII"),&var);
-            pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalRoutine] = WBFL::System::Read<Float64>(pLoad, _T("SH_ServiceIII"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_ServiceIII"),&var);
-               pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalRoutine] = WBFL::System::Read<Float64>(pLoad, _T("RE_ServiceIII"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_ServiceIII"),&var);
-            pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalRoutine] = WBFL::System::Read<Float64>(pLoad, _T("PS_ServiceIII"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_ServiceIII"),&var);
+         const auto lL_ServiceIIIValue = WBFL::System::Read<Float64>(pLoad, _T("LL_ServiceIII"));
          if (1 < version)
          {
-            pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalRoutine] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalRoutine] = lL_ServiceIIIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("AllowableTensionCoefficient"),&var);
-         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].coefficient = var.dblVal;
+         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].coefficient = WBFL::System::Read<Float64>(pLoad, _T("AllowableTensionCoefficient"));
          if (4 < version)
          {
             // added in version 5
-            var.vt = VT_BOOL;
-            WBFL::Tools::ReadRequired(pLoad, _T("LimitTensionStress"), &var);
-            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress = WBFL::System::Read<bool>(pLoad, _T("LimitTensionStress"));
             if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].bLimitStress)
             {
-               var.vt = VT_R8;
-               WBFL::Tools::ReadRequired(pLoad, _T("MaxTensionStress"), &var);
-               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].fMax = var.dblVal;
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Routine].fMax = WBFL::System::Read<Float64>(pLoad, _T("MaxTensionStress"));
             }
          }
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("RateForShear"),&var);
-         pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Routine] = WBFL::System::Read<bool>(pLoad, _T("RateForShear"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("RateForStress"),&var);
-         pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Routine] = WBFL::System::Read<bool>(pLoad, _T("RateForStress"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("ExcludeLegalLoadLaneLoading"),&var);
-         pObj->m_Rating.bExcludeLegalLoadLaneLoading = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bExcludeLegalLoadLaneLoading = WBFL::System::Read<bool>(pLoad, _T("ExcludeLegalLoadLaneLoading"));
 
          pLoad->EndUnit(); // LegalRoutineRating
          }
@@ -1260,107 +1051,88 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
          pLoad->BeginUnit(_T("LegalSpecialRating"));
 
-         pLoad->get_Version(&version);
+         version = pLoad->GetVersion();
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("Enabled"),&var);
-         pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Special] = WBFL::System::Read<bool>(pLoad, _T("Enabled"));
 
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_StrengthI"),&var);
+         const auto dC_StrengthIValue = WBFL::System::Read<Float64>(pLoad, _T("DC_StrengthI"));
          if (1 < version)
          {
-            pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalSpecial] = dC_StrengthIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_StrengthI"),&var);
+         const auto dW_StrengthIValue = WBFL::System::Read<Float64>(pLoad, _T("DW_StrengthI"));
          if (1 < version)
          {
-            pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalSpecial] = dW_StrengthIValue;
          }
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_StrengthI"),&var);
-            pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalSpecial] = WBFL::System::Read<Float64>(pLoad, _T("CR_StrengthI"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_StrengthI"),&var);
-            pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalSpecial] = WBFL::System::Read<Float64>(pLoad, _T("SH_StrengthI"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_StrengthI"),&var);
-               pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalSpecial] = WBFL::System::Read<Float64>(pLoad, _T("RE_StrengthI"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_StrengthI"),&var);
-            pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalSpecial] = WBFL::System::Read<Float64>(pLoad, _T("PS_StrengthI"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_StrengthI"),&var);
+         const auto lL_StrengthIValue = WBFL::System::Read<Float64>(pLoad, _T("LL_StrengthI"));
          if (1 < version)
          {
-            pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalSpecial] = lL_StrengthIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_ServiceIII"),&var);
+         const auto dC_ServiceIIIValue = WBFL::System::Read<Float64>(pLoad, _T("DC_ServiceIII"));
          if (1 < version)
          {
-            pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalSpecial] = dC_ServiceIIIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_ServiceIII"),&var);
+         const auto dW_ServiceIIIValue = WBFL::System::Read<Float64>(pLoad, _T("DW_ServiceIII"));
          if (1 < version)
          {
-            pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalSpecial] = dW_ServiceIIIValue;
          }
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_ServiceIII"),&var);
-            pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalSpecial] = WBFL::System::Read<Float64>(pLoad, _T("CR_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_ServiceIII"),&var);
-            pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalSpecial] = WBFL::System::Read<Float64>(pLoad, _T("SH_ServiceIII"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_ServiceIII"),&var);
-               pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalSpecial] = WBFL::System::Read<Float64>(pLoad, _T("RE_ServiceIII"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_ServiceIII"),&var);
-            pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalSpecial] = WBFL::System::Read<Float64>(pLoad, _T("PS_ServiceIII"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_ServiceIII"),&var);
+         const auto lL_ServiceIIIValue = WBFL::System::Read<Float64>(pLoad, _T("LL_ServiceIII"));
          if (1 < version)
          {
-            pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalSpecial] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalSpecial] = lL_ServiceIIIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("AllowableTensionCoefficient"),&var);
-         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].coefficient = var.dblVal;
+         pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].coefficient = WBFL::System::Read<Float64>(pLoad, _T("AllowableTensionCoefficient"));
          if (4 < version)
          {
             // added in version 5
-            var.vt = VT_BOOL;
-            WBFL::Tools::ReadRequired(pLoad, _T("LimitTensionStress"), &var);
-            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress = WBFL::System::Read<bool>(pLoad, _T("LimitTensionStress"));
             if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].bLimitStress)
             {
-               var.vt = VT_R8;
-               WBFL::Tools::ReadRequired(pLoad, _T("MaxTensionStress"), &var);
-               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].fMax = var.dblVal;
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Special].fMax = WBFL::System::Read<Float64>(pLoad, _T("MaxTensionStress"));
             }
          }
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("RateForShear"),&var);
-         pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Special] = WBFL::System::Read<bool>(pLoad, _T("RateForShear"));
 
-         WBFL::Tools::ReadRequired(pLoad, _T("RateForStress"),&var);
-         pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Special] = WBFL::System::Read<bool>(pLoad, _T("RateForStress"));
 
          pLoad->EndUnit(); // LegalSpecialRating
          }
@@ -1373,78 +1145,52 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
             {
                pLoad->BeginUnit(_T("LegalEmergencyRating"));
 
-               Float64 version;
-               pLoad->get_Version(&version);
+               Float64 version = pLoad->GetVersion();
 
-               var.vt = VT_BOOL;
-               WBFL::Tools::ReadRequired(pLoad, _T("Enabled"), &var);
-               pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Emergency] = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Rating.bEnableRating[pgsTypes::lrLegal_Emergency] = WBFL::System::Read<bool>(pLoad, _T("Enabled"));
 
-               var.vt = VT_R8;
-               WBFL::Tools::ReadRequired(pLoad, _T("DC_StrengthI"), &var);
-               pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gDC[pgsTypes::StrengthI_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("DC_StrengthI"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("DW_StrengthI"), &var);
-               pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gDW[pgsTypes::StrengthI_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("DW_StrengthI"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("CR_StrengthI"), &var);
-               pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gCR[pgsTypes::StrengthI_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("CR_StrengthI"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("SH_StrengthI"), &var);
-               pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gSH[pgsTypes::StrengthI_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("SH_StrengthI"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_StrengthI"), &var);
-               pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthI_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("RE_StrengthI"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("PS_StrengthI"), &var);
-               pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gPS[pgsTypes::StrengthI_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("PS_StrengthI"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("LL_StrengthI"), &var);
-               pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gLL[pgsTypes::StrengthI_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("LL_StrengthI"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("DC_ServiceIII"), &var);
-               pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gDC[pgsTypes::ServiceIII_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("DC_ServiceIII"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("DW_ServiceIII"), &var);
-               pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gDW[pgsTypes::ServiceIII_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("DW_ServiceIII"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("CR_ServiceIII"), &var);
-               pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gCR[pgsTypes::ServiceIII_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("CR_ServiceIII"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("SH_ServiceIII"), &var);
-               pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gSH[pgsTypes::ServiceIII_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("SH_ServiceIII"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_ServiceIII"), &var);
-               pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceIII_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("RE_ServiceIII"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("PS_ServiceIII"), &var);
-               pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gPS[pgsTypes::ServiceIII_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("PS_ServiceIII"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("LL_ServiceIII"), &var);
-               pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalEmergency] = var.dblVal;
+               pObj->m_Rating.gLL[pgsTypes::ServiceIII_LegalEmergency] = WBFL::System::Read<Float64>(pLoad, _T("LL_ServiceIII"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("AllowableTensionCoefficient"), &var);
-               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].coefficient = var.dblVal;
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].coefficient = WBFL::System::Read<Float64>(pLoad, _T("AllowableTensionCoefficient"));
                if (4 < version)
                {
                   // added in version 5
-                  var.vt = VT_BOOL;
-                  WBFL::Tools::ReadRequired(pLoad, _T("LimitTensionStress"), &var);
-                  pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+                  pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress = WBFL::System::Read<bool>(pLoad, _T("LimitTensionStress"));
                   if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].bLimitStress)
                   {
-                     var.vt = VT_R8;
-                     WBFL::Tools::ReadRequired(pLoad, _T("MaxTensionStress"), &var);
-                     pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].fMax = var.dblVal;
+                     pObj->m_Rating.AllowableTensileStress[pgsTypes::lrLegal_Emergency].fMax = WBFL::System::Read<Float64>(pLoad, _T("MaxTensionStress"));
                   }
                }
 
-               var.vt = VT_BOOL;
-               WBFL::Tools::ReadRequired(pLoad, _T("RateForShear"), &var);
-               pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Emergency] = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Rating.bRateForShear[pgsTypes::lrLegal_Emergency] = WBFL::System::Read<bool>(pLoad, _T("RateForShear"));
 
-               WBFL::Tools::ReadRequired(pLoad, _T("RateForStress"), &var);
-               pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Emergency] = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Rating.bRateForStress[pgsTypes::lrLegal_Emergency] = WBFL::System::Read<bool>(pLoad, _T("RateForStress"));
 
                pLoad->EndUnit(); // LegalEmergencyRating
             }
@@ -1457,140 +1203,109 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
          pLoad->BeginUnit(_T("PermitRoutineRating"));
 
-         pLoad->get_Version(&version);
+         version = pLoad->GetVersion();
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("Enabled"),&var);
-         pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Routine] = WBFL::System::Read<bool>(pLoad, _T("Enabled"));
 
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_StrengthII"),&var);
+         const auto dC_StrengthIIValue = WBFL::System::Read<Float64>(pLoad, _T("DC_StrengthII"));
          if (1 < version)
          {
-            pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitRoutine] = dC_StrengthIIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_StrengthII"),&var);
+         const auto dW_StrengthIIValue = WBFL::System::Read<Float64>(pLoad, _T("DW_StrengthII"));
          if (1 < version)
          {
-            pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitRoutine] = dW_StrengthIIValue;
          }
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_StrengthII"),&var);
-            pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("CR_StrengthII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_StrengthII"),&var);
-            pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("SH_StrengthII"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_StrengthII"),&var);
-               pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("RE_StrengthII"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_StrengthII"),&var);
-            pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("PS_StrengthII"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_StrengthII"),&var);
+         const auto lL_StrengthIIValue = WBFL::System::Read<Float64>(pLoad, _T("LL_StrengthII"));
          if (1 < version)
          {
-            pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitRoutine] = lL_StrengthIIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_ServiceI"),&var);
+         const auto dC_ServiceIValue = WBFL::System::Read<Float64>(pLoad, _T("DC_ServiceI"));
          if (1 < version)
          {
-            pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitRoutine] = dC_ServiceIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_ServiceI"),&var);
+         const auto dW_ServiceIValue = WBFL::System::Read<Float64>(pLoad, _T("DW_ServiceI"));
          if (1 < version)
          {
-            pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitRoutine] = dW_ServiceIValue;
          }
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_ServiceI"),&var);
-            pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("CR_ServiceI"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_ServiceI"),&var);
-            pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("SH_ServiceI"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_ServiceI"),&var);
-               pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("RE_ServiceI"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_ServiceI"),&var);
-            pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("PS_ServiceI"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_ServiceI"),&var);
+         const auto lL_ServiceIValue = WBFL::System::Read<Float64>(pLoad, _T("LL_ServiceI"));
          if (1 < version)
          {
-            pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitRoutine] = lL_ServiceIValue;
          }
 
          if ( 4 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("DC_ServiceIII"),&var);
-            pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("DC_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("DW_ServiceIII"),&var);
-            pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("DW_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_ServiceIII"),&var);
-            pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("CR_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_ServiceIII"),&var);
-            pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("SH_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("RE_ServiceIII"),&var);
-            pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("RE_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_ServiceIII"),&var);
-            pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("PS_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("LL_ServiceIII"),&var);
-            pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitRoutine] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitRoutine] = WBFL::System::Read<Float64>(pLoad, _T("LL_ServiceIII"));
          
-            var.vt = VT_BOOL;
-            WBFL::Tools::ReadRequired(pLoad, _T("CheckYieldStress"),&var);
-            pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+            pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Routine] = WBFL::System::Read<bool>(pLoad, _T("CheckYieldStress"));
 
-            var.vt = VT_R8;
-            WBFL::Tools::ReadRequired(pLoad, _T("AllowableTensionCoefficient"),&var);
-            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].coefficient = var.dblVal;
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].coefficient = WBFL::System::Read<Float64>(pLoad, _T("AllowableTensionCoefficient"));
             if (5 < version)
             {
                // added in version 6
-               var.vt = VT_BOOL;
-               WBFL::Tools::ReadRequired(pLoad, _T("LimitTensionStress"), &var);
-               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress = WBFL::System::Read<bool>(pLoad, _T("LimitTensionStress"));
                if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].bLimitStress)
                {
-                  var.vt = VT_R8;
-                  WBFL::Tools::ReadRequired(pLoad, _T("MaxTensionStress"), &var);
-                  pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].fMax = var.dblVal;
+                  pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Routine].fMax = WBFL::System::Read<Float64>(pLoad, _T("MaxTensionStress"));
                }
             }
          }
 
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pLoad, _T("AllowableYieldStressCoefficient"),&var);
-         pObj->m_Rating.AllowableYieldStressCoefficient = var.dblVal;
+         pObj->m_Rating.AllowableYieldStressCoefficient = WBFL::System::Read<Float64>(pLoad, _T("AllowableYieldStressCoefficient"));
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("RateForShear"),&var);
-         pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Routine] = WBFL::System::Read<bool>(pLoad, _T("RateForShear"));
          
-         WBFL::Tools::ReadRequired(pLoad, _T("RateForStress"),&var);
-         pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Routine] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Routine] = WBFL::System::Read<bool>(pLoad, _T("RateForStress"));
          if ( version < 5 )
          {
             // prior to version 5, the yield stress check was stored with the RateForStress tag
@@ -1609,141 +1324,110 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
 
          pLoad->BeginUnit(_T("PermitSpecialRating"));
 
-         pLoad->get_Version(&version);
+         version = pLoad->GetVersion();
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("Enabled"),&var);
-         pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bEnableRating[pgsTypes::lrPermit_Special] = WBFL::System::Read<bool>(pLoad, _T("Enabled"));
 
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_StrengthII"),&var);
+         const auto dC_StrengthIIValue = WBFL::System::Read<Float64>(pLoad, _T("DC_StrengthII"));
          if (1 < version)
          {
-            pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::StrengthII_PermitSpecial] = dC_StrengthIIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_StrengthII"),&var);
+         const auto dW_StrengthIIValue = WBFL::System::Read<Float64>(pLoad, _T("DW_StrengthII"));
          if (1 < version)
          {
-            pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::StrengthII_PermitSpecial] = dW_StrengthIIValue;
          }
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_StrengthII"),&var);
-            pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::StrengthII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("CR_StrengthII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_StrengthII"),&var);
-            pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::StrengthII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("SH_StrengthII"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_StrengthII"),&var);
-               pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::StrengthII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("RE_StrengthII"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_StrengthII"),&var);
-            pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::StrengthII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("PS_StrengthII"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_StrengthII"),&var);
+         const auto lL_StrengthIIValue = WBFL::System::Read<Float64>(pLoad, _T("LL_StrengthII"));
          if (1 < version)
          {
-            pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::StrengthII_PermitSpecial] = lL_StrengthIIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DC_ServiceI"),&var);
+         const auto dC_ServiceIValue = WBFL::System::Read<Float64>(pLoad, _T("DC_ServiceI"));
          if (1 < version)
          {
-            pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceI_PermitSpecial] = dC_ServiceIValue;
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("DW_ServiceI"),&var);
+         const auto dW_ServiceIValue = WBFL::System::Read<Float64>(pLoad, _T("DW_ServiceI"));
          if (1 < version)
          {
-            pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceI_PermitSpecial] = dW_ServiceIValue;
          }
 
          if ( 2 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_ServiceI"),&var);
-            pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceI_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("CR_ServiceI"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_ServiceI"),&var);
-            pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceI_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("SH_ServiceI"));
 
             if ( 3 < version )
             {
-               WBFL::Tools::ReadRequired(pLoad, _T("RE_ServiceI"),&var);
-               pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+               pObj->m_Rating.gRE[pgsTypes::ServiceI_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("RE_ServiceI"));
             }
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_ServiceI"),&var);
-            pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceI_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("PS_ServiceI"));
          }
 
-         WBFL::Tools::ReadRequired(pLoad, _T("LL_ServiceI"),&var);
+         const auto lL_ServiceIValue = WBFL::System::Read<Float64>(pLoad, _T("LL_ServiceI"));
          if (1 < version)
          {
-            pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceI_PermitSpecial] = lL_ServiceIValue;
          }
 
 
          if ( 4 < version )
          {
-            WBFL::Tools::ReadRequired(pLoad, _T("DC_ServiceIII"),&var);
-            pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDC[pgsTypes::ServiceIII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("DC_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("DW_ServiceIII"),&var);
-            pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gDW[pgsTypes::ServiceIII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("DW_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("CR_ServiceIII"),&var);
-            pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gCR[pgsTypes::ServiceIII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("CR_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("SH_ServiceIII"),&var);
-            pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gSH[pgsTypes::ServiceIII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("SH_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("RE_ServiceIII"),&var);
-            pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gRE[pgsTypes::ServiceIII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("RE_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("PS_ServiceIII"),&var);
-            pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gPS[pgsTypes::ServiceIII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("PS_ServiceIII"));
 
-            WBFL::Tools::ReadRequired(pLoad, _T("LL_ServiceIII"),&var);
-            pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitSpecial] = var.dblVal;
+            pObj->m_Rating.gLL[pgsTypes::ServiceIII_PermitSpecial] = WBFL::System::Read<Float64>(pLoad, _T("LL_ServiceIII"));
          
-            var.vt = VT_BOOL;
-            WBFL::Tools::ReadRequired(pLoad, _T("CheckYieldStress"),&var);
-            pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+            pObj->m_Rating.bCheckYieldStress[pgsTypes::lrPermit_Special] = WBFL::System::Read<bool>(pLoad, _T("CheckYieldStress"));
 
-            var.vt = VT_R8;
-            WBFL::Tools::ReadRequired(pLoad, _T("AllowableTensionCoefficient"),&var);
-            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].coefficient = var.dblVal;
+            pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].coefficient = WBFL::System::Read<Float64>(pLoad, _T("AllowableTensionCoefficient"));
             if (5 < version)
             {
                // added in version 6
-               var.vt = VT_BOOL;
-               WBFL::Tools::ReadRequired(pLoad, _T("LimitTensionStress"), &var);
-               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress = (var.boolVal == VARIANT_TRUE ? true : false);
+               pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress = WBFL::System::Read<bool>(pLoad, _T("LimitTensionStress"));
                if (pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].bLimitStress)
                {
-                  var.vt = VT_R8;
-                  WBFL::Tools::ReadRequired(pLoad, _T("MaxTensionStress"), &var);
-                  pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].fMax = var.dblVal;
+                  pObj->m_Rating.AllowableTensileStress[pgsTypes::lrPermit_Special].fMax = WBFL::System::Read<Float64>(pLoad, _T("MaxTensionStress"));
                }
             }
          }
 
-         var.vt = VT_I4;
-         WBFL::Tools::ReadRequired(pLoad, _T("SpecialPermitType"),&var);
-         pObj->m_Rating.SpecialPermitType = (pgsTypes::SpecialPermitType)var.lVal;
+         pObj->m_Rating.SpecialPermitType = (pgsTypes::SpecialPermitType)WBFL::System::Read<Int32>(pLoad, _T("SpecialPermitType"));
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("RateForShear"),&var);
-         pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForShear[pgsTypes::lrPermit_Special] = WBFL::System::Read<bool>(pLoad, _T("RateForShear"));
          
-         WBFL::Tools::ReadRequired(pLoad, _T("RateForStress"),&var);
-         pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Special] = (var.boolVal == VARIANT_TRUE ? true : false);
+         pObj->m_Rating.bRateForStress[pgsTypes::lrPermit_Special] = WBFL::System::Read<bool>(pLoad, _T("RateForStress"));
          if ( version < 5 )
          {
             // prior to version 5, the yield stress check was stored with the RateForStress tag
@@ -1790,11 +1474,9 @@ HRESULT CProjectAgentImp::RatingSpecificationProc(IStructuredSave* pSave,IStruct
          pLoad->EndUnit();
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::UnitModeProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::UnitModeProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
    // The EAFDocProxy agent should be persisting this value since it is responsible for it
    // However, it would really mess up all of the existing PGSuper files.
@@ -1802,208 +1484,105 @@ HRESULT CProjectAgentImp::UnitModeProc(IStructuredSave* pSave,IStructuredLoad* p
    GET_IFACE2(pObj->m_pBroker,IEAFDisplayUnits,pDisplayUnits);
    WBFL::EAF::UnitMode unitMode;
 
-   HRESULT hr = S_OK;
    if ( pSave )
    {
       unitMode = pDisplayUnits->GetUnitMode();
-      hr = pSave->put_Property(_T("Units"),CComVariant(+unitMode));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("Units"), +unitMode);
    }
    else
    {
       WBFL::EAF::UnitMode unitMode;
-      CComVariant var;
-      var.vt = VT_I4;
-      hr = pLoad->get_Property(_T("Units"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      unitMode = (WBFL::EAF::UnitMode)(var.iVal);
+      unitMode = (WBFL::EAF::UnitMode)(static_cast<Int16>(WBFL::System::Read<Int32>(pLoad, _T("Units"))));
       pDisplayUnits->SetUnitMode(unitMode);
    }
-
-   return hr;
 }
 
-HRESULT CProjectAgentImp::InputRuleSetProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::InputRuleSetProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
    if ( pSave )
    {
       // A project that came with problems keeps the number it came with until they are corrected, so the file can be opened again
       const bool bHasErrors = pObj->m_Edits.GetValidationReport().HasErrors();
-      return pSave->put_Property(_T("InputRuleSet"),CComVariant(bHasErrors ? pObj->m_InputRuleSet : PGS::InputRuleSet::Current)); // added in ProjectSettings version 2
+      pSave->Property(_T("InputRuleSet"), bHasErrors ? pObj->m_InputRuleSet : PGS::InputRuleSet::Current); // added in ProjectSettings version 2
+      return;
    }
 
    pObj->m_InputRuleSet = PGS::InputRuleSet::None;
 
-   Float64 version;
-   pLoad->get_Version(&version);
+   Float64 version = pLoad->GetVersion();
    if ( 1 < version )
    {
       // added in ProjectSettings version 2
-      CComVariant var;
-      var.vt = VT_UI4;
-      HRESULT hr = pLoad->get_Property(_T("InputRuleSet"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-      pObj->m_InputRuleSet = var.ulVal;
+      pObj->m_InputRuleSet = WBFL::System::Read<Uint32>(pLoad, _T("InputRuleSet"));
    }
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::AlignmentProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::AlignmentProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
 
    if ( pSave )
    {
       // Save the alignment data
-      hr = pSave->BeginUnit(_T("AlignmentData"),6.0);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->BeginUnit(_T("AlignmentData"),6.0);
 
 // eliminated in version 4
-//      hr = pSave->put_Property(_T("AlignmentOffset"),CComVariant(pObj->m_AlignmentOffset));
+//      pSave->Property(_T("AlignmentOffset"), pObj->m_AlignmentOffset);
 //      if ( FAILED(hr) )
-//         return hr;
+//         return;
 
       // added in version 6
-      hr = pSave->put_Property(_T("Name"), CComVariant(pObj->m_AlignmentData2.Name.c_str()));
-      if (FAILED(hr))
-      {
-         return hr;
-      }
+      pSave->Property(_T("Name"), pObj->m_AlignmentData2.Name.c_str());
 
       // added in version 5
-      hr = pSave->put_Property(_T("RefStation"),CComVariant(pObj->m_AlignmentData2.RefStation));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("RefStation"), pObj->m_AlignmentData2.RefStation);
       
       // added in version 5
-      hr = pSave->put_Property(_T("RefPointNorthing"),CComVariant(pObj->m_AlignmentData2.yRefPoint));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("RefPointNorthing"), pObj->m_AlignmentData2.yRefPoint);
       
       // added in version 5
-      hr = pSave->put_Property(_T("RefPointEasting"),CComVariant(pObj->m_AlignmentData2.xRefPoint));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("RefPointEasting"), pObj->m_AlignmentData2.xRefPoint);
 
 
-      hr = pSave->put_Property(_T("Direction"),CComVariant(pObj->m_AlignmentData2.Direction));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("Direction"), pObj->m_AlignmentData2.Direction);
 
-      hr = pSave->put_Property(_T("HorzCurveCount"),CComVariant((long)pObj->m_AlignmentData2.CompoundCurves.size()));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("HorzCurveCount"), (long)pObj->m_AlignmentData2.CompoundCurves.size());
 
       std::vector<CompoundCurveData>::iterator iter;
       for ( iter = pObj->m_AlignmentData2.CompoundCurves.begin(); iter != pObj->m_AlignmentData2.CompoundCurves.end(); iter++ )
       {
          CompoundCurveData& hc = *iter;
 
-         hr = pSave->BeginUnit(_T("HorzCurveData"),2.0);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->BeginUnit(_T("HorzCurveData"),2.0);
 
-         hr = pSave->put_Property(_T("PIStation"),CComVariant(hc.PIStation));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("PIStation"), hc.PIStation);
 
-         hr = pSave->put_Property(_T("FwdTangent"),CComVariant(hc.FwdTangent));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("FwdTangent"), hc.FwdTangent);
 
-         hr = pSave->put_Property(_T("Radius"),CComVariant(hc.Radius));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("Radius"), hc.Radius);
 
-         hr = pSave->put_Property(_T("EntrySpiral"),CComVariant(hc.EntrySpiral));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("EntrySpiral"), hc.EntrySpiral);
 
-         hr = pSave->put_Property(_T("ExitSpiral"),CComVariant(hc.ExitSpiral));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("ExitSpiral"), hc.ExitSpiral);
 
-         hr = pSave->put_Property(_T("FwdTangentIsBearing"),CComVariant(hc.bFwdTangent));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("FwdTangentIsBearing"), hc.bFwdTangent);
 
-         hr = pSave->EndUnit();
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->EndUnit();
       }
 
-      hr = pSave->EndUnit();
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->EndUnit();
    }
    else
    {
-      CComVariant var;
-
-      bool bConvert = false;
 
       // If BeginUnit fails then this file was created before the unit was added
       // If this is the case, the Direction and Tangents need to be converted
-      hr = pLoad->BeginUnit(_T("AlignmentData"));
-      if ( FAILED(hr) )
-      {
-         bConvert = true; 
-      }
+      const bool bConvert = !pLoad->BeginUnit(_T("AlignmentData"));
 
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
       if (5 < version)
       {
          // added in version 6
-         var.vt = VT_BSTR;
-         hr = pLoad->get_Property(_T("Name"), &var);
-         if (FAILED(hr))
-         {
-            return hr;
-         }
-
-         pObj->m_AlignmentData2.Name = var.bstrVal;
+         pObj->m_AlignmentData2.Name = WBFL::System::Read<std::_tstring>(pLoad, _T("Name"));
       }
 
       if ( version < 2 )
@@ -2015,14 +1594,7 @@ HRESULT CProjectAgentImp::AlignmentProc(IStructuredSave* pSave,IStructuredLoad* 
       else if ( version < 4 )
       {
          // alignment offset was eliminated in version 4
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("AlignmentOffset"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         pObj->m_AlignmentOffset_Temp = var.dblVal;
+         pObj->m_AlignmentOffset_Temp = WBFL::System::Read<Float64>(pLoad, _T("AlignmentOffset"));
          pObj->m_bUseTempAlignmentOffset = true;
       }
       else
@@ -2033,62 +1605,22 @@ HRESULT CProjectAgentImp::AlignmentProc(IStructuredSave* pSave,IStructuredLoad* 
     
        if ( version < 3 )
        {
-         var.vt = VT_I2;
-         hr = pLoad->get_Property(_T("AlignmentMethod"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Int16 method = var.iVal;
+         Int16 method = WBFL::System::Read<Int16>(pLoad, _T("AlignmentMethod"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("AlignmentDirection"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 Direction = var.dblVal;
+         Float64 Direction = WBFL::System::Read<Float64>(pLoad, _T("AlignmentDirection"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("FwdTangent"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 FwdTangent = var.dblVal;
+         Float64 FwdTangent = WBFL::System::Read<Float64>(pLoad, _T("FwdTangent"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("BkTangent"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 BkTangent = var.dblVal;
+         Float64 BkTangent = WBFL::System::Read<Float64>(pLoad, _T("BkTangent"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Radius"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 Radius = var.dblVal;
+         Float64 Radius = WBFL::System::Read<Float64>(pLoad, _T("Radius"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("PIStation"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 PIStation = var.dblVal;
+         Float64 PIStation = WBFL::System::Read<Float64>(pLoad, _T("PIStation"));
 
          if ( !bConvert )
          {
             // Don't need to convert, so don't need to call EndUnit
-            hr = pLoad->EndUnit();
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            pLoad->EndUnit();
          }
 
          if (bConvert)
@@ -2143,110 +1675,39 @@ HRESULT CProjectAgentImp::AlignmentProc(IStructuredSave* pSave,IStructuredLoad* 
       {
          if ( 5 <= version )
          {
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("RefStation"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            pObj->m_AlignmentData2.RefStation = var.dblVal;
+            pObj->m_AlignmentData2.RefStation = WBFL::System::Read<Float64>(pLoad, _T("RefStation"));
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("RefPointNorthing"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            pObj->m_AlignmentData2.yRefPoint = var.dblVal;
+            pObj->m_AlignmentData2.yRefPoint = WBFL::System::Read<Float64>(pLoad, _T("RefPointNorthing"));
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("RefPointEasting"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            pObj->m_AlignmentData2.xRefPoint = var.dblVal;
+            pObj->m_AlignmentData2.xRefPoint = WBFL::System::Read<Float64>(pLoad, _T("RefPointEasting"));
          }
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Direction"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         pObj->m_AlignmentData2.Direction = var.dblVal;
+         pObj->m_AlignmentData2.Direction = WBFL::System::Read<Float64>(pLoad, _T("Direction"));
          pObj->m_AlignmentData2.Direction = IsZero(pObj->m_AlignmentData2.Direction) ? 0 : pObj->m_AlignmentData2.Direction;
 
-         var.vt = VT_I4;
-         hr = WBFL::Tools::ReadCount(pLoad, _T("HorzCurveCount"), &var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         int nCurves = var.iVal;
+         int nCurves = static_cast<Int32>(WBFL::System::ReadCount(pLoad, _T("HorzCurveCount"), WBFL::System::MaxCount));
 
          for ( int c = 0; c < nCurves; c++ )
          {
             CompoundCurveData hc;
 
-            hr = pLoad->BeginUnit(_T("HorzCurveData"));
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            WBFL::System::BeginRequiredUnit(pLoad, _T("HorzCurveData"));
 
-            Float64 hc_version;
-            pLoad->get_Version(&hc_version);
+            Float64 hc_version = pLoad->GetVersion();
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("PIStation"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            hc.PIStation = var.dblVal;
+            hc.PIStation = WBFL::System::Read<Float64>(pLoad, _T("PIStation"));
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("FwdTangent"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            hc.FwdTangent = var.dblVal;
+            hc.FwdTangent = WBFL::System::Read<Float64>(pLoad, _T("FwdTangent"));
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("Radius"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            hc.Radius = var.dblVal;
+            hc.Radius = WBFL::System::Read<Float64>(pLoad, _T("Radius"));
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("EntrySpiral"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            hc.EntrySpiral = var.dblVal;
+            hc.EntrySpiral = WBFL::System::Read<Float64>(pLoad, _T("EntrySpiral"));
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("ExitSpiral"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            hc.ExitSpiral = var.dblVal;
+            hc.ExitSpiral = WBFL::System::Read<Float64>(pLoad, _T("ExitSpiral"));
 
             if ( 2.0 <= hc_version )
             {
-               var.vt = VT_BOOL;
-               hr = pLoad->get_Property(_T("FwdTangentIsBearing"),&var);
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
-               hc.bFwdTangent = (var.boolVal == VARIANT_TRUE);
+               hc.bFwdTangent = WBFL::System::Read<bool>(pLoad, _T("FwdTangentIsBearing"));
             }
             else
             {
@@ -2256,193 +1717,74 @@ HRESULT CProjectAgentImp::AlignmentProc(IStructuredSave* pSave,IStructuredLoad* 
 
             pObj->m_AlignmentData2.CompoundCurves.push_back(hc);
 
-            hr = pLoad->EndUnit();
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            pLoad->EndUnit();
          }
 
-         hr = pLoad->EndUnit();
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pLoad->EndUnit();
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::ProfileProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress>,CProjectAgentImp* pObj)
+void CProjectAgentImp::ProfileProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress>,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
 
    if ( pSave )
    {
-      hr = pSave->BeginUnit(_T("ProfileData"),1.0);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->BeginUnit(_T("ProfileData"),1.0);
 
-      hr = pSave->put_Property(_T("Station"),CComVariant(pObj->m_ProfileData2.Station));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("Station"), pObj->m_ProfileData2.Station);
 
-      hr = pSave->put_Property(_T("Elevation"),CComVariant(pObj->m_ProfileData2.Elevation));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("Elevation"), pObj->m_ProfileData2.Elevation);
 
-      hr = pSave->put_Property(_T("Grade"),CComVariant(pObj->m_ProfileData2.Grade));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("Grade"), pObj->m_ProfileData2.Grade);
 
-      hr = pSave->put_Property(_T("VertCurveCount"),CComVariant((long)pObj->m_ProfileData2.VertCurves.size()));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("VertCurveCount"), (long)pObj->m_ProfileData2.VertCurves.size());
 
       std::vector<VertCurveData>::iterator iter;
       for ( iter = pObj->m_ProfileData2.VertCurves.begin(); iter != pObj->m_ProfileData2.VertCurves.end(); iter++ )
       {
          VertCurveData& vc = *iter;
 
-         hr = pSave->BeginUnit(_T("VertCurveData"),1.0);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->BeginUnit(_T("VertCurveData"),1.0);
 
-         hr = pSave->put_Property(_T("PVIStation"),CComVariant(vc.PVIStation));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("PVIStation"), vc.PVIStation);
 
-         hr = pSave->put_Property(_T("L1"),CComVariant(vc.L1));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("L1"), vc.L1);
 
-         hr = pSave->put_Property(_T("L2"),CComVariant(vc.L2));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("L2"), vc.L2);
 
-         hr = pSave->put_Property(_T("ExitGrade"),CComVariant(vc.ExitGrade));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("ExitGrade"), vc.ExitGrade);
 
-         hr = pSave->EndUnit();
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->EndUnit();
       }
 
-      hr = pSave->EndUnit();
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->EndUnit();
    }
    else
    {
-      CComVariant var;
 
-      bool bNewFormat = true;
-      hr = pLoad->BeginUnit(_T("ProfileData"));
-      if ( FAILED(hr) )
-      {
-         bNewFormat = false;
-      }
+      const bool bNewFormat = pLoad->BeginUnit(_T("ProfileData"));
 
       if ( !bNewFormat )
       {
          // read the old data into temporary variables
-         var.vt = VT_I4;
-         hr = pLoad->get_Property(_T("ProfileMethod"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         long method = var.lVal;
+         long method = WBFL::System::Read<Int32>(pLoad, _T("ProfileMethod"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Station"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 Station = var.dblVal;
+         Float64 Station = WBFL::System::Read<Float64>(pLoad, _T("Station"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Elevation"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 Elevation = var.dblVal;
+         Float64 Elevation = WBFL::System::Read<Float64>(pLoad, _T("Elevation"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Grade"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 Grade = var.dblVal;
+         Float64 Grade = WBFL::System::Read<Float64>(pLoad, _T("Grade"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("G1"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 G1 = var.dblVal;
+         Float64 G1 = WBFL::System::Read<Float64>(pLoad, _T("G1"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("G2"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 G2 = var.dblVal;
+         Float64 G2 = WBFL::System::Read<Float64>(pLoad, _T("G2"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("PVIStation"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 PVIStation = var.dblVal;
+         Float64 PVIStation = WBFL::System::Read<Float64>(pLoad, _T("PVIStation"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("PVIElevation"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 PVIElevation = var.dblVal;
+         Float64 PVIElevation = WBFL::System::Read<Float64>(pLoad, _T("PVIElevation"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Length"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         Float64 Length = var.dblVal;
+         Float64 Length = WBFL::System::Read<Float64>(pLoad, _T("Length"));
 
          // put into new data structures
          if ( method == PROFILE_STRAIGHT )
@@ -2470,220 +1812,91 @@ HRESULT CProjectAgentImp::ProfileProc(IStructuredSave* pSave,IStructuredLoad* pL
       else
       {
          // reading new format
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Station"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         pObj->m_ProfileData2.Station = var.dblVal;
+         pObj->m_ProfileData2.Station = WBFL::System::Read<Float64>(pLoad, _T("Station"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Elevation"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         pObj->m_ProfileData2.Elevation = var.dblVal;
+         pObj->m_ProfileData2.Elevation = WBFL::System::Read<Float64>(pLoad, _T("Elevation"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Grade"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         pObj->m_ProfileData2.Grade = var.dblVal;
+         pObj->m_ProfileData2.Grade = WBFL::System::Read<Float64>(pLoad, _T("Grade"));
 
-         var.vt = VT_I4;
-         hr = WBFL::Tools::ReadCount(pLoad, _T("VertCurveCount"), &var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         long nCurves = var.lVal;
+         long nCurves = static_cast<Int32>(WBFL::System::ReadCount(pLoad, _T("VertCurveCount"), WBFL::System::MaxCount));
 
          for ( int v = 0; v < nCurves; v++ )
          {
             VertCurveData vc;
 
-            hr = pLoad->BeginUnit(_T("VertCurveData"));
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            WBFL::System::BeginRequiredUnit(pLoad, _T("VertCurveData"));
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("PVIStation"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            vc.PVIStation = var.dblVal;
+            vc.PVIStation = WBFL::System::Read<Float64>(pLoad, _T("PVIStation"));
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("L1"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            vc.L1 = var.dblVal;
+            vc.L1 = WBFL::System::Read<Float64>(pLoad, _T("L1"));
 
-            hr = pLoad->get_Property(_T("L2"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            vc.L2 = var.dblVal;
+            vc.L2 = WBFL::System::Read<Float64>(pLoad, _T("L2"));
 
-            hr = pLoad->get_Property(_T("ExitGrade"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            vc.ExitGrade = var.dblVal;
+            vc.ExitGrade = WBFL::System::Read<Float64>(pLoad, _T("ExitGrade"));
 
             pObj->m_ProfileData2.VertCurves.push_back(vc);
 
-            hr = pLoad->EndUnit();
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            pLoad->EndUnit();
          }
       }
 
       if ( bNewFormat )
       {
-         hr = pLoad->EndUnit();
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pLoad->EndUnit();
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::SuperelevationProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::SuperelevationProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
 
    if ( pSave )
    {
-      hr = pSave->BeginUnit(_T("SuperelevationData"),3.0);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->BeginUnit(_T("SuperelevationData"),3.0);
 
-      hr = pSave->put_Property(_T("SlopeMeasure"), CComVariant((long)pObj->m_RoadwaySectionData.slopeMeasure)); // added in version 3
-      if (FAILED(hr))
-      {
-         return hr;
-      }
+      pSave->Property(_T("SlopeMeasure"), (long)pObj->m_RoadwaySectionData.slopeMeasure); // added in version 3
 
-      hr = pSave->put_Property(_T("NumberOfSegmentsPerSection"),CComVariant((long)pObj->m_RoadwaySectionData.NumberOfSegmentsPerSection));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("NumberOfSegmentsPerSection"), (long)pObj->m_RoadwaySectionData.NumberOfSegmentsPerSection);
 
-      hr = pSave->put_Property(_T("ControllingRidgePointIdx"),CComVariant((long)pObj->m_RoadwaySectionData.AlignmentPointIdx));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("ControllingRidgePointIdx"), (long)pObj->m_RoadwaySectionData.AlignmentPointIdx);
 
-      hr = pSave->put_Property(_T("ProfileGradePointIdx"), CComVariant((long)pObj->m_RoadwaySectionData.ProfileGradePointIdx)); // added in version 3
-      if (FAILED(hr))
-      {
-         return hr;
-      }
+      pSave->Property(_T("ProfileGradePointIdx"), (long)pObj->m_RoadwaySectionData.ProfileGradePointIdx); // added in version 3
 
-      hr = pSave->put_Property(_T("TemplateCount"),CComVariant((long)pObj->m_RoadwaySectionData.RoadwaySectionTemplates.size()));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->Property(_T("TemplateCount"), (long)pObj->m_RoadwaySectionData.RoadwaySectionTemplates.size());
 
       std::vector<RoadwaySectionTemplate>::iterator iter;
       for ( iter = pObj->m_RoadwaySectionData.RoadwaySectionTemplates.begin(); iter != pObj->m_RoadwaySectionData.RoadwaySectionTemplates.end(); iter++ )
       {
          RoadwaySectionTemplate& rtemplate = *iter;
 
-         hr = pSave->BeginUnit(_T("RoadwaySectionTemplate"),1.0);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->BeginUnit(_T("RoadwaySectionTemplate"),1.0);
 
-         hr = pSave->put_Property(_T("Station"),CComVariant(rtemplate.Station));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("Station"), rtemplate.Station);
 
-         hr = pSave->put_Property(_T("LeftSlope"),CComVariant(rtemplate.LeftSlope));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("LeftSlope"), rtemplate.LeftSlope);
 
-         hr = pSave->put_Property(_T("RightSlope"),CComVariant(rtemplate.RightSlope));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("RightSlope"), rtemplate.RightSlope);
 
-         hr = pSave->put_Property(_T("SegmentCount"),CComVariant(rtemplate.SegmentDataVec.size()));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->Property(_T("SegmentCount"), rtemplate.SegmentDataVec.size());
 
          std::vector<RoadwaySegmentData>::iterator iter2;
          for (iter2 = rtemplate.SegmentDataVec.begin(); iter2 != rtemplate.SegmentDataVec.end(); iter2++)
          {
             RoadwaySegmentData& rsegment = *iter2;
 
-            hr = pSave->BeginUnit(_T("RoadwaySegmentData"),1.0);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            pSave->BeginUnit(_T("RoadwaySegmentData"),1.0);
 
-            hr = pSave->put_Property(_T("Length"),CComVariant(rsegment.Length));
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            pSave->Property(_T("Length"), rsegment.Length);
 
-            hr = pSave->put_Property(_T("Slope"),CComVariant(rsegment.Slope));
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            pSave->Property(_T("Slope"), rsegment.Slope);
 
-            hr = pSave->EndUnit();
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            pSave->EndUnit();
          }
 
-         hr = pSave->EndUnit();
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pSave->EndUnit();
       }
 
-      hr = pSave->EndUnit();
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pSave->EndUnit();
    }
    else
    {
@@ -2691,84 +1904,39 @@ HRESULT CProjectAgentImp::SuperelevationProc(IStructuredSave* pSave,IStructuredL
       pObj->m_RoadwaySectionData.RoadwaySectionTemplates.clear();
 
       // We have two older versions to contend with
-      bool bNewerFormat = true;
-      Float64 superVersion(0.0);
-      hr = pLoad->BeginUnit(_T("SuperelevationData"));
-      if ( FAILED(hr) )
-      {
-         bNewerFormat = false;
-      }
-      else
-      {
-         // two possible versions of SuperelevationData
-         pLoad->get_Version(&superVersion);
-      }
+      const bool bNewerFormat = pLoad->BeginUnit(_T("SuperelevationData"));
+
+      // two possible versions of SuperelevationData
+      const Float64 superVersion = bNewerFormat ? pLoad->GetVersion() : 0.0;
 
       if (!bNewerFormat || superVersion == 1.0)
       {  // Legacy data
-         return LoadOldSuperelevationData(bNewerFormat, pLoad, pObj);
+         LoadOldSuperelevationData(bNewerFormat, pLoad, pObj);
       }
       else
       {
          // Load current data
-         CComVariant var;
+         if (2 < superVersion)
+         {
+            // added in version 3
+            pObj->m_RoadwaySectionData.slopeMeasure = (RoadwaySectionData::SlopeMeasure)(WBFL::System::Read<Int32>(pLoad, _T("SlopeMeasure")));
+         }
+
+         pObj->m_RoadwaySectionData.NumberOfSegmentsPerSection = WBFL::System::Read<Int32>(pLoad, _T("NumberOfSegmentsPerSection")); // checked after the number of templates is known
+
+         pObj->m_RoadwaySectionData.AlignmentPointIdx = WBFL::System::Read<Int32>(pLoad, _T("ControllingRidgePointIdx"));
 
          if (2 < superVersion)
          {
             // added in version 3
-            var.vt = VT_I4;
-            hr = pLoad->get_Property(_T("SlopeMeasure"), &var);
-            if (FAILED(hr))
-            {
-               return hr;
-            }
-
-            pObj->m_RoadwaySectionData.slopeMeasure = (RoadwaySectionData::SlopeMeasure)(var.lVal);
-         }
-
-         var.vt = VT_I4;
-         hr = pLoad->get_Property(_T("NumberOfSegmentsPerSection"), &var); // checked after the number of templates is known
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         pObj->m_RoadwaySectionData.NumberOfSegmentsPerSection = var.lVal;
-
-         var.vt = VT_I4;
-         hr = pLoad->get_Property(_T("ControllingRidgePointIdx"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         pObj->m_RoadwaySectionData.AlignmentPointIdx = var.lVal;
-
-         if (2 < superVersion)
-         {
-            // added in version 3
-            var.vt = VT_I4;
-            hr = pLoad->get_Property(_T("ProfileGradePointIdx"), &var);
-            if (FAILED(hr))
-            {
-               return hr;
-            }
-
-            pObj->m_RoadwaySectionData.ProfileGradePointIdx = var.lVal;
+            pObj->m_RoadwaySectionData.ProfileGradePointIdx = WBFL::System::Read<Int32>(pLoad, _T("ProfileGradePointIdx"));
          }
          else
          {
             pObj->m_RoadwaySectionData.ProfileGradePointIdx = pObj->m_RoadwaySectionData.AlignmentPointIdx;
          }
 
-         var.vt = VT_I4;
-         hr = WBFL::Tools::ReadCount(pLoad, _T("TemplateCount"), &var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         Uint64 numTempls = var.lVal;
+         Uint64 numTempls = static_cast<Int32>(WBFL::System::ReadCount(pLoad, _T("TemplateCount"), WBFL::System::MaxCount));
 
          auto& section = pObj->m_RoadwaySectionData;
          if (constexpr IndexType maxSegments = 100; section.NumberOfSegmentsPerSection < 2 || maxSegments < section.NumberOfSegmentsPerSection)
@@ -2777,7 +1945,7 @@ HRESULT CProjectAgentImp::SuperelevationProc(IStructuredSave* pSave,IStructuredL
             // saved it. There, the numbers aren't used and get their defaults. The templates can't be read without the right number.
             if (0 < numTempls)
             {
-               return STRLOAD_E_INVALIDFORMAT;
+               THROW_LOAD(InvalidFileFormat,pLoad);
             }
             const RoadwaySectionData defaults;
             section.NumberOfSegmentsPerSection = defaults.NumberOfSegmentsPerSection;
@@ -2787,107 +1955,44 @@ HRESULT CProjectAgentImp::SuperelevationProc(IStructuredSave* pSave,IStructuredL
 
          for ( Uint64 it=0; it<numTempls; it++ )
          {
-            hr = pLoad->BeginUnit(_T("RoadwaySectionTemplate"));
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            WBFL::System::BeginRequiredUnit(pLoad, _T("RoadwaySectionTemplate"));
 
             RoadwaySectionTemplate rtemplate;
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("Station"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            rtemplate.Station = WBFL::System::Read<Float64>(pLoad, _T("Station"));
 
-            rtemplate.Station = var.dblVal;
+            rtemplate.LeftSlope = WBFL::System::Read<Float64>(pLoad, _T("LeftSlope"));
 
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("LeftSlope"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            rtemplate.RightSlope = WBFL::System::Read<Float64>(pLoad, _T("RightSlope"));
 
-            rtemplate.LeftSlope = var.dblVal;
-
-            hr = pLoad->get_Property(_T("RightSlope"),&var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-
-            rtemplate.RightSlope = var.dblVal;
-
-            var.vt = VT_I4;
-            hr = WBFL::Tools::ReadCount(pLoad, _T("SegmentCount"), &var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-
-            Uint64 segcnt = var.lVal;
+            Uint64 segcnt = static_cast<Int32>(WBFL::System::ReadCount(pLoad, _T("SegmentCount"), WBFL::System::MaxCount));
 
             for (Uint64 iseg=0; iseg<segcnt; iseg++)
             {
-               hr = pLoad->BeginUnit(_T("RoadwaySegmentData"));
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
+               WBFL::System::BeginRequiredUnit(pLoad, _T("RoadwaySegmentData"));
 
                RoadwaySegmentData rsegment;
 
-               var.vt = VT_R8;
-               hr = pLoad->get_Property(_T("Length"),&var);
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
+               rsegment.Length = WBFL::System::Read<Float64>(pLoad, _T("Length"));
 
-               rsegment.Length = var.dblVal;
+               rsegment.Slope = WBFL::System::Read<Float64>(pLoad, _T("Slope"));
 
-               var.vt = VT_R8;
-               hr = pLoad->get_Property(_T("Slope"),&var);
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
-
-               rsegment.Slope = var.dblVal;
-
-               hr = pLoad->EndUnit();
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
+               pLoad->EndUnit();
 
                rtemplate.SegmentDataVec.push_back(rsegment);
             }
 
-            hr = pLoad->EndUnit();
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            pLoad->EndUnit();
 
             pObj->m_RoadwaySectionData.RoadwaySectionTemplates.push_back(rtemplate);
          }
 
-         hr = pLoad->EndUnit();
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pLoad->EndUnit();
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::LoadOldSuperelevationData(bool bNewerFormat, IStructuredLoad* pLoad,CProjectAgentImp* pObj) 
+void CProjectAgentImp::LoadOldSuperelevationData(bool bNewerFormat, WBFL::System::IStructuredLoad* pLoad,CProjectAgentImp* pObj) 
 {
    // Old data structure used prior to May 2019 used to hold roadway crown data.
    // We will use old code to load older data and convert into new format here
@@ -2909,26 +2014,12 @@ HRESULT CProjectAgentImp::LoadOldSuperelevationData(bool bNewerFormat, IStructur
 
    std::vector<CrownData2> CrownDataVec;
 
-   HRESULT hr;
-   CComVariant var;
 
    if ( !bNewerFormat )
    {
-      var.vt = VT_R8;
-      hr = pLoad->get_Property(_T("Left"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-      Float64 left = var.dblVal;
+      Float64 left = WBFL::System::Read<Float64>(pLoad, _T("Left"));
 
-      var.vt = VT_R8;
-      hr = pLoad->get_Property(_T("Right"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-      Float64 right = var.dblVal;
+      Float64 right = WBFL::System::Read<Float64>(pLoad, _T("Right"));
 
       CrownData2 crown;
       crown.Station = 0;
@@ -2939,73 +2030,31 @@ HRESULT CProjectAgentImp::LoadOldSuperelevationData(bool bNewerFormat, IStructur
    }
    else
    {
-      var.vt = VT_I4;
-      hr = WBFL::Tools::ReadCount(pLoad, _T("SectionCount"), &var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-      long nSections = var.lVal;
+      long nSections = static_cast<Int32>(WBFL::System::ReadCount(pLoad, _T("SectionCount"), WBFL::System::MaxCount));
 
       for ( long s = 0; s < nSections; s++ )
       {
          CrownData2 super;
 
-         hr = pLoad->BeginUnit(_T("CrownSlope"));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         WBFL::System::BeginRequiredUnit(pLoad, _T("CrownSlope"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Station"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         super.Station = var.dblVal;
+         super.Station = WBFL::System::Read<Float64>(pLoad, _T("Station"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Left"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         super.Left = var.dblVal;
+         super.Left = WBFL::System::Read<Float64>(pLoad, _T("Left"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("Right"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         super.Right = var.dblVal;
+         super.Right = WBFL::System::Read<Float64>(pLoad, _T("Right"));
 
-         var.vt = VT_R8;
-         hr = pLoad->get_Property(_T("CrownPointOffset"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         super.CrownPointOffset = var.dblVal;
+         super.CrownPointOffset = WBFL::System::Read<Float64>(pLoad, _T("CrownPointOffset"));
 
          CrownDataVec.push_back(super);
 
-         hr = pLoad->EndUnit();
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pLoad->EndUnit();
       }
    }
 
    if ( bNewerFormat )
    {
-      hr = pLoad->EndUnit();
-      if ( FAILED(hr) ) 
-      {
-         return hr;
-      }
+      pLoad->EndUnit();
    }
 
    // The number of segments we need depends on whether there are crown point offsets.
@@ -3155,76 +2204,55 @@ HRESULT CProjectAgentImp::LoadOldSuperelevationData(bool bNewerFormat, IStructur
          pObj->m_RoadwaySectionData.RoadwaySectionTemplates.push_back(templ);
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::PierDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::PierDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
-      return S_OK; // not saving in this old format
+      return; // not saving in this old format
    }
    else
    {
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
       if ( version <= 1.0 ) // if ProjectData version 1 or less, load the old format, otherwise do nothing
       {
          pLoad->BeginUnit(_T("Piers"));
-         hr = CProjectAgentImp::PierDataProc2(pSave,pLoad,pProgress,pObj);
+         CProjectAgentImp::PierDataProc2(pSave,pLoad,pProgress,pObj);
          pLoad->EndUnit();
       }
    }
-
-   return hr;
 }
 
-HRESULT CProjectAgentImp::PierDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::PierDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
       ATLASSERT(false); // should never get here
    }
    else
    {
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
 
       bool bInputSymmetricalPierConnections = true;
 
-      CComVariant var;
       if ( 2.0 == version )
       {
          // this parameter is only valid for version 2 of this data block
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pLoad, _T("InputSymmetricalConnections"),&var);
-         bInputSymmetricalPierConnections = (var.boolVal == VARIANT_TRUE ? true : false);
+         bInputSymmetricalPierConnections = WBFL::System::Read<bool>(pLoad, _T("InputSymmetricalConnections"));
       }
       else
       {
          bInputSymmetricalPierConnections = true;
       }
 
-      var.vt = VT_I4;
-      hr = WBFL::Tools::ReadCount(pLoad, _T("PierCount"), &var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-      
-      PierIndexType nPiers = var.lVal;
+      PierIndexType nPiers = static_cast<Int32>(WBFL::System::ReadCount(pLoad, _T("PierCount"), WBFL::System::MaxCount));
 
       CPierData2 firstPier;
       for ( PierIndexType i = 0; i < nPiers; i++ )
       {
          CPierData2 pd;
-         if ( FAILED(pd.Load(pLoad,pProgress)) )
-         {
-            return STRLOAD_E_INVALIDFORMAT;
-         }
+         pd.Load(pLoad,pProgress);
          
          pd.SetIndex(i);
 
@@ -3271,47 +2299,37 @@ HRESULT CProjectAgentImp::PierDataProc2(IStructuredSave* pSave,IStructuredLoad* 
          pLastPier->SetBoundaryConditionType( pgsTypes::bctIntegralBeforeDeck );
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::XSectionDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::XSectionDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
-      return S_OK; // not saving in this old format
+      return; // not saving in this old format
    }
    else
    {
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
       if ( version <= 1.0 ) // if ProjectData version 1 or less, load the old format, otherwise do nothing
       {
          pLoad->BeginUnit(_T("CrossSection"));
-         hr = CProjectAgentImp::XSectionDataProc2(pSave,pLoad,pProgress,pObj);
+         CProjectAgentImp::XSectionDataProc2(pSave,pLoad,pProgress,pObj);
          pLoad->EndUnit();
       }
    }
-
-   return hr;
 }
 
-HRESULT CProjectAgentImp::XSectionDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::XSectionDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
    if ( pSave )
    {
       ATLASSERT(false); // should never get here
-      return E_FAIL;
+      WBFL_THROW(WBFL::System::XStructuredSave, BadWrite);
    }
    else
    {
       CXSectionData xSectionData;
-      HRESULT hr = xSectionData.Load( pLoad, pProgress, pObj );
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      xSectionData.Load( pLoad, pProgress, pObj );
 
       pObj->m_strOldGirderConcreteName = xSectionData.m_strGirderConcreteName;
 
@@ -3321,7 +2339,7 @@ HRESULT CProjectAgentImp::XSectionDataProc2(IStructuredSave* pSave,IStructuredLo
       pObj->m_BridgeDescription.UseSameGirderForEntireBridge(true);
       pObj->m_BridgeDescription.SetGirderName(xSectionData.Girder.c_str());
 
-      const GirderLibraryEntry* pGdrEntry = WBFL::Tools::RequireFound(pObj->GetGirderEntry(xSectionData.Girder.c_str()), xSectionData.Girder.c_str());
+      const GirderLibraryEntry* pGdrEntry = WBFL::System::RequireFound(pObj->GetGirderEntry(xSectionData.Girder.c_str()), xSectionData.Girder.c_str());
       auto factory = pGdrEntry->GetBeamFactory();
       pObj->m_BridgeDescription.SetGirderFamilyName( factory->GetGirderFamilyName().c_str() );
 
@@ -3410,36 +2428,25 @@ HRESULT CProjectAgentImp::XSectionDataProc2(IStructuredSave* pSave,IStructuredLo
 
       pObj->m_BridgeDescription.CopyDown(true,true,true,true,true,true,true);
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::BridgeDescriptionProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::BridgeDescriptionProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
    if ( pSave )
    {
-      HRESULT hr = pObj->m_BridgeDescription.Save( pSave, pProgress );
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pObj->m_BridgeDescription.Save( pSave, pProgress );
    }
    else
    {
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
       if ( version <= 1.0 ) // if ProjectData version 1 or less, load the old format, otherwise do nothing
       {
-         return S_OK;
+         return;
       }
 
-      HRESULT hr = pObj->m_BridgeDescription.Load( pLoad, pProgress );
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      const bool bOldBridgeType = pObj->m_BridgeDescription.Load( pLoad, pProgress );
 
-      if ( hr == LOADED_OLD_BRIDGE_TYPE )
+      if ( bOldBridgeType )
       {
          // If the old bridge type was loaded, updated the segment heights to match that of the girder
          // This is the best place to do it because we know both the library and the bridge
@@ -3452,7 +2459,7 @@ HRESULT CProjectAgentImp::BridgeDescriptionProc(IStructuredSave* pSave,IStructur
             for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
             {
                CSplicedGirderData* pGirder = pGroup->GetGirder(gdrIdx);
-               const GirderLibraryEntry* pGdrLibEntry = WBFL::Tools::RequireFound(pObj->m_pLibMgr->GetGirderLibrary().LookupEntry( pGirder->GetGirderName() ), pGirder->GetGirderName());
+               const GirderLibraryEntry* pGdrLibEntry = WBFL::System::RequireFound(pObj->m_pLibMgr->GetGirderLibrary().LookupEntry( pGirder->GetGirderName() ), pGirder->GetGirderName());
                SegmentIndexType nSegments = pGirder->GetSegmentCount();
                for ( SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++ )
                {
@@ -3468,67 +2475,52 @@ HRESULT CProjectAgentImp::BridgeDescriptionProc(IStructuredSave* pSave,IStructur
          }
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::PrestressingDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::PrestressingDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
-      return S_OK; // not saving in this old format
+      return; // not saving in this old format
    }
    else
    {
       // reading old format
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
       if ( version <= 1.0 ) // if ProjectData version 1 or less, load the old format, otherwise do nothing
       {
-         hr = pLoad->BeginUnit(_T("Prestressing"));
-         hr = CProjectAgentImp::PrestressingDataProc2(pSave,pLoad,pProgress,pObj);
+         pLoad->BeginUnit(_T("Prestressing"));
+         CProjectAgentImp::PrestressingDataProc2(pSave,pLoad,pProgress,pObj);
          pLoad->EndUnit();
       }
    }
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::PrestressingDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::PrestressingDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
    if ( pSave )
    {
       ATLASSERT(false); // should never get here
-      return E_FAIL;
+      WBFL_THROW(WBFL::System::XStructuredSave, BadWrite);
    }
    else
    {
       // read the girder data in the old format at store in girderData
       std::map<SpanGirderHashType,CGirderData> girderDataMap;
 
-      CComVariant var;
-      var.vt = VT_I4;
 
-      HRESULT hr;
 
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
 
       // removed at version 3 of data block
       const WBFL::Materials::PsStrand* pStrandMaterial = nullptr;
       if ( version < 3 )
       {
-         hr = pLoad->get_Property(_T("PrestressStrandKey"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         Int64 key = var.lVal;
+         Int64 key = WBFL::System::Read<Int32>(pLoad, _T("PrestressStrandKey"));
          WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None);
 
          const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-         pStrandMaterial = WBFL::Tools::RequireFound(pPool->FindStrand( key ), _T("PrestressStrandKey"));
+         pStrandMaterial = WBFL::System::RequireFound(pPool->FindStrand( key ), _T("PrestressStrandKey"));
          ATLASSERT(pStrandMaterial!=0);
       }
 
@@ -3537,64 +2529,33 @@ HRESULT CProjectAgentImp::PrestressingDataProc2(IStructuredSave* pSave,IStructur
       // than spans exist. we need to trap this
       SpanIndexType nspans = pObj->m_BridgeDescription.GetSpanCount();
 
-      hr = WBFL::Tools::ReadCount(pLoad, _T("PrestressDataCount"), &var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      int cnt = var.lVal;
+      int cnt = static_cast<Int32>(WBFL::System::ReadCount(pLoad, _T("PrestressDataCount"), WBFL::System::MaxCount));
 
       const ConcreteLibraryEntry* pConcreteLibraryEntry = pObj->GetConcreteEntry(pObj->m_strOldGirderConcreteName.c_str());
       for ( int i = 0; i < cnt; i++ )
       {
-         HRESULT hr = pLoad->BeginUnit(_T("GirderPrestressData"));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         WBFL::System::BeginRequiredUnit(pLoad, _T("GirderPrestressData"));
 
-         var.vt = VT_I4;
-         hr = pLoad->get_Property(_T("Span"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-         
-         SpanIndexType span = var.iVal;
+         SpanIndexType span = static_cast<Int16>(WBFL::System::Read<Int32>(pLoad, _T("Span")));
 
-         hr = pLoad->get_Property(_T("Girder"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         GirderIndexType girder = var.iVal;
+         GirderIndexType girder = static_cast<Int16>(WBFL::System::Read<Int32>(pLoad, _T("Girder")));
          SpanGirderHashType hashval = HashSpanGirder(span, girder);
 
          CGirderData girderData;
          if ( pConcreteLibraryEntry == nullptr )
          {
-            WBFL::Tools::ThrowIfLoadFailed(girderData.Load(pLoad,pProgress));
+            girderData.Load(pLoad,pProgress);
          }
          else
          {
-            WBFL::Tools::ThrowIfLoadFailed(girderData.Load( pLoad, pProgress, pConcreteLibraryEntry->GetFc(),
+            girderData.Load( pLoad, pProgress, pConcreteLibraryEntry->GetFc(),
                                                      pConcreteLibraryEntry->GetWeightDensity(),
                                                      pConcreteLibraryEntry->GetStrengthDensity(),
-                                                     pConcreteLibraryEntry->GetAggregateSize()));
+                                                     pConcreteLibraryEntry->GetAggregateSize());
          }
 
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
 
-         hr = pLoad->EndUnit();
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pLoad->EndUnit();
 
          // pStrandMaterial will not be nullptr if this is a pre-version 3 data block
          // in this case, the girderData object does not have a strand material set.
@@ -3664,121 +2625,75 @@ HRESULT CProjectAgentImp::PrestressingDataProc2(IStructuredSave* pSave,IStructur
          pTimelineMgr->SetSegmentErectionEventByIndex(segID,gpEventIdx);
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::ShearDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::ShearDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
-      return S_OK; // not saving in this old format
+      return; // not saving in this old format
    }
    else
    {
       // reading old format
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
       if ( version <= 1.0 ) // if ProjectData version 1 or less, load the old format, otherwise do nothing
       {
-         hr = pLoad->BeginUnit(_T("Shear"));
-         hr = CProjectAgentImp::ShearDataProc2(pSave,pLoad,pProgress,pObj);
+         pLoad->BeginUnit(_T("Shear"));
+         CProjectAgentImp::ShearDataProc2(pSave,pLoad,pProgress,pObj);
          pLoad->EndUnit();
       }
    }
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::ShearDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::ShearDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
    if ( pSave )
    {
       ATLASSERT(false); // should never get here
-      return E_FAIL;
+      WBFL_THROW(WBFL::System::XStructuredSave, BadWrite);
    }
    else
    {
       std::map<SpanGirderHashType, CShearData> shearData;
 
-      CComVariant var;
 
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
 
       if (version < 3)
       {
          // version 3 and later... this data member is gone
          // just load it and pretend it doesn't matter
-         var.vt = VT_BSTR;
 
-         HRESULT hr = pLoad->get_Property(_T("StirrupMaterial"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         (void)WBFL::System::Read<std::_tstring>(pLoad, _T("StirrupMaterial"));
 
-         ::SysFreeString( var.bstrVal );
       }
 
       // A bug released in 2.07 can allow files to be saved with more girder data
       // than spans exist. we need to trap this
       SpanIndexType nspans = pObj->m_BridgeDescription.GetSpanCount();
 
-      var.vt = VT_I4;
-      HRESULT hr = WBFL::Tools::ReadCount(pLoad, _T("ShearDataCount"), &var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      int cnt = var.lVal;
+      int cnt = static_cast<Int32>(WBFL::System::ReadCount(pLoad, _T("ShearDataCount"), WBFL::System::MaxCount));
 
       for ( int i = 0; i < cnt; i++ )
       {
-         HRESULT hr = pLoad->BeginUnit(_T("GirderShearData"));
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         WBFL::System::BeginRequiredUnit(pLoad, _T("GirderShearData"));
 
-         var.vt = VT_I4;
-         hr = pLoad->get_Property(_T("Span"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         SpanIndexType span = static_cast<Int16>(WBFL::System::Read<Int32>(pLoad, _T("Span")));
 
-         SpanIndexType span = var.iVal;
-
-         hr = pLoad->get_Property(_T("Girder"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         GirderIndexType girder = var.iVal;
+         GirderIndexType girder = static_cast<Int16>(WBFL::System::Read<Int32>(pLoad, _T("Girder")));
 
          SpanGirderHashType hashval = HashSpanGirder(span, girder);
 
          CShearData pd;
-         CStructuredLoad load( pLoad );
-         hr = pd.Load( &load );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pd.Load( pLoad );
 
          if (span < nspans)
          {
             shearData.insert( std::make_pair(hashval, pd) );
          }
 
-         hr = pLoad->EndUnit();// GirderShearData
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pLoad->EndUnit();// GirderShearData
       }
 
       // put shear data into the bridge description
@@ -3798,41 +2713,35 @@ HRESULT CProjectAgentImp::ShearDataProc2(IStructuredSave* pSave,IStructuredLoad*
          pSegment->ShearData = shear.Convert();
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::LongitudinalRebarDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::LongitudinalRebarDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
-      return S_OK; // not saving in this old format
+      return; // not saving in this old format
    }
    else
    {
       // reading old format
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
       if ( version <= 1.0 ) // if ProjectData version 1 or less, load the old format, otherwise do nothing
       {
-         hr = CProjectAgentImp::LongitudinalRebarDataProc2(pSave,pLoad,pProgress,pObj);
+         CProjectAgentImp::LongitudinalRebarDataProc2(pSave,pLoad,pProgress,pObj);
       }
    }
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::LongitudinalRebarDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::LongitudinalRebarDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
    if ( pSave )
    {
       ATLASSERT(false); // should never get here
-      return E_FAIL;
+      WBFL_THROW(WBFL::System::XStructuredSave, BadWrite);
    }
    else
    {
-      Float64 top_version;
-      pLoad->get_TopVersion(&top_version);
+      Float64 top_version = pLoad->GetTopVersion();
 
       // file version is before we started saving this data... set up some default data and get the heck outta here
       if ( top_version < 1.0 )
@@ -3852,7 +2761,7 @@ HRESULT CProjectAgentImp::LongitudinalRebarDataProc2(IStructuredSave* pSave,IStr
                // description because the library references haven't been set up yet.
                CSplicedGirderData* pGirder = pGroup->GetGirder(gdr);
                LPCTSTR strGirderName = pGirder->GetGirderName();
-               const GirderLibraryEntry* pGirderEntry = WBFL::Tools::RequireFound(pObj->GetGirderEntry( strGirderName ), strGirderName);
+               const GirderLibraryEntry* pGirderEntry = WBFL::System::RequireFound(pObj->GetGirderEntry( strGirderName ), strGirderName);
 
                CLongitudinalRebarData lrd;
                lrd.CopyGirderEntryData(pGirderEntry);
@@ -3861,32 +2770,23 @@ HRESULT CProjectAgentImp::LongitudinalRebarDataProc2(IStructuredSave* pSave,IStr
                pSegment->LongitudinalRebarData = lrd;
             }
          }
-         return S_OK;
+         return;
       }
       else
       {
-         CComVariant var;
-         var.vt = VT_BSTR;
 
-         HRESULT hr = pLoad->BeginUnit(_T("LongitudinalRebarData"));
-         if ( FAILED(hr) )
+         if ( !pLoad->BeginUnit(_T("LongitudinalRebarData")) )
          {
-            return hr;
+            return; // the oldest files of this format don't have it (Reg012.pgs, for example)
          }
 
-         Float64 version;
-         pLoad->get_Version(&version);
+         Float64 version = pLoad->GetVersion();
          if ( version < 2 )
          {
             // version 2 and later... this data member is gone
             // just load it and pretend it doesn't matter
-            hr = pLoad->get_Property(_T("LongitudinalRebarMaterial"), &var );
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            (void)WBFL::System::Read<std::_tstring>(pLoad, _T("LongitudinalRebarMaterial"));
 
-            ::SysFreeString( var.bstrVal );
          }
 
 
@@ -3894,52 +2794,20 @@ HRESULT CProjectAgentImp::LongitudinalRebarDataProc2(IStructuredSave* pSave,IStr
          // than spans exist. we need to trap this
          SpanIndexType nspans = pObj->m_BridgeDescription.GetSpanCount();
 
-         var.vt = VT_I4;
-         hr = WBFL::Tools::ReadCount(pLoad, _T("LongitudinalRebarDataCount"), &var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         int cnt = var.lVal;
+         int cnt = static_cast<Int32>(WBFL::System::ReadCount(pLoad, _T("LongitudinalRebarDataCount"), WBFL::System::MaxCount));
 
          for ( int i = 0; i < cnt; i++ )
          {
-            HRESULT hr = pLoad->BeginUnit(_T("GirderLongitudinalRebarData"));
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            WBFL::System::BeginRequiredUnit(pLoad, _T("GirderLongitudinalRebarData"));
 
-            var.vt = VT_I4;
-            hr = pLoad->get_Property(_T("Span"), &var );
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            SpanIndexType span = static_cast<Int16>(WBFL::System::Read<Int32>(pLoad, _T("Span")));
 
-            SpanIndexType span = var.iVal;
-
-            hr = pLoad->get_Property(_T("Girder"), &var );
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-            
-            GirderIndexType girder = var.iVal;
+            GirderIndexType girder = static_cast<Int16>(WBFL::System::Read<Int32>(pLoad, _T("Girder")));
 
             CLongitudinalRebarData lrd;
-            hr = lrd.Load( pLoad, pProgress );
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            lrd.Load( pLoad, pProgress );
 
-            hr = pLoad->EndUnit();// GirderLongitudinalRebarData
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            pLoad->EndUnit();// GirderLongitudinalRebarData
 
             if (span < nspans)
             {
@@ -3950,235 +2818,172 @@ HRESULT CProjectAgentImp::LongitudinalRebarDataProc2(IStructuredSave* pSave,IStr
             }
          }
 
-         hr = pLoad->EndUnit();// LongitudinalRebarData
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pLoad->EndUnit();// LongitudinalRebarData
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::LoadFactorsProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::LoadFactorsProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
-      return pObj->m_LoadFactors.Save(pSave,pProgress);
+      pObj->m_LoadFactors.Save(pSave,pProgress);
    }
    else
    {
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
       if ( 3 < version )
       {
          // added in version 4
-         return pObj->m_LoadFactors.Load(pLoad,pProgress);
+         pObj->m_LoadFactors.Load(pLoad,pProgress);
       }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::LossesProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::LossesProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
    if ( pSave )
    {
-      pSave->put_Property(_T("UseLumpSumLosses"),CComVariant(pObj->m_Losses.bGeneralLumpSum));
+      pSave->Property(_T("UseLumpSumLosses"), pObj->m_Losses.bGeneralLumpSum);
       if ( pObj->m_Losses.bGeneralLumpSum )
       {
          pSave->BeginUnit(_T("LumpSumLosses"),1.0);
-         pSave->put_Property(_T("BeforeXferLosses"),              CComVariant(pObj->m_Losses.BeforeXferLosses));
-         pSave->put_Property(_T("AfterXferLosses"),               CComVariant(pObj->m_Losses.AfterXferLosses));
-         pSave->put_Property(_T("LiftingLosses"),                 CComVariant(pObj->m_Losses.LiftingLosses));
-         pSave->put_Property(_T("ShippingLosses"),                CComVariant(pObj->m_Losses.ShippingLosses));
-         pSave->put_Property(_T("BeforeTempStrandRemovalLosses"), CComVariant(pObj->m_Losses.BeforeTempStrandRemovalLosses));
-         pSave->put_Property(_T("AfterTempStrandRemovalLosses"),  CComVariant(pObj->m_Losses.AfterTempStrandRemovalLosses));
-         pSave->put_Property(_T("AfterDeckPlacementLosses"),      CComVariant(pObj->m_Losses.AfterDeckPlacementLosses));
-         pSave->put_Property(_T("AfterSIDLLosses"),               CComVariant(pObj->m_Losses.AfterSIDLLosses));
-         pSave->put_Property(_T("FinalLosses"),                   CComVariant(pObj->m_Losses.FinalLosses));
+         pSave->Property(_T("BeforeXferLosses"), pObj->m_Losses.BeforeXferLosses);
+         pSave->Property(_T("AfterXferLosses"), pObj->m_Losses.AfterXferLosses);
+         pSave->Property(_T("LiftingLosses"), pObj->m_Losses.LiftingLosses);
+         pSave->Property(_T("ShippingLosses"), pObj->m_Losses.ShippingLosses);
+         pSave->Property(_T("BeforeTempStrandRemovalLosses"), pObj->m_Losses.BeforeTempStrandRemovalLosses);
+         pSave->Property(_T("AfterTempStrandRemovalLosses"), pObj->m_Losses.AfterTempStrandRemovalLosses);
+         pSave->Property(_T("AfterDeckPlacementLosses"), pObj->m_Losses.AfterDeckPlacementLosses);
+         pSave->Property(_T("AfterSIDLLosses"), pObj->m_Losses.AfterSIDLLosses);
+         pSave->Property(_T("FinalLosses"), pObj->m_Losses.FinalLosses);
          pSave->EndUnit(); // LumSumLosses
       }
 
       // added in version 6 of ProjectData data block (removed in version 8)
-      //pSave->put_Property(_T("IgnoreTimeDependentEffects"),CComVariant(pObj->m_bIgnoreTimeDependentEffects));
+      //pSave->Property(_T("IgnoreTimeDependentEffects"), pObj->m_bIgnoreTimeDependentEffects);
       // added in version 8 of ProjectData data block
-      pSave->put_Property(_T("IgnoreCreepEffects"),CComVariant(pObj->m_Losses.bIgnoreCreepEffects));
-      pSave->put_Property(_T("IgnoreShrinkageEffects"),CComVariant(pObj->m_Losses.bIgnoreShrinkageEffects));
-      pSave->put_Property(_T("IgnoreRelaxationEffects"),CComVariant(pObj->m_Losses.bIgnoreRelaxationEffects));
+      pSave->Property(_T("IgnoreCreepEffects"), pObj->m_Losses.bIgnoreCreepEffects);
+      pSave->Property(_T("IgnoreShrinkageEffects"), pObj->m_Losses.bIgnoreShrinkageEffects);
+      pSave->Property(_T("IgnoreRelaxationEffects"), pObj->m_Losses.bIgnoreRelaxationEffects);
 
       pSave->BeginUnit(_T("PostTensioning"),1.0);
-      pSave->put_Property(_T("AnchorSet"),          CComVariant(pObj->m_Losses.Dset_PT));
-      pSave->put_Property(_T("WobbleFriction"),     CComVariant(pObj->m_Losses.WobbleFriction_PT));
-      pSave->put_Property(_T("FrictionCoefficient"),CComVariant(pObj->m_Losses.FrictionCoefficient_PT));
+      pSave->Property(_T("AnchorSet"), pObj->m_Losses.Dset_PT);
+      pSave->Property(_T("WobbleFriction"), pObj->m_Losses.WobbleFriction_PT);
+      pSave->Property(_T("FrictionCoefficient"), pObj->m_Losses.FrictionCoefficient_PT);
       pSave->EndUnit(); // PostTensioning
 
       pSave->BeginUnit(_T("TemporaryStrandPT"),1.0);
-      pSave->put_Property(_T("AnchorSet"),          CComVariant(pObj->m_Losses.Dset_TTS));
-      pSave->put_Property(_T("WobbleFriction"),     CComVariant(pObj->m_Losses.WobbleFriction_TTS));
-      pSave->put_Property(_T("FrictionCoefficient"),CComVariant(pObj->m_Losses.FrictionCoefficient_TTS));
+      pSave->Property(_T("AnchorSet"), pObj->m_Losses.Dset_TTS);
+      pSave->Property(_T("WobbleFriction"), pObj->m_Losses.WobbleFriction_TTS);
+      pSave->Property(_T("FrictionCoefficient"), pObj->m_Losses.FrictionCoefficient_TTS);
       pSave->EndUnit(); // TemporaryStrandPT
    }
    else
    {
-      CHRException hr;
-      try
+      Float64 version = pLoad->GetVersion();
+      if ( 4 < version )
       {
-         Float64 version;
-         pLoad->get_Version(&version);
-         if ( 4 < version )
+         // added in version 5
+
+         pObj->m_Losses.bGeneralLumpSum = WBFL::System::Read<bool>(pLoad, _T("UseLumpSumLosses"));
+         if ( pObj->m_Losses.bGeneralLumpSum )
          {
-            // added in version 5
-            CComVariant var;
+            WBFL::System::BeginRequiredUnit(pLoad, _T("LumpSumLosses"));
 
-            var.vt = VT_BOOL;
-            hr = pLoad->get_Property(_T("UseLumpSumLosses"),&var);
-            pObj->m_Losses.bGeneralLumpSum = (var.boolVal == VARIANT_TRUE ? true : false);
-            if ( pObj->m_Losses.bGeneralLumpSum )
-            {
-               hr = pLoad->BeginUnit(_T("LumpSumLosses"));
+            pObj->m_Losses.BeforeXferLosses = WBFL::System::Read<Float64>(pLoad, _T("BeforeXferLosses"));
 
-               var.vt = VT_R8;
-               hr = pLoad->get_Property(_T("BeforeXferLosses"),&var);
-               pObj->m_Losses.BeforeXferLosses = var.dblVal;
+            pObj->m_Losses.AfterXferLosses = WBFL::System::Read<Float64>(pLoad, _T("AfterXferLosses"));
 
-               hr = pLoad->get_Property(_T("AfterXferLosses"),&var);
-               pObj->m_Losses.AfterXferLosses = var.dblVal;
+            pObj->m_Losses.LiftingLosses = WBFL::System::Read<Float64>(pLoad, _T("LiftingLosses"));
 
-               hr = pLoad->get_Property(_T("LiftingLosses"),&var);
-               pObj->m_Losses.LiftingLosses = var.dblVal;
+            pObj->m_Losses.ShippingLosses = WBFL::System::Read<Float64>(pLoad, _T("ShippingLosses"));
 
-               hr = pLoad->get_Property(_T("ShippingLosses"),&var);
-               pObj->m_Losses.ShippingLosses = var.dblVal;
+            pObj->m_Losses.BeforeTempStrandRemovalLosses = WBFL::System::Read<Float64>(pLoad, _T("BeforeTempStrandRemovalLosses"));
 
-               hr = pLoad->get_Property(_T("BeforeTempStrandRemovalLosses"),&var);
-               pObj->m_Losses.BeforeTempStrandRemovalLosses = var.dblVal;
+            pObj->m_Losses.AfterTempStrandRemovalLosses = WBFL::System::Read<Float64>(pLoad, _T("AfterTempStrandRemovalLosses"));
 
-               hr = pLoad->get_Property(_T("AfterTempStrandRemovalLosses"),&var);
-               pObj->m_Losses.AfterTempStrandRemovalLosses = var.dblVal;
+            pObj->m_Losses.AfterDeckPlacementLosses = WBFL::System::Read<Float64>(pLoad, _T("AfterDeckPlacementLosses"));
 
-               hr = pLoad->get_Property(_T("AfterDeckPlacementLosses"),&var);
-               pObj->m_Losses.AfterDeckPlacementLosses = var.dblVal;
+            pObj->m_Losses.AfterSIDLLosses = WBFL::System::Read<Float64>(pLoad, _T("AfterSIDLLosses"));
 
-               hr = pLoad->get_Property(_T("AfterSIDLLosses"),&var);
-               pObj->m_Losses.AfterSIDLLosses = var.dblVal;
+            pObj->m_Losses.FinalLosses = WBFL::System::Read<Float64>(pLoad, _T("FinalLosses"));
 
-               hr = pLoad->get_Property(_T("FinalLosses"),&var);
-               pObj->m_Losses.FinalLosses = var.dblVal;
+            pLoad->EndUnit();
+         }
 
-               hr = pLoad->EndUnit();
-            }
+         if ( 6 < version && version < 8 )
+         {
+            const auto ignoreTimeDependentEffectsValue = WBFL::System::Read<bool>(pLoad, _T("IgnoreTimeDependentEffects"));
+            pObj->m_Losses.bIgnoreCreepEffects = ignoreTimeDependentEffectsValue;
+            pObj->m_Losses.bIgnoreShrinkageEffects = ignoreTimeDependentEffectsValue;
+            pObj->m_Losses.bIgnoreRelaxationEffects = ignoreTimeDependentEffectsValue;
+         }
+         else if ( 8 <= version )
+         {
+            pObj->m_Losses.bIgnoreCreepEffects = WBFL::System::Read<bool>(pLoad, _T("IgnoreCreepEffects"));
 
-            if ( 6 < version && version < 8 )
-            {
-               var.vt = VT_BOOL;
-               hr = pLoad->get_Property(_T("IgnoreTimeDependentEffects"),&var);
-               pObj->m_Losses.bIgnoreCreepEffects = (var.boolVal == VARIANT_TRUE ? true : false);
-               pObj->m_Losses.bIgnoreShrinkageEffects = (var.boolVal == VARIANT_TRUE ? true : false);
-               pObj->m_Losses.bIgnoreRelaxationEffects = (var.boolVal == VARIANT_TRUE ? true : false);
-            }
-            else if ( 8 <= version )
-            {
-               var.vt = VT_BOOL;
-               hr = pLoad->get_Property(_T("IgnoreCreepEffects"),&var);
-               pObj->m_Losses.bIgnoreCreepEffects = (var.boolVal == VARIANT_TRUE ? true : false);
+            pObj->m_Losses.bIgnoreShrinkageEffects = WBFL::System::Read<bool>(pLoad, _T("IgnoreShrinkageEffects"));
 
-               hr = pLoad->get_Property(_T("IgnoreShrinkageEffects"),&var);
-               pObj->m_Losses.bIgnoreShrinkageEffects = (var.boolVal == VARIANT_TRUE ? true : false);
+            pObj->m_Losses.bIgnoreRelaxationEffects = WBFL::System::Read<bool>(pLoad, _T("IgnoreRelaxationEffects"));
+         }
 
-               hr = pLoad->get_Property(_T("IgnoreRelaxationEffects"),&var);
-               pObj->m_Losses.bIgnoreRelaxationEffects = (var.boolVal == VARIANT_TRUE ? true : false);
-            }
+         WBFL::System::BeginRequiredUnit(pLoad, _T("PostTensioning"));
+         
+         pObj->m_Losses.Dset_PT = WBFL::System::Read<Float64>(pLoad, _T("AnchorSet"));
 
-            hr = pLoad->BeginUnit(_T("PostTensioning"));
+         pObj->m_Losses.WobbleFriction_PT = WBFL::System::Read<Float64>(pLoad, _T("WobbleFriction"));
+
+         pObj->m_Losses.FrictionCoefficient_PT = WBFL::System::Read<Float64>(pLoad, _T("FrictionCoefficient"));
+
+         pLoad->EndUnit(); // PostTensioning
+
+         // added in version 6
+         if ( 5 < version )
+         {
+            WBFL::System::BeginRequiredUnit(pLoad, _T("TemporaryStrandPT"));
             
-            var.vt = VT_R8;
-            hr = pLoad->get_Property(_T("AnchorSet"),&var);
-            pObj->m_Losses.Dset_PT = var.dblVal;
+            pObj->m_Losses.Dset_TTS = WBFL::System::Read<Float64>(pLoad, _T("AnchorSet"));
 
-            hr = pLoad->get_Property(_T("WobbleFriction"),&var);
-            pObj->m_Losses.WobbleFriction_PT = var.dblVal;
+            pObj->m_Losses.WobbleFriction_TTS = WBFL::System::Read<Float64>(pLoad, _T("WobbleFriction"));
 
-            hr = pLoad->get_Property(_T("FrictionCoefficient"),&var);
-            pObj->m_Losses.FrictionCoefficient_PT = var.dblVal;
+            pObj->m_Losses.FrictionCoefficient_TTS = WBFL::System::Read<Float64>(pLoad, _T("FrictionCoefficient"));
 
-            hr = pLoad->EndUnit(); // PostTensioning
-
-            // added in version 6
-            if ( 5 < version )
-            {
-               hr = pLoad->BeginUnit(_T("TemporaryStrandPT"));
-               
-               var.vt = VT_R8;
-               hr = pLoad->get_Property(_T("AnchorSet"),&var);
-               pObj->m_Losses.Dset_TTS = var.dblVal;
-
-               hr = pLoad->get_Property(_T("WobbleFriction"),&var);
-               pObj->m_Losses.WobbleFriction_TTS = var.dblVal;
-
-               hr = pLoad->get_Property(_T("FrictionCoefficient"),&var);
-               pObj->m_Losses.FrictionCoefficient_TTS = var.dblVal;
-
-               hr = pLoad->EndUnit(); // TemporaryStrandPT
-            }
-            else
-            {
-               pObj->m_Losses.Dset_TTS                = pObj->m_Losses.Dset_PT;
-               pObj->m_Losses.WobbleFriction_TTS      = pObj->m_Losses.WobbleFriction_PT;
-               pObj->m_Losses.FrictionCoefficient_TTS = pObj->m_Losses.FrictionCoefficient_PT;
-            }
+            pLoad->EndUnit(); // TemporaryStrandPT
+         }
+         else
+         {
+            pObj->m_Losses.Dset_TTS                = pObj->m_Losses.Dset_PT;
+            pObj->m_Losses.WobbleFriction_TTS      = pObj->m_Losses.WobbleFriction_PT;
+            pObj->m_Losses.FrictionCoefficient_TTS = pObj->m_Losses.FrictionCoefficient_PT;
          }
       }
-      catch (HRESULT)
-      {
-         ATLASSERT(false);
-         THROW_LOAD(InvalidFileFormat,pLoad);
-      }
    }
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::LiftingAndHaulingDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::LiftingAndHaulingDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
-      return S_OK; // not saving in this old format
+      return; // not saving in this old format
    }
    else
    {
       // reading old format
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
       if ( version <= 1.0 ) // if ProjectData version 1 or less, load the old format, otherwise do nothing
       {
          pLoad->BeginUnit(_T("LiftingAndHauling"));
 
-         CComVariant var;
 
-         Float64 version;
-         pLoad->get_Version(&version);
+         Float64 version = pLoad->GetVersion();
 
          if ( version < 3 )
          {
-            var.vt = VT_I4;
-            HRESULT hr = WBFL::Tools::ReadCount(pLoad, _T("LiftingAndHaulingDataCount"), &var);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
-
-            long count = var.lVal;
+            long count = static_cast<Int32>(WBFL::System::ReadCount(pLoad, _T("LiftingAndHaulingDataCount"), WBFL::System::MaxCount));
             for ( int i = 0; i < count; i++ )
             {
-               hr =  LiftingAndHaulingLoadDataProc(pLoad,pProgress,pObj);
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
+               LiftingAndHaulingLoadDataProc(pLoad,pProgress,pObj);
             }
          }
          else
@@ -4192,11 +2997,7 @@ HRESULT CProjectAgentImp::LiftingAndHaulingDataProc(IStructuredSave* pSave,IStru
                GirderIndexType nGirders = pGroup->GetGirderCount();
                for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
                {
-                  hr =  LiftingAndHaulingLoadDataProc(pLoad,pProgress,pObj);
-                  if ( FAILED(hr) )
-                  {
-                     return hr;
-                  }
+                  LiftingAndHaulingLoadDataProc(pLoad,pProgress,pObj);
                }
             }
          }
@@ -4204,171 +3005,77 @@ HRESULT CProjectAgentImp::LiftingAndHaulingDataProc(IStructuredSave* pSave,IStru
          pLoad->EndUnit();
       } // end if parentVersion
    } // end if pSave
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::LiftingAndHaulingLoadDataProc(IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::LiftingAndHaulingLoadDataProc(WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = pLoad->BeginUnit(_T("LiftingAndHaulingData"));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   const Float64 version = WBFL::System::BeginRequiredUnit(pLoad, _T("LiftingAndHaulingData"));
 
-   Float64 version;
-   pLoad->get_Version(&version);
-
-   CComVariant var;
-   var.ChangeType( VT_I2 );
-   hr = pLoad->get_Property(_T("Span"), &var );
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   SpanIndexType span = var.iVal;
-
-   var.ChangeType( VT_I2 );
-   hr = pLoad->get_Property(_T("Girder"), &var );
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   GirderIndexType girder = var.iVal;
+   SpanIndexType span     = WBFL::System::Read<Int16>(pLoad, _T("Span"));
+   GirderIndexType girder = WBFL::System::Read<Int16>(pLoad, _T("Girder"));
 
    CHandlingData handlingData;
 
    if ( version < 1.1 )
    {
       // only 1 lift point and truck support point... use same at each end of girder
-      var.ChangeType( VT_R8 );
-      hr = pLoad->get_Property(_T("LiftingLoopLocation"), &var );
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      handlingData.LeftLiftPoint  = WBFL::System::Read<Float64>(pLoad, _T("LiftingLoopLocation"));
+      handlingData.RightLiftPoint = handlingData.LeftLiftPoint;
 
-      handlingData.LeftLiftPoint  = var.dblVal;
-      handlingData.RightLiftPoint = var.dblVal;
-
-      var.ChangeType( VT_R8 );
-      hr = pLoad->get_Property(_T("TruckSupportLocation"), &var );
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      handlingData.LeadingSupportPoint  = var.dblVal;
-      handlingData.TrailingSupportPoint = var.dblVal;
-
-      CGirderGroupData* pGroup       = pObj->m_BridgeDescription.GetGirderGroup(span);
-      CSplicedGirderData* pGirder   = pGroup->GetGirder(girder);
-      CPrecastSegmentData* pSegment = pGirder->GetSegment(0);
-      pSegment->HandlingData = handlingData;
+      handlingData.LeadingSupportPoint  = WBFL::System::Read<Float64>(pLoad, _T("TruckSupportLocation"));
+      handlingData.TrailingSupportPoint = handlingData.LeadingSupportPoint;
    }
    else
    {
-      var.ChangeType( VT_R8 );
-      hr = pLoad->get_Property(_T("LeftLiftingLoopLocation"), &var );
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      handlingData.LeftLiftPoint = var.dblVal;
-
-      var.ChangeType( VT_R8 );
-      hr = pLoad->get_Property(_T("RightLiftingLoopLocation"), &var );
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      handlingData.RightLiftPoint = var.dblVal;
-
-      var.ChangeType( VT_R8 );
-      hr = pLoad->get_Property(_T("LeadingOverhang"), &var );
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      handlingData.LeadingSupportPoint = var.dblVal;
-
-      var.ChangeType( VT_R8 );
-      hr = pLoad->get_Property(_T("TrailingOverhang"), &var );
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
-
-      handlingData.TrailingSupportPoint = var.dblVal;
-
-      CGirderGroupData* pGroup       = pObj->m_BridgeDescription.GetGirderGroup(span);
-      CSplicedGirderData* pGirder   = pGroup->GetGirder(girder);
-      CPrecastSegmentData* pSegment = pGirder->GetSegment(0);
-      pSegment->HandlingData = handlingData;
+      handlingData.LeftLiftPoint        = WBFL::System::Read<Float64>(pLoad, _T("LeftLiftingLoopLocation"));
+      handlingData.RightLiftPoint       = WBFL::System::Read<Float64>(pLoad, _T("RightLiftingLoopLocation"));
+      handlingData.LeadingSupportPoint  = WBFL::System::Read<Float64>(pLoad, _T("LeadingOverhang"));
+      handlingData.TrailingSupportPoint = WBFL::System::Read<Float64>(pLoad, _T("TrailingOverhang"));
    }
 
-   hr = pLoad->EndUnit();// LiftingAndHaulingData
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   CGirderGroupData* pGroup      = pObj->m_BridgeDescription.GetGirderGroup(span);
+   CSplicedGirderData* pGirder   = pGroup->GetGirder(girder);
+   CPrecastSegmentData* pSegment = pGirder->GetSegment(0);
+   pSegment->HandlingData = handlingData;
 
-   return S_OK;
+   pLoad->EndUnit();// LiftingAndHaulingData
 }
 
-HRESULT CProjectAgentImp::DistFactorMethodDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::DistFactorMethodDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
-      return S_OK; // not saving in this old format
+      return; // not saving in this old format
    }
    else
    {
       // reading old format
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
       if ( version <= 1.0 ) // if ProjectData version 1 or less, load the old format, otherwise do nothing
       {
-         if ( !FAILED(pLoad->BeginUnit(_T("DistFactorMethodDetails"))) )
+         if ( pLoad->BeginUnit(_T("DistFactorMethodDetails")) )
          {
-            hr = CProjectAgentImp::DistFactorMethodDataProc2(pSave,pLoad,pProgress,pObj);
+            CProjectAgentImp::DistFactorMethodDataProc2(pSave,pLoad,pProgress,pObj);
             pLoad->EndUnit();
          }
       }
    }
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::DistFactorMethodDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::DistFactorMethodDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
       ATLASSERT(false); // should never get here (not saving in old format)
-      return E_FAIL;
+      WBFL_THROW(WBFL::System::XStructuredSave, BadWrite);
    }
    else
    {
       // Direct input was actually provided
 
-      CComVariant var;
-      var.vt = VT_BSTR;
-      hr = pLoad->get_Property(_T("CalculationMethod"), &var );
-      if ( FAILED(hr) )
+      if (WBFL::System::Read<std::_tstring>(pLoad, _T("CalculationMethod")) != _T("DirectlyInput"))
       {
-         return hr;
-      }
-
-      _bstr_t bval(var.bstrVal);
-      if (bval != _bstr_t(_T("DirectlyInput")))
-      {
-         return E_FAIL;
+         THROW_LOAD(InvalidFileFormat,pLoad);
       }
 
 
@@ -4376,35 +3083,17 @@ HRESULT CProjectAgentImp::DistFactorMethodDataProc2(IStructuredSave* pSave,IStru
       pObj->m_BridgeDescription.SetDistributionFactorMethod(pgsTypes::DirectlyInput);
 
 
-      Float64 version;
-      pLoad->get_Version(&version);
+      Float64 version = pLoad->GetVersion();
 
       if ( version < 1.1 )
       {
          // load data in pre- version 1.1 format
          // Load the old data into temporary variables
-         var.vt = VT_R8 ;
-         hr = pLoad->get_Property(_T("ShearDistFactor"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         Float64 V = WBFL::System::Read<Float64>(pLoad, _T("ShearDistFactor"));
 
-         Float64 V = var.dblVal;
+         Float64 M = WBFL::System::Read<Float64>(pLoad, _T("MomentDistFactor"));
 
-         hr = pLoad->get_Property(_T("MomentDistFactor"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         Float64 M = var.dblVal;
-
-         hr = pLoad->get_Property(_T("ReactionDistFactor"), &var ); // no longer used 11/4/2019
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         (void)WBFL::System::Read<Float64>(pLoad, _T("ReactionDistFactor")); // no longer used 11/4/2019
 
          // Fill up the data structures
          CPierData2* pPier = pObj->m_BridgeDescription.GetPier(0);
@@ -4443,50 +3132,17 @@ HRESULT CProjectAgentImp::DistFactorMethodDataProc2(IStructuredSave* pSave,IStru
 
          Float64 M[2], V[2];
 
-         var.vt = VT_R8 ;
-         hr = pLoad->get_Property(_T("IntShearDistFactor"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         V[pgsTypes::Interior] = WBFL::System::Read<Float64>(pLoad, _T("IntShearDistFactor"));
 
-         V[pgsTypes::Interior] = var.dblVal;
+         M[pgsTypes::Interior] = WBFL::System::Read<Float64>(pLoad, _T("IntMomentDistFactor"));
 
-         hr = pLoad->get_Property(_T("IntMomentDistFactor"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         (void)WBFL::System::Read<Float64>(pLoad, _T("IntReactionDistFactor")); // no longer used
 
-         M[pgsTypes::Interior] = var.dblVal;
+         V[pgsTypes::Exterior] = WBFL::System::Read<Float64>(pLoad, _T("ExtShearDistFactor"));
 
-         hr = pLoad->get_Property(_T("IntReactionDistFactor"), &var ); // no longer used
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         M[pgsTypes::Exterior] = WBFL::System::Read<Float64>(pLoad, _T("ExtMomentDistFactor"));
 
-         hr = pLoad->get_Property(_T("ExtShearDistFactor"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         V[pgsTypes::Exterior] = var.dblVal;
-
-         hr = pLoad->get_Property(_T("ExtMomentDistFactor"), &var );
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         M[pgsTypes::Exterior] = var.dblVal;
-
-         hr = pLoad->get_Property(_T("ExtReactionDistFactor"), &var ); // no longer used
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         (void)WBFL::System::Read<Float64>(pLoad, _T("ExtReactionDistFactor")); // no longer used
 
          // Fill up the data structures
          CPierData2* pPier = pObj->m_BridgeDescription.GetPier(0);
@@ -4531,49 +3187,24 @@ HRESULT CProjectAgentImp::DistFactorMethodDataProc2(IStructuredSave* pSave,IStru
             CPierData2* pPier = pObj->m_BridgeDescription.GetPier(0);
             CSpanData2* pSpan;
 
-            hr = pLoad->BeginUnit((pgsTypes::GirderLocation)type == pgsTypes::Interior ? _T("InteriorGirders") : _T("ExteriorGirders"));
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            WBFL::System::BeginRequiredUnit(pLoad, (pgsTypes::GirderLocation)type == pgsTypes::Interior ? _T("InteriorGirders") : _T("ExteriorGirders"));
 
             do
             {
                Float64 pM, nM, V;
 
-               var.vt = VT_R8;
-               hr = pLoad->BeginUnit(_T("Pier"));
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
+               WBFL::System::BeginRequiredUnit(pLoad, _T("Pier"));
 
-               hr = pLoad->get_Property(_T("pM"),&var);
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
+               (void)WBFL::System::Read<Float64>(pLoad, _T("pM"));
 
-               hr = pLoad->get_Property(_T("nM"),&var);
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
+               const auto nMValue = WBFL::System::Read<Float64>(pLoad, _T("nM"));
 
-               pPier->SetLLDFNegMoment(type,pgsTypes::StrengthI,var.dblVal);
-               pPier->SetLLDFNegMoment(type,pgsTypes::FatigueI, var.dblVal);
+               pPier->SetLLDFNegMoment(type,pgsTypes::StrengthI,nMValue);
+               pPier->SetLLDFNegMoment(type,pgsTypes::FatigueI, nMValue);
 
-               hr = pLoad->get_Property(_T("V"), &var);
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
+               (void)WBFL::System::Read<Float64>(pLoad, _T("V"));
 
-               hr = pLoad->get_Property(_T("R"), &var); // no longer used
-               if ( FAILED(hr) )
-               {
-                  return hr;
-               }
+               (void)WBFL::System::Read<Float64>(pLoad, _T("R")); // no longer used
 
                pLoad->EndUnit();
 
@@ -4581,43 +3212,17 @@ HRESULT CProjectAgentImp::DistFactorMethodDataProc2(IStructuredSave* pSave,IStru
 
                if ( pSpan )
                {
-                  hr = pLoad->BeginUnit(_T("Span"));
-                  if ( FAILED(hr) )
-                  {
-                     return hr;
-                  }
+                  WBFL::System::BeginRequiredUnit(pLoad, _T("Span"));
 
 
-                  hr = pLoad->get_Property(_T("pM"),&var);
-                  if ( FAILED(hr) )
-                  {
-                     return hr;
-                  }
+                  pM = WBFL::System::Read<Float64>(pLoad, _T("pM"));
 
-                  pM = var.dblVal;
-
-                  hr = pLoad->get_Property(_T("nM"),&var);
-                  if ( FAILED(hr) )
-                  {
-                     return hr;
-                  }
-
-                  nM = var.dblVal;
+                  nM = WBFL::System::Read<Float64>(pLoad, _T("nM"));
 
 
-                  hr = pLoad->get_Property(_T("V"), &var);
-                  if ( FAILED(hr) )
-                  {
-                     return hr;
-                  }
+                  V = WBFL::System::Read<Float64>(pLoad, _T("V"));
 
-                  V = var.dblVal;
-
-                  hr = pLoad->get_Property(_T("R"), &var); // no longer used
-                  if ( FAILED(hr) )
-                  {
-                     return hr;
-                  }
+                  (void)WBFL::System::Read<Float64>(pLoad, _T("R")); // no longer used
 
                   // Set for all girders
                   CGirderGroupData* pGroup = pObj->m_BridgeDescription.GetGirderGroup(pSpan);
@@ -4645,13 +3250,10 @@ HRESULT CProjectAgentImp::DistFactorMethodDataProc2(IStructuredSave* pSave,IStru
          }
       }
    }
-
-   return hr;
 }
 
-HRESULT CProjectAgentImp::UserLoadsDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::UserLoadsDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
       pSave->BeginUnit(_T("UserDefinedLoads"),5.0);
@@ -4665,23 +3267,18 @@ HRESULT CProjectAgentImp::UserLoadsDataProc(IStructuredSave* pSave,IStructuredLo
       //pObj->SaveDistributedLoads(pSave);
       //pObj->SaveMomentLoads(pSave);
 
-      pSave->put_Property(_T("ConstructionLoad"),CComVariant(pObj->m_ConstructionLoad));
+      pSave->Property(_T("ConstructionLoad"), pObj->m_ConstructionLoad);
       
       pSave->EndUnit();
    }
    else
    {
       // only load if the user defined loads are in the project. older versions have none
-      if (!FAILED(pLoad->BeginUnit(_T("UserDefinedLoads"))))
+      if (pLoad->BeginUnit(_T("UserDefinedLoads")))
       {
-         Float64 version;
-         pLoad->get_Version(&version);
+         Float64 version = pLoad->GetVersion();
 
-         hr = pObj->m_LoadManager.Load(pLoad,pProgress);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pObj->m_LoadManager.Load(pLoad,pProgress);
 
          if ( version < 4 )
          {
@@ -4690,26 +3287,16 @@ HRESULT CProjectAgentImp::UserLoadsDataProc(IStructuredSave* pSave,IStructuredLo
 
          if ( 3 <= version )
          {
-            CComVariant var;
-            var.vt = VT_R8;
-            WBFL::Tools::ReadRequired(pLoad, _T("ConstructionLoad"),&var);
-            pObj->m_ConstructionLoad = var.dblVal;
+            pObj->m_ConstructionLoad = WBFL::System::Read<Float64>(pLoad, _T("ConstructionLoad"));
          }
 
-         hr = pLoad->EndUnit();// UserDefinedLoads
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pLoad->EndUnit();// UserDefinedLoads
       }
    }
-
-   return hr;
 }
 
-HRESULT CProjectAgentImp::LiveLoadsDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
+void CProjectAgentImp::LiveLoadsDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj)
 {
-   HRESULT hr = S_OK;
    if ( pSave )
    {
       pSave->BeginUnit(_T("LiveLoads"),6.0);
@@ -4722,7 +3309,7 @@ HRESULT CProjectAgentImp::LiveLoadsDataProc(IStructuredSave* pSave,IStructuredLo
       // changed to enum values in version 3
       int iaction= GetIntForLldfAction(pObj->m_Specification.RangeOfApplicabilityAction);
 
-      pSave->put_Property(_T("IngoreLLDFRangeOfApplicability"),CComVariant(iaction));
+      pSave->Property(_T("IngoreLLDFRangeOfApplicability"), iaction);
 
       CProjectAgentImp::SaveLiveLoad(pSave,pProgress,pObj,_T("DesignLiveLoads"),pgsTypes::lltDesign);
       CProjectAgentImp::SaveLiveLoad(pSave,pProgress,pObj,_T("PermitLiveLoads"),pgsTypes::lltPermit);
@@ -4739,25 +3326,19 @@ HRESULT CProjectAgentImp::LiveLoadsDataProc(IStructuredSave* pSave,IStructuredLo
    else
    {
       // only load if the live loads are in the project. older versions have none
-      if (!FAILED(pLoad->BeginUnit(_T("LiveLoads"))))
+      if (pLoad->BeginUnit(_T("LiveLoads")))
       {
-         CComVariant var;
-         Float64 version;
-         pLoad->get_Version(&version);
+         Float64 version = pLoad->GetVersion();
          if ( 2 < version )
          {
             // changed value to enum in Version 3
-            var.vt = VT_I4;
-            WBFL::Tools::ReadRequired(pLoad, _T("IngoreLLDFRangeOfApplicability"),&var);
-            pObj->m_Specification.RangeOfApplicabilityAction = GetLldfActionForInt(var.intVal);
+            pObj->m_Specification.RangeOfApplicabilityAction = GetLldfActionForInt(WBFL::System::Read<Int32>(pLoad, _T("IngoreLLDFRangeOfApplicability")));
             pObj->m_bGetIgnoreROAFromLibrary = false;
          }
          else if ( 2==version )
          {
             // value was bool in Version 2
-            var.vt = VT_BOOL;
-            WBFL::Tools::ReadRequired(pLoad, _T("IngoreLLDFRangeOfApplicability"),&var);
-            pObj->m_Specification.RangeOfApplicabilityAction =(var.boolVal == VARIANT_TRUE ? WBFL::LRFD::RangeOfApplicabilityAction::Ignore : WBFL::LRFD::RangeOfApplicabilityAction::Enforce);
+            pObj->m_Specification.RangeOfApplicabilityAction =(WBFL::System::Read<bool>(pLoad, _T("IngoreLLDFRangeOfApplicability")) ? WBFL::LRFD::RangeOfApplicabilityAction::Ignore : WBFL::LRFD::RangeOfApplicabilityAction::Enforce);
             pObj->m_bGetIgnoreROAFromLibrary = false;
          }
          else
@@ -4765,90 +3346,52 @@ HRESULT CProjectAgentImp::LiveLoadsDataProc(IStructuredSave* pSave,IStructuredLo
             pObj->m_bGetIgnoreROAFromLibrary = true;
          }
 
-         hr = CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("DesignLiveLoads"),pgsTypes::lltDesign);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("DesignLiveLoads"),pgsTypes::lltDesign);
 
-         hr = CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("PermitLiveLoads"),pgsTypes::lltPermit);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("PermitLiveLoads"),pgsTypes::lltPermit);
 
          if ( 4 <= version )
          {
-            hr = CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("FatigueLiveLoads"),pgsTypes::lltFatigue);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("FatigueLiveLoads"),pgsTypes::lltFatigue);
          }
 
          if ( 5 <= version )
          {
-            hr = CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("LegalRoutineLiveLoads"),pgsTypes::lltLegalRating_Routine);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("LegalRoutineLiveLoads"),pgsTypes::lltLegalRating_Routine);
 
-            hr = CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("LegalSpecialLiveLoads"),pgsTypes::lltLegalRating_Special);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("LegalSpecialLiveLoads"),pgsTypes::lltLegalRating_Special);
 
             if (6 <= version)
             {
-               hr = CProjectAgentImp::LoadLiveLoad(pLoad, pProgress, pObj, _T("LegalEmergencyLiveLoads"), pgsTypes::lltLegalRating_Emergency);
-               if (FAILED(hr))
-               {
-                  return hr;
-               }
+               CProjectAgentImp::LoadLiveLoad(pLoad, pProgress, pObj, _T("LegalEmergencyLiveLoads"), pgsTypes::lltLegalRating_Emergency);
             }
 
-            hr = CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("PermitRoutineLiveLoads"),pgsTypes::lltPermitRating_Routine);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("PermitRoutineLiveLoads"),pgsTypes::lltPermitRating_Routine);
 
-            hr = CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("PermitSpecialLiveLoads"),pgsTypes::lltPermitRating_Special);
-            if ( FAILED(hr) )
-            {
-               return hr;
-            }
+            CProjectAgentImp::LoadLiveLoad(pLoad,pProgress,pObj,_T("PermitSpecialLiveLoads"),pgsTypes::lltPermitRating_Special);
          }
 
-         hr = pLoad->EndUnit(); // LiveLoads
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         pLoad->EndUnit(); // LiveLoads
       }
    }
-
-   return hr;
 }
 
-HRESULT CProjectAgentImp::SaveLiveLoad(IStructuredSave* pSave,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj,LPCTSTR lpszUnitName,pgsTypes::LiveLoadType llType)
+void CProjectAgentImp::SaveLiveLoad(WBFL::System::IStructuredSave* pSave,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj,LPCTSTR lpszUnitName,pgsTypes::LiveLoadType llType)
 {
    // version 2 added m_LiveLoads.PedestrianLoadApplicationType
    pSave->BeginUnit(lpszUnitName,2.0);
 
-   pSave->put_Property(_T("TruckImpact"),CComVariant(pObj->m_LiveLoads.TruckImpact[llType]));
-   pSave->put_Property(_T("LaneImpact"), CComVariant(pObj->m_LiveLoads.LaneImpact[llType]));
+   pSave->Property(_T("TruckImpact"), pObj->m_LiveLoads.TruckImpact[llType]);
+   pSave->Property(_T("LaneImpact"), pObj->m_LiveLoads.LaneImpact[llType]);
 
    LiveLoadSelectionContainer::size_type cnt = pObj->m_LiveLoads.SelectedLiveLoads[llType].size();
-   pSave->put_Property(_T("VehicleCount"), CComVariant(cnt));
+   pSave->Property(_T("VehicleCount"), cnt);
    {
       pSave->BeginUnit(_T("Vehicles"),1.0);
       for (const auto& sel : pObj->m_LiveLoads.SelectedLiveLoads[llType])
       {
          const std::_tstring& name = sel.EntryName;
-         pSave->put_Property(_T("VehicleName"), CComVariant(name.c_str()));
+         pSave->Property(_T("VehicleName"), name.c_str());
       }
 
       pSave->EndUnit(); // Vehicles
@@ -4857,80 +3400,37 @@ HRESULT CProjectAgentImp::SaveLiveLoad(IStructuredSave* pSave,std::shared_ptr<IE
    // m_LiveLoads.PedestrianLoadApplicationType
    // Save valid values only for non-rating llTypes
    LONG app_type = (llType<pgsTypes::lltDesign || llType>pgsTypes::lltFatigue) ? INVALID_INDEX : pObj->m_LiveLoads.PedestrianLoadApplicationType[llType];
-   pSave->put_Property(_T("PedestrianLoadApplicationType"), CComVariant(app_type));
+   pSave->Property(_T("PedestrianLoadApplicationType"), app_type);
 
 
    pSave->EndUnit();
-
-   return S_OK;
 }
 
-HRESULT CProjectAgentImp::LoadLiveLoad(IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj,LPCTSTR lpszUnitName,pgsTypes::LiveLoadType llType)
+void CProjectAgentImp::LoadLiveLoad(WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj,LPCTSTR lpszUnitName,pgsTypes::LiveLoadType llType)
 {
    const LiveLoadLibrary* pLiveLoadLibrary = pObj->m_pLibMgr->GetLiveLoadLibrary();
 
-   HRESULT hr = pLoad->BeginUnit(lpszUnitName);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   WBFL::System::BeginRequiredUnit(pLoad, lpszUnitName);
 
-   Float64 vers;
-   pLoad->get_Version(&vers);
+   Float64 vers = pLoad->GetVersion();
 
-   CComVariant var;
-   var.vt = VT_R8;
-   hr = pLoad->get_Property(_T("TruckImpact"),&var);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   pObj->m_LiveLoads.TruckImpact[llType] = WBFL::System::Read<Float64>(pLoad, _T("TruckImpact"));
 
-   pObj->m_LiveLoads.TruckImpact[llType] = var.dblVal;
+   pObj->m_LiveLoads.LaneImpact[llType] = WBFL::System::Read<Float64>(pLoad, _T("LaneImpact"));
 
-   var.Clear();
-   var.vt = VT_R8;
-   hr = pLoad->get_Property(_T("LaneImpact"),&var);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   pObj->m_LiveLoads.LaneImpact[llType] = var.dblVal;
-
-   var.Clear();
-   var.vt = VT_INDEX;
-   hr = WBFL::Tools::ReadCount(pLoad, _T("VehicleCount"), &var);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   IndexType nVehicles = VARIANT2INDEX(var);
+   IndexType nVehicles = WBFL::System::ReadCount(pLoad, _T("VehicleCount"), WBFL::System::MaxCount);
 
    {
-      hr = pLoad->BeginUnit(_T("Vehicles"));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      WBFL::System::BeginRequiredUnit(pLoad, _T("Vehicles"));
 
       pObj->m_LiveLoads.SelectedLiveLoads[llType].clear();
 
       bool was_pedestrian=false; // pedestrian loads used to be saved as vehicles
       for (IndexType vehIndex = 0; vehIndex < nVehicles; vehIndex++)
       {
-         var.Clear();
-         var.vt = VT_BSTR;
-         hr = pLoad->get_Property(_T("VehicleName"), &var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         const auto vnam = WBFL::System::Read<std::_tstring>(pLoad, _T("VehicleName"));
 
-         _bstr_t vnam(var.bstrVal);
-
-         if (vnam == _bstr_t(_T("Pedestrian on Sidewalk")))
+         if (vnam == _T("Pedestrian on Sidewalk"))
          {
             ATLASSERT(vers<2.0); // should not been saving this in new versions
             was_pedestrian = true; 
@@ -4958,28 +3458,18 @@ HRESULT CProjectAgentImp::LoadLiveLoad(IStructuredLoad* pLoad,std::shared_ptr<IE
          }
       }
 
-      hr = pLoad->EndUnit(); // Vehicles
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      pLoad->EndUnit(); // Vehicles
 
       // m_LiveLoads.PedestrianLoadApplicationType
       if (vers>1.0)
       {
-         var.Clear();
-         var.vt = VT_I4;
-         hr = pLoad->get_Property(_T("PedestrianLoadApplicationType"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
+         const auto pedestrianLoadApplicationTypeValue = WBFL::System::Read<Int32>(pLoad, _T("PedestrianLoadApplicationType"));
 
          // Save valid values only for non-rating llTypes
          if(!(llType<pgsTypes::lltDesign || llType>pgsTypes::lltFatigue))
          {
-            ATLASSERT(var.lVal!=INVALID_INDEX);
-            pObj->m_LiveLoads.PedestrianLoadApplicationType[llType] = (PedestrianLoadApplicationType)var.lVal;
+            ATLASSERT(pedestrianLoadApplicationTypeValue!=INVALID_INDEX);
+            pObj->m_LiveLoads.PedestrianLoadApplicationType[llType] = (PedestrianLoadApplicationType)pedestrianLoadApplicationTypeValue;
          }
       }
       else
@@ -4992,14 +3482,7 @@ HRESULT CProjectAgentImp::LoadLiveLoad(IStructuredLoad* pLoad,std::shared_ptr<IE
    }
 
 
-
-   hr = pLoad->EndUnit();
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   return S_OK;
+   pLoad->EndUnit();
 }
 
 #if defined _DEBUG
@@ -5968,14 +4451,8 @@ void CProjectAgentImp::ValidateBridgeModel()
 
 }
 
-WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLoad* pNativeStrLoad)
+WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   // The internal load pipeline below (library manager merge, psgLib data-model Load calls) is
-   // still COM-typed, so use the WBFLTools persistence shim until that object graph is migrated too.
-   CComPtr<::IStructuredLoad> pStrLoad = WBFL::Tools::WrapAsCom(pNativeStrLoad);
-
-   HRESULT hr = S_OK;
-
    m_bUpdateUserDefinedLoads = false; // assume we are loading a newer file and user defined loads don't need tweaking
 
 //   GET_IFACE( IEAFProgress, pProgress );
@@ -6013,8 +4490,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    }
 
    // load project data - library conflicts not resolved yet (see call to ResolveLibraryConflicts below)
-   STRSTG_LOAD( hr, pStrLoad, pProgress );
-   WBFL::Tools::ThrowIfLoadFailed(hr); // the document tells the user the reason, such as a file of a newer version
+   STRSTG_LOAD( pStrLoad, pProgress ); // the document tells the user the reason, such as a file of a newer version
 
    IndexType curveIdx = 0;
    for (auto& curve : m_AlignmentData2.CompoundCurves)
@@ -6035,7 +4511,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
    // there were a couple of settings moved from the spec library entry into the main program
    // if the values for this project are still in the library entry, get them now
    const SpecLibrary* pTempSpecLib = temp_manager.GetSpecLibrary();
-   const SpecLibraryEntry* pTempSpecEntry = WBFL::Tools::RequireFound(pTempSpecLib->LookupEntry( m_Specification.Name.c_str() ), m_Specification.Name.c_str()); // The project can't be used without its criteria
+   const SpecLibraryEntry* pTempSpecEntry = WBFL::System::RequireFound(pTempSpecLib->LookupEntry( m_Specification.Name.c_str() ), m_Specification.Name.c_str()); // The project can't be used without its criteria
    const auto& refactored_spec_library_parameters = pTempSpecEntry->GetRefactoredParameters();
    if (refactored_spec_library_parameters.HasAnalysisType() )
    {
@@ -6075,7 +4551,7 @@ WBFL::EAF::Broker::LoadResult CProjectAgentImp::Load(WBFL::System::IStructuredLo
       for (GirderIndexType gdrIdx = 0; gdrIdx < pGirderGroup->GetGirderCount(); gdrIdx++)
       {
          const CSplicedGirderData* pThisGirder = pGirderGroup->GetGirder(gdrIdx);
-         WBFL::Tools::RequireFound(pThisGirder->GetGirderLibraryEntry(), pThisGirder->GetGirderName());
+         WBFL::System::RequireFound(pThisGirder->GetGirderLibraryEntry(), pThisGirder->GetGirderName());
       }
    }
 
@@ -6653,14 +5129,8 @@ void CProjectAgentImp::RequireInputFromProgram() const
    PGS_THROW_INPUT(FileNotFromProgram, message, context);
 }
 
-void CProjectAgentImp::Save(WBFL::System::IStructuredSave* pNativeStrSave)
+void CProjectAgentImp::Save(WBFL::System::IStructuredSave* pStrSave)
 {
-   // The internal save pipeline below (library manager, psgLib data-model Save calls) is still
-   // COM-typed, so use the WBFLTools persistence shim until that object graph is migrated too.
-   CComPtr<::IStructuredSave> pStrSave = WBFL::Tools::WrapAsCom(pNativeStrSave);
-
-   HRESULT hr = S_OK;
-
    GET_IFACE( IEAFProgress, pProgress );
    WBFL::EAF::AutoProgress ap(pProgress);
 
@@ -6674,15 +5144,10 @@ void CProjectAgentImp::Save(WBFL::System::IStructuredSave* pNativeStrSave)
 
 
    pProgress->UpdateMessage( _T("Saving the Project Libraries") );
-   CStructuredSave save( pStrSave );
-   temp_manager.SaveMe( &save );
+   temp_manager.SaveMe( pStrSave );
 
    // A project that isn't complete must not replace the user's file
-   STRSTG_SAVE( hr, pStrSave, pProgress );
-   if ( FAILED(hr) )
-   {
-      WBFL_THROW(WBFL::System::XStructuredSave, BadWrite, { { _T("hresult"), std::format(_T("0x{:08X}"), static_cast<unsigned long>(hr)) } });
-   }
+   STRSTG_SAVE( pStrSave, pProgress );
 }
 
 void CProjectAgentImp::CorrectTemporaryStrandUsage()
@@ -11544,7 +10009,7 @@ ILoadModifiers::Level CProjectAgentImp::GetRedundancyLevel() const
 
 ////////////////////////////////////////////////////////////////////////
 // IImportProjectLibrary
-void CProjectAgentImp::ImportProjectLibraries(IStructuredLoad* pStrLoad)
+void CProjectAgentImp::ImportProjectLibraries(WBFL::System::IStructuredLoad* pStrLoad)
 {
    GET_IFACE(IEAFNotification, pNotification);
    psglibImportEntries(pStrLoad,m_pLibMgr,pNotification->GetNotificationService());
@@ -13415,7 +11880,7 @@ void CProjectAgentImp::InitRatingSpecification(const std::_tstring& spec)
                          &m_Rating.pEntry,
                          *(m_pLibMgr->GetRatingLibrary()) );
 
-      WBFL::Tools::RequireFound(m_Rating.pEntry, m_Rating.Name.c_str()); // a file can have a name that isn't in its library. Edits check the name first.
+      WBFL::System::RequireFound(m_Rating.pEntry, m_Rating.Name.c_str()); // a file can have a name that isn't in its library. Edits check the name first.
       WBFL::LRFD::MBEManager::SetEdition( m_Rating.pEntry->GetSpecificationVersion() );
 
       // update live load factors

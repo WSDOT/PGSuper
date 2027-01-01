@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\TimelineManager.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\LoadManager.h>
@@ -2828,103 +2828,87 @@ Uint32 CTimelineManager::ValidateDuct(const CSplicedGirderData* pGirder, DuctInd
 	return TLM_SUCCESS;
 }
 
-HRESULT CTimelineManager::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CTimelineManager::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   Clear();
 
-   try
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("TimelineEvents"));
+
+   Float64 version = pStrLoad->GetVersion();
+
+   std::vector<CGirderTendonKey> vStressedTendons; // keeps track of the tendons that are stressed (see bug issue below)
+
+   EventIndexType nEvents = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+   for (EventIndexType eventIdx = 0; eventIdx < nEvents; eventIdx++)
    {
-      Clear();
+      CTimelineEvent* pTimelineEvent = new CTimelineEvent;
+      pTimelineEvent->SetTimelineManager(this);
 
-      hr = pStrLoad->BeginUnit(_T("TimelineEvents"));
-
-      Float64 version;
-      hr = pStrLoad->get_Version(&version);
-
-      std::vector<CGirderTendonKey> vStressedTendons; // keeps track of the tendons that are stressed (see bug issue below)
-
-      CComVariant var;
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequiredCount(pStrLoad, _T("Count"), &var);
-      EventIndexType nEvents = VARIANT2INDEX(var);
-      for (EventIndexType eventIdx = 0; eventIdx < nEvents; eventIdx++)
+      pTimelineEvent->Load(pStrLoad, pProgress);
+      if (pTimelineEvent->GetID() == INVALID_ID)
       {
-         CTimelineEvent* pTimelineEvent = new CTimelineEvent;
-         pTimelineEvent->SetTimelineManager(this);
-
-         WBFL::Tools::ThrowIfLoadFailed(pTimelineEvent->Load(pStrLoad, pProgress));
-         if (pTimelineEvent->GetID() == INVALID_ID)
-         {
-            pTimelineEvent->SetID(ms_ID++);
-         }
-         else
-         {
-            ms_ID = Max(ms_ID, pTimelineEvent->GetID() + 1);
-         }
-
-         // because of bugs in early versions, we need to make sure that the same tendon
-         // isn't stressed in more than one timeline events. if it is, remove it from this event
-         CStressTendonActivity& stressTendonActivity = pTimelineEvent->GetStressTendonActivity();
-         if (stressTendonActivity.IsEnabled())
-         {
-            std::vector<CGirderTendonKey> vTendonKeys = stressTendonActivity.GetTendons();
-            for (const auto& tendonKey : vTendonKeys)
-            {
-               if (std::find(std::cbegin(vStressedTendons), std::cend(vStressedTendons), tendonKey) == std::cend(vStressedTendons))
-               {
-                  // the tendon has not been previously stressed
-                  vStressedTendons.push_back(tendonKey);
-                  std::sort(std::begin(vStressedTendons), std::end(vStressedTendons));
-               }
-               else
-               {
-                  stressTendonActivity.RemoveTendon(tendonKey.girderID, tendonKey.ductIdx, false);
-               }
-            }
-         }
-
-         m_TimelineEvents.push_back(pTimelineEvent);
+         pTimelineEvent->SetID(ms_ID++);
+      }
+      else
+      {
+         ms_ID = Max(ms_ID, pTimelineEvent->GetID() + 1);
       }
 
-      pStrLoad->EndUnit();
-
-      if (version < 2.0)
+      // because of bugs in early versions, we need to make sure that the same tendon
+      // isn't stressed in more than one timeline events. if it is, remove it from this event
+      CStressTendonActivity& stressTendonActivity = pTimelineEvent->GetStressTendonActivity();
+      if (stressTendonActivity.IsEnabled())
       {
-         // there could be buggy data
-         CTimelineEvent* pLastEvent = m_TimelineEvents.back();
-         if (pLastEvent->GetDescription() == std::_tstring(_T("Final without Live Load (Bridge Site 2)")))
+         std::vector<CGirderTendonKey> vTendonKeys = stressTendonActivity.GetTendons();
+         for (const auto& tendonKey : vTendonKeys)
          {
-            IndexType nEvents = m_TimelineEvents.size();
-            CTimelineEvent* pPrevEvent = m_TimelineEvents[nEvents - 2];
-            if (pPrevEvent->GetDescription() == std::_tstring(_T("Final with Live Load (Bridge Site 3)")))
+            if (std::find(std::cbegin(vStressedTendons), std::cend(vStressedTendons), tendonKey) == std::cend(vStressedTendons))
             {
-               // these events need to be swapped and the user loads need to stay where they are
-               auto prevEventUserLoads = pPrevEvent->GetApplyLoadActivity().GetUserLoads();
-               auto lastEventUserLoads = pLastEvent->GetApplyLoadActivity().GetUserLoads();
-
-               pLastEvent->GetApplyLoadActivity().SetUserLoads(prevEventUserLoads);
-               pPrevEvent->GetApplyLoadActivity().SetUserLoads(lastEventUserLoads);
-
-               std::swap(pPrevEvent->m_Day, pLastEvent->m_Day);
-
-               m_TimelineEvents[nEvents - 2] = pLastEvent;
-               m_TimelineEvents[nEvents - 1] = pPrevEvent;
+               // the tendon has not been previously stressed
+               vStressedTendons.push_back(tendonKey);
+               std::sort(std::begin(vStressedTendons), std::end(vStressedTendons));
             }
+            else
+            {
+               stressTendonActivity.RemoveTendon(tendonKey.girderID, tendonKey.ductIdx, false);
+            }
+         }
+      }
+
+      m_TimelineEvents.push_back(pTimelineEvent);
+   }
+
+   pStrLoad->EndUnit();
+
+   if (version < 2.0)
+   {
+      // there could be buggy data
+      CTimelineEvent* pLastEvent = m_TimelineEvents.back();
+      if (pLastEvent->GetDescription() == std::_tstring(_T("Final without Live Load (Bridge Site 2)")))
+      {
+         IndexType nEvents = m_TimelineEvents.size();
+         CTimelineEvent* pPrevEvent = m_TimelineEvents[nEvents - 2];
+         if (pPrevEvent->GetDescription() == std::_tstring(_T("Final with Live Load (Bridge Site 3)")))
+         {
+            // these events need to be swapped and the user loads need to stay where they are
+            auto prevEventUserLoads = pPrevEvent->GetApplyLoadActivity().GetUserLoads();
+            auto lastEventUserLoads = pLastEvent->GetApplyLoadActivity().GetUserLoads();
+
+            pLastEvent->GetApplyLoadActivity().SetUserLoads(prevEventUserLoads);
+            pPrevEvent->GetApplyLoadActivity().SetUserLoads(lastEventUserLoads);
+
+            std::swap(pPrevEvent->m_Day, pLastEvent->m_Day);
+
+            m_TimelineEvents[nEvents - 2] = pLastEvent;
+            m_TimelineEvents[nEvents - 1] = pPrevEvent;
          }
       }
    }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   };
 
    PGS_ASSERT_VALID;
-
-   return S_OK;
 }
 
-HRESULT CTimelineManager::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CTimelineManager::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    PGS_ASSERT_VALID;
 
@@ -2936,15 +2920,13 @@ HRESULT CTimelineManager::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFPro
    // This happed with data block unit 1.0. We change the data block unit to 2.0
    // to identify when the bad data my be in the storage stream
    pStrSave->BeginUnit(_T("TimelineEvents"),2.0);
-   pStrSave->put_Property(_T("Count"),CComVariant(m_TimelineEvents.size()));
+   pStrSave->Property(_T("Count"), m_TimelineEvents.size());
 
    for( auto* pTimelineEvent : m_TimelineEvents)
    {
       pTimelineEvent->Save(pStrSave,pProgress);
    }
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
 void CTimelineManager::MakeCopy(const CTimelineManager& rOther)

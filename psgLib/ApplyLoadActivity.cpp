@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\ApplyLoadActivity.h>
 
 CApplyLoadActivity::CApplyLoadActivity()
@@ -229,97 +229,70 @@ bool CApplyLoadActivity::IsUserLoadApplied() const
    return (0 < GetUserLoadCount() ? true : false);
 }
 
-HRESULT CApplyLoadActivity::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CApplyLoadActivity::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("ApplyLoad"));
 
-   try
-   {
-      hr = pStrLoad->BeginUnit(_T("ApplyLoad"));
+   Float64 version = pStrLoad->GetVersion();
 
-      Float64 version;
-      pStrLoad->get_Version(&version);
-
-      CComVariant var;
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("Enabled"),&var);
-      m_bEnabled = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if ( m_bEnabled )
-      {
-         if (2 < version )
-         {
-            // added in version 3
-            hr = pStrLoad->get_Property(_T("ApplyIntermediateDiaphragmLoad"), &var);
-            m_bApplyIntermediateDiaphragmLoad = (var.boolVal == VARIANT_TRUE ? true : false);
-         }
-
-         hr = pStrLoad->get_Property(_T("ApplyRailingSystemLoad"),&var);
-         m_bApplyRailingSystemLoad = (var.boolVal == VARIANT_TRUE ? true : false);
-
-         hr = pStrLoad->get_Property(_T("ApplyOverlayLoad"),&var);
-         m_bApplyOverlayLoad = (var.boolVal == VARIANT_TRUE ? true : false);
-
-         hr = pStrLoad->get_Property(_T("ApplyLiveLoad"),&var);
-         m_bApplyLiveLoad = (var.boolVal == VARIANT_TRUE ? true : false);
-
-         if ( 1 < version )
-         {
-            hr = pStrLoad->get_Property(_T("ApplyRatingLiveLoad"),&var);
-            m_bApplyRatingLiveLoad = (var.boolVal == VARIANT_TRUE ? true : false);
-         }
-
-         pStrLoad->BeginUnit(_T("UserLoads"));
-         var.vt = VT_INDEX;
-         WBFL::Tools::ReadRequiredCount(pStrLoad, _T("Count"), &var);
-         IndexType nLoads = VARIANT2INDEX(var);
-         var.vt = VT_ID;
-         for ( IndexType idx = 0; idx < nLoads; idx++ )
-         {
-            WBFL::Tools::ReadRequired(pStrLoad, _T("ID"),&var);
-            m_UserLoads.insert( VARIANT2ID(var) );
-         }
-         pStrLoad->EndUnit();
-      }
-
-      pStrLoad->EndUnit();
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   };
-
-   return S_OK;
-}
-
-HRESULT CApplyLoadActivity::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
-{
-   pStrSave->BeginUnit(_T("ApplyLoad"),3.0);
-   pStrSave->put_Property(_T("Enabled"),CComVariant(m_bEnabled));
+   m_bEnabled = WBFL::System::Read<bool>(pStrLoad, _T("Enabled"));
 
    if ( m_bEnabled )
    {
-      pStrSave->put_Property(_T("ApplyIntermediateDiaphragmLoad"), CComVariant(m_bApplyIntermediateDiaphragmLoad)); // added in verion 3
-      pStrSave->put_Property(_T("ApplyRailingSystemLoad"),CComVariant(m_bApplyRailingSystemLoad));
-      pStrSave->put_Property(_T("ApplyOverlayLoad"),CComVariant(m_bApplyOverlayLoad));
-      pStrSave->put_Property(_T("ApplyLiveLoad"),CComVariant(m_bApplyLiveLoad));
-      pStrSave->put_Property(_T("ApplyRatingLiveLoad"),CComVariant(m_bApplyRatingLiveLoad));
+      if (2 < version )
+      {
+         // added in version 3
+         m_bApplyIntermediateDiaphragmLoad = WBFL::System::Read<bool>(pStrLoad, _T("ApplyIntermediateDiaphragmLoad"));
+      }
+
+      m_bApplyRailingSystemLoad = WBFL::System::Read<bool>(pStrLoad, _T("ApplyRailingSystemLoad"));
+
+      m_bApplyOverlayLoad = WBFL::System::Read<bool>(pStrLoad, _T("ApplyOverlayLoad"));
+
+      m_bApplyLiveLoad = WBFL::System::Read<bool>(pStrLoad, _T("ApplyLiveLoad"));
+
+      if ( 1 < version )
+      {
+         m_bApplyRatingLiveLoad = WBFL::System::Read<bool>(pStrLoad, _T("ApplyRatingLiveLoad"));
+      }
+
+      pStrLoad->BeginUnit(_T("UserLoads"));
+      IndexType nLoads = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+      for ( IndexType idx = 0; idx < nLoads; idx++ )
+      {
+         m_UserLoads.insert( WBFL::System::Read<IDType>(pStrLoad, _T("ID")) );
+      }
+      pStrLoad->EndUnit();
+   }
+
+   pStrLoad->EndUnit();
+}
+
+void CApplyLoadActivity::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+{
+   pStrSave->BeginUnit(_T("ApplyLoad"),3.0);
+   pStrSave->Property(_T("Enabled"), m_bEnabled);
+
+   if ( m_bEnabled )
+   {
+      pStrSave->Property(_T("ApplyIntermediateDiaphragmLoad"), m_bApplyIntermediateDiaphragmLoad); // added in verion 3
+      pStrSave->Property(_T("ApplyRailingSystemLoad"), m_bApplyRailingSystemLoad);
+      pStrSave->Property(_T("ApplyOverlayLoad"), m_bApplyOverlayLoad);
+      pStrSave->Property(_T("ApplyLiveLoad"), m_bApplyLiveLoad);
+      pStrSave->Property(_T("ApplyRatingLiveLoad"), m_bApplyRatingLiveLoad);
 
       pStrSave->BeginUnit(_T("UserLoads"),1.0);
-      pStrSave->put_Property(_T("Count"),CComVariant(m_UserLoads.size()));
+      pStrSave->Property(_T("Count"), m_UserLoads.size());
       std::set<IDType>::iterator iter(m_UserLoads.begin());
       std::set<IDType>::iterator end(m_UserLoads.end());
       for ( ; iter != end; iter++ )
       {
-         pStrSave->put_Property(_T("ID"),CComVariant(*iter));
+         pStrSave->Property(_T("ID"), *iter);
       }
       pStrSave->EndUnit();
    }
 
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
 void CApplyLoadActivity::MakeCopy(const CApplyLoadActivity& rOther)

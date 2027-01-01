@@ -21,6 +21,8 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 
 class CBridgeDescription2;
@@ -39,8 +41,8 @@ public:
    CCastingRegion(PierIndexType pierIdx, Float64 start, Float64 end, IndexType sequenceIdx);
    bool operator==(const CCastingRegion& rOther) const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Save(IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress);
+   bool Load(WBFL::System::IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress); ///< returns false if there are no more casting regions
+   void Save(WBFL::System::IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress);
 
    RegionType m_Type;
    IndexType m_Index; // span or pier index, depending on m_Type
@@ -136,8 +138,8 @@ public:
    // Returns the casting index when the closure joint is cast. Returns INVALID_INDEX if a closure joint is not cast at the same time as the deck
    IndexType GetClosureJointCasting() const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
 protected:
    bool m_bEnabled;

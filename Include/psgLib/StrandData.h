@@ -21,10 +21,11 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <System\ValidationReport.h>
 
-#include <StrData.h>
 
 #include <PsgLib\DebondData.h>
 
@@ -67,8 +68,8 @@ public:
       permStrandGridIdx(index), numFilled(nfilled)
    {;}
 
-	HRESULT Load(IStructuredLoad* pStrLoad);
-	HRESULT Save(IStructuredSave* pStrSave) const;
+	void Load(WBFL::System::IStructuredLoad* pStrLoad);
+	void Save(WBFL::System::IStructuredSave* pStrSave) const;
 
    bool operator==(const CDirectStrandFillInfo& rOther) const; 
    bool operator!=(const CDirectStrandFillInfo& rOther) const;
@@ -142,8 +143,8 @@ public:
    std::array<bool,2> m_bIsDebonded;
    std::array<Float64,2> m_DebondLength;
 
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 
 private:
    friend CStrandData;
@@ -285,8 +286,8 @@ public:
    /// Adds the problems with harp points and debonding that don't fit in the length of the segment to the report
    void ValidateLengths(Float64 segmentLength, WBFL::System::ValidationReport& report) const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,Float64* pVersion);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,Float64* pVersion);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
 #if defined _DEBUG
    void AssertValid();

@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include <PsgLib/GirderData.h>
 
 class CGirderSpacing;
@@ -40,8 +42,8 @@ public:
    bool operator == (const CGirderTypes& rOther) const;
    bool operator != (const CGirderTypes& rOther) const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    void SetGirderData(GirderIndexType gdrIdx,const CGirderData& gdrData);
    const CGirderData& GetGirderData(GirderIndexType gdrIdx) const;

@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <PsgLib\HorizontalInterfaceZoneData.h>
 #include <Units\Convert.h>
 #include <LRFD\RebarPool.h>
@@ -66,49 +67,37 @@ bool CHorizontalInterfaceZoneData::operator != (const CHorizontalInterfaceZoneDa
    return !operator==( rOther );
 }
 
-HRESULT CHorizontalInterfaceZoneData::Load(WBFL::System::IStructuredLoad* pStrLoad)
+void CHorizontalInterfaceZoneData::Load(WBFL::System::IStructuredLoad* pStrLoad)
 {
-   HRESULT hr = S_OK;
-
-   if ( SUCCEEDED(pStrLoad->BeginUnit(_T("HorizontalInterfaceZoneData"))) )
+   if ( pStrLoad->BeginUnit(_T("HorizontalInterfaceZoneData")) )
    {
       Float64 version = pStrLoad->GetVersion();
       if ( 1.0 < version )
-         return STRLOAD_E_BADVERSION;
+         THROW_LOAD(BadVersion,pStrLoad);
 
-      if ( FAILED(pStrLoad->Property(_T("ZoneNum"),&ZoneNum)) )
-         return STRLOAD_E_INVALIDFORMAT;
+      WBFL::System::Read(pStrLoad, _T("ZoneNum"), &ZoneNum);
 
-      if ( FAILED(pStrLoad->Property(_T("ZoneLength"),&ZoneLength)) )
-         return STRLOAD_E_INVALIDFORMAT;
+      WBFL::System::Read(pStrLoad, _T("ZoneLength"), &ZoneLength);
 
-      if ( FAILED(pStrLoad->Property(_T("BarSpacing"),&BarSpacing)) )
-         return STRLOAD_E_INVALIDFORMAT;
+      WBFL::System::Read(pStrLoad, _T("BarSpacing"), &BarSpacing);
 
       BarSizeType key;
-      if ( FAILED(pStrLoad->Property(_T("BarSize"),&key)) )
-         return STRLOAD_E_INVALIDFORMAT;
+      WBFL::System::Read(pStrLoad, _T("BarSize"), &key);
 
       BarSize = WBFL::Materials::Rebar::Size(key);
 
-      if ( FAILED(pStrLoad->Property(_T("nBars"),&nBars)) )
-         return STRLOAD_E_INVALIDFORMAT;
+      WBFL::System::Read(pStrLoad, _T("nBars"), &nBars);
 
-      if ( FAILED(pStrLoad->EndUnit()) )
-         return STRLOAD_E_INVALIDFORMAT;
+      pStrLoad->EndUnit();
    }
    else
    {
-      return E_FAIL;
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
-
-   return hr;
 }
 
-HRESULT CHorizontalInterfaceZoneData::Save(WBFL::System::IStructuredSave* pStrSave)
+void CHorizontalInterfaceZoneData::Save(WBFL::System::IStructuredSave* pStrSave)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("HorizontalInterfaceZoneData"),1.0);
    pStrSave->Property(_T("ZoneNum"),    ZoneNum );
    pStrSave->Property(_T("ZoneLength"), ZoneLength );
@@ -116,6 +105,4 @@ HRESULT CHorizontalInterfaceZoneData::Save(WBFL::System::IStructuredSave* pStrSa
    pStrSave->Property(_T("BarSize"),(long)BarSize );
    pStrSave->Property(_T("nBars"),   nBars );
    pStrSave->EndUnit();
-
-   return hr;
 }

@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\RemoveTemporarySupportsActivity.h>
 
 
@@ -128,63 +128,42 @@ IndexType CTemporarySupportActivityBase::GetTempSupportCount() const
    return m_TempSupports.size();
 }
 
-HRESULT CTemporarySupportActivityBase::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CTemporarySupportActivityBase::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, GetUnitName());
 
-   try
-   {
-      hr = pStrLoad->BeginUnit(GetUnitName());
-
-      CComVariant var;
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("Enabled"),&var);
-      m_bEnabled = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if ( m_bEnabled )
-      {
-         var.vt = VT_INDEX;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-         SupportIndexType N = VARIANT2INDEX(var);
-         var.vt = VT_ID;
-         for ( SupportIndexType i = 0; i < N; i++ )
-         {
-            hr = pStrLoad->get_Property(_T("TempSupportID"),&var);
-            m_TempSupports.push_back(VARIANT2ID(var));
-         }
-      }
-
-      pStrLoad->EndUnit();
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   };
-
-   return S_OK;
-}
-
-HRESULT CTemporarySupportActivityBase::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
-{
-   pStrSave->BeginUnit(GetUnitName(),1.0);
-   pStrSave->put_Property(_T("Enabled"),CComVariant(m_bEnabled));
+   m_bEnabled = WBFL::System::Read<bool>(pStrLoad, _T("Enabled"));
 
    if ( m_bEnabled )
    {
-      pStrSave->put_Property(_T("Count"),CComVariant(m_TempSupports.size()));
+      SupportIndexType N = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+      for ( SupportIndexType i = 0; i < N; i++ )
+      {
+         m_TempSupports.push_back(WBFL::System::Read<IDType>(pStrLoad, _T("TempSupportID")));
+      }
+   }
+
+   pStrLoad->EndUnit();
+}
+
+void CTemporarySupportActivityBase::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+{
+   pStrSave->BeginUnit(GetUnitName(),1.0);
+   pStrSave->Property(_T("Enabled"), m_bEnabled);
+
+   if ( m_bEnabled )
+   {
+      pStrSave->Property(_T("Count"), m_TempSupports.size());
 
       std::vector<SupportIDType>::iterator tsIter(m_TempSupports.begin());
       std::vector<SupportIDType>::iterator tsIterEnd(m_TempSupports.end());
       for ( ; tsIter != tsIterEnd; tsIter++ )
       {
-         pStrSave->put_Property(_T("TempSupportID"),CComVariant(*tsIter));
+         pStrSave->Property(_T("TempSupportID"), *tsIter);
       }
    }
 
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
 void CTemporarySupportActivityBase::MakeCopy(const CTemporarySupportActivityBase& rOther)

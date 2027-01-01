@@ -21,8 +21,9 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
-#include <StrData.h>
 #include <PsgLib\SplicedGirderData.h>
 #include <PsgLib\PrecastSegmentData.h>
 #include <PsgLib\ConcreteMaterial.h>
@@ -108,8 +109,8 @@ public:
    void CopyLongitudinalReinforcementFrom(const CClosureJointData& rOther);
    void CopyTransverseReinforcementFrom(const CClosureJointData& rOther);
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
 #if defined _DEBUG
    void AssertValid();

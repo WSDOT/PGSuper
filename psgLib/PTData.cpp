@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <System/InputRules.h>
 #include <psgLib/GirderLabel.h>
 #include <format>
@@ -40,33 +40,19 @@
 Float64 gs_DefaultOffset2 = WBFL::Units::ConvertToSysUnits(6.0,WBFL::Units::Measure::Inch);
 
 
-CComVariant GetOffsetTypeProperty(CDuctGeometry::OffsetType offsetType)
+LPCTSTR GetOffsetTypeProperty(CDuctGeometry::OffsetType offsetType)
 {
-   switch(offsetType)
-   {
-   case CDuctGeometry::TopGirder:
-      return CComVariant(_T("TopGirder"));
+   if (offsetType == CDuctGeometry::TopGirder) return _T("TopGirder");
 
-   case CDuctGeometry::BottomGirder:
-      return CComVariant(_T("BottomGirder"));
-   }
-
-   ATLASSERT(false);
-   return CComVariant();
+   ATLASSERT(offsetType == CDuctGeometry::BottomGirder);
+   return _T("BottomGirder");
 }
 
-CDuctGeometry::OffsetType GetOffsetType(VARIANT& var)
+CDuctGeometry::OffsetType GetOffsetType(const std::_tstring& strOffsetType)
 {
-   if ( CComBSTR(_T("TopGirder")) == CComBSTR(var.bstrVal) )
-   {
-      return CDuctGeometry::TopGirder;
-   }
-   else if ( CComBSTR(_T("BottomGirder")) == CComBSTR(var.bstrVal) )
-   {
-      return CDuctGeometry::BottomGirder;
-   }
+   if (strOffsetType == _T("TopGirder")) return CDuctGeometry::TopGirder;
 
-   ATLASSERT(false);
+   ATLASSERT(strOffsetType == _T("BottomGirder"));
    return CDuctGeometry::BottomGirder;
 }
 ////////////////////////////////////////////
@@ -283,13 +269,13 @@ void CLinearDuctGeometry::RemoveSpan(SpanIndexType relSpanIdx,PierIndexType relP
    //working here
 }
 
-HRESULT CLinearDuctGeometry::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CLinearDuctGeometry::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("LinearDuctGeometry"),1.0);
 
-   pStrSave->put_Property(_T("MeasurementType"),CComVariant(m_MeasurementType));
+   pStrSave->Property(_T("MeasurementType"), m_MeasurementType);
 
-   pStrSave->put_Property(_T("PointCount"),CComVariant(m_Points.size()));
+   pStrSave->Property(_T("PointCount"), m_Points.size());
 
    std::vector<PointRecord>::iterator iter(m_Points.begin());
    std::vector<PointRecord>::iterator end(m_Points.end());
@@ -297,29 +283,22 @@ HRESULT CLinearDuctGeometry::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAF
    {
       PointRecord& point = *iter;
       pStrSave->BeginUnit(_T("Point"),1.0);
-      pStrSave->put_Property(_T("Location"),CComVariant(point.location));
-      pStrSave->put_Property(_T("Offset"),CComVariant(point.offset));
-      pStrSave->put_Property(_T("OffsetFrom"),GetOffsetTypeProperty(point.offsetType));
+      pStrSave->Property(_T("Location"), point.location);
+      pStrSave->Property(_T("Offset"), point.offset);
+      pStrSave->Property(_T("OffsetFrom"), GetOffsetTypeProperty(point.offsetType));
       pStrSave->EndUnit();
    }
 
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
-HRESULT CLinearDuctGeometry::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CLinearDuctGeometry::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrLoad->BeginUnit(_T("LinearDuctGeometry"));
 
-   CComVariant var;
-   var.vt = VT_I4;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("MeasurementType"),&var);
-   m_MeasurementType = (MeasurementType)var.lVal;
+   m_MeasurementType = (MeasurementType)WBFL::System::Read<Int32>(pStrLoad, _T("MeasurementType"));
 
-   var.vt = VT_INDEX;
-   WBFL::Tools::ReadRequiredCount(pStrLoad, _T("PointCount"), &var);
-   IndexType nPoints = VARIANT2INDEX(var);
+   IndexType nPoints = WBFL::System::ReadCount(pStrLoad, _T("PointCount"), WBFL::System::MaxCount);
 
    m_Points.clear();
 
@@ -328,24 +307,17 @@ HRESULT CLinearDuctGeometry::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
       PointRecord point;
       pStrLoad->BeginUnit(_T("Point"));
 
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Location"),&var);
-      point.location = var.dblVal;
+      point.location = WBFL::System::Read<Float64>(pStrLoad, _T("Location"));
 
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Offset"),&var);
-      point.offset = var.dblVal;
+      point.offset = WBFL::System::Read<Float64>(pStrLoad, _T("Offset"));
 
-      var.vt = VT_BSTR;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("OffsetFrom"),&var);
-      point.offsetType = GetOffsetType(var);
+      point.offsetType = GetOffsetType(WBFL::System::Read<std::_tstring>(pStrLoad, _T("OffsetFrom")));
 
       m_Points.push_back(point);
       pStrLoad->EndUnit();
    }
 
    pStrLoad->EndUnit();
-   return S_OK;
 }
 
 void CLinearDuctGeometry::Init()
@@ -773,15 +745,15 @@ void CParabolicDuctGeometry::MakeAssignment(const CParabolicDuctGeometry& rOther
    MakeCopy(rOther);
 }
 
-HRESULT CParabolicDuctGeometry::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CParabolicDuctGeometry::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("ParabolicDuctGeometry"),1.0);
 
    pStrSave->BeginUnit(_T("StartPoint"),2.0);
-   pStrSave->put_Property(_T("StartPier"), CComVariant(StartPierIdx)); // added in version 2
-   pStrSave->put_Property(_T("Distance"),CComVariant(StartPoint.Distance));
-   pStrSave->put_Property(_T("Offset"),CComVariant(StartPoint.Offset));
-   pStrSave->put_Property(_T("OffsetFrom"),GetOffsetTypeProperty(StartPoint.OffsetType));
+   pStrSave->Property(_T("StartPier"), StartPierIdx); // added in version 2
+   pStrSave->Property(_T("Distance"), StartPoint.Distance);
+   pStrSave->Property(_T("Offset"), StartPoint.Offset);
+   pStrSave->Property(_T("OffsetFrom"), GetOffsetTypeProperty(StartPoint.OffsetType));
    pStrSave->EndUnit();
    
    SpanIndexType nSpans = GetSpanCount();
@@ -789,76 +761,64 @@ HRESULT CParabolicDuctGeometry::Save(IStructuredSave* pStrSave,std::shared_ptr<I
    {
       Point lowPoint = LowPoints[spanIdx];
       pStrSave->BeginUnit(_T("LowPoint"),1.0);
-      pStrSave->put_Property(_T("Distance"),CComVariant(lowPoint.Distance));
-      pStrSave->put_Property(_T("Offset"),CComVariant(lowPoint.Offset));
-      pStrSave->put_Property(_T("OffsetFrom"),GetOffsetTypeProperty(lowPoint.OffsetType));
+      pStrSave->Property(_T("Distance"), lowPoint.Distance);
+      pStrSave->Property(_T("Offset"), lowPoint.Offset);
+      pStrSave->Property(_T("OffsetFrom"), GetOffsetTypeProperty(lowPoint.OffsetType));
       pStrSave->EndUnit();
 
       HighPoint highPoint = HighPoints[spanIdx];
       pStrSave->BeginUnit(_T("HighPoint"),1.0);
-      pStrSave->put_Property(_T("LeftIPDistance"),CComVariant(highPoint.distLeftIP));
+      pStrSave->Property(_T("LeftIPDistance"), highPoint.distLeftIP);
 
-      pStrSave->put_Property(_T("HighPointOffset"),CComVariant(highPoint.highOffset));
-      pStrSave->put_Property(_T("HighPointOffsetFrom"),GetOffsetTypeProperty(highPoint.highOffsetType));
+      pStrSave->Property(_T("HighPointOffset"), highPoint.highOffset);
+      pStrSave->Property(_T("HighPointOffsetFrom"), GetOffsetTypeProperty(highPoint.highOffsetType));
 
-      pStrSave->put_Property(_T("RightIPDistance"),CComVariant(highPoint.distRightIP));
+      pStrSave->Property(_T("RightIPDistance"), highPoint.distRightIP);
       pStrSave->EndUnit();
    }
 
    // last low point
    Point lowPoint = LowPoints.back();
    pStrSave->BeginUnit(_T("LowPoint"),1.0);
-   pStrSave->put_Property(_T("Distance"),CComVariant(lowPoint.Distance));
-   pStrSave->put_Property(_T("Offset"),CComVariant(lowPoint.Offset));
-   pStrSave->put_Property(_T("OffsetFrom"),GetOffsetTypeProperty(lowPoint.OffsetType));
+   pStrSave->Property(_T("Distance"), lowPoint.Distance);
+   pStrSave->Property(_T("Offset"), lowPoint.Offset);
+   pStrSave->Property(_T("OffsetFrom"), GetOffsetTypeProperty(lowPoint.OffsetType));
    pStrSave->EndUnit();
 
    pStrSave->BeginUnit(_T("EndPoint"),2.0);
-   pStrSave->put_Property(_T("EndPier"), CComVariant(EndPierIdx)); // added in version 2
-   pStrSave->put_Property(_T("Distance"),CComVariant(EndPoint.Distance));
-   pStrSave->put_Property(_T("Offset"),CComVariant(EndPoint.Offset));
-   pStrSave->put_Property(_T("OffsetFrom"),GetOffsetTypeProperty(EndPoint.OffsetType));
+   pStrSave->Property(_T("EndPier"), EndPierIdx); // added in version 2
+   pStrSave->Property(_T("Distance"), EndPoint.Distance);
+   pStrSave->Property(_T("Offset"), EndPoint.Offset);
+   pStrSave->Property(_T("OffsetFrom"), GetOffsetTypeProperty(EndPoint.OffsetType));
    pStrSave->EndUnit();
    
    pStrSave->EndUnit();
-   return S_OK;
 }
 
-HRESULT CParabolicDuctGeometry::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CParabolicDuctGeometry::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CComVariant var;
-
    pStrLoad->BeginUnit(_T("ParabolicDuctGeometry"));
 
    // Start Point
    pStrLoad->BeginUnit(_T("StartPoint"));
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Float64 version = pStrLoad->GetVersion();
 
    if (1 < version)
    {
       // added in version 2
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("StartPier"), &var);
-      StartPierIdx = VARIANT2INDEX(var);
+      StartPierIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("StartPier"));
    }
    else
    {
       StartPierIdx = m_pGirder->GetPierIndex(pgsTypes::metStart);
    }
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("Distance"),&var);
-   StartPoint.Distance = var.dblVal;
+   StartPoint.Distance = WBFL::System::Read<Float64>(pStrLoad, _T("Distance"));
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("Offset"),&var);
-   StartPoint.Offset = var.dblVal;
+   StartPoint.Offset = WBFL::System::Read<Float64>(pStrLoad, _T("Offset"));
 
-   var.vt = VT_BSTR;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("OffsetFrom"),&var);
-   StartPoint.OffsetType = GetOffsetType(var);
+   StartPoint.OffsetType = GetOffsetType(WBFL::System::Read<std::_tstring>(pStrLoad, _T("OffsetFrom")));
    pStrLoad->EndUnit();
    
    // Low/High Points (load until we run out of high points)
@@ -868,43 +828,28 @@ HRESULT CParabolicDuctGeometry::Load(IStructuredLoad* pStrLoad,std::shared_ptr<I
    bool bDone = false;
    while ( !bDone )
    {
-      var.vt = VT_R8;
 
       Point lowPoint;
       pStrLoad->BeginUnit(_T("LowPoint"));
 
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Distance"),&var);
-      lowPoint.Distance = var.dblVal;
+      lowPoint.Distance = WBFL::System::Read<Float64>(pStrLoad, _T("Distance"));
 
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Offset"),&var);
-      lowPoint.Offset = var.dblVal;
+      lowPoint.Offset = WBFL::System::Read<Float64>(pStrLoad, _T("Offset"));
 
-      var.vt = VT_BSTR;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("OffsetFrom"),&var);
-      lowPoint.OffsetType = GetOffsetType(var);
+      lowPoint.OffsetType = GetOffsetType(WBFL::System::Read<std::_tstring>(pStrLoad, _T("OffsetFrom")));
       pStrLoad->EndUnit();
       LowPoints.push_back(lowPoint);
 
-      if ( SUCCEEDED(pStrLoad->BeginUnit(_T("HighPoint"))) )
+      if ( pStrLoad->BeginUnit(_T("HighPoint")) )
       {
          HighPoint highPoint;
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("LeftIPDistance"),&var);
-         highPoint.distLeftIP = var.dblVal;
+         highPoint.distLeftIP = WBFL::System::Read<Float64>(pStrLoad, _T("LeftIPDistance"));
 
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("HighPointOffset"),&var);
-         highPoint.highOffset = var.dblVal;
+         highPoint.highOffset = WBFL::System::Read<Float64>(pStrLoad, _T("HighPointOffset"));
 
-         var.vt = VT_BSTR;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("HighPointOffsetFrom"),&var);
-         highPoint.highOffsetType = GetOffsetType(var);
+         highPoint.highOffsetType = GetOffsetType(WBFL::System::Read<std::_tstring>(pStrLoad, _T("HighPointOffsetFrom")));
 
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("RightIPDistance"),&var);
-         highPoint.distRightIP = var.dblVal;
+         highPoint.distRightIP = WBFL::System::Read<Float64>(pStrLoad, _T("RightIPDistance"));
 
          pStrLoad->EndUnit();
          HighPoints.push_back(highPoint);
@@ -916,41 +861,31 @@ HRESULT CParabolicDuctGeometry::Load(IStructuredLoad* pStrLoad,std::shared_ptr<I
    }
 
    // End Point
-   var.vt = VT_R8;
    pStrLoad->BeginUnit(_T("EndPoint"));
 
-   pStrLoad->get_Version(&version);
+   version = pStrLoad->GetVersion();
 
    if (1 < version)
    {
       // added in version 2
-      var.vt = VT_INDEX;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("EndPier"), &var);
-      EndPierIdx = VARIANT2INDEX(var);
+      EndPierIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("EndPier"));
    }
    else
    {
       EndPierIdx = m_pGirder->GetPierIndex(pgsTypes::metEnd);
    }
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("Distance"),&var);
-   EndPoint.Distance = var.dblVal;
+   EndPoint.Distance = WBFL::System::Read<Float64>(pStrLoad, _T("Distance"));
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("Offset"),&var);
-   EndPoint.Offset = var.dblVal;
+   EndPoint.Offset = WBFL::System::Read<Float64>(pStrLoad, _T("Offset"));
 
-   var.vt = VT_BSTR;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("OffsetFrom"),&var);
-   EndPoint.OffsetType = GetOffsetType(var);
+   EndPoint.OffsetType = GetOffsetType(WBFL::System::Read<std::_tstring>(pStrLoad, _T("OffsetFrom")));
    pStrLoad->EndUnit();
    
    pStrLoad->EndUnit();
 
 
    PGS_ASSERT_VALID;
-
-   return S_OK;
 }
 
 #if defined _DEBUG
@@ -979,12 +914,12 @@ void CParabolicDuctGeometry::AssertValid()
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 
-HRESULT COffsetDuctGeometry::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void COffsetDuctGeometry::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("OffsetDuctGeometry"),1.0);
 
-   pStrSave->put_Property(_T("OffsetFromDuct"),CComVariant(RefDuctIdx));
-   pStrSave->put_Property(_T("OffsetPointCount"),CComVariant(Points.size()));
+   pStrSave->Property(_T("OffsetFromDuct"), RefDuctIdx);
+   pStrSave->Property(_T("OffsetPointCount"), Points.size());
 
    std::vector<Point>::iterator iter(Points.begin());
    std::vector<Point>::iterator end(Points.end());
@@ -992,27 +927,21 @@ HRESULT COffsetDuctGeometry::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAF
    {
       Point& point = *iter;
       pStrSave->BeginUnit(_T("Point"),1.0);
-      pStrSave->put_Property(_T("Distance"),CComVariant(point.distance));
-      pStrSave->put_Property(_T("Offset"),CComVariant(point.offset));
+      pStrSave->Property(_T("Distance"), point.distance);
+      pStrSave->Property(_T("Offset"), point.offset);
       pStrSave->EndUnit();
    }
 
    pStrSave->EndUnit();
-   return S_OK;
 }
 
-HRESULT COffsetDuctGeometry::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void COffsetDuctGeometry::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrLoad->BeginUnit(_T("OffsetDuctGeometry"));
 
-   CComVariant var;
-   var.vt = VT_I4;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("OffsetFromDuct"),&var);
-   RefDuctIdx = var.iVal;
+   RefDuctIdx = static_cast<Int16>(WBFL::System::Read<Int32>(pStrLoad, _T("OffsetFromDuct")));
 
-   var.vt = VT_I4;
-   WBFL::Tools::ReadRequiredCount(pStrLoad, _T("OffsetPointCount"), &var);
-   IndexType nPoints = var.iVal;
+   IndexType nPoints = static_cast<Int32>(WBFL::System::ReadCount(pStrLoad, _T("OffsetPointCount"), WBFL::System::MaxCount));
 
    Points.clear();
    for ( IndexType idx = 0; idx < nPoints; idx++ )
@@ -1020,13 +949,10 @@ HRESULT COffsetDuctGeometry::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
       Point point;
 
       pStrLoad->BeginUnit(_T("Point"));
-      var.vt = VT_R8;
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Distance"),&var);
-      point.distance = var.dblVal;
+      point.distance = WBFL::System::Read<Float64>(pStrLoad, _T("Distance"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Offset"),&var);
-      point.offset = var.dblVal;
+      point.offset = WBFL::System::Read<Float64>(pStrLoad, _T("Offset"));
 
       pStrLoad->EndUnit();
 
@@ -1034,7 +960,6 @@ HRESULT COffsetDuctGeometry::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAF
    }
 
    pStrLoad->EndUnit();
-   return S_OK;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -1287,53 +1212,39 @@ void CDuctData::RemoveSpan(SpanIndexType relSpanIdx,PierIndexType relPierIdx)
    }
 }
 
-HRESULT CDuctData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CDuctData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CComVariant var;
    ATLASSERT(m_pPTData != nullptr);
 
    pStrLoad->BeginUnit(_T("Duct"));
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Float64 version = pStrLoad->GetVersion();
 
-   var.vt = VT_BSTR;
-   if ( FAILED(pStrLoad->get_Property(_T("Name"),&var)) )
+   if ( const auto name = WBFL::System::ReadOptional<std::_tstring>(pStrLoad, _T("Name")) )
    {
-      var.vt = VT_UI4;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Size"),&var);
-
-      Name = GetDefaultDuctName();
+      Name = *name;
    }
    else
    {
-      USES_CONVERSION;
-      Name = OLE2T(var.bstrVal);
+      (void)WBFL::System::Read<Uint32>(pStrLoad, _T("Size")); // files from before ducts had names
+
+      Name = GetDefaultDuctName();
    }
 
-   var.vt = VT_UI4;
-   WBFL::Tools::ReadRequiredCount(pStrLoad, _T("NumStrands"), &var);
-   nStrands = var.uiVal;
+   nStrands = static_cast<Uint32>(WBFL::System::ReadCount(pStrLoad, _T("NumStrands"), WBFL::System::MaxCount));
 
-   var.vt = VT_BOOL;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("CalcPj"),&var);
-   bPjCalc = (var.boolVal == VARIANT_TRUE);
+   bPjCalc = WBFL::System::Read<bool>(pStrLoad, _T("CalcPj"));
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("Pj"),&var);
-   Pj = var.dblVal;
+   Pj = WBFL::System::Read<Float64>(pStrLoad, _T("Pj"));
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("LastUserPj"),&var);
-   LastUserPj = var.dblVal;
+   LastUserPj = WBFL::System::Read<Float64>(pStrLoad, _T("LastUserPj"));
 
-   var.vt = VT_BSTR;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("StressingEnd"),&var);
-   if ( CComBSTR(_T("Left")) == CComBSTR(var.bstrVal) )
+   const auto stressingEndValue = WBFL::System::Read<std::_tstring>(pStrLoad, _T("StressingEnd"));
+   if ( stressingEndValue == _T("Left") )
    {
       JackingEnd = pgsTypes::jeStart;
    }
-   else if ( CComBSTR(_T("Right")) == CComBSTR(var.bstrVal) )
+   else if ( stressingEndValue == _T("Right") )
    {
       JackingEnd = pgsTypes::jeEnd;
    }
@@ -1342,50 +1253,47 @@ HRESULT CDuctData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> 
       JackingEnd = pgsTypes::jeBoth;
    }
 
-   var.vt = VT_BSTR;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("Geometry"),&var);
-   if ( CComBSTR(_T("Linear")) == CComBSTR(var.bstrVal) )
+   const auto geometryValue = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Geometry"));
+   if ( geometryValue == _T("Linear") )
    {
       DuctGeometryType = CDuctGeometry::Linear;
-      WBFL::Tools::ThrowIfLoadFailed(LinearDuctGeometry.Load(pStrLoad,pProgress));
+      LinearDuctGeometry.Load(pStrLoad,pProgress);
    }
-   else if ( CComBSTR(_T("Parabolic")) == CComBSTR(var.bstrVal) )
+   else if ( geometryValue == _T("Parabolic") )
    {
       DuctGeometryType = CDuctGeometry::Parabolic;
-      WBFL::Tools::ThrowIfLoadFailed(ParabolicDuctGeometry.Load(pStrLoad,pProgress));
+      ParabolicDuctGeometry.Load(pStrLoad,pProgress);
    }
    else
    {
       DuctGeometryType = CDuctGeometry::Offset;
-      WBFL::Tools::ThrowIfLoadFailed(OffsetDuctGeometry.Load(pStrLoad,pProgress));
+      OffsetDuctGeometry.Load(pStrLoad,pProgress);
    }
 
    pStrLoad->EndUnit();
-
-   return S_OK;
 }
 
-HRESULT CDuctData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CDuctData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("Duct"),1.0);
-   pStrSave->put_Property(_T("Name"),CComVariant(Name.c_str()));
-   pStrSave->put_Property(_T("NumStrands"),CComVariant(nStrands));
-   pStrSave->put_Property(_T("CalcPj"),CComVariant(bPjCalc ? VARIANT_TRUE : VARIANT_FALSE));
-   pStrSave->put_Property(_T("Pj"),CComVariant(Pj));
-   pStrSave->put_Property(_T("LastUserPj"),CComVariant(LastUserPj));
-   pStrSave->put_Property(_T("StressingEnd"),CComVariant(JackingEnd == pgsTypes::jeStart ? _T("Left") : (JackingEnd == pgsTypes::jeEnd ? _T("Right") : _T("Both"))));
+   pStrSave->Property(_T("Name"), Name.c_str());
+   pStrSave->Property(_T("NumStrands"), nStrands);
+   pStrSave->Property(_T("CalcPj"), bPjCalc);
+   pStrSave->Property(_T("Pj"), Pj);
+   pStrSave->Property(_T("LastUserPj"), LastUserPj);
+   pStrSave->Property(_T("StressingEnd"), JackingEnd == pgsTypes::jeStart ? _T("Left") : (JackingEnd == pgsTypes::jeEnd ? _T("Right") : _T("Both")));
    switch ( DuctGeometryType )
    {
    case CDuctGeometry::Linear:
-      pStrSave->put_Property(_T("Geometry"),CComVariant(_T("Linear")));
+      pStrSave->Property(_T("Geometry"), _T("Linear"));
       LinearDuctGeometry.Save(pStrSave,pProgress);
       break;
    case CDuctGeometry::Parabolic:
-      pStrSave->put_Property(_T("Geometry"),CComVariant(_T("Parabolic")));
+      pStrSave->Property(_T("Geometry"), _T("Parabolic"));
       ParabolicDuctGeometry.Save(pStrSave,pProgress);
       break;
    case CDuctGeometry::Offset:
-      pStrSave->put_Property(_T("Geometry"),CComVariant(_T("Offset")));
+      pStrSave->Property(_T("Geometry"), _T("Offset"));
       OffsetDuctGeometry.Save(pStrSave,pProgress);
       break;
    default:
@@ -1393,8 +1301,6 @@ HRESULT CDuctData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> 
    }
 
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
 ////////////////////////// PUBLIC     ///////////////////////////////////////
@@ -1666,25 +1572,16 @@ void CPTData::RemoveSpan(SpanIndexType spanIdx,pgsTypes::RemovePierType rmPierTy
    }
 }
 
-HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CPTData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-   CComVariant var;
-
    ATLASSERT(m_pGirder != nullptr);
 
-   hr = pStrLoad->BeginUnit(_T("PTData"));
-   if ( FAILED(hr) )
-   {
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("PTData"));
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Float64 version = pStrLoad->GetVersion();
 
-   var.vt = VT_I4;
-   hr = pStrLoad->get_Property(_T("TendonMaterialKey"),&var);
-   if ( FAILED(hr) )
+   const auto tendonMaterialKey = WBFL::System::ReadOptional<Int32>(pStrLoad, _T("TendonMaterialKey"));
+   if ( !tendonMaterialKey )
    {
       // prior to verion 3 of this data block, the tendon material key was forgotten
       // so failing to load the property is ok... the default value works
@@ -1696,129 +1593,76 @@ HRESULT CPTData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pP
    else
    {
       const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-      Int64 key = var.lVal;
+      Int64 key = *tendonMaterialKey;
       if ( version < 4 )
       {
          WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None); // add default encoding for stand coating type... added in version 4
       }
-      pStrand = WBFL::Tools::RequireFound(pPool->FindStrand(key), _T("strand material"));
+      pStrand = WBFL::System::RequireFound(pPool->FindStrand(key), _T("strand material"));
    }
 
    m_Ducts.clear();
 
-   var.vt = VT_INDEX;
-   hr = WBFL::Tools::ReadCount(pStrLoad, _T("DuctCount"), &var);
-   if ( FAILED(hr) )
-   {
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
-
-   DuctIndexType ductCount = VARIANT2INDEX(var);
+   DuctIndexType ductCount = WBFL::System::ReadCount(pStrLoad, _T("DuctCount"), WBFL::System::MaxCount);
 
    for ( DuctIndexType ductIdx = 0; ductIdx < ductCount; ductIdx++ )
    {
       CDuctData duct(m_pGirder);
       duct.m_pPTData = this;
-      hr = duct.Load(pStrLoad,pProgress);
-      if ( FAILED(hr) )
-      {
-         THROW_LOAD(InvalidFileFormat,pStrLoad);
-      }
+      duct.Load(pStrLoad,pProgress);
       m_Ducts.push_back(duct);
    }
 
-   var.vt = VT_I4;
-   hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumTempStrands"), &var);
-   if ( FAILED(hr) )
-   {
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
-   nTempStrands = var.iVal;
+   nTempStrands = static_cast<Int32>(WBFL::System::ReadCount(pStrLoad, _T("NumTempStrands"), WBFL::System::MaxCount));
 
-   var.vt = VT_BOOL;
-   hr = pStrLoad->get_Property(_T("CalcPjTemp"),&var);
-   if ( FAILED(hr) )
-   {
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
-   bPjTempCalc = (var.boolVal == VARIANT_TRUE);
+   bPjTempCalc = WBFL::System::Read<bool>(pStrLoad, _T("CalcPjTemp"));
 
-   var.vt = VT_R8;
-   hr = pStrLoad->get_Property(_T("PjTemp"), &var);
-   if ( FAILED(hr) )
-   {
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
-   PjTemp = var.dblVal;
+   PjTemp = WBFL::System::Read<Float64>(pStrLoad, _T("PjTemp"));
 
-   var.vt = VT_R8;
-   hr = pStrLoad->get_Property(_T("LastUserPjTemp"), &var);
-   if ( FAILED(hr) )
-   {
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
-   LastUserPjTemp = var.dblVal;
+   LastUserPjTemp = WBFL::System::Read<Float64>(pStrLoad, _T("LastUserPjTemp"));
 
    // added in version 2
    if ( 1 < version )
    {
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("DuctType"),&var);
-      if ( FAILED(hr) )
-      {
-         THROW_LOAD(InvalidFileFormat,pStrLoad);
-      }
-      DuctType = (pgsTypes::DuctType)var.lVal;
+      DuctType = (pgsTypes::DuctType)WBFL::System::Read<Int32>(pStrLoad, _T("DuctType"));
    }
 
    // added in version 3
    if ( 2 < version )
    {
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("InstallationType"),&var);
-      if ( FAILED(hr) )
-      {
-         THROW_LOAD(InvalidFileFormat,pStrLoad);
-      }
-      InstallationType = (pgsTypes::StrandInstallationType)var.lVal;
+      InstallationType = (pgsTypes::StrandInstallationType)WBFL::System::Read<Int32>(pStrLoad, _T("InstallationType"));
    }
 
    pStrLoad->EndUnit();
-
-   return hr;
 }
 
-HRESULT CPTData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CPTData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("PTData"),4.0);
 
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
    Int64 key = pPool->GetStrandKey(pStrand); // beginning with version 4, the strand key includes an including for strand coating type
-   pStrSave->put_Property(_T("TendonMaterialKey"),CComVariant(key));
+   pStrSave->Property(_T("TendonMaterialKey"), key);
 
    DuctIndexType ductCount = m_Ducts.size();
-   pStrSave->put_Property(_T("DuctCount"),CComVariant(ductCount));
+   pStrSave->Property(_T("DuctCount"), ductCount);
    for ( DuctIndexType ductIdx = 0; ductIdx < ductCount; ductIdx++ )
    {
       m_Ducts[ductIdx].Save(pStrSave,pProgress);
    }
 
-   pStrSave->put_Property(_T("NumTempStrands"),CComVariant(nTempStrands));
-   pStrSave->put_Property(_T("CalcPjTemp"),CComVariant(bPjTempCalc ? VARIANT_TRUE : VARIANT_FALSE));
-   pStrSave->put_Property(_T("PjTemp"), CComVariant(PjTemp));
-   pStrSave->put_Property(_T("LastUserPjTemp"),CComVariant(LastUserPjTemp));
+   pStrSave->Property(_T("NumTempStrands"), nTempStrands);
+   pStrSave->Property(_T("CalcPjTemp"), bPjTempCalc);
+   pStrSave->Property(_T("PjTemp"), PjTemp);
+   pStrSave->Property(_T("LastUserPjTemp"), LastUserPjTemp);
 
    // added in version 2
-   pStrSave->put_Property(_T("DuctType"),CComVariant(DuctType));
+   pStrSave->Property(_T("DuctType"), DuctType);
 
    // added in version 3
-   pStrSave->put_Property(_T("InstallationType"),CComVariant(InstallationType));
+   pStrSave->Property(_T("InstallationType"), InstallationType);
 
    pStrSave->EndUnit();
-
-   return hr;
 }
 
 void CPTData::MakeCopy(const CPTData& rOther)

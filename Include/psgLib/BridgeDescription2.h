@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <System\ValidationReport.h>
 #include <PsgLib\DeckDescription2.h>
@@ -44,8 +46,6 @@ inline void UpdateSlabOffset(CPrecastSegmentData* pSegment, void* pData)
    pSegment->SetSlabOffset((*pOffsets)[pgsTypes::metStart], (*pOffsets)[pgsTypes::metEnd]);
 }
 
-
-#define LOADED_OLD_BRIDGE_TYPE MAKE_HRESULT(SEVERITY_SUCCESS,FACILITY_ITF,512)
 
 /*****************************************************************************
 CLASS 
@@ -82,8 +82,9 @@ public:
    bool operator==(const CBridgeDescription2& rOther) const;
    bool operator!=(const CBridgeDescription2& rOther) const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+   /// Returns true if the file has the bridge in the format from before PGSplice, which doesn't have all of the segment data
+   bool Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    // =================================================================================
    // Girder Family
@@ -594,7 +595,7 @@ private:
 
    void RemoveNegMomentRebar(PierIndexType removeRebarPierIdx);
 
-   HRESULT LoadOldBridgeDescription(Float64 version,IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+   void LoadOldBridgeDescription(Float64 version,WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
 
 #if defined _DEBUG
    void AssertValid();

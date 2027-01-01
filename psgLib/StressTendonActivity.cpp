@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\StressTendonActivity.h>
 
 ///////////////////////////////////////////////////////////////////////
@@ -205,85 +205,62 @@ IndexType CStressTendonActivity::GetTendonCount() const
    return m_Tendons.size();
 }
 
-HRESULT CStressTendonActivity::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CStressTendonActivity::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("StressTendons"));
 
-   try
+   m_bEnabled = WBFL::System::Read<bool>(pStrLoad, _T("Enabled"));
+
+   if ( m_bEnabled )
    {
-      hr = pStrLoad->BeginUnit(_T("StressTendons"));
+      IndexType nTendons;
+      nTendons = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+      m_Tendons.clear();
 
-      CComVariant var;
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("Enabled"),&var);
-      m_bEnabled = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if ( m_bEnabled )
+      for ( IndexType i = 0; i < nTendons; i++ )
       {
-         IndexType nTendons;
-         var.vt = VT_INDEX;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-         nTendons = VARIANT2INDEX(var);
-         m_Tendons.clear();
+         pStrLoad->BeginUnit(_T("Tendon"));
+         GirderIDType gdrID = WBFL::System::Read<IDType>(pStrLoad, _T("GirderID"));
 
-         for ( IndexType i = 0; i < nTendons; i++ )
-         {
-            pStrLoad->BeginUnit(_T("Tendon"));
-            var.vt = VT_ID;
-            hr = pStrLoad->get_Property(_T("GirderID"),&var);
-            GirderIDType gdrID = VARIANT2ID(var);
+         DuctIndexType ductIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("DuctIndex"));
 
-            var.vt = VT_INDEX;
-            hr = pStrLoad->get_Property(_T("DuctIndex"),&var);
-            DuctIndexType ductIdx = VARIANT2INDEX(var);
+         m_Tendons.push_back(CGirderTendonKey(gdrID,ductIdx));
 
-            m_Tendons.push_back(CGirderTendonKey(gdrID,ductIdx));
-
-            pStrLoad->EndUnit(); // Tendon
-         }
-
-         std::sort(m_Tendons.begin(), m_Tendons.end());
-
-         // in some of the initial versions of PGSplice, the tendons vector got filled up with many
-         // copies of the same information. remove that duplication information here 
-         m_Tendons.erase(std::unique(m_Tendons.begin(), m_Tendons.end()), m_Tendons.end());
+         pStrLoad->EndUnit(); // Tendon
       }
 
-      hr = pStrLoad->EndUnit();
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   };
+      std::sort(m_Tendons.begin(), m_Tendons.end());
 
-   return S_OK;
+      // in some of the initial versions of PGSplice, the tendons vector got filled up with many
+      // copies of the same information. remove that duplication information here 
+      m_Tendons.erase(std::unique(m_Tendons.begin(), m_Tendons.end()), m_Tendons.end());
+   }
+
+   pStrLoad->EndUnit();
 }
 
-HRESULT CStressTendonActivity::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CStressTendonActivity::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("StressTendons"),1.0);
-   pStrSave->put_Property(_T("Enabled"),CComVariant(m_bEnabled));
+   pStrSave->Property(_T("Enabled"), m_bEnabled);
 
    if ( m_bEnabled )
    {
       ATLASSERT(std::is_sorted(m_Tendons.begin(), m_Tendons.end()));
       ATLASSERT(std::adjacent_find(m_Tendons.begin(), m_Tendons.end()) == m_Tendons.end()); // make sure there aren't any duplicates
 
-      pStrSave->put_Property(_T("Count"),CComVariant(m_Tendons.size()));
+      pStrSave->Property(_T("Count"), m_Tendons.size());
 
       for ( const auto& key : m_Tendons)
       {
          pStrSave->BeginUnit(_T("Tendon"),1.0);
-         pStrSave->put_Property(_T("GirderID"),CComVariant(key.girderID));
-         pStrSave->put_Property(_T("DuctIndex"),CComVariant(key.ductIdx));
+         pStrSave->Property(_T("GirderID"), key.girderID);
+         pStrSave->Property(_T("DuctIndex"), key.ductIdx);
          pStrSave->EndUnit(); // Tendon
       }
    }
 
    pStrSave->EndUnit(); // Stress Tendons
-
-   return S_OK;
 }
 
 void CStressTendonActivity::MakeCopy(const CStressTendonActivity& rOther)

@@ -61,12 +61,12 @@ bool CGirderMaterial::operator!=(const CGirderMaterial& rOther) const
    return !operator==(rOther);
 }
 
-HRESULT CGirderMaterial::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderMaterial::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   return Concrete.Save(pStrSave,pProgress);
+   Concrete.Save(pStrSave,pProgress);
 }
 
-HRESULT CGirderMaterial::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderMaterial::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   return Concrete.Load(pStrLoad,pProgress);
+   Concrete.Load(pStrLoad,pProgress);
 }

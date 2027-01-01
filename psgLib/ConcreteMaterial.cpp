@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\ConcreteMaterial.h>
 #include <Units\Convert.h>
 
@@ -513,173 +513,147 @@ void CConcreteMaterial::FindFitAges()
    }
 }
 
-HRESULT CConcreteMaterial::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CConcreteMaterial::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("Concrete"),6.0);
-   pStrSave->put_Property(_T("Type"),             CComVariant( WBFL::LRFD::ConcreteUtil::GetTypeName((WBFL::Materials::ConcreteType)Type,false).c_str() ));
-   pStrSave->put_Property(_T("Fc"),               CComVariant(Fc));
+   pStrSave->Property(_T("Type"), WBFL::LRFD::ConcreteUtil::GetTypeName((WBFL::Materials::ConcreteType)Type,false).c_str());
+   pStrSave->Property(_T("Fc"), Fc);
 
-   pStrSave->put_Property(_T("UserEc"),           CComVariant(bUserEc));
+   pStrSave->Property(_T("UserEc"), bUserEc);
 
    if ( bUserEc )
    {
-      pStrSave->put_Property(_T("Ec"),               CComVariant(Ec));
+      pStrSave->Property(_T("Ec"), Ec);
    }
 
-   pStrSave->put_Property(_T("WeightDensity"),    CComVariant(WeightDensity));
-   pStrSave->put_Property(_T("StrengthDensity"),  CComVariant(StrengthDensity));
-   pStrSave->put_Property(_T("MaxAggregateSize"), CComVariant(MaxAggregateSize));
+   pStrSave->Property(_T("WeightDensity"), WeightDensity);
+   pStrSave->Property(_T("StrengthDensity"), StrengthDensity);
+   pStrSave->Property(_T("MaxAggregateSize"), MaxAggregateSize);
    
-   //pStrSave->put_Property(_T("FiberLength"), CComVariant(FiberLength)); // added in version 4, removed in version 6
+   //pStrSave->Property(_T("FiberLength"), FiberLength); // added in version 4, removed in version 6
    // This parameter should never have been saved with the conventional concrete properties. It only applies to UHPC and is stored with the UHPC parameters.
 
-   pStrSave->put_Property(_T("InitialParameters"),CComVariant(bHasInitial));
+   pStrSave->Property(_T("InitialParameters"), bHasInitial);
    if ( bHasInitial )
    {
-      pStrSave->put_Property(_T("Fci"),              CComVariant(Fci ));
-      pStrSave->put_Property(_T("UserEci"),          CComVariant(bUserEci));
+      pStrSave->Property(_T("Fci"), Fci);
+      pStrSave->Property(_T("UserEci"), bUserEci);
       
       if ( bUserEci )
       {
-         pStrSave->put_Property(_T("Eci"),              CComVariant(Eci));
+         pStrSave->Property(_T("Eci"), Eci);
       }
    }
 
 
    // AASHTO Properties
    pStrSave->BeginUnit(_T("AASHTO"),1.0);
-   pStrSave->put_Property(_T("EcK1"),             CComVariant(EcK1));
-   pStrSave->put_Property(_T("EcK2"),             CComVariant(EcK2));
-   pStrSave->put_Property(_T("CreepK1"),          CComVariant(CreepK1));
-   pStrSave->put_Property(_T("CreepK2"),          CComVariant(CreepK2));
-   pStrSave->put_Property(_T("ShrinkageK1"),      CComVariant(ShrinkageK1));
-   pStrSave->put_Property(_T("ShrinkageK2"),      CComVariant(ShrinkageK2));
+   pStrSave->Property(_T("EcK1"), EcK1);
+   pStrSave->Property(_T("EcK2"), EcK2);
+   pStrSave->Property(_T("CreepK1"), CreepK1);
+   pStrSave->Property(_T("CreepK2"), CreepK2);
+   pStrSave->Property(_T("ShrinkageK1"), ShrinkageK1);
+   pStrSave->Property(_T("ShrinkageK2"), ShrinkageK2);
 
    if ( Type != pgsTypes::Normal ) // this should have been if LWC since it doesn't apply to UHPC, but it is done now so leave it alone
    {
-      pStrSave->put_Property(_T("HasFct"),CComVariant(bHasFct));
+      pStrSave->Property(_T("HasFct"), bHasFct);
       if ( bHasFct )
       {
-         pStrSave->put_Property(_T("Fct"),CComVariant(Fct));
+         pStrSave->Property(_T("Fct"), Fct);
       }
    }
    pStrSave->EndUnit(); // AASHTO
 
    // Added in Version 3
    pStrSave->BeginUnit(_T("PCI_UHPC"), 2.0);
-   pStrSave->put_Property(_T("Ffc"), CComVariant(Ffc));
-   pStrSave->put_Property(_T("Frr"), CComVariant(Frr));
-   pStrSave->put_Property(_T("FiberLength"), CComVariant(FiberLength));
-   pStrSave->put_Property(_T("AutogenousShrinkage"), CComVariant(AutogenousShrinkage)); // added in PCI_UHPC version 2
-   pStrSave->put_Property(_T("PCTT"), CComVariant(bPCTT));
+   pStrSave->Property(_T("Ffc"), Ffc);
+   pStrSave->Property(_T("Frr"), Frr);
+   pStrSave->Property(_T("FiberLength"), FiberLength);
+   pStrSave->Property(_T("AutogenousShrinkage"), AutogenousShrinkage); // added in PCI_UHPC version 2
+   pStrSave->Property(_T("PCTT"), bPCTT);
    pStrSave->EndUnit(); // PCI_UHPC
 
    // Added in Version 5
    pStrSave->BeginUnit(_T("UHPC"), 3.0);
-   pStrSave->put_Property(_T("alpha_u"), CComVariant(alpha_u)); // added in UHPC version 2
-   pStrSave->put_Property(_T("Experimental_ecu"), CComVariant(bExperimental_ecu));
-   if(bExperimental_ecu) pStrSave->put_Property(_T("ecu"), CComVariant(ecu)); // added in UHPC version 2
-   pStrSave->put_Property(_T("ftcri"), CComVariant(ftcri));
-   pStrSave->put_Property(_T("ftcr"), CComVariant(ftcr));
-   pStrSave->put_Property(_T("ftloc"), CComVariant(ftloc));
-   pStrSave->put_Property(_T("etloc"), CComVariant(etloc));
-   pStrSave->put_Property(_T("gamma_u"), CComVariant(gamma_u)); // added in UHPC version 3
-   pStrSave->put_Property(_T("FiberLength"), CComVariant(FiberLength));
+   pStrSave->Property(_T("alpha_u"), alpha_u); // added in UHPC version 2
+   pStrSave->Property(_T("Experimental_ecu"), bExperimental_ecu);
+   if(bExperimental_ecu) pStrSave->Property(_T("ecu"), ecu); // added in UHPC version 2
+   pStrSave->Property(_T("ftcri"), ftcri);
+   pStrSave->Property(_T("ftcr"), ftcr);
+   pStrSave->Property(_T("ftloc"), ftloc);
+   pStrSave->Property(_T("etloc"), etloc);
+   pStrSave->Property(_T("gamma_u"), gamma_u); // added in UHPC version 3
+   pStrSave->Property(_T("FiberLength"), FiberLength);
    pStrSave->EndUnit(); // UHPC
 
-   pStrSave->put_Property(_T("BasePropertiesOnInitialValues"),CComVariant(bBasePropertiesOnInitialValues));
+   pStrSave->Property(_T("BasePropertiesOnInitialValues"), bBasePropertiesOnInitialValues);
 
    // ACI
    pStrSave->BeginUnit(_T("ACI"),2.0);
-   pStrSave->put_Property(_T("UserProperties"),CComVariant(bACIUserParameters));
-   pStrSave->put_Property(_T("A"),CComVariant(A));
-   pStrSave->put_Property(_T("B"),CComVariant(B));
-   pStrSave->put_Property(_T("CureMethod"),CComVariant(CureMethod));
-   pStrSave->put_Property(_T("CementType"),CComVariant(ACI209CementType));
-   pStrSave->put_Property(_T("FitAge"),CComVariant(ACIFitAge)); // added in ACI version 2
+   pStrSave->Property(_T("UserProperties"), bACIUserParameters);
+   pStrSave->Property(_T("A"), A);
+   pStrSave->Property(_T("B"), B);
+   pStrSave->Property(_T("CureMethod"), CureMethod);
+   pStrSave->Property(_T("CementType"), ACI209CementType);
+   pStrSave->Property(_T("FitAge"), ACIFitAge); // added in ACI version 2
    pStrSave->EndUnit(); // ACI
 
    // CEB-FIP (added in version 2)
    pStrSave->BeginUnit(_T("CEBFIP"),3.0);
-   pStrSave->put_Property(_T("UserProperties"),CComVariant(bCEBFIPUserParameters)); // added in version 2
-   pStrSave->put_Property(_T("S"),CComVariant(S)); // added in version 2
-   pStrSave->put_Property(_T("BetaSc"),CComVariant(BetaSc)); // added in version 2
-   pStrSave->put_Property(_T("CementType"),CComVariant(CEBFIPCementType));
-   pStrSave->put_Property(_T("FitAge"),CComVariant(CEBFIPFitAge)); // added in CEBFIP version 3
+   pStrSave->Property(_T("UserProperties"), bCEBFIPUserParameters); // added in version 2
+   pStrSave->Property(_T("S"), S); // added in version 2
+   pStrSave->Property(_T("BetaSc"), BetaSc); // added in version 2
+   pStrSave->Property(_T("CementType"), CEBFIPCementType);
+   pStrSave->Property(_T("FitAge"), CEBFIPFitAge); // added in CEBFIP version 3
    pStrSave->EndUnit(); // CEBFIP
 
    pStrSave->EndUnit(); // concrete
-
-   return S_OK;
 }
 
-HRESULT CConcreteMaterial::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CConcreteMaterial::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CComVariant var;
-   USES_CONVERSION;
-
    pStrLoad->BeginUnit(_T("Concrete"));
 
-   Float64 version;
-   pStrLoad->get_Version(&version);
+   Float64 version = pStrLoad->GetVersion();
 
-   var.vt = VT_BSTR;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("Type"),&var);
-   Type = (pgsTypes::ConcreteType)WBFL::LRFD::ConcreteUtil::GetTypeFromTypeName(OLE2T(var.bstrVal));
+   Type = (pgsTypes::ConcreteType)WBFL::LRFD::ConcreteUtil::GetTypeFromTypeName(WBFL::System::Read<std::_tstring>(pStrLoad, _T("Type")).c_str());
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("Fc"),&var);
-   Fc = var.dblVal;
+   Fc = WBFL::System::Read<Float64>(pStrLoad, _T("Fc"));
 
-   var.vt = VT_BOOL;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("UserEc"),&var);
-   bUserEc = (var.boolVal == VARIANT_TRUE ? true : false);
+   bUserEc = WBFL::System::Read<bool>(pStrLoad, _T("UserEc"));
 
    if ( bUserEc )
    {
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Ec"),&var);
-      Ec = var.dblVal;
+      Ec = WBFL::System::Read<Float64>(pStrLoad, _T("Ec"));
    }
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("WeightDensity"), &var);
-   WeightDensity = var.dblVal;
+   WeightDensity = WBFL::System::Read<Float64>(pStrLoad, _T("WeightDensity"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("StrengthDensity"),  &var);
-   StrengthDensity = var.dblVal;
+   StrengthDensity = WBFL::System::Read<Float64>(pStrLoad, _T("StrengthDensity"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("MaxAggregateSize"), &var);
-   MaxAggregateSize = var.dblVal;
+   MaxAggregateSize = WBFL::System::Read<Float64>(pStrLoad, _T("MaxAggregateSize"));
 
    if (3 < version && version < 6)
    {
       // added in version 4 and removed in version 6
       // This parameter should never have been saved with the conventional concrete properties. It only applies to UHPC and is stored with the UHPC parameters.
       // Load the parameter then throw it away.
-      WBFL::Tools::ReadRequired(pStrLoad, _T("FiberLength"), &var);
+      (void)WBFL::System::Read<Float64>(pStrLoad, _T("FiberLength"));
       //FiberLength = var.dblVal;
    }
 
-   var.vt = VT_BOOL;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("InitialParameters"),&var);
-   bHasInitial = (var.boolVal == VARIANT_TRUE ? true : false);
+   bHasInitial = WBFL::System::Read<bool>(pStrLoad, _T("InitialParameters"));
 
    if ( bHasInitial )
    {
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Fci"), &var);
-      Fci = var.dblVal;
+      Fci = WBFL::System::Read<Float64>(pStrLoad, _T("Fci"));
 
-      var.vt = VT_BOOL;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("UserEci"),&var);
-      bUserEci = (var.boolVal == VARIANT_TRUE ? true : false);
+      bUserEci = WBFL::System::Read<bool>(pStrLoad, _T("UserEci"));
       
       if ( bUserEci )
       {
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("Eci"),&var);
-         Eci = var.dblVal;
+         Eci = WBFL::System::Read<Float64>(pStrLoad, _T("Eci"));
       }
    }
 
@@ -687,37 +661,26 @@ HRESULT CConcreteMaterial::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPr
    // AASHTO
    pStrLoad->BeginUnit(_T("AASHTO"));
 
-   var.vt = VT_R8;
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("EcK1"),&var);
-   EcK1 = var.dblVal;
+   EcK1 = WBFL::System::Read<Float64>(pStrLoad, _T("EcK1"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("EcK2"),&var);
-   EcK2 = var.dblVal;
+   EcK2 = WBFL::System::Read<Float64>(pStrLoad, _T("EcK2"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("CreepK1"),&var);
-   CreepK1 = var.dblVal;
+   CreepK1 = WBFL::System::Read<Float64>(pStrLoad, _T("CreepK1"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("CreepK2"),&var);
-   CreepK2 = var.dblVal;
+   CreepK2 = WBFL::System::Read<Float64>(pStrLoad, _T("CreepK2"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("ShrinkageK1"),&var);
-   ShrinkageK1 = var.dblVal;
+   ShrinkageK1 = WBFL::System::Read<Float64>(pStrLoad, _T("ShrinkageK1"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("ShrinkageK2"),&var);
-   ShrinkageK2 = var.dblVal;
+   ShrinkageK2 = WBFL::System::Read<Float64>(pStrLoad, _T("ShrinkageK2"));
 
    if ( Type != pgsTypes::Normal )
    {
-      var.vt = VT_BOOL;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("HasFct"),&var);
-      bHasFct = (var.boolVal == VARIANT_TRUE ? true : false);
+      bHasFct = WBFL::System::Read<bool>(pStrLoad, _T("HasFct"));
 
       if ( bHasFct )
       {
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("Fct"),&var);
-         Fct = var.dblVal;
+         Fct = WBFL::System::Read<Float64>(pStrLoad, _T("Fct"));
       }
    }
 
@@ -729,29 +692,22 @@ HRESULT CConcreteMaterial::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPr
       // added in Version 3
       pStrLoad->BeginUnit(_T("PCI_UHPC"));
 
-      Float64 uhpc_version;
-      pStrLoad->get_Version(&uhpc_version);
+      Float64 uhpc_version = pStrLoad->GetVersion();
       
-      var.vt = VT_R8;
       
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Ffc"), &var);
-      Ffc = var.dblVal;
+      Ffc = WBFL::System::Read<Float64>(pStrLoad, _T("Ffc"));
       
-      WBFL::Tools::ReadRequired(pStrLoad, _T("Frr"), &var);
-      Frr = var.dblVal;
+      Frr = WBFL::System::Read<Float64>(pStrLoad, _T("Frr"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("FiberLength"), &var);
-      FiberLength = var.dblVal;
+      FiberLength = WBFL::System::Read<Float64>(pStrLoad, _T("FiberLength"));
 
       if (1 < uhpc_version)
       {
-         WBFL::Tools::ReadRequired(pStrLoad, _T("AutogenousShrinkage"), &var); // added in PCI_UHPC version 2
-         AutogenousShrinkage = var.dblVal;
+          // added in PCI_UHPC version 2
+         AutogenousShrinkage = WBFL::System::Read<Float64>(pStrLoad, _T("AutogenousShrinkage"));
       }
 
-      var.vt = VT_BOOL;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("PCTT"), &var);
-      bPCTT = (var.boolVal == VARIANT_TRUE ? true : false);
+      bPCTT = WBFL::System::Read<bool>(pStrLoad, _T("PCTT"));
 
       pStrLoad->EndUnit(); // PCI_UHPC
    }
@@ -759,93 +715,65 @@ HRESULT CConcreteMaterial::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPr
    if (4 < version)
    {
       // added in Version 5
-      if (FAILED(pStrLoad->BeginUnit(_T("UHPC"))))
+      if (!pStrLoad->BeginUnit(_T("UHPC")))
       { 
          // during early development this data block was called FHWA_UHPC
          // if BeginLoad(UHPC) files, try the old name
          pStrLoad->BeginUnit(_T("FHWA_UHPC"));
       }
-      var.vt = VT_R8;
 
-      Float64 uhpc_version;
-      pStrLoad->get_Version(&uhpc_version);
+      Float64 uhpc_version = pStrLoad->GetVersion();
 
       if (1 < uhpc_version)
       {
          // added in version 2
-         WBFL::Tools::ReadRequired(pStrLoad, _T("alpha_u"), &var);
-         alpha_u = var.dblVal;
+         alpha_u = WBFL::System::Read<Float64>(pStrLoad, _T("alpha_u"));
 
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("Experimental_ecu"), &var);
-         bExperimental_ecu = var.boolVal == VARIANT_TRUE ? true : false;
+         bExperimental_ecu = WBFL::System::Read<bool>(pStrLoad, _T("Experimental_ecu"));
          if (bExperimental_ecu)
          {
-            var.vt = VT_R8;
-            WBFL::Tools::ReadRequired(pStrLoad, _T("ecu"), &var);
-            ecu = var.dblVal;
+            ecu = WBFL::System::Read<Float64>(pStrLoad, _T("ecu"));
          }
       }
 
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("ftcri"), &var);
-      ftcri = var.dblVal;
+      ftcri = WBFL::System::Read<Float64>(pStrLoad, _T("ftcri"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("ftcr"), &var);
-      ftcr = var.dblVal;
+      ftcr = WBFL::System::Read<Float64>(pStrLoad, _T("ftcr"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("ftloc"), &var);
-      ftloc = var.dblVal;
+      ftloc = WBFL::System::Read<Float64>(pStrLoad, _T("ftloc"));
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("etloc"), &var);
-      etloc = var.dblVal;
+      etloc = WBFL::System::Read<Float64>(pStrLoad, _T("etloc"));
 
       if (2 < uhpc_version)
       {
          // added in Version 3
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("gamma_u"), &var);
-         gamma_u = var.dblVal;
+         gamma_u = WBFL::System::Read<Float64>(pStrLoad, _T("gamma_u"));
       }
 
-      WBFL::Tools::ReadRequired(pStrLoad, _T("FiberLength"), &var);
-      FiberLength = var.dblVal;
+      FiberLength = WBFL::System::Read<Float64>(pStrLoad, _T("FiberLength"));
 
       pStrLoad->EndUnit(); // UHPC
    }
 
-   var.vt = VT_BOOL;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("BasePropertiesOnInitialValues"),&var);
-   bBasePropertiesOnInitialValues = (var.boolVal == VARIANT_TRUE ? true : false);
+   bBasePropertiesOnInitialValues = WBFL::System::Read<bool>(pStrLoad, _T("BasePropertiesOnInitialValues"));
 
    // ACI
    pStrLoad->BeginUnit(_T("ACI"));
-   Float64 aciVersion;
-   pStrLoad->get_Version(&aciVersion);
-   var.vt = VT_BOOL;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("UserProperties"),&var);
-   bACIUserParameters = (var.boolVal == VARIANT_TRUE ? true : false);
+   Float64 aciVersion = pStrLoad->GetVersion();
+   bACIUserParameters = WBFL::System::Read<bool>(pStrLoad, _T("UserProperties"));
 
-   var.vt = VT_R8;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("A"),&var);
-   A = var.dblVal;
+   A = WBFL::System::Read<Float64>(pStrLoad, _T("A"));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("B"),&var);
-   B = var.dblVal;
+   B = WBFL::System::Read<Float64>(pStrLoad, _T("B"));
 
-   var.vt = VT_I4;
-   WBFL::Tools::ReadRequired(pStrLoad, _T("CureMethod"),&var);
-   CureMethod = (pgsTypes::CureMethod)var.iVal;
+   CureMethod = (pgsTypes::CureMethod)static_cast<Int16>(WBFL::System::Read<Int32>(pStrLoad, _T("CureMethod")));
 
-   WBFL::Tools::ReadRequired(pStrLoad, _T("CementType"),&var);
-   ACI209CementType = (pgsTypes::ACI209CementType)var.iVal;
+   ACI209CementType = (pgsTypes::ACI209CementType)static_cast<Int16>(WBFL::System::Read<Int32>(pStrLoad, _T("CementType")));
 
    if ( 1 < aciVersion )
    {
       // added in ACI version 2
-      var.vt = VT_R8;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("FitAge"),&var);
-      ACIFitAge = var.dblVal;
+      ACIFitAge = WBFL::System::Read<Float64>(pStrLoad, _T("FitAge"));
    }
 
    pStrLoad->EndUnit(); // ACI
@@ -854,32 +782,22 @@ HRESULT CConcreteMaterial::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPr
    if ( 1.0 < version )
    {
       pStrLoad->BeginUnit(_T("CEBFIP"));
-      Float64 cebFipVersion;
-      pStrLoad->get_Version(&cebFipVersion);
+      Float64 cebFipVersion = pStrLoad->GetVersion();
       if ( 1 < cebFipVersion )
       {
-         var.vt = VT_BOOL;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("UserProperties"),&var);
-         bCEBFIPUserParameters = (var.boolVal == VARIANT_TRUE ? true : false);
+         bCEBFIPUserParameters = WBFL::System::Read<bool>(pStrLoad, _T("UserProperties"));
 
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("S"),&var);
-         S = var.dblVal;
+         S = WBFL::System::Read<Float64>(pStrLoad, _T("S"));
 
-         WBFL::Tools::ReadRequired(pStrLoad, _T("BetaSc"),&var);
-         BetaSc = var.dblVal;
+         BetaSc = WBFL::System::Read<Float64>(pStrLoad, _T("BetaSc"));
       }
 
-      var.vt = VT_I4;
-      WBFL::Tools::ReadRequired(pStrLoad, _T("CementType"),&var);
-      CEBFIPCementType = (pgsTypes::CEBFIPCementType)var.iVal;
+      CEBFIPCementType = (pgsTypes::CEBFIPCementType)static_cast<Int16>(WBFL::System::Read<Int32>(pStrLoad, _T("CementType")));
 
       if ( 2 < cebFipVersion )
       {
          // added in CEBFIP version 3
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("FitAge"),&var);
-         CEBFIPFitAge = var.dblVal;
+         CEBFIPFitAge = WBFL::System::Read<Float64>(pStrLoad, _T("FitAge"));
       }
 
       if ( cebFipVersion < 2 )
@@ -897,7 +815,5 @@ HRESULT CConcreteMaterial::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFPr
    }
 
    pStrLoad->EndUnit(); // concrete
-
-   return S_OK;
 }
 

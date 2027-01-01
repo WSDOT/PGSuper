@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\ErectPiersActivity.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\PierData2.h>
@@ -224,90 +224,67 @@ const std::vector<CClosureKey>& CSupportActivityBase::GetClosureKeys(const CBrid
    return m_vClosureKeys;
 }
 
-HRESULT CSupportActivityBase::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CSupportActivityBase::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, GetUnitName());
 
-   try
+   m_bEnabled = WBFL::System::Read<bool>(pStrLoad, _T("Enabled"));
+
+   if ( m_bEnabled )
    {
-      hr = pStrLoad->BeginUnit(GetUnitName());
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("Piers"));
 
-      CComVariant var;
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("Enabled"),&var);
-      m_bEnabled = (var.boolVal == VARIANT_TRUE ? true : false);
-
-      if ( m_bEnabled )
+      IndexType N;
+      N = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+      for ( IndexType i = 0; i < N; i++ )
       {
-         hr = pStrLoad->BeginUnit(_T("Piers"));
-
-         var.vt = VT_INDEX;
-         IndexType N;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-         N = VARIANT2INDEX(var);
-         var.vt = VT_ID;
-         for ( IndexType i = 0; i < N; i++ )
-         {
-            hr = pStrLoad->get_Property(_T("PierID"),&var);
-            m_Piers.insert( VARIANT2ID(var) );
-         }
-
-         hr = pStrLoad->EndUnit();
-
-         hr = pStrLoad->BeginUnit(_T("TempSupports"));
-         var.vt = VT_INDEX;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-         N = VARIANT2INDEX(var);
-         var.vt = VT_ID;
-         for ( IndexType i = 0; i < N; i++ )
-         {
-            hr = pStrLoad->get_Property(_T("TempSupportID"),&var);
-            m_TempSupports.insert(VARIANT2ID(var));
-         }
-
-         hr = pStrLoad->EndUnit();
+         m_Piers.insert( WBFL::System::Read<IDType>(pStrLoad, _T("PierID")) );
       }
 
-      hr = LoadSubclassData(pStrLoad,pProgress);
+      pStrLoad->EndUnit();
 
-      hr = pStrLoad->EndUnit();
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("TempSupports"));
+      N = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+      for ( IndexType i = 0; i < N; i++ )
+      {
+         m_TempSupports.insert(WBFL::System::Read<IDType>(pStrLoad, _T("TempSupportID")));
+      }
+
+      pStrLoad->EndUnit();
    }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   };
 
-   return S_OK;
+   LoadSubclassData(pStrLoad,pProgress);
+
+   pStrLoad->EndUnit();
 }
 
-HRESULT CSupportActivityBase::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CSupportActivityBase::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(GetUnitName(),GetUnitVersion());
-   pStrSave->put_Property(_T("Enabled"),CComVariant(m_bEnabled));
+   pStrSave->Property(_T("Enabled"), m_bEnabled);
 
    if ( m_bEnabled )
    {
       pStrSave->BeginUnit(_T("Piers"),1.0);
       
-      pStrSave->put_Property(_T("Count"),CComVariant(m_Piers.size()));
+      pStrSave->Property(_T("Count"), m_Piers.size());
 
       std::set<PierIDType>::iterator pierIter(m_Piers.begin());
       std::set<PierIDType>::iterator pierIterEnd(m_Piers.end());
       for ( ; pierIter != pierIterEnd; pierIter++ )
       {
-         pStrSave->put_Property(_T("PierID"),CComVariant(*pierIter));
+         pStrSave->Property(_T("PierID"), *pierIter);
       }
       pStrSave->EndUnit();
 
       pStrSave->BeginUnit(_T("TempSupports"),1.0);
-      pStrSave->put_Property(_T("Count"),CComVariant(m_TempSupports.size()));
+      pStrSave->Property(_T("Count"), m_TempSupports.size());
 
       std::set<SupportIDType>::iterator tsIter(m_TempSupports.begin());
       std::set<SupportIDType>::iterator tsIterEnd(m_TempSupports.end());
       for ( ; tsIter != tsIterEnd; tsIter++ )
       {
-         pStrSave->put_Property(_T("TempSupportID"),CComVariant(*tsIter));
+         pStrSave->Property(_T("TempSupportID"), *tsIter);
       }
       pStrSave->EndUnit();
    }
@@ -315,20 +292,16 @@ HRESULT CSupportActivityBase::Save(IStructuredSave* pStrSave,std::shared_ptr<IEA
    SaveSubclassData(pStrSave,pProgress);
 
    pStrSave->EndUnit();
-
-   return S_OK;
 }
 
-HRESULT CSupportActivityBase::LoadSubclassData(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CSupportActivityBase::LoadSubclassData(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    // does nothing by default
-   return S_OK;
 }
 
-HRESULT CSupportActivityBase::SaveSubclassData(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CSupportActivityBase::SaveSubclassData(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    // does nothing by default
-   return S_OK;
 }
 
 void CSupportActivityBase::ClearCaches()
@@ -435,50 +408,31 @@ void CCastClosureJointActivity::MakeAssignment(const CCastClosureJointActivity& 
    MakeCopy(rOther);
 }
 
-HRESULT CCastClosureJointActivity::LoadSubclassData(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CCastClosureJointActivity::LoadSubclassData(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    if ( m_bEnabled )
    {
-      CComVariant var;
-      var.vt = VT_R8;
-      HRESULT hr = pStrLoad->get_Property(_T("AgeAtContinuity"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      m_TotalCuringDuration = WBFL::System::Read<Float64>(pStrLoad, _T("AgeAtContinuity"));
 
-      m_TotalCuringDuration = var.dblVal;
-
-      Float64 version;
-      pStrLoad->get_Version(&version);
+      Float64 version = pStrLoad->GetVersion();
       if ( 1 < version )
       {
          // added in version
-         var.vt = VT_R8;
-         HRESULT hr = pStrLoad->get_Property(_T("CuringDuration"),&var);
-         if ( FAILED(hr) )
-         {
-            return hr;
-         }
-
-         m_ActiveCuringDuration = var.dblVal;
+         m_ActiveCuringDuration = WBFL::System::Read<Float64>(pStrLoad, _T("CuringDuration"));
       }
       else
       {
          m_ActiveCuringDuration = m_TotalCuringDuration;
       }
    }
-   return S_OK;
 }
 
-HRESULT CCastClosureJointActivity::SaveSubclassData(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CCastClosureJointActivity::SaveSubclassData(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    if ( m_bEnabled )
    {
-      pStrSave->put_Property(_T("AgeAtContinuity"),CComVariant(m_TotalCuringDuration));
-      pStrSave->put_Property(_T("CuringDuration"),CComVariant(m_ActiveCuringDuration));
+      pStrSave->Property(_T("AgeAtContinuity"), m_TotalCuringDuration);
+      pStrSave->Property(_T("CuringDuration"), m_ActiveCuringDuration);
    }
-
-   return S_OK;
 }
 

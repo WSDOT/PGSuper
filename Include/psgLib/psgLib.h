@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
 #include "resource.h"		// main symbols
 
 
@@ -135,17 +136,17 @@ bool PSGLIBFUNC WINAPI psglibMakeSaveableCopy(const psgLibraryManager& libMgr, p
 LibConflictOutcome PSGLIBFUNC WINAPI psglibResolveLibraryEntryConflict(const std::_tstring& strPublisher, const std::_tstring& strConfiguration, const std::_tstring& entryName, const std::_tstring& libName, const std::vector<std::_tstring>& keylists, bool isImported, const std::vector<std::unique_ptr<PGS::Library::DifferenceItem>>& vDifferences, bool bMustRename, std::_tstring* pNewName);
 
 // Adds the library entries of a file to the library. Throws if the file can't be read or an entry can't be added. Nothing is added then.
-void PSGLIBFUNC WINAPI psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::INotificationService& notifications);
+void PSGLIBFUNC WINAPI psglibImportEntries(WBFL::System::IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::INotificationService& notifications);
 
 // Use this function when reading library information from a project file. This function advances
 // the structured load pointer to the beginning of the library information
-HRESULT PSGLIBFUNC pgslibReadProjectDocHeader(LPCTSTR lpszRootNodeName,IStructuredLoad* pLoad);
+void PSGLIBFUNC pgslibReadProjectDocHeader(LPCTSTR lpszRootNodeName,WBFL::System::IStructuredLoad* pLoad);
 
-HRESULT PSGLIBFUNC pgslibReadLibraryDocHeader(IStructuredLoad* pStrLoad,WBFL::EAF::UnitMode* pUnitsMode);
+void PSGLIBFUNC pgslibReadLibraryDocHeader(WBFL::System::IStructuredLoad* pStrLoad,WBFL::EAF::UnitMode* pUnitsMode);
 
 // These throw WBFL::System::XStructuredLoad if the library can't be read
 void PSGLIBFUNC pgslibLoadLibrary(LPCTSTR strFileName,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary=true);
-void PSGLIBFUNC pgslibLoadLibrary(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary=true);
+void PSGLIBFUNC pgslibLoadLibrary(WBFL::System::IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary=true);
 
 /////////////////////////////////////////////////////////////////////////////
 

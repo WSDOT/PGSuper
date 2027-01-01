@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include "resource.h"
 #include <System/Checks.h>
 #include "TxDOTOptionalDesignGirderData.h"
@@ -135,13 +135,11 @@ CTxDOTOptionalDesignGirderData& CTxDOTOptionalDesignGirderData::operator= (const
 //}
 
 //======================== OPERATIONS =======================================
-HRESULT CTxDOTOptionalDesignGirderData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CTxDOTOptionalDesignGirderData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("TxDOTOptionalGirderData"),3.0);
 
-   pStrSave->put_Property(_T("StrandFillType"),         CComVariant(m_StrandFillType));
+   pStrSave->Property(_T("StrandFillType"), m_StrandFillType);
 
    const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
    const auto* pStrand = pPool->FindStrand(m_Grade, m_Type, m_Coating, m_Size);
@@ -155,10 +153,10 @@ HRESULT CTxDOTOptionalDesignGirderData::Save(IStructuredSave* pStrSave,std::shar
       ASSERT(0);
    }
 
-   pStrSave->put_Property(_T("StrandMaterialKey"),         CComVariant(key)); // starting with version 3, key contains a coating bit
+   pStrSave->Property(_T("StrandMaterialKey"), key); // starting with version 3, key contains a coating bit
 
-   pStrSave->put_Property(_T("Fci"), CComVariant(m_Fci));
-   pStrSave->put_Property(_T("Fc"), CComVariant(m_Fc));
+   pStrSave->Property(_T("Fci"), m_Fci);
+   pStrSave->Property(_T("Fc"), m_Fc);
 
    if (m_StrandFillType==sfStandard)
    {
@@ -166,8 +164,8 @@ HRESULT CTxDOTOptionalDesignGirderData::Save(IStructuredSave* pStrSave,std::shar
       // ======================
       pStrSave->BeginUnit(_T("StandardFillData"),1.0);
 
-      pStrSave->put_Property(_T("NumStrands"), CComVariant(m_NumStrands));
-      pStrSave->put_Property(_T("StrandTo"), CComVariant(m_StrandTo));
+      pStrSave->Property(_T("NumStrands"), m_NumStrands);
+      pStrSave->Property(_T("StrandTo"), m_StrandTo);
       pStrSave->EndUnit(); //StandardFillData
    }
    else if (m_StrandFillType==sfHarpedRows)
@@ -177,24 +175,24 @@ HRESULT CTxDOTOptionalDesignGirderData::Save(IStructuredSave* pStrSave,std::shar
       pStrSave->BeginUnit(_T("NonstandardFillData"),2.0);
 
       RowIndexType rowcount = m_StrandRowsAtCL.size();
-      pStrSave->put_Property(_T("StrandRowsAtCLCount"),CComVariant(rowcount));
+      pStrSave->Property(_T("StrandRowsAtCLCount"), rowcount);
       for (StrandRowIterator it = m_StrandRowsAtCL.begin(); it!=m_StrandRowsAtCL.end(); it++)
       {
          pStrSave->BeginUnit(_T("StrandRowAtCL"),1.0);
          const StrandRow& row = *it;
-         pStrSave->put_Property(_T("RowElev"), CComVariant(row.RowElev));
-         pStrSave->put_Property(_T("StrandsInRow"), CComVariant(row.StrandsInRow));
+         pStrSave->Property(_T("RowElev"), row.RowElev);
+         pStrSave->Property(_T("StrandsInRow"), row.StrandsInRow);
          pStrSave->EndUnit();
       }
 
       rowcount = m_StrandRowsAtEnds.size();
-      pStrSave->put_Property(_T("StrandRowsAtEndsCount"),CComVariant(rowcount));
+      pStrSave->Property(_T("StrandRowsAtEndsCount"), rowcount);
       for (StrandRowIterator it = m_StrandRowsAtEnds.begin(); it!=m_StrandRowsAtEnds.end(); it++)
       {
          pStrSave->BeginUnit(_T("StrandRowAtEnds"),1.0);
          const StrandRow& row = *it;
-         pStrSave->put_Property(_T("RowElev"), CComVariant(row.RowElev));
-         pStrSave->put_Property(_T("StrandsInRow"), CComVariant(row.StrandsInRow));
+         pStrSave->Property(_T("RowElev"), row.RowElev);
+         pStrSave->Property(_T("StrandsInRow"), row.StrandsInRow);
          pStrSave->EndUnit();
       }
 
@@ -204,7 +202,7 @@ HRESULT CTxDOTOptionalDesignGirderData::Save(IStructuredSave* pStrSave,std::shar
    {
       pStrSave->BeginUnit(_T("DirectSelectStrandFill"), 1.0);
       pStrSave->BeginUnit(_T("StraightStrands"), 1.0);
-      pStrSave->put_Property(_T("NumStraightFill"), CComVariant( StrandIndexType(m_DirectFilledStraightStrands.size())));
+      pStrSave->Property(_T("NumStraightFill"), StrandIndexType(m_DirectFilledStraightStrands.size()));
       for (CDirectStrandFillCollection::const_iterator its=m_DirectFilledStraightStrands.begin(); its!=m_DirectFilledStraightStrands.end(); its++)
       {
          its->Save(pStrSave);
@@ -213,7 +211,7 @@ HRESULT CTxDOTOptionalDesignGirderData::Save(IStructuredSave* pStrSave,std::shar
 
       pStrSave->BeginUnit(_T("StraightStrandDebonding"),1.0);
       IndexType nDebondInfo = m_DirectFilledStraightDebond.size();
-      pStrSave->put_Property(_T("DebondInfoCount"),CComVariant(nDebondInfo));
+      pStrSave->Property(_T("DebondInfoCount"), nDebondInfo);
       std::vector<CDebondData>::iterator debond_iter;
       for ( debond_iter = m_DirectFilledStraightDebond.begin(); debond_iter != m_DirectFilledStraightDebond.end(); debond_iter++ )
       {
@@ -229,234 +227,169 @@ HRESULT CTxDOTOptionalDesignGirderData::Save(IStructuredSave* pStrSave,std::shar
    }
 
    pStrSave->EndUnit();
-
-   return hr;
 }
 
-HRESULT CTxDOTOptionalDesignGirderData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CTxDOTOptionalDesignGirderData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("TxDOTOptionalGirderData"));
+   Float64 version = pStrLoad->GetVersion();
 
-   CHRException hr;
 
-   try
+   if (version<2.0)
    {
-      hr = pStrLoad->BeginUnit(_T("TxDOTOptionalGirderData"));
-      Float64 version;
-      pStrLoad->get_Version(&version);
+      // old version was either standard or non
+      const auto standardStrandFillValue = WBFL::System::Read<bool>(pStrLoad, _T("StandardStrandFill"));
+      if( standardStrandFillValue )
+      {
+         m_StrandFillType = sfStandard;
+      }
+      else
+      {
+         m_StrandFillType = sfHarpedRows; // assume for now - may need to make direct fill downstream
+      }
+   }
+   else
+   {
+      m_StrandFillType = (StrandFillType)WBFL::System::Read<Int32>(pStrLoad, _T("StrandFillType"));
+   }
 
-      CComVariant var;
+   Int32 key = WBFL::System::Read<Int32>(pStrLoad, _T("StrandMaterialKey"));
+   if ( version < 3 )
+   {
+      // prior to version 3, strand key did not contain a coating type bit.
+      // the assumption was the strand was uncoated. Add the bit for uncoated strand here.
+      WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None);
+   }
 
+   const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
+   const auto* pStrand = pPool->FindStrand(key);
+   if (pStrand!=nullptr)
+   {
+      m_Grade = pStrand->GetGrade();
+      m_Type = pStrand->GetType();
+      m_Size = pStrand->GetSize();
+      m_Coating = pStrand->GetCoating();
+   }
+   else
+   {
+      ASSERT(0); // problemo
+   }
+
+   m_Fci = WBFL::System::Read<Float64>(pStrLoad, _T("Fci"));
+
+   m_Fc = WBFL::System::Read<Float64>(pStrLoad, _T("Fc"));
+
+   if (m_StrandFillType==sfStandard)
+   {
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("StandardFillData"));
+
+      m_NumStrands = static_cast<Int32>(WBFL::System::ReadCount(pStrLoad, _T("NumStrands"), WBFL::System::MaxCount));
+
+      m_StrandTo = WBFL::System::Read<Float64>(pStrLoad, _T("StrandTo"));
+
+      pStrLoad->EndUnit(); // end BridgeInputData
+   }
+   else if (m_StrandFillType==sfHarpedRows)
+   {
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("NonstandardFillData"));
+
+      bool IsVersion1AndStraight = false; // Version 1.0 used rows to define straight strands
+                                          // We will take the easy way out and define identical row tables
       if (version<2.0)
       {
-         // old version was either standard or non
-         var.vt = VT_BOOL;
-         hr = pStrLoad->get_Property(_T("StandardStrandFill"), &var );
-         if( var.boolVal!=VARIANT_FALSE )
+         const auto useDepressedStrandsValue = WBFL::System::Read<bool>(pStrLoad, _T("UseDepressedStrands"));
+         if(!useDepressedStrandsValue)
          {
-            m_StrandFillType = sfStandard;
+            // Old version, and previous assumption about harped strands was incorrect.
+            IsVersion1AndStraight = true;
          }
-         else
-         {
-            m_StrandFillType = sfHarpedRows; // assume for now - may need to make direct fill downstream
-         }
+      }
+
+      Int32 rowcount = static_cast<Int32>(WBFL::System::ReadCount(pStrLoad, _T("StrandRowsAtCLCount"), WBFL::System::MaxCount));
+
+      for (Int32 ir=0; ir<rowcount; ir++)
+      {
+         WBFL::System::BeginRequiredUnit(pStrLoad, _T("StrandRowAtCL"));
+
+         StrandRow row;
+
+         row.RowElev = WBFL::System::Read<Float64>(pStrLoad, _T("RowElev"));
+
+         row.StrandsInRow = WBFL::System::Read<Int32>(pStrLoad, _T("StrandsInRow"));
+
+         m_StrandRowsAtCL.insert(row);
+
+         pStrLoad->EndUnit();
+      }
+
+      rowcount = static_cast<Int32>(WBFL::System::ReadCount(pStrLoad, _T("StrandRowsAtEndsCount"), WBFL::System::MaxCount));
+
+      if (IsVersion1AndStraight)
+      {
+         ATLASSERT(rowcount==0); // old nondepressed had no data
+
+         m_StrandRowsAtEnds = m_StrandRowsAtCL; // rows same at ends and middle - e.g., straight strands
       }
       else
       {
-         var.vt = VT_I4;
-         hr = pStrLoad->get_Property(_T("StrandFillType"), &var );
-         m_StrandFillType = (StrandFillType)var.lVal;
-      }
-
-      var.Clear();
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("StrandMaterialKey"), &var );
-      Int32 key = var.lVal;
-      if ( version < 3 )
-      {
-         // prior to version 3, strand key did not contain a coating type bit.
-         // the assumption was the strand was uncoated. Add the bit for uncoated strand here.
-         WBFL::System::SetFlags(key, +WBFL::Materials::PsStrand::Coating::None);
-      }
-
-      const auto* pPool = WBFL::LRFD::StrandPool::GetInstance();
-      const auto* pStrand = pPool->FindStrand(key);
-      if (pStrand!=nullptr)
-      {
-         m_Grade = pStrand->GetGrade();
-         m_Type = pStrand->GetType();
-         m_Size = pStrand->GetSize();
-         m_Coating = pStrand->GetCoating();
-      }
-      else
-      {
-         ASSERT(0); // problemo
-      }
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Fci"), &var );
-      m_Fci = var.dblVal;
-
-      var.Clear();
-      var.vt = VT_R8;
-      hr = pStrLoad->get_Property(_T("Fc"), &var );
-      m_Fc = var.dblVal;
-
-      if (m_StrandFillType==sfStandard)
-      {
-         hr = pStrLoad->BeginUnit(_T("StandardFillData"));
-
-         var.Clear();
-         var.vt = VT_I4;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("NumStrands"), &var);
-         m_NumStrands = var.lVal;
-
-         var.Clear();
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("StrandTo"), &var );
-         m_StrandTo = var.dblVal;
-
-         hr = pStrLoad->EndUnit(); // end BridgeInputData
-      }
-      else if (m_StrandFillType==sfHarpedRows)
-      {
-         hr = pStrLoad->BeginUnit(_T("NonstandardFillData"));
-
-         bool IsVersion1AndStraight = false; // Version 1.0 used rows to define straight strands
-                                             // We will take the easy way out and define identical row tables
-         if (version<2.0)
-         {
-            var.Clear();
-            var.vt = VT_BOOL;
-            hr = pStrLoad->get_Property(_T("UseDepressedStrands"), &var );
-            if(var.boolVal==VARIANT_FALSE)
-            {
-               // Old version, and previous assumption about harped strands was incorrect.
-               IsVersion1AndStraight = true;
-            }
-         }
-
-         var.Clear();
-         var.vt = VT_I4;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("StrandRowsAtCLCount"), &var);
-         Int32 rowcount = var.lVal;
-
          for (Int32 ir=0; ir<rowcount; ir++)
          {
-            hr = pStrLoad->BeginUnit(_T("StrandRowAtCL"));
+            WBFL::System::BeginRequiredUnit(pStrLoad, _T("StrandRowAtEnds"));
 
             StrandRow row;
 
-            var.Clear();
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("RowElev"), &var );
-            row.RowElev = var.dblVal;
+            row.RowElev = WBFL::System::Read<Float64>(pStrLoad, _T("RowElev"));
 
-            var.Clear();
-            var.vt = VT_I4;
-            hr = pStrLoad->get_Property(_T("StrandsInRow"), &var );
-            row.StrandsInRow = var.lVal;
+            row.StrandsInRow = WBFL::System::Read<Int32>(pStrLoad, _T("StrandsInRow"));
 
-            m_StrandRowsAtCL.insert(row);
+            m_StrandRowsAtEnds.insert(row);
 
-            hr = pStrLoad->EndUnit();
+            pStrLoad->EndUnit();
          }
-
-         var.Clear();
-         var.vt = VT_I4;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("StrandRowsAtEndsCount"), &var);
-         rowcount = var.lVal;
-
-         if (IsVersion1AndStraight)
-         {
-            ATLASSERT(rowcount==0); // old nondepressed had no data
-
-            m_StrandRowsAtEnds = m_StrandRowsAtCL; // rows same at ends and middle - e.g., straight strands
-         }
-         else
-         {
-            for (Int32 ir=0; ir<rowcount; ir++)
-            {
-               hr = pStrLoad->BeginUnit(_T("StrandRowAtEnds"));
-
-               StrandRow row;
-
-               var.Clear();
-               var.vt = VT_R8;
-               hr = pStrLoad->get_Property(_T("RowElev"), &var );
-               row.RowElev = var.dblVal;
-
-               var.Clear();
-               var.vt = VT_I4;
-               hr = pStrLoad->get_Property(_T("StrandsInRow"), &var );
-               row.StrandsInRow = var.lVal;
-
-               m_StrandRowsAtEnds.insert(row);
-
-               hr = pStrLoad->EndUnit();
-            }
-         }
-
-         hr = pStrLoad->EndUnit(); // NonstandardFillData
-
-      }
-      else if (m_StrandFillType==sfDirectFill)
-      {
-         hr = pStrLoad->BeginUnit(_T("DirectSelectStrandFill"));
-         if (FAILED(hr))
-         {
-            ATLASSERT(false);
-            return hr;
-         }
-
-         m_DirectFilledStraightStrands.clear();
-
-         pStrLoad->BeginUnit(_T("StraightStrands"));
-         var.Clear();
-         var.vt = VT_UI2;
-         WBFL::Tools::ReadRequiredCount(pStrLoad, _T("NumStraightFill"), &var);
-         StrandIndexType nums = var.uiVal;
-         for (StrandIndexType is=0; is<nums; is++)
-         {
-            CDirectStrandFillInfo fi;
-            WBFL::Tools::ThrowIfLoadFailed(fi.Load(pStrLoad));
-            m_DirectFilledStraightStrands.AddFill(fi);
-         }
-         pStrLoad->EndUnit();  
-
-         // debond
-         m_DirectFilledStraightDebond.clear();
-         pStrLoad->BeginUnit(_T("StraightStrandDebonding"));
-         long nDebondInfo;
-         var.Clear();
-         var.vt = VT_I4;
-         WBFL::Tools::ReadRequiredCount(pStrLoad, _T("DebondInfoCount"), &var);
-         nDebondInfo = var.lVal;
-
-         int i = 0;
-         for ( i = 0; i < nDebondInfo; i++ )
-         {
-            CDebondData debond_info;
-            WBFL::Tools::ThrowIfLoadFailed(debond_info.Load(pStrLoad,pProgress));
-            m_DirectFilledStraightDebond.push_back(debond_info);
-         }
-
-         pStrLoad->EndUnit(); // StraightStrandDebonding
-         pStrLoad->EndUnit();  // DirectSelectStrandFill
-      }
-      else
-      {
-         ATLASSERT(false);
       }
 
-      hr = pStrLoad->EndUnit(); // TxDOTOptionalGirderData
+      pStrLoad->EndUnit(); // NonstandardFillData
+
    }
-   catch (HRESULT)
+   else if (m_StrandFillType==sfDirectFill)
+   {
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("DirectSelectStrandFill"));
+
+      m_DirectFilledStraightStrands.clear();
+
+      pStrLoad->BeginUnit(_T("StraightStrands"));
+      StrandIndexType nums = static_cast<Uint16>(WBFL::System::ReadCount(pStrLoad, _T("NumStraightFill"), WBFL::System::MaxCount));
+      for (StrandIndexType is=0; is<nums; is++)
+      {
+         CDirectStrandFillInfo fi;
+         fi.Load(pStrLoad);
+         m_DirectFilledStraightStrands.AddFill(fi);
+      }
+      pStrLoad->EndUnit();  
+
+      // debond
+      m_DirectFilledStraightDebond.clear();
+      pStrLoad->BeginUnit(_T("StraightStrandDebonding"));
+      long nDebondInfo;
+      nDebondInfo = static_cast<Int32>(WBFL::System::ReadCount(pStrLoad, _T("DebondInfoCount"), WBFL::System::MaxCount));
+
+      int i = 0;
+      for ( i = 0; i < nDebondInfo; i++ )
+      {
+         CDebondData debond_info;
+         debond_info.Load(pStrLoad,pProgress);
+         m_DirectFilledStraightDebond.push_back(debond_info);
+      }
+
+      pStrLoad->EndUnit(); // StraightStrandDebonding
+      pStrLoad->EndUnit();  // DirectSelectStrandFill
+   }
+   else
    {
       ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
+
+   pStrLoad->EndUnit(); // TxDOTOptionalGirderData
 
    // One last step - clear out any strand data from fill methods not used
    if (m_StrandFillType != sfStandard)
@@ -476,8 +409,6 @@ HRESULT CTxDOTOptionalDesignGirderData::Load(IStructuredLoad* pStrLoad,std::shar
       m_DirectFilledStraightStrands.clear();
       m_DirectFilledStraightDebond.clear();
    }
-
-   return hr;
 }
 
 

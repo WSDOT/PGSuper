@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include "BridgeDescription.h"
 
 #include <WbflAtlExt.h>
@@ -174,311 +174,261 @@ bool CSpanData::operator!=(const CSpanData& rOther) const
    return !operator==(rOther);
 }
 
-HRESULT CSpanData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CSpanData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("SpanDataDetails"));
 
-   CHRException hr;
+   Float64 version = pStrLoad->GetVersion();
 
-   try
+   if ( !m_pBridgeDesc->UseSameNumberOfGirdersInAllSpans() )
    {
-      CComVariant var;
+      m_nGirders = WBFL::System::ReadCount(pStrLoad, _T("GirderCount"), WBFL::System::MaxCount);
 
-      hr = pStrLoad->BeginUnit(_T("SpanDataDetails"));
+      m_GirderTypes.SetGirderCount(m_nGirders);
+      m_GirderSpacing[0].SetGirderCount(m_nGirders);
+      m_GirderSpacing[1].SetGirderCount(m_nGirders);
+   }
+   else
+   {
+      SetGirderCount( m_pBridgeDesc->GetGirderCount() );
+      m_GirderTypes.SetGirderName(0, m_pBridgeDesc->GetGirderName() );
+   }
 
-      Float64 version;
-      pStrLoad->get_Version(&version);
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("Girders"));
+   m_GirderTypes.Load(pStrLoad,pProgress);
+   pStrLoad->EndUnit();
 
-      if ( !m_pBridgeDesc->UseSameNumberOfGirdersInAllSpans() )
+   if ( 2 <= version )
+   {
+      // added in version 2 of SpanDataDetails data block
+      if ( m_pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBearingLine )
       {
-         var.vt = VT_INDEX;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("GirderCount"), &var);
-         m_nGirders = VARIANT2INDEX(var);
+         m_SlabOffset[pgsTypes::metStart] = WBFL::System::Read<Float64>(pStrLoad, _T("SlabOffsetAtStart"));
 
-         m_GirderTypes.SetGirderCount(m_nGirders);
-         m_GirderSpacing[0].SetGirderCount(m_nGirders);
-         m_GirderSpacing[1].SetGirderCount(m_nGirders);
+         m_SlabOffset[pgsTypes::metEnd] = WBFL::System::Read<Float64>(pStrLoad, _T("SlabOffsetAtEnd"));
+      }
+   }
+
+   if ( m_pBridgeDesc->GetGirderSpacingType() == pgsTypes::sbsGeneral || m_pBridgeDesc->GetGirderSpacingType() == pgsTypes::sbsGeneralAdjacent )
+   {
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderSpacing"));
+
+      Float64 girderSpacingVersion = pStrLoad->GetVersion();
+      
+      bool bUseSameSpacing = false;
+      if (girderSpacingVersion < 2.0 )
+      {
+         // removed in version 2 of GirderSpacing data block
+         bUseSameSpacing = WBFL::System::Read<bool>(pStrLoad, _T("UseSameSpacingAtBothEnds"));
+      }
+
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("StartSpacing"));
+      m_GirderSpacing[pgsTypes::metStart].Load(pStrLoad,pProgress);
+      pStrLoad->EndUnit(); // start spacing
+
+      if ( bUseSameSpacing )
+      {
+         m_GirderSpacing[pgsTypes::metEnd] = m_GirderSpacing[pgsTypes::metStart];
       }
       else
       {
-         SetGirderCount( m_pBridgeDesc->GetGirderCount() );
-         m_GirderTypes.SetGirderName(0, m_pBridgeDesc->GetGirderName() );
+         WBFL::System::BeginRequiredUnit(pStrLoad, _T("EndSpacing"));
+         m_GirderSpacing[pgsTypes::metEnd].Load(pStrLoad,pProgress);
+         pStrLoad->EndUnit(); // end spacing
       }
 
-      hr = pStrLoad->BeginUnit(_T("Girders"));
-      hr = m_GirderTypes.Load(pStrLoad,pProgress);
-      hr = pStrLoad->EndUnit();
-
-      if ( 2 <= version )
+      // NOTE: RAB 7/23/2009
+      // There was a bug in the UI grid the caused bad data to be stored in the spacing grid.
+      // This bad data was saved and has been loaded. If this data is left alone, PGSuper will crash.
+      // The bad data is the last girder index is for one more girder than in the bridge
+      // Fix the bad input now.
+      for (  int i = 0; i < 2; i++ )
       {
-         // added in version 2 of SpanDataDetails data block
-         if ( m_pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBearingLine )
+         pgsTypes::MemberEndType endType = pgsTypes::MemberEndType(i);
+         GroupIndexType nGroups = m_GirderSpacing[endType].GetSpacingGroupCount();
+         if ( 0 < nGroups && m_nGirders <= m_GirderSpacing[endType].m_SpacingGroups[nGroups-1].second )
          {
-            var.vt = VT_R8;
-            WBFL::Tools::ReadRequired(pStrLoad, _T("SlabOffsetAtStart"),&var);
-            m_SlabOffset[pgsTypes::metStart] = var.dblVal;
+            // there is bad data
 
-            WBFL::Tools::ReadRequired(pStrLoad, _T("SlabOffsetAtEnd"),&var);
-            m_SlabOffset[pgsTypes::metEnd] = var.dblVal;
-         }
-      }
-
-      if ( m_pBridgeDesc->GetGirderSpacingType() == pgsTypes::sbsGeneral || m_pBridgeDesc->GetGirderSpacingType() == pgsTypes::sbsGeneralAdjacent )
-      {
-         hr = pStrLoad->BeginUnit(_T("GirderSpacing"));
-
-         Float64 girderSpacingVersion;
-         pStrLoad->get_Version(&girderSpacingVersion);
-         
-         bool bUseSameSpacing = false;
-         if (girderSpacingVersion < 2.0 )
-         {
-            // removed in version 2 of GirderSpacing data block
-            var.vt = VT_BOOL;
-            hr = pStrLoad->get_Property(_T("UseSameSpacingAtBothEnds"),&var);
-            bUseSameSpacing = (var.boolVal == VARIANT_TRUE ? true : false);
-         }
-
-         hr = pStrLoad->BeginUnit(_T("StartSpacing"));
-         hr = m_GirderSpacing[pgsTypes::metStart].Load(pStrLoad,pProgress);
-         hr = pStrLoad->EndUnit(); // start spacing
-
-         if ( bUseSameSpacing )
-         {
-            m_GirderSpacing[pgsTypes::metEnd] = m_GirderSpacing[pgsTypes::metStart];
-         }
-         else
-         {
-            hr = pStrLoad->BeginUnit(_T("EndSpacing"));
-            hr = m_GirderSpacing[pgsTypes::metEnd].Load(pStrLoad,pProgress);
-            hr = pStrLoad->EndUnit(); // end spacing
-         }
-
-         // NOTE: RAB 7/23/2009
-         // There was a bug in the UI grid the caused bad data to be stored in the spacing grid.
-         // This bad data was saved and has been loaded. If this data is left alone, PGSuper will crash.
-         // The bad data is the last girder index is for one more girder than in the bridge
-         // Fix the bad input now.
-         for (  int i = 0; i < 2; i++ )
-         {
-            pgsTypes::MemberEndType endType = pgsTypes::MemberEndType(i);
-            GroupIndexType nGroups = m_GirderSpacing[endType].GetSpacingGroupCount();
-            if ( 0 < nGroups && m_nGirders <= m_GirderSpacing[endType].m_SpacingGroups[nGroups-1].second )
+            // fixed the last girder index and remove extra groups
+            std::vector<CGirderSpacingData::SpacingGroup>::iterator iter(m_GirderSpacing[endType].m_SpacingGroups.begin());
+            std::vector<CGirderSpacingData::SpacingGroup>::iterator end(m_GirderSpacing[endType].m_SpacingGroups.end());
+            for ( ; iter != end; iter++ )
             {
-               // there is bad data
-
-               // fixed the last girder index and remove extra groups
-               std::vector<CGirderSpacingData::SpacingGroup>::iterator iter(m_GirderSpacing[endType].m_SpacingGroups.begin());
-               std::vector<CGirderSpacingData::SpacingGroup>::iterator end(m_GirderSpacing[endType].m_SpacingGroups.end());
-               for ( ; iter != end; iter++ )
+               CGirderSpacingData::SpacingGroup group = *iter;
+               if ( m_nGirders <= group.second )
                {
-                  CGirderSpacingData::SpacingGroup group = *iter;
-                  if ( m_nGirders <= group.second )
-                  {
-                     // found what should be the last group
-                     break;
-                  }
+                  // found what should be the last group
+                  break;
                }
-
-               // fix last girder index
-               iter->second = m_nGirders-1; 
-
-               // remove any extra groups
-               iter++;
-               m_GirderSpacing[endType].m_SpacingGroups.erase(iter,end);
-
-               // remove extra girder spacing data
-               std::vector<Float64>::iterator spacing_begin = m_GirderSpacing[endType].m_GirderSpacing.begin() + m_nGirders - 1;
-               std::vector<Float64>::iterator spacing_end   = m_GirderSpacing[endType].m_GirderSpacing.end();
-               m_GirderSpacing[endType].m_GirderSpacing.erase( spacing_begin, spacing_end );
             }
+
+            // fix last girder index
+            iter->second = m_nGirders-1; 
+
+            // remove any extra groups
+            iter++;
+            m_GirderSpacing[endType].m_SpacingGroups.erase(iter,end);
+
+            // remove extra girder spacing data
+            std::vector<Float64>::iterator spacing_begin = m_GirderSpacing[endType].m_GirderSpacing.begin() + m_nGirders - 1;
+            std::vector<Float64>::iterator spacing_end   = m_GirderSpacing[endType].m_GirderSpacing.end();
+            m_GirderSpacing[endType].m_GirderSpacing.erase( spacing_begin, spacing_end );
+         }
+      }
+
+      pStrLoad->EndUnit(); // girder spacing
+   }
+   else
+   {
+      m_GirderSpacing[pgsTypes::metStart].SetGirderSpacing(0,m_pBridgeDesc->GetGirderSpacing());
+      m_GirderSpacing[pgsTypes::metStart].SetMeasurementLocation(m_pBridgeDesc->GetMeasurementLocation());
+      m_GirderSpacing[pgsTypes::metStart].SetMeasurementType(m_pBridgeDesc->GetMeasurementType());
+
+      m_GirderSpacing[pgsTypes::metEnd].SetGirderSpacing(0,m_pBridgeDesc->GetGirderSpacing());
+      m_GirderSpacing[pgsTypes::metEnd].SetMeasurementLocation(m_pBridgeDesc->GetMeasurementLocation());
+      m_GirderSpacing[pgsTypes::metEnd].SetMeasurementType(m_pBridgeDesc->GetMeasurementType());
+   }
+
+   if ( m_pBridgeDesc->GetDistributionFactorMethod() == pgsTypes::DirectlyInput )
+   {
+      pStrLoad->BeginUnit(_T("LLDF"));
+      Float64 lldf_version = pStrLoad->GetVersion();
+
+      if ( lldf_version < 3 )
+      {
+         // have to convert old data
+         Float64 gPM[2][2];
+         Float64 gNM[2][2];
+         Float64  gV[2][2];
+
+         if ( lldf_version < 2 )
+         {
+
+            const auto gPM_InteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Interior"));
+            gPM[0][pgsTypes::Interior] = gPM_InteriorValue;
+            gPM[1][pgsTypes::Interior] = gPM_InteriorValue;
+
+            const auto gPM_ExteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Exterior"));
+            gPM[0][pgsTypes::Exterior] = gPM_ExteriorValue;
+            gPM[1][pgsTypes::Exterior] = gPM_ExteriorValue;
+
+            const auto gNM_InteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Interior"));
+            gNM[0][pgsTypes::Interior] = gNM_InteriorValue;
+            gNM[1][pgsTypes::Interior] = gNM_InteriorValue;
+
+            const auto gNM_ExteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Exterior"));
+            gNM[0][pgsTypes::Exterior] = gNM_ExteriorValue;
+            gNM[1][pgsTypes::Exterior] = gNM_ExteriorValue;
+
+            const auto gV_InteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Interior"));
+            gV[0][pgsTypes::Interior] = gV_InteriorValue;
+            gV[1][pgsTypes::Interior] = gV_InteriorValue;
+
+            const auto gV_ExteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Exterior"));
+            gV[0][pgsTypes::Exterior] = gV_ExteriorValue;
+            gV[1][pgsTypes::Exterior] = gV_ExteriorValue;
+         }
+         else if ( lldf_version < 3 )
+         {
+
+            gPM[0][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Interior_Strength"));
+
+            gPM[0][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Exterior_Strength"));
+
+            gNM[0][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Interior_Strength"));
+
+            gNM[0][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Exterior_Strength"));
+
+            gV[0][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Interior_Strength"));
+
+            gV[0][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Exterior_Strength"));
+
+            gPM[1][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Interior_Fatigue"));
+
+            gPM[1][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Exterior_Fatigue"));
+
+            gNM[1][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Interior_Fatigue"));
+
+            gNM[1][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Exterior_Fatigue"));
+
+            gV[1][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Interior_Fatigue"));
+
+            gV[1][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Exterior_Fatigue"));
          }
 
-         hr = pStrLoad->EndUnit(); // girder spacing
+         GirderIndexType ngs = GetGirderCount();
+         for (GirderIndexType igs=0; igs<ngs; igs++)
+         {
+            LLDF lldf;
+            if (igs==0 || igs==ngs-1)
+            {
+               lldf.gNM[0] = gNM[0][pgsTypes::Exterior];
+               lldf.gNM[1] = gNM[1][pgsTypes::Exterior];
+               lldf.gPM[0] = gPM[0][pgsTypes::Exterior];
+               lldf.gPM[1] = gPM[1][pgsTypes::Exterior];
+               lldf.gV[0]  = gV[0][pgsTypes::Exterior];
+               lldf.gV[1]  = gV[1][pgsTypes::Exterior];
+            }
+            else
+            {
+               lldf.gNM[0] = gNM[0][pgsTypes::Interior];
+               lldf.gNM[1] = gNM[1][pgsTypes::Interior];
+               lldf.gPM[0] = gPM[0][pgsTypes::Interior];
+               lldf.gPM[1] = gPM[1][pgsTypes::Interior];
+               lldf.gV[0]  = gV[0][pgsTypes::Interior];
+               lldf.gV[1]  = gV[1][pgsTypes::Interior];
+            }
+
+            m_LLDFs.push_back(lldf);
+         }
       }
       else
       {
-         m_GirderSpacing[pgsTypes::metStart].SetGirderSpacing(0,m_pBridgeDesc->GetGirderSpacing());
-         m_GirderSpacing[pgsTypes::metStart].SetMeasurementLocation(m_pBridgeDesc->GetMeasurementLocation());
-         m_GirderSpacing[pgsTypes::metStart].SetMeasurementType(m_pBridgeDesc->GetMeasurementType());
+         // version 3
+         IndexType nGirders = WBFL::System::ReadCount(pStrLoad, _T("nLLDFGirders"), WBFL::System::MaxCount);
 
-         m_GirderSpacing[pgsTypes::metEnd].SetGirderSpacing(0,m_pBridgeDesc->GetGirderSpacing());
-         m_GirderSpacing[pgsTypes::metEnd].SetMeasurementLocation(m_pBridgeDesc->GetMeasurementLocation());
-         m_GirderSpacing[pgsTypes::metEnd].SetMeasurementType(m_pBridgeDesc->GetMeasurementType());
+
+         for (IndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
+         {
+            LLDF lldf;
+
+            WBFL::System::BeginRequiredUnit(pStrLoad, _T("LLDF_Girder"));
+
+            lldf.gPM[0] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Strength"));
+
+            lldf.gNM[0] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Strength"));
+
+            lldf.gV[0] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Strength"));
+
+            lldf.gPM[1] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Fatigue"));
+
+            lldf.gNM[1] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Fatigue"));
+
+            lldf.gV[1] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Fatigue"));
+
+            pStrLoad->EndUnit(); // LLDF_Girder
+
+            m_LLDFs.push_back(lldf);
+         }
       }
 
-      if ( m_pBridgeDesc->GetDistributionFactorMethod() == pgsTypes::DirectlyInput )
-      {
-         pStrLoad->BeginUnit(_T("LLDF"));
-         Float64 lldf_version;
-         pStrLoad->get_Version(&lldf_version);
-
-         if ( lldf_version < 3 )
-         {
-            // have to convert old data
-            Float64 gPM[2][2];
-            Float64 gNM[2][2];
-            Float64  gV[2][2];
-
-            if ( lldf_version < 2 )
-            {
-               var.vt = VT_R8;
-
-               hr = pStrLoad->get_Property(_T("gPM_Interior"),&var);
-               gPM[0][pgsTypes::Interior] = var.dblVal;
-               gPM[1][pgsTypes::Interior] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gPM_Exterior"),&var);
-               gPM[0][pgsTypes::Exterior] = var.dblVal;
-               gPM[1][pgsTypes::Exterior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Interior"),&var);
-               gNM[0][pgsTypes::Interior] = var.dblVal;
-               gNM[1][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Exterior"),&var);
-               gNM[0][pgsTypes::Exterior] = var.dblVal;
-               gNM[1][pgsTypes::Exterior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Interior"), &var);
-               gV[0][pgsTypes::Interior] = var.dblVal;
-               gV[1][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Exterior"), &var);
-               gV[0][pgsTypes::Exterior] = var.dblVal;
-               gV[1][pgsTypes::Exterior] = var.dblVal;
-            }
-            else if ( lldf_version < 3 )
-            {
-               var.vt = VT_R8;
-
-               hr = pStrLoad->get_Property(_T("gPM_Interior_Strength"),&var);
-               gPM[0][pgsTypes::Interior] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gPM_Exterior_Strength"),&var);
-               gPM[0][pgsTypes::Exterior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Interior_Strength"),&var);
-               gNM[0][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Exterior_Strength"),&var);
-               gNM[0][pgsTypes::Exterior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Interior_Strength"), &var);
-               gV[0][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Exterior_Strength"), &var);
-               gV[0][pgsTypes::Exterior] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gPM_Interior_Fatigue"),&var);
-               gPM[1][pgsTypes::Interior] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gPM_Exterior_Fatigue"),&var);
-               gPM[1][pgsTypes::Exterior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Interior_Fatigue"),&var);
-               gNM[1][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Exterior_Fatigue"),&var);
-               gNM[1][pgsTypes::Exterior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Interior_Fatigue"), &var);
-               gV[1][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Exterior_Fatigue"), &var);
-               gV[1][pgsTypes::Exterior] = var.dblVal;
-            }
-
-            GirderIndexType ngs = GetGirderCount();
-            for (GirderIndexType igs=0; igs<ngs; igs++)
-            {
-               LLDF lldf;
-               if (igs==0 || igs==ngs-1)
-               {
-                  lldf.gNM[0] = gNM[0][pgsTypes::Exterior];
-                  lldf.gNM[1] = gNM[1][pgsTypes::Exterior];
-                  lldf.gPM[0] = gPM[0][pgsTypes::Exterior];
-                  lldf.gPM[1] = gPM[1][pgsTypes::Exterior];
-                  lldf.gV[0]  = gV[0][pgsTypes::Exterior];
-                  lldf.gV[1]  = gV[1][pgsTypes::Exterior];
-               }
-               else
-               {
-                  lldf.gNM[0] = gNM[0][pgsTypes::Interior];
-                  lldf.gNM[1] = gNM[1][pgsTypes::Interior];
-                  lldf.gPM[0] = gPM[0][pgsTypes::Interior];
-                  lldf.gPM[1] = gPM[1][pgsTypes::Interior];
-                  lldf.gV[0]  = gV[0][pgsTypes::Interior];
-                  lldf.gV[1]  = gV[1][pgsTypes::Interior];
-               }
-
-               m_LLDFs.push_back(lldf);
-            }
-         }
-         else
-         {
-            // version 3
-            var.vt = VT_INDEX;
-            hr = WBFL::Tools::ReadCount(pStrLoad, _T("nLLDFGirders"), &var);
-            IndexType nGirders = VARIANT2INDEX(var);
-
-            var.vt = VT_R8;
-
-            for (IndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
-            {
-               LLDF lldf;
-
-               hr = pStrLoad->BeginUnit(_T("LLDF_Girder"));
-
-               hr = pStrLoad->get_Property(_T("gPM_Strength"),&var);
-               lldf.gPM[0] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gNM_Strength"),&var);
-               lldf.gNM[0] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gV_Strength"),&var);
-               lldf.gV[0] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gPM_Fatigue"),&var);
-               lldf.gPM[1] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gNM_Fatigue"),&var);
-               lldf.gNM[1] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gV_Fatigue"),&var);
-               lldf.gV[1] = var.dblVal;
-
-               pStrLoad->EndUnit(); // LLDF_Girder
-
-               m_LLDFs.push_back(lldf);
-            }
-         }
-
-         pStrLoad->EndUnit(); // LLDF
-      }
-
-      hr = pStrLoad->EndUnit(); // span data details
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      pStrLoad->EndUnit(); // LLDF
    }
 
-   return hr;
+   pStrLoad->EndUnit(); // span data details
 }
 
-HRESULT CSpanData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CSpanData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    ATLASSERT(false); // should never get here
 
-   HRESULT hr = S_OK;
 
    pStrSave->BeginUnit(_T("SpanDataDetails"),2.0);
 
    if ( !m_pBridgeDesc->UseSameNumberOfGirdersInAllSpans() )
    {
-      pStrSave->put_Property(_T("GirderCount"),CComVariant(m_nGirders));
+      pStrSave->Property(_T("GirderCount"), m_nGirders);
    }
 
    pStrSave->BeginUnit(_T("Girders"),1.0);
@@ -489,8 +439,8 @@ HRESULT CSpanData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> 
    // added in version 2 of SpanDataDetails data block
    if ( m_pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBearingLine )
    {
-      pStrSave->put_Property(_T("SlabOffsetAtStart"),CComVariant(m_SlabOffset[pgsTypes::metStart]));
-      pStrSave->put_Property(_T("SlabOffsetAtEnd"),  CComVariant(m_SlabOffset[pgsTypes::metEnd]));
+      pStrSave->Property(_T("SlabOffsetAtStart"), m_SlabOffset[pgsTypes::metStart]);
+      pStrSave->Property(_T("SlabOffsetAtEnd"), m_SlabOffset[pgsTypes::metEnd]);
    }
 
    if ( m_pBridgeDesc->GetGirderSpacingType() == pgsTypes::sbsGeneral || m_pBridgeDesc->GetGirderSpacingType() == pgsTypes::sbsGeneralAdjacent)
@@ -512,19 +462,19 @@ HRESULT CSpanData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> 
    {
       pStrSave->BeginUnit(_T("LLDF"),3.0);
       GirderIndexType ngs = GetGirderCount();
-      pStrSave->put_Property(_T("nLLDFGirders"),CComVariant(ngs));
+      pStrSave->Property(_T("nLLDFGirders"), ngs);
 
       for (GirderIndexType igs=0; igs<ngs; igs++)
       {
          pStrSave->BeginUnit(_T("LLDF_Girder"),1.0);
          LLDF& lldf = GetLLDF(igs);
 
-         pStrSave->put_Property(_T("gPM_Strength"),CComVariant(lldf.gPM[0]));
-         pStrSave->put_Property(_T("gNM_Strength"),CComVariant(lldf.gNM[0]));
-         pStrSave->put_Property(_T("gV_Strength"), CComVariant(lldf.gV[0]));
-         pStrSave->put_Property(_T("gPM_Fatigue"),CComVariant(lldf.gPM[1]));
-         pStrSave->put_Property(_T("gNM_Fatigue"),CComVariant(lldf.gNM[1]));
-         pStrSave->put_Property(_T("gV_Fatigue"), CComVariant(lldf.gV[1]));
+         pStrSave->Property(_T("gPM_Strength"), lldf.gPM[0]);
+         pStrSave->Property(_T("gNM_Strength"), lldf.gNM[0]);
+         pStrSave->Property(_T("gV_Strength"), lldf.gV[0]);
+         pStrSave->Property(_T("gPM_Fatigue"), lldf.gPM[1]);
+         pStrSave->Property(_T("gNM_Fatigue"), lldf.gNM[1]);
+         pStrSave->Property(_T("gV_Fatigue"), lldf.gV[1]);
          pStrSave->EndUnit(); // LLDF_Girder
       }
 
@@ -532,8 +482,6 @@ HRESULT CSpanData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> 
    }
 
    pStrSave->EndUnit(); // span data details
-
-   return hr;
 }
 
 void CSpanData::MakeCopy(const CSpanData& rOther)

@@ -28,9 +28,8 @@
 //
 
 
-#if !defined INCLUDED_STRDATA_H_
-#include <StrData.h>
-#endif
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 // PROJECT INCLUDES
 //
 #include <Materials/PsStrand.h>
@@ -266,8 +265,8 @@ public:
 
    // GROUP: OPERATIONS
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    // GROUP: ACCESS
    // Get library entry name from our parent

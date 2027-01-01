@@ -22,9 +22,10 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <MathEx.h>
-#include <StrData.h>
 #include <Materials/Rebar.h>
 
 class GirderLibraryEntry;
@@ -93,8 +94,8 @@ public:
    bool operator == (const CLongitudinalRebarData& rOther) const;
    bool operator != (const CLongitudinalRebarData& rOther) const;
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    /// Adds the problems with the rows of bars to the report. Rows without a bar size aren't used, so they aren't checked.
    void Validate(WBFL::System::ValidationReport& report) const;

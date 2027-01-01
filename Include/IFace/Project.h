@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
 #include <WbflTypes.h>
 #include <EAF\EditScope.h>
 #include <functional>
@@ -111,7 +112,6 @@ namespace PGS
 
 struct SlabOffsetCriteria;
 
-interface IStructuredLoad;
 
 // MISCELLANEOUS
 //
@@ -728,7 +728,7 @@ class IImportProjectLibrary
 {
 public:
    // Throws if the file can't be read or an entry can't be added. Nothing is added then.
-   virtual void ImportProjectLibraries(IStructuredLoad* pLoad) = 0;
+   virtual void ImportProjectLibraries(WBFL::System::IStructuredLoad* pLoad) = 0;
 };
 
 /*****************************************************************************

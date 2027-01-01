@@ -21,6 +21,8 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <System\ValidationReport.h>
 #include <PsgLib\GirderSpacing2.h>
@@ -32,7 +34,6 @@
 
 
 #include <MathEx.h>
-#include <StrData.h>
 #include <array>
 
 class CSpanData2;
@@ -74,8 +75,8 @@ public:
    bool operator==(const CPierData2& rOther) const;
    bool operator!=(const CPierData2& rOther) const;
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
    // =================================================================================
    // Methods called by the framework. Don't call these methods directly
@@ -458,13 +459,13 @@ private:
    // safe internal function for getting lldfs in lieue of girder count changes
    LLDF& GetLLDF(GirderIndexType gdrIdx) const;
 
-   bool HasSpacing(VARIANT_BOOL vbIsBoundaryPier) const;
+   bool HasSpacing(bool bIsBoundaryPier) const;
 
    GirderIndexType GetLldfGirderCount() const;
 
    void ValidateBoundaryConditionType();
 
-   HRESULT LoadOldPierData(Float64 version,IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,const std::_tstring& strUnitName);
+   void LoadOldPierData(Float64 version,WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress,const std::_tstring& strUnitName);
 
    friend CBridgeDescription2;
 };

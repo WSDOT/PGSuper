@@ -21,10 +21,11 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include "PrestressLossCriteria.h"
 #include <System\ValidationReport.h>
-#include <StrData.h>
 
 /*****************************************************************************
 CLASS 
@@ -139,8 +140,8 @@ public:
    /// Returns true if the coefficients of this model were fitted for another age
    bool IsStrengthCurveFittedForAnotherAge(Float64 age, PrestressLossCriteria::TimeDependentConcreteModelType model) const;
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
 private:
    void FindFitAges();

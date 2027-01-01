@@ -31,8 +31,9 @@
 #include "CLSID.h"
 
 #include <PsgLib\PsgLib.h>
-#include <WBFLTools\StructuredStorageComAdapter.h>
-#include <WBFLTools\StructuredStorageShim.h>
+#include <System\FileStream.h>
+#include <System\StructuredLoadXml.h>
+#include <System\CheckedRead.h>
 #include <PsgLib\DifferenceItem.h>
 #include <PsgLib\PGSExceptions.h>
 #include "LibraryEntryConflict.h"
@@ -516,13 +517,12 @@ LibConflictOutcome psglibResolveLibraryEntryConflict(const std::_tstring& strPub
    return result;
 }
 
-void psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::INotificationService& notifications)
+void psglibImportEntries(WBFL::System::IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::INotificationService& notifications)
 {
    // Load the library data into a temporary library. Then deal with entry
    // conflict resolution.
    psgLibraryManager temp_manager;
-   CStructuredLoad load( pStrLoad );
-   temp_manager.LoadMe( &load );
+   temp_manager.LoadMe( pStrLoad );
 
    // merge project library into master library and deal with conflicts
    ConflictList the_conflict_list;
@@ -532,82 +532,42 @@ void psglibImportEntries(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WB
    }
 }
 
-HRESULT pgslibReadProjectDocHeader(LPCTSTR lpszRootNodeName,IStructuredLoad* pStrLoad)
+void pgslibReadProjectDocHeader(LPCTSTR lpszRootNodeName,WBFL::System::IStructuredLoad* pStrLoad)
 {
-   HRESULT hr = pStrLoad->BeginUnit(lpszRootNodeName);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   WBFL::System::BeginRequiredUnit(pStrLoad, lpszRootNodeName);
 
-   Float64 ver;
-   pStrLoad->get_Version(&ver);
+   Float64 ver = pStrLoad->GetVersion();
 
    if ( 1.0 < ver )
    {
-      CComVariant var;
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("Version"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      (void)WBFL::System::Read<std::_tstring>(pStrLoad, _T("Version"));
 
-      hr = pStrLoad->BeginUnit(_T("Broker"));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("Broker"));
 
-      hr = pStrLoad->BeginUnit(_T("Agent"));
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("Agent"));
 
-      hr = pStrLoad->get_Property(_T("CLSID"),&var);
-      if ( FAILED(hr) )
-      {
-         return hr;
-      }
+      (void)WBFL::System::Read<std::_tstring>(pStrLoad, _T("CLSID"));
    }
-
-   return S_OK;
 }
 
-HRESULT pgslibReadLibraryDocHeader(IStructuredLoad* pStrLoad,WBFL::EAF::UnitMode* pUnitsMode)
+void pgslibReadLibraryDocHeader(WBFL::System::IStructuredLoad* pStrLoad,WBFL::EAF::UnitMode* pUnitsMode)
 {
-   USES_CONVERSION;
-
    AFX_MANAGE_STATE(AfxGetStaticModuleState());
    CString strAppUnit = AfxGetApp()->m_pszAppName;
    strAppUnit.Trim();
    strAppUnit.Replace(_T(" "),_T(""));
    pStrLoad->BeginUnit(strAppUnit); // it is ok if this fails as not all documents have this unit
 
-   HRESULT hr = pStrLoad->BeginUnit(_T("LIBRARY_EDITOR"));
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("LIBRARY_EDITOR"));
 
-   Float64 ver;
-   pStrLoad->get_Version(&ver);
+   Float64 ver = pStrLoad->GetVersion();
    if (ver!=1.0)
    {
-      return E_FAIL; // bad version
+      THROW_LOAD(BadVersion, pStrLoad);
    }
 
    // editor units
-   CComVariant var;
-   var.vt = VT_BSTR;
-   hr = pStrLoad->get_Property(_T("EDIT_UNITS"),&var);
-   if ( FAILED(hr) )
-   {
-      return hr;
-   }
-
-   std::_tstring str(OLE2T(var.bstrVal));
+   std::_tstring str(WBFL::System::Read<std::_tstring>(pStrLoad, _T("EDIT_UNITS")).c_str());
 
    if (str==_T("US"))
    {
@@ -617,36 +577,34 @@ HRESULT pgslibReadLibraryDocHeader(IStructuredLoad* pStrLoad,WBFL::EAF::UnitMode
    {
       *pUnitsMode = WBFL::EAF::UnitMode::SI;
    }
-
-   return S_OK;
 }
 
 void pgslibLoadLibrary(LPCTSTR strFileName,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary)
 {
-   CComPtr<IStructuredLoad> pStrLoad;
-   WBFL::Tools::ThrowIfLoadFailed(pStrLoad.CoCreateInstance(CLSID_StructuredLoad));
-   WBFL::Tools::ThrowIfLoadFailed(pStrLoad->Open(strFileName));
-   pgslibLoadLibrary(pStrLoad,pLibMgr,pUnitMode, bIsMasterLibrary);
-   WBFL::Tools::ThrowIfLoadFailed(pStrLoad->Close());
+   WBFL::System::FileStream file;
+   if (!file.open(strFileName))
+   {
+      WBFL_THROW(WBFL::System::XStructuredLoad, Unspecified, { { _T("file"), strFileName } });
+   }
+
+   WBFL::System::StructuredLoadXml load;
+   load.BeginLoad(&file);
+   pgslibLoadLibrary(&load,pLibMgr,pUnitMode, bIsMasterLibrary);
+   load.EndLoad();
 }
 
-void pgslibLoadLibrary(IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary)
+void pgslibLoadLibrary(WBFL::System::IStructuredLoad* pStrLoad,psgLibraryManager* pLibMgr,WBFL::EAF::UnitMode* pUnitMode, bool bIsMasterLibrary)
 {
-   CStructuredLoad load(pStrLoad);
-
    // clear out library and load up new
    pLibMgr->ClearAllEntries();
 
    if (bIsMasterLibrary)
    {
-      if (FAILED(pgslibReadLibraryDocHeader(pStrLoad, pUnitMode)))
-      {
-         THROW_LOAD(InvalidFileFormat, (&load));
-      }
+      pgslibReadLibraryDocHeader(pStrLoad, pUnitMode);
    }
 
    // load the library 
-   pLibMgr->LoadMe(&load);
+   pLibMgr->LoadMe(pStrLoad);
 
    if (bIsMasterLibrary)
    {

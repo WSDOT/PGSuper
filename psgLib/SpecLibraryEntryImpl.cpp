@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include "LibraryDisplayUnits.h"
 #include "SpecLibraryEntryImpl.h"
 
@@ -3622,12 +3623,12 @@ bool SpecLibraryEntryImpl::LegacyLoadMe(WBFL::Library::LibraryEntry* pParent, WB
       {
          pLoad->BeginUnit(strLimitState[i].c_str());
 
-         pLoad->Property(_T("DCmin"), &m_RefactoredParameters.m_DCmin[i]);
-         pLoad->Property(_T("DCmax"), &m_RefactoredParameters.m_DCmax[i]);
-         pLoad->Property(_T("DWmin"), &m_RefactoredParameters.m_DWmin[i]);
-         pLoad->Property(_T("DWmax"), &m_RefactoredParameters.m_DWmax[i]);
-         pLoad->Property(_T("LLIMmin"), &m_RefactoredParameters.m_LLIMmin[i]);
-         pLoad->Property(_T("LLIMmax"), &m_RefactoredParameters.m_LLIMmax[i]);
+         m_RefactoredParameters.m_DCmin[i] = WBFL::System::Read<Float64>(pLoad, _T("DCmin"));
+         m_RefactoredParameters.m_DCmax[i] = WBFL::System::Read<Float64>(pLoad, _T("DCmax"));
+         m_RefactoredParameters.m_DWmin[i] = WBFL::System::Read<Float64>(pLoad, _T("DWmin"));
+         m_RefactoredParameters.m_DWmax[i] = WBFL::System::Read<Float64>(pLoad, _T("DWmax"));
+         m_RefactoredParameters.m_LLIMmin[i] = WBFL::System::Read<Float64>(pLoad, _T("LLIMmin"));
+         m_RefactoredParameters.m_LLIMmax[i] = WBFL::System::Read<Float64>(pLoad, _T("LLIMmax"));
 
          pLoad->EndUnit();
 
@@ -3802,11 +3803,8 @@ bool SpecLibraryEntryImpl::LegacyLoadMe(WBFL::Library::LibraryEntry* pParent, WB
          // In those cases the following Property will fail. That's ok. Just move
          // on. If it succeeds, the MaxInterfaceShearConnectorSpacing information is available
          // so read it.
-         // For *this reason the return value from *this pLoad->Property is not check. Everything
-         // is OK if it passes or fails
-         // 
-         // ***** NOTE ***** DO NOT TEST THE RETULT VALUE
-         pLoad->Property(_T("MaxInterfaceShearConnectorSpacing"), &m_InterfaceShearCriteria.MaxInterfaceShearConnectorSpacing);
+         // For this reason the property is optional. If it isn't there, the spacing keeps its value.
+         m_InterfaceShearCriteria.MaxInterfaceShearConnectorSpacing = WBFL::System::ReadOptional<Float64>(pLoad, _T("MaxInterfaceShearConnectorSpacing")).value_or(m_InterfaceShearCriteria.MaxInterfaceShearConnectorSpacing);
       }
       else
       {

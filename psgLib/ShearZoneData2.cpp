@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <PsgLib\ShearZoneData2.h>
 #include <Units\Convert.h>
 #include <LRFD\RebarPool.h>
@@ -99,46 +100,32 @@ bool CShearZoneData2::operator != (const CShearZoneData2& rOther) const
    return !operator==( rOther );
 }
 
-HRESULT CShearZoneData2::Load(WBFL::System::IStructuredLoad* pStrLoad, bool bConvertToShearDataVersion9, 
+void CShearZoneData2::Load(WBFL::System::IStructuredLoad* pStrLoad, bool bConvertToShearDataVersion9, 
                 WBFL::Materials::Rebar::Size confinementBarSize,Uint32 NumConfinementZones, 
                 bool bDoStirrupsEngageDeck)
 {
-   HRESULT hr = S_OK;
-
-   if ( SUCCEEDED(pStrLoad->BeginUnit(_T("ShearZoneData"))) )
+   if ( pStrLoad->BeginUnit(_T("ShearZoneData")) )
    {
       Float64 version = pStrLoad->GetVersion();
       if ( 4.0 < version )
       {
-         return STRLOAD_E_BADVERSION;
+         THROW_LOAD(BadVersion,pStrLoad);
       }
 
       if ( version < 2 )
       {
-         if ( FAILED(pStrLoad->Property(_T("ZoneNum"),&ZoneNum)) )
-         {
-            return STRLOAD_E_INVALIDFORMAT;
-         }
+         WBFL::System::Read(pStrLoad, _T("ZoneNum"), &ZoneNum);
 
          VertBarSize = WBFL::LRFD::RebarPool::ReadOldRebar(pStrLoad, _T("BarSize")).Size;
 
-         if ( FAILED(pStrLoad->Property(_T("BarSpacing"),&BarSpacing)) )
-         {
-            return STRLOAD_E_INVALIDFORMAT;
-         }
+         WBFL::System::Read(pStrLoad, _T("BarSpacing"), &BarSpacing);
 
-         if ( FAILED(pStrLoad->Property(_T("ZoneLength"),&ZoneLength)) )
-         {
-            return STRLOAD_E_INVALIDFORMAT;
-         }
+         WBFL::System::Read(pStrLoad, _T("ZoneLength"), &ZoneLength);
 
          if ( 1.1 <= version )
          {
             Uint32 val;
-            if ( FAILED(pStrLoad->Property(_T("NbrLegs"),&val)) )
-            {
-               return STRLOAD_E_INVALIDFORMAT;
-            }
+            WBFL::System::Read(pStrLoad, _T("NbrLegs"), &val);
 
             nVertBars = (Float64)val;
          }
@@ -152,20 +139,11 @@ HRESULT CShearZoneData2::Load(WBFL::System::IStructuredLoad* pStrLoad, bool bCon
       }
       else if (version < 5)
       {
-         if ( FAILED(pStrLoad->Property(_T("ZoneNum"),&ZoneNum)) )
-         {
-            return STRLOAD_E_INVALIDFORMAT;
-         }
+         WBFL::System::Read(pStrLoad, _T("ZoneNum"), &ZoneNum);
 
-         if ( FAILED(pStrLoad->Property(_T("ZoneLength"),&ZoneLength)) )
-         {
-            return STRLOAD_E_INVALIDFORMAT;
-         }
+         WBFL::System::Read(pStrLoad, _T("ZoneLength"), &ZoneLength);
 
-         if ( FAILED(pStrLoad->Property(_T("BarSpacing"),&BarSpacing)) )
-         {
-            return STRLOAD_E_INVALIDFORMAT;
-         }
+         WBFL::System::Read(pStrLoad, _T("BarSpacing"), &BarSpacing);
 
          if ( version < 3 )
          {
@@ -174,21 +152,12 @@ HRESULT CShearZoneData2::Load(WBFL::System::IStructuredLoad* pStrLoad, bool bCon
          else
          {
             Int32 key;
-            if ( FAILED(pStrLoad->Property(_T("VertBarSize"),&key)) )
-            {
-               return STRLOAD_E_INVALIDFORMAT;
-            }
-            else
-            {
-               VertBarSize = WBFL::Materials::Rebar::Size(key);
-            }
+            WBFL::System::Read(pStrLoad, _T("VertBarSize"), &key);
+            VertBarSize = WBFL::Materials::Rebar::Size(key);
          }
 
          Uint32 val;
-         if ( FAILED(pStrLoad->Property(_T("VertBars"),&val)) )
-         {
-            return STRLOAD_E_INVALIDFORMAT;
-         }
+         WBFL::System::Read(pStrLoad, _T("VertBars"), &val);
 
          nVertBars = (Float64)val;
 
@@ -199,20 +168,11 @@ HRESULT CShearZoneData2::Load(WBFL::System::IStructuredLoad* pStrLoad, bool bCon
          else if (version < 4)
          {
             Int32 key;
-            if ( FAILED(pStrLoad->Property(_T("HorzBarSize"),&key)) )
-            {
-               return STRLOAD_E_INVALIDFORMAT;
-            }
-            else
-            {
-               legacy_HorzBarSize = WBFL::Materials::Rebar::Size(key);
-            }
+            WBFL::System::Read(pStrLoad, _T("HorzBarSize"), &key);
+            legacy_HorzBarSize = WBFL::Materials::Rebar::Size(key);
 
             Uint32 val;
-            if ( FAILED(pStrLoad->Property(_T("HorzBars"),&val)) )
-            {
-               return STRLOAD_E_INVALIDFORMAT;
-            }
+            WBFL::System::Read(pStrLoad, _T("HorzBars"), &val);
 
             nHorzInterfaceBars = (Float64)val;
          }
@@ -222,38 +182,23 @@ HRESULT CShearZoneData2::Load(WBFL::System::IStructuredLoad* pStrLoad, bool bCon
             if (version < 9)
             {
                Uint32 val;
-               if ( FAILED(pStrLoad->Property(_T("HorzInterfaceBars"),&val)) )
-               {
-                  return STRLOAD_E_INVALIDFORMAT;
-               }
+               WBFL::System::Read(pStrLoad, _T("HorzInterfaceBars"), &val);
 
                nHorzInterfaceBars = (Float64)val;
             }
             else
             {
-               if ( FAILED(pStrLoad->Property(_T("HorzInterfaceBars"),&nHorzInterfaceBars)) )
-               {
-                  return STRLOAD_E_INVALIDFORMAT;
-               }
+               WBFL::System::Read(pStrLoad, _T("HorzInterfaceBars"), &nHorzInterfaceBars);
             }
 
 
             Int32 key;
-            if ( FAILED(pStrLoad->Property(_T("ConfinementBarSize"),&key)) )
-            {
-               return STRLOAD_E_INVALIDFORMAT;
-            }
-            else
-            {
-               ConfinementBarSize = WBFL::Materials::Rebar::Size(key);
-            }
+            WBFL::System::Read(pStrLoad, _T("ConfinementBarSize"), &key);
+            ConfinementBarSize = WBFL::Materials::Rebar::Size(key);
          }
       }
 
-      if ( FAILED(pStrLoad->EndUnit()) )
-      {
-         return STRLOAD_E_INVALIDFORMAT;
-      }
+      pStrLoad->EndUnit();
 
       // Convert old data if need be
       if (bConvertToShearDataVersion9)
@@ -276,17 +221,12 @@ HRESULT CShearZoneData2::Load(WBFL::System::IStructuredLoad* pStrLoad, bool bCon
    }
    else
    {
-      return E_FAIL;
+      THROW_LOAD(InvalidFileFormat,pStrLoad);
    }
-
-
-   return hr;
 }
 
-HRESULT CShearZoneData2::Save(WBFL::System::IStructuredSave* pStrSave)
+void CShearZoneData2::Save(WBFL::System::IStructuredSave* pStrSave)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("ShearZoneData"),4.0);
    pStrSave->Property(_T("ZoneNum"),    ZoneNum );
    pStrSave->Property(_T("ZoneLength"), ZoneLength );
@@ -296,6 +236,4 @@ HRESULT CShearZoneData2::Save(WBFL::System::IStructuredSave* pStrSave)
    pStrSave->Property(_T("HorzInterfaceBars"),   nHorzInterfaceBars );
    pStrSave->Property(_T("ConfinementBarSize"),(long)ConfinementBarSize );
    pStrSave->EndUnit();
-
-   return hr;
 }

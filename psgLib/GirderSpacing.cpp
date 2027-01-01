@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include "GirderSpacing.h"
 #include "BridgeDescription.h"
 #include <WbflAtlExt.h>
@@ -112,125 +112,88 @@ bool CGirderSpacingData::operator != (const CGirderSpacingData& rOther) const
    return !operator==(rOther);
 }
 
-HRESULT CGirderSpacingData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderSpacingData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
+   m_SpacingGroups.clear();
+   m_GirderSpacing.clear();
 
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderSpacing"));
 
-   try
+   Float64 version = pStrLoad->GetVersion();
+
+
+   m_MeasurementLocation = (pgsTypes::MeasurementLocation)(WBFL::System::Read<Int32>(pStrLoad, _T("MeasurementLocation")));
+
+   if ( 1 < m_MeasurementLocation )
    {
-      m_SpacingGroups.clear();
-      m_GirderSpacing.clear();
-
-      hr = pStrLoad->BeginUnit(_T("GirderSpacing"));
-
-      Float64 version;
-      hr = pStrLoad->get_Version(&version);
-
-
-      CComVariant var;
-
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("MeasurementLocation"),&var);
-      m_MeasurementLocation = (pgsTypes::MeasurementLocation)(var.lVal);
-
-      if ( 1 < m_MeasurementLocation )
-      {
-         ATLASSERT(false); // bad data read from file... setting it to a default value
-         m_MeasurementLocation = pgsTypes::AtPierLine;
-      }
-
-      var.vt = VT_I4;
-      hr = pStrLoad->get_Property(_T("MeasurementType"),&var);
-      m_MeasurementType = (pgsTypes::MeasurementType)(var.lVal);
-
-      if ( 1 < m_MeasurementType )
-      {
-         ATLASSERT(false); // bad data read from file... setting it to a default value
-         m_MeasurementType = pgsTypes::NormalToItem;
-      }
-
-      if ( 2 <= version )
-      {
-         // added in version 2
-         var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("RefGirder"),&var);
-         m_RefGirderIdx = VARIANT2INDEX(var);
-
-         var.vt = VT_I2;
-         hr = pStrLoad->get_Property(_T("RefGirderOffsetType"),&var);
-         m_RefGirderOffsetType = (pgsTypes::OffsetMeasurementType)(var.iVal);
-
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("RefGirderOffset"),&var);
-         m_RefGirderOffset = var.dblVal;
-      }
-
-      var.vt = VT_INDEX;
-      hr = WBFL::Tools::ReadCount(pStrLoad, _T("SpacingGroupCount"), &var);
-
-      GroupIndexType nGroups = VARIANT2INDEX(var);
-      for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
-      {
-         hr = pStrLoad->BeginUnit(_T("SpacingGroup"));
-
-         Float64 grp_version;
-         hr = pStrLoad->get_Version(&grp_version);
-         ATLASSERT(grp_version == 1);
-
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("Spacing"),&var);
-         Float64 spacing = var.dblVal;
-
-         var.vt = VT_INDEX;
-         hr = pStrLoad->get_Property(_T("FirstGirderIndex"),&var);
-         GirderIndexType firstGdrIdx = VARIANT2INDEX(var);
-
-         hr = pStrLoad->get_Property(_T("LastGirderIndex"),&var);
-         GirderIndexType lastGdrIdx = VARIANT2INDEX(var);
-
-         for ( GirderIndexType gdrIdx = firstGdrIdx; gdrIdx < lastGdrIdx; gdrIdx++ )
-         {
-            m_GirderSpacing.push_back(spacing);
-         }
-         
-         SpacingGroup group(firstGdrIdx,lastGdrIdx);
-         m_SpacingGroups.push_back(group);
-
-
-         hr = pStrLoad->EndUnit();
-      }
-
-      hr = pStrLoad->EndUnit();
+      ATLASSERT(false); // bad data read from file... setting it to a default value
+      m_MeasurementLocation = pgsTypes::AtPierLine;
    }
-   catch (HRESULT)
+
+   m_MeasurementType = (pgsTypes::MeasurementType)(WBFL::System::Read<Int32>(pStrLoad, _T("MeasurementType")));
+
+   if ( 1 < m_MeasurementType )
    {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      ATLASSERT(false); // bad data read from file... setting it to a default value
+      m_MeasurementType = pgsTypes::NormalToItem;
    }
+
+   if ( 2 <= version )
+   {
+      // added in version 2
+      m_RefGirderIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("RefGirder"));
+
+      m_RefGirderOffsetType = (pgsTypes::OffsetMeasurementType)(WBFL::System::Read<Int16>(pStrLoad, _T("RefGirderOffsetType")));
+
+      m_RefGirderOffset = WBFL::System::Read<Float64>(pStrLoad, _T("RefGirderOffset"));
+   }
+
+   GroupIndexType nGroups = WBFL::System::ReadCount(pStrLoad, _T("SpacingGroupCount"), WBFL::System::MaxCount);
+   for ( GroupIndexType grpIdx = 0; grpIdx < nGroups; grpIdx++ )
+   {
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("SpacingGroup"));
+
+      Float64 grp_version = pStrLoad->GetVersion();
+      ATLASSERT(grp_version == 1);
+
+      Float64 spacing = WBFL::System::Read<Float64>(pStrLoad, _T("Spacing"));
+
+      GirderIndexType firstGdrIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("FirstGirderIndex"));
+
+      GirderIndexType lastGdrIdx = WBFL::System::Read<IndexType>(pStrLoad, _T("LastGirderIndex"));
+
+      for ( GirderIndexType gdrIdx = firstGdrIdx; gdrIdx < lastGdrIdx; gdrIdx++ )
+      {
+         m_GirderSpacing.push_back(spacing);
+      }
+      
+      SpacingGroup group(firstGdrIdx,lastGdrIdx);
+      m_SpacingGroups.push_back(group);
+
+
+      pStrLoad->EndUnit();
+   }
+
+   pStrLoad->EndUnit();
 
    PGS_ASSERT_VALID;
-
-   return hr;
 }
 
-HRESULT CGirderSpacingData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderSpacingData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    PGS_ASSERT_VALID;
 
-   HRESULT hr = S_OK;
    pStrSave->BeginUnit(_T("GirderSpacing"),2.0);
 
-   pStrSave->put_Property(_T("MeasurementLocation"),CComVariant((long)m_MeasurementLocation));
-   pStrSave->put_Property(_T("MeasurementType"),CComVariant((long)m_MeasurementType));
+   pStrSave->Property(_T("MeasurementLocation"), (long)m_MeasurementLocation);
+   pStrSave->Property(_T("MeasurementType"), (long)m_MeasurementType);
 
    // added in version 2
-   pStrSave->put_Property(_T("RefGirder"),CComVariant(m_RefGirderIdx));
-   pStrSave->put_Property(_T("RefGirderOffsetType"),CComVariant(m_RefGirderOffsetType));
-   pStrSave->put_Property(_T("RefGirderOffset"),CComVariant(m_RefGirderOffset));
+   pStrSave->Property(_T("RefGirder"), m_RefGirderIdx);
+   pStrSave->Property(_T("RefGirderOffsetType"), m_RefGirderOffsetType);
+   pStrSave->Property(_T("RefGirderOffset"), m_RefGirderOffset);
 
-   pStrSave->put_Property(_T("SpacingGroupCount"),CComVariant((long)m_SpacingGroups.size()));
+   pStrSave->Property(_T("SpacingGroupCount"), (long)m_SpacingGroups.size());
 
    std::vector<SpacingGroup>::iterator iter;
    for ( iter = m_SpacingGroups.begin(); iter != m_SpacingGroups.end(); iter++ )
@@ -239,16 +202,15 @@ HRESULT CGirderSpacingData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFP
 
       pStrSave->BeginUnit(_T("SpacingGroup"),1.0);
 
-      pStrSave->put_Property(_T("Spacing"),CComVariant(m_GirderSpacing[group.first]));
-      pStrSave->put_Property(_T("FirstGirderIndex"),CComVariant(group.first));
-      pStrSave->put_Property(_T("LastGirderIndex"),CComVariant(group.second));
+      pStrSave->Property(_T("Spacing"), m_GirderSpacing[group.first]);
+      pStrSave->Property(_T("FirstGirderIndex"), group.first);
+      pStrSave->Property(_T("LastGirderIndex"), group.second);
 
       pStrSave->EndUnit();
    }
 
 
    pStrSave->EndUnit();
-   return hr;
 }
 
 void CGirderSpacingData::MakeCopy(const CGirderSpacingData& rOther)

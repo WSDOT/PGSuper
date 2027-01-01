@@ -23,7 +23,8 @@
 #pragma once
 
 
-#include <StrData.h>
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "TxDOTOptionalDesignGirderData.h"
 
 class CTxDOTOptionalDesignData;
@@ -215,8 +216,8 @@ public:
    // Resets all number of strand input to zero
    void ResetStrandNoData();
 
-	HRESULT Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
-	HRESULT Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
+	void Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress);
+	void Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress);
 
 private:
    CString m_GirderEntryName;

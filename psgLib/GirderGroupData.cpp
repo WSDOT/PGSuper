@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\GirderGroupData.h>
 #include <PsgLib\BridgeDescription2.h>
 #include <PsgLib\PierData2.h>
@@ -1368,375 +1368,342 @@ Float64 CGirderGroupData::GetLength() const
    return pEndPier->GetStation() - pStartPier->GetStation();
 }
 
-HRESULT CGirderGroupData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderGroupData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CComVariant var;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderGroup"));
 
-   CHRException hr;
-   try
+   Float64 version = pStrLoad->GetVersion();
+
+   m_GroupID = WBFL::System::Read<IDType>(pStrLoad, _T("ID"));
+
+   m_PierIndex[pgsTypes::metStart] = WBFL::System::Read<IndexType>(pStrLoad, _T("StartPier"));
+
+   m_PierIndex[pgsTypes::metEnd] = WBFL::System::Read<IndexType>(pStrLoad, _T("EndPier"));
+
+   UpdatePiers();
+
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("Girders"));
+
+   GirderIndexType nGirders = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+
+   for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
    {
-      hr = pStrLoad->BeginUnit(_T("GirderGroup"));
+      CSplicedGirderData* pGirder = new CSplicedGirderData;
+      pGirder->SetIndex(gdrIdx);
+      pGirder->SetGirderGroup(this);
+      pGirder->Load(pStrLoad,pProgress);
+      m_Girders.push_back(pGirder);
+      ATLASSERT(pGirder->GetID() != INVALID_ID);
+      m_pBridgeDesc->UpdateNextGirderID(pGirder->GetID());
+   }
 
-      Float64 version;
-      pStrLoad->get_Version(&version);
+   pStrLoad->EndUnit(); // Girders
 
-      var.vt = VT_ID;
-      hr = pStrLoad->get_Property(_T("ID"),&var);
-      m_GroupID = VARIANT2ID(var);
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderTypeGroups"));
+   GroupIndexType nGirderTypeGroups = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+   for ( GroupIndexType gdrTypeGroupIdx = 0; gdrTypeGroupIdx < nGirderTypeGroups; gdrTypeGroupIdx++ )
+   {
+      GirderGroup group;
 
-      var.vt = VT_INDEX;
-      hr = pStrLoad->get_Property(_T("StartPier"),&var);
-      m_PierIndex[pgsTypes::metStart] = VARIANT2INDEX(var);
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderTypeGroup"));
+      
+      group.first = WBFL::System::Read<IndexType>(pStrLoad, _T("FirstGirderIndex"));
 
-      hr = pStrLoad->get_Property(_T("EndPier"),&var);
-      m_PierIndex[pgsTypes::metEnd] = VARIANT2INDEX(var);
+      group.second = WBFL::System::Read<IndexType>(pStrLoad, _T("LastGirderIndex"));
 
-      UpdatePiers();
+      m_GirderTypeGroups.push_back(group);
 
-      hr = pStrLoad->BeginUnit(_T("Girders"));
+      pStrLoad->EndUnit(); // GirderTypeGroup
+   }
+   pStrLoad->EndUnit(); // GirderTypeGroups
 
-      var.vt = VT_INDEX;
-      hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-      GirderIndexType nGirders = VARIANT2INDEX(var);
-
-      for ( GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++ )
-      {
-         CSplicedGirderData* pGirder = new CSplicedGirderData;
-         pGirder->SetIndex(gdrIdx);
-         pGirder->SetGirderGroup(this);
-         hr = pGirder->Load(pStrLoad,pProgress);
-         m_Girders.push_back(pGirder);
-         ATLASSERT(pGirder->GetID() != INVALID_ID);
-         m_pBridgeDesc->UpdateNextGirderID(pGirder->GetID());
-      }
-
-      hr = pStrLoad->EndUnit(); // Girders
-
-      hr = pStrLoad->BeginUnit(_T("GirderTypeGroups"));
-      var.vt = VT_INDEX;
-      hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-      GroupIndexType nGirderTypeGroups = VARIANT2INDEX(var);
-      for ( GroupIndexType gdrTypeGroupIdx = 0; gdrTypeGroupIdx < nGirderTypeGroups; gdrTypeGroupIdx++ )
+   if (1 < version && !IsBridgeSpacing(m_pBridgeDesc->GetGirderSpacingType()) && IsTopWidthSpacing(m_pBridgeDesc->GetGirderSpacingType()) )
+   {
+      // added in version
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderTopWidthGroups"));
+      GroupIndexType nGirderTypeGroups = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
+      for (GroupIndexType gdrTypeGroupIdx = 0; gdrTypeGroupIdx < nGirderTypeGroups; gdrTypeGroupIdx++)
       {
          GirderGroup group;
 
-         hr = pStrLoad->BeginUnit(_T("GirderTypeGroup"));
-         
-         hr = pStrLoad->get_Property(_T("FirstGirderIndex"),&var);
-         group.first = VARIANT2INDEX(var);
+         WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderTopWidthGroup"));
 
-         hr = pStrLoad->get_Property(_T("LastGirderIndex"),&var);
-         group.second = VARIANT2INDEX(var);
+         group.first = WBFL::System::Read<IndexType>(pStrLoad, _T("FirstGirderIndex"));
 
-         m_GirderTypeGroups.push_back(group);
+         group.second = WBFL::System::Read<IndexType>(pStrLoad, _T("LastGirderIndex"));
 
-         hr = pStrLoad->EndUnit(); // GirderTypeGroup
+         m_GirderTopWidthGroups.push_back(group);
+
+         pStrLoad->EndUnit(); // GirderTopWidthGroup
       }
-      hr = pStrLoad->EndUnit(); // GirderTypeGroups
-
-      if (1 < version && !IsBridgeSpacing(m_pBridgeDesc->GetGirderSpacingType()) && IsTopWidthSpacing(m_pBridgeDesc->GetGirderSpacingType()) )
+      pStrLoad->EndUnit(); // GirderTopWidthGroups
+   }
+   else
+   {
+      GirderIndexType nGirders = m_Girders.size();
+      for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
       {
-         // added in version
-         hr = pStrLoad->BeginUnit(_T("GirderTopWidthGroups"));
-         var.vt = VT_INDEX;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-         GroupIndexType nGirderTypeGroups = VARIANT2INDEX(var);
-         for (GroupIndexType gdrTypeGroupIdx = 0; gdrTypeGroupIdx < nGirderTypeGroups; gdrTypeGroupIdx++)
+         m_GirderTopWidthGroups.push_back(GirderGroup(gdrIdx,gdrIdx));
+      }
+   }
+
+   if ( ::IsBridgeSpacing(m_pBridgeDesc->GetGirderSpacingType()) )
+   {
+      // If the girder spacing type is a bridge spacing then individual girder spaces aren't loaded by
+      // the CPierData2 objects. The girder spacing objects need to have spacing that is consistent
+      // with the number of girders. Set those values here.
+      Float64 bridgeSpacing = m_pBridgeDesc->GetGirderSpacing();
+      CPierData2* pStartPier = m_pPier[pgsTypes::metStart];
+      CPierData2* pEndPier   = m_pPier[pgsTypes::metEnd];
+      CPierData2* pPier = pStartPier;
+      PierIndexType startPierIdx = pStartPier->GetIndex();
+      PierIndexType endPierIdx   = pEndPier->GetIndex();
+      for ( PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++ )
+      {
+         if ( pPier == pStartPier )
          {
-            GirderGroup group;
-
-            hr = pStrLoad->BeginUnit(_T("GirderTopWidthGroup"));
-
-            hr = pStrLoad->get_Property(_T("FirstGirderIndex"), &var);
-            group.first = VARIANT2INDEX(var);
-
-            hr = pStrLoad->get_Property(_T("LastGirderIndex"), &var);
-            group.second = VARIANT2INDEX(var);
-
-            m_GirderTopWidthGroups.push_back(group);
-
-            hr = pStrLoad->EndUnit(); // GirderTopWidthGroup
+            pPier->GetGirderSpacing(pgsTypes::Ahead)->InitGirderCount(nGirders);
+            pPier->GetGirderSpacing(pgsTypes::Ahead)->SetGirderSpacing(0,bridgeSpacing);
          }
-         hr = pStrLoad->EndUnit(); // GirderTopWidthGroups
-      }
-      else
-      {
-         GirderIndexType nGirders = m_Girders.size();
-         for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
+         else if ( pPier == pEndPier )
          {
-            m_GirderTopWidthGroups.push_back(GirderGroup(gdrIdx,gdrIdx));
+            pPier->GetGirderSpacing(pgsTypes::Back)->InitGirderCount(nGirders);
+            pPier->GetGirderSpacing(pgsTypes::Back)->SetGirderSpacing(0,bridgeSpacing);
          }
-      }
-
-      if ( ::IsBridgeSpacing(m_pBridgeDesc->GetGirderSpacingType()) )
-      {
-         // If the girder spacing type is a bridge spacing then individual girder spaces aren't loaded by
-         // the CPierData2 objects. The girder spacing objects need to have spacing that is consistent
-         // with the number of girders. Set those values here.
-         Float64 bridgeSpacing = m_pBridgeDesc->GetGirderSpacing();
-         CPierData2* pStartPier = m_pPier[pgsTypes::metStart];
-         CPierData2* pEndPier   = m_pPier[pgsTypes::metEnd];
-         CPierData2* pPier = pStartPier;
-         PierIndexType startPierIdx = pStartPier->GetIndex();
-         PierIndexType endPierIdx   = pEndPier->GetIndex();
-         for ( PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++ )
+         else
          {
-            if ( pPier == pStartPier )
-            {
-               pPier->GetGirderSpacing(pgsTypes::Ahead)->InitGirderCount(nGirders);
-               pPier->GetGirderSpacing(pgsTypes::Ahead)->SetGirderSpacing(0,bridgeSpacing);
-            }
-            else if ( pPier == pEndPier )
-            {
-               pPier->GetGirderSpacing(pgsTypes::Back)->InitGirderCount(nGirders);
-               pPier->GetGirderSpacing(pgsTypes::Back)->SetGirderSpacing(0,bridgeSpacing);
-            }
-            else
-            {
-               pPier->GetGirderSpacing(pgsTypes::Ahead)->InitGirderCount(nGirders);
-               pPier->GetGirderSpacing(pgsTypes::Ahead)->SetGirderSpacing(0,bridgeSpacing);
-               pPier->GetGirderSpacing(pgsTypes::Back )->InitGirderCount(nGirders);
-               pPier->GetGirderSpacing(pgsTypes::Back )->SetGirderSpacing(0,bridgeSpacing);
-            }
+            pPier->GetGirderSpacing(pgsTypes::Ahead)->InitGirderCount(nGirders);
+            pPier->GetGirderSpacing(pgsTypes::Ahead)->SetGirderSpacing(0,bridgeSpacing);
+            pPier->GetGirderSpacing(pgsTypes::Back )->InitGirderCount(nGirders);
+            pPier->GetGirderSpacing(pgsTypes::Back )->SetGirderSpacing(0,bridgeSpacing);
+         }
 
-            CSpanData2* pSpan = pPier->GetNextSpan();
-            if ( pSpan )
-            {
-               pPier = pSpan->GetNextPier();
-            }
-            else
-            {
-               ATLASSERT(pPier->GetIndex() == endPierIdx); // if there isn't next span, we better be at the last pier
-            }
+         CSpanData2* pSpan = pPier->GetNextSpan();
+         if ( pSpan )
+         {
+            pPier = pSpan->GetNextPier();
+         }
+         else
+         {
+            ATLASSERT(pPier->GetIndex() == endPierIdx); // if there isn't next span, we better be at the last pier
          }
       }
+   }
 #if defined _DEBUG
-      else
+   else
+   {
+      // Girder spacing was loaded by CPierData2 objects. Make sure the number of girder spaces is consistent
+      // with the number of girders
+      ATLASSERT(m_pPier[pgsTypes::metStart]->GetGirderSpacing(pgsTypes::Ahead)->GetSpacingCount()+1 == m_Girders.size());
+      ATLASSERT(m_pPier[pgsTypes::metEnd  ]->GetGirderSpacing(pgsTypes::Back )->GetSpacingCount()+1 == m_Girders.size());
+
+
+      CPierData2* pStartPier = m_pPier[pgsTypes::metStart];
+      CPierData2* pEndPier   = m_pPier[pgsTypes::metEnd];
+      CPierData2* pPier = pStartPier;
+      PierIndexType startPierIdx = pStartPier->GetIndex();
+      PierIndexType endPierIdx   = pEndPier->GetIndex();
+      for ( PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++ )
       {
-         // Girder spacing was loaded by CPierData2 objects. Make sure the number of girder spaces is consistent
-         // with the number of girders
-         ATLASSERT(m_pPier[pgsTypes::metStart]->GetGirderSpacing(pgsTypes::Ahead)->GetSpacingCount()+1 == m_Girders.size());
-         ATLASSERT(m_pPier[pgsTypes::metEnd  ]->GetGirderSpacing(pgsTypes::Back )->GetSpacingCount()+1 == m_Girders.size());
-
-
-         CPierData2* pStartPier = m_pPier[pgsTypes::metStart];
-         CPierData2* pEndPier   = m_pPier[pgsTypes::metEnd];
-         CPierData2* pPier = pStartPier;
-         PierIndexType startPierIdx = pStartPier->GetIndex();
-         PierIndexType endPierIdx   = pEndPier->GetIndex();
-         for ( PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++ )
+         if ( pPier == pStartPier )
          {
-            if ( pPier == pStartPier )
-            {
-               ATLASSERT(pPier->GetGirderSpacing(pgsTypes::Ahead)->GetSpacingCount()+1 == m_Girders.size());
-            }
-            else if ( pPier == pEndPier )
-            {
-               ATLASSERT(pPier->GetGirderSpacing(pgsTypes::Back)->GetSpacingCount()+1 == m_Girders.size());
-            }
-            else
-            {
-               ATLASSERT(pPier->GetGirderSpacing(pgsTypes::Ahead)->GetSpacingCount()+1 == m_Girders.size());
-               ATLASSERT(pPier->GetGirderSpacing(pgsTypes::Back)->GetSpacingCount()+1 == m_Girders.size());
-            }
+            ATLASSERT(pPier->GetGirderSpacing(pgsTypes::Ahead)->GetSpacingCount()+1 == m_Girders.size());
+         }
+         else if ( pPier == pEndPier )
+         {
+            ATLASSERT(pPier->GetGirderSpacing(pgsTypes::Back)->GetSpacingCount()+1 == m_Girders.size());
+         }
+         else
+         {
+            ATLASSERT(pPier->GetGirderSpacing(pgsTypes::Ahead)->GetSpacingCount()+1 == m_Girders.size());
+            ATLASSERT(pPier->GetGirderSpacing(pgsTypes::Back)->GetSpacingCount()+1 == m_Girders.size());
+         }
 
-            CSpanData2* pSpan = pPier->GetNextSpan();
-            if ( pSpan )
-            {
-               pPier = pSpan->GetNextPier();
-            }
-            else
-            {
-               ATLASSERT(pPier->GetIndex() == endPierIdx); // if there isn't next span, we better be at the last pier
-            }
+         CSpanData2* pSpan = pPier->GetNextSpan();
+         if ( pSpan )
+         {
+            pPier = pSpan->GetNextPier();
+         }
+         else
+         {
+            ATLASSERT(pPier->GetIndex() == endPierIdx); // if there isn't next span, we better be at the last pier
          }
       }
+   }
 #endif
 
-      // Slab Offset
-      // Slab offset removed from girder group data in version 3 of this data block
-      // map the old data into the new locations where slab offsets are stored
-      if (version < 3)
+   // Slab Offset
+   // Slab offset removed from girder group data in version 3 of this data block
+   // map the old data into the new locations where slab offsets are stored
+   if (version < 3)
+   {
+      if (m_pBridgeDesc->GetSlabOffsetType() != pgsTypes::sotBridge)
       {
-         if (m_pBridgeDesc->GetSlabOffsetType() != pgsTypes::sotBridge)
+         WBFL::System::BeginRequiredUnit(pStrLoad, _T("SlabOffset"));
+         if (m_pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBearingLine)
          {
-            hr = pStrLoad->BeginUnit(_T("SlabOffset"));
-            if (m_pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotBearingLine)
+            // Slab offset per pier (one value for all girders)
+            PierIndexType startPierIdx = GetPierIndex(pgsTypes::metStart);
+            PierIndexType endPierIdx = GetPierIndex(pgsTypes::metEnd);
+            for (PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++)
             {
-               // Slab offset per pier (one value for all girders)
-               PierIndexType startPierIdx = GetPierIndex(pgsTypes::metStart);
-               PierIndexType endPierIdx = GetPierIndex(pgsTypes::metEnd);
-               for (PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++)
+               Float64 slabOffset = WBFL::System::Read<Float64>(pStrLoad, _T("SlabOffset"));
+
+               CPierData2* pPier = m_pBridgeDesc->GetPier(pierIdx);
+
+               if (pierIdx == startPierIdx)
                {
-                  var.vt = VT_R8;
-                  hr = pStrLoad->get_Property(_T("SlabOffset"), &var);
-                  Float64 slabOffset = var.dblVal;
+                  pPier->SetSlabOffset(pgsTypes::Ahead, slabOffset);
 
-                  CPierData2* pPier = m_pBridgeDesc->GetPier(pierIdx);
-
-                  if (pierIdx == startPierIdx)
-                  {
-                     pPier->SetSlabOffset(pgsTypes::Ahead, slabOffset);
-
-                     // the old implementation copied the slab offset down to the individual girders... we do the same here
-                     GirderIndexType nGirders = GetGirderCount();
-                     for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
-                     {
-                        CSplicedGirderData* pGirder = GetGirder(gdrIdx);
-                        pGirder->GetSegment(0)->SetSlabOffset(pgsTypes::metStart, slabOffset);
-                     }
-                  }
-                  else if (pierIdx == endPierIdx)
-                  {
-                     pPier->SetSlabOffset(pgsTypes::Back, slabOffset);
-
-                     // the old implementation copied the slab offset down to the individual girders... we do the same here
-                     GirderIndexType nGirders = GetGirderCount();
-                     for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
-                     {
-                        CSplicedGirderData* pGirder = GetGirder(gdrIdx);
-                        SegmentIndexType nSegments = pGirder->GetSegmentCount();
-                        pGirder->GetSegment(nSegments-1)->SetSlabOffset(pgsTypes::metEnd, slabOffset);
-                     }
-                  }
-                  else
-                  {
-                     pPier->SetSlabOffset(slabOffset, slabOffset);
-
-                     // the old implementation copied the slab offset down to the individual girders... we do the same here
-                     // we know all girders in the group have the same number of segments so we will work by segment along
-                     // girder 0 until we find a place that the end of the segment is supported by pPier. Once we find
-                     // that segment, set the slab offset at the appropreate end of that segment in all girders across the group
-                     GirderIndexType nGirders = GetGirderCount();
-                     CSplicedGirderData* pGirder = GetGirder(0); // girder girder 0
-                     SegmentIndexType nSegments = pGirder->GetSegmentCount();
-                     for (SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++) // work our way down the segments in girder 0
-                     {
-                        CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
-                        for (int i = 0; i < 2; i++) // check both ends
-                        {
-                           pgsTypes::MemberEndType end = pgsTypes::MemberEndType(i);
-                           CPierData2* pSupportingPier;
-                           CTemporarySupportData* pTS;
-                           pSegment->GetSupport(end, &pSupportingPier, &pTS);
-                           if (pSupportingPier && pSupportingPier->GetIndex() == pierIdx)
-                           {
-                              // the current end is supported by pPier so set the slab offset for this segment in all girders
-                              for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
-                              {
-                                 GetGirder(gdrIdx)->GetSegment(segIdx)->SetSlabOffset(end, slabOffset);
-                              } // next girder
-                           } // supported by our pier
-                        } // next end
-                     } // next segment
-                  }
-               }
-            }
-            else
-            {
-               ATLASSERT(m_pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotSegment);
-               PierIndexType startPierIdx = GetPierIndex(pgsTypes::metStart);
-               PierIndexType endPierIdx = GetPierIndex(pgsTypes::metEnd);
-               for (PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++)
-               {
-                  hr = pStrLoad->BeginUnit(_T("GirderSlabOffsets"));
-
+                  // the old implementation copied the slab offset down to the individual girders... we do the same here
+                  GirderIndexType nGirders = GetGirderCount();
                   for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
                   {
-                     var.vt = VT_R8;
-                     hr = pStrLoad->get_Property(_T("SlabOffset"), &var);
-                     Float64 slabOffset = var.dblVal;
-
                      CSplicedGirderData* pGirder = GetGirder(gdrIdx);
+                     pGirder->GetSegment(0)->SetSlabOffset(pgsTypes::metStart, slabOffset);
+                  }
+               }
+               else if (pierIdx == endPierIdx)
+               {
+                  pPier->SetSlabOffset(pgsTypes::Back, slabOffset);
 
+                  // the old implementation copied the slab offset down to the individual girders... we do the same here
+                  GirderIndexType nGirders = GetGirderCount();
+                  for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
+                  {
+                     CSplicedGirderData* pGirder = GetGirder(gdrIdx);
                      SegmentIndexType nSegments = pGirder->GetSegmentCount();
-                     for (SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++)
+                     pGirder->GetSegment(nSegments-1)->SetSlabOffset(pgsTypes::metEnd, slabOffset);
+                  }
+               }
+               else
+               {
+                  pPier->SetSlabOffset(slabOffset, slabOffset);
+
+                  // the old implementation copied the slab offset down to the individual girders... we do the same here
+                  // we know all girders in the group have the same number of segments so we will work by segment along
+                  // girder 0 until we find a place that the end of the segment is supported by pPier. Once we find
+                  // that segment, set the slab offset at the appropreate end of that segment in all girders across the group
+                  GirderIndexType nGirders = GetGirderCount();
+                  CSplicedGirderData* pGirder = GetGirder(0); // girder girder 0
+                  SegmentIndexType nSegments = pGirder->GetSegmentCount();
+                  for (SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++) // work our way down the segments in girder 0
+                  {
+                     CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
+                     for (int i = 0; i < 2; i++) // check both ends
                      {
-                        CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
-
-                        if (pierIdx == startPierIdx)
+                        pgsTypes::MemberEndType end = pgsTypes::MemberEndType(i);
+                        CPierData2* pSupportingPier;
+                        CTemporarySupportData* pTS;
+                        pSegment->GetSupport(end, &pSupportingPier, &pTS);
+                        if (pSupportingPier && pSupportingPier->GetIndex() == pierIdx)
                         {
-                           pSegment->SetSlabOffset(pgsTypes::metStart, slabOffset);
-
-                           if (gdrIdx == 0)
+                           // the current end is supported by pPier so set the slab offset for this segment in all girders
+                           for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
                            {
-                              CPierData2* pSupportingPier;
-                              CTemporarySupportData* pTS;
-                              pSegment->GetSupport(pgsTypes::metStart, &pSupportingPier, &pTS);
-                              if (pSupportingPier && pSupportingPier->GetIndex() == pierIdx)
-                              {
-                                 pSupportingPier->SetSlabOffset(pgsTypes::Ahead, slabOffset);
-                              }
+                              GetGirder(gdrIdx)->GetSegment(segIdx)->SetSlabOffset(end, slabOffset);
+                           } // next girder
+                        } // supported by our pier
+                     } // next end
+                  } // next segment
+               }
+            }
+         }
+         else
+         {
+            ATLASSERT(m_pBridgeDesc->GetSlabOffsetType() == pgsTypes::sotSegment);
+            PierIndexType startPierIdx = GetPierIndex(pgsTypes::metStart);
+            PierIndexType endPierIdx = GetPierIndex(pgsTypes::metEnd);
+            for (PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++)
+            {
+               WBFL::System::BeginRequiredUnit(pStrLoad, _T("GirderSlabOffsets"));
+
+               for (GirderIndexType gdrIdx = 0; gdrIdx < nGirders; gdrIdx++)
+               {
+                  Float64 slabOffset = WBFL::System::Read<Float64>(pStrLoad, _T("SlabOffset"));
+
+                  CSplicedGirderData* pGirder = GetGirder(gdrIdx);
+
+                  SegmentIndexType nSegments = pGirder->GetSegmentCount();
+                  for (SegmentIndexType segIdx = 0; segIdx < nSegments; segIdx++)
+                  {
+                     CPrecastSegmentData* pSegment = pGirder->GetSegment(segIdx);
+
+                     if (pierIdx == startPierIdx)
+                     {
+                        pSegment->SetSlabOffset(pgsTypes::metStart, slabOffset);
+
+                        if (gdrIdx == 0)
+                        {
+                           CPierData2* pSupportingPier;
+                           CTemporarySupportData* pTS;
+                           pSegment->GetSupport(pgsTypes::metStart, &pSupportingPier, &pTS);
+                           if (pSupportingPier && pSupportingPier->GetIndex() == pierIdx)
+                           {
+                              pSupportingPier->SetSlabOffset(pgsTypes::Ahead, slabOffset);
                            }
                         }
-                        else if (pierIdx == endPierIdx)
-                        {
-                           pSegment->SetSlabOffset(pgsTypes::metEnd, slabOffset);
+                     }
+                     else if (pierIdx == endPierIdx)
+                     {
+                        pSegment->SetSlabOffset(pgsTypes::metEnd, slabOffset);
 
-                           if (gdrIdx == 0)
+                        if (gdrIdx == 0)
+                        {
+                           CPierData2* pSupportingPier;
+                           CTemporarySupportData* pTS;
+                           pSegment->GetSupport(pgsTypes::metEnd, &pSupportingPier, &pTS);
+                           if (pSupportingPier && pSupportingPier->GetIndex() == pierIdx)
                            {
-                              CPierData2* pSupportingPier;
-                              CTemporarySupportData* pTS;
-                              pSegment->GetSupport(pgsTypes::metEnd, &pSupportingPier, &pTS);
-                              if (pSupportingPier && pSupportingPier->GetIndex() == pierIdx)
-                              {
-                                 pSupportingPier->SetSlabOffset(pgsTypes::Back, slabOffset);
-                              }
+                              pSupportingPier->SetSlabOffset(pgsTypes::Back, slabOffset);
                            }
                         }
-                        else
-                        {
-                           pSegment->SetSlabOffset(slabOffset, slabOffset);
+                     }
+                     else
+                     {
+                        pSegment->SetSlabOffset(slabOffset, slabOffset);
 
-                           if (gdrIdx == 0)
+                        if (gdrIdx == 0)
+                        {
+                           for (int i = 0; i < 2; i++)
                            {
-                              for (int i = 0; i < 2; i++)
+                              pgsTypes::MemberEndType end = (pgsTypes::MemberEndType)i;
+                              CPierData2* pSupportingPier;
+                              CTemporarySupportData* pTS;
+                              pSegment->GetSupport(end, &pSupportingPier, &pTS);
+                              if (pSupportingPier && pSupportingPier->GetIndex() == pierIdx)
                               {
-                                 pgsTypes::MemberEndType end = (pgsTypes::MemberEndType)i;
-                                 CPierData2* pSupportingPier;
-                                 CTemporarySupportData* pTS;
-                                 pSegment->GetSupport(end, &pSupportingPier, &pTS);
-                                 if (pSupportingPier && pSupportingPier->GetIndex() == pierIdx)
-                                 {
-                                    pSupportingPier->SetSlabOffset((pgsTypes::PierFaceType)end, slabOffset); // NOTE: metStart = Ahead and metEnd = Back
-                                 }
+                                 pSupportingPier->SetSlabOffset((pgsTypes::PierFaceType)end, slabOffset); // NOTE: metStart = Ahead and metEnd = Back
                               }
                            }
                         }
                      }
                   }
-
-                  hr = pStrLoad->EndUnit();
                }
-            }
-            hr = pStrLoad->EndUnit(); // SlabOffset
-         }
-      }
 
-      hr = pStrLoad->EndUnit(); // GirderGroup
+               pStrLoad->EndUnit();
+            }
+         }
+         pStrLoad->EndUnit(); // SlabOffset
+      }
    }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
+
+   pStrLoad->EndUnit(); // GirderGroup
 
    RepairGirderTypeGroups(); // some sequence in editing causes the girder group data to get messed up and the bad data is stored... this methods attempts to fix bad data
-
-   return S_OK;
 }
 
-HRESULT CGirderGroupData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CGirderGroupData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(_T("GirderGroup"),3.0);
 
-   pStrSave->put_Property(_T("ID"), CComVariant(m_GroupID) );
+   pStrSave->Property(_T("ID"), m_GroupID);
 
-   pStrSave->put_Property(_T("StartPier"),CComVariant(GetPierIndex(pgsTypes::metStart)));
-   pStrSave->put_Property(_T("EndPier"),CComVariant(GetPierIndex(pgsTypes::metEnd)));
+   pStrSave->Property(_T("StartPier"), GetPierIndex(pgsTypes::metStart));
+   pStrSave->Property(_T("EndPier"), GetPierIndex(pgsTypes::metEnd));
 
    pStrSave->BeginUnit(_T("Girders"),1.0);
-   pStrSave->put_Property(_T("Count"),CComVariant(m_Girders.size()));
+   pStrSave->Property(_T("Count"), m_Girders.size());
 
    std::vector<CSplicedGirderData*>::iterator gdrIter(m_Girders.begin());
    std::vector<CSplicedGirderData*>::iterator gdrIterEnd(m_Girders.end());
@@ -1748,15 +1715,15 @@ HRESULT CGirderGroupData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFPro
    pStrSave->EndUnit(); // Girders
 
    pStrSave->BeginUnit(_T("GirderTypeGroups"),1.0);
-   pStrSave->put_Property(_T("Count"),CComVariant(m_GirderTypeGroups.size()));
+   pStrSave->Property(_T("Count"), m_GirderTypeGroups.size());
    std::vector<GirderGroup>::iterator grpIter(m_GirderTypeGroups.begin());
    std::vector<GirderGroup>::iterator grpIterEnd(m_GirderTypeGroups.end());
    for ( ; grpIter != grpIterEnd; grpIter++ )
    {
       GirderGroup group = *grpIter;
       pStrSave->BeginUnit(_T("GirderTypeGroup"),1.0);
-      pStrSave->put_Property(_T("FirstGirderIndex"),CComVariant(group.first));
-      pStrSave->put_Property(_T("LastGirderIndex"),CComVariant(group.second));
+      pStrSave->Property(_T("FirstGirderIndex"), group.first);
+      pStrSave->Property(_T("LastGirderIndex"), group.second);
       pStrSave->EndUnit(); // GirderTypeGroup
    }
    pStrSave->EndUnit(); // GirderTypeGroups
@@ -1765,15 +1732,15 @@ HRESULT CGirderGroupData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFPro
    if ( !IsBridgeSpacing(m_pBridgeDesc->GetGirderSpacingType()) && IsTopWidthSpacing(m_pBridgeDesc->GetGirderSpacingType()))
    {
       pStrSave->BeginUnit(_T("GirderTopWidthGroups"), 1.0);
-      pStrSave->put_Property(_T("Count"), CComVariant(m_GirderTopWidthGroups.size()));
+      pStrSave->Property(_T("Count"), m_GirderTopWidthGroups.size());
       std::vector<GirderGroup>::iterator grpIter(m_GirderTopWidthGroups.begin());
       std::vector<GirderGroup>::iterator grpIterEnd(m_GirderTopWidthGroups.end());
       for (; grpIter != grpIterEnd; grpIter++)
       {
          GirderGroup group = *grpIter;
          pStrSave->BeginUnit(_T("GirderTopWidthGroup"), 1.0);
-         pStrSave->put_Property(_T("FirstGirderIndex"), CComVariant(group.first));
-         pStrSave->put_Property(_T("LastGirderIndex"), CComVariant(group.second));
+         pStrSave->Property(_T("FirstGirderIndex"), group.first);
+         pStrSave->Property(_T("LastGirderIndex"), group.second);
          pStrSave->EndUnit(); // GirderTopWidthGroup
       }
       pStrSave->EndUnit(); // GirderTopWidthGroups
@@ -1793,7 +1760,7 @@ HRESULT CGirderGroupData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFPro
    //      for ( PierIndexType pierIdx = startPierIdx; pierIdx <= endPierIdx; pierIdx++, index++ )
    //      {
    //         std::vector<Float64>& vSlabOffset(m_SlabOffsets[index]);
-   //         pStrSave->put_Property(_T("SlabOffset"),CComVariant(vSlabOffset.front()));
+   //         pStrSave->Property(_T("SlabOffset"), vSlabOffset.front());
    //      }
    //   }
    //   else
@@ -1811,7 +1778,7 @@ HRESULT CGirderGroupData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFPro
    //         std::vector<Float64>::iterator end(vSlabOffset.end());
    //         for ( ; iter != end; iter++ )
    //         {
-   //            pStrSave->put_Property(_T("SlabOffset"),CComVariant(*iter));
+   //            pStrSave->Property(_T("SlabOffset"), *iter);
    //         }
 
    //         pStrSave->EndUnit();
@@ -1821,8 +1788,6 @@ HRESULT CGirderGroupData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFPro
    //}
 
    pStrSave->EndUnit(); // GirderGroup
-
-   return S_OK;
 }
 
 void CGirderGroupData::MakeCopy(const CGirderGroupData& rOther,bool bCopyDataOnly)

@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\RailingSystem.h>
 #include <Materials/SimpleConcrete.h>
 
@@ -147,241 +147,170 @@ bool CRailingSystem::operator != (const CRailingSystem& rOther) const
 }
 
 //======================== OPERATIONS =======================================
-HRESULT CRailingSystem::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CRailingSystem::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("RailingSystem"));
+   Float64 version = pStrLoad->GetVersion();
 
-   CHRException hr;
 
-   try
-   {
-      hr = pStrLoad->BeginUnit(_T("RailingSystem"));
-      Float64 version;
-      hr = pStrLoad->get_Version(&version);
+   strExteriorRailing = WBFL::System::Read<std::_tstring>(pStrLoad, _T("ExteriorRailingName"));
 
-      CComVariant var;
+   bUseSidewalk = WBFL::System::Read<bool>(pStrLoad, _T("Sidewalk"));
 
-      var.vt = VT_BSTR;
-      hr = pStrLoad->get_Property(_T("ExteriorRailingName"), &var );
-      strExteriorRailing = OLE2T(var.bstrVal);
-
-      var.Clear();
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("Sidewalk"), &var );
-      bUseSidewalk = var.boolVal == VARIANT_TRUE ? true : false;
-
-      if ( bUseSidewalk )
-      {
-         var.Clear();
-         var.vt = VT_R8;
-         hr = pStrLoad->get_Property(_T("Width"), &var );
-         Width = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("LeftDepth"), &var );
-         LeftDepth = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightDepth"), &var );
-         RightDepth = var.dblVal;
-
-         // added in version 2
-         if (2 <= version)
-         {
-            var.Clear();
-            var.vt = VT_BOOL;
-
-            hr = pStrLoad->get_Property(_T("BarriersOnTopOfSidewalk"),&var);
-            bBarriersOnTopOfSidewalk = (var.boolVal == VARIANT_TRUE ? true : false);
-
-            hr = pStrLoad->get_Property(_T("SidewalkStrucallyContinuous"),&var);
-            bSidewalkStructurallyContinuous = (var.boolVal == VARIANT_TRUE ? true : false);
-         }
-
-         var.Clear();
-         var.vt = VT_BOOL;
-         hr = pStrLoad->get_Property(_T("InteriorRailing"),&var);
-         bUseInteriorRailing = (var.boolVal == VARIANT_TRUE ? true : false);
-
-         if ( bUseInteriorRailing )
-         {
-            var.Clear();
-            var.vt = VT_BSTR;
-            hr = pStrLoad->get_Property(_T("InteriorRailingName"),&var);
-            strInteriorRailing = OLE2T(var.bstrVal);
-         }
-      }
-
-      if ( 3 <= version && version < 5 )
-      {
-         // added in version 3
-         if ( version == 3 )
-         {
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("fc"),&var);
-            Concrete.Fc = var.dblVal;
-
-            var.vt = VT_BOOL;
-            hr = pStrLoad->get_Property(_T("UserEc"),&var);
-            Concrete.bUserEc = (var.boolVal == VARIANT_TRUE ? true : false);
-
-            var.vt = VT_R8;
-            if ( Concrete.bUserEc )
-            {
-               hr = pStrLoad->get_Property(_T("Ec"),&var);
-               Concrete.Ec = var.dblVal;
-            }
-
-            hr = pStrLoad->get_Property(_T("StrengthDensity"),&var);
-            Concrete.StrengthDensity = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("WeightDensity"),&var);
-            Concrete.WeightDensity = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("MaxAggSize"),&var);
-            Concrete.MaxAggregateSize = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("K1"),&var);
-            Concrete.EcK1 = var.dblVal;
-         }
-         else
-         {
-            pStrLoad->BeginUnit(_T("Concrete"));
-
-            var.vt = VT_BSTR;
-            hr = pStrLoad->get_Property(_T("Type"),&var);
-            Concrete.Type = (pgsTypes::ConcreteType)WBFL::LRFD::ConcreteUtil::GetTypeFromTypeName(OLE2T(var.bstrVal));
-
-            var.vt = VT_R8;
-            hr = pStrLoad->get_Property(_T("fc"),&var);
-            Concrete.Fc = var.dblVal;
-
-            var.vt = VT_BOOL;
-            hr = pStrLoad->get_Property(_T("UserEc"),&var);
-            Concrete.bUserEc = (var.boolVal == VARIANT_TRUE ? true : false);
-
-            var.vt = VT_R8;
-            if ( Concrete.bUserEc )
-            {
-               hr = pStrLoad->get_Property(_T("Ec"),&var);
-               Concrete.Ec = var.dblVal;
-            }
-
-            hr = pStrLoad->get_Property(_T("StrengthDensity"),&var);
-            Concrete.StrengthDensity = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("WeightDensity"),&var);
-            Concrete.WeightDensity = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("MaxAggSize"),&var);
-            Concrete.MaxAggregateSize = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("EcK1"),&var);
-            Concrete.EcK1 = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("EcK2"),&var);
-            Concrete.EcK2 = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("CreepK1"),&var);
-            Concrete.CreepK1 = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("CreepK2"),&var);
-            Concrete.CreepK2 = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("ShrinkageK1"),&var);
-            Concrete.ShrinkageK1 = var.dblVal;
-
-            hr = pStrLoad->get_Property(_T("ShrinkageK2"),&var);
-            Concrete.ShrinkageK2 = var.dblVal;
-
-            if ( Concrete.Type != pgsTypes::Normal )
-            {
-               var.vt = VT_BOOL;
-               hr = pStrLoad->get_Property(_T("HasFct"),&var);
-               Concrete.bHasFct = (var.boolVal == VARIANT_TRUE ? true : false);
-
-               if ( Concrete.bHasFct )
-               {
-                  var.vt = VT_R8;
-                  hr = pStrLoad->get_Property(_T("Fct"),&var);
-                  Concrete.Fct = var.dblVal;
-               }
-            }
-
-            pStrLoad->EndUnit();
-         }
-      }
-      else if ( 5 <= version )
-      {
-         // version 5 and later
-         WBFL::Tools::ThrowIfLoadFailed(Concrete.Load(pStrLoad,pProgress));
-      }
-
-      hr = pStrLoad->EndUnit();
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   }
-
-   return hr;
-}
-
-HRESULT CRailingSystem::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
-{
-   HRESULT hr = S_OK;
-
-   pStrSave->BeginUnit(_T("RailingSystem"),5.0);
-
-   pStrSave->put_Property(_T("ExteriorRailingName"),     CComVariant(strExteriorRailing.c_str()));
-   pStrSave->put_Property(_T("Sidewalk"),                CComVariant(bUseSidewalk));
    if ( bUseSidewalk )
    {
-      pStrSave->put_Property(_T("Width"),     CComVariant(Width));
-      pStrSave->put_Property(_T("LeftDepth"), CComVariant(LeftDepth));
-      pStrSave->put_Property(_T("RightDepth"),CComVariant(RightDepth));
+      Width = WBFL::System::Read<Float64>(pStrLoad, _T("Width"));
+
+      LeftDepth = WBFL::System::Read<Float64>(pStrLoad, _T("LeftDepth"));
+
+      RightDepth = WBFL::System::Read<Float64>(pStrLoad, _T("RightDepth"));
 
       // added in version 2
-      pStrSave->put_Property(_T("BarriersOnTopOfSidewalk"),CComVariant(bBarriersOnTopOfSidewalk));
-      pStrSave->put_Property(_T("SidewalkStrucallyContinuous"),CComVariant(bSidewalkStructurallyContinuous));
+      if (2 <= version)
+      {
 
+         bBarriersOnTopOfSidewalk = WBFL::System::Read<bool>(pStrLoad, _T("BarriersOnTopOfSidewalk"));
 
-      pStrSave->put_Property(_T("InteriorRailing"), CComVariant(bUseInteriorRailing));
+         bSidewalkStructurallyContinuous = WBFL::System::Read<bool>(pStrLoad, _T("SidewalkStrucallyContinuous"));
+      }
+
+      bUseInteriorRailing = WBFL::System::Read<bool>(pStrLoad, _T("InteriorRailing"));
+
       if ( bUseInteriorRailing )
       {
-         pStrSave->put_Property(_T("InteriorRailingName"), CComVariant(strInteriorRailing.c_str()));
+         strInteriorRailing = WBFL::System::Read<std::_tstring>(pStrLoad, _T("InteriorRailingName"));
+      }
+   }
+
+   if ( 3 <= version && version < 5 )
+   {
+      // added in version 3
+      if ( version == 3 )
+      {
+         Concrete.Fc = WBFL::System::Read<Float64>(pStrLoad, _T("fc"));
+
+         Concrete.bUserEc = WBFL::System::Read<bool>(pStrLoad, _T("UserEc"));
+
+         if ( Concrete.bUserEc )
+         {
+            Concrete.Ec = WBFL::System::Read<Float64>(pStrLoad, _T("Ec"));
+         }
+
+         Concrete.StrengthDensity = WBFL::System::Read<Float64>(pStrLoad, _T("StrengthDensity"));
+
+         Concrete.WeightDensity = WBFL::System::Read<Float64>(pStrLoad, _T("WeightDensity"));
+
+         Concrete.MaxAggregateSize = WBFL::System::Read<Float64>(pStrLoad, _T("MaxAggSize"));
+
+         Concrete.EcK1 = WBFL::System::Read<Float64>(pStrLoad, _T("K1"));
+      }
+      else
+      {
+         pStrLoad->BeginUnit(_T("Concrete"));
+
+         Concrete.Type = (pgsTypes::ConcreteType)WBFL::LRFD::ConcreteUtil::GetTypeFromTypeName(WBFL::System::Read<std::_tstring>(pStrLoad, _T("Type")).c_str());
+
+         Concrete.Fc = WBFL::System::Read<Float64>(pStrLoad, _T("fc"));
+
+         Concrete.bUserEc = WBFL::System::Read<bool>(pStrLoad, _T("UserEc"));
+
+         if ( Concrete.bUserEc )
+         {
+            Concrete.Ec = WBFL::System::Read<Float64>(pStrLoad, _T("Ec"));
+         }
+
+         Concrete.StrengthDensity = WBFL::System::Read<Float64>(pStrLoad, _T("StrengthDensity"));
+
+         Concrete.WeightDensity = WBFL::System::Read<Float64>(pStrLoad, _T("WeightDensity"));
+
+         Concrete.MaxAggregateSize = WBFL::System::Read<Float64>(pStrLoad, _T("MaxAggSize"));
+
+         Concrete.EcK1 = WBFL::System::Read<Float64>(pStrLoad, _T("EcK1"));
+
+         Concrete.EcK2 = WBFL::System::Read<Float64>(pStrLoad, _T("EcK2"));
+
+         Concrete.CreepK1 = WBFL::System::Read<Float64>(pStrLoad, _T("CreepK1"));
+
+         Concrete.CreepK2 = WBFL::System::Read<Float64>(pStrLoad, _T("CreepK2"));
+
+         Concrete.ShrinkageK1 = WBFL::System::Read<Float64>(pStrLoad, _T("ShrinkageK1"));
+
+         Concrete.ShrinkageK2 = WBFL::System::Read<Float64>(pStrLoad, _T("ShrinkageK2"));
+
+         if ( Concrete.Type != pgsTypes::Normal )
+         {
+            Concrete.bHasFct = WBFL::System::Read<bool>(pStrLoad, _T("HasFct"));
+
+            if ( Concrete.bHasFct )
+            {
+               Concrete.Fct = WBFL::System::Read<Float64>(pStrLoad, _T("Fct"));
+            }
+         }
+
+         pStrLoad->EndUnit();
+      }
+   }
+   else if ( 5 <= version )
+   {
+      // version 5 and later
+      Concrete.Load(pStrLoad,pProgress);
+   }
+
+   pStrLoad->EndUnit();
+}
+
+void CRailingSystem::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+{
+   pStrSave->BeginUnit(_T("RailingSystem"),5.0);
+
+   pStrSave->Property(_T("ExteriorRailingName"), strExteriorRailing.c_str());
+   pStrSave->Property(_T("Sidewalk"), bUseSidewalk);
+   if ( bUseSidewalk )
+   {
+      pStrSave->Property(_T("Width"), Width);
+      pStrSave->Property(_T("LeftDepth"), LeftDepth);
+      pStrSave->Property(_T("RightDepth"), RightDepth);
+
+      // added in version 2
+      pStrSave->Property(_T("BarriersOnTopOfSidewalk"), bBarriersOnTopOfSidewalk);
+      pStrSave->Property(_T("SidewalkStrucallyContinuous"), bSidewalkStructurallyContinuous);
+
+
+      pStrSave->Property(_T("InteriorRailing"), bUseInteriorRailing);
+      if ( bUseInteriorRailing )
+      {
+         pStrSave->Property(_T("InteriorRailingName"), strInteriorRailing.c_str());
       }
    }
 
    // added in version 3, updated version 4, removed version 5, replaced with concrete object
    //pStrSave->BeginUnit(_T("Concrete"),1.0);
-   //   pStrSave->put_Property(_T("Type"),CComVariant( WBFL::LRFD::ConcreteUtil::GetTypeName((WBFL::Materials::ConcreteType)ConcreteType,false).c_str() ));
-   //   pStrSave->put_Property(_T("fc"),CComVariant(fc));
-   //   pStrSave->put_Property(_T("UserEc"),CComVariant(bUserEc));
+   //   pStrSave->Property(_T("Type"), WBFL::LRFD::ConcreteUtil::GetTypeName((WBFL::Materials::ConcreteType)ConcreteType,false).c_str());
+   //   pStrSave->Property(_T("fc"), fc);
+   //   pStrSave->Property(_T("UserEc"), bUserEc);
    //   if ( bUserEc )
-   //      pStrSave->put_Property(_T("Ec"),CComVariant(Ec));
+   //      pStrSave->Property(_T("Ec"), Ec);
 
-   //   pStrSave->put_Property(_T("StrengthDensity"),CComVariant(StrengthDensity));
-   //   pStrSave->put_Property(_T("WeightDensity"),CComVariant(WeightDensity));
-   //   pStrSave->put_Property(_T("MaxAggSize"),CComVariant(MaxAggSize));
-   //   pStrSave->put_Property(_T("EcK1"),CComVariant(EcK1));
-   //   pStrSave->put_Property(_T("EcK2"),CComVariant(EcK2));
-   //   pStrSave->put_Property(_T("CreepK1"),CComVariant(CreepK1));
-   //   pStrSave->put_Property(_T("CreepK2"),CComVariant(CreepK2));
-   //   pStrSave->put_Property(_T("ShrinkageK1"),CComVariant(ShrinkageK1));
-   //   pStrSave->put_Property(_T("ShrinkageK2"),CComVariant(ShrinkageK2));
+   //   pStrSave->Property(_T("StrengthDensity"), StrengthDensity);
+   //   pStrSave->Property(_T("WeightDensity"), WeightDensity);
+   //   pStrSave->Property(_T("MaxAggSize"), MaxAggSize);
+   //   pStrSave->Property(_T("EcK1"), EcK1);
+   //   pStrSave->Property(_T("EcK2"), EcK2);
+   //   pStrSave->Property(_T("CreepK1"), CreepK1);
+   //   pStrSave->Property(_T("CreepK2"), CreepK2);
+   //   pStrSave->Property(_T("ShrinkageK1"), ShrinkageK1);
+   //   pStrSave->Property(_T("ShrinkageK2"), ShrinkageK2);
 
    //   if ( ConcreteType != pgsTypes::Normal )
    //   {
-   //      pStrSave->put_Property(_T("HasFct"),CComVariant(bHasFct));
+   //      pStrSave->Property(_T("HasFct"), bHasFct);
    //      if ( bHasFct )
-   //         pStrSave->put_Property(_T("Fct"),CComVariant(Fct));
+   //         pStrSave->Property(_T("Fct"), Fct);
    //   }
    //pStrSave->EndUnit();
    Concrete.Save(pStrSave,pProgress);
 
    pStrSave->EndUnit();
-
-   return hr;
 }
 //======================== ACCESS     =======================================
 const TrafficBarrierEntry* CRailingSystem::GetExteriorRailing() const

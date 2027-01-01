@@ -21,6 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
+#include <System/CheckedRead.h>
 #include <System/InputRules.h>
 #include <PsgLib\HandlingData.h>
 
@@ -122,88 +123,56 @@ void CHandlingData::Validate(WBFL::System::ValidationReport& report) const
    RequireZeroOrMore(report, TrailingSupportPoint, _T("PGS.Handling.TrailingOverhang"), _T("The trailing overhang"));
 }
 
-HRESULT CHandlingData::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CHandlingData::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("HandlingData"));
 
-   CHRException hr;
+   Float64 version = pStrLoad->GetVersion();
 
-   try
+   if ( 2.0 < version )
    {
-      CComVariant var;
-      var.vt = VT_R8;
+      LeftReleasePoint = WBFL::System::Read<Float64>(pStrLoad, _T("LeftReleasePoint"));
 
-      hr = pStrLoad->BeginUnit(_T("HandlingData"));
-
-      Float64 version;
-      pStrLoad->get_Version(&version);
-
-      if ( 2.0 < version )
-      {
-         hr = pStrLoad->get_Property(_T("LeftReleasePoint"),&var);
-         LeftReleasePoint = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightReleasePoint"),&var);
-         RightReleasePoint = var.dblVal;
-      }
-
-      if ( 1.0 < version )
-      {
-         hr = pStrLoad->get_Property(_T("LeftStoragePoint"),&var);
-         LeftStoragePoint = var.dblVal;
-
-         hr = pStrLoad->get_Property(_T("RightStoragePoint"),&var);
-         RightStoragePoint = var.dblVal;
-      }
-
-      hr = pStrLoad->get_Property(_T("LeftLiftPoint"),&var);
-      LeftLiftPoint = var.dblVal;
-
-      hr = pStrLoad->get_Property(_T("RightLiftPoint"),&var);
-      RightLiftPoint = var.dblVal;
-
-      hr = pStrLoad->get_Property(_T("LeadingSupportPoint"),&var);
-      LeadingSupportPoint = var.dblVal;
-
-      hr = pStrLoad->get_Property(_T("TrailingSupportPoint"),&var);
-      TrailingSupportPoint = var.dblVal;
-
-      if ( 3 < version )
-      {
-         // added in version 4
-         var.vt = VT_BSTR;
-         hr = pStrLoad->get_Property(_T("HaulTruck"),&var);
-         HaulTruckName = OLE2T(var.bstrVal);
-      }
-
-      hr = pStrLoad->EndUnit(); // HandlingData
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      RightReleasePoint = WBFL::System::Read<Float64>(pStrLoad, _T("RightReleasePoint"));
    }
 
-   return hr;
+   if ( 1.0 < version )
+   {
+      LeftStoragePoint = WBFL::System::Read<Float64>(pStrLoad, _T("LeftStoragePoint"));
+
+      RightStoragePoint = WBFL::System::Read<Float64>(pStrLoad, _T("RightStoragePoint"));
+   }
+
+   LeftLiftPoint = WBFL::System::Read<Float64>(pStrLoad, _T("LeftLiftPoint"));
+
+   RightLiftPoint = WBFL::System::Read<Float64>(pStrLoad, _T("RightLiftPoint"));
+
+   LeadingSupportPoint = WBFL::System::Read<Float64>(pStrLoad, _T("LeadingSupportPoint"));
+
+   TrailingSupportPoint = WBFL::System::Read<Float64>(pStrLoad, _T("TrailingSupportPoint"));
+
+   if ( 3 < version )
+   {
+      // added in version 4
+      HaulTruckName = WBFL::System::Read<std::_tstring>(pStrLoad, _T("HaulTruck"));
+   }
+
+   pStrLoad->EndUnit(); // HandlingData
 }
 
-HRESULT CHandlingData::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CHandlingData::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("HandlingData"),4.0);
-   pStrSave->put_Property(_T("LeftReleasePoint"),CComVariant(LeftReleasePoint)); // added in version 3
-   pStrSave->put_Property(_T("RightReleasePoint"),CComVariant(RightReleasePoint)); // added in version 3
-   pStrSave->put_Property(_T("LeftStoragePoint"),CComVariant(LeftStoragePoint)); // added in version 2
-   pStrSave->put_Property(_T("RightStoragePoint"),CComVariant(RightStoragePoint)); // added in version 2
-   pStrSave->put_Property(_T("LeftLiftPoint"),CComVariant(LeftLiftPoint));
-   pStrSave->put_Property(_T("RightLiftPoint"),CComVariant(RightLiftPoint));
-   pStrSave->put_Property(_T("LeadingSupportPoint"),CComVariant(LeadingSupportPoint));
-   pStrSave->put_Property(_T("TrailingSupportPoint"),CComVariant(TrailingSupportPoint));
-   pStrSave->put_Property(_T("HaulTruck"),CComVariant(HaulTruckName.c_str())); // added in version 4
+   pStrSave->Property(_T("LeftReleasePoint"), LeftReleasePoint); // added in version 3
+   pStrSave->Property(_T("RightReleasePoint"), RightReleasePoint); // added in version 3
+   pStrSave->Property(_T("LeftStoragePoint"), LeftStoragePoint); // added in version 2
+   pStrSave->Property(_T("RightStoragePoint"), RightStoragePoint); // added in version 2
+   pStrSave->Property(_T("LeftLiftPoint"), LeftLiftPoint);
+   pStrSave->Property(_T("RightLiftPoint"), RightLiftPoint);
+   pStrSave->Property(_T("LeadingSupportPoint"), LeadingSupportPoint);
+   pStrSave->Property(_T("TrailingSupportPoint"), TrailingSupportPoint);
+   pStrSave->Property(_T("HaulTruck"), HaulTruckName.c_str()); // added in version 4
    pStrSave->EndUnit(); // HandlingData
-
-   return hr;
 }
 
 #if defined _DEBUG

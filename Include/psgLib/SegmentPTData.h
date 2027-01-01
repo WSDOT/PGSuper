@@ -21,6 +21,8 @@
 ///////////////////////////////////////////////////////////////////////
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <psgLib\DuctLibraryEntry.h>
 
@@ -45,8 +47,8 @@ public:
    void SetSegment(const CPrecastSegmentData* pSegment);
    const CPrecastSegmentData* GetSegment() const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Save(IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress);
    
    CSegmentPTData* m_pPTData; // weak reference to parent
 
@@ -96,8 +98,8 @@ public:
    StrandIndexType GetStrandCount(DuctIndexType ductIdx) const;
    Float64 GetPjack(DuctIndexType ductIdx) const;
 
-   HRESULT Load(IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress);
-   HRESULT Save(IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress);
+   void Load(WBFL::System::IStructuredLoad* pStrLoad, std::shared_ptr<IEAFProgress> pProgress);
+   void Save(WBFL::System::IStructuredSave* pStrSave, std::shared_ptr<IEAFProgress> pProgress);
 
    pgsTypes::DuctType DuctType;
    pgsTypes::StrandInstallationType InstallationType;

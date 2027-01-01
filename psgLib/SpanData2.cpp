@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\SpanData2.h>
 #include <PsgLib\PierData2.h>
 #include <PsgLib\BridgeDescription2.h>
@@ -180,292 +180,235 @@ bool CSpanData2::operator!=(const CSpanData2& rOther) const
    return !operator==(rOther);
 }
 
-HRESULT CSpanData2::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CSpanData2::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   USES_CONVERSION;
+   WBFL::System::BeginRequiredUnit(pStrLoad, _T("SpanDataDetails"));
 
-   CHRException hr;
+   Float64 version = pStrLoad->GetVersion();
 
-   try
+   if ( m_pBridgeDesc->GetDistributionFactorMethod() == pgsTypes::DirectlyInput )
    {
-      CComVariant var;
+      pStrLoad->BeginUnit(_T("LLDF"));
+      Float64 lldf_version = pStrLoad->GetVersion();
 
-      hr = pStrLoad->BeginUnit(_T("SpanDataDetails"));
-
-      Float64 version;
-      pStrLoad->get_Version(&version);
-
-      if ( m_pBridgeDesc->GetDistributionFactorMethod() == pgsTypes::DirectlyInput )
+      if ( lldf_version < 3 )
       {
-         pStrLoad->BeginUnit(_T("LLDF"));
-         Float64 lldf_version;
-         pStrLoad->get_Version(&lldf_version);
+         // have to convert old data
+         Float64 gPM[2][2];
+         Float64 gNM[2][2];
+         Float64  gV[2][2];
 
-         if ( lldf_version < 3 )
+         if ( lldf_version < 2 )
          {
-            // have to convert old data
-            Float64 gPM[2][2];
-            Float64 gNM[2][2];
-            Float64  gV[2][2];
 
-            if ( lldf_version < 2 )
-            {
-               var.vt = VT_R8;
+            const auto gPM_InteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Interior"));
+            gPM[0][pgsTypes::Interior] = gPM_InteriorValue;
+            gPM[1][pgsTypes::Interior] = gPM_InteriorValue;
 
-               hr = pStrLoad->get_Property(_T("gPM_Interior"),&var);
-               gPM[0][pgsTypes::Interior] = var.dblVal;
-               gPM[1][pgsTypes::Interior] = var.dblVal;
+            const auto gPM_ExteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Exterior"));
+            gPM[0][pgsTypes::Exterior] = gPM_ExteriorValue;
+            gPM[1][pgsTypes::Exterior] = gPM_ExteriorValue;
 
-               hr = pStrLoad->get_Property(_T("gPM_Exterior"),&var);
-               gPM[0][pgsTypes::Exterior] = var.dblVal;
-               gPM[1][pgsTypes::Exterior] = var.dblVal;
+            const auto gNM_InteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Interior"));
+            gNM[0][pgsTypes::Interior] = gNM_InteriorValue;
+            gNM[1][pgsTypes::Interior] = gNM_InteriorValue;
 
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Interior"),&var);
-               gNM[0][pgsTypes::Interior] = var.dblVal;
-               gNM[1][pgsTypes::Interior] = var.dblVal;
+            const auto gNM_ExteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Exterior"));
+            gNM[0][pgsTypes::Exterior] = gNM_ExteriorValue;
+            gNM[1][pgsTypes::Exterior] = gNM_ExteriorValue;
 
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Exterior"),&var);
-               gNM[0][pgsTypes::Exterior] = var.dblVal;
-               gNM[1][pgsTypes::Exterior] = var.dblVal;
+            const auto gV_InteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Interior"));
+            gV[0][pgsTypes::Interior] = gV_InteriorValue;
+            gV[1][pgsTypes::Interior] = gV_InteriorValue;
 
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Interior"), &var);
-               gV[0][pgsTypes::Interior] = var.dblVal;
-               gV[1][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Exterior"), &var);
-               gV[0][pgsTypes::Exterior] = var.dblVal;
-               gV[1][pgsTypes::Exterior] = var.dblVal;
-            }
-            else if ( lldf_version < 3 )
-            {
-               var.vt = VT_R8;
-
-               hr = pStrLoad->get_Property(_T("gPM_Interior_Strength"),&var);
-               gPM[0][pgsTypes::Interior] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gPM_Exterior_Strength"),&var);
-               gPM[0][pgsTypes::Exterior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Interior_Strength"),&var);
-               gNM[0][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Exterior_Strength"),&var);
-               gNM[0][pgsTypes::Exterior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Interior_Strength"), &var);
-               gV[0][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Exterior_Strength"), &var);
-               gV[0][pgsTypes::Exterior] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gPM_Interior_Fatigue"),&var);
-               gPM[1][pgsTypes::Interior] = var.dblVal;
-
-               hr = pStrLoad->get_Property(_T("gPM_Exterior_Fatigue"),&var);
-               gPM[1][pgsTypes::Exterior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Interior_Fatigue"),&var);
-               gNM[1][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gNM_Exterior_Fatigue"),&var);
-               gNM[1][pgsTypes::Exterior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Interior_Fatigue"), &var);
-               gV[1][pgsTypes::Interior] = var.dblVal;
-
-               WBFL::Tools::ReadRequired(pStrLoad, _T("gV_Exterior_Fatigue"), &var);
-               gV[1][pgsTypes::Exterior] = var.dblVal;
-            }
-
-            GirderIndexType ngs = GetGirderCount();
-            for (GirderIndexType igs=0; igs<ngs; igs++)
-            {
-               LLDF lldf;
-               if (igs==0 || igs==ngs-1)
-               {
-                  lldf.gNM[0] = gNM[0][pgsTypes::Exterior];
-                  lldf.gNM[1] = gNM[1][pgsTypes::Exterior];
-                  lldf.gPM[0] = gPM[0][pgsTypes::Exterior];
-                  lldf.gPM[1] = gPM[1][pgsTypes::Exterior];
-                  lldf.gV[0]  = gV[0][pgsTypes::Exterior];
-                  lldf.gV[1]  = gV[1][pgsTypes::Exterior];
-               }
-               else
-               {
-                  lldf.gNM[0] = gNM[0][pgsTypes::Interior];
-                  lldf.gNM[1] = gNM[1][pgsTypes::Interior];
-                  lldf.gPM[0] = gPM[0][pgsTypes::Interior];
-                  lldf.gPM[1] = gPM[1][pgsTypes::Interior];
-                  lldf.gV[0]  = gV[0][pgsTypes::Interior];
-                  lldf.gV[1]  = gV[1][pgsTypes::Interior];
-               }
-
-               m_LLDFs.push_back(lldf);
-            }
+            const auto gV_ExteriorValue = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Exterior"));
+            gV[0][pgsTypes::Exterior] = gV_ExteriorValue;
+            gV[1][pgsTypes::Exterior] = gV_ExteriorValue;
          }
-         else
+         else if ( lldf_version < 3 )
          {
-            // version 3
-            var.vt = VT_INDEX;
-            hr = WBFL::Tools::ReadCount(pStrLoad, _T("nLLDFGirders"), &var);
-            IndexType ng = VARIANT2INDEX(var);
 
-            var.vt = VT_R8;
+            gPM[0][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Interior_Strength"));
 
-            for (IndexType ig=0; ig<ng; ig++)
-            {
-               LLDF lldf;
+            gPM[0][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Exterior_Strength"));
 
-               hr = pStrLoad->BeginUnit(_T("LLDF_Girder"));
+            gNM[0][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Interior_Strength"));
 
-               hr = pStrLoad->get_Property(_T("gPM_Strength"),&var);
-               lldf.gPM[0] = var.dblVal;
+            gNM[0][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Exterior_Strength"));
 
-               hr = pStrLoad->get_Property(_T("gNM_Strength"),&var);
-               lldf.gNM[0] = var.dblVal;
+            gV[0][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Interior_Strength"));
 
-               hr = pStrLoad->get_Property(_T("gV_Strength"),&var);
-               lldf.gV[0] = var.dblVal;
+            gV[0][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Exterior_Strength"));
 
-               hr = pStrLoad->get_Property(_T("gPM_Fatigue"),&var);
-               lldf.gPM[1] = var.dblVal;
+            gPM[1][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Interior_Fatigue"));
 
-               hr = pStrLoad->get_Property(_T("gNM_Fatigue"),&var);
-               lldf.gNM[1] = var.dblVal;
+            gPM[1][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Exterior_Fatigue"));
 
-               hr = pStrLoad->get_Property(_T("gV_Fatigue"),&var);
-               lldf.gV[1] = var.dblVal;
+            gNM[1][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Interior_Fatigue"));
 
-               pStrLoad->EndUnit(); // LLDF_Girder
+            gNM[1][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Exterior_Fatigue"));
 
-               m_LLDFs.push_back(lldf);
-            }
+            gV[1][pgsTypes::Interior] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Interior_Fatigue"));
+
+            gV[1][pgsTypes::Exterior] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Exterior_Fatigue"));
          }
 
-         pStrLoad->EndUnit(); // LLDF
+         GirderIndexType ngs = GetGirderCount();
+         for (GirderIndexType igs=0; igs<ngs; igs++)
+         {
+            LLDF lldf;
+            if (igs==0 || igs==ngs-1)
+            {
+               lldf.gNM[0] = gNM[0][pgsTypes::Exterior];
+               lldf.gNM[1] = gNM[1][pgsTypes::Exterior];
+               lldf.gPM[0] = gPM[0][pgsTypes::Exterior];
+               lldf.gPM[1] = gPM[1][pgsTypes::Exterior];
+               lldf.gV[0]  = gV[0][pgsTypes::Exterior];
+               lldf.gV[1]  = gV[1][pgsTypes::Exterior];
+            }
+            else
+            {
+               lldf.gNM[0] = gNM[0][pgsTypes::Interior];
+               lldf.gNM[1] = gNM[1][pgsTypes::Interior];
+               lldf.gPM[0] = gPM[0][pgsTypes::Interior];
+               lldf.gPM[1] = gPM[1][pgsTypes::Interior];
+               lldf.gV[0]  = gV[0][pgsTypes::Interior];
+               lldf.gV[1]  = gV[1][pgsTypes::Interior];
+            }
+
+            m_LLDFs.push_back(lldf);
+         }
       }
-
-      if (2 < version)
+      else
       {
-         if (3 < version)
+         // version 3
+         IndexType ng = WBFL::System::ReadCount(pStrLoad, _T("nLLDFGirders"), WBFL::System::MaxCount);
+
+
+         for (IndexType ig=0; ig<ng; ig++)
          {
-            if (m_pBridgeDesc->GetAssumedExcessCamberType() != pgsTypes::aecBridge)
-            {
-               pStrLoad->BeginUnit(_T("AssExcessCambers"));
-               Float64 AssumedExcessCamber_version;
-               pStrLoad->get_Version(&AssumedExcessCamber_version);
+            LLDF lldf;
 
-            var.vt = VT_INDEX;
-               hr = WBFL::Tools::ReadCount(pStrLoad, _T("nFGirders"), &var);
-            IndexType ng = VARIANT2INDEX(var);
+            WBFL::System::BeginRequiredUnit(pStrLoad, _T("LLDF_Girder"));
 
-            var.vt = VT_R8;
-            m_vAssumedExcessCambers.clear();
-               for (IndexType ig = 0; ig < ng; ig++)
-            {
-                  hr = pStrLoad->get_Property(_T("AssExcessCamber"), &var);
-                  m_vAssumedExcessCambers.push_back(var.dblVal);
-            }
+            lldf.gPM[0] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Strength"));
 
-               pStrLoad->EndUnit(); // AssExcessCambers
-            }
-         }
-         else
-         {
-            // version == 3
-            // Ugly stuff here: in version 3.1 of pgsuper, fillets could be per-girder. This was revoked in 3.1.4
-            // We have be able to read this, and get the max value to set to the whole bridge here.
-            if (m_pBridgeDesc->m_bWasVersion3_1FilletRead)
-            {
-               pStrLoad->BeginUnit(_T("Fillets"));
+            lldf.gNM[0] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Strength"));
 
-               var.vt = VT_INDEX;
-               hr = WBFL::Tools::ReadCount(pStrLoad, _T("nFGirders"), &var);
-               IndexType ng = VARIANT2INDEX(var);
+            lldf.gV[0] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Strength"));
 
-               var.vt = VT_R8;
-               Float64 max_fillet = 0.0;
-               for (IndexType ig = 0; ig < ng; ig++)
-               {
-                  hr = pStrLoad->get_Property(_T("Fillet"), &var);
-                  max_fillet = max(max_fillet, var.dblVal);
-               }
-            pStrLoad->EndUnit(); // Fillets
+            lldf.gPM[1] = WBFL::System::Read<Float64>(pStrLoad, _T("gPM_Fatigue"));
 
-               m_pBridgeDesc->m_Fillet = max(m_pBridgeDesc->m_Fillet, max_fillet);
-            }
+            lldf.gNM[1] = WBFL::System::Read<Float64>(pStrLoad, _T("gNM_Fatigue"));
+
+            lldf.gV[1] = WBFL::System::Read<Float64>(pStrLoad, _T("gV_Fatigue"));
+
+            pStrLoad->EndUnit(); // LLDF_Girder
+
+            m_LLDFs.push_back(lldf);
          }
       }
 
-      if (4 < version)
+      pStrLoad->EndUnit(); // LLDF
+   }
+
+   if (2 < version)
+   {
+      if (3 < version)
       {
-         if (m_pBridgeDesc->GetHaunchInputLocationType() != pgsTypes::hilSame4Bridge)
+         if (m_pBridgeDesc->GetAssumedExcessCamberType() != pgsTypes::aecBridge)
          {
-            m_vHaunchDepths.clear();
-            pStrLoad->BeginUnit(_T("HaunchDepthsPerGirder"));
+            pStrLoad->BeginUnit(_T("AssExcessCambers"));
+            Float64 AssumedExcessCamber_version = pStrLoad->GetVersion();
 
-            var.vt = VT_INDEX;
-            hr = WBFL::Tools::ReadCount(pStrLoad, _T("nGirders"), &var);
-            IndexType ng = VARIANT2INDEX(var);
+            IndexType ng = WBFL::System::ReadCount(pStrLoad, _T("nFGirders"), WBFL::System::MaxCount);
 
+         m_vAssumedExcessCambers.clear();
+            for (IndexType ig = 0; ig < ng; ig++)
+         {
+               m_vAssumedExcessCambers.push_back(WBFL::System::Read<Float64>(pStrLoad, _T("AssExcessCamber")));
+         }
+
+            pStrLoad->EndUnit(); // AssExcessCambers
+         }
+      }
+      else
+      {
+         // version == 3
+         // Ugly stuff here: in version 3.1 of pgsuper, fillets could be per-girder. This was revoked in 3.1.4
+         // We have be able to read this, and get the max value to set to the whole bridge here.
+         if (m_pBridgeDesc->m_bWasVersion3_1FilletRead)
+         {
+            pStrLoad->BeginUnit(_T("Fillets"));
+
+            IndexType ng = WBFL::System::ReadCount(pStrLoad, _T("nFGirders"), WBFL::System::MaxCount);
+
+            Float64 max_fillet = 0.0;
             for (IndexType ig = 0; ig < ng; ig++)
             {
-               pStrLoad->BeginUnit(_T("HaunchDepths"));
-
-               var.vt = VT_INDEX;
-               hr = WBFL::Tools::ReadCount(pStrLoad, _T("nValues"), &var);
-               IndexType nvals = VARIANT2INDEX(var);
-
-               std::vector<Float64> vdepths;
-               var.vt = VT_R8;
-               for (IndexType iv = 0; iv < nvals; iv++)
-               {
-                  hr = pStrLoad->get_Property(_T("HaunchVal"),&var);
-                  vdepths.push_back(var.dblVal);
-               }
-
-               m_vHaunchDepths.push_back(vdepths);
-               pStrLoad->EndUnit(); // HaunchDepths
+               const auto fillet = WBFL::System::Read<Float64>(pStrLoad, _T("Fillet")); // not inside max, which is a macro that reads twice
+               max_fillet = max(max_fillet, fillet);
             }
+         pStrLoad->EndUnit(); // Fillets
 
-            pStrLoad->EndUnit(); // HaunchDepthsPerGirder
+            m_pBridgeDesc->m_Fillet = max(m_pBridgeDesc->m_Fillet, max_fillet);
          }
       }
-
-      hr = pStrLoad->EndUnit(); // span data details
    }
-   catch (HRESULT)
+
+   if (4 < version)
    {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
+      if (m_pBridgeDesc->GetHaunchInputLocationType() != pgsTypes::hilSame4Bridge)
+      {
+         m_vHaunchDepths.clear();
+         pStrLoad->BeginUnit(_T("HaunchDepthsPerGirder"));
+
+         IndexType ng = WBFL::System::ReadCount(pStrLoad, _T("nGirders"), WBFL::System::MaxCount);
+
+         for (IndexType ig = 0; ig < ng; ig++)
+         {
+            pStrLoad->BeginUnit(_T("HaunchDepths"));
+
+            IndexType nvals = WBFL::System::ReadCount(pStrLoad, _T("nValues"), WBFL::System::MaxCount);
+
+            std::vector<Float64> vdepths;
+            for (IndexType iv = 0; iv < nvals; iv++)
+            {
+               vdepths.push_back(WBFL::System::Read<Float64>(pStrLoad, _T("HaunchVal")));
+            }
+
+            m_vHaunchDepths.push_back(vdepths);
+            pStrLoad->EndUnit(); // HaunchDepths
+         }
+
+         pStrLoad->EndUnit(); // HaunchDepthsPerGirder
+      }
    }
 
-   return hr;
+   pStrLoad->EndUnit(); // span data details
 }
 
-HRESULT CSpanData2::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CSpanData2::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
-   HRESULT hr = S_OK;
-
    pStrSave->BeginUnit(_T("SpanDataDetails"),5.0);
 
    if ( m_pBridgeDesc->GetDistributionFactorMethod() == pgsTypes::DirectlyInput )
    {
       pStrSave->BeginUnit(_T("LLDF"),3.0);
       GirderIndexType ngs = GetGirderCount();
-      pStrSave->put_Property(_T("nLLDFGirders"),CComVariant(ngs));
+      pStrSave->Property(_T("nLLDFGirders"), ngs);
 
       for (GirderIndexType igs=0; igs<ngs; igs++)
       {
          pStrSave->BeginUnit(_T("LLDF_Girder"),1.0);
          LLDF& lldf = GetLLDF(igs);
 
-         pStrSave->put_Property(_T("gPM_Strength"),CComVariant(lldf.gPM[0]));
-         pStrSave->put_Property(_T("gNM_Strength"),CComVariant(lldf.gNM[0]));
-         pStrSave->put_Property(_T("gV_Strength"), CComVariant(lldf.gV[0]));
-         pStrSave->put_Property(_T("gPM_Fatigue"),CComVariant(lldf.gPM[1]));
-         pStrSave->put_Property(_T("gNM_Fatigue"),CComVariant(lldf.gNM[1]));
-         pStrSave->put_Property(_T("gV_Fatigue"), CComVariant(lldf.gV[1]));
+         pStrSave->Property(_T("gPM_Strength"), lldf.gPM[0]);
+         pStrSave->Property(_T("gNM_Strength"), lldf.gNM[0]);
+         pStrSave->Property(_T("gV_Strength"), lldf.gV[0]);
+         pStrSave->Property(_T("gPM_Fatigue"), lldf.gPM[1]);
+         pStrSave->Property(_T("gNM_Fatigue"), lldf.gNM[1]);
+         pStrSave->Property(_T("gV_Fatigue"), lldf.gV[1]);
          pStrSave->EndUnit(); // LLDF_Girder
       }
 
@@ -484,12 +427,12 @@ HRESULT CSpanData2::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress>
          ngs = GetGirderCount();
       }
 
-      pStrSave->put_Property(_T("nFGirders"),CComVariant(ngs));
+      pStrSave->Property(_T("nFGirders"), ngs);
 
       for (GirderIndexType igs = 0; igs < ngs; igs++)
       {
          Float64 filval = GetAssumedExcessCamber(igs);
-         pStrSave->put_Property(_T("AssExcessCamber"),CComVariant(filval));
+         pStrSave->Property(_T("AssExcessCamber"), filval);
       }
 
       pStrSave->EndUnit(); // AssExcessCambers
@@ -498,14 +441,14 @@ HRESULT CSpanData2::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress>
    if (m_pBridgeDesc->GetHaunchInputLocationType() != pgsTypes::hilSame4Bridge)
    {
       pStrSave->BeginUnit(_T("HaunchDepthsPerGirder"),1.0);
-      pStrSave->put_Property(_T("nGirders"),CComVariant(m_vHaunchDepths.size()));
+      pStrSave->Property(_T("nGirders"), m_vHaunchDepths.size());
       for (const auto& vhaunch : m_vHaunchDepths)
       {
          pStrSave->BeginUnit(_T("HaunchDepths"),1.0);
-         pStrSave->put_Property(_T("nValues"),CComVariant(vhaunch.size()));
+         pStrSave->Property(_T("nValues"), vhaunch.size());
          for (const auto& val : vhaunch)
          {
-            pStrSave->put_Property(_T("HaunchVal"),CComVariant(val));
+            pStrSave->Property(_T("HaunchVal"), val);
          }
 
          pStrSave->EndUnit(); // HaunchDepths
@@ -515,8 +458,6 @@ HRESULT CSpanData2::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress>
    }
 
    pStrSave->EndUnit(); // span data details
-
-   return hr;
 }
 
 void CSpanData2::MakeCopy(const CSpanData2& rOther,bool bCopyDataOnly)

@@ -21,7 +21,7 @@
 ///////////////////////////////////////////////////////////////////////
 
 #include "StdAfx.h"
-#include <WBFLTools/StructuredStorageShim.h>
+#include <System/CheckedRead.h>
 #include <PsgLib\SegmentActivity.h>
 #include <PsgLib\TimelineEvent.h>
 #include <PsgLib\TimelineManager.h>
@@ -134,73 +134,54 @@ IndexType CSegmentActivityBase::GetSegmentCount() const
 }
 
 
-HRESULT CSegmentActivityBase::Load(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CSegmentActivityBase::Load(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
-   CHRException hr;
+   WBFL::System::BeginRequiredUnit(pStrLoad, GetUnitName());
 
-   try
+   m_bEnabled = WBFL::System::Read<bool>(pStrLoad, _T("Enabled"));
+
+   if ( m_bEnabled )
    {
-      hr = pStrLoad->BeginUnit(GetUnitName());
+      WBFL::System::BeginRequiredUnit(pStrLoad, _T("Segments"));
 
-      CComVariant var;
-      var.vt = VT_BOOL;
-      hr = pStrLoad->get_Property(_T("Enabled"),&var);
-      m_bEnabled = (var.boolVal == VARIANT_TRUE ? true : false);
+      IndexType nSegments;
+      nSegments = WBFL::System::ReadCount(pStrLoad, _T("Count"), WBFL::System::MaxCount);
 
-      if ( m_bEnabled )
+      for ( IndexType segIdx = 0; segIdx < nSegments; segIdx++ )
       {
-         hr = pStrLoad->BeginUnit(_T("Segments"));
+         pStrLoad->BeginUnit(_T("Segment"));
 
-         var.vt = VT_INDEX;
-         IndexType nSegments;
-         hr = WBFL::Tools::ReadCount(pStrLoad, _T("Count"), &var);
-         nSegments = VARIANT2INDEX(var);
+         SegmentIDType segID = WBFL::System::Read<IDType>(pStrLoad, _T("ID"));
+         m_Segments.insert(segID);
 
-         for ( IndexType segIdx = 0; segIdx < nSegments; segIdx++ )
-         {
-            pStrLoad->BeginUnit(_T("Segment"));
+         pStrLoad->EndUnit(); // Segment
+      }
 
-            var.vt = VT_ID;
-            WBFL::Tools::ReadRequired(pStrLoad, _T("ID"),&var);
-            SegmentIDType segID = VARIANT2ID(var);
-            m_Segments.insert(segID);
+      pStrLoad->EndUnit(); // Segments
+   } 
 
-            pStrLoad->EndUnit(); // Segment
-         }
+   LoadSubclassData(pStrLoad,pProgress);
 
-         hr = pStrLoad->EndUnit(); // Segments
-      } 
-
-      hr = LoadSubclassData(pStrLoad,pProgress);
-
-      hr = pStrLoad->EndUnit();
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   };
-
-   return S_OK;
+   pStrLoad->EndUnit();
 }
 
-HRESULT CSegmentActivityBase::Save(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CSegmentActivityBase::Save(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    pStrSave->BeginUnit(GetUnitName(),1.0);
-   pStrSave->put_Property(_T("Enabled"),CComVariant(m_bEnabled));
+   pStrSave->Property(_T("Enabled"), m_bEnabled);
 
    if ( m_bEnabled )
    {
       pStrSave->BeginUnit(_T("Segments"),1.0);
       
-      pStrSave->put_Property(_T("Count"),CComVariant(m_Segments.size()));
+      pStrSave->Property(_T("Count"), m_Segments.size());
 
       std::set<SegmentIDType>::iterator iter(m_Segments.begin());
       std::set<SegmentIDType>::iterator end(m_Segments.end());
       for ( ; iter != end; iter++ )
       {
          pStrSave->BeginUnit(_T("Segment"),1.0);
-         pStrSave->put_Property(_T("ID"),CComVariant(*iter));
+         pStrSave->Property(_T("ID"), *iter);
          pStrSave->EndUnit(); // Segment
       }
       pStrSave->EndUnit(); // Segments
@@ -209,8 +190,6 @@ HRESULT CSegmentActivityBase::Save(IStructuredSave* pStrSave,std::shared_ptr<IEA
    SaveSubclassData(pStrSave,pProgress);
 
    pStrSave->EndUnit(); // UnitName
-
-   return S_OK;
 }
 
 void CSegmentActivityBase::MakeCopy(const CSegmentActivityBase& rOther)
@@ -224,16 +203,14 @@ void CSegmentActivityBase::MakeAssignment(const CSegmentActivityBase& rOther)
    MakeCopy(rOther);
 }
 
-HRESULT CSegmentActivityBase::LoadSubclassData(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
+void CSegmentActivityBase::LoadSubclassData(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    // does nothing by default
-   return S_OK;
 }
 
-HRESULT CSegmentActivityBase::SaveSubclassData(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CSegmentActivityBase::SaveSubclassData(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
 {
    // does nothing by default
-   return S_OK;
 }
 
 void CSegmentActivityBase::Update()
@@ -329,42 +306,24 @@ void CConstructSegmentActivity::MakeAssignment(const CConstructSegmentActivity& 
    MakeCopy(rOther);
 }
 
-HRESULT CConstructSegmentActivity::LoadSubclassData(IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
-{
-   CHRException hr;
-
-   try
-   {
-      if ( m_bEnabled )
-      {
-         CComVariant var;
-
-         var.vt = VT_R8;
-         WBFL::Tools::ReadRequired(pStrLoad, _T("RelaxationTime"),&var);
-         m_RelaxationTime = var.dblVal;
-
-         WBFL::Tools::ReadRequired(pStrLoad, _T("AgeAtRelease"),&var);
-         m_TotalCuringDuration = var.dblVal;
-      } 
-   }
-   catch (HRESULT)
-   {
-      ATLASSERT(false);
-      THROW_LOAD(InvalidFileFormat,pStrLoad);
-   };
-
-   return S_OK;
-}
-
-HRESULT CConstructSegmentActivity::SaveSubclassData(IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+void CConstructSegmentActivity::LoadSubclassData(WBFL::System::IStructuredLoad* pStrLoad,std::shared_ptr<IEAFProgress> pProgress)
 {
    if ( m_bEnabled )
    {
-      pStrSave->put_Property(_T("RelaxationTime"),CComVariant(m_RelaxationTime));
-      pStrSave->put_Property(_T("AgeAtRelease"),CComVariant(m_TotalCuringDuration));
-   }
 
-   return S_OK;
+      m_RelaxationTime = WBFL::System::Read<Float64>(pStrLoad, _T("RelaxationTime"));
+
+      m_TotalCuringDuration = WBFL::System::Read<Float64>(pStrLoad, _T("AgeAtRelease"));
+   }
+}
+
+void CConstructSegmentActivity::SaveSubclassData(WBFL::System::IStructuredSave* pStrSave,std::shared_ptr<IEAFProgress> pProgress)
+{
+   if ( m_bEnabled )
+   {
+      pStrSave->Property(_T("RelaxationTime"), m_RelaxationTime);
+      pStrSave->Property(_T("AgeAtRelease"), m_TotalCuringDuration);
+   }
 }
 
 //////////////////////////////////////////////////////////////////////////////////

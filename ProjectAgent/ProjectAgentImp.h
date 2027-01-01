@@ -25,6 +25,8 @@
 #ifndef __PROJECTAGENT_H_
 #define __PROJECTAGENT_H_
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include <optional>
 #include "CLSID.h"
 
@@ -62,7 +64,6 @@
 #include <IFace\GirderHandling.h>
 
 
-class CStructuredLoad;
 class ConflictList;
 class CBridgeChangedHint;
 class COldHaulTruck;
@@ -595,7 +596,7 @@ public:
 
 // IImportProjectLibrary
 public:
-   void ImportProjectLibraries(IStructuredLoad* pLoad) override;
+   void ImportProjectLibraries(WBFL::System::IStructuredLoad* pLoad) override;
 
 // IUserDefinedLoadData
 public:
@@ -771,7 +772,7 @@ private:
    ProfileData2   m_ProfileData2;
    RoadwaySectionData m_RoadwaySectionData;
 
-   static HRESULT LoadOldSuperelevationData(bool bNewerFormat, IStructuredLoad* pLoad, CProjectAgentImp* pObj);
+   static void LoadOldSuperelevationData(bool bNewerFormat, WBFL::System::IStructuredLoad* pLoad, CProjectAgentImp* pObj);
 
    // Bridge Description Data
    mutable CBridgeDescription2 m_BridgeDescription;
@@ -797,9 +798,9 @@ private:
 
    Float64 m_ConstructionLoad;
 
-   HRESULT LoadPointLoads(IStructuredLoad* pLoad);
-   HRESULT LoadDistributedLoads(IStructuredLoad* pLoad);
-   HRESULT LoadMomentLoads(IStructuredLoad* pLoad);
+   void LoadPointLoads(WBFL::System::IStructuredLoad* pLoad);
+   void LoadDistributedLoads(WBFL::System::IStructuredLoad* pLoad);
+   void LoadMomentLoads(WBFL::System::IStructuredLoad* pLoad);
 
    Uint32 m_PendingEvents;
    int m_EventHoldCount;
@@ -812,36 +813,36 @@ private:
    std::vector<std::unique_ptr<CBridgeChangedHint>> m_PendingBridgeChangedHints;
 
    // Callback methods for structured storage map
-   static HRESULT SpecificationProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT RatingSpecificationProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT UnitModeProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
-   static HRESULT InputRuleSetProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
-   static HRESULT AlignmentProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
-   static HRESULT ProfileProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
-   static HRESULT SuperelevationProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
-   static HRESULT PierDataProc(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
-   static HRESULT EnvironmentProc(IStructuredSave*, IStructuredLoad*, std::shared_ptr<IEAFProgress>, CProjectAgentImp*);
-   static HRESULT PierDataProc2(IStructuredSave*,IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
-   static HRESULT XSectionDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT XSectionDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT BridgeDescriptionProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT PrestressingDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT PrestressingDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT ShearDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT ShearDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT LongitudinalRebarDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT LongitudinalRebarDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT LoadFactorsProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT LiftingAndHaulingDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT LiftingAndHaulingLoadDataProc(IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT DistFactorMethodDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT DistFactorMethodDataProc2(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT UserLoadsDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT LiveLoadsDataProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT SaveLiveLoad(IStructuredSave* pSave,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj,LPCTSTR lpszUnitName,pgsTypes::LiveLoadType llType);
-   static HRESULT LoadLiveLoad(IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj,LPCTSTR lpszUnitName,pgsTypes::LiveLoadType llType);
-   static HRESULT EffectiveFlangeWidthProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
-   static HRESULT LossesProc(IStructuredSave* pSave,IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void SpecificationProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void RatingSpecificationProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void UnitModeProc(WBFL::System::IStructuredSave*,WBFL::System::IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
+   static void InputRuleSetProc(WBFL::System::IStructuredSave*,WBFL::System::IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
+   static void AlignmentProc(WBFL::System::IStructuredSave*,WBFL::System::IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
+   static void ProfileProc(WBFL::System::IStructuredSave*,WBFL::System::IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
+   static void SuperelevationProc(WBFL::System::IStructuredSave*,WBFL::System::IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
+   static void PierDataProc(WBFL::System::IStructuredSave*,WBFL::System::IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
+   static void EnvironmentProc(WBFL::System::IStructuredSave*, WBFL::System::IStructuredLoad*, std::shared_ptr<IEAFProgress>, CProjectAgentImp*);
+   static void PierDataProc2(WBFL::System::IStructuredSave*,WBFL::System::IStructuredLoad*,std::shared_ptr<IEAFProgress>,CProjectAgentImp*);
+   static void XSectionDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void XSectionDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void BridgeDescriptionProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void PrestressingDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void PrestressingDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void ShearDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void ShearDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void LongitudinalRebarDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void LongitudinalRebarDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void LoadFactorsProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void LiftingAndHaulingDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void LiftingAndHaulingLoadDataProc(WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void DistFactorMethodDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void DistFactorMethodDataProc2(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void UserLoadsDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void LiveLoadsDataProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void SaveLiveLoad(WBFL::System::IStructuredSave* pSave,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj,LPCTSTR lpszUnitName,pgsTypes::LiveLoadType llType);
+   static void LoadLiveLoad(WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj,LPCTSTR lpszUnitName,pgsTypes::LiveLoadType llType);
+   static void EffectiveFlangeWidthProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
+   static void LossesProc(WBFL::System::IStructuredSave* pSave,WBFL::System::IStructuredLoad* pLoad,std::shared_ptr<IEAFProgress> pProgress,CProjectAgentImp* pObj);
 
    /// Corrects input of old files that breaks a rule, and lists the corrections in the Status Center
    void CorrectTemporaryStrandUsage();

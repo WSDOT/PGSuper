@@ -23,6 +23,7 @@
 // TxDOTOptionalDesignDoc.cpp : implementation of the CTxDOTOptionalDesignDoc class
 //
 #include "stdafx.h"
+#include <System/CheckedRead.h>
 #include <System\Logger.h>
 #include "resource.h"
 #include <System/Checks.h>
@@ -32,7 +33,6 @@
 
 #include "TxDOTOptionalDesignUtilities.h"
 #include "TxDOTOptionalDesignDoc.h"
-#include <WBFLTools\StructuredStorageShim.h>
 #include <System\FileStream.h>
 #include <System\StructuredLoadXml.h>
 #include "TxDOTAgentApp.h"
@@ -197,8 +197,7 @@ WBFL::EAF::Broker::LoadResult CTxDOTOptionalDesignDoc::LoadThePGSuperDocument(WB
    Float64 ver = pStrLoad->GetVersion();
    if ( 1.0 < ver )
    {
-      std::_tstring strVersion;
-      pStrLoad->Property(_T("Version"),&strVersion);
+      const auto strVersion = WBFL::System::Read<std::_tstring>(pStrLoad, _T("Version"));
    #if defined _DEBUG
       TRACE(_T("Loading data saved with PGSuper Version %s\n"),strVersion.c_str());
    }
@@ -608,8 +607,7 @@ bool CTxDOTOptionalDesignDoc::WriteTheDocument(WBFL::System::IStructuredSave* pS
       pStrSave->Property(_T("TxDOTAgentVersion"),strVersion);
 
       // save our own data
-      // (it still persists through COM, so use the WBFLTools persistence shim)
-      WBFL::Tools::ThrowIfSaveFailed(m_ProjectData.Save(WBFL::Tools::WrapAsCom(pStrSave),nullptr));
+      m_ProjectData.Save(pStrSave,nullptr);
       return true;
    }
    else
@@ -632,10 +630,8 @@ WBFL::EAF::Broker::LoadResult CTxDOTOptionalDesignDoc::LoadTheDocument(WBFL::Sys
       }
    }
 
-   // our own data still persists through COM, so use the WBFLTools persistence shim
-   HRESULT hr = m_ProjectData.Load(WBFL::Tools::WrapAsCom(pStrLoad),nullptr);
-   WBFL::Tools::ThrowIfLoadFailed(hr);
-   return hr == S_FALSE ? WBFL::EAF::Broker::LoadResult::Modified : WBFL::EAF::Broker::LoadResult::Success;
+   m_ProjectData.Load(pStrLoad,nullptr);
+   return WBFL::EAF::Broker::LoadResult::Success;
 }
 
 CString CTxDOTOptionalDesignDoc::GetDocumentationSetName()
@@ -955,8 +951,7 @@ void CTxDOTOptionalDesignDoc::InitializeLibraryManager()
          // master library file. We have to read it or get an error.
          load.BeginUnit(_T("PGSuperLibrary"));
          load.BeginUnit(_T("LIBRARY_EDITOR"));
-         std::_tstring str;
-         load.Property(_T("EDIT_UNITS"), &str);
+         (void)WBFL::System::ReadOptional<std::_tstring>(&load, _T("EDIT_UNITS"));
 
          if ( !m_LibMgr.LoadMe( &load ) )
          {

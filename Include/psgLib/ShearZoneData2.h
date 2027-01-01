@@ -25,7 +25,6 @@
 #include "PsgLibLib.h"
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
-#include <StrData.h>
 #include <Materials/Rebar.h>
 
 
@@ -73,11 +72,11 @@ public:
    bool operator == (const CShearZoneData2& rOther) const;
    bool operator != (const CShearZoneData2& rOther) const;
 
-	HRESULT Load(WBFL::System::IStructuredLoad* pStrLoad, bool bConvertToShearDataVersion9, 
+	void Load(WBFL::System::IStructuredLoad* pStrLoad, bool bConvertToShearDataVersion9, 
                 WBFL::Materials::Rebar::Size ConfinementBarSize,Uint32 NumConfinementZones, 
                 bool bDoStirrupsEngageDeck);
 
-	HRESULT Save(WBFL::System::IStructuredSave* pStrSave);
+	void Save(WBFL::System::IStructuredSave* pStrSave);
 
 private:
    // These values are used only for CShearData version < 9

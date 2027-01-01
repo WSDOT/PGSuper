@@ -22,11 +22,11 @@
 
 #pragma once
 
+#include <System/IStructuredLoad.h>
+#include <System/IStructuredSave.h>
 #include "PsgLibLib.h"
 #include <PsgLib\PointLoadData.h>  // for enums
 
-struct IStructuredSave;
-struct IStructuredLoad;
 
 class PSGLIBCLASS CMomentLoadData  
 {
@@ -37,8 +37,8 @@ public:
 
    CMomentLoadData& operator=(const CMomentLoadData& other) = default;
 
-   HRESULT Save(IStructuredSave* pSave);
-   HRESULT Load(IStructuredLoad* pSave);
+   void Save(WBFL::System::IStructuredSave* pSave);
+   void Load(WBFL::System::IStructuredLoad* pSave);
 
    bool operator == (const CMomentLoadData& rOther) const;
    bool operator != (const CMomentLoadData& rOther) const;

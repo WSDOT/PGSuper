@@ -26,7 +26,6 @@
 #include <System\IStructuredLoad.h>
 #include <System\IStructuredSave.h>
 
-#include <StrData.h>
 #include <Materials/Rebar.h>
 
 
@@ -65,6 +64,6 @@ public:
    bool operator == (const CHorizontalInterfaceZoneData& rOther) const;
    bool operator != (const CHorizontalInterfaceZoneData& rOther) const;
 
-	  HRESULT Load(WBFL::System::IStructuredLoad* pStrLoad);
-	  HRESULT Save(WBFL::System::IStructuredSave* pStrSave);
+	  void Load(WBFL::System::IStructuredLoad* pStrLoad);
+	  void Save(WBFL::System::IStructuredSave* pStrSave);
 };
