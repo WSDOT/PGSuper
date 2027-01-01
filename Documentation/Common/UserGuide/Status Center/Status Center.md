@@ -71,9 +71,25 @@ Select *View > Show Status Center* to open the Status Center window.
 
 The Status Center window lists all the posted status items. Double click on a status item to get more information and possible remedies.
 
-When there are remedies, they are listed below the message. Select one to read what it does, and press *Apply* to make the change. You can use *Undo* to go back. If the item is about a certain part of the input, *Go to input* opens the window with that input.
+You can remove informational messages and warnings with the *Remove* button in the Status Message window. Errors stay in the Status Center until their cause is corrected.
 
-You can remove informational messages and warnings with the *Remove* button. Errors stay in the Status Center until their cause is corrected.
+Resolving an Error {#ug_status_center_resolve}
+---------------------------
+Analysis results can't be calculated while there is an error. Reports and graphs show the reason instead of results. In this example, the span is longer than the range of applicability of the live load distribution factor equations.
+
+1. Select *View > Show Status Center*.
+2. Double click on the error. The Status Message window opens with the complete message.
+3. Look at the choices under *What you can do*. Select a choice to read what it does.
+4. Press *Apply* to make the change. The choice is an engineering decision, so the program doesn't make it for you.
+5. If AutoCalc mode is on, reports and graphs are updated. If it is off, select *Project > Update Now*.
+
+![](StatusMessage.png)
+
+The error is removed from the Status Center when its cause is corrected. If there are other errors, resolve them in the same way.
+
+> TIP: If the change isn't what you want, select *Edit > Undo*.
+
+Not every status item has a list of choices. If the item is about a certain part of the input, press *Go to input* to open the window with that input, and correct it there. Otherwise, use the information in the message to find and correct the input.
 
 ### Live Load Distribution Factors
 If the bridge is outside of the range of applicability of the LRFD distribution factor equations, you have these choices:

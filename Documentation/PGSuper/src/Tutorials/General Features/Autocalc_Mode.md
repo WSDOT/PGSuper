@@ -38,5 +38,10 @@ The next step is to update the analysis results.
 ### Results That Can't Be Calculated
 Sometimes the input is in a state that analysis results can't be calculated. For example, the bridge can be outside the range of applicability of the live load distribution factors. The windows with analysis results then show a message with the reason instead of results. This is different from out of date results, which are framed with a warning label.
 
-Correct the problem. The Status Center has more information. If AutoCalc mode is on, the windows are updated automatically. If it is off, select *Project > Update Now*.
+To see the results:
+1. Open the Status Center. Select *View > Show Status Center*, or double click on the status indicator in the status bar.
+2. Double click on the error to read the details and see what you can do about it.
+3. Correct the problem. If AutoCalc mode is on, the windows are updated automatically. If it is off, select *Project > Update Now*.
+
+See @ref ug_status_center_resolve for an example.
 
