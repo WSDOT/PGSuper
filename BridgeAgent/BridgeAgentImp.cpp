@@ -20947,29 +20947,11 @@ Float64 CBridgeAgentImp::GetWebThickening(const pgsPointOfInterest& poi) const
 
 Float64 CBridgeAgentImp::GetWebThickening(const CSegmentKey& segmentKey, Float64 Xpoi, pgsTypes::SectionBias sectionBias) const
 {
-   GET_IFACE(IBridgeDescription, pIBridgeDesc);
-   const CPrecastSegmentData* pSegment = pIBridgeDesc->GetPrecastSegmentData(segmentKey);
-
-   if (IsZero(pSegment->WebThickeningWidth))
-   {
-      return 0.0;
-   }
-
-   Float64 segmentLength = GetSegmentLength(segmentKey);
-   PierIndexType nPiers = GetPierCount();
-   for (PierIndexType pierIdx = 0; pierIdx < nPiers; pierIdx++)
-   {
-      if (IsInteriorPier(pierIdx))
-      {
-         const auto Xpier = GetPierLocationInSegment(pierIdx, segmentKey);
-         if (Xpier && 0.0 < *Xpier && *Xpier < segmentLength)
-         {
-            const WBFL::GenericBridge::WebThickening thickening{ *Xpier, pSegment->WebThickeningWidth, pSegment->WebThickeningLength, pSegment->WebThickeningTransitionLength };
-            return thickening.GetWidth(Xpoi, sectionBias == pgsTypes::sbLeft ? WBFL::GenericBridge::SectionBias::Left : WBFL::GenericBridge::SectionBias::Right);
-         }
-      }
-   }
-   return 0.0;
+   VALIDATE(BRIDGE);
+   const auto& segment = m_pBridgeModel->GetMember(GetSuperstructureMemberID(segmentKey)).GetSegment(segmentKey.segmentIndex);
+   const auto* splicedSegment = dynamic_cast<const WBFL::GenericBridge::SplicedGirderSegment*>(&segment);
+   if (splicedSegment == nullptr) return 0.0;
+   return splicedSegment->GetAddedWebWidthPerFace(Xpoi, sectionBias == pgsTypes::sbLeft ? WBFL::GenericBridge::SectionBias::Left : WBFL::GenericBridge::SectionBias::Right);
 }
 
 Float64 CBridgeAgentImp::GetTopFlangeWidth(const pgsPointOfInterest& poi) const

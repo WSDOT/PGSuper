@@ -51,7 +51,7 @@ Web Thickening Over Interior Piers
 --------------------
 For spliced girder segments that span over an interior pier, the web can be thickened in the vicinity of the pier to carry the increased shear demand. This input section is only shown when the girder type supports web thickening and an interior permanent pier falls within the segment.
 
-The thickened zone is symmetric about the pier centerline. The width increases linearly from zero over the taper zone, holds at the full thickening width through the full-width zone, then tapers back symmetrically on the other side.
+The thickened zone is symmetric about the pier centerline. The web width increases linearly from the nominal web width to the web thickening width over the taper zone, holds at the web thickening width through the full-width zone, then tapers back to the nominal web width symmetrically on the other side.
 
 Item | Description
 -----|-------------

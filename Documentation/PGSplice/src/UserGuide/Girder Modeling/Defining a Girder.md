@@ -46,7 +46,7 @@ Some girder types support variable depth bottom flanges. This is common with I-B
 
 Some girder types support end blocks. End blocks are defined by their length, taper length, and width at the end of the girder. End blocks are a constant width for their length, and then transition back into the typical girder section over the taper length.
 
-Some girder types support web thickening at mid-segment if the segment is supported by an interior pier. Web thickening is defined by: the additional width added to each face of the web at the pier centerline (total web increase = 2 × this value), half-length of the constant full-width zone on each side of the pier centerline, and the length of the taper zone as shown below. 
+Some girder types support web thickening at mid-segment if the segment is supported by an interior pier. Web thickening is defined by: the total width of the thickened web at the pier centerline, half-length of the constant full-width zone on each side of the pier centerline, and the length of the taper zone as shown below. 
 ![](WebThickening.png)
 
  
