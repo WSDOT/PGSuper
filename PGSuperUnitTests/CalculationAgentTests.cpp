@@ -1238,5 +1238,16 @@ namespace PGSuperUnitTests
          Assert::AreEqual(first + 1, pLoads->GetPointLoadCount());
          Assert::IsTrue(findItem(_T("PGS.Load.ZeroMagnitude")) != INVALID_ID);
       }
+
+      // LRFD 2.5.2.6.2. The two barriers of this bridge are structurally continuous. Without them the stiffness is about 1.44e11 N-m2
+      TEST_METHOD(StructurallyContinuousBarriers_AreInTheStiffnessOfTheBridge)
+      {
+         const auto folder = ProjectSession::GetModelFolder().parent_path().parent_path() / L"RegressionTest" / L"Current" / L"PGSplice";
+         ProjectSession session(folder / L"CurvedSplice.spl");
+         auto pBroker = session.GetBroker();
+         GET_IFACE2(pBroker, IBridge, pBridge);
+         GET_IFACE2(pBroker, ISectionProperties, pSectProp);
+         Assert::AreEqual(1.667e11, pSectProp->GetBridgeEIxx(0.3 * pBridge->GetLength()), 0.005e11);
+      }
    };
 }

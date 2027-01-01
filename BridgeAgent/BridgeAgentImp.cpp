@@ -19255,10 +19255,9 @@ void CBridgeAgentImp::GetBridgeStiffness(Float64 Xb, Float64* pEIxx, Float64* pE
 {
    VALIDATE(BRIDGE);
    IntervalIndexType lastIntervalIdx = m_IntervalManager.GetIntervalCount() - 1;
-   // Structurally continuous barriers don't add stiffness. They were meant to, but PGSuper has always used their modulus of elasticity from before
-   // they are cast, which is zero. With Railings::StructurallyContinuous they do count, and the live load deflections get smaller.
+   // This is the stiffness for live load deflections. Structurally continuous barriers and sidewalks count (LRFD 2.5.2.6.2).
    using Railings = WBFL::GenericBridgeTools::BridgeSectionModel::Railings;
-   const auto props = m_pSectionCalculator->GetCutTool().GetBridgeSections().CreateSection(Xb, WBFL::GenericBridge::SectionBias::Right, lastIntervalIdx, Railings::None).GetElasticProperties();
+   const auto props = m_pSectionCalculator->GetCutTool().GetBridgeSections().CreateSection(Xb, WBFL::GenericBridge::SectionBias::Right, lastIntervalIdx, Railings::StructurallyContinuous).GetElasticProperties();
    *pEIxx = props.GetEIxx();
    *pEIyy = props.GetEIyy();
    *pEIxy = props.GetEIxy();
