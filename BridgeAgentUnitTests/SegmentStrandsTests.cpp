@@ -50,32 +50,22 @@ namespace BridgeAgentUnitTests
       }
 
    public:
-      // The strands go up 0.8 in 20, 0.4 in 10 and 0.8 in 20
-      TEST_METHOD(StrandsAlongTheBottomOfAHaunchedSegmentHaveTheSlopeOfTheBottom)
+      // Kept as PGSuper has always done it, until it is decided if the actual slope is used. The strands go up 0.8 in 20.
+      TEST_METHOD(StrandsAlongTheBottomOfAHaunchedSegmentHaveNoSlope)
       {
          const auto segment = Segment();
          const auto strands = CreateHarpedStrands(*segment, { -5.0, -4.2, -3.8, -3.0 }); // 1.0 from the bottom
-         Assert::AreEqual(25.0, strands.GetAverageHarpedStrandSlope(10.0), 1.0e-6);
-         Assert::AreEqual(25.0, strands.GetMaxHarpedStrandSlope(25.0), 1.0e-6); // between the harping points
-         Assert::AreEqual(25.0, strands.GetMaxHarpedStrandSlope(40.0), 1.0e-6);
-         Assert::IsFalse(strands.IsHarpedStrandDrapeUpsideDown());
+         Assert::AreEqual(Float64_Max, strands.GetAverageHarpedStrandSlope(10.0));
+         Assert::AreEqual(Float64_Max, strands.GetMaxHarpedStrandSlope(40.0));
       }
 
-      TEST_METHOD(LevelStrandsOfAHaunchedSegmentHaveNoSlope)
+      TEST_METHOD(LevelStrandsOfAHaunchedSegmentHaveASlope)
       {
          const auto segment = Segment();
          const auto strands = CreateHarpedStrands(*segment, { -3.0, -3.0, -3.0, -3.0 });
-         Assert::AreEqual(Float64_Max, strands.GetAverageHarpedStrandSlope(10.0));
-         Assert::AreEqual(Float64_Max, strands.GetMaxHarpedStrandSlope(40.0));
+         Assert::AreEqual(-25.0, strands.GetAverageHarpedStrandSlope(10.0), 1.0e-6);
+         Assert::AreEqual(-25.0, strands.GetMaxHarpedStrandSlope(40.0), 1.0e-6);
          Assert::AreEqual(Float64_Max, strands.GetAverageHarpedStrandSlope(25.0)); // between the harping points
-      }
-
-      TEST_METHOD(DrapeIsUpsideDownIfTheStrandsAreHigherAtTheHarpingPoints)
-      {
-         const PrismaticSegment segment(SegmentLayout{ 50.0, 0.0, 0.0 }, Section(4.0), Fixture::Concrete());
-         Assert::IsTrue(CreateHarpedStrands(segment, { -3.0, -1.0, -1.0, -3.0 }).IsHarpedStrandDrapeUpsideDown());
-         Assert::IsFalse(CreateHarpedStrands(segment, { -1.0, -3.0, -3.0, -1.0 }).IsHarpedStrandDrapeUpsideDown());
-         Assert::IsFalse(CreateHarpedStrands(segment, { -3.0, -3.0, -3.0, -3.0 }).IsHarpedStrandDrapeUpsideDown());
       }
 
       TEST_METHOD(SlopeInAPrismaticSegment)

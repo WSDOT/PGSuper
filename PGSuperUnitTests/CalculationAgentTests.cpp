@@ -1238,25 +1238,5 @@ namespace PGSuperUnitTests
          Assert::AreEqual(first + 1, pLoads->GetPointLoadCount());
          Assert::IsTrue(findItem(_T("PGS.Load.ZeroMagnitude")) != INVALID_ID);
       }
-
-      // The harped strands follow the bottom of a haunched segment: they go up 0.7116 m in the first 5.1206 m, 0.3032 m in the next 2.5603 m
-      // and 0.2425 m in the last 5.1206 m. This isn't the V shape of a typical girder, and it isn't upside down either.
-      TEST_METHOD(HarpedStrandsOfAHaunchedSegmentHaveTheirActualSlope)
-      {
-         const auto folder = ProjectSession::GetModelFolder().parent_path().parent_path() / L"RegressionTest" / L"Current" / L"PGSplice";
-         ProjectSession session(folder / L"I82.spl");
-         auto pBroker = session.GetBroker();
-         GET_IFACE2(pBroker, IStrandGeometry, pStrandGeom);
-         const CSegmentKey segmentKey(0, 0, 0);
-         Float64 X1, X2, X3, X4;
-         pStrandGeom->GetHarpingPointLocations(segmentKey, &X1, &X2, &X3, &X4);
-         Assert::AreEqual(7.196, pStrandGeom->GetAvgStrandSlope(pgsPointOfInterest(segmentKey, (X1 + X2) / 2)), 0.02);
-         Assert::AreEqual(8.445, pStrandGeom->GetAvgStrandSlope(pgsPointOfInterest(segmentKey, (X2 + X3) / 2)), 0.02);
-         Assert::AreEqual(21.11, pStrandGeom->GetAvgStrandSlope(pgsPointOfInterest(segmentKey, (X3 + X4) / 2)), 0.05);
-         Assert::AreEqual(7.196, pStrandGeom->GetMaxStrandSlope(segmentKey), 0.02, L"the steepest slope has the least run");
-
-         GET_IFACE2(pBroker, IEAFStatusCenter, pStatusCenter);
-         for (auto id : pStatusCenter->GetItems()) Assert::AreNotEqual(_T("PGS.Girder.StrandDrape"), pStatusCenter->GetEntry(id).Finding.Rule.c_str());
-      }
    };
 }
